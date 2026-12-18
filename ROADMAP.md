@@ -45,6 +45,10 @@ They lean on each other, which suggests an order:
 5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
    watching before it should be trusted to change what the house is playing.
 
+**L11, play on this device** (added later the same day) stands alone and is small. It is also
+the easiest place to try things out, because a browser will play any stream address without a
+streamer being involved.
+
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make L3 more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
@@ -75,6 +79,7 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | L8 | Programme guide across the stations | Listening | Large, in stages | yes |
 | L9 | Auto switch when a station goes to a break | Listening | Large | yes |
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes |
+| L11 | Play on this device instead of the house | Listening | Small to medium | yes |
 | S1 | Better streams for WYEP and WUNC | Stations | Small | |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | |
 | S3 | Feed health in the menu bar | Stations | Small | |
@@ -250,6 +255,51 @@ stations by it.
     re-sorting once a week keeps the page familiar.
   - Whether a station left playing in an empty house should count. The dashboard cannot tell if
     anyone is listening, only that a streamer is on and playing.
+
+### L11. Play on this device instead of the house
+
+*Miles's idea.* Today the page is a remote control for the WiiMs. This adds a second way to
+listen: open the page on a phone or computer and have the station play through that device.
+
+**The rule Miles set: it is either/or.** Playing on a device is separate from playing on the
+house. It does not join the WiiM group and nothing tries to keep the two in time.
+
+- **Why:** listen through headphones, or in a room with no streamer, with the same lineup and
+  the same now-playing page.
+- **What is there to build on:** all twelve streams are secure addresses in MP3 or AAC, formats
+  the main browsers play (not yet tried here). The browser would connect to the station
+  directly, so the dashboard carries no audio and nothing is re-encoded; the device gets the
+  station's best stream exactly as the WiiMs do.
+- **What it needs:** an audio player in the page, the stream address added to the data the page
+  already fetches (it is not there today), and a clear way to choose where Play goes.
+- **Worth adding with it:** lock-screen controls. Browsers let a page put the station, song and
+  artwork on the phone's lock screen with play and stop buttons, and keep playing when the
+  screen is off.
+- **Things to expect:**
+  - Some stations play an advert at the start of every new connection (WXPN and WUNC did in the
+    S6 probe). Each time you start one of those on a device you will hear it.
+  - The song shown comes from the station's website feed, which can run ahead of or behind the
+    sound by up to half a minute. That is true on the WiiMs too.
+  - A phone on mobile data would be using its data allowance. The page itself is only reachable
+    on home Wi-Fi today, so this arises only if that changes (see "Considered and parked").
+- **Size:** Small to medium. It is all in the page and one small change to the data behind it.
+  It needs trying on your own phone and on the Mac's browser, since phones are fussier about
+  audio than computers.
+- **Decide:**
+  - How the choice is made. One switch at the top ("House" or "This device") that every Play
+    button obeys, or two buttons on each card.
+  - What "either/or" means when the house is already playing. Starting playback on a device
+    could leave the house alone (someone else may be listening there) or stop it. Leaving it
+    alone seems the safer default; say if you want it to stop.
+  - Whether Stop on the page should stop only the device, only the house, or whichever is
+    selected.
+  - Whether device listening should count in the stats (L10). The dashboard cannot hear a
+    browser, so the page would have to report it.
+- **How it helps other ideas:** a browser will play any stream address, so "more than twelve
+  stations" (S4) could arrive on devices before the WiiM side is solved, and auto switch (L9)
+  can be tried on a device without touching the house. One limit: browsers do not play one file
+  into the next without a gap, so the Grateful Dead shows (B1) would not be gapless on a device
+  without considerably more work.
 
 ---
 
