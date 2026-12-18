@@ -18,8 +18,9 @@ import wiim
 from stations import STATIONS
 
 HERE = Path(__file__).resolve().parent
-CONFIG = HERE / "config.json"
-BACKUPS = HERE / "backups"
+DATA = wiim.data_dir(HERE)           # the main checkout, even when run from a git worktree
+CONFIG = DATA / "config.json"
+BACKUPS = DATA / "backups"
 
 
 def find(scan: str = "if-missing") -> List[wiim.WiiM]:

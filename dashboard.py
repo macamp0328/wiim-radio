@@ -25,7 +25,7 @@ from stations import BY_SLOT, BY_URL, STATIONS, Station
 
 PORT = 8377
 HERE = Path(__file__).resolve().parent
-CONFIG = HERE / "config.json"
+CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when run from a git worktree
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers

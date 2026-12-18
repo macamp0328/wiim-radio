@@ -67,8 +67,9 @@ Not tested:
 ## Loose ends
 
 - `config.json` and `backups/` are not in git. The newnewnew backup and the three-device
-  `config.json` were written to the old working copy at `~/Claude/wiim-presets`. Copy
-  `backups/newnewnew-*.xml` across before deleting that folder. The dashboard will find newnewnew
+  `config.json` were written to the old working copy at `~/Claude/wiim-presets`. The backup was
+  copied across in the first Claude Code session, so that folder now holds nothing unique and can
+  be deleted. `config.json` here still lists two streamers; the dashboard will find newnewnew
   by itself about 30 seconds after it starts.
 - WYEP and WUNC streams report 56k. Better feeds may exist; not yet looked for.
 - WBGO and WNCU have no logo art in the WiiM app.

@@ -14,6 +14,7 @@ import ssl
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 from xml.sax.saxutils import escape
 
@@ -233,8 +234,32 @@ def sweep(subnets: Iterable[str], skip: Iterable[str] = ()) -> List["WiiM"]:
         return [d for d in pool.map(_probe, [ip for ip in ips if ip not in skip]) if d]
 
 
+def data_dir(code_dir) -> Path:
+    """The folder that holds config.json and backups/.
+
+    Normally that is the project folder itself. When the code runs from a git worktree it is
+    the main checkout instead, so every worktree shares one list of streamers and a preset
+    backup is not thrown away with the worktree that made it. Anything unexpected (not a
+    worktree, a submodule, a bare repository) falls back to code_dir.
+    """
+    code_dir = Path(code_dir)
+    pointer = code_dir / ".git"          # a folder in the main checkout, a one-line file in a worktree
+    try:
+        if not pointer.is_file():
+            return code_dir
+        text = pointer.read_text().strip()
+        if not text.startswith("gitdir:"):
+            return code_dir
+        gitdir = code_dir / text[len("gitdir:"):].strip()      # an absolute path replaces code_dir
+        common = (gitdir / (gitdir / "commondir").read_text().strip()).resolve()
+    except OSError:
+        return code_dir
+    if common.name != ".git" or not common.parent.is_dir():
+        return code_dir
+    return common.parent
+
+
 def read_config(config_path) -> dict:
-    from pathlib import Path
     path = Path(config_path)
     return json.loads(path.read_text()) if path.exists() else {}
 
@@ -246,7 +271,6 @@ def load_devices(config_path, scan: str = "if-missing") -> List["WiiM"]:
     scan: "never", "always", or "if-missing" (sweep only when a remembered device is silent
     or nothing is remembered yet). The config file is rewritten when anything changed.
     """
-    from pathlib import Path
     config = read_config(config_path)
     saved = config.get("devices", [])
     live = probe_known(d["ip"] for d in saved)

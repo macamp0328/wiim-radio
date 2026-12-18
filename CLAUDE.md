@@ -30,6 +30,8 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `config.json` (gitignored): remembered streamers and optional `"leader"`. See `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
+- Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs
+  from a git worktree, so sessions share one device list and backups outlive the worktree.
 
 ## Rules for this codebase
 
