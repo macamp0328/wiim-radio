@@ -34,6 +34,7 @@ main{display:grid;gap:10px;padding:10px 14px;grid-template-columns:1fr}
 @media(min-width:1040px){main{grid-template-columns:repeat(3,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;
   display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;align-content:start}
+.card.beside{align-self:start}   /* next to an open list: keep its own height, do not stretch to match */
 .card.playing{border-color:var(--live)}
 .top{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;min-width:0}
 .num{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
@@ -175,6 +176,13 @@ async function loadPast(slot) {
   } catch (e) { if (!state.past[slot]) state.past[slot] = []; }
   if (state.open === slot) draw();
 }
+// Cards in one row share a height, so an open list would stretch its neighbours into tall, mostly
+// empty boxes. Mark the cards beside the open one; the stylesheet lets those keep their own height.
+function settle() {
+  const open = document.querySelector(".card.open");
+  for (const c of document.querySelectorAll(".card")) c.classList.toggle("beside", !!open && c !== open && c.offsetTop === open.offsetTop);
+}
+
 function toggle(slot, show) {     // one card open at a time
   state.open = show || state.open !== slot ? slot : null;
   draw();
@@ -255,6 +263,7 @@ function draw() {
   const again = held && '.card[data-slot="' + held.dataset.slot + '"] ' + (at.classList.contains("play") ? ".play" : ".now");
   $("grid").replaceChildren(...d.stations.filter(GROUPS[state.filter] || GROUPS.All).map(s => card(s, dev)));
   if (again && document.querySelector(again)) document.querySelector(again).focus({ preventScroll: true });
+  settle();
   tick();
 
   const row = $("devices"); row.replaceChildren();
@@ -334,6 +343,7 @@ drawChips(); load();
 setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
 setInterval(() => { if (!document.hidden) tick(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+window.addEventListener("resize", settle);   // the rows change when the number of columns does
 </script>
 </body>
 </html>
