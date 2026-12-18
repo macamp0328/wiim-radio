@@ -18,7 +18,7 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -38,6 +38,8 @@ CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when ru
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
+STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
+JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 
 
 class NowPlayingCache:
@@ -105,10 +107,16 @@ class Devices:
     One of them is the leader: pressing play gathers every other streamer into a group
     behind it, so the whole house plays the same station in sync. Set "leader" in
     config.json to choose; by default it is the WiiM Pro.
+
+    Any of them may be switched off at any moment (the Minis sit on switched outlets), so
+    nothing here waits long for a streamer or treats a silent one as a fault: it is shown as
+    off, left out of the group, and picked up again when it answers.
     """
 
     def __init__(self):
         self.items: Dict[str, wiim.WiiM] = {}
+        self._pool = ThreadPoolExecutor(max_workers=8)
+        self._silent = set()   # addresses that gave no answer last time; asked again, but not waited for
 
     def load(self) -> None:
         """Start with the remembered streamers straight away, then look for new or moved ones."""
@@ -142,7 +150,7 @@ class Devices:
         else:
             problems = []
         leader.play_preset(slot)        # sound starts now; followers lock on as they join
-        reachable = wiim.probe_known(d.ip for d in others)
+        reachable = wiim.probe_known((d.ip for d in others), patience=JOIN_PATIENCE, attempts=1)
         problems += wiim.gather_group(leader, reachable)
         return problems
 
@@ -169,9 +177,25 @@ class Devices:
         leader = self.leader
         if not leader:
             return []
-        with ThreadPoolExecutor(max_workers=len(self.items)) as pool:
-            rows = list(pool.map(lambda d: self._state(d, leader.ip), self.items.values()))
+        devices = list(self.items.values())
+        asked = {d.ip: self._pool.submit(self._state, d, leader.ip) for d in devices}
+        for ip, answer in asked.items():
+            answer.add_done_callback(lambda a, ip=ip: self._heard(ip, not a.exception() and a.result()["ok"]))
+        # Every streamer is asked every time, so one that has just been switched on shows up on
+        # the next refresh. Only those that answered last time are worth holding the page for.
+        wait([a for ip, a in asked.items() if ip not in self._silent], timeout=STATE_WAIT)
+        rows = []
+        for d in devices:
+            answer = asked[d.ip]
+            if answer.done() and not answer.exception():
+                rows.append(answer.result())
+            else:
+                self._heard(d.ip, False)
+                rows.append({"ip": d.ip, "name": d.name, "ok": False, "leader": d.ip == leader.ip})   # show as off
         return sorted(rows, key=lambda r: not r["leader"])
+
+    def _heard(self, ip: str, answered: bool) -> None:
+        (self._silent.discard if answered else self._silent.add)(ip)
 
 
 CACHE = NowPlayingCache(STATIONS)

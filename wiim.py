@@ -140,6 +140,40 @@ def _empty_keylist() -> str:
             f"<MaxNumber>{KEYLIST_SLOTS}</MaxNumber>\n<Key0></Key0>\n{slots}</KeyList>\n")
 
 
+def preset_label(st: Station) -> str:
+    """The name a preset shows in the WiiM app."""
+    return f"{st.name} {st.city}" if st.city not in st.name else st.name
+
+
+def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
+    """How a streamer's preset table (from get_keylist) differs from the lineup, one line per
+    slot that is not what write_presets would put there. Empty means it is up to date.
+
+    A streamer that was switched off when the lineup was last pushed keeps its old presets, so
+    this is how to tell who still needs an `apply`."""
+    out = []
+    for st in stations:
+        m = re.search(rf"<Key{st.slot}>(.*?)</Key{st.slot}>", keylist, re.S)
+        fields = {k: html.unescape(v) for k, v in
+                  re.findall(r"<(Name|Url|Source|PicUrl)>(.*?)</\1>", m.group(1) if m else "", re.S)}
+        if "Url" not in fields:
+            out.append(f"slot {st.slot}: empty, should be {preset_label(st)}")
+            continue
+        label = fields.get("Name", "").split("_#~")[0]
+        issues = []
+        if fields["Url"] != st.url:
+            issues.append(f"is {label or 'something else'}, should be {preset_label(st)}")
+        elif label != preset_label(st):
+            issues.append(f'named "{label}", should be "{preset_label(st)}"')
+        if fields.get("PicUrl", "") != st.logo:
+            issues.append("different artwork")
+        if fields.get("Source") != "Linkplay Radio":
+            issues.append("not saved as a direct stream")
+        if issues:
+            out.append(f"slot {st.slot}: " + "; ".join(issues))
+    return out
+
+
 def _key_xml(st: Station) -> str:
     """One preset entry, in the shape the WiiM app writes for a direct stream URL."""
     didl = ('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" '
@@ -149,9 +183,8 @@ def _key_xml(st: Station) -> str:
             '<song:id>0</song:id><song:singerid>null</song:singerid><song:albumid>null</song:albumid>'
             f'<dc:title>{escape(st.name)}</dc:title> <upnp:artist></upnp:artist> <upnp:creator></upnp:creator> '
             f'<upnp:album></upnp:album> <upnp:albumArtURI>{escape(st.logo)}</upnp:albumArtURI> </item> </DIDL-Lite> ')
-    label = f"{st.name} {st.city}" if st.city not in st.name else st.name
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    return (f"<Key{st.slot}>\n<Name>{escape(label)}_#~{stamp}</Name>\n<Url>{escape(st.url)}</Url>\n"
+    return (f"<Key{st.slot}>\n<Name>{escape(preset_label(st))}_#~{stamp}</Name>\n<Url>{escape(st.url)}</Url>\n"
             f"<Metadata>{escape(didl, {chr(34): '&quot;'})}</Metadata>\n<Source>Linkplay Radio</Source>\n"
             f"<PicUrl>{escape(st.logo)}</PicUrl>\n<RoutineId>Empty</RoutineId>\n<Loop>0</Loop>\n"
             f"<Shuffle>0</Shuffle>\n</Key{st.slot}>")
@@ -214,10 +247,16 @@ def local_subnet() -> Optional[str]:
         return None
 
 
-def probe_known(ips: Iterable[str]) -> List["WiiM"]:
-    """Ask specific addresses whether they are still a streamer. Two patient attempts each."""
+def probe_known(ips: Iterable[str], patience: float = 4, attempts: int = 2) -> List["WiiM"]:
+    """Ask specific addresses whether they are a streamer that is on right now. Two patient
+    attempts each by default; pass less where someone is waiting, since a streamer that is
+    switched off (the normal state for some of them) costs the full wait."""
     def ask(ip: str) -> Optional[WiiM]:
-        return _probe(ip, 4) or _probe(ip, 4)
+        for _ in range(attempts):
+            found = _probe(ip, patience)
+            if found:
+                return found
+        return None
     ips = list(dict.fromkeys(ips))
     if not ips:
         return []

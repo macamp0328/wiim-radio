@@ -22,25 +22,31 @@ whatever was playing and breaks up any other groups. Stop stops the whole group.
 | File | What it is |
 | --- | --- |
 | `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
-| `wiim_presets.py` | Command-line tool: find streamers, show, back up, apply, restore presets. |
+| `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader. |
 | `backups/` | Preset tables saved before each change. |
-| `tests/` | Offline tests for the parsers and preset XML. |
+| `tests/` | Offline tests: parsers, preset XML, the dashboard's cache and address, switched-off streamers. |
 | `CLAUDE.md` | Notes for working on this with Claude Code. |
 
 ## Common jobs
 
     python3 wiim_presets.py find                 # list streamers (also picks up new ones)
-    python3 wiim_presets.py apply all            # back up, then load the lineup everywhere
+    python3 wiim_presets.py apply all            # back up, then load the lineup on every streamer that is on
+    python3 wiim_presets.py check all            # does each streamer have the current lineup?
     python3 wiim_presets.py show BeatBaton
     python3 wiim_presets.py restore BeatBaton backups/<file>.xml
     python3 dashboard.py --check                 # test every station feed once
     python3 -m unittest discover tests           # offline tests
 
 To change a station: edit its line in `stations.py`, then `apply all`.
+
+A streamer that is switched off is skipped and named in the output; nothing waits for it. The
+next time it is on, `check all` will show it is behind and `apply all` brings it up to date.
+On the dashboard it shows greyed out, is left out of the group, and rejoins the next time
+play is pressed after it is back on.
 
 ## Where the now-playing data comes from
 

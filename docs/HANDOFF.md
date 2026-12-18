@@ -41,6 +41,8 @@ His stated preference: Claude does the work end to end; he plugs things in and c
 
 Addresses come from DHCP on a Nest Wifi Pro (192.168.86.x) and can change; `find` re-discovers.
 The Minis have no preset button; they are driven from the app, a remote, or the dashboard.
+Both Minis are on Wi-Fi outlets and are switched on only while Miles is in that room, so at any
+moment either may be off. The first session did not know this and assumed all three were up.
 All three have the 12 presets as of 18 Dec.
 
 ## What has and has not been tested on real hardware

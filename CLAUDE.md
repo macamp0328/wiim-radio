@@ -18,8 +18,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
     python3 dashboard.py                   # run the dashboard at http://onair.local (ports 80 and 8377)
-    python3 wiim_presets.py find           # list streamers on the LAN
-    python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer
+    python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
+    python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
+    python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
 
 ## Layout
 
@@ -49,6 +50,20 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   return `{}` on an unrecognised page, never raise on layout changes.
 - No em dashes in user-facing text or docs.
 
+## Streamers come and go
+
+The Minis are powered through Wi-Fi outlets. Miles switches one on when he is in that room
+listening and off otherwise, so one on and one off is the normal state of the house. Never
+assume any streamer is on, and never assume they were all on when a change was pushed to them.
+
+- A silent streamer is "off", not an error and not a reason to sweep the network.
+- Anything that writes to streamers reports which ones it could not reach and carries on with
+  the rest. `apply all` does this; `check all` later shows who is behind.
+- The dashboard must stay quick with any of them off: a page refresh waits at most `STATE_WAIT`
+  for streamer status and not at all for one that was silent last time, and Play waits at most
+  `JOIN_PATIENCE` for each other streamer. Every streamer is still asked on every refresh.
+- Test with one Mini on and one off.
+
 ## Working with the real devices
 
 The streamers are live audio equipment in the house. Someone may be listening.
@@ -68,12 +83,13 @@ The streamers are live audio equipment in the house. Someone may be listening.
   its mute, so mute it and leave its volume alone. Mute flags can flip when group membership
   changes, so on the Minis also set volume 0, and re-check mute after every play or regroup.
 - Network sweeps are slow and bursty. Known devices are probed directly; a sweep runs only for
-  `find`, or 30s after the dashboard starts.
+  `find`, 30s after the dashboard starts, when nothing is remembered yet, or when a command names
+  one streamer and it is silent (it may have come back at a new address).
 
 ## Known devices (Dec 2026)
 
 - BeatBaton: WiiM Pro, the group leader, has the front Preset button.
-- old funk: WiiM Mini.
-- newnewnew: WiiM Mini.
+- old funk: WiiM Mini, on a switched outlet.
+- newnewnew: WiiM Mini, on a switched outlet.
 
-All three carry the 12 presets and sit in one group behind BeatBaton.
+All three carried the 12 presets on 18 Dec 2026. Run `check all` rather than trusting this.

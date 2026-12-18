@@ -1,0 +1,184 @@
+"""Offline tests for streamers that are switched off, which is the normal state for some of them.
+Run from the project folder:  python3 -m unittest discover tests
+"""
+import contextlib
+import io
+import os
+import sys
+import threading
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import dashboard                 # noqa: E402
+import wiim                      # noqa: E402
+import wiim_presets              # noqa: E402
+from stations import STATIONS    # noqa: E402
+
+
+def keylist_for(stations) -> str:
+    """A preset table as a streamer returns it after write_presets(stations)."""
+    table = wiim._empty_keylist()
+    for st in stations:
+        table = table.replace(f"<Key{st.slot}>\n<RoutineId>Empty</RoutineId>\n</Key{st.slot}>", wiim._key_xml(st))
+    return table
+
+
+class PresetDifferenceTests(unittest.TestCase):
+    def test_freshly_written_table_is_up_to_date(self):
+        self.assertEqual(wiim.preset_differences(keylist_for(STATIONS), STATIONS), [])
+
+    def test_empty_table_differs_in_every_slot(self):
+        differences = wiim.preset_differences(wiim._empty_keylist(), STATIONS)
+        self.assertEqual(len(differences), len(STATIONS))
+        self.assertIn("slot 1: empty", differences[0])
+
+    def test_streamer_that_missed_a_lineup_change(self):
+        # It was off when slot 3 changed, so it still has the station that used to be there.
+        old = [st for st in STATIONS if st.slot != 3] + [
+            wiim.Station(3, "WFMU 91.1", "Jersey City", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
+        differences = wiim.preset_differences(keylist_for(old), STATIONS)
+        self.assertEqual(len(differences), 1)
+        self.assertIn("slot 3: is WFMU 91.1 Jersey City, should be KCRW Eclectic24 Los Angeles", differences[0])
+
+    def test_renamed_preset_with_same_stream(self):
+        table = keylist_for(STATIONS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
+        self.assertEqual(wiim.preset_differences(table, STATIONS),
+                         ['slot 11: named "WQXR 105.9 Classical NYC", should be "WQXR 105.9 New York"'])
+
+
+class FakeStreamer:
+    def __init__(self, name, offline=False, fails=False):
+        self.name, self.ip, self.model, self.offline, self.fails = name, name, "Fake", offline, fails
+        self.done = 0
+
+    def act(self):
+        if self.fails:
+            raise wiim.WiiMError(f"{self.name} did not answer")
+        self.done += 1
+
+
+class PresetToolTests(unittest.TestCase):
+    def setUp(self):
+        self.pro = FakeStreamer("BeatBaton")
+        self.on = FakeStreamer("newnewnew")
+        self.off = FakeStreamer("old funk", offline=True)
+        self.sweeps = []
+
+        def load(config, scan):
+            self.sweeps.append(scan)
+            return [self.pro, self.on, self.off]
+
+        patcher = mock.patch.object(wiim, "load_devices", load)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_quietly(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            result = wiim_presets.run(*args)
+        return result, out.getvalue()
+
+    def test_all_includes_the_one_that_is_off_without_sweeping(self):
+        self.assertEqual(wiim_presets.choose("all"), [self.pro, self.on, self.off])
+        self.assertEqual(self.sweeps, ["never"])
+
+    def test_naming_a_streamer_that_is_on_does_not_sweep(self):
+        self.assertEqual(wiim_presets.choose("newnewnew"), [self.on])
+        self.assertEqual(self.sweeps, ["never"])
+
+    def test_naming_a_silent_streamer_sweeps_once_in_case_it_moved(self):
+        self.assertEqual(wiim_presets.choose("old funk"), [self.off])
+        self.assertEqual(self.sweeps, ["never", "always"])
+
+    def test_unknown_name_is_an_error(self):
+        with self.assertRaises(SystemExit):
+            wiim_presets.choose("kitchen")
+
+    def test_off_streamer_is_skipped_and_reported_and_the_rest_are_done(self):
+        (skipped, failed), text = self.run_quietly(FakeStreamer.act, [self.pro, self.on, self.off])
+        self.assertEqual((skipped, failed), (["old funk"], []))
+        self.assertEqual((self.pro.done, self.on.done, self.off.done), (1, 1, 0))
+        self.assertIn("old funk: off or unreachable, skipped", text)
+
+    def test_one_switched_off_part_way_does_not_stop_the_others(self):
+        self.pro.fails = True
+        (skipped, failed), text = self.run_quietly(FakeStreamer.act, [self.pro, self.on])
+        self.assertEqual((skipped, failed), ([], ["BeatBaton"]))
+        self.assertEqual(self.on.done, 1)
+        self.assertIn("BeatBaton: FAILED", text)
+
+
+class DashboardStateTests(unittest.TestCase):
+    def test_page_refresh_does_not_wait_for_a_silent_streamer(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        class Slow(wiim.WiiM):
+            def status(self):
+                release.wait(5)           # a streamer whose power was just cut: no answer, no error
+                raise wiim.WiiMError("no answer")
+
+        class Quick(wiim.WiiM):
+            def status(self):
+                return {"state": "stop", "title": "", "artist": "", "volume": "50", "muted": False, "grouped": False}
+
+            def current_uri(self):
+                return ""
+
+            def leader_ip(self):
+                return None
+
+        devices = dashboard.Devices()
+        devices.items = {"10.0.0.1": Quick("10.0.0.1", "BeatBaton", "WiiM_Pro"), "10.0.0.2": Slow("10.0.0.2", "old funk", "Mini")}
+
+        def timed():
+            started = time.time()
+            rows = devices.states()
+            return time.time() - started, [(r["name"], r["ok"]) for r in rows]
+
+        with mock.patch.object(dashboard, "STATE_WAIT", 1.0), \
+                mock.patch.object(wiim, "read_config", lambda path: {}):
+            first, rows = timed()
+            self.assertEqual(rows, [("BeatBaton", True), ("old funk", False)])
+            self.assertLess(first, 3)                       # held for STATE_WAIT, not for the streamer
+            again, rows = timed()
+            self.assertEqual(rows, [("BeatBaton", True), ("old funk", False)])
+            self.assertLess(again, 0.5)                     # already known to be silent: not waited for at all
+
+    def test_streamer_switched_back_on_is_shown_and_waited_for_again(self):
+        class Mini(wiim.WiiM):
+            on = False
+
+            def status(self):
+                if not self.on:
+                    raise wiim.WiiMError("no answer")
+                return {"state": "stop", "title": "", "artist": "", "volume": "50", "muted": False, "grouped": True}
+
+            def current_uri(self):
+                return ""
+
+            def leader_ip(self):
+                return "10.0.0.1"
+
+        pro, mini = Mini("10.0.0.1", "BeatBaton", "WiiM_Pro"), Mini("10.0.0.2", "old funk", "Mini")
+        pro.on = True
+        devices = dashboard.Devices()
+        devices.items = {pro.ip: pro, mini.ip: mini}
+        with mock.patch.object(wiim, "read_config", lambda path: {}):
+            self.assertEqual([(r["name"], r["ok"]) for r in devices.states()], [("BeatBaton", True), ("old funk", False)])
+            self.assertIn(mini.ip, devices._silent)
+            mini.on = True
+            devices.states()                                # it answers in the background...
+            deadline = time.time() + 2
+            while mini.ip in devices._silent and time.time() < deadline:
+                time.sleep(0.01)
+            self.assertNotIn(mini.ip, devices._silent)
+            rows = devices.states()                         # ...and is back on the page by the next refresh
+            self.assertEqual([(r["name"], r["ok"], r.get("synced")) for r in rows],
+                             [("BeatBaton", True, None), ("old funk", True, True)])
+
+
+if __name__ == "__main__":
+    unittest.main()
