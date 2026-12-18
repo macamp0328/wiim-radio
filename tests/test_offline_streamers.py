@@ -2,6 +2,7 @@
 Run from the project folder:  python3 -m unittest discover tests
 """
 import contextlib
+import dataclasses
 import io
 import os
 import sys
@@ -42,6 +43,12 @@ class PresetDifferenceTests(unittest.TestCase):
         differences = wiim.preset_differences(keylist_for(old), STATIONS)
         self.assertEqual(len(differences), 1)
         self.assertIn("slot 3: is WFMU 91.1 Jersey City, should be KCRW Eclectic24 Los Angeles", differences[0])
+
+    def test_same_station_moved_to_a_better_stream(self):
+        # It was off when WUNC's address changed: the name matches, the address does not.
+        old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/wunc-old") for st in STATIONS]
+        self.assertEqual(wiim.preset_differences(keylist_for(old), STATIONS),
+                         ["slot 12: same station at an older stream address"])
 
     def test_renamed_preset_with_same_stream(self):
         table = keylist_for(STATIONS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
