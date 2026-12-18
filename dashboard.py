@@ -12,6 +12,7 @@ Standard library only. Serves on the local network; there is no login, so do not
 expose the port to the internet.
 """
 import json
+import os
 import re
 import signal
 import subprocess
@@ -270,7 +271,7 @@ def running_version() -> dict:
                                 capture_output=True, text=True, timeout=5).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         commit = ""
-    return {"commit": commit, "started": time.time(), "folder": str(HERE)}
+    return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid()}
 
 
 VERSION: dict = {}       # filled in by main() when the server starts
