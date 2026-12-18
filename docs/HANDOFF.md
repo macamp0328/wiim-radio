@@ -20,7 +20,9 @@ Read it once, then treat CLAUDE.md as the standing guide.
    measured how far each station's sound runs behind its feed and shifted the pies to match.
 
 His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
-sound quality first, streamers come and go, and keep every doc current.
+sound quality first, streamers come and go, keep every doc current, mark finished roadmap items
+as done without removing them, and keep the change log (`CHANGELOG.md`, mirrored to GitHub's
+Releases page, with versions back to the first commit).
 
 His stated preference: Claude does the work end to end; he plugs things in and confirms results.
 

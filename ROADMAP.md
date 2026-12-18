@@ -4,8 +4,13 @@ Ideas and add-ons to consider. Nothing in the lists of ideas is built, and nothi
 until Miles picks it. Each idea says what it is, why it might be worth having, roughly how big it
 is, and what would need deciding first, so it can be tuned before any work starts.
 
-When an idea is built it leaves the table and its section, and moves into "Where things stand"
-below, in the same push as the code. Other ideas that leaned on it are corrected at the same time.
+**Finished ideas stay here, marked ✅.** When an idea is built it keeps its row in the table
+("All ideas at a glance") and its section further down, and both are marked done with the date.
+The section then says what was built and how it differs from the idea. Other ideas that leaned on
+it are corrected in the same push as the code.
+
+This file is not the change log. What changed and when is in `CHANGELOG.md` and on the
+repository's Releases page on GitHub.
 
 One rule sits over all of it: sound quality comes first, since this plays over the hi-fi (see
 README). Where an idea offers a choice, the better sounding option is the default.
@@ -17,6 +22,8 @@ Sizes are about scope, not time:
 - **Large**: a new area of the project.
 
 ## Where things stand (18 Dec 2026)
+
+What exists today, in brief. For how it got here, see `CHANGELOG.md`.
 
 - Twelve station presets on all three streamers, written from `stations.py`. Every stream is
   128k or better, and every preset has square logo art.
@@ -41,7 +48,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 
 | Idea | Entry |
 |---|---|
-| See the last 10 songs played | Built 18 Dec 2026 |
+| See the last 10 songs played | L3, ✅ done 18 Dec 2026 |
 | Auto switch when a station goes to a break, to a song that has just started | L9 |
 | More than twelve stations: not presets, but still playable | S4 |
 | Track what gets played most, and perhaps sort the stations by it | L10 |
@@ -49,7 +56,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 
 They lean on each other, which suggests an order:
 
-1. **The last 10 songs. Built on 18 Dec 2026.** With it came a log of what every station
+1. **L3, the last 10 songs. ✅ Done on 18 Dec 2026.** With it came a log of what every station
    plays, kept for one month. That log is the foundation for the next two.
 2. **L10, listening stats.** The same log, plus a note of which station the house was on.
 3. **S4, more than twelve stations.** Independent of the log. It needs one new ability, playing
@@ -87,38 +94,45 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 
 ## All ideas at a glance
 
-| # | Idea | Area | Size | Miles's |
-|---|---|---|---|---|
-| L1 | Volume and mute per room | Listening | Small | |
-| L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes |
-| L5 | Choose which rooms play | Listening | Medium | |
-| L6 | Sleep timer | Listening | Small | |
-| L7 | Wake-up and scheduled play | Listening | Medium | |
-| L8 | Programme guide across the stations | Listening | Large, in stages | yes |
-| L9 | Auto switch when a station goes to a break | Listening | Large | yes |
-| L10 | Listening stats, and sorting by them | Listening | Medium | yes |
-| L11 | Play on this device instead of the house | Listening | Small to medium | yes |
-| L12 | Buttons that hold while the house is switching | Listening | Small | yes |
-| L13 | Full screen on Android, which needs https | Listening | Medium | |
-| S3 | Feed health in the menu bar | Stations | Small | |
-| S4 | More than twelve stations | Stations | Medium | yes |
-| S5 | Work out the WWOZ repeats | Stations | Small | |
-| S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes |
-| B1 | Today in Grateful Dead history | Beyond radio | Large | yes |
-| B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes |
-| B3 | Line in to the whole house | Beyond radio | Medium | |
-| R1 | Update waiting indicator | Running it | Small | |
-| R2 | Go back one version | Running it | Small | |
-| R3 | Play and stop from the menu bar | Running it | Small to medium | |
-| R4 | Keyboard shortcuts | Running it | Small | |
-| R5 | Tell me when something breaks | Running it | Small | |
-| R6 | A status page for the phone | Running it | Small | |
-| R7 | Update by itself | Running it | Small | |
-| H1 | Presets catch up when a room comes on | Hardware | Medium | |
-| H2 | Firmware change warning | Hardware | Small | |
-| H3 | Switch a room on from the page | Hardware | Unknown | |
-| C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes |
-| T1 | Finish the untested list | Testing | Medium | |
+An empty Status means an idea that has not been started. ✅ means built and running; its section
+below says what was built.
+
+| # | Idea | Area | Size | Miles's | Status |
+|---|---|---|---|---|---|
+| L1 | Volume and mute per room | Listening | Small | | |
+| L2 | Add to Home Screen as an app | Listening | Small | | ✅ Done 18 Dec 2026 |
+| L3 | The last 10 songs played | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
+| L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes | |
+| L5 | Choose which rooms play | Listening | Medium | | |
+| L6 | Sleep timer | Listening | Small | | |
+| L7 | Wake-up and scheduled play | Listening | Medium | | |
+| L8 | Programme guide across the stations | Listening | Large, in stages | yes | |
+| L9 | Auto switch when a station goes to a break | Listening | Large | yes | |
+| L10 | Listening stats, and sorting by them | Listening | Medium | yes | |
+| L11 | Play on this device instead of the house | Listening | Small to medium | yes | |
+| L12 | Buttons that hold while the house is switching | Listening | Small | yes | |
+| L13 | Full screen on Android, which needs https | Listening | Medium | | |
+| S1 | Better streams for WYEP and WUNC | Stations | Small | | ✅ Done 18 Dec 2026 |
+| S2 | Logo art for WBGO and WNCU | Stations | Small | | ✅ Done 18 Dec 2026 |
+| S3 | Feed health in the menu bar | Stations | Small | | |
+| S4 | More than twelve stations | Stations | Medium | yes | |
+| S5 | Work out the WWOZ repeats | Stations | Small | | |
+| S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes | |
+| B1 | Today in Grateful Dead history | Beyond radio | Large | yes | |
+| B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes | |
+| B3 | Line in to the whole house | Beyond radio | Medium | | |
+| R1 | Update waiting indicator | Running it | Small | | |
+| R2 | Go back one version | Running it | Small | | |
+| R3 | Play and stop from the menu bar | Running it | Small to medium | | |
+| R4 | Keyboard shortcuts | Running it | Small | | |
+| R5 | Tell me when something breaks | Running it | Small | | |
+| R6 | A status page for the phone | Running it | Small | | |
+| R7 | Update by itself | Running it | Small | | |
+| H1 | Presets catch up when a room comes on | Hardware | Medium | | |
+| H2 | Firmware change warning | Hardware | Small | | |
+| H3 | Switch a room on from the page | Hardware | Unknown | | |
+| C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes | |
+| T1 | Finish the untested list | Testing | Medium | | |
 
 ---
 
@@ -134,6 +148,47 @@ A slider and a mute button on each streamer row.
 - **Decide:** BeatBaton's volume is fixed at 100 into the amp, and sending it a volume command
   clears its mute, so it should get mute only, or nothing. Should there be one "whole house"
   slider too, or only per room?
+
+### ✅ L2. Add to Home Screen as an app
+
+**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).
+
+The idea: a web app manifest and an icon, so "Add to Home Screen" gives a proper icon that opens
+full screen with no browser bar.
+
+- **Why:** the page is used from the phone; this makes it one tap from the home screen.
+- **What was built:** the page now has a manifest, the name "On Air", and an icon: an amber dot
+  with two rings on the page's dark background. The icon is drawn in code (`icon.py`), so the
+  project still holds no image files.
+- **Decided by Miles:** Android and Chrome only; icon and name only; that icon; that name.
+- **Where it differs from the idea:** it does not open full screen. On Android the icon opens an
+  ordinary Chrome tab, because Chrome gives a page its own window only when it is served over
+  https. Full screen is now its own idea, L13.
+- **Still owed:** nobody has added it to a phone's home screen yet (see T1).
+
+### ✅ L3. The last 10 songs played
+
+**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).
+
+*Miles's idea.* See the last 10 songs, not only the one on air.
+
+- **Why:** radio's oldest problem is the song you just missed.
+- **What was built:**
+  - Tap a station's song and its last 10 open inside the card, newest first: the time, with the
+    title over the artist. One card is open at a time. The bar at the bottom opens the list of
+    the station the house is on.
+  - A song log behind it. Every station is asked once a minute round the clock, and what it
+    played is kept for one month in `history/`, one file per day.
+- **Decided by Miles:** per station, not what the house played. Inside the card. Rows do nothing
+  when tapped (that is L4). Music stations list songs only, and a station with no songs logged
+  (WUNC) lists its programmes. Keep one month. Ask once a minute when the page is closed.
+- **Limits:** WNCU and WUNC give no start times, so theirs are when the dashboard first saw the
+  song. A station whose website falls behind shows old times. Nothing is logged while the Mac is
+  off. README has the full list.
+- **What it opened up:** L4, L9 and L10 read from the song log. L10 wants "all time" and the log
+  keeps a month; that is noted there.
+- **Still owed:** the list after midnight and the log dropping old days have only been tested
+  offline (see T1).
 
 ### L4. Save a song to YouTube Music, and share a link to it
 
@@ -438,6 +493,39 @@ and all. Opening it like an app, full screen, needs the page to be served over h
 
 ## Stations and feeds
 
+### ✅ S1. Better streams for WYEP and WUNC
+
+**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).
+
+The idea: both report 56k. Look for a higher quality feed for each.
+
+- **Why:** every other station is 128k or better, and sound quality comes first here.
+- **What was found:** neither was ever 56k. Both send 128k; only the label in the stream's
+  header says 56, and `stations.py` had copied the label. Neither station offers anything above
+  128k.
+- **What was done:**
+  - WUNC moved from 128k MP3 to its 128k AAC stream, which measured no narrower than the MP3 and
+    slightly fuller at the top. It was started muted on BeatBaton and read back as playing.
+  - WYEP stays on 128k MP3. Its only alternative is a lower-rate kind of AAC.
+  - Both lines in `stations.py` now state the measured figure, and bitrates are measured from
+    the audio from now on, not read from the label.
+- **Still owed:** nobody has listened to WUNC on the new stream (see T1).
+
+### ✅ S2. Logo art for WBGO and WNCU
+
+**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).
+
+The idea: both show no logo in the WiiM app.
+
+- **What was done:** it grew, at Miles's word, into a review of all twelve. Every preset now has
+  square art of 150px or more, and eight logos changed. Five of the old ones were poor: an SVG,
+  a 16px icon, a wide banner, an odd size and a 96px image.
+- **Where the art comes from:** the station's own site where it has a usable square image.
+  Four come from TuneIn's logo host instead: KUTX, WFUV, WBGO (its site icon is cropped
+  mid-word) and KCRW (its image host refuses anything that is not a browser).
+- **Still owed:** nobody has looked at them in the WiiM app. Several have transparent
+  backgrounds (see T1).
+
 ### S3. Feed health in the menu bar
 
 Check every station feed on a timer and show it: a warning on the 📻 icon and a line in the
@@ -699,7 +787,9 @@ The menu checks GitHub now and then and says "2 updates waiting" beside Update t
 A menu item that returns to the version that was running before the last update.
 
 - **Why:** if an update breaks the page, this fixes it in one click, without git.
-- **Size:** Small. `service.py` would note the commit it is leaving on every update.
+- **Size:** Small. `service.py` would note the commit it is leaving on every update. Since
+  18 Dec 2026 every shipped version also has a tag (`v1`, `v2` and so on, see `CHANGELOG.md`),
+  so "go back to v6" is possible too.
 - **Decide:** going back should not rewrite main on GitHub; it only changes what this Mac runs
   until the next update. Is that the behaviour you want?
 

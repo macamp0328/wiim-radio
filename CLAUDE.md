@@ -3,7 +3,8 @@
 Radio presets for the WiiM streamers at home, plus "On Air": a phone-first web page that shows
 what each preset station is playing and starts a station on the whole house in sync.
 Personal project. README.md is the user guide; ROADMAP.md holds ideas that are NOT to be built
-until Miles asks.
+until Miles asks, with the finished ones marked done; CHANGELOG.md says what changed in each
+version.
 
 ## Start here
 
@@ -20,6 +21,8 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
     python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it
+    python3 release.py                     # the change log's versions, and which are on GitHub's Releases page
+    python3 release.py publish             # after shipping: publish the newest CHANGELOG.md entry as a release
     python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
@@ -35,6 +38,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   whether it is a new play; `recent` gives a station's last 10. One JSON line per play in
   `history/YYYY-MM-DD.jsonl`, a month deep, read back at start so a restart logs nothing twice.
 - `icon.py`: draws the home screen icon as PNG in pure Python. There are no image files here.
+- `CHANGELOG.md` + `release.py`: the change log, and the tool that checks it and publishes each
+  entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
+  needs the `gh` command line tool; the dashboard never does.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `status [--json]`, and the git hooks. Log:
@@ -71,11 +77,11 @@ deploy, and he does not want to do it or think about it.
 - Miles's own way to deploy is the menu's "Update to latest main" (`service.py update`). It only
   fast-forwards, and refuses if the main checkout has uncommitted changes or is not on main, so
   never leave edits lying in the main checkout.
-- To ship from a worktree: bring the docs up to date (see "Keep the docs current"), commit,
-  fast-forward main in the main checkout, push main. Then run
-  `python3 service.py status` and do not report the work as shipped until it says the running
-  commit is the latest. If the hook did not fire (for example after `git reset`), run
-  `python3 service.py restart`.
+- To ship from a worktree: bring the docs up to date and add the change log entry (see "Keep the
+  docs current" and "The change log"), commit, fast-forward main in the main checkout, push main.
+  Then run `python3 service.py status` and do not report the work as shipped until it says the
+  running commit is the latest. If the hook did not fire (for example after `git reset`), run
+  `python3 service.py restart`. Last, `python3 release.py publish`.
 - Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
   once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
   addresses that changed, the live page at phone width, its log, and anything it writes to disk.
@@ -103,15 +109,23 @@ until the docs are true again. Docs go to main in the same push as the code.
 
 - The docs, and what each one has to stay true about:
   - `README.md`: how the thing is used and what it does today, the files table, the common jobs.
-  - `ROADMAP.md`: "Where things stand", the table and sections of ideas, and T1, the list of
-    what has not been tested on the real house.
+  - `ROADMAP.md`: "Where things stand", the table and sections of ideas with the finished ones
+    marked done, and T1, the list of what has not been tested on the real house.
+  - `CHANGELOG.md`: one entry per shipped version. See "The change log" below.
   - `CLAUDE.md`: commands, layout, and the rules. A new rule from Miles is written here.
   - `docs/HANDOFF.md`: what has and has not been tested on real hardware, and the loose ends.
   - `.claude/commands/*.md`, `config.example.json`, and the comments at the top of `stations.py`.
-- Completing a roadmap item: take it out of the table and delete its section, describe what was
-  built in "Where things stand", and correct every other idea that leaned on it (a mention by
-  number such as "after L3", a size that assumed it was missing, a row in a table). An item that
-  is only partly done stays, and says what is done and what is left.
+- Completing a roadmap item. Miles wants to see which items are done, in the table and in the
+  detailed list (18 Dec 2026), so a finished idea is never removed:
+  - its row in "All ideas at a glance" gets the Status `✅ Done 18 Dec 2026` (that form exactly);
+  - its section heading gets the tick, `### ✅ L3. The last 10 songs played`, and its first line
+    becomes ``**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).``;
+  - the section is rewritten to say what was built, what Miles decided, where it differs from
+    the idea, and what is still owed;
+  - "Where things stand" is brought up to date, and every other idea that leaned on it is
+    corrected (a size that assumed it was missing, a row in a table, "once L3 exists").
+  An item that is only partly done keeps an empty Status and says what is done and what is left.
+  `tests/test_roadmap.py` fails if the table and the sections disagree.
 - Work that was not on the roadmap still changes it when it settles something an idea talks
   about. Search the roadmap for the thing you changed, not only for an item number.
 - Anything checked on real hardware, or found to be impossible to check from here, goes into
@@ -120,6 +134,29 @@ until the docs are true again. Docs go to main in the same push as the code.
 - A stale line is yours to fix even if another session or a merged branch left it. After a merge
   lands on main, read the docs against it.
 - Updating the roadmap is not permission to build from it. Ideas wait until Miles picks them.
+
+## The change log
+
+Miles's rule (18 Dec 2026): keep a change log, maintained by whoever ships, and do not use the
+roadmap for it. `CHANGELOG.md` is the record; GitHub's Releases page shows the same entries.
+
+- Every push to main that changes what the project does, how it is run, or the rules for working
+  on it gets a new entry at the top of `CHANGELOG.md`, in the same push: the next version number,
+  today's date and a short title, in the form `## v8 (19 Dec 2026): Title`. A push that only
+  tidies wording gets none.
+- Write it for Miles, not for a programmer: what he would notice, in plain words, each line
+  starting `New:`, `Changed:` or `Fixed:`. Name the roadmap item when one was completed. It is
+  not a list of commits.
+- One push, one version. Several things shipped together share an entry.
+- After `service.py status` shows the new commit running, run `python3 release.py publish`. It
+  tags that commit `v8` on GitHub and creates the release from the entry. It refuses if the
+  entry has not been pushed. `python3 release.py` lists what is and is not on GitHub.
+- To correct an entry later, edit `CHANGELOG.md`, push, and run `python3 release.py publish v8`.
+  That rewrites the release's text and leaves its tag alone. Never move or delete a tag.
+- `python3 release.py check` and `tests/test_release.py` fail on a malformed change log: a
+  heading in the wrong form, a missing or repeated version, an empty entry.
+- The roadmap says what could be built and what has been; the change log says when it changed.
+  Do not put a history of changes in ROADMAP.md.
 
 ## Sound quality comes first
 

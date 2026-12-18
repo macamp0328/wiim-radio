@@ -105,7 +105,10 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
 | `backups/` | Preset tables saved before each change. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
-| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, the icon, the dashboard's cache and address, switched-off streamers. |
+| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, the icon, the dashboard's cache and address, switched-off streamers, and that the change log and roadmap are well formed. |
+| `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
+| `release.py` | Checks the change log and publishes its entries as GitHub releases. |
+| `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` | Notes for working on this with Claude Code. |
 
 ## Common jobs
@@ -120,6 +123,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 service.py update                    # the menu's Update to latest main
     python3 dashboard.py --check                 # test every station feed once
     python3 -m unittest discover tests           # offline tests
+    python3 release.py                           # versions in the change log, and which are on GitHub
 
 To change a station: edit its line in `stations.py`, then `apply all`. Use the best stream the
 station offers, and record its real bitrate and codec on that line. Measure the bitrate from the
@@ -183,4 +187,5 @@ probably fill early, and they would have to be timed by ear.
 - It asks all twelve stations what they are playing once a minute, round the clock, for the song
   log (every 20 seconds while the page is open).
 - Needs Python 3.9 or newer. No packages to install.
-- Ideas for later are in `ROADMAP.md`.
+- Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
+  is in `CHANGELOG.md`.

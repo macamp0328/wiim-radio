@@ -1,0 +1,81 @@
+# Change log
+
+What changed in On Air, newest first. It is written for the person using it: what you would
+notice, not a list of commits.
+
+Each entry is one version that was shipped to main, which is also what the Mac runs. The same
+entries are on the repository's Releases page on GitHub, each with a tag (`v1`, `v2` and so on)
+marking the exact code. `python3 release.py` checks this file and publishes it there.
+
+Ideas that are not built yet are in `ROADMAP.md`, not here.
+
+## v7 (18 Dec 2026): A change log, and a roadmap that shows what is done
+
+- New: this change log, and a matching release on GitHub for every version, back to the first.
+- New: `python3 release.py` checks the change log and publishes it to GitHub.
+- Changed: finished ideas stay in the roadmap, marked ✅ in the table and in their own sections,
+  with what was built. Before, they were removed once done.
+- Changed: two standing rules for anyone working on the project are written down. Keep every
+  doc current, and test what was deployed, not only a trial copy.
+- Fixed: the roadmap and the handoff notes had not caught up with the pie timing work in v5.
+
+## v6 (18 Dec 2026): Cards keep their height beside an open list
+
+- Fixed: on a laptop or tablet, opening one station's last 10 songs stretched the cards next to
+  it into tall, mostly empty boxes. They now keep their own height.
+
+## v5 (18 Dec 2026): Pies that follow the sound
+
+- Changed: the pie beside a song now follows what the house hears. The sound reaches the house
+  40 to 75 seconds after a station's website says a song started, so each pie used to run early
+  by that much.
+- New: eight stations carry a measured delay (KUTX, KEXP, The Current, WXPN, WFUV, WYEP, WBGO,
+  WQXR). The figures and how they were measured are in README.
+- Changed: the times in a station's last 10 songs are shifted by the same delay.
+- Known gap: KCRW and WWOZ could not be measured this way. Their pies probably fill about a
+  minute early.
+
+## v4 (18 Dec 2026): The last 10 songs, a home screen icon, better streams and logos
+
+- New: tap a station's song to see the last 10 songs it played, with the time of each. The bar
+  at the bottom opens the list for the station the house is on. Roadmap L3.
+- New: a song log. Every station is asked once a minute round the clock, and a month of what
+  they played is kept.
+- New: a home screen icon and the name "On Air" for the phone. On Android it opens in a Chrome
+  tab, not full screen. Roadmap L2.
+- Fixed: WYEP and WUNC were listed as 56k. Both send 128k; only the stream's own label was
+  wrong. Roadmap S1.
+- Changed: WUNC plays its 128k AAC stream in place of the 128k MP3.
+- Changed: every preset has square logo art for the WiiM app. Eight logos were replaced.
+  Roadmap S2.
+- New: a roadmap of about thirty ideas, each with a size and what needs deciding first.
+- The presets on all three streamers were rewritten for the new stream and logos.
+
+## v3 (18 Dec 2026): It runs by itself
+
+- New: the dashboard starts when you log in and comes back if it stops. The 📻 menu bar item
+  hosts it and shows whether it is serving, with Open On Air, Restart, Update to latest main and
+  Show log.
+- New: pushing to main restarts the dashboard onto the new code. Nothing to do by hand.
+- New: `python3 service.py status`, `restart` and `update`.
+- New: it notices when macOS is blocking it from the streamers, which would otherwise look like
+  every streamer being off.
+
+## v2 (18 Dec 2026): onair.local, switched-off rooms and the song pie
+
+- New: the page is at http://onair.local, with no port number to remember.
+- New: a small pie beside each song shows how far through it is.
+- Changed: a streamer that is switched off is skipped and named, not waited for. The page stays
+  quick with any of them off.
+- New: a streamer that starts up outside the group while the house is playing is added to it.
+- Fixed: the page catches up at once when you come back to it after the phone was locked.
+
+## v1 (18 Dec 2026): First version
+
+- Twelve public and independent radio stations as presets on the WiiM streamers, each on the
+  station's best direct stream.
+- The On Air page: what every station is playing right now, on a phone.
+- Play starts a station on the whole house in sync, taking over from whatever was playing. Stop
+  stops it.
+- `wiim_presets.py` finds streamers and shows, checks, writes and restores their presets, with
+  a backup before every write.
