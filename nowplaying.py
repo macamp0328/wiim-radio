@@ -5,7 +5,8 @@ fetcher that does the network call. A fetcher returns a dict with any of:
 title, artist, album, show, art, note, started, duration. Fetchers may raise; the cache handles that.
 
 `started` (epoch seconds) and `duration` (seconds) feed the "how far through the song" pie on the
-page. They are rough by nature: DJs log late, and the stream reaches the house a little behind.
+page. They are rough by nature: DJs log late, and the stream reaches the house well behind the
+feed (a minute or more on some stations). `Station.delay` corrects the part that is steady.
 """
 import html
 import json
@@ -378,4 +379,6 @@ def now_playing(st: Station) -> Info:
             length = None      # a nicety: the card must never fail because the catalogue did
         if length:
             info["duration"] = length
+    if info.get("started") and st.delay:
+        info["started"] += st.delay     # the feed's clock runs ahead of what the house hears
     return info

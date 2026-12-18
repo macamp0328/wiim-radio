@@ -120,6 +120,17 @@ class NormaliseTests(unittest.TestCase):
     def test_empty_values_dropped(self):
         self.assertEqual(self._with_feed({"title": "A", "artist": "", "art": None}), {"title": "A"})
 
+    def test_stream_delay_moves_the_song_start_later(self):
+        np.FEEDS["_test"] = lambda st: {"title": "A", "started": 1000, "duration": 200}
+        self.addCleanup(np.FEEDS.pop, "_test")
+        late = Station(99, "T", "C", "tag", "q", "http://x", "_test", delay=70)
+        self.assertEqual(np.now_playing(late), {"title": "A", "started": 1070, "duration": 200})
+
+    def test_delay_needs_a_start_time(self):
+        np.FEEDS["_test"] = lambda st: {"title": "A"}
+        self.addCleanup(np.FEEDS.pop, "_test")
+        self.assertEqual(np.now_playing(Station(99, "T", "C", "tag", "q", "http://x", "_test", delay=70)), {"title": "A"})
+
 
 def utc(*parts):
     return datetime(*parts, tzinfo=timezone.utc).timestamp()

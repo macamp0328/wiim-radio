@@ -57,7 +57,8 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
 The small pie next to a song shows roughly how far through it is. It turns red for the last
 stretch, and disappears once a song is well past its length (the station has usually moved on
-and not said so yet). It is an estimate: expect it to be off by half a minute either way.
+and not said so yet). It is an estimate. On the five stations where it has been checked against
+the audio it is usually within 20 seconds; on the others it may run about a minute early.
 
 ## Files
 
@@ -112,6 +113,24 @@ On the dashboard it shows greyed out and is left out of the group until it is sw
 
 Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
 time and the length. WNCU publishes neither, so it never shows a pie.
+
+The audio reaches the house well after the feed says a song started, so each station can carry a
+`delay` in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026 by
+watching the song titles inside each audio stream and timing them against the feed:
+
+| Station | Delay | Measured on |
+| --- | --- | --- |
+| The Current | 70 s | 12 songs, 64 to 74 s |
+| WYEP | 75 s | 13 songs, 70 to 86 s |
+| KUTX | 63 s | 5 songs, 60 to 82 s |
+| WQXR | 50 s | 3 pieces, 45 to 69 s |
+| WBGO | 50 s | 2 songs, 49 and 52 s |
+
+KEXP, KCRW, WXPN, WFUV and WWOZ have not been measured and are left at 0, so their pies probably
+fill early by a similar amount. WFUV names its songs in the stream once a connection has been
+open a few seconds, and KEXP and WXPN send some text, so those three could be measured the same
+way by a listener that stays connected. KCRW and WWOZ send no titles and would have to be timed
+by ear.
 
 ## Things to know
 
