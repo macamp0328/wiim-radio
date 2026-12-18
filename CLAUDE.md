@@ -5,6 +5,14 @@ what each preset station is playing and starts a station on the whole house in s
 Personal project. README.md is the user guide; ROADMAP.md holds ideas that are NOT to be built
 until Miles asks.
 
+## Start here
+
+`docs/HANDOFF.md` has the history: what Miles asked for, why things are the way they are, and
+exactly what has and has not been tested on the real streamers. Read it at the start of a
+session before changing device code.
+
+Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/add-station`.
+
 ## Commands
 
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
@@ -47,12 +55,15 @@ The streamers are live audio equipment in the house. Someone may be listening.
   the devices' own `GetKeyMapping` output. After a firmware update, read a device's table and
   compare it with `_key_xml` before writing.
 - A streamer with no presets returns an empty table (`MaxNumber 0`); `write_presets` handles that.
-- `leader_ip`/`gather_group` use `multiroom:*` and `ConnectMasterAp:JoinGroupMaster`. As of the first
-  commit only the "already grouped, do nothing" path had been exercised on real hardware.
+- `leader_ip`/`gather_group` use `multiroom:*` and `ConnectMasterAp:JoinGroupMaster`. Only the
+  "already grouped, do nothing" path has been exercised on real hardware. See docs/HANDOFF.md.
 - Network sweeps are slow and bursty. Known devices are probed directly; a sweep runs only for
   `find`, or 30s after the dashboard starts.
 
 ## Known devices (Dec 2026)
 
 - BeatBaton: WiiM Pro, the group leader, has the front Preset button.
-- old funk: WiiM Mini. A second Mini exists but was not plugged in when presets were loaded.
+- old funk: WiiM Mini.
+- newnewnew: WiiM Mini.
+
+All three carry the 12 presets and sit in one group behind BeatBaton.

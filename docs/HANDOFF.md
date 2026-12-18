@@ -1,0 +1,84 @@
+# Handoff: how this project got here (18 Dec 2026)
+
+This project started in a Claude chat session on Miles's phone and was moved to Claude Code the
+same day. This file is the context from that session that is not obvious from the code.
+Read it once, then treat CLAUDE.md as the standing guide.
+
+## What Miles asked for, in order
+
+1. Fill the WiiM presets with the country's best independent and NPR music stations at the best
+   stream quality (he named KUTX and KEXP), so the front button on the Pro cycles through them.
+   Plus one great jazz and one great classical station, and WNCU (the NCCU station, local to him).
+2. A live, mobile-first dashboard showing what each station is playing.
+3. Now-playing data for every station, from whatever source exists.
+4. Play button = put every WiiM in one group behind BeatBaton and play that preset, overriding
+   whatever was playing and any other groups.
+5. Proper folder, Claude Code project, private GitHub repo.
+
+His stated preference: Claude does the work end to end; he plugs things in and confirms results.
+
+## Decisions and why
+
+- **Direct stream URLs, not TuneIn or vTuner.** Those services often hand the WiiM a low-bitrate
+  feed. Presets are saved as "Linkplay Radio" entries pointing at each station's best stream.
+- **Lineup of 12** (the app shows 12 slots). WFMU was dropped to make room for WNCU. Miles's old
+  presets KUT 90.5, Hot 97.1, WESA and BBC Radio 3 were dropped with his approval; WYEP and WUNC
+  were kept. Originals are in the first BeatBaton backup.
+- **WBGO is the jazz pick, WQXR the classical pick.** Jazz24 (256k) and KCSM were the alternatives
+  considered for jazz.
+- **Local server instead of a hosted page.** A hosted page cannot call the station sites or reach
+  the streamers on the LAN. So the dashboard is a stdlib Python server on the Mac, opened from the
+  phone over home Wi-Fi.
+- **Stdlib only, Python 3.9.** So it runs on the Mac with nothing to install.
+
+## The devices
+
+| Name | Model | Address on 18 Dec | Notes |
+| --- | --- | --- | --- |
+| BeatBaton | WiiM Pro | 192.168.86.57 | Group leader. Volume sits at 100 (likely fixed output into an amp). |
+| old funk | WiiM Mini | 192.168.86.58 | Follower of BeatBaton. |
+| newnewnew | WiiM Mini | 192.168.86.65 | Follower of BeatBaton. Plugged in last. |
+
+Addresses come from DHCP on a Nest Wifi Pro (192.168.86.x) and can change; `find` re-discovers.
+The Minis have no preset button; they are driven from the app, a remote, or the dashboard.
+All three have the 12 presets as of 18 Dec.
+
+## What has and has not been tested on real hardware
+
+Tested:
+- Writing presets to all three streamers, including one that had an empty preset table.
+- All 12 presets start playing on BeatBaton (checked muted, by status only; nobody listened).
+- Reading status, the playing stream URL, group membership.
+- All 12 now-playing feeds, repeatedly over about 12 hours.
+- Page layout at phone and tablet widths with sample data.
+
+Not tested:
+- **Group take-over.** `gather_group` has only run when everything was already grouped, where it
+  correctly does nothing. Releasing a follower from another group, disbanding a rival group and
+  `ConnectMasterAp:JoinGroupMaster` have never run against these devices. First thing to verify:
+  ungroup a Mini in the WiiM app, press play on the dashboard, confirm it rejoins.
+- The play and stop buttons on the current page version (the endpoints were only exercised with
+  invalid input).
+- Playback on either Mini directly.
+- `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
+  so it works, but nobody has checked it after the folder move.
+- `restore`.
+
+## Loose ends
+
+- `config.json` and `backups/` are not in git. The newnewnew backup and the three-device
+  `config.json` were written to the old working copy at `~/Claude/wiim-presets`. Copy
+  `backups/newnewnew-*.xml` across before deleting that folder. The dashboard will find newnewnew
+  by itself about 30 seconds after it starts.
+- WYEP and WUNC streams report 56k. Better feeds may exist; not yet looked for.
+- WBGO and WNCU have no logo art in the WiiM app.
+- The Current and WFUV are scraped from web pages and will break when those sites change.
+- WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
+- Starting the dashboard automatically at login (a launchd agent) was offered, not built.
+- Per-room play was removed when whole-house play went in. Miles has not asked for it back.
+
+## How the first session was constrained (so you do not repeat its workarounds)
+
+The chat session reached the Mac through a sandboxed Linux VM behind NAT. That is why discovery
+sweeps looked flaky there and why nothing could be left running. Claude Code on the Mac has none
+of those limits: it is on the LAN directly, can run the dashboard, and can use git normally.

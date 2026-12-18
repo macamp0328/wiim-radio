@@ -5,7 +5,16 @@
       "Bash(python3 dashboard.py --check)",
       "Bash(python3 wiim_presets.py find)",
       "Bash(python3 wiim_presets.py show:*)",
-      "Bash(python3 wiim_presets.py backup:*)"
+      "Bash(python3 wiim_presets.py backup:*)",
+      "Bash(python3 dashboard.py)",
+      "Bash(node --check:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(python3 wiim_presets.py apply:*)",
+      "Bash(python3 wiim_presets.py restore:*)"
     ]
   }
 }
