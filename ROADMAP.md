@@ -50,8 +50,8 @@ the easiest place to try things out, because a browser will play any stream addr
 streamer being involved.
 
 **L4, save and share a song, and L12, buttons that hold** (added later the same day). L12 is
-small and stands alone. So does the first stage of L4, sharing with a search link. The later
-stages of L4 are better after L3, because the song you want is often the one that just ended.
+small and stands alone. L4 needs a free Google key before either button does anything useful,
+and is better after L3, because the song you want is often the one that just ended.
 
 **C1, station traits** (added later the same day) changes nothing you can see, but it is the
 groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
@@ -173,7 +173,7 @@ later". When a song I like comes on, I want two buttons:
 
 | Step | What it needs |
 |---|---|
-| A link that searches YouTube for the artist and title | Nothing. It is only an address. |
+| A link that searches YouTube for the artist and title | Nothing. It is only an address. Miles ruled this out: see below. |
 | A link to the actual video | A free Google key and a search through YouTube's official service. The free allowance covers about 100 searches a day. |
 | Adding the song to your playlist | Signing in to Google once and letting the dashboard manage your YouTube playlists. |
 
@@ -208,20 +208,28 @@ already selected, to copy by hand.
 - Some stations give more to search with. WNCU's stream carries a recording code that
   identifies the exact track (seen in the S6 probe).
 
+**Decided by Miles (18 Dec 2026):**
+
+- **Share must link to the song itself.** A link that only opens a YouTube search is not good
+  enough. So Share needs the free Google key from its first version.
+- **Save adds the best guess straight away.** One tap, no confirming. The playlist will collect
+  the odd wrong version, to be tidied up in YouTube Music.
+- **Anyone at home may press Save.** The page has no login and that is fine: household and
+  guests can all add songs.
+
 **Stages:**
 
-1. **Share with a search link.** No Google account and no key. Small.
-2. **A saved list kept by the dashboard itself:** station, time, artist, title. It needs no
+1. **A saved list kept by the dashboard itself:** station, time, artist, title. It needs no
    Google at all, and it is the record the later stages read from. Small.
-3. **Share with a direct link to the video.** Needs the free key. Small on top of 1.
-4. **Save to the YouTube playlist.** Needs the sign-in. Songs saved in stage 2 can be sent up
-   afterwards, so a failed or wrong match loses nothing. Medium.
+2. **Share with a direct link to the video.** Needs the free key. Small to medium.
+3. **Save to the YouTube playlist.** Needs the sign-in. Songs recorded in stage 1 can be sent up
+   afterwards, so a failed match loses nothing. Medium.
 
-- **Size:** Medium as a whole. Stage 1 alone is small.
+- **Size:** Medium as a whole.
 - **Decide:**
-  - Wrong matches: add the best guess straight away, or show what was found and ask first?
-  - Whether a search link is good enough for Share, or it must be the song itself.
-  - Who may press Save. The page has no login, so anyone on home Wi-Fi could add to the list.
+  - What Share does when no video is found, or the best one looks doubtful: copy nothing and
+    say so, or send the best guess. A wrong song sent to a friend is worse than a wrong song in
+    your own playlist.
   - Where the buttons go: on every card, or only on the station that is playing.
   - The playlist's name, and whether it is private.
   - Whether the message should also name the song ("Title by Artist"), so it still makes sense
@@ -401,12 +409,12 @@ a few seconds.
     held until the switch has finished or failed.
   - The holding is done by the dashboard and not only by the page, so two phones cannot trip
     over each other.
-  - If presses do pile up, only the newest counts. The ones in between are dropped.
-- **Size:** Small. The page and one place in the dashboard. The "newest wins" rule can be
-  covered by offline tests without touching a streamer.
+  - **Decided by Miles (18 Dec 2026): taps during a switch are ignored until it is done.** They
+    are not queued and the newest does not win. To change your mind, wait for the switch to
+    finish and tap again.
+- **Size:** Small. The page and one place in the dashboard. The "ignored while switching" rule
+  can be covered by offline tests without touching a streamer.
 - **Decide:**
-  - While a switch is running: ignore other taps, or let the newest tap win once the current
-    switch finishes?
   - A tap on the station already playing: do nothing, or keep today's behaviour? Today that tap
     is also how every room gets pulled back into the group, so "do nothing" would need another
     way to do that.
