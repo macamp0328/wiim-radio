@@ -18,6 +18,10 @@ Read it once, then treat CLAUDE.md as the standing guide.
    bar item and the git hooks), a roadmap of ideas, and then four items from it: the last 10
    songs, a home screen icon, better streams for WYEP and WUNC, and logo art. A separate session
    measured how far each station's sound runs behind its feed and shifted the pies to match.
+7. Later still on 18 Dec, in a software-factory run: three more roadmap items were built and
+   verified offline (272 tests on Python 3.9): L12 (buttons that hold while the house is
+   switching), L11 (play on this device instead of the house), and L4 (one-tap Save to a private
+   "On Air" YouTube Music playlist and Share a direct song link).
 
 His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
 sound quality first, streamers come and go, keep every doc current, mark finished roadmap items
@@ -82,10 +86,22 @@ Tested:
   by tap, mouse and keyboard at phone, tablet and laptop widths, and the icons and manifest
   fetched through `onair.local`. The bar at the bottom was tried with a browser tab pretending
   the house was playing, since the house was stopped.
+- L12, L11 and L4 (18 Dec, offline only, 272 tests passing on Python 3.9): server-side switch
+  hold, HTTP 409 busy rejection, already-playing no-op when synced, Stop preemption, device-play
+  stream payloads and UI behaviour, `saved.jsonl` deduplication and atomic writes, YouTube
+  candidate scoring, search caching, OAuth token handling and playlist sync, and locked `0600`
+  `config.json` updates.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
+- L12 switch hold, already-playing no-op, and Stop preemption on the real streamers and across
+  two phones.
+- L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
+  pie timing feels on a device.
+- L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
+  confirming the private "On Air" playlist appears in the YouTube Music app, and Share
+  clipboard copy on the Android phone.
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
 - Playback on either Mini directly.

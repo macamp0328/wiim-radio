@@ -46,7 +46,33 @@ work laptops), use the numeric address the dashboard prints next to "also at".
 
 Pressing play on a station starts that preset on the leader streamer (BeatBaton) and pulls
 every other WiiM into its group, so the whole house plays in sync. This takes over from
-whatever was playing and breaks up any other groups. Stop stops the whole group.
+whatever was playing and breaks up any other groups. While a switch is running, the page shows
+"Switching to ..." and holds every Play button across all open phones until it finishes; taps
+during a switch are ignored rather than queued, tapping the already-playing station skips
+restarting the stream when rooms are already in sync, and Stop always gets through immediately
+to stop the whole group.
+
+### House or this device
+
+Use the **House** / **This device** toggle in the header to choose where Play goes. In **This
+device** mode your phone or computer plays each station's best stream directly in the browser
+with no re-encoding, with lock-screen controls (station, song, artwork, play and stop). Playing
+on a device leaves the house alone, and Stop controls whichever mode is active.
+
+### Saving and sharing songs
+
+Every station's current song and each row in its last 10 songs has **Save** and **Share**
+buttons, and the **Saved** button in the header opens your saved list.
+
+- **Save** adds the song straight to a private "On Air" playlist in YouTube Music in one tap,
+  and keeps a local record in `saved.jsonl`. Anything saved before YouTube is connected (or
+  while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
+- **Share** copies a message naming the song, artist, station and direct YouTube video link.
+  If no confident match is found it says so instead of sending a wrong song, and if the browser
+  restricts clipboard access over plain http it opens a pre-selected copy box.
+- **One-time YouTube setup:** open **http://onair.local/youtube/setup** (or run
+  `python3 youtube.py setup`) to connect your Google account once for both search and playlist
+  writes. Credentials and tokens are stored in `config.json` with `0600` permissions.
 
 Switching a streamer on while the house is playing is enough. A Mini remembers its group and
 rejoins by itself a couple of seconds after it starts up. As a safety net for one that starts up
@@ -98,14 +124,18 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
 | `history.py` | The song log: what every station played, and each station's last 10. |
+| `saved.py` | Saved songs log (`saved.jsonl`), deduplication, and sync state. |
+| `youtube.py` | YouTube Data API search, OAuth 2.0 setup, playlist sync, and CLI (`status`, `setup`, `sync`). |
 | `icon.py` | Draws the home screen icon, so the project holds no image files. |
 | `service.py` | What the menu bar item runs: status, restart, update from GitHub. Also the git hooks that restart the dashboard when the code changes. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
-| `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
 | `backups/` | Preset tables saved before each change. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
-| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, the icon, the dashboard's cache and address, switched-off streamers, and that the change log and roadmap are well formed. |
+| `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
+| `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
+| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, switched-off streamers, and that the change log and roadmap are well formed. |
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
@@ -122,6 +152,9 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 service.py restart                   # the menu's Restart
     python3 service.py update                    # the menu's Update to latest main
     python3 dashboard.py --check                 # test every station feed once
+    python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
+    python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
+    python3 youtube.py sync                      # backfill pending saved songs to the YouTube Music playlist
     python3 -m unittest discover tests           # offline tests
     python3 release.py                           # versions in the change log, and which are on GitHub
 

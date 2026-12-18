@@ -24,6 +24,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
     python3 release.py                     # the change log's versions, and which are on GitHub's Releases page
     python3 release.py publish             # after shipping: publish the newest CHANGELOG.md entry as a release
     python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
+    python3 youtube.py status              # YouTube Music connection and pending saved songs
+    python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
+    python3 youtube.py sync                # sync pending saved.jsonl entries to the "On Air" playlist
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
@@ -32,11 +35,19 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 
 - `stations.py`: the lineup, single source of truth. Slot order is the Pro's front-button order.
 - `nowplaying.py`: one fetcher per source. Each is a pure `parse_*` function plus a thin `fetch_*`.
-- `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery.
+- `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery, and
+  `wiim.update_config` for atomic locked `0600` updates to `config.json` (shared by `wiim.py`
+  and `youtube.py`).
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
 - `history.py`: the song log. `History.note` is handed every good now-playing answer and decides
   whether it is a new play; `recent` gives a station's last 10. One JSON line per play in
   `history/YYYY-MM-DD.jsonl`, a month deep, read back at start so a restart logs nothing twice.
+- `saved.py`: local saved-songs log (`saved.jsonl`) with normalized title+artist deduplication,
+  atomic rewrites, and playlist sync state. `dashboard.SAVED` is only initialized in `main()`,
+  never on import or `--check`.
+- `youtube.py`: YouTube Data API v3 search scoring, OAuth 2.0 setup (`/youtube/setup` and CLI
+  `status|setup|sync`), private "On Air" playlist creation/sync, and search cache
+  (`youtube_cache.json`).
 - `icon.py`: draws the home screen icon as PNG in pure Python. There are no image files here.
 - `CHANGELOG.md` + `release.py`: the change log, and the tool that checks it and publishes each
   entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
@@ -53,13 +64,17 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
   that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
-- `config.json` (gitignored): remembered streamers, optional `"leader"` and `"auto_join"`. See `config.example.json`.
+- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`, and
+  `"youtube"` OAuth credentials/tokens (`0600` permissions via `wiim.update_config`). See
+  `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
 - `history/` (gitignored): the song log. Only the running dashboard writes it.
-- All three live in the main checkout only. `wiim.data_dir` points the code there when it runs
-  from a git worktree, so sessions share one device list and backups outlive the worktree. A trial
-  dashboard started from a worktree would therefore write to the real song log: point
-  `dashboard.HISTORY` somewhere else first.
+- `saved.jsonl` (gitignored): saved songs and their YouTube Music playlist sync status.
+- `youtube_cache.json` (gitignored): cached YouTube search lookups for Share and Save.
+- All five live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
+  share one device list and backups outlive the worktree. A trial dashboard started from a
+  worktree would therefore write to the real song log and saved list: point `dashboard.HISTORY`
+  and `dashboard.SAVED` somewhere else first.
 
 ## Shipping: main is what is running
 

@@ -9,6 +9,25 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v9 (18 Dec 2026): Play on this device, buttons that hold, and save or share a song
+
+- New: switch between **House** and **This device** in the header to listen directly on your
+  phone or computer over each station's best stream (no re-encoding), with lock-screen controls.
+  Playing on a device leaves the house alone, and Stop controls whichever mode is active.
+  Roadmap L11.
+- New: switching stations on the house now holds all Play buttons across every open phone and
+  shows "Switching to ..." until the switch finishes. Taps during a switch are ignored rather
+  than queued, tapping the already-playing station skips restarting the stream when rooms are
+  already in sync, and Stop always gets through immediately. Roadmap L12.
+- New: one-tap **Save** and **Share** buttons on every station's current song and last-10 list.
+  Save adds the song straight to a private "On Air" YouTube Music playlist (and keeps a local
+  record in `saved.jsonl` that backfills automatically once Google sign-in is connected at
+  `/youtube/setup` or via `python3 youtube.py setup`). Share copies a direct YouTube song link
+  with the song, artist and station, refusing uncertain matches and falling back cleanly when a
+  browser restricts clipboard access over plain http. Roadmap L4.
+- Changed: reading and writing `config.json` is now locked and atomic with `0600` permissions so
+  streamer rescans and saved YouTube credentials never overwrite each other.
+
 ## v8 (18 Dec 2026): A medley no longer gets the length of its first half
 
 - Fixed: on KEXP, KCRW, WXPN and WFUV a song whose title only began like another one was given

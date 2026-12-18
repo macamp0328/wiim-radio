@@ -29,7 +29,14 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   128k or better, and every preset has square logo art.
 - The On Air page at http://onair.local: what every station is playing, a small pie showing how
   far through each song is, each station's last 10 songs (tap its card), Play on the whole
-  house, Stop, and which streamers are on.
+  house or on **This device** (with lock-screen controls), Stop, and which streamers are on.
+- Switching on the house holds every Play button across all open phones with "Switching to ..."
+  until the switch finishes, ignores taps during a switch, skips restarting the already-playing
+  station when rooms are in sync, and lets Stop through immediately.
+- One-tap **Save** and **Share** buttons on every station's current song and last-10 list, with
+  a Saved list in the header, local backup and automatic backfill in `saved.jsonl`, private
+  "On Air" YouTube Music playlist sync once Google sign-in is connected at `/youtube/setup` (or
+  `python3 youtube.py setup`), and direct YouTube Share links with a copy dialog fallback.
 - Pies that follow the sound, not the website. The sound reaches the house 40 to 75 seconds after
   a station's website says a song started. Eight stations were timed on 18 Dec 2026 and each
   carries its own `delay` in `stations.py`, which shifts its pie and the times in its last 10.
@@ -65,13 +72,14 @@ They lean on each other, which suggests an order:
 5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
    watching before it should be trusted to change what the house is playing.
 
-**L11, play on this device** (added later the same day) stands alone and is small. It is also
-the easiest place to try things out, because a browser will play any stream address without a
-streamer being involved.
+**L11, play on this device. ✅ Done on 18 Dec 2026.** Added later the same day. It stands alone
+and is also the easiest place to try things out, because a browser will play any stream address
+without a streamer being involved.
 
-**L4, save and share a song, and L12, buttons that hold** (added later the same day). L12 is
-small and stands alone. L4 needs a free Google key before either button does anything useful,
-and can build on the last 10 songs, because the song you want is often the one that just ended.
+**L4, save and share a song, and L12, buttons that hold. ✅ Both done on 18 Dec 2026.** Added
+later the same day. L12 stood alone. L4 builds on the last 10 songs, because the song you want
+is often the one that just ended, and needs a one-time Google sign-in at `/youtube/setup` (or
+`python3 youtube.py setup`) before YouTube Music sync and Share links go live.
 
 **C1, station traits** (added later the same day) changes nothing you can see, but it is the
 groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
@@ -102,15 +110,15 @@ below says what was built.
 | L1 | Volume and mute per room | Listening | Small | | |
 | L2 | Add to Home Screen as an app | Listening | Small | | ✅ Done 18 Dec 2026 |
 | L3 | The last 10 songs played | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
-| L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes | |
+| L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes | ✅ Done 18 Dec 2026 |
 | L5 | Choose which rooms play | Listening | Medium | | |
 | L6 | Sleep timer | Listening | Small | | |
 | L7 | Wake-up and scheduled play | Listening | Medium | | |
 | L8 | Programme guide across the stations | Listening | Large, in stages | yes | |
 | L9 | Auto switch when a station goes to a break | Listening | Large | yes | |
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes | |
-| L11 | Play on this device instead of the house | Listening | Small to medium | yes | |
-| L12 | Buttons that hold while the house is switching | Listening | Small | yes | |
+| L11 | Play on this device instead of the house | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
+| L12 | Buttons that hold while the house is switching | Listening | Small | yes | ✅ Done 18 Dec 2026 |
 | L13 | Full screen on Android, which needs https | Listening | Medium | | |
 | S1 | Better streams for WYEP and WUNC | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | | ✅ Done 18 Dec 2026 |
@@ -179,9 +187,10 @@ full screen with no browser bar.
     the station the house is on.
   - A song log behind it. Every station is asked once a minute round the clock, and what it
     played is kept for one month in `history/`, one file per day.
-- **Decided by Miles:** per station, not what the house played. Inside the card. Rows do nothing
-  when tapped (that is L4). Music stations list songs only, and a station with no songs logged
-  (WUNC) lists its programmes. Keep one month. Ask once a minute when the page is closed.
+- **Decided by Miles:** per station, not what the house played. Inside the card. Rows did
+  nothing when tapped in L3 (L4 later added Save and Share buttons on each row). Music stations
+  list songs only, and a station with no songs logged (WUNC) lists its programmes. Keep one
+  month. Ask once a minute when the page is closed.
 - **Limits:** WNCU and WUNC give no start times, so theirs are when the dashboard first saw the
   song. A station whose website falls behind shows old times. Nothing is logged while the Mac is
   off. README has the full list.
@@ -190,89 +199,42 @@ full screen with no browser bar.
 - **Still owed:** the list after midnight and the log dropping old days have only been tested
   offline (see T1).
 
-### L4. Save a song to YouTube Music, and share a link to it
+### ✅ L4. Save a song to YouTube Music, and share a link to it
 
-*Miles's idea (18 Dec 2026).* It replaces a vaguer entry that stood here, "save a track for
-later". When a song I like comes on, I want two buttons:
+**Done on 18 Dec 2026** (v9 in `CHANGELOG.md`).
 
-- **Save song.** We create a new YouTube Music playlist. The button finds the song in YouTube
-  Music and adds it to that list.
-- **Share song.** Find the song on YouTube, falling back to YouTube Music, and put a message on
-  my clipboard so I can paste it into whatever app I am sending from:
+*Miles's idea (18 Dec 2026).* One-tap buttons on the page to save a song straight to a YouTube
+Music playlist and to copy a shareable message with a direct link to the song.
 
-      I just heard this on the radio ({{station}}), and you should give it a listen:  {{link to the song}}
-
-- **Why:** radio's best moment is a song you did not know, and today it is gone when it ends.
-
-**The two buttons are very different sizes,** because of what Google asks for. Checked on
-18 Dec 2026 against Google's published figures
-(developers.google.com/youtube/v3/determine_quota_cost); check again before building.
-
-| Step | What it needs |
-|---|---|
-| A link that searches YouTube for the artist and title | Nothing. It is only an address. Miles ruled this out: see below. |
-| A link to the actual video | A free Google key and a search through YouTube's official service. The free allowance covers about 100 searches a day. |
-| Adding the song to your playlist | Signing in to Google once and letting the dashboard manage your YouTube playlists. |
-
-- **YouTube Music has no official service of its own for other programs.** The official route
-  is YouTube's general one, whose playlists belong to the same Google account. A playlist made
-  that way is expected to show up in the YouTube Music app, but that was not confirmed. A test
-  playlist would settle it in a minute.
-- **There is an unofficial route** (a library called ytmusicapi) that talks to YouTube Music by
-  imitating the website with your browser's cookies. It breaks this project's nothing-to-install
-  rule and can stop working whenever the site changes. Not recommended.
-- **A trap with the sign-in.** Google sign-ins for a personal project left in "testing" status
-  are widely reported to expire after 7 days. The project has to be switched to "in production",
-  or you would be signing in again every week.
-- **The key and the sign-in are secrets.** They would live in `config.json`, never in git, the
-  same as the key in B2.
-
-**The clipboard has a real limit.** Checked on 18 Dec 2026 in a Chrome-based browser: at
-http://onair.local the modern way for a page to write to the clipboard is switched off, and so
-is the phone's share sheet. Browsers allow both only on secure (https) pages. The older copy
-command still works on the plain page and is what this would use. It has not been tried on an
-iPhone, where it is fussier. If it fails there, the fallback is to show the message in a box,
-already selected, to copy by hand.
-
-**Which song, and which video?**
-
-- The page shows a new song when the station's website says so, and the sound reaches the house
-  40 to 75 seconds after that (timed on eight stations, 18 Dec 2026; the figures are in README).
-  So for about the last minute of a song the card already shows the next one, and a Save pressed
-  then would save the wrong song. The last 10 songs on each card is the fix: save or share from
-  the history, not only from the song on air. Each station's measured `delay` could also tell
-  the button which of the two songs is being heard.
-- Picking the right video is the unreliable part. Radio plays live versions, B-sides and local
-  bands. A search can return a cover, a lyric video or nothing.
-- Some stations give more to search with. WNCU's stream carries a recording code that
-  identifies the exact track (seen in the S6 probe).
-
-**Decided by Miles (18 Dec 2026):**
-
-- **Share must link to the song itself.** A link that only opens a YouTube search is not good
-  enough. So Share needs the free Google key from its first version.
-- **Save adds the best guess straight away.** One tap, no confirming. The playlist will collect
-  the odd wrong version, to be tidied up in YouTube Music.
-- **Anyone at home may press Save.** The page has no login and that is fine: household and
-  guests can all add songs.
-
-**Stages:**
-
-1. **A saved list kept by the dashboard itself:** station, time, artist, title. It needs no
-   Google at all, and it is the record the later stages read from. Small.
-2. **Share with a direct link to the video.** Needs the free key. Small to medium.
-3. **Save to the YouTube playlist.** Needs the sign-in. Songs recorded in stage 1 can be sent up
-   afterwards, so a failed match loses nothing. Medium.
-
-- **Size:** Medium as a whole.
-- **Decide:**
-  - What Share does when no video is found, or the best one looks doubtful: copy nothing and
-    say so, or send the best guess. A wrong song sent to a friend is worse than a wrong song in
-    your own playlist.
-  - Where the buttons go: on every card, or only on the station that is playing.
-  - The playlist's name, and whether it is private.
-  - Whether the message should also name the song ("Title by Artist"), so it still makes sense
-    if the link is wrong.
+- **Why:** radio's best moment is a song you did not know, and before this it was gone when it
+  ended.
+- **What was built:**
+  - **Save** and **Share** buttons on every station's current song and on every song row in its
+    last-10 list, plus a **Saved** button and modal in the header showing saved tracks and their
+    sync status.
+  - A single Google OAuth 2.0 sign-in covering both YouTube search and playlist writes, set up
+    once at `/youtube/setup` or via `python3 youtube.py setup` (with `status` and `sync`
+    commands alongside it). Credentials and tokens live in `config.json` (written atomically
+    with `0600` permissions), and YouTube search results are cached in `youtube_cache.json`.
+  - A private "On Air" YouTube playlist is created automatically on the first save. Every Save
+    also writes a local record in `saved.jsonl` so nothing is lost before sign-in or when Google
+    is unreachable; pending songs backfill automatically once YouTube Music is connected.
+  - Share looks up the song on YouTube and copies a message naming the song, artist, station and
+    direct YouTube link. It refuses uncertain matches rather than sending a friend the wrong
+    song, and falls back to a pre-selected `<dialog>` copy box when the browser restricts
+    clipboard access over plain http.
+- **Decided by Miles:**
+  - **One tap on Save straight into the playlist,** with zero extra steps per song. The odd wrong
+    version can be tidied up in YouTube Music later.
+  - **Share must link to the song itself,** not a YouTube search page.
+  - **Anyone at home may press Save.** The page has no login and household or guests can add
+    songs.
+- **Notes and traps kept in mind:** Google OAuth projects left in "testing" status expire tokens
+  after 7 days, so the Google Cloud project should be switched to "in production" during setup.
+  Using YouTube's official Data API keeps the project's stdlib-only, nothing-to-install rule.
+- **Still owed:** running the one-time Google OAuth sign-in via `/youtube/setup` (or
+  `python3 youtube.py setup`), confirming the private "On Air" playlist appears in the YouTube
+  Music app, and checking Share clipboard copy on the Android phone (see T1).
 
 ### L5. Choose which rooms play
 
@@ -383,88 +345,57 @@ stations by it.
   - Whether a station left playing in an empty house should count. The dashboard cannot tell if
     anyone is listening, only that a streamer is on and playing.
 
-### L11. Play on this device instead of the house
+### ✅ L11. Play on this device instead of the house
 
-*Miles's idea.* Today the page is a remote control for the WiiMs. This adds a second way to
-listen: open the page on a phone or computer and have the station play through that device.
+**Done on 18 Dec 2026** (v9 in `CHANGELOG.md`).
 
-**The rule Miles set: it is either/or.** Playing on a device is separate from playing on the
-house. It does not join the WiiM group and nothing tries to keep the two in time.
+*Miles's idea.* A second way to listen: open the page on a phone or computer and play any
+station directly through that device instead of the WiiMs.
 
 - **Why:** listen through headphones, or in a room with no streamer, with the same lineup and
   the same now-playing page.
-- **What is there to build on:** all twelve streams are secure addresses in MP3 or AAC, formats
-  the main browsers play (not yet tried here). The browser would connect to the station
-  directly, so the dashboard carries no audio and nothing is re-encoded; the device gets the
-  station's best stream exactly as the WiiMs do.
-- **What it needs:** an audio player in the page, the stream address added to the data the page
-  already fetches (it is not there today), and a clear way to choose where Play goes.
-- **Worth adding with it:** lock-screen controls. Browsers let a page put the station, song and
-  artwork on the phone's lock screen with play and stop buttons, and keep playing when the
-  screen is off.
-- **Things to expect:**
-  - Some stations can open a new connection with an advert (KEXP, WXPN, WFUV and WUNC did in
-    the S6 probes, 7 to 35 seconds), though not every time. Starting one of those on a device
-    will sometimes begin with it.
-  - The song shown comes from the station's website feed, which runs 40 to 75 seconds ahead of
-    the sound on the WiiMs (measured 18 Dec 2026; each station's `delay` shifts its pie to
-    match). A browser holds a different amount of sound in reserve than a WiiM does, so on a
-    device the pie may be out by a different amount. That would need timing on the device.
-  - A phone on mobile data would be using its data allowance. The page itself is only reachable
-    on home Wi-Fi today, so this arises only if that changes (see "Considered and parked").
-- **Size:** Small to medium. It is all in the page and one small change to the data behind it.
-  It needs trying on your own phone and on the Mac's browser, since phones are fussier about
-  audio than computers.
-- **Decide:**
-  - How the choice is made. One switch at the top ("House" or "This device") that every Play
-    button obeys, or two buttons on each card.
-  - What "either/or" means when the house is already playing. Starting playback on a device
-    could leave the house alone (someone else may be listening there) or stop it. Leaving it
-    alone seems the safer default; say if you want it to stop.
-  - Whether Stop on the page should stop only the device, only the house, or whichever is
-    selected.
-  - Whether device listening should count in the stats (L10). The dashboard cannot hear a
-    browser, so the page would have to report it.
-- **How it helps other ideas:** a browser will play any stream address, so "more than twelve
-  stations" (S4) could arrive on devices before the WiiM side is solved, and auto switch (L9)
-  can be tried on a device without touching the house. One limit: browsers do not play one file
-  into the next without a gap, so the Grateful Dead shows (B1) would not be gapless on a device
-  without considerably more work.
+- **What was built:**
+  - A **House** / **This device** toggle in the header that every Play button obeys.
+  - Direct `<audio>` playback in the browser over each station's best HTTPS stream (stream
+    addresses are now sent with the station data), so no audio passes through the dashboard and
+    nothing is re-encoded.
+  - Media Session lock-screen controls (station, song, artwork, play and stop) so playback keeps
+    going when the screen is off.
+  - Starting a station on a device leaves the house alone, and Stop controls whichever mode is
+    active (the device or the house).
+- **Decided by Miles:** either/or only. Device playback never joins the WiiM group and nothing
+  tries to keep the two in sync.
+- **How it helps other ideas:** a browser plays any stream address, so "more than twelve
+  stations" (S4) can arrive on devices before the WiiM side is solved, and auto switch (L9) can
+  be tried on a device without touching the house. Browsers still do not play one file into the
+  next without a gap, so Grateful Dead shows (B1) would not be gapless on a device without extra
+  work.
+- **Still owed:** testing playback on the Android phone and Mac browser, including lock-screen
+  controls and how the pie timing feels on a device compared with the WiiMs (see T1).
 
-### L12. Buttons that hold while the house is switching
+### ✅ L12. Buttons that hold while the house is switching
 
-*Miles's idea (18 Dec 2026).* Debounce the buttons on the page, since switching stations takes
-a few seconds.
+**Done on 18 Dec 2026** (v9 in `CHANGELOG.md`).
 
-- **What happens today** (read from the code on 18 Dec 2026, not tried on the streamers):
-  - Pressing Play dims only that one button. The other eleven Play buttons and Stop stay live.
-  - The page draws all its buttons afresh on every refresh, so a refresh during those seconds
-    brings the dimmed button back to life.
-  - Nothing on the page says "switching". The note symbol on the playing station appears at the
-    next refresh, about 2.5 seconds later.
-  - The dashboard takes Play presses one at a time, in the order they arrive, and carries out
-    every one in full. Three quick taps on three stations start three stations in turn, each
-    with its own regrouping of the rooms.
-  - Stop does not wait its turn. A Stop pressed during a switch can be followed by the station
-    starting anyway.
-  - A second tap on the station already playing sends the same command again. That probably
-    restarts the stream (not tested), and on a station that can open with an advert (C1) could
-    mean hearing the advert again.
-- **What it should do:**
-  - One tap shows on the page at once, for example "Switching to KEXP", with every Play button
-    held until the switch has finished or failed.
-  - The holding is done by the dashboard and not only by the page, so two phones cannot trip
-    over each other.
-  - **Decided by Miles (18 Dec 2026): taps during a switch are ignored until it is done.** They
-    are not queued and the newest does not win. To change your mind, wait for the switch to
-    finish and tap again.
-- **Size:** Small. The page and one place in the dashboard. The "ignored while switching" rule
-  can be covered by offline tests without touching a streamer.
-- **Decide:**
-  - A tap on the station already playing: do nothing, or keep today's behaviour? Today that tap
-    is also how every room gets pulled back into the group, so "do nothing" would need another
-    way to do that.
-  - Whether Stop should always get through at once, even in the middle of a switch.
+*Miles's idea (18 Dec 2026).* Debounce the buttons on the page while the house takes a few
+seconds to switch stations and regroup the streamers.
+
+- **Why:** before this, pressing Play dimmed only that one button until the next refresh, quick
+  taps queued up in order and ran one after another, and Stop could lose a race against a switch
+  already in flight.
+- **What was built:**
+  - Server-side switch hold in `Devices.switch_to` so every open phone sees the same switching
+    state and two phones cannot trip over each other.
+  - While switching, the page shows "Switching to ..." and holds every Play button until the
+    switch finishes or fails. Any Play request arriving mid-switch is rejected with HTTP 409 and
+    ignored rather than queued.
+  - Tapping Play on the station the house is already playing skips restarting the stream when
+    every on-line room is already in sync (and still regroups if a room is out of sync).
+  - Stop always gets through immediately, preempting an in-progress switch.
+- **Decided by Miles:** taps during a switch are ignored until it is done, neither queued nor
+  latest-wins.
+- **Still owed:** trying the switch hold, already-playing no-op, and Stop preemption on the real
+  streamers and across two phones (see T1).
 
 ### L13. Full screen on Android, which needs https
 
@@ -474,8 +405,10 @@ and all. Opening it like an app, full screen, needs the page to be served over h
 - **Why it is not there already:** Chrome on Android gives a page its own full-screen window
   only when the page is secure. The dashboard speaks plain http, so it gets a shortcut. An
   iPhone does not have this limit.
-- **It would unlock more than the look.** L4 found that the phone's share sheet and the modern
-  way to copy to the clipboard are switched off on the plain page for the same reason.
+- **It would unlock more than the look.** L4 works on the plain page today using the older
+  `execCommand` copy call and a `<dialog>` fallback box, because the modern Clipboard API and
+  the phone's native share sheet are switched off on plain http for the same reason. Serving
+  over https would unlock both.
 - **Two routes, neither proven here:**
   - *A certificate the dashboard makes for itself,* limited to `onair.local`. Each phone has to
     be told once, in Android's settings, to trust it, and Android shows a warning when you do.
@@ -743,9 +676,10 @@ play is instant. A date usually has a handful of shows across the years, not hun
   move cleanly from it into the show, is untested. It rides on the same direct play as S4 and
   the queue from B1.
 
-**New for this project:** it would be the first feature that needs a paid outside service and
-a secret key. The key would live in `config.json`, which is not in git, and must never be
-committed. Sending requests with the standard library keeps the "nothing to install" rule.
+**New for this project:** it would be the first feature that needs a paid outside service. Its
+secret key would live in `config.json` (which already holds the Google credentials for L4 with
+`0600` permissions, is not in git, and must never be committed). Sending requests with the
+standard library keeps the "nothing to install" rule.
 
 - **Size:** Large on top of B1, but it stages well:
   1. Script only: show the written segment on the page beside the show. This proves the research
@@ -979,6 +913,13 @@ behind them.
 Things that work in tests or by reasoning but have not been seen on the real house:
 
 - Play and Stop tapped on a phone.
+- L12 switch hold, already-playing no-op, and Stop preemption on the real streamers and across
+  two phones.
+- L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
+  pie timing feels on a device.
+- L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
+  confirming the private "On Air" playlist appears in the YouTube Music app, and Share
+  clipboard copy on the Android phone.
 - "Add to Home screen" from Chrome on the Android phone: the icon and the name under it.
 - The logo art in the WiiM app, nine presets of which changed on 18 Dec 2026. Several images have
   transparent backgrounds and nobody has seen how the app draws those.

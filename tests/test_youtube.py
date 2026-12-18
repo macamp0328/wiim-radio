@@ -1,0 +1,723 @@
+"""Offline tests for the YouTube Data API v3 client (youtube.py).
+Run from the project folder:  python3 -m unittest tests.test_youtube
+"""
+import json
+import os
+import stat
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.parse
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import saved    # noqa: E402
+import wiim     # noqa: E402
+import youtube  # noqa: E402
+
+
+def yt_item(video_id, title, channel):
+    return {
+        "id": {"kind": "youtube#video", "videoId": video_id},
+        "snippet": {"title": title, "channelTitle": channel},
+    }
+
+
+def json_resp(payload, status=200):
+    return status, json.dumps(payload).encode("utf-8")
+
+
+class PureHelperTests(unittest.TestCase):
+    def test_urls(self):
+        self.assertEqual(youtube.playlist_url("PL123"), "https://music.youtube.com/playlist?list=PL123")
+        self.assertEqual(youtube.playlist_url(""), "")
+        self.assertEqual(youtube.video_url("abc"), "https://www.youtube.com/watch?v=abc")
+        self.assertEqual(youtube.music_video_url("abc"), "https://music.youtube.com/watch?v=abc")
+        self.assertEqual(youtube.playlist_url("PL&foo=bar"), "https://music.youtube.com/playlist?list=PL%26foo%3Dbar")
+        self.assertEqual(youtube.video_url("a/b?c=1"), "https://www.youtube.com/watch?v=a%2Fb%3Fc%3D1")
+        self.assertEqual(youtube.music_video_url("a b#c"), "https://music.youtube.com/watch?v=a%20b%23c")
+
+    def test_format_share_message_with_and_without_artist(self):
+        with_artist = youtube.format_share_message(
+            "KEXP 90.3", "Puppet", "SAULT", "https://music.youtube.com/watch?v=xyz"
+        )
+        self.assertEqual(
+            with_artist,
+            'I just heard "Puppet" by SAULT on the radio (KEXP 90.3), and you should give it a listen:  https://music.youtube.com/watch?v=xyz',
+        )
+        without_artist = youtube.format_share_message(
+            "WWOZ", "Second Line", "", "https://music.youtube.com/watch?v=abc"
+        )
+        self.assertEqual(
+            without_artist,
+            'I just heard "Second Line" on the radio (WWOZ), and you should give it a listen:  https://music.youtube.com/watch?v=abc',
+        )
+        self.assertNotIn("\u2014", with_artist)
+        self.assertNotIn("\u2014", without_artist)
+
+
+class ScoreCandidateTests(unittest.TestCase):
+    def test_topic_channel_beats_cover_karaoke_and_lyrics(self):
+        topic = yt_item("v1", "Puppet", "SAULT - Topic")
+        lyrics = yt_item("v2", "SAULT - Puppet (Lyrics)", "Lyrics Hub")
+        cover = yt_item("v3", "SAULT - Puppet (Piano Cover)", "Piano Guy")
+        karaoke = yt_item("v4", "Puppet Karaoke Version", "KaraFun")
+
+        s_topic, c_topic = youtube.score_candidate("SAULT", "Puppet", topic)
+        s_lyrics, c_lyrics = youtube.score_candidate("SAULT", "Puppet", lyrics)
+        s_cover, c_cover = youtube.score_candidate("SAULT", "Puppet", cover)
+        s_karaoke, c_karaoke = youtube.score_candidate("SAULT", "Puppet", karaoke)
+
+        self.assertTrue(c_topic)
+        self.assertTrue(c_lyrics)
+        self.assertFalse(c_cover)
+        self.assertFalse(c_karaoke)
+        self.assertGreater(s_topic, s_lyrics)
+        self.assertGreater(s_lyrics, s_cover)
+        self.assertGreater(s_cover, s_karaoke)
+
+    def test_html_entities_and_vevo_channel(self):
+        item = yt_item(
+            "v1",
+            "Simon &amp; Garfunkel - The Sound of Silence (Official Audio)",
+            "SimonGarfunkelVEVO",
+        )
+        score, confident = youtube.score_candidate("Simon & Garfunkel", "The Sound of Silence", item)
+        self.assertTrue(confident)
+        self.assertGreater(score, 12.0)
+
+    def test_penalizes_slowed_reverb_medley_reaction_and_tutorial(self):
+        for bad_title in (
+            "Radiohead - Creep (Slowed + Reverb)",
+            "Radiohead - Creep (Nightcore)",
+            "Radiohead - Creep Guitar Lesson",
+            "Radiohead - Creep Reaction",
+            "Radiohead - Creep 1 Hour",
+            "Radiohead Greatest Hits Medley",
+        ):
+            _score, confident = youtube.score_candidate(
+                "Radiohead", "Creep", yt_item("bad", bad_title, "Random")
+            )
+            self.assertFalse(confident, f"Expected not confident for {bad_title!r}")
+
+    def test_penalty_word_inside_real_word_or_requested_title_not_penalized(self):
+        item = yt_item("v1", "Undercover Martyn", "Two Door Cinema Club - Topic")
+        _score, confident = youtube.score_candidate("Two Door Cinema Club", "Undercover Martyn", item)
+        self.assertTrue(confident)
+
+        cover_req = yt_item("v2", "Hurt (Cover)", "Johnny Cash - Topic")
+        _score2, confident2 = youtube.score_candidate("Johnny Cash", "Hurt (Cover)", cover_req)
+        self.assertTrue(confident2)
+
+    def test_missing_artist_distinctive_vs_short_title(self):
+        good = yt_item("v1", "Crosby, Stills & Nash - Deja Vu", "Rhino")
+        _s1, c1 = youtube.score_candidate("", "Crosby, Stills & Nash - Deja Vu", good)
+        self.assertTrue(c1)
+
+        ambiguous = yt_item("v2", "Hi", "Random")
+        _s2, c2 = youtube.score_candidate("", "Hi", ambiguous)
+        self.assertFalse(c2)
+
+
+class FakeOpener:
+    """Scripted HTTP responder recording every outgoing request."""
+    def __init__(self, handler):
+        self.handler = handler
+        self.calls = []
+
+    def __call__(self, req, timeout):
+        body = req.data.decode("utf-8", "replace") if req.data else ""
+        headers = {k.lower(): v for k, v in req.header_items()}
+        entry = {"method": req.get_method(), "url": req.full_url, "headers": headers, "body": body}
+        self.calls.append(entry)
+        return self.handler(entry)
+
+
+class YouTubeClientTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.config_path = self.folder / "config.json"
+        self.cache_path = self.folder / "youtube_cache.json"
+        self.saved_path = self.folder / "saved.jsonl"
+        self.store = saved.SavedSongs(self.saved_path)
+
+    def _write_config(self, data):
+        self.config_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    def _connected_config(self, **overrides):
+        yt = {
+            "client_id": "cid-123",
+            "client_secret": "csec-456",
+            "access_token": "tok-live",
+            "refresh_token": "ref-789",
+            "expires_at": time.time() + 3600,
+            "playlist_name": "On Air",
+            "playlist_id": "PL-existing",
+        }
+        yt.update(overrides)
+        self._write_config({"leader": "BeatBaton", "devices": [{"ip": "192.168.1.5"}], "auto_join": True, "youtube": yt})
+
+    # ---- config & status ----------------------------------------------------
+    def test_status_missing_config_and_never_leaks_secrets(self):
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        st = client.status()
+        self.assertEqual(st, {
+            "connected": False,
+            "auth_expired": False,
+            "has_search": False,
+            "has_client": False,
+            "playlist_id": "",
+            "playlist_name": "On Air",
+            "playlist_url": "",
+        })
+
+        self._connected_config(api_key="AIzaSecretKey")
+        st2 = client.status()
+        self.assertTrue(st2["connected"])
+        self.assertTrue(st2["has_search"])
+        self.assertTrue(st2["has_client"])
+        self.assertEqual(st2["playlist_id"], "PL-existing")
+        self.assertEqual(st2["playlist_url"], "https://music.youtube.com/playlist?list=PL-existing")
+        serialized = json.dumps(st2)
+        for secret in ("csec-456", "AIzaSecretKey", "tok-live", "ref-789", "cid-123"):
+            self.assertNotIn(secret, serialized)
+
+    def test_save_credentials_preserves_other_config_keys(self):
+        self._write_config({"leader": "BeatBaton", "devices": [{"ip": "10.0.0.1"}], "auto_join": False})
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        client.save_credentials(client_id="cid", client_secret="csec", api_key="akey", playlist_name="Radio Picks")
+        cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
+        self.assertEqual(cfg["leader"], "BeatBaton")
+        self.assertEqual(cfg["devices"], [{"ip": "10.0.0.1"}])
+        self.assertEqual(cfg["auto_join"], False)
+        self.assertEqual(cfg["youtube"]["client_id"], "cid")
+        self.assertEqual(cfg["youtube"]["client_secret"], "csec")
+        self.assertEqual(cfg["youtube"]["api_key"], "akey")
+        self.assertEqual(cfg["youtube"]["playlist_name"], "Radio Picks")
+
+        # Empty values do not overwrite saved credentials
+        client.save_credentials(client_id="", playlist_name="")
+        cfg2 = json.loads(self.config_path.read_text(encoding="utf-8"))
+        self.assertEqual(cfg2["youtube"]["client_id"], "cid")
+        self.assertEqual(cfg2["youtube"]["playlist_name"], "Radio Picks")
+
+    # ---- OAuth --------------------------------------------------------------
+    def test_authorize_url_requires_client_id_and_builds_params(self):
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.authorize_url("http://127.0.0.1:9999/callback")
+        self.assertEqual(ctx.exception.code, "not_configured")
+
+        client.save_credentials(client_id="my-client-id")
+        url = client.authorize_url("http://127.0.0.1:9999/callback", state="xyz")
+        parsed = urllib.parse.urlparse(url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        self.assertTrue(url.startswith(youtube.AUTH_URL))
+        self.assertEqual(qs["client_id"], ["my-client-id"])
+        self.assertEqual(qs["response_type"], ["code"])
+        self.assertEqual(qs["access_type"], ["offline"])
+        self.assertEqual(qs["prompt"], ["consent"])
+        self.assertEqual(qs["scope"], [youtube.SCOPES])
+        self.assertEqual(qs["state"], ["xyz"])
+
+    def test_exchange_code_preserves_existing_refresh_token(self):
+        self._write_config({"youtube": {"client_id": "cid", "client_secret": "csec", "refresh_token": "old-ref"}})
+        opener = FakeOpener(lambda req: json_resp({"access_token": "new-acc", "expires_in": 3600}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        st = client.exchange_code("auth-code-1", "http://127.0.0.1/cb")
+        self.assertTrue(st["connected"])
+        cfg = json.loads(self.config_path.read_text(encoding="utf-8"))["youtube"]
+        self.assertEqual(cfg["access_token"], "new-acc")
+        self.assertEqual(cfg["refresh_token"], "old-ref")
+        self.assertGreater(cfg["expires_at"], time.time() + 3000)
+
+    def test_access_token_auto_refreshes_and_persists(self):
+        self._connected_config(access_token="expired-tok", expires_at=time.time() - 10)
+        opener = FakeOpener(lambda req: json_resp({"access_token": "fresh-tok", "expires_in": 3600}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+
+        token = client._access_token()
+        self.assertEqual(token, "fresh-tok")
+        self.assertEqual(len(opener.calls), 1)
+        self.assertEqual(opener.calls[0]["url"], youtube.TOKEN_URL)
+
+        # Second call uses cached fresh token without hitting network
+        self.assertEqual(client._access_token(), "fresh-tok")
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_access_token_refresh_failure_raises_auth_expired(self):
+        self._connected_config(access_token="expired-tok", expires_at=time.time() - 10)
+        opener = FakeOpener(lambda req: json_resp({"error": "invalid_grant", "error_description": "Revoked"}, status=400))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client._access_token()
+        self.assertEqual(ctx.exception.code, "auth_expired")
+
+    # ---- search & cache -----------------------------------------------------
+    def test_find_video_picks_best_candidate_and_caches_indefinitely(self):
+        self._connected_config()
+        opener = FakeOpener(lambda req: json_resp({
+            "items": [
+                yt_item("cov1", "SAULT - Puppet (Piano Cover)", "Piano Covers"),
+                yt_item("top1", "Puppet", "SAULT - Topic"),
+                yt_item("lyr1", "SAULT - Puppet (Lyrics)", "Lyrics Channel"),
+            ]
+        }))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        match = client.find_video("SAULT", "Puppet")
+        self.assertEqual(match["video_id"], "top1")
+        self.assertTrue(match["confident"])
+        self.assertEqual(match["url"], "https://www.youtube.com/watch?v=top1")
+        self.assertEqual(match["music_url"], "https://music.youtube.com/watch?v=top1")
+        self.assertEqual(len(opener.calls), 1)
+        self.assertEqual(opener.calls[0]["headers"]["authorization"], "Bearer tok-live")
+
+        # Reloaded client hits disk cache without calling API
+        client2 = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        match2 = client2.find_video("SAULT", "Puppet (Remastered)")
+        self.assertEqual(match2["video_id"], "top1")
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_find_video_with_api_key_and_miss_cache_ttl(self):
+        self._write_config({"youtube": {"api_key": "key-only"}})
+        opener = FakeOpener(lambda req: json_resp({"items": []}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+
+        with mock.patch("youtube.time.time", return_value=10000):
+            self.assertIsNone(client.find_video("Obscure", "Track"))
+            self.assertEqual(len(opener.calls), 1)
+            self.assertIn("key=key-only", opener.calls[0]["url"])
+
+        # Within 6 hours: cached miss, no HTTP call
+        with mock.patch("youtube.time.time", return_value=10000 + 3600):
+            self.assertIsNone(client.find_video("Obscure", "Track"))
+            self.assertEqual(len(opener.calls), 1)
+
+        # Past 6 hours: re-queries YouTube
+        with mock.patch("youtube.time.time", return_value=10000 + youtube.MISS_CACHE_TTL + 5):
+            self.assertIsNone(client.find_video("Obscure", "Track"))
+            self.assertEqual(len(opener.calls), 2)
+
+    def test_find_video_unconfigured_and_quota_exceeded(self):
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.find_video("SAULT", "Puppet")
+        self.assertEqual(ctx.exception.code, "not_configured")
+
+        self._connected_config()
+        quota_body = {
+            "error": {
+                "code": 403,
+                "message": "The request cannot be completed because you have exceeded your quota.",
+                "errors": [{"reason": "quotaExceeded"}],
+            }
+        }
+        opener = FakeOpener(lambda req: json_resp(quota_body, status=403))
+        client2 = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        with self.assertRaises(youtube.YouTubeError) as ctx2:
+            client2.find_video("SAULT", "Puppet")
+        self.assertEqual(ctx2.exception.code, "quota_exceeded")
+
+    # ---- playlists ----------------------------------------------------------
+    def test_ensure_playlist_finds_existing_case_insensitively(self):
+        self._connected_config(playlist_id="", playlist_name="On Air")
+        opener = FakeOpener(lambda req: json_resp({
+            "items": [
+                {"id": "PL-other", "snippet": {"title": "Workout"}},
+                {"id": "PL-found", "snippet": {"title": "on air"}},
+            ]
+        }))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        pid, purl = client.ensure_playlist()
+        self.assertEqual(pid, "PL-found")
+        self.assertEqual(purl, "https://music.youtube.com/playlist?list=PL-found")
+        self.assertEqual(len(opener.calls), 1)
+
+        # Subsequent call uses persisted playlist_id without network
+        pid2, _ = client.ensure_playlist()
+        self.assertEqual(pid2, "PL-found")
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_ensure_playlist_creates_private_playlist_when_missing(self):
+        self._connected_config(playlist_id="", playlist_name="On Air")
+
+        def handle(req):
+            if req["method"] == "GET" and "/playlists?" in req["url"]:
+                return json_resp({"items": []})
+            if req["method"] == "POST" and "/playlists?" in req["url"]:
+                payload = json.loads(req["body"])
+                self.assertEqual(payload["snippet"]["title"], "On Air")
+                self.assertEqual(payload["status"]["privacyStatus"], "private")
+                return json_resp({"id": "PL-new"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        pid, purl = client.ensure_playlist()
+        self.assertEqual(pid, "PL-new")
+        self.assertEqual(purl, "https://music.youtube.com/playlist?list=PL-new")
+
+    def test_add_to_playlist_recovers_from_externally_deleted_playlist(self):
+        self._connected_config(playlist_id="PL-deleted")
+        insert_attempts = []
+
+        def handle(req):
+            if req["method"] == "POST" and "/playlistItems?" in req["url"]:
+                payload = json.loads(req["body"])
+                pid = payload["snippet"]["playlistId"]
+                insert_attempts.append(pid)
+                if pid == "PL-deleted":
+                    return json_resp({"error": {"code": 404, "message": "Playlist not found"}}, status=404)
+                return json_resp({"id": "PLI-recreated"})
+            if req["method"] == "GET" and "/playlists?" in req["url"]:
+                return json_resp({"items": []})
+            if req["method"] == "POST" and "/playlists?" in req["url"]:
+                return json_resp({"id": "PL-rebuilt"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.add_to_playlist("vid-99")
+        self.assertEqual(insert_attempts, ["PL-deleted", "PL-rebuilt"])
+        self.assertEqual(res["playlist_id"], "PL-rebuilt")
+        self.assertEqual(res["playlist_item_id"], "PLI-recreated")
+        self.assertEqual(client.status()["playlist_id"], "PL-rebuilt")
+
+    # ---- save_song ----------------------------------------------------------
+    def test_save_song_disconnected_records_pending(self):
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        res = client.save_song("KEXP 90.3", "Puppet", "SAULT", "Chapter 1", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "saved_locally")
+        self.assertTrue(res["needs_setup"])
+        self.assertEqual(res["entry"]["playlist_status"], "pending")
+        self.assertEqual(len(self.store.pending()), 1)
+
+    def test_save_song_connected_adds_and_handles_already_saved(self):
+        self._connected_config()
+
+        def handle(req):
+            if "/search?" in req["url"]:
+                return json_resp({"items": [yt_item("v-puppet", "Puppet", "SAULT - Topic")]})
+            if "/playlistItems?" in req["url"]:
+                return json_resp({"id": "pli-1"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.save_song("KEXP 90.3", "Puppet", "SAULT", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "added")
+        self.assertFalse(res["needs_setup"])
+        self.assertEqual(res["entry"]["video_id"], "v-puppet")
+        self.assertEqual(res["entry"]["playlist_item_id"], "pli-1")
+        self.assertEqual(res["playlist_url"], "https://music.youtube.com/playlist?list=PL-existing")
+        calls_before = len(opener.calls)
+
+        # Second tap returns already_saved with zero API calls
+        res2 = client.save_song("KEXP 90.3", "Puppet (Remastered)", "SAULT", store=self.store)
+        self.assertEqual(res2["status"], "already_saved")
+        self.assertFalse(res2["needs_setup"])
+        self.assertEqual(len(opener.calls), calls_before)
+
+    def test_save_song_no_match(self):
+        self._connected_config()
+        opener = FakeOpener(lambda req: json_resp({"items": []}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.save_song("WWOZ", "Live Studio Improv", "Unknown", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "no_match")
+        self.assertEqual(res["entry"]["playlist_status"], "no_match")
+        self.assertEqual(self.store.pending(), [])
+
+    def test_save_song_api_error_never_loses_save(self):
+        self._connected_config()
+        opener = FakeOpener(lambda req: json_resp(
+            {"error": {"code": 403, "message": "Quota exceeded", "errors": [{"reason": "quotaExceeded"}]}},
+            status=403,
+        ))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.save_song("KEXP", "Wildfires", "SAULT", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "saved_locally")
+        self.assertFalse(res["needs_setup"])
+        self.assertIn("Quota exceeded", res["warning"])
+        self.assertEqual(res["entry"]["playlist_status"], "error")
+        self.assertEqual(len(self.store.pending()), 1)
+
+    def test_save_song_auth_expired_sets_needs_setup(self):
+        self._connected_config(access_token="expired", expires_at=time.time() - 10)
+        opener = FakeOpener(lambda req: json_resp({"error": "invalid_grant"}, status=400))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.save_song("KEXP", "Wildfires", "SAULT", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "saved_locally")
+        self.assertTrue(res["needs_setup"])
+        self.assertEqual(res["entry"]["playlist_status"], "error")
+
+    # ---- sync_pending -------------------------------------------------------
+    def test_sync_pending_chronological_reuses_video_id_and_stops_on_quota(self):
+        with mock.patch("saved.time.time", side_effect=[100, 200, 300, 400]):
+            self.store.record("KEXP", "First Song", "Artist A", video_id="pre-vid",
+                              url=youtube.video_url("pre-vid"), music_url=youtube.music_video_url("pre-vid"),
+                              playlist_status="error", error="transient")
+            self.store.record("KEXP", "Missing Song", "Artist B", playlist_status="pending")
+            self.store.record("KEXP", "Quota Song", "Artist C", playlist_status="pending")
+            self.store.record("KEXP", "After Quota", "Artist D", playlist_status="pending")
+
+        self._connected_config()
+        order = []
+
+        def handle(req):
+            if "/search?" in req["url"]:
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(req["url"]).query)["q"][0]
+                order.append(f"search:{q}")
+                if "Missing Song" in q:
+                    return json_resp({"items": []})
+                if "Quota Song" in q:
+                    return json_resp(
+                        {"error": {"code": 403, "message": "Quota", "errors": [{"reason": "quotaExceeded"}]}},
+                        status=403,
+                    )
+                raise AssertionError(f"Should have stopped before searching {q}")
+            if "/playlistItems?" in req["url"]:
+                vid = json.loads(req["body"])["snippet"]["resourceId"]["videoId"]
+                order.append(f"add:{vid}")
+                return json_resp({"id": f"pli-{vid}"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.sync_pending(self.store)
+
+        self.assertEqual(order, [
+            "add:pre-vid",
+            "search:Artist B Missing Song",
+            "search:Artist C Quota Song",
+        ])
+        self.assertEqual(res["synced"], 1)
+        self.assertEqual(res["no_match"], 1)
+        self.assertEqual(res["failed"], 1)
+        self.assertEqual(res["remaining"], 2)  # Quota Song (error) + After Quota (pending)
+        self.assertEqual(self.store.find("First Song", "Artist A")["playlist_status"], "added")
+        self.assertEqual(self.store.find("Missing Song", "Artist B")["playlist_status"], "no_match")
+        self.assertEqual(self.store.find("Quota Song", "Artist C")["playlist_status"], "error")
+        self.assertEqual(self.store.find("After Quota", "Artist D")["playlist_status"], "pending")
+
+    def test_401_triggers_one_token_refresh_and_retry(self):
+        self._connected_config(access_token="revoked-tok", expires_at=time.time() + 3600)
+        attempts = []
+
+        def handle(req):
+            attempts.append((req["url"], req["headers"].get("authorization")))
+            if req["url"] == youtube.TOKEN_URL:
+                return json_resp({"access_token": "reissued-tok", "expires_in": 3600})
+            if req["headers"].get("authorization") == "Bearer revoked-tok":
+                return json_resp({"error": {"code": 401, "message": "Invalid Credentials"}}, status=401)
+            return json_resp({"items": [yt_item("v1", "Puppet", "SAULT - Topic")]})
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        match = client.find_video("SAULT", "Puppet")
+        self.assertEqual(match["video_id"], "v1")
+        self.assertEqual(len(attempts), 3)
+
+    def test_save_song_adds_best_guess_even_when_not_high_confidence(self):
+        self._connected_config()
+
+        def handle(req):
+            if "/search?" in req["url"]:
+                return json_resp({"items": [yt_item("v-cover", "SAULT - Puppet (Piano Cover)", "PianoCovers")]})
+            if "/playlistItems?" in req["url"]:
+                return json_resp({"id": "pli-guess"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client.save_song("KEXP", "Puppet", "SAULT", store=self.store)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "added")
+        self.assertEqual(res["entry"]["video_id"], "v-cover")
+
+    def test_wiim_load_devices_preserves_youtube_config_and_0600_mode(self):
+        self._write_config({"leader": "BeatBaton", "auto_join": True, "devices": []})
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+
+        def fake_sweep(subnets, skip=()):
+            # Simulate YouTube credentials being saved concurrently during a network sweep.
+            client.save_credentials(client_id="cid-live", client_secret="csec-live", playlist_name="On Air")
+            return [wiim.WiiM("192.168.1.42", "BeatBaton", "WiiM_Pro")]
+
+        with mock.patch.object(wiim, "probe_known", return_value=[]), \
+                mock.patch.object(wiim, "local_subnet", return_value="192.168.1"), \
+                mock.patch.object(wiim, "sweep", side_effect=fake_sweep):
+            devices = wiim.load_devices(self.config_path, scan="always")
+
+        self.assertEqual(len(devices), 1)
+        self.assertEqual(devices[0].ip, "192.168.1.42")
+        cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
+        self.assertEqual(cfg["leader"], "BeatBaton")
+        self.assertEqual(cfg["auto_join"], True)
+        self.assertEqual(cfg["devices"], [{"ip": "192.168.1.42", "name": "BeatBaton", "model": "WiiM_Pro"}])
+        self.assertEqual(cfg["youtube"]["client_id"], "cid-live")
+        self.assertEqual(cfg["youtube"]["client_secret"], "csec-live")
+        mode = stat.S_IMODE(os.stat(self.config_path).st_mode)
+        self.assertEqual(mode, 0o600)
+
+    def test_auth_expired_persisted_on_invalid_grant_and_cleared_on_exchange(self):
+        self._connected_config(access_token="expired-tok", expires_at=time.time() - 10)
+        mode = {"phase": "fail"}
+
+        def handle(req):
+            if mode["phase"] == "fail":
+                return json_resp({"error": "invalid_grant", "error_description": "Token revoked"}, status=400)
+            return json_resp({"access_token": "brand-new", "refresh_token": "new-ref", "expires_in": 3600})
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client._access_token()
+        self.assertEqual(ctx.exception.code, "auth_expired")
+
+        st = client.status()
+        self.assertFalse(st["connected"])
+        self.assertTrue(st["auth_expired"])
+        self.assertFalse(st["has_search"])
+        persisted = json.loads(self.config_path.read_text(encoding="utf-8"))["youtube"]
+        self.assertTrue(persisted["auth_expired"])
+        self.assertEqual(persisted["access_token"], "")
+
+        mode["phase"] = "ok"
+        st2 = client.exchange_code("fresh-code", "http://127.0.0.1/cb")
+        self.assertTrue(st2["connected"])
+        self.assertFalse(st2["auth_expired"])
+        self.assertTrue(st2["has_search"])
+
+    def test_persistent_401_after_refresh_marks_auth_expired(self):
+        self._connected_config(access_token="stale-tok", expires_at=time.time() + 3600)
+
+        def handle(req):
+            if req["url"] == youtube.TOKEN_URL:
+                return json_resp({"access_token": "still-rejected", "expires_in": 3600})
+            return json_resp({"error": {"code": 401, "message": "Invalid Credentials"}}, status=401)
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.find_video("SAULT", "Puppet")
+        self.assertEqual(ctx.exception.code, "auth_expired")
+        st = client.status()
+        self.assertFalse(st["connected"])
+        self.assertTrue(st["auth_expired"])
+
+    def test_min_save_score_rejects_unrelated_videos(self):
+        self._connected_config()
+        opener = FakeOpener(lambda req: json_resp({
+            "items": [
+                yt_item("v-junk", "10 Minute Full Body Workout At Home", "Fitness Channel"),
+                yt_item("v-junk2", "How To Bake Sourdough Bread Tutorial", "Bakery"),
+            ]
+        }))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        self.assertIsNone(client.find_video("SAULT", "Puppet"))
+
+        # save_song treats below-floor results as no_match without inserting into playlist
+        client2 = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        res = client2.save_song("KEXP", "Puppet", "SAULT", store=self.store)
+        self.assertEqual(res["status"], "no_match")
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_low_confidence_cache_expires_after_miss_ttl(self):
+        self._connected_config()
+        calls = {"n": 0}
+
+        def handle(req):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return json_resp({"items": [yt_item("v-cover", "SAULT - Puppet (Piano Cover)", "PianoCovers")]})
+            return json_resp({"items": [yt_item("v-topic", "Puppet", "SAULT - Topic")]})
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+
+        with mock.patch("youtube.time.time", return_value=20000):
+            first = client.find_video("SAULT", "Puppet")
+            self.assertEqual(first["video_id"], "v-cover")
+            self.assertFalse(first["confident"])
+            self.assertEqual(len(opener.calls), 1)
+
+        # Within MISS_CACHE_TTL: served from cache
+        with mock.patch("youtube.time.time", return_value=20000 + 3600):
+            cached = client.find_video("SAULT", "Puppet")
+            self.assertEqual(cached["video_id"], "v-cover")
+            self.assertEqual(len(opener.calls), 1)
+
+        # Past MISS_CACHE_TTL: re-queried and upgraded to confident official match
+        with mock.patch("youtube.time.time", return_value=20000 + youtube.MISS_CACHE_TTL + 5):
+            refreshed = client.find_video("SAULT", "Puppet")
+            self.assertEqual(refreshed["video_id"], "v-topic")
+            self.assertTrue(refreshed["confident"])
+            self.assertEqual(len(opener.calls), 2)
+
+    def test_concurrent_refresh_and_save_deduplicate_requests(self):
+        self._connected_config(access_token="expired-tok", expires_at=time.time() - 10, playlist_id="")
+        counts = {"token": 0, "create_pl": 0, "insert": 0}
+        count_lock = threading.Lock()
+
+        def handle(req):
+            if req["url"] == youtube.TOKEN_URL:
+                time.sleep(0.05)
+                with count_lock:
+                    counts["token"] += 1
+                return json_resp({"access_token": "fresh-tok", "expires_in": 3600})
+            if "/search?" in req["url"]:
+                return json_resp({"items": [yt_item("v-puppet", "Puppet", "SAULT - Topic")]})
+            if req["method"] == "GET" and "/playlists?" in req["url"]:
+                return json_resp({"items": []})
+            if req["method"] == "POST" and "/playlists?" in req["url"]:
+                time.sleep(0.05)
+                with count_lock:
+                    counts["create_pl"] += 1
+                return json_resp({"id": "PL-once"})
+            if req["method"] == "POST" and "/playlistItems?" in req["url"]:
+                with count_lock:
+                    counts["insert"] += 1
+                return json_resp({"id": "pli-once"})
+            raise AssertionError(f"Unexpected request: {req}")
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        results = []
+        errors = []
+        barrier = threading.Barrier(4)
+
+        def worker():
+            try:
+                barrier.wait()
+                results.append(client.save_song("KEXP", "Puppet", "SAULT", store=self.store))
+            except Exception as exc:
+                errors.append(exc)
+
+        threads = [threading.Thread(target=worker) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(errors, [])
+        self.assertEqual(counts["token"], 1)
+        self.assertEqual(counts["create_pl"], 1)
+        self.assertEqual(counts["insert"], 1)
+        statuses = sorted(r["status"] for r in results)
+        self.assertEqual(statuses, ["added", "already_saved", "already_saved", "already_saved"])
+
+
+if __name__ == "__main__":
+    unittest.main()
