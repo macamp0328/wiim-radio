@@ -5,9 +5,13 @@ plus a phone-friendly page showing what each one is playing right now.
 
 ## Everyday use
 
-Double-click **Start Dashboard.command** (or run `python3 dashboard.py`). It prints an
-address like `http://192.168.86.20:8377`; open that on any phone or laptop on home Wi-Fi.
+Double-click **Start Dashboard.command** (or run `python3 dashboard.py`), then open
+**http://onair.local** on any phone or laptop on home Wi-Fi.
 Leave the Terminal window open. Closing it stops the dashboard.
+
+The name `onair.local` exists only while the dashboard is running, and it follows the Mac if the
+router gives it a new address. If a device cannot find the name (Android before version 12, some
+work laptops), use the numeric address the dashboard prints next to "also at".
 
 Pressing play on a station starts that preset on the leader streamer (BeatBaton) and pulls
 every other WiiM into its group, so the whole house plays in sync. This takes over from

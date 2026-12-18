@@ -17,7 +17,7 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
-    python3 dashboard.py                   # run the dashboard on port 8377
+    python3 dashboard.py                   # run the dashboard at http://onair.local (ports 80 and 8377)
     python3 wiim_presets.py find           # list streamers on the LAN
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer
 
@@ -28,6 +28,10 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery.
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
 - `wiim_presets.py`: CLI over `wiim.py`.
+- The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
+  `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
+  that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
+  check `pgrep -fl "dns-sd -P"` for a leftover.
 - `config.json` (gitignored): remembered streamers and optional `"leader"`. See `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
 - Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs

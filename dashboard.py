@@ -5,11 +5,16 @@ with buttons that start a preset on every WiiM streamer in the house, in sync.
     python3 dashboard.py            start the server and print the address to open
     python3 dashboard.py --check    print one round of now-playing data and exit
 
+The address is http://onair.local for anything on the same Wi-Fi: the name is announced by
+Bonjour while the dashboard runs and follows this computer if its address changes.
+
 Standard library only. Serves on the local network; there is no login, so do not
 expose the port to the internet.
 """
 import json
 import re
+import signal
+import subprocess
 import sys
 import threading
 import time
@@ -23,7 +28,11 @@ import nowplaying
 import wiim
 from stations import BY_SLOT, BY_URL, STATIONS, Station
 
-PORT = 8377
+PORT = 8377                  # always served, so an address saved earlier keeps working
+WEB_PORT = 80                # also served when it is free, so the address needs no port number
+LOCAL_NAME = "onair.local"   # announced on the home network while the dashboard runs
+DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
+NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent
 CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when run from a git worktree
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -217,22 +226,114 @@ def check() -> int:
     return 1 if failures else 0
 
 
+def url(host: str, port: int) -> str:
+    return f"http://{host}" if port == 80 else f"http://{host}:{port}"
+
+
+def advert_command(name: str, address: str, port: int) -> List[str]:
+    """The dns-sd call that announces `name` on the local network as the machine at `address`."""
+    return [DNS_SD, "-P", "On Air", "_http._tcp", "local", str(port), name, address]
+
+
+def startup_lines(streamers: str, address: str, port: int, name: Optional[str]) -> List[str]:
+    """What to print once the server is up. The first address is the one to give people."""
+    best = url(name or address, port)
+    others = ([url(address, port)] if name else []) + ([url(address, PORT)] if port != PORT else [])
+    lines = [f"Streamers: {streamers}", f"On Air dashboard:  {best}   (Ctrl+C to stop)"]
+    if others:
+        lines.append(f"       also at:    {'  or  '.join(others)}")
+    return lines
+
+
+class LocalName:
+    """Keeps `name` (onair.local) pointing at this computer for everything on the same network.
+
+    Bonjour does the work: a `dns-sd` process holds the announcement for as long as it lives, so
+    the name disappears when the dashboard stops. The computer's address comes from the router
+    and can change, so it is checked now and then and the announcement is replaced if it moved.
+    """
+
+    def __init__(self, name: str, port: int):
+        self.name, self.port = name, port
+        self.address = ""
+        self._process: Optional[subprocess.Popen] = None
+        self._stopped = threading.Event()
+
+    def start(self) -> bool:
+        """True if the name is being announced. False where there is no dns-sd or no network."""
+        if not Path(DNS_SD).exists() or not self._announce(_lan_address()):
+            return False
+        threading.Thread(target=self._watch, daemon=True).start()
+        return True
+
+    def _announce(self, address: str) -> bool:
+        if address == "localhost":
+            return False
+        self._withdraw()
+        try:
+            self._process = subprocess.Popen(advert_command(self.name, address, self.port),
+                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL)
+        except OSError:
+            return False
+        self.address = address
+        return True
+
+    def _withdraw(self) -> None:
+        if self._process and self._process.poll() is None:
+            self._process.terminate()
+            try:
+                self._process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+        self._process = None
+
+    def _watch(self) -> None:
+        while not self._stopped.wait(NAME_CHECK_SECONDS):
+            address = _lan_address()
+            gone = self._process is None or self._process.poll() is not None
+            if address != self.address or gone:
+                self._announce(address)
+
+    def stop(self) -> None:
+        self._stopped.set()
+        self._withdraw()
+
+
+def _interrupt(signum, frame) -> None:
+    raise KeyboardInterrupt   # closing the Terminal window or `kill` should tidy up like Ctrl+C does
+
+
 def main() -> int:
     nowplaying.check_tls()
     if "--check" in sys.argv:
         return check()
-    DEVICES.load()
-    names = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
-    address = _lan_address()
-    print(f"Streamers: {names}")
-    print(f"On Air dashboard:  http://{address}:{PORT}   (Ctrl+C to stop)")
     try:
-        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopped.")
+        server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as e:
         print(f"Could not start on port {PORT}: {e}. Is the dashboard already running in another window?")
         return 1
+    try:   # the plain web port too, when nothing else on this computer is using it
+        web = ThreadingHTTPServer(("0.0.0.0", WEB_PORT), Handler)
+    except OSError:
+        web = None
+    port = WEB_PORT if web else PORT
+    for sig in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), _interrupt)
+    local_name = LocalName(LOCAL_NAME, port)
+    try:
+        DEVICES.load()
+        streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
+        named = local_name.start()
+        if web:
+            threading.Thread(target=web.serve_forever, daemon=True).start()
+        print("\n".join(startup_lines(streamers, _lan_address(), port, LOCAL_NAME if named else None)), flush=True)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        local_name.stop()
     return 0
 
 
