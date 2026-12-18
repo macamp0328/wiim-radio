@@ -161,7 +161,9 @@ def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
             continue
         label = fields.get("Name", "").split("_#~")[0]
         issues = []
-        if fields["Url"] != st.url:
+        if fields["Url"] != st.url and label == preset_label(st):
+            issues.append("same station at an older stream address")
+        elif fields["Url"] != st.url:
             issues.append(f"is {label or 'something else'}, should be {preset_label(st)}")
         elif label != preset_label(st):
             issues.append(f'named "{label}", should be "{preset_label(st)}"')

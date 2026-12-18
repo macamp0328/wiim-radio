@@ -25,6 +25,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
+import history
+import icon
 import nowplaying
 import wiim
 from stations import BY_SLOT, BY_URL, STATIONS, Station
@@ -36,13 +38,17 @@ DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
 NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent
 CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when run from a git worktree
+HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
+LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
+APP_NAME = "On Air"                  # under the icon on a phone's home screen
+ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
 
 
 class NowPlayingCache:
@@ -50,10 +56,13 @@ class NowPlayingCache:
 
     Requests never wait on station websites (except the very first), and one slow or
     broken feed cannot hold up the others or blank its own card straight away.
+
+    Every good answer is also offered to `history` (the song log), when there is one.
     """
 
-    def __init__(self, stations: List[Station]):
+    def __init__(self, stations: List[Station], history: Optional["history.History"] = None):
         self.stations = stations
+        self.history = history
         self._entries: Dict[int, dict] = {}
         self._lock = threading.Lock()
         self._refreshing = False
@@ -66,6 +75,8 @@ class NowPlayingCache:
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
             entry = {"info": info, "at": time.time(), "stale": False}
+            if self.history:
+                self.history.note(st, info, entry["at"])
         except Exception:
             previous = self._entries.get(st.slot)
             if previous and time.time() - previous["at"] < STALE_AFTER:
@@ -76,10 +87,32 @@ class NowPlayingCache:
             self._entries[st.slot] = entry
 
     def refresh(self) -> None:
-        with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
-            list(pool.map(self._fetch, self.stations))
+        try:
+            with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
+                list(pool.map(self._fetch, self.stations))
+        finally:
+            with self._lock:
+                self._updated, self._refreshing = time.time(), False
+
+    def refresh_if_older(self, seconds: float) -> bool:
+        """Ask every station again unless that was done within `seconds` or is under way. True if asked."""
         with self._lock:
-            self._updated, self._refreshing = time.time(), False
+            due = time.time() - self._updated >= seconds and not self._refreshing
+            if due:
+                self._refreshing = True
+        if due:
+            self.refresh()
+        return due
+
+    def keep_fresh(self, every: float = LOG_SECONDS) -> None:
+        """Keep asking for as long as the dashboard is up, whether or not anyone has the page open.
+        A page that is open asks more often than this by itself (REFRESH_SECONDS)."""
+        while True:
+            time.sleep(5)
+            try:
+                self.refresh_if_older(every)
+            except Exception:
+                pass                    # a bad round must not end the log
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -276,29 +309,51 @@ def running_version() -> dict:
     return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid()}
 
 
+def manifest() -> dict:
+    """What a phone needs for "Add to Home screen": the name and the icon (drawn by icon.py).
+
+    `standalone` asks to open without the browser's address bar. Chrome on Android only honours
+    that for a page served over https, which this is not, so there the icon opens an ordinary
+    tab. It is declared anyway so that nothing here changes on the day https exists."""
+    icons = [{"src": path, "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+             for path, size in ICONS.items() if path.startswith("/icon-") for purpose in ("any", "maskable")]
+    return {"name": APP_NAME, "short_name": APP_NAME, "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
+
+
 VERSION: dict = {}       # filled in by main() when the server starts
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, code: int, body, content_type: str = "application/json") -> None:
+    def _send(self, code: int, body, content_type: str = "application/json", cache: str = "no-store") -> None:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+        text = content_type.startswith("text/") or content_type.endswith("json")
         self.send_response(code)
-        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8" if text else content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(data)
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        past = re.fullmatch(r"/api/history/(\d{1,2})", path)
         if path == "/":
             self._send(200, (HERE / "dashboard.html").read_bytes(), "text/html")
         elif path == "/api/now":
             self._send(200, {**CACHE.snapshot(), "devices": DEVICES.states()})
+        elif past and int(past.group(1)) in BY_SLOT:
+            station = BY_SLOT[int(past.group(1))]
+            entries = CACHE.history.recent(station.name) if CACHE.history else []
+            self._send(200, {"slot": station.slot, "name": station.name, "entries": entries})
         elif path == "/api/version":
             self._send(200, VERSION)
+        elif path == "/manifest.webmanifest":
+            self._send(200, manifest(), "application/manifest+json")
+        elif path in ICONS:
+            self._send(200, icon.png(ICONS[path]), "image/png", cache="max-age=86400")
         else:
             self._send(404, {"ok": False})
 
@@ -435,6 +490,9 @@ def main() -> int:
     try:
         DEVICES.load()
         threading.Thread(target=DEVICES.watch, daemon=True).start()
+        CACHE.history = history.History(HISTORY, STATIONS)      # only now: `--check` and a copy that could
+        CACHE.history.load()                                    # not get the port must never write to it
+        threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
         named = local_name.start()
         if web:

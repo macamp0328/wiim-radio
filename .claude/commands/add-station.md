@@ -5,11 +5,14 @@ argument-hint: <station> [slot]
 Add or swap this station: $ARGUMENTS
 
 1. Find the station's best direct stream URL (highest bitrate, HTTPS). Confirm it plays and note
-   the bitrate and codec the stream itself reports (`icy-br`, `Content-Type`).
+   its real bitrate and codec. Measure them from the audio itself (the MP3 or AAC frame headers,
+   or `afinfo` on a few seconds saved to a scratch file), not from the `icy-br` header: WYEP and
+   WUNC both label a 128k stream as 56. At the same bitrate prefer AAC to MP3.
 2. Find a now-playing source, trying in this order: the station's own API, NPR Cadence (look for
    `data-stream-channel-id` in the station site's HTML), stream ICY metadata, a playlist page.
 3. If it needs a new source type, add `parse_x` and `fetch_x` to `nowplaying.py` with tests.
 4. Update `stations.py`. There are 12 slots; if no slot was given, ask which station to replace.
+   The logo is a square PNG or JPEG of at least 150px, from the station's own site if it has one.
 5. Run `/check`.
 6. Show the change and ask before running `python3 wiim_presets.py apply all`, since that
    overwrites presets on real devices.
