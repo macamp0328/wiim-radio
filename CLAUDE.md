@@ -17,7 +17,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
-    python3 dashboard.py                   # run the dashboard at http://onair.local (ports 80 and 8377)
+    python3 service.py status              # the dashboard service: running? on the commit main is at?
+    python3 service.py restart             # deploy by hand; normally the git hook does it
+    python3 dashboard.py                   # run a dashboard in the foreground (fails if the service has the ports)
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
@@ -29,6 +31,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery.
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
 - `wiim_presets.py`: CLI over `wiim.py`.
+- `service.py`: the launchd agent (`local.onair.dashboard`) that runs `dashboard.py` from the main
+  checkout with `/usr/bin/python3`, and the git hooks that restart it. Log:
+  `~/Library/Logs/onair-dashboard.log`.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
   that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
@@ -37,6 +42,28 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `backups/` (gitignored): preset tables saved before every write.
 - Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs
   from a git worktree, so sessions share one device list and backups outlive the worktree.
+
+## Shipping: main is what is running
+
+Miles's rule: every commit and push to main also restarts the dashboard on this Mac. That is the
+deploy, and he does not want to do it or think about it.
+
+- The dashboard that people use is the launchd service, running the main checkout. A copy started
+  inside a Claude session or a worktree is only for trying things; stop it before finishing, since
+  it holds ports 80 and 8377 and the service cannot start while it does.
+- Git hooks in the main checkout (`post-merge`, `post-commit`, `post-rewrite`, installed by
+  `service.py install`) restart the service whenever main moves there. They print one line saying
+  which commit is now running.
+- To ship from a worktree: commit, fast-forward main in the main checkout, push main. Then run
+  `python3 service.py status` and do not report the work as shipped until it says the running
+  commit is the latest. If the hook did not fire (for example after `git reset`), run
+  `python3 service.py restart`.
+- Restarting the dashboard never touches playback. The streamers keep playing.
+- A program started by launchd needs the user's own permission to reach devices on the local
+  network (System Settings > Privacy & Security > Local Network > Python). Without it the service
+  runs but sees every streamer as off. `service.py status` detects this (exit code 2) by comparing
+  with what it can reach itself. Only Miles can grant it; never try to approve it for him.
+- `dashboard.py` must keep working on `/usr/bin/python3` (3.9); that is what the service runs.
 
 ## Rules for this codebase
 

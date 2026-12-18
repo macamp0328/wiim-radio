@@ -87,7 +87,8 @@ Not tested:
 - WBGO and WNCU have no logo art in the WiiM app.
 - The Current and WFUV are scraped from web pages and will break when those sites change.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
-- Starting the dashboard automatically at login (a launchd agent) was offered, not built.
+- The dashboard now runs as a launchd agent (`service.py`, built in the first Claude Code session
+  at Miles's request), restarted by git hooks whenever main changes in the main folder.
 - Per-room play was removed when whole-house play went in. Miles has not asked for it back.
 
 ## How the first session was constrained (so you do not repeat its workarounds)

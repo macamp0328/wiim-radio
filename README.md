@@ -5,9 +5,18 @@ plus a phone-friendly page showing what each one is playing right now.
 
 ## Everyday use
 
-Double-click **Start Dashboard.command** (or run `python3 dashboard.py`), then open
-**http://onair.local** on any phone or laptop on home Wi-Fi.
-Leave the Terminal window open. Closing it stops the dashboard.
+Open **http://onair.local** on any phone or laptop on home Wi-Fi.
+
+The dashboard runs in the background on the Mac. It starts when you log in, comes back by itself
+if it ever stops, and restarts onto new code whenever the `main` branch changes in this folder,
+so there is nothing to start or stop by hand. `python3 service.py status` says whether it is
+running and on which version. On a Mac where that has not been set up, run
+`python3 service.py install` once, or double-click **Start Dashboard.command** to run it just
+while a Terminal window is open.
+
+The first time it runs in the background, macOS must be told it may talk to the streamers:
+System Settings > Privacy & Security > Local Network > turn on "Python". Until then every
+streamer shows as off. `python3 service.py status` tells you if this is the problem.
 
 The name `onair.local` exists only while the dashboard is running, and it follows the Mac if the
 router gives it a new address. If a device cannot find the name (Android before version 12, some
@@ -31,6 +40,7 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 | `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
+| `service.py` | Keeps the dashboard running in the background on the Mac, and restarts it when the code changes. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
@@ -45,10 +55,15 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
     python3 wiim_presets.py check all            # does each streamer have the current lineup?
     python3 wiim_presets.py show BeatBaton
     python3 wiim_presets.py restore BeatBaton backups/<file>.xml
+    python3 service.py status                    # is the dashboard running, and on the latest code?
+    python3 service.py restart                   # restart it by hand (normally automatic)
     python3 dashboard.py --check                 # test every station feed once
     python3 -m unittest discover tests           # offline tests
 
 To change a station: edit its line in `stations.py`, then `apply all`.
+
+The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
+Mac completely, run `python3 service.py uninstall`.
 
 A streamer that is switched off is skipped and named in the output; nothing waits for it. The
 next time it is on, `check all` will show it is behind and `apply all` brings it up to date.
