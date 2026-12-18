@@ -49,6 +49,10 @@ They lean on each other, which suggests an order:
 the easiest place to try things out, because a browser will play any stream address without a
 streamer being involved.
 
+**L4, save and share a song, and L12, buttons that hold** (added later the same day). L12 is
+small and stands alone. So does the first stage of L4, sharing with a search link. The later
+stages of L4 are better after L3, because the song you want is often the one that just ended.
+
 **C1, station traits** (added later the same day) changes nothing you can see, but it is the
 groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
 It is best done as the first step of whichever of those is built first.
@@ -76,7 +80,7 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | L1 | Volume and mute per room | Listening | Small | |
 | L2 | Add to Home Screen as an app | Listening | Small | |
 | L3 | The last 10 songs played | Listening | Small to medium | yes |
-| L4 | Save a track for later | Listening | Small, after L3 | |
+| L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes |
 | L5 | Choose which rooms play | Listening | Medium | |
 | L6 | Sleep timer | Listening | Small | |
 | L7 | Wake-up and scheduled play | Listening | Medium | |
@@ -84,6 +88,7 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | L9 | Auto switch when a station goes to a break | Listening | Large | yes |
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes |
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes |
+| L12 | Buttons that hold while the house is switching | Listening | Small | yes |
 | S1 | Better streams for WYEP and WUNC | Stations | Small | |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | |
 | S3 | Feed health in the menu bar | Stations | Small | |
@@ -148,14 +153,79 @@ screen with no browser bar.
   when the page is closed: every 20 seconds is twelve requests each time, all day; once a minute
   would miss almost nothing.
 
-### L4. Save a track for later
+### L4. Save a song to YouTube Music, and share a link to it
 
-A tap on a track saves it to a list, with a link to look it up.
+*Miles's idea (18 Dec 2026).* It replaces a vaguer entry that stood here, "save a track for
+later". When a song I like comes on, I want two buttons:
 
-- **Why:** turns the last 10 songs into a keepable list of finds.
-- **Size:** Small once L3 exists.
-- **Decide:** where the list should end up: just a page here, a text file, or a link out to a
-  music service search.
+- **Save song.** We create a new YouTube Music playlist. The button finds the song in YouTube
+  Music and adds it to that list.
+- **Share song.** Find the song on YouTube, falling back to YouTube Music, and put a message on
+  my clipboard so I can paste it into whatever app I am sending from:
+
+      I just heard this on the radio ({{station}}), and you should give it a listen:  {{link to the song}}
+
+- **Why:** radio's best moment is a song you did not know, and today it is gone when it ends.
+
+**The two buttons are very different sizes,** because of what Google asks for. Checked on
+18 Dec 2026 against Google's published figures
+(developers.google.com/youtube/v3/determine_quota_cost); check again before building.
+
+| Step | What it needs |
+|---|---|
+| A link that searches YouTube for the artist and title | Nothing. It is only an address. |
+| A link to the actual video | A free Google key and a search through YouTube's official service. The free allowance covers about 100 searches a day. |
+| Adding the song to your playlist | Signing in to Google once and letting the dashboard manage your YouTube playlists. |
+
+- **YouTube Music has no official service of its own for other programs.** The official route
+  is YouTube's general one, whose playlists belong to the same Google account. A playlist made
+  that way is expected to show up in the YouTube Music app, but that was not confirmed. A test
+  playlist would settle it in a minute.
+- **There is an unofficial route** (a library called ytmusicapi) that talks to YouTube Music by
+  imitating the website with your browser's cookies. It breaks this project's nothing-to-install
+  rule and can stop working whenever the site changes. Not recommended.
+- **A trap with the sign-in.** Google sign-ins for a personal project left in "testing" status
+  are widely reported to expire after 7 days. The project has to be switched to "in production",
+  or you would be signing in again every week.
+- **The key and the sign-in are secrets.** They would live in `config.json`, never in git, the
+  same as the key in B2.
+
+**The clipboard has a real limit.** Checked on 18 Dec 2026 in a Chrome-based browser: at
+http://onair.local the modern way for a page to write to the clipboard is switched off, and so
+is the phone's share sheet. Browsers allow both only on secure (https) pages. The older copy
+command still works on the plain page and is what this would use. It has not been tried on an
+iPhone, where it is fussier. If it fails there, the fallback is to show the message in a box,
+already selected, to copy by hand.
+
+**Which song, and which video?**
+
+- The page shows what the station's website says, which can run up to half a minute ahead of or
+  behind the sound. Press Save in the last seconds of a song and the page may already show the
+  next one. The last 10 songs (L3) is the fix: save or share from the history, not only from
+  the song on air.
+- Picking the right video is the unreliable part. Radio plays live versions, B-sides and local
+  bands. A search can return a cover, a lyric video or nothing.
+- Some stations give more to search with. WNCU's stream carries a recording code that
+  identifies the exact track (seen in the S6 probe).
+
+**Stages:**
+
+1. **Share with a search link.** No Google account and no key. Small.
+2. **A saved list kept by the dashboard itself:** station, time, artist, title. It needs no
+   Google at all, and it is the record the later stages read from. Small.
+3. **Share with a direct link to the video.** Needs the free key. Small on top of 1.
+4. **Save to the YouTube playlist.** Needs the sign-in. Songs saved in stage 2 can be sent up
+   afterwards, so a failed or wrong match loses nothing. Medium.
+
+- **Size:** Medium as a whole. Stage 1 alone is small.
+- **Decide:**
+  - Wrong matches: add the best guess straight away, or show what was found and ask first?
+  - Whether a search link is good enough for Share, or it must be the song itself.
+  - Who may press Save. The page has no login, so anyone on home Wi-Fi could add to the list.
+  - Where the buttons go: on every card, or only on the station that is playing.
+  - The playlist's name, and whether it is private.
+  - Whether the message should also name the song ("Title by Artist"), so it still makes sense
+    if the link is wrong.
 
 ### L5. Choose which rooms play
 
@@ -306,6 +376,41 @@ house. It does not join the WiiM group and nothing tries to keep the two in time
   can be tried on a device without touching the house. One limit: browsers do not play one file
   into the next without a gap, so the Grateful Dead shows (B1) would not be gapless on a device
   without considerably more work.
+
+### L12. Buttons that hold while the house is switching
+
+*Miles's idea (18 Dec 2026).* Debounce the buttons on the page, since switching stations takes
+a few seconds.
+
+- **What happens today** (read from the code on 18 Dec 2026, not tried on the streamers):
+  - Pressing Play dims only that one button. The other eleven Play buttons and Stop stay live.
+  - The page draws all its buttons afresh on every refresh, so a refresh during those seconds
+    brings the dimmed button back to life.
+  - Nothing on the page says "switching". The note symbol on the playing station appears at the
+    next refresh, about 2.5 seconds later.
+  - The dashboard takes Play presses one at a time, in the order they arrive, and carries out
+    every one in full. Three quick taps on three stations start three stations in turn, each
+    with its own regrouping of the rooms.
+  - Stop does not wait its turn. A Stop pressed during a switch can be followed by the station
+    starting anyway.
+  - A second tap on the station already playing sends the same command again. That probably
+    restarts the stream (not tested), and on a station that can open with an advert (C1) could
+    mean hearing the advert again.
+- **What it should do:**
+  - One tap shows on the page at once, for example "Switching to KEXP", with every Play button
+    held until the switch has finished or failed.
+  - The holding is done by the dashboard and not only by the page, so two phones cannot trip
+    over each other.
+  - If presses do pile up, only the newest counts. The ones in between are dropped.
+- **Size:** Small. The page and one place in the dashboard. The "newest wins" rule can be
+  covered by offline tests without touching a streamer.
+- **Decide:**
+  - While a switch is running: ignore other taps, or let the newest tap win once the current
+    switch finishes?
+  - A tap on the station already playing: do nothing, or keep today's behaviour? Today that tap
+    is also how every room gets pulled back into the group, so "do nothing" would need another
+    way to do that.
+  - Whether Stop should always get through at once, even in the middle of a switch.
 
 ---
 
