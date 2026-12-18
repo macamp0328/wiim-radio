@@ -3,6 +3,10 @@
 Twelve public and independent radio stations, loaded as presets on the WiiM streamers,
 plus a phone-friendly page showing what each one is playing right now.
 
+**Sound quality comes first.** This plays over the hi-fi, so wherever there is a choice the
+project takes the option that sounds best: each station's highest quality stream, lossless over
+compressed where both exist, and nothing that re-encodes the audio on its way to the streamers.
+
 ## Everyday use
 
 Open **http://onair.local** on any phone or laptop on home Wi-Fi.
@@ -83,7 +87,8 @@ and not said so yet). It is an estimate: expect it to be off by half a minute ei
     python3 dashboard.py --check                 # test every station feed once
     python3 -m unittest discover tests           # offline tests
 
-To change a station: edit its line in `stations.py`, then `apply all`.
+To change a station: edit its line in `stations.py`, then `apply all`. Use the best stream the
+station offers, and record its real bitrate and codec on that line.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
 Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,

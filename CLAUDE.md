@@ -82,6 +82,21 @@ deploy, and he does not want to do it or think about it.
 - Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
   after a reload. Always give it a time limit and retry; never wait on it unbounded.
 
+## Sound quality comes first
+
+Miles's rule for the whole project, not only the roadmap (18 Dec 2026): maximise sound quality
+whenever possible, because this plays over the household hi-fi.
+
+- Whenever there is a choice, take the option that sounds best: the highest quality stream a
+  station offers, and lossless files over MP3 or AAC where both exist.
+- Do not add a step that re-encodes, resamples or otherwise processes the audio on its way to
+  the streamers unless Miles asks for it. Hand the streamers the original stream or file.
+- When better sound costs something else (more data, more work, a feature that gets harder),
+  say so and let him choose. Never quietly pick the cheaper-sounding path.
+- This already shaped the lineup: presets point at each station's best direct stream because
+  TuneIn and vTuner often hand the WiiM a low-bitrate feed. `stations.py` records each stream's
+  real bitrate and codec; keep that honest when a stream changes.
+
 ## Rules for this codebase
 
 - Python standard library only, compatible with Python 3.9 (the Mac's system Python). No pip installs,
