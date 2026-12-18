@@ -2,7 +2,11 @@
 
 Each feed is split into a pure `parse_*` function (unit tested in tests/) and a thin
 fetcher that does the network call. A fetcher returns a dict with any of:
-title, artist, album, show, art, note, started, duration. Fetchers may raise; the cache handles that.
+title, artist, album, show, art, note, started, duration, kind. Fetchers may raise; the cache handles that.
+
+`kind` is "programme" when the title is a show, a DJ or a talk segment and not a song. The card
+looks the same either way; the song log (history.py) uses it to keep such entries out of a
+station's list of songs.
 
 `started` (epoch seconds) and `duration` (seconds) feed the "how far through the song" pie on the
 page. They are rough by nature: DJs log late, and the stream reaches the house a little behind.
@@ -39,6 +43,7 @@ def check_tls() -> None:
     except Exception:
         pass
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
+PROGRAMME = "programme"                # the `kind` of an answer that names a show, not a song
 
 
 def http_get(url: str, timeout: float = 6, headers: Optional[Dict[str, str]] = None) -> str:
@@ -162,7 +167,8 @@ def parse_cadence_program(data: dict) -> Info:
     if not on.get("programName"):
         return {}
     upcoming = f"Until {on.get('endTime', '')}" + (f", then {nxt['programName']}" if nxt.get("programName") else "")
-    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "show": upcoming}
+    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "show": upcoming,
+            "kind": PROGRAMME}
 
 
 def fetch_cadence(st: Station) -> Info:
@@ -270,8 +276,12 @@ def parse_wxpn(rows: list) -> Info:
     if not rows:
         return {}
     r = rows[0]
-    return {"title": r.get("song"), "artist": r.get("artist"), "album": r.get("album"), "art": r.get("image"),
+    info = {"title": r.get("song"), "artist": r.get("artist"), "album": r.get("album"), "art": r.get("image"),
             **_timing(to_epoch(r.get("timeslice"), "America/New_York"))}
+    segment = re.fullmatch(r"\|(.+)\|", (r.get("artist") or "").strip())
+    if segment:    # a talk segment, logged in the playlist with the show's name between bars: |World Cafe|
+        info.update(artist=segment.group(1).strip(), kind=PROGRAMME)
+    return info
 
 
 def fetch_wxpn(st: Station) -> Info:
@@ -322,8 +332,9 @@ _LENGTHS: Dict[tuple, Optional[int]] = {}
 _FILLER = {"the", "a", "and"}
 
 
-def _words(text: str) -> list:
-    """Lower-case words with accents, bracketed extras and "feat. X" credits removed."""
+def words(text: str) -> list:
+    """Lower-case words with accents, bracketed extras and "feat. X" credits removed.
+    Two spellings of one song come out the same, which is also how the song log spots a repeat."""
     text = unicodedata.normalize("NFKD", text or "").lower()
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"[(\[].*?[)\]]", " ", text)
@@ -333,13 +344,13 @@ def _words(text: str) -> list:
 
 def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
     """Seconds for the first search result that is plausibly the same song, else None."""
-    want_artist, want_title = set(_words(artist)), "".join(_words(title))
+    want_artist, want_title = set(words(artist)), "".join(words(title))
     if not want_artist or not want_title:
         return None
     for r in data.get("results") or []:
-        got_title = "".join(_words(r.get("trackName") or ""))
+        got_title = "".join(words(r.get("trackName") or ""))
         same_title = got_title and (got_title.startswith(want_title) or want_title.startswith(got_title))
-        if same_title and want_artist & set(_words(r.get("artistName") or "")) and r.get("trackTimeMillis"):
+        if same_title and want_artist & set(words(r.get("artistName") or "")) and r.get("trackTimeMillis"):
             return round(r["trackTimeMillis"] / 1000)
     return None
 
@@ -368,10 +379,11 @@ def now_playing(st: Station) -> Info:
     info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
-            info = {"title": info["show"], "album": "Between songs"}
+            info = {"title": info["show"], "album": "Between songs", "kind": PROGRAMME}
         else:
             info = {"note": "Nothing reported right now"}
-    if info.get("started") and not info.get("duration") and info.get("artist") and info.get("title"):
+    if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
+            and info.get("kind") != PROGRAMME):
         try:
             length = song_length(info["artist"], info["title"])
         except Exception:

@@ -50,7 +50,7 @@ class CadenceTests(unittest.TestCase):
 
     def test_program_for_talk_station(self):
         self.assertEqual(np.parse_cadence_program(self.TALK),
-                         {"title": "1A", "artist": None, "show": "Until 12:00 PM, then Due South"})
+                         {"title": "1A", "artist": None, "show": "Until 12:00 PM, then Due South", "kind": "programme"})
 
     def test_nothing_scheduled(self):
         self.assertEqual(np.parse_cadence_program({}), {})
@@ -83,6 +83,15 @@ class StationApiTests(unittest.TestCase):
         self.assertEqual(np.parse_wxpn(rows), {"title": "Taxi", "artist": "Michigander", "album": "Over", "art": "http://x/a.jpg"})
         self.assertEqual(np.parse_wxpn([]), {})
 
+    def test_wxpn_talk_segment_is_not_a_song(self):
+        # As the playlist had it on 18 Dec 2026, during a World Cafe interview.
+        rows = [{"artist": "|World Cafe|", "song": "Personal Records with Oobah Butler 12-18-2026 Hour 2, Part 3",
+                 "album": "Host: Raina Douris", "timeslice": "2026-12-18 15:06:19"}]
+        info = np.parse_wxpn(rows)
+        self.assertEqual(info["kind"], "programme")
+        self.assertEqual(info["artist"], "World Cafe")
+        self.assertNotIn("kind", np.parse_wxpn([{"artist": "Michigander", "song": "Taxi"}]))
+
 
 class ScrapedPageTests(unittest.TestCase):
     def test_current_reads_newest_play_from_escaped_json(self):
@@ -112,7 +121,16 @@ class NormaliseTests(unittest.TestCase):
         return np.now_playing(Station(99, "T", "C", "tag", "q", "http://x", "_test"))
 
     def test_show_stands_in_between_songs(self):
-        self.assertEqual(self._with_feed({"show": "Morning Mix", "title": None}), {"title": "Morning Mix", "album": "Between songs"})
+        self.assertEqual(self._with_feed({"show": "Morning Mix", "title": None}), {"title": "Morning Mix", "album": "Between songs", "kind": "programme"})
+
+    def test_song_is_not_marked_as_a_programme(self):
+        self.assertEqual(self._with_feed({"title": "A", "artist": "B", "show": "Morning Mix"}),
+                         {"title": "A", "artist": "B", "show": "Morning Mix"})
+
+    def test_no_length_is_looked_up_for_a_talk_segment(self):
+        with mock.patch.object(np, "song_length", side_effect=AssertionError("looked up")):
+            info = self._with_feed({"title": "Interview", "artist": "World Cafe", "started": 1000, "kind": "programme"})
+        self.assertNotIn("duration", info)
 
     def test_nothing_at_all(self):
         self.assertEqual(self._with_feed({}), {"note": "Nothing reported right now"})

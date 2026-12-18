@@ -63,5 +63,113 @@ class CacheAgeTests(unittest.TestCase):
         self.assertLess(fresh["age"], 5)
 
 
+class Notebook:
+    """Stands in for the song log: remembers what it was offered."""
+
+    def __init__(self):
+        self.offered = []
+
+    def note(self, station, info, at):
+        self.offered.append((station.name, info.get("title"), at))
+
+
+class CacheAndSongLogTests(unittest.TestCase):
+    def setUp(self):
+        self.answer = {"artist": "Artist", "title": "Song"}
+        self.fails = False
+
+        def fake(station):
+            if self.fails:
+                raise OSError("station site is down")
+            return dict(self.answer)
+
+        patcher = mock.patch.object(dashboard.nowplaying, "now_playing", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.log = Notebook()
+        self.cache = dashboard.NowPlayingCache(STATIONS[:2], self.log)
+
+    def test_every_good_answer_is_offered_to_the_log(self):
+        before = time.time()
+        self.cache.refresh()
+        self.assertEqual([(name, title) for name, title, at in self.log.offered],
+                         [(STATIONS[0].name, "Song"), (STATIONS[1].name, "Song")])
+        self.assertTrue(all(before <= at <= time.time() for name, title, at in self.log.offered))
+
+    def test_failed_and_stale_answers_are_not_offered(self):
+        self.cache.refresh()
+        self.fails = True
+        self.cache.refresh()                # the cards fall back to the last good answer, greyed out
+        self.assertTrue(self.cache.snapshot()["stations"][0]["stale"])
+        self.assertEqual(len(self.log.offered), 2)
+
+    def test_cache_without_a_log_works_as_before(self):
+        cache = dashboard.NowPlayingCache(STATIONS[:1])       # what `--check` and the tests above use
+        cache.refresh()
+        self.assertEqual(cache.snapshot()["stations"][0]["title"], "Song")
+
+    def test_asks_again_only_when_the_answers_are_old_enough(self):
+        self.assertTrue(self.cache.refresh_if_older(60))      # nothing fetched yet
+        self.assertFalse(self.cache.refresh_if_older(60))     # just done
+        self.cache._updated -= 61
+        self.assertTrue(self.cache.refresh_if_older(60))
+        self.assertEqual(len(self.log.offered), 4)
+
+    def test_does_not_ask_twice_at_once(self):
+        self.cache._refreshing = True                         # a page view is already fetching
+        self.assertFalse(self.cache.refresh_if_older(60))
+        self.assertEqual(self.log.offered, [])
+
+    def test_a_round_that_blows_up_does_not_block_the_next(self):
+        with mock.patch.object(self.cache, "_fetch", side_effect=RuntimeError("boom")):
+            with self.assertRaises(RuntimeError):
+                self.cache.refresh_if_older(60)
+        self.assertFalse(self.cache._refreshing)
+
+
+class HistoryEndpointTests(unittest.TestCase):
+    """GET /api/history/<slot>, asked through the real handler on a spare port."""
+
+    def setUp(self):
+        self.server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+        class Log:
+            def recent(self, name):
+                return [{"seen": 2, "title": "Newer"}, {"seen": 1, "title": "Older"}] if name == STATIONS[1].name else []
+
+        patcher = mock.patch.object(dashboard.CACHE, "history", Log())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def get(self, path):
+        import json
+        import urllib.error
+        import urllib.request
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.server.server_address[1]}{path}", timeout=5) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    def test_station_with_a_past(self):
+        slot = STATIONS[1].slot
+        self.assertEqual(self.get(f"/api/history/{slot}"),
+                         (200, {"slot": slot, "name": STATIONS[1].name,
+                                "entries": [{"seen": 2, "title": "Newer"}, {"seen": 1, "title": "Older"}]}))
+
+    def test_station_with_none_yet(self):
+        self.assertEqual(self.get(f"/api/history/{STATIONS[0].slot}")[1]["entries"], [])
+
+    def test_no_such_station(self):
+        self.assertEqual(self.get("/api/history/99")[0], 404)
+
+    def test_before_the_log_exists(self):
+        with mock.patch.object(dashboard.CACHE, "history", None):
+            self.assertEqual(self.get(f"/api/history/{STATIONS[0].slot}")[1]["entries"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
