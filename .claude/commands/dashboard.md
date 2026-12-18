@@ -5,5 +5,6 @@ Run `python3 service.py status` and tell me the address to open (normally http:/
 whether it is running the latest commit on main, and which streamers it currently sees
 (from http://localhost:8377/api/now).
 
-If the service is not installed, say so and ask before running `python3 service.py install`.
-Do not start a second copy with `python3 dashboard.py` while the service is running.
+The Hammerspoon menu bar item (📻) keeps it running. If nothing is answering, say so and suggest
+the menu's Restart, or reloading Hammerspoon; do not install the launchd job on this Mac.
+Do not start a second copy with `python3 dashboard.py` while the real one is running.

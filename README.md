@@ -9,14 +9,32 @@ Open **http://onair.local** on any phone or laptop on home Wi-Fi.
 
 The dashboard runs in the background on the Mac. It starts when you log in, comes back by itself
 if it ever stops, and restarts onto new code whenever the `main` branch changes in this folder,
-so there is nothing to start or stop by hand. `python3 service.py status` says whether it is
-running and on which version. On a Mac where that has not been set up, run
-`python3 service.py install` once, or double-click **Start Dashboard.command** to run it just
-while a Terminal window is open.
+so there is nothing to start or stop by hand.
 
-The first time it runs in the background, macOS must be told it may talk to the streamers:
-System Settings > Privacy & Security > Local Network > turn on "Python". Until then every
-streamer shows as off. `python3 service.py status` tells you if this is the problem.
+### The menu bar item
+
+The 📻 in the Mac's menu bar is the control for it. Click it for:
+
+- whether the site is being served, which version, since when, and which streamers it sees
+- **Open On Air**
+- **Restart**
+- **Update to latest main**: pulls the newest `main` from GitHub and starts it
+- **Show log**
+
+The icon alone tells you the state: 📻 all good, 📻⚠️ serving but worth a look (older code, or
+blocked from the streamers), 📻❌ not serving, ⏳ working.
+
+The menu is a Hammerspoon module, `hammerspoon/onair.lua` in the separate `helpers` folder, and it
+is also what keeps the dashboard running. Hammerspoon starts at login, so the dashboard does too.
+Restart and Update never touch playback.
+
+macOS asks once whether Hammerspoon may find devices on the local network. It must be allowed
+(System Settings > Privacy & Security > Local Network > Hammerspoon), or every streamer shows as
+off.
+
+On a Mac without Hammerspoon, `python3 service.py install` runs the dashboard from launchd
+instead. macOS then counts it as "Python", and Python has to be allowed under Local Network. Or
+double-click **Start Dashboard.command** to run it just while a Terminal window is open.
 
 The name `onair.local` exists only while the dashboard is running, and it follows the Mac if the
 router gives it a new address. If a device cannot find the name (Android before version 12, some
@@ -40,7 +58,7 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 | `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
-| `service.py` | Keeps the dashboard running in the background on the Mac, and restarts it when the code changes. |
+| `service.py` | What the menu bar item runs: status, restart, update from GitHub. Also the git hooks that restart the dashboard when the code changes. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
@@ -56,14 +74,16 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
     python3 wiim_presets.py show BeatBaton
     python3 wiim_presets.py restore BeatBaton backups/<file>.xml
     python3 service.py status                    # is the dashboard running, and on the latest code?
-    python3 service.py restart                   # restart it by hand (normally automatic)
+    python3 service.py restart                   # the menu's Restart
+    python3 service.py update                    # the menu's Update to latest main
     python3 dashboard.py --check                 # test every station feed once
     python3 -m unittest discover tests           # offline tests
 
 To change a station: edit its line in `stations.py`, then `apply all`.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
-Mac completely, run `python3 service.py uninstall`.
+Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,
+and run `python3 service.py uninstall`.
 
 A streamer that is switched off is skipped and named in the output; nothing waits for it. The
 next time it is on, `check all` will show it is behind and `apply all` brings it up to date.
