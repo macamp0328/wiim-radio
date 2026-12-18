@@ -26,6 +26,7 @@ from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
 import history
+import icon
 import nowplaying
 import wiim
 from stations import BY_SLOT, BY_URL, STATIONS, Station
@@ -46,6 +47,8 @@ STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a swi
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
+APP_NAME = "On Air"                  # under the icon on a phone's home screen
+ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
 
 
 class NowPlayingCache:
@@ -306,18 +309,31 @@ def running_version() -> dict:
     return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid()}
 
 
+def manifest() -> dict:
+    """What a phone needs for "Add to Home screen": the name and the icon (drawn by icon.py).
+
+    `standalone` asks to open without the browser's address bar. Chrome on Android only honours
+    that for a page served over https, which this is not, so there the icon opens an ordinary
+    tab. It is declared anyway so that nothing here changes on the day https exists."""
+    icons = [{"src": path, "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+             for path, size in ICONS.items() if path.startswith("/icon-") for purpose in ("any", "maskable")]
+    return {"name": APP_NAME, "short_name": APP_NAME, "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
+
+
 VERSION: dict = {}       # filled in by main() when the server starts
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, code: int, body, content_type: str = "application/json") -> None:
+    def _send(self, code: int, body, content_type: str = "application/json", cache: str = "no-store") -> None:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+        text = content_type.startswith("text/") or content_type.endswith("json")
         self.send_response(code)
-        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8" if text else content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(data)
 
@@ -334,6 +350,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"slot": station.slot, "name": station.name, "entries": entries})
         elif path == "/api/version":
             self._send(200, VERSION)
+        elif path == "/manifest.webmanifest":
+            self._send(200, manifest(), "application/manifest+json")
+        elif path in ICONS:
+            self._send(200, icon.png(ICONS[path]), "image/png", cache="max-age=86400")
         else:
             self._send(404, {"ok": False})
 
