@@ -17,6 +17,13 @@ Pressing play on a station starts that preset on the leader streamer (BeatBaton)
 every other WiiM into its group, so the whole house plays in sync. This takes over from
 whatever was playing and breaks up any other groups. Stop stops the whole group.
 
+Switching a streamer on while the house is playing is enough. A Mini remembers its group and
+rejoins by itself a couple of seconds after it starts up. As a safety net for one that starts up
+outside the group, the dashboard (while it is running) checks every 10 seconds and adds it. That
+only happens once each time a streamer is switched on, and never to one that is already in a
+group or playing something of its own, so a room you take out of the group in the WiiM app stays
+out. To turn the safety net off, add `"auto_join": false` to `config.json`.
+
 ## Files
 
 | File | What it is |
@@ -26,7 +33,7 @@ whatever was playing and breaks up any other groups. Stop stops the whole group.
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
-| `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader. |
+| `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
 | `backups/` | Preset tables saved before each change. |
 | `tests/` | Offline tests: parsers, preset XML, the dashboard's cache and address, switched-off streamers. |
 | `CLAUDE.md` | Notes for working on this with Claude Code. |
@@ -45,8 +52,7 @@ To change a station: edit its line in `stations.py`, then `apply all`.
 
 A streamer that is switched off is skipped and named in the output; nothing waits for it. The
 next time it is on, `check all` will show it is behind and `apply all` brings it up to date.
-On the dashboard it shows greyed out, is left out of the group, and rejoins the next time
-play is pressed after it is back on.
+On the dashboard it shows greyed out and is left out of the group until it is switched on again.
 
 ## Where the now-playing data comes from
 

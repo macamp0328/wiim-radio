@@ -58,6 +58,10 @@ Tested:
   up and both joined, and BeatBaton was freed from following a Mini and took the lead back. No
   warnings in any case; followers were in place within a few seconds.
 - The dashboard's play and stop endpoints with real presets, and the live page at 390px.
+- One Mini switched off (18 Dec): `check`, `show` and `apply all` report it as skipped and carry
+  on, and the dashboard stays quick.
+- A Mini switched back on while the house was playing rejoined BeatBaton's group by itself within
+  two seconds of starting up, at its previous volume, with its presets intact.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -65,6 +69,9 @@ Not tested:
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
 - Playback on either Mini directly.
+- Auto-join acting on a real streamer. It needs a Mini that starts up outside the group (for
+  example ungrouped, then switched off and on); the one power-on seen so far rejoined by itself.
+- Play pressed while a Mini is off, and BeatBaton being the one that is off.
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
 - `restore`.

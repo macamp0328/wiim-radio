@@ -40,6 +40,8 @@ STALE_AFTER = 300        # keep showing the last good answer this long when a fe
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
+AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
+BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 
 
 class NowPlayingCache:
@@ -111,12 +113,18 @@ class Devices:
     Any of them may be switched off at any moment (the Minis sit on switched outlets), so
     nothing here waits long for a streamer or treats a silent one as a fault: it is shown as
     off, left out of the group, and picked up again when it answers.
+
+    Walking into a room and switching its streamer on is enough to hear the house: a streamer
+    remembers its group and rejoins as it starts up, and auto_join catches one that does not.
     """
 
     def __init__(self):
         self.items: Dict[str, wiim.WiiM] = {}
         self._pool = ThreadPoolExecutor(max_workers=8)
         self._silent = set()   # addresses that gave no answer last time; asked again, but not waited for
+        self._on: Optional[set] = None   # addresses that answered at the last auto-join look; None before the first
+        self._fresh = set()    # switched on since then and not yet joined, grouped by someone, or put to use
+        self._grouping = threading.Lock()   # Play and auto-join must not regroup at the same moment
 
     def load(self) -> None:
         """Start with the remembered streamers straight away, then look for new or moved ones."""
@@ -145,14 +153,71 @@ class Devices:
         if not leader:
             raise wiim.WiiMError("No streamer found on the network")
         others = [d for d in self.items.values() if d.ip != leader.ip]
-        if leader.leader_ip():          # leader is stuck following someone: must be freed before it can play
-            problems = wiim.gather_group(leader, [])
-        else:
-            problems = []
-        leader.play_preset(slot)        # sound starts now; followers lock on as they join
-        reachable = wiim.probe_known((d.ip for d in others), patience=JOIN_PATIENCE, attempts=1)
-        problems += wiim.gather_group(leader, reachable)
+        with self._grouping:
+            if leader.leader_ip():      # leader is stuck following someone: must be freed before it can play
+                problems = wiim.gather_group(leader, [])
+            else:
+                problems = []
+            leader.play_preset(slot)    # sound starts now; followers lock on as they join
+            reachable = wiim.probe_known((d.ip for d in others), patience=JOIN_PATIENCE, attempts=1)
+            problems += wiim.gather_group(leader, reachable)
         return problems
+
+    def auto_join(self) -> List[str]:
+        """Pull streamers that have just been switched on into the leader's group, if it is
+        playing. Returns the names joined. Called every AUTO_JOIN_SECONDS by watch().
+
+        A safety net: a streamer that was in the group when it was switched off rejoins by
+        itself within a couple of seconds, so usually there is nothing left to do here.
+
+        Unlike Play, this never takes anything over. A streamer is joined once per switching-on,
+        and only if it is on its own and idle: one that is already in a group, leads one, or is
+        playing something itself is left alone, and so is one that someone ungroups afterwards.
+        Switched on while nothing is playing, it joins when the leader next plays. Streamers
+        already on when the dashboard starts count as just switched on.
+        Set "auto_join": false in config.json to turn this off.
+        """
+        leader = self.leader
+        if not leader or wiim.read_config(CONFIG).get("auto_join", True) is False:
+            return []
+        if not self._grouping.acquire(blocking=False):
+            return []                   # Play is regrouping right now and will take care of everyone
+        try:
+            others = [d.ip for d in self.items.values() if d.ip != leader.ip]
+            on = {d.ip for d in wiim.probe_known(others, patience=JOIN_PATIENCE, attempts=1)}
+            self._fresh = (self._fresh | (on - (self._on or set()))) & on
+            self._on = on
+            if not self._fresh:
+                return []
+            playing = leader.status()["state"] == "play" and not leader.leader_ip()
+            joined = []
+            for ip in sorted(self._fresh):
+                device = self.items.get(ip)
+                try:
+                    if not device or device.leader_ip() or device.follower_ips() or device.status()["state"] in BUSY:
+                        self._fresh.discard(ip)     # spoken for; from here on it is left alone
+                    elif playing:
+                        device.follow(leader.ip)
+                        self._fresh.discard(ip)
+                        joined.append(device.name)
+                except wiim.WiiMError:
+                    pass                # perhaps still starting up: it stays fresh and is tried again
+            return joined
+        except wiim.WiiMError:
+            return []                   # the leader did not answer; nothing to join
+        finally:
+            self._grouping.release()
+
+    def watch(self) -> None:
+        """Run auto_join for as long as the dashboard is up."""
+        while True:
+            time.sleep(AUTO_JOIN_SECONDS)
+            try:
+                leader = self.leader
+                for name in self.auto_join():
+                    print(f"{time.strftime('%H:%M')}  {name} came on and joined {leader.name}", flush=True)
+            except Exception:
+                pass                    # a bad round must not end the watch
 
     def stop_everywhere(self) -> None:
         leader = self.leader
@@ -348,6 +413,7 @@ def main() -> int:
     local_name = LocalName(LOCAL_NAME, port)
     try:
         DEVICES.load()
+        threading.Thread(target=DEVICES.watch, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
         named = local_name.start()
         if web:

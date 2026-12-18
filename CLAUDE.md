@@ -33,7 +33,7 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
   that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
-- `config.json` (gitignored): remembered streamers and optional `"leader"`. See `config.example.json`.
+- `config.json` (gitignored): remembered streamers, optional `"leader"` and `"auto_join"`. See `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
 - Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs
   from a git worktree, so sessions share one device list and backups outlive the worktree.
@@ -62,6 +62,14 @@ assume any streamer is on, and never assume they were all on when a change was p
 - The dashboard must stay quick with any of them off: a page refresh waits at most `STATE_WAIT`
   for streamer status and not at all for one that was silent last time, and Play waits at most
   `JOIN_PATIENCE` for each other streamer. Every streamer is still asked on every refresh.
+- A Mini remembers its group across a power cycle: on 18 Dec 2026 old funk was following BeatBaton
+  again 1.7s after it first answered, with no help from this code.
+- `Devices.auto_join` (run every `AUTO_JOIN_SECONDS` by the dashboard) is a safety net for a
+  streamer that starts up outside the group while the leader is playing. Miles chose to keep it
+  although it has never had to act on real hardware; it is covered by offline tests only. It is
+  deliberately gentler than Play: once per switching-on, and never one that is grouped, leading,
+  or playing. Keep it that way; Play is the only thing that takes over. `"auto_join": false` in
+  config.json disables it.
 - Test with one Mini on and one off.
 
 ## Working with the real devices
