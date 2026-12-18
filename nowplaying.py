@@ -343,14 +343,23 @@ def words(text: str) -> list:
     return [w for w in re.findall(r"\w+", text) if w not in _FILLER]
 
 
+def _song(title: str) -> str:
+    """A title with its extras gone: brackets, credits and a " - Remastered 2011" tail."""
+    return "".join(words((title or "").split(" - ")[0]))
+
+
 def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
-    """Seconds for the first search result that is plausibly the same song, else None."""
-    want_artist, want_title = set(words(artist)), "".join(words(title))
+    """Seconds for the first search result that is plausibly the same song, else None.
+
+    The whole title has to match: "Brain Damage" is not "Brain Damage/Eclipse". Which result to take
+    when the catalogue holds several cuts of a song is deliberately left at "the first". Shortest,
+    most common, same album, and refusing live takes and remixes were each scored against 254 real
+    plays (README, "Where the now-playing data comes from") and none of them did better."""
+    want_artist, want_title = set(words(artist)), _song(title)
     if not want_artist or not want_title:
         return None
     for r in data.get("results") or []:
-        got_title = "".join(words(r.get("trackName") or ""))
-        same_title = got_title and (got_title.startswith(want_title) or want_title.startswith(got_title))
+        same_title = _song(r.get("trackName") or "") == want_title
         if same_title and want_artist & set(words(r.get("artistName") or "")) and r.get("trackTimeMillis"):
             return round(r["trackTimeMillis"] / 1000)
     return None

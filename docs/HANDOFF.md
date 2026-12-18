@@ -118,6 +118,10 @@ Not tested:
 - The pie delays came from a separate branch, `claude/pie-stream-delay`, which Miles merged on
   18 Dec after the four roadmap items. Eight stations carry a measured `delay`. KCRW and WWOZ
   send no titles in their streams and are left at 0; they would have to be timed by ear.
+- The looked-up song lengths (KEXP, KCRW, WXPN, WFUV) are the pie's weak spot: about 1 song in 6
+  gets a length more than 20 seconds too long. Miles asked for the lookup to be tightened; scoring
+  the ideas against 254 real plays showed that choosing a different cut does not help, because the
+  station usually ended the song early. Only the whole-title rule went in. Numbers in README.
 - The Current and WFUV are scraped from web pages and will break when those sites change.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)

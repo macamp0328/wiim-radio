@@ -252,6 +252,16 @@ class SongLengthTests(unittest.TestCase):
         self.assertIsNone(np.parse_itunes_length({}, "Blondie", "Call Me"))
         self.assertIsNone(np.parse_itunes_length(self.RESULTS, "", "(untitled)"))
 
+    def test_needs_the_whole_title(self):
+        # Real wrong pies, 18 Dec 2026: WXPN played the 6 minute medley and got the length of its first half.
+        found = lambda name, secs=230: {"results": [{"artistName": "Pink Floyd", "trackName": name, "trackTimeMillis": secs * 1000}]}
+        self.assertIsNone(np.parse_itunes_length(found("Brain Damage"), "Pink Floyd", "Brain Damage/Eclipse"))
+        self.assertIsNone(np.parse_itunes_length(found("Brain Damage/Eclipse"), "Pink Floyd", "Brain Damage"))
+        self.assertIsNone(np.parse_itunes_length(found("Echoes II"), "Pink Floyd", "Echoes I"))
+        self.assertEqual(np.parse_itunes_length(found("Time (2011 Remaster)"), "Pink Floyd", "Time"), 230)
+        self.assertEqual(np.parse_itunes_length(found("Time"), "Pink Floyd", "Time - Remastered 2011"), 230)
+        self.assertEqual(np.parse_itunes_length(found("Time - Remastered 2011"), "Pink Floyd", "TIME"), 230)
+
     def test_fills_a_missing_length_and_asks_once_per_song(self):
         song = {"title": "Call Me", "artist": "Blondie", "started": 1000}
         with mock.patch.object(np, "http_json", return_value=self.RESULTS) as get:

@@ -333,8 +333,10 @@ a break, the house hops to a station where a song has just started.
 - **What is there to build on:** ten of the twelve feeds give each song's start time (checked
   18 Dec 2026), so "which station has the newest song" is answerable now, and the page already
   draws it as the pie beside each song. Six feeds also publish the song's length; for four more
-  the dashboard looks a length up, which is rougher and sometimes missing. A length says when a
-  song should be ending. Hopping between presets uses the Play that already exists.
+  the dashboard looks a length up, which is rougher and sometimes missing: scored on 254 songs
+  from KEXP and WXPN (18 Dec 2026), 1 in 8 had no length and 1 in 6 a length more than 20 seconds
+  too long, mostly because the station ended the song early. A length says when a song should be
+  ending, so on those four stations "the length has run out" is a weak signal. Hopping between presets uses the Play that already exists.
 - **The hard part is knowing a break has started.** These are public stations: a break is a DJ
   talking, an underwriting spot, news on the hour, or a pledge drive, and the feeds do not mark
   most of those. The likely signals are "the song's length has run out and no new song has
