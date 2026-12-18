@@ -59,6 +59,33 @@ The small pie next to a song shows roughly how far through it is. It turns red f
 stretch, and disappears once a song is well past its length (the station has usually moved on
 and not said so yet). It is an estimate: expect it to be off by half a minute either way.
 
+### The last 10 songs
+
+Tap a station's song to open the last 10 songs it played, newest first, with the time each one
+started. Tap again to close it. Tapping the "now playing" bar at the bottom opens the list for
+the station the house is on.
+
+The dashboard asks every station what it is playing once a minute, all day, whether or not the
+page is open, and keeps a month of answers in `history/`, one file per day. A few things follow
+from how the stations report:
+
+- A music station's list holds songs only. Talk segments and DJ names between songs are logged
+  but not shown. WUNC plays no songs, so its list shows programmes instead.
+- WNCU and WUNC do not say when something started, so their times are when the dashboard first
+  saw it, up to a minute late.
+- A station whose website falls behind (WWOZ does, sometimes by hours) shows the last song it
+  reported, at that song's real, old time.
+- Songs played while the Mac was off or asleep are not in the list.
+- WNCU's song title is read from the audio stream itself, so the dashboard opens that stream for
+  a moment about 1,400 times a day.
+
+### On the phone's home screen
+
+In Chrome on Android: open http://onair.local, then the three-dot menu, then **Add to Home
+screen**. That puts an On Air icon (an amber dot with two rings) on the home screen. It opens
+the page in an ordinary Chrome tab, address bar included. Opening full screen like an app needs
+the page to be served over https, which it is not; that is idea L13 in `ROADMAP.md`.
+
 ## Files
 
 | File | What it is |
@@ -66,12 +93,15 @@ and not said so yet). It is an estimate: expect it to be off by half a minute ei
 | `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
+| `history.py` | The song log: what every station played, and each station's last 10. |
+| `icon.py` | Draws the home screen icon, so the project holds no image files. |
 | `service.py` | What the menu bar item runs: status, restart, update from GitHub. Also the git hooks that restart the dashboard when the code changes. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
 | `backups/` | Preset tables saved before each change. |
-| `tests/` | Offline tests: parsers, preset XML, the dashboard's cache and address, switched-off streamers. |
+| `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
+| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, the icon, the dashboard's cache and address, switched-off streamers. |
 | `CLAUDE.md` | Notes for working on this with Claude Code. |
 
 ## Common jobs
@@ -88,7 +118,9 @@ and not said so yet). It is an estimate: expect it to be off by half a minute ei
     python3 -m unittest discover tests           # offline tests
 
 To change a station: edit its line in `stations.py`, then `apply all`. Use the best stream the
-station offers, and record its real bitrate and codec on that line.
+station offers, and record its real bitrate and codec on that line. Measure the bitrate from the
+audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send 128k.
+Preset art is a square PNG or JPEG of 150 pixels or more.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
 Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,
@@ -105,7 +137,7 @@ On the dashboard it shows greyed out and is left out of the group until it is sw
 | NPR Cadence (`cadence.nprstations.org`) | WYEP, WBGO, WUNC | What the stations' own web players call. Needs the channel id from the station site. |
 | NPR Composer | KUTX | Older NPR service. |
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
-| Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself. |
+| Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
 | TuneIn | show names for The Current, WXPN, WFUV | |
 | Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV | These feeds give a start time but no length. No match means no pie. |
@@ -118,5 +150,7 @@ time and the length. WNCU publishes neither, so it never shows a pie.
 - Presets are written through an undocumented interface (the one the WiiM app uses). A
   firmware update could change it. Backups are taken automatically before every write.
 - The dashboard has no login. Keep it on the home network.
+- It asks all twelve stations what they are playing once a minute, round the clock, for the song
+  log (every 20 seconds while the page is open).
 - Needs Python 3.9 or newer. No packages to install.
 - Ideas for later are in `ROADMAP.md`.

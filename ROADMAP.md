@@ -15,9 +15,15 @@ Sizes are about scope, not time:
 
 ## Where things stand (18 Dec 2026)
 
-- Twelve station presets on all three streamers, written from `stations.py`.
+- Twelve station presets on all three streamers, written from `stations.py`. Every stream is
+  128k or better, and every preset has square logo art.
 - The On Air page at http://onair.local: what every station is playing, a small pie showing how
-  far through each song is, Play on the whole house, Stop, and which streamers are on.
+  far through each song is, each station's last 10 songs (tap its card), Play on the whole
+  house, Stop, and which streamers are on.
+- A song log. Every station is asked once a minute round the clock, and what it played is kept
+  for one month in `history/`, one file per day.
+- A home screen icon and name for the phone. On Android it opens in a Chrome tab; full screen
+  is L13.
 - The 📻 menu bar item: is it serving, Restart, Update to latest main.
 - Pushing to main restarts the dashboard by itself.
 
@@ -28,7 +34,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 
 | Idea | Entry |
 |---|---|
-| See the last 10 songs played | L3 |
+| See the last 10 songs played | Built 18 Dec 2026 |
 | Auto switch when a station goes to a break, to a song that has just started | L9 |
 | More than twelve stations: not presets, but still playable | S4 |
 | Track what gets played most, and perhaps sort the stations by it | L10 |
@@ -36,8 +42,8 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 
 They lean on each other, which suggests an order:
 
-1. **L3, the last 10 songs.** It needs a log of what every station plays. That log is the
-   foundation for the next two.
+1. **The last 10 songs. Built on 18 Dec 2026.** With it came a log of what every station
+   plays, kept for one month. That log is the foundation for the next two.
 2. **L10, listening stats.** The same log, plus a note of which station the house was on.
 3. **S4, more than twelve stations.** Independent of the log. It needs one new ability, playing
    a stream address directly, and then stats and history cover the extra stations for free.
@@ -51,14 +57,14 @@ streamer being involved.
 
 **L4, save and share a song, and L12, buttons that hold** (added later the same day). L12 is
 small and stands alone. L4 needs a free Google key before either button does anything useful,
-and is better after L3, because the song you want is often the one that just ended.
+and can build on the last 10 songs, because the song you want is often the one that just ended.
 
 **C1, station traits** (added later the same day) changes nothing you can see, but it is the
 groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
 It is best done as the first step of whichever of those is built first.
 
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
-first two stages are cheap and would make L3 more accurate and L9 far more realistic, so they
+first two stages are cheap and would make the song log more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
 
 The Grateful Dead pair is its own track: S4, then B1, then B2 on top.
@@ -68,7 +74,6 @@ The Grateful Dead pair is its own track: S4, then B1, then B2 on top.
 None of these were asked for. They are cheap and remove a daily annoyance each:
 
 - **Volume per room on the page** (L1). The one thing that still sends you to the WiiM app.
-- **Add to Home Screen** (L2). Makes the page open like an app on the phone.
 - **Feed health in the menu bar** (S3). Two feeds are scraped and will break one day; this is
   how you find out the same day instead of weeks later.
 - **Update waiting indicator** (R1). Tells you when the Update menu item has something to do.
@@ -78,8 +83,6 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | # | Idea | Area | Size | Miles's |
 |---|---|---|---|---|
 | L1 | Volume and mute per room | Listening | Small | |
-| L2 | Add to Home Screen as an app | Listening | Small | |
-| L3 | The last 10 songs played | Listening | Small to medium | yes |
 | L4 | Save a song to YouTube Music, and share a link to it | Listening | Medium, in stages | yes |
 | L5 | Choose which rooms play | Listening | Medium | |
 | L6 | Sleep timer | Listening | Small | |
@@ -89,8 +92,7 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes |
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes |
 | L12 | Buttons that hold while the house is switching | Listening | Small | yes |
-| S1 | Better streams for WYEP and WUNC | Stations | Small | |
-| S2 | Logo art for WBGO and WNCU | Stations | Small | |
+| L13 | Full screen on Android, which needs https | Listening | Medium | |
 | S3 | Feed health in the menu bar | Stations | Small | |
 | S4 | More than twelve stations | Stations | Medium | yes |
 | S5 | Work out the WWOZ repeats | Stations | Small | |
@@ -125,33 +127,6 @@ A slider and a mute button on each streamer row.
 - **Decide:** BeatBaton's volume is fixed at 100 into the amp, and sending it a volume command
   clears its mute, so it should get mute only, or nothing. Should there be one "whole house"
   slider too, or only per room?
-
-### L2. Add to Home Screen as an app
-
-A web app manifest and an icon, so "Add to Home Screen" gives a proper icon that opens full
-screen with no browser bar.
-
-- **Why:** the page is used from the phone; this makes it one tap from the home screen.
-- **Size:** Small. Two small files served by the dashboard.
-- **Decide:** the icon and the name under it.
-
-### L3. The last 10 songs played
-
-*Miles's idea.* See the last 10 songs, not only the one on air.
-
-- **Why:** radio's oldest problem is the song you just missed.
-- **What is there to build on:** while the page is open, the dashboard asks every station every
-  20 seconds and throws the answers away. Ten of the twelve feeds also say when each song started
-  (checked 18 Dec 2026); WNCU and WUNC do not, so for those the time would be when the dashboard
-  first saw the song.
-- **What changes:** today nothing is asked while nobody is looking at the page. A log has to keep
-  asking around the clock, or it will have holes.
-- **Size:** Small to medium. A log file beside `config.json`, and a place on the page to read it.
-- **Decide:** the last 10 on each station (tap a card to see them), the last 10 the house actually
-  played, or both. The log should keep more than 10 behind the scenes, since L10, L9 and L4 all
-  read from it; how far back is worth keeping (a month, a year, forever)? And how often to ask
-  when the page is closed: every 20 seconds is twelve requests each time, all day; once a minute
-  would miss almost nothing.
 
 ### L4. Save a song to YouTube Music, and share a link to it
 
@@ -201,7 +176,7 @@ already selected, to copy by hand.
 
 - The page shows what the station's website says, which can run up to half a minute ahead of or
   behind the sound. Press Save in the last seconds of a song and the page may already show the
-  next one. The last 10 songs (L3) is the fix: save or share from the history, not only from
+  next one. The last 10 songs on each card is the fix: save or share from the history, not only from
   the song on air.
 - Picking the right video is the unreliable part. Radio plays live versions, B-sides and local
   bands. A search can return a cover, a lyric video or nothing.
@@ -305,7 +280,7 @@ a break, the house hops to a station where a song has just started.
 - **S6 changes this picture.** Some streams announce their own breaks in text that travels with
   the audio. Where that exists it is a fact, not a guess, and it is in step with what is heard.
 - **How to get there safely:** first run it in watch-only mode, where it changes nothing and
-  just logs each hop it would have made (using the L3 log). Read that for a week or two, tune
+  just logs each hop it would have made (using the song log). Read that for a week or two, tune
   it, and only then let it act.
 - **Size:** Large. The code is medium; the tuning is what takes the time.
 - **Decide:**
@@ -327,10 +302,12 @@ stations by it.
   Noting which station the leader is playing each time gives hours per station. Because it reads
   the streamer and not the page, it also counts plays started from the Pro's front button or the
   WiiM app.
-- **Size:** Medium. A small addition to the L3 log, a stats view, and the sort.
+- **Size:** Medium. A small addition to the song log, a stats view, and the sort.
 - **Decide:**
   - What to show: hours per station this week, this month and all time is the obvious start.
     Time of day ("jazz in the evening") is possible from the same data.
+  - The song log keeps one month (Miles's choice, 18 Dec 2026). "All time" needs either the log
+    kept longer or the stats keeping their own running totals, which is the smaller change.
   - Sorting the page only, or also the presets. The page order is free to change. The preset
     order is the Pro's front-button order, and changing it means rewriting presets on every
     streamer. Sorting the page only seems right; say if you want the button order to follow.
@@ -420,24 +397,34 @@ a few seconds.
     way to do that.
   - Whether Stop should always get through at once, even in the middle of a switch.
 
+### L13. Full screen on Android, which needs https
+
+The home screen icon (built 18 Dec 2026) opens the page in an ordinary Chrome tab, address bar
+and all. Opening it like an app, full screen, needs the page to be served over https.
+
+- **Why it is not there already:** Chrome on Android gives a page its own full-screen window
+  only when the page is secure. The dashboard speaks plain http, so it gets a shortcut. An
+  iPhone does not have this limit.
+- **It would unlock more than the look.** L4 found that the phone's share sheet and the modern
+  way to copy to the clipboard are switched off on the plain page for the same reason.
+- **Two routes, neither proven here:**
+  - *A certificate the dashboard makes for itself,* limited to `onair.local`. Each phone has to
+    be told once, in Android's settings, to trust it, and Android shows a warning when you do.
+    Whether Chrome then offers "Install app" has to be tried on a real phone: there is no Android
+    phone emulator on this Mac. A Chrome setting that treats one plain address as secure was
+    also looked at; reports disagree on whether current Chrome still has it, so it is not a plan.
+  - *A real domain name* pointed at the Mac's address at home, with a free public certificate.
+    Nothing to trust on the phone, but it needs a domain, and a certificate that is renewed
+    every few months, which is more than the standard library does comfortably.
+- **What is already in place:** the page's manifest asks for full screen and the icon is the
+  right shape, so the page itself needs no change.
+- **Size:** Medium. Mostly the certificate, and proving it on the phone.
+- **Decide:** whether losing the address bar is worth this. Which route. Whether guests' phones
+  matter, since on the first route each one needs the trust step.
+
 ---
 
 ## Stations and feeds
-
-### S1. Better streams for WYEP and WUNC
-
-Both report 56k. Look for a higher quality feed for each.
-
-- **Why:** every other station is 128k or better, and sound quality comes first here.
-- **Size:** Small. Research, then one line each in `stations.py` and `apply all`.
-- **Decide:** nothing; if a better stream exists, take it.
-
-### S2. Logo art for WBGO and WNCU
-
-Both show no logo in the WiiM app.
-
-- **Size:** Small. Find a stable image address for each and add it to the preset.
-- **Decide:** nothing.
 
 ### S3. Feed health in the menu bar
 
@@ -491,7 +478,7 @@ eight seconds, then twice more briefly later the same day:
 | Stations that can open with a flagged advert | KEXP, WXPN, WFUV, WUNC, 7 to 35 seconds, but not on every connection |
 | Decoding with the Mac's own tools | All twelve decoded, MP3 and AAC, nothing installed |
 | Cost of measuring the audio | About 20 ms of work for 8 seconds of sound |
-| Bitrate each stream reports | Matches `stations.py` for all twelve |
+| Bitrate label in each stream's header | Matched `stations.py` for all twelve. The label is not the truth, though: WYEP and WUNC say 56 and send 128k (measured from the audio later the same day) |
 
 Three things follow from that:
 
@@ -533,7 +520,7 @@ Three things follow from that:
 **What it would feed:**
 
 - **L9, auto switch:** announced breaks and advert flags, in step with the sound.
-- **L3, the last 10 songs:** true start times, and a second source when a website feed is down.
+- **The last 10 songs:** true start times, and a second source when a website feed is down.
 - **S3, feed health:** "the stream itself is silent or unreachable", which no website feed shows.
 - **S4, more stations:** a station with no usable website feed can still show its song if the
   stream names it.
@@ -543,7 +530,7 @@ Three things follow from that:
 
 - **Size:** Large as a whole, but the stages stand alone:
   1. Survey: a command that prints what each stream carries, like the probe above. Small.
-  2. Listen to the playing station and put titles, breaks and adverts in the L3 log. Medium.
+  2. Listen to the playing station and put titles, breaks and adverts in the song log. Medium.
   3. Dead air and loudness from the sound. Small on top of 2.
   4. Music against talk. The uncertain one; could turn out to be not worth it if the text
      markers cover the stations you care about.
@@ -798,12 +785,11 @@ rule is written once against the difference and not once per station.
 | Publishes a start time but no length | KEXP, KCRW, WXPN, WFUV |
 | Says what is on next | WUNC |
 | Information read from a web page that may change | The Current, WFUV |
-| Low quality stream (56k) | WYEP, WUNC |
 | Shares an information platform with others | WYEP, WBGO, WUNC |
 
 Almost every row is a different handful of stations. A family tree of station classes cannot
-express that: WUNC would have to be a "platform station", an "advert station" and a "low quality
-station" all at once.
+express that: WUNC would have to be a "platform station", an "advert station" and a "says what is
+next station" all at once.
 
 **The model that fits: traits, not families.**
 
@@ -886,6 +872,10 @@ behind them.
 Things that work in tests or by reasoning but have not been seen on the real house:
 
 - Play and Stop tapped on a phone.
+- "Add to Home screen" from Chrome on the Android phone: the icon and the name under it.
+- The logo art in the WiiM app, nine presets of which changed on 18 Dec 2026. Several images have
+  transparent backgrounds and nobody has seen how the app draws those.
+- WUNC by ear on its AAC stream. It was started muted and read back as playing; nobody listened.
 - Play while a Mini is off, and with BeatBaton as the one that is off.
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.

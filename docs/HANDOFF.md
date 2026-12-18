@@ -62,6 +62,12 @@ Tested:
   on, and the dashboard stays quick.
 - A Mini switched back on while the house was playing rejoined BeatBaton's group by itself within
   two seconds of starting up, at its previous volume, with its presets intact.
+- WUNC's AAC stream (18 Dec, second session): with all three on and stopped, the new presets were
+  written to all three, then preset 12 was started on BeatBaton with everything muted. It read
+  back as playing the new address three times over 25 seconds. Volumes and mutes were put back
+  and read back the same. Nobody listened.
+- The last 10 songs and the home screen icon were tried on a trial copy of the dashboard at phone
+  and tablet widths, with real feeds and a scratch song log. Not on a phone.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -75,6 +81,10 @@ Not tested:
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
 - `restore`.
+- "Add to Home screen" on the Android phone. The manifest and icons are served and tested, but
+  there is no Android phone emulator on this Mac.
+- The new logo art in the WiiM app. Nine presets changed, and several images have transparent
+  backgrounds; nobody has seen how the app draws them.
 
 ## Loose ends
 
@@ -83,8 +93,16 @@ Not tested:
   copied across in the first Claude Code session, so that folder now holds nothing unique and can
   be deleted. `config.json` here still lists two streamers; the dashboard will find newnewnew
   by itself about 30 seconds after it starts.
-- WYEP and WUNC streams report 56k. Better feeds may exist; not yet looked for.
-- WBGO and WNCU have no logo art in the WiiM app.
+- WYEP and WUNC were never 56k. Both send 128k; only the label in the stream's header says 56,
+  and `stations.py` had copied it. Looked into on 18 Dec: neither station offers anything above
+  128k. WUNC moved to its 128k AAC stream, which measured no narrower than the MP3 and slightly
+  fuller at the top. WYEP's only alternative is a lower-rate kind of AAC, so it stays on MP3.
+- Every preset now has square logo art of 150px or more. Four come from TuneIn's logo host
+  because the station's own site had nothing usable: KUTX (only an SVG), WFUV (odd sizes), WBGO
+  (its site icon is cropped mid-word) and KCRW (its image host refuses requests that do not come
+  from a browser, which the WiiM app's would not).
+- A branch `claude/pie-stream-delay` was left unmerged at Miles's word. It edits the WYEP and WBGO
+  lines of `stations.py`, which changed on main after it was cut, so it will conflict there.
 - The Current and WFUV are scraped from web pages and will break when those sites change.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)

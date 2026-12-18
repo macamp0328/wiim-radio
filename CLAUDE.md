@@ -31,6 +31,10 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `nowplaying.py`: one fetcher per source. Each is a pure `parse_*` function plus a thin `fetch_*`.
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery.
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
+- `history.py`: the song log. `History.note` is handed every good now-playing answer and decides
+  whether it is a new play; `recent` gives a station's last 10. One JSON line per play in
+  `history/YYYY-MM-DD.jsonl`, a month deep, read back at start so a restart logs nothing twice.
+- `icon.py`: draws the home screen icon as PNG in pure Python. There are no image files here.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `status [--json]`, and the git hooks. Log:
@@ -45,8 +49,11 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   check `pgrep -fl "dns-sd -P"` for a leftover.
 - `config.json` (gitignored): remembered streamers, optional `"leader"` and `"auto_join"`. See `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
-- Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs
-  from a git worktree, so sessions share one device list and backups outlive the worktree.
+- `history/` (gitignored): the song log. Only the running dashboard writes it.
+- All three live in the main checkout only. `wiim.data_dir` points the code there when it runs
+  from a git worktree, so sessions share one device list and backups outlive the worktree. A trial
+  dashboard started from a worktree would therefore write to the real song log: point
+  `dashboard.HISTORY` somewhere else first.
 
 ## Shipping: main is what is running
 
@@ -96,6 +103,9 @@ whenever possible, because this plays over the household hi-fi.
 - This already shaped the lineup: presets point at each station's best direct stream because
   TuneIn and vTuner often hand the WiiM a low-bitrate feed. `stations.py` records each stream's
   real bitrate and codec; keep that honest when a stream changes.
+- Measure a stream, do not trust its label. The `icy-br` header says 56 for WYEP and WUNC while
+  both send 128k. Read the bitrate from the audio frames, or capture a few seconds
+  and run `afinfo` on it.
 
 ## Rules for this codebase
 
@@ -110,6 +120,13 @@ whenever possible, because this plays over the household hi-fi.
   from Apple's search API (`song_length`). The page draws the pie and hides it when timing looks stale.
 - Scraped sources (The Current, WFUV) are expected to break when those sites change. A parser must
   return `{}` on an unrecognised page, never raise on layout changes.
+- An answer that is a programme, a talk segment or a DJ's name, not a song, carries
+  `"kind": nowplaying.PROGRAMME`. The song log keeps those out of a station's list of songs.
+- The stations are asked once a minute round the clock (`LOG_SECONDS`, Miles's choice) so the song
+  log has no holes, and every 20 seconds while the page is open. Mind that before adding a source
+  that is expensive to ask.
+- The home screen icon opens an ordinary Chrome tab on Android. Full screen needs https (roadmap
+  L13); do not add it in passing.
 - No em dashes in user-facing text or docs.
 
 ## Streamers come and go
