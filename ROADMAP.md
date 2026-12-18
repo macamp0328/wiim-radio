@@ -1,8 +1,398 @@
 # Roadmap
 
-Ideas saved for later. Nothing here is built.
+Ideas and add-ons to consider. Nothing here is built, and nothing here gets built until Miles
+picks it. Each idea says what it is, why it might be worth having, roughly how big it is, and
+what would need deciding first, so it can be tuned before any work starts.
 
-## Today in Grateful Dead history
+One rule sits over all of it: sound quality comes first, since this plays over the hi-fi (see
+README). Where an idea offers a choice, the better sounding option is the default.
+
+Sizes are about scope, not time:
+
+- **Small**: one focused change, mostly in one file.
+- **Medium**: touches several files, or needs a careful test on the real streamers.
+- **Large**: a new area of the project.
+
+## Where things stand (18 Dec 2026)
+
+- Twelve station presets on all three streamers, written from `stations.py`.
+- The On Air page at http://onair.local: what every station is playing, Play on the whole house,
+  Stop, and which streamers are on.
+- The 📻 menu bar item: is it serving, Restart, Update to latest main.
+- Pushing to main restarts the dashboard by itself.
+
+## Miles's five (added 18 Dec 2026)
+
+Five ideas Miles put forward himself. Everything that came from Miles is marked "yes" in the
+table below, including the Grateful Dead idea (B1) that started this file and its bonus (B2).
+
+| Idea | Entry |
+|---|---|
+| See the last 10 songs played | L3 |
+| Auto switch when a station goes to a break, to a song that has just started | L9 |
+| More than twelve stations: not presets, but still playable | S4 |
+| Track what gets played most, and perhaps sort the stations by it | L10 |
+| A TV guide of DJs and programmes across the stations | L8 |
+
+They lean on each other, which suggests an order:
+
+1. **L3, the last 10 songs.** It needs a log of what every station plays. That log is the
+   foundation for the next two.
+2. **L10, listening stats.** The same log, plus a note of which station the house was on.
+3. **S4, more than twelve stations.** Independent of the log. It needs one new ability, playing
+   a stream address directly, and then stats and history cover the extra stations for free.
+4. **L8, the programme guide.** Independent, and it can be built in stages.
+5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
+   watching before it should be trusted to change what the house is playing.
+
+**S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
+first two stages are cheap and would make L3 more accurate and L9 far more realistic, so they
+belong between steps 1 and 5, not after them.
+
+The Grateful Dead pair is its own track: S4, then B1, then B2 on top.
+
+## Small extras worth slipping in
+
+None of these were asked for. They are cheap and remove a daily annoyance each:
+
+- **Volume per room on the page** (L1). The one thing that still sends you to the WiiM app.
+- **Add to Home Screen** (L2). Makes the page open like an app on the phone.
+- **Feed health in the menu bar** (S3). Two feeds are scraped and will break one day; this is
+  how you find out the same day instead of weeks later.
+- **Update waiting indicator** (R1). Tells you when the Update menu item has something to do.
+
+## All ideas at a glance
+
+| # | Idea | Area | Size | Miles's |
+|---|---|---|---|---|
+| L1 | Volume and mute per room | Listening | Small | |
+| L2 | Add to Home Screen as an app | Listening | Small | |
+| L3 | The last 10 songs played | Listening | Small to medium | yes |
+| L4 | Save a track for later | Listening | Small, after L3 | |
+| L5 | Choose which rooms play | Listening | Medium | |
+| L6 | Sleep timer | Listening | Small | |
+| L7 | Wake-up and scheduled play | Listening | Medium | |
+| L8 | Programme guide across the stations | Listening | Large, in stages | yes |
+| L9 | Auto switch when a station goes to a break | Listening | Large | yes |
+| L10 | Listening stats, and sorting by them | Listening | Medium | yes |
+| S1 | Better streams for WYEP and WUNC | Stations | Small | |
+| S2 | Logo art for WBGO and WNCU | Stations | Small | |
+| S3 | Feed health in the menu bar | Stations | Small | |
+| S4 | More than twelve stations | Stations | Medium | yes |
+| S5 | Work out the WWOZ repeats | Stations | Small | |
+| S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes |
+| B1 | Today in Grateful Dead history | Beyond radio | Large | yes |
+| B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes |
+| B3 | Line in to the whole house | Beyond radio | Medium | |
+| R1 | Update waiting indicator | Running it | Small | |
+| R2 | Go back one version | Running it | Small | |
+| R3 | Play and stop from the menu bar | Running it | Small to medium | |
+| R4 | Keyboard shortcuts | Running it | Small | |
+| R5 | Tell me when something breaks | Running it | Small | |
+| R6 | A status page for the phone | Running it | Small | |
+| R7 | Update by itself | Running it | Small | |
+| H1 | Presets catch up when a room comes on | Hardware | Medium | |
+| H2 | Firmware change warning | Hardware | Small | |
+| H3 | Switch a room on from the page | Hardware | Unknown | |
+| T1 | Finish the untested list | Testing | Medium | |
+
+---
+
+## Listening: the page
+
+### L1. Volume and mute per room
+
+A slider and a mute button on each streamer row.
+
+- **Why:** the dashboard already reads each streamer's volume and mute; the page neither shows
+  nor changes them. This is the main reason to still open the WiiM app.
+- **Size:** Small. One new endpoint, one control per row.
+- **Decide:** BeatBaton's volume is fixed at 100 into the amp, and sending it a volume command
+  clears its mute, so it should get mute only, or nothing. Should there be one "whole house"
+  slider too, or only per room?
+
+### L2. Add to Home Screen as an app
+
+A web app manifest and an icon, so "Add to Home Screen" gives a proper icon that opens full
+screen with no browser bar.
+
+- **Why:** the page is used from the phone; this makes it one tap from the home screen.
+- **Size:** Small. Two small files served by the dashboard.
+- **Decide:** the icon and the name under it.
+
+### L3. The last 10 songs played
+
+*Miles's idea.* See the last 10 songs, not only the one on air.
+
+- **Why:** radio's oldest problem is the song you just missed.
+- **What is there to build on:** while the page is open, the dashboard asks every station every
+  20 seconds and throws the answers away. Ten of the twelve feeds also say when each song started
+  (checked 18 Dec 2026); WNCU and WUNC do not, so for those the time would be when the dashboard
+  first saw the song.
+- **What changes:** today nothing is asked while nobody is looking at the page. A log has to keep
+  asking around the clock, or it will have holes.
+- **Size:** Small to medium. A log file beside `config.json`, and a place on the page to read it.
+- **Decide:** the last 10 on each station (tap a card to see them), the last 10 the house actually
+  played, or both. The log should keep more than 10 behind the scenes, since L10, L9 and L4 all
+  read from it; how far back is worth keeping (a month, a year, forever)? And how often to ask
+  when the page is closed: every 20 seconds is twelve requests each time, all day; once a minute
+  would miss almost nothing.
+
+### L4. Save a track for later
+
+A tap on a track saves it to a list, with a link to look it up.
+
+- **Why:** turns the last 10 songs into a keepable list of finds.
+- **Size:** Small once L3 exists.
+- **Decide:** where the list should end up: just a page here, a text file, or a link out to a
+  music service search.
+
+### L5. Choose which rooms play
+
+Play to some rooms and not others, instead of always the whole house.
+
+- **Why:** whole-house Play replaced per-room play in the first session, and it has not been
+  asked for back. It would matter if someone else is in a room that should stay quiet.
+- **Size:** Medium. Grouping logic changes, and auto-join must respect the choice so it does not
+  pull a room back in.
+- **Decide:** is this ever wanted? The Minis are already switched off at the outlet when a room
+  is not in use, which may be all the room control needed.
+
+### L6. Sleep timer
+
+"Stop in 30 minutes."
+
+- **Why:** falling asleep to the radio without it playing all night.
+- **Size:** Small. The dashboard is always running, so it can keep the timer.
+- **Decide:** stop everything, or only chosen rooms (which needs L5).
+
+### L7. Wake-up and scheduled play
+
+Start a station at a set time, for example a morning station on weekdays.
+
+- **Why:** the house starts the day with music with no taps.
+- **Size:** Medium. Needs a schedule, and care: it starts playback with nobody pressing anything.
+- **Decide:** it should only play in rooms that are switched on, should never override something
+  already playing, and needs an obvious off switch. Volume at start matters more here than
+  anywhere else.
+
+### L8. Programme guide across the stations
+
+*Miles's idea.* A TV guide for the lineup: stations down the side, hours across the top, the
+shows and DJs in the grid.
+
+- **Why:** on these stations the show is half the reason to tune in, and today there is no way
+  to see what is coming up anywhere.
+- **What is there to build on:** the cards already show the programme or DJ on air where the
+  feed gives one. A check on 18 Dec 2026 found a real show name for eight stations, the city in
+  its place for WXPN, and nothing for KEXP, WWOZ and WNCU. "What is next" is known for WUNC only.
+- **The hard part:** every station publishes its schedule its own way. That is up to twelve
+  separate sources to read, some of them web pages that will change, and some stations may
+  publish nothing usable. The stations are in four time zones, so every time has to be turned
+  into yours.
+- **Stages:** (1) fill in the show on air for the four stations that lack it; (2) "on now and
+  up next" for every station; (3) the full day as a grid.
+- **Size:** Large, but each stage is useful by itself.
+- **Decide:** how far ahead it needs to see (next show, tonight, the whole week), and which
+  stations matter most if some have to wait. A grid is a poor fit for a phone at 390px; the
+  phone may want a list per station, with the grid kept for wider screens.
+
+### L9. Auto switch when a station goes to a break
+
+*Miles's idea.* A switch on the page. While it is on, when the station that is playing goes to
+a break, the house hops to a station where a song has just started.
+
+- **Why:** continuous music across the whole lineup with no taps.
+- **What is there to build on:** ten of the twelve feeds give each song's start time (checked
+  18 Dec 2026), so "which station has the newest song" is answerable now. Eight also give the
+  song's length, which says when a song should be ending. Hopping between presets uses the Play
+  that already exists.
+- **The hard part is knowing a break has started.** These are public stations: a break is a DJ
+  talking, an underwriting spot, news on the hour, or a pledge drive, and the feeds do not mark
+  most of those. The likely signals are "the song's length has run out and no new song has
+  appeared" and "the feed has gone quiet". Both are guesses. On top of that a stream runs some
+  seconds behind or ahead of its own feed, so a hop can clip the end of a song or land in the
+  tail of someone else's break.
+- **S6 changes this picture.** Some streams announce their own breaks in text that travels with
+  the audio. Where that exists it is a fact, not a guess, and it is in step with what is heard.
+- **How to get there safely:** first run it in watch-only mode, where it changes nothing and
+  just logs each hop it would have made (using the L3 log). Read that for a week or two, tune
+  it, and only then let it act.
+- **Size:** Large. The code is medium; the tuning is what takes the time.
+- **Decide:**
+  - Which stations it may hop between: all of them, only a chosen few, or only the same kind of
+    music (jazz probably should not hop to classical or to NPR news).
+  - Whether it returns to the station you chose once the music is back, or stays where it landed.
+  - The shortest stay before it may hop again, so it does not skip around.
+  - Whether a DJ talking counts as a break. On some of these stations the DJ is the point.
+- **Guard rails:** it changes playback without a tap, so it should be off by default, obvious on
+  the page while it is on, and switch itself off when you press Stop or pick a station yourself.
+
+### L10. Listening stats, and sorting by them
+
+*Miles's idea.* Keep track of how much each station gets played, show it, and perhaps order the
+stations by it.
+
+- **Why:** real numbers on what you listen to, and the stations you use most at the top.
+- **What is there to build on:** the dashboard already looks at the streamers every 10 seconds.
+  Noting which station the leader is playing each time gives hours per station. Because it reads
+  the streamer and not the page, it also counts plays started from the Pro's front button or the
+  WiiM app.
+- **Size:** Medium. A small addition to the L3 log, a stats view, and the sort.
+- **Decide:**
+  - What to show: hours per station this week, this month and all time is the obvious start.
+    Time of day ("jazz in the evening") is possible from the same data.
+  - Sorting the page only, or also the presets. The page order is free to change. The preset
+    order is the Pro's front-button order, and changing it means rewriting presets on every
+    streamer. Sorting the page only seems right; say if you want the button order to follow.
+  - How often the order may change. Live sorting makes cards jump around under your thumb;
+    re-sorting once a week keeps the page familiar.
+  - Whether a station left playing in an empty house should count. The dashboard cannot tell if
+    anyone is listening, only that a streamer is on and playing.
+
+---
+
+## Stations and feeds
+
+### S1. Better streams for WYEP and WUNC
+
+Both report 56k. Look for a higher quality feed for each.
+
+- **Why:** every other station is 128k or better, and sound quality comes first here.
+- **Size:** Small. Research, then one line each in `stations.py` and `apply all`.
+- **Decide:** nothing; if a better stream exists, take it.
+
+### S2. Logo art for WBGO and WNCU
+
+Both show no logo in the WiiM app.
+
+- **Size:** Small. Find a stable image address for each and add it to the preset.
+- **Decide:** nothing.
+
+### S3. Feed health in the menu bar
+
+Check every station feed on a timer and show it: a warning on the 📻 icon and a line in the
+dropdown naming the station whose feed has stopped answering.
+
+- **Why:** The Current and WFUV are read from web pages and will break when those sites change.
+  Today the only sign is a greyed-out card that is easy to miss.
+- **Size:** Small. `dashboard.py --check` already does the checking; this surfaces it.
+- **Decide:** how long a feed must be silent before it counts as broken (overnight automation on
+  some stations sends nothing for hours and that is normal).
+
+### S4. More than twelve stations
+
+*Miles's idea.* Extra stations beyond the twelve. They would not be presets, but could still be
+started from the page.
+
+- **Why:** twelve is the app's limit, not yours. WFMU was dropped to fit WNCU, and Jazz24 and
+  KCSM were runners-up for jazz.
+- **What it needs:** a way to play a stream address directly instead of a preset number, which
+  the project does not have yet. Grouping the house behind it works as Play does today. The same
+  piece is the first step towards B1.
+- **What stays the same:** the Pro's front button still cycles the twelve presets only.
+- **Size:** Medium. The direct play has to be tried on the real streamers. Each added station
+  also needs a now-playing source; many streams carry their own song titles, which costs nothing.
+- **Decide:** which stations to add, and whether the page shows everything as one list or the
+  twelve presets first with the rest under "more". With L10, the most played could simply rise
+  to the top wherever they come from.
+
+### S5. Work out the WWOZ repeats
+
+WWOZ's feed sometimes shows the same track for a long time.
+
+- **Size:** Small. Compare the feed against the stream's own title for a day.
+- **Decide:** nothing; this is an investigation.
+
+### S6. Stream analyzer: listen to the streams themselves
+
+*Miles's idea.* A background listener that connects to the streams and reports what is really
+going out, instead of trusting each station's website to say so. It fills gaps the feeds leave,
+and it has to be realistic and efficient: cheap to run all day and fair to the stations.
+
+**What a one-off probe found (18 Dec 2026).** Each of the twelve streams was opened once for
+about eight seconds:
+
+| What | Result |
+|---|---|
+| Text carried inside the stream | Eleven of twelve have a text channel (WWOZ's was empty) |
+| Stations naming the song in that text | WFUV, WYEP, WNCU, WQXR |
+| Stations announcing their own breaks | KUTX ("this station will continue after this break"), WBGO ("return to program") |
+| Stations flagging an inserted advert | WXPN and WUNC (marked as a pre-roll with its length); KEXP carries advert data too |
+| Decoding with the Mac's own tools | All twelve decoded, MP3 and AAC, nothing installed |
+| Cost of measuring the audio | About 20 ms of work for 8 seconds of sound |
+| Bitrate each stream reports | Matches `stations.py` for all twelve |
+
+Three things follow from that:
+
+- **The cheapest layer is the best one.** Reading the text in the stream needs no audio work at
+  all, and on some stations it states outright "this is a break" or "this is an advert".
+- **The text travels with the audio.** A website feed can run well ahead of or behind the sound.
+  Text inside the stream changes when the sound changes, so it gives real song start times,
+  including for WNCU, whose feed gives none.
+- **Connecting has a price.** WXPN and WUNC played a pre-roll advert at the start of the
+  connection. So dipping in for a few seconds every minute would mostly hear adverts, and would
+  look to the station like a stream of new listeners. The listener has to connect and stay.
+
+**Three layers, cheapest first:**
+
+1. **Read the text in the stream.** Song titles, break markers, advert flags. Free with any
+   connection.
+2. **Measure the sound.** Dead air and a stream that has stopped (useful for S3), how loud each
+   station runs, and music against talk. Dead air and loudness are easy. Music against talk is
+   not: a first crude measure in the probe did not separate them, so it needs proper design and
+   testing. The stations that announce their own breaks give labelled examples to test against
+   for free.
+3. **Name a song from its sound.** This needs a fingerprint service online, with an account and
+   likely a cost. Between the feeds and the stream text every station already names its songs
+   most of the time, so this layer buys little. Parked unless a real gap shows up.
+
+**Keeping it efficient:**
+
+- **Listen where it matters, not everywhere.** Holding all twelve streams open is roughly
+  1.6 megabits a second and about 17 GB a day, and makes this house twelve permanent listeners on
+  stations that pay for their bandwidth. The sensible plan: always the station the house is
+  playing; the hop candidates only while auto switch (L9) is on; and for everything else a slow
+  walk round the lineup, one station at a time for a few minutes each.
+- **Stay connected for minutes, not seconds,** because of the pre-roll adverts above.
+- **Throw the audio away.** Nothing is recorded. Only the findings are kept: a title, a marker,
+  a loudness figure, a time.
+- **Stop when nobody is listening.** If no streamer is on, the walk can slow right down.
+
+**What it would feed:**
+
+- **L9, auto switch:** announced breaks and advert flags, in step with the sound.
+- **L3, the last 10 songs:** true start times, and a second source when a website feed is down.
+- **S3, feed health:** "the stream itself is silent or unreachable", which no website feed shows.
+- **S4, more stations:** a station with no usable website feed can still show its song if the
+  stream names it.
+- **A bonus, level the loudness:** stations run at different levels (in the probe the quietest
+  measured about a seventh of the loudest, though eight seconds is far too short to trust).
+  With real figures, a hop from one station to another need not jump in volume.
+
+- **Size:** Large as a whole, but the stages stand alone:
+  1. Survey: a command that prints what each stream carries, like the probe above. Small.
+  2. Listen to the playing station and put titles, breaks and adverts in the L3 log. Medium.
+  3. Dead air and loudness from the sound. Small on top of 2.
+  4. Music against talk. The uncertain one; could turn out to be not worth it if the text
+     markers cover the stations you care about.
+  5. Widen to the hop candidates for L9.
+- **Decide:**
+  - The data budget: how many streams may be open at once, and whether the slow walk round the
+    lineup is wanted at all or only the playing station.
+  - Whether to level loudness between stations, which means the dashboard adjusting volume by
+    itself on the Minis (BeatBaton's is fixed).
+  - Whether stage 4 is worth attempting, once stages 1 to 3 show how much the text already says.
+- **Fits the project's rules:** standard library plus the Mac's own audio converter, nothing to
+  install. One caution: the standard-library module that measures loudness is in the Mac's
+  Python 3.9 but has been dropped from the newest Python, so this code is tied to the system
+  Python the dashboard already runs on.
+
+---
+
+## Beyond radio
+
+### B1. Today in Grateful Dead history
 
 Show the Grateful Dead concerts recorded on today's month and day, pulled from archive.org,
 and let me pick one to start streaming on the WiiMs.
@@ -14,3 +404,232 @@ and let me pick one to start streaming on the WiiMs.
 - Open questions for when this gets picked up: how to choose a default recording per show,
   how to queue a whole show (many tracks) on a WiiM rather than a single stream, and where
   it lives in the dashboard (a second tab next to the station list seems natural).
+- **Size:** Large. It needs direct playback of a stream address (shared with S4) and then a
+  queue of tracks, which is a different kind of playback from a radio stream.
+- **A way in:** build S4 first. Once the page can play any address, a single-track test from
+  the archive shows how the streamers behave before the queue is designed.
+
+**Gapless playback** (added by Miles, 18 Dec 2026). When a show plays, one track should run into
+the next with no gap. Dead shows are full of songs that flow straight into each other, and a
+half-second of silence at every track change would spoil exactly those moments.
+
+Three things have to line up for that:
+
+- **The files.** The archive offers most shows both as MP3 and in lossless formats. MP3 files
+  carry a sliver of padding at each end, which leaves a small gap even on a player that does
+  everything right. Lossless files do not, so those are the ones to play. This also answers part
+  of "how to choose a default recording": prefer one that offers lossless files.
+- **The streamer.** A read-only look at the Pro on 18 Dec 2026 shows it lists the standard
+  command for lining up the next track before the current one ends, and its queue service
+  mentions preloading. So the plumbing exists on paper. Whether the result is truly gapless, and
+  stays gapless on the Minis following in a group, is untested.
+- **A fallback if it is not.** The dashboard could join the whole show into one continuous
+  stream on the Mac and hand the streamers a single long track. With no track changes there is
+  nothing to gap. The cost: the Mac does the decoding, and track names and skipping have to be
+  worked out by the dashboard from the position in the stream. Whether the Mac's own converter
+  reads the archive's lossless formats has not been checked.
+
+- **How it gets tested:** by ear, on a well-known transition between two songs. Status readings
+  cannot show a gap, so this is one test that needs you listening, unmuted.
+- **Decide:** whether gapless is required from the first version, or whether a first version
+  with small gaps is acceptable while the gapless route is proven.
+
+### B2. Show intro: a one-minute spoken segment before the show
+
+*Miles's idea, a bonus on top of B1.* When a show is started, a spoken segment of about a minute
+plays first, like a host break on the Sirius Grateful Dead channel, and then the show begins.
+It is a small generated "podcast" for that one night, made from what is written about it online.
+
+It should cover three things:
+
+- **What is special about the show:** where it sits in the tour and the band's history, what it
+  is known for, anything unusual that happened.
+- **The setlist:** the shape of the night and the standout songs, not a full reading of the list.
+- **The world that day:** what was in the news on that date.
+
+**How it would work, in four steps:**
+
+1. **Gather.** For the chosen show, collect what exists: the archive.org entry (date, venue,
+   track list, notes on the recording, listener reviews), setlist details, and the events of that
+   exact date. Which other Dead reference sites allow automated reading has to be checked site
+   by site.
+2. **Write.** A language model turns that material into a script of about 150 words, which is
+   roughly a minute when spoken. Claude through its API is the natural fit.
+3. **Speak.** Turn the script into audio. Two routes:
+   - The Mac's built-in voice. Free, private, works offline, and tested on 18 Dec 2026 to produce
+     a file the dashboard could serve. But only the standard voices are installed and they sound
+     like a computer, which fights the radio-host feel.
+   - A voice service online. Far more natural, and it can be one consistent "host" voice. Needs
+     an account and costs a little per segment.
+4. **Play.** The dashboard serves the audio file, the streamers play it, then the show follows.
+
+**Make it ahead of time.** Steps 1 to 3 take a while, too long to wait for after a tap. Each
+morning the dashboard would prepare the segments for that day's shows and keep them, so pressing
+play is instant. A date usually has a handful of shows across the years, not hundreds.
+
+**The hard parts:**
+
+- **Getting the facts right.** A language model will happily invent a guest appearance or a
+  news story. The script should say only what the gathered material supports, the sources should
+  be saved beside each script, and the page should let you read both. This matters most for
+  "what is special", which is where the good stories and the made-up ones both live.
+- **Other people's words.** Listener reviews and fan write-ups are opinions and belong to their
+  authors. The segment should draw facts from them, not read them out.
+- **Thin dates.** Some shows have little written about them and some dates had quiet news. The
+  segment should get shorter then, not pad.
+- **Playing a file from the Mac.** Whether a WiiM will play audio served by the dashboard, and
+  move cleanly from it into the show, is untested. It rides on the same direct play as S4 and
+  the queue from B1.
+
+**New for this project:** it would be the first feature that needs a paid outside service and
+a secret key. The key would live in `config.json`, which is not in git, and must never be
+committed. Sending requests with the standard library keeps the "nothing to install" rule.
+
+- **Size:** Large on top of B1, but it stages well:
+  1. Script only: show the written segment on the page beside the show. This proves the research
+     and the writing cheaply, with no audio at all.
+  2. Audio with the built-in voice, played by tapping it.
+  3. A better voice.
+  4. Plays by itself before the show.
+- **Decide:**
+  - The voice: built in, or a service, and which one. Whether the host has a name and a manner
+    (late-night FM, or lively).
+  - Whether it plays every time, or there is a switch and a skip.
+  - One minute exactly, or "up to" a minute.
+  - Whether a cost ceiling per month is wanted. It should be small either way; work out the real
+    figure when this is picked up, not from memory.
+  - Later, not first: the voice over the opening of the first song, the way radio does it.
+    Mixing audio is a much bigger job than playing one file and then the next.
+
+### B3. Line in to the whole house
+
+Switch BeatBaton to its line in or optical input from the page, and have the Minis follow.
+
+- **Why:** anything plugged into the Pro (a turntable, a TV) could play in every room.
+- **Size:** Medium. Switching input is one command; whether followers carry a line-in source in
+  sync, and with how much delay, has to be tried on the real streamers.
+- **Decide:** is anything plugged into the Pro's inputs, or likely to be?
+
+---
+
+## Running it: menu bar and deploys
+
+### R1. Update waiting indicator
+
+The menu checks GitHub now and then and says "2 updates waiting" beside Update to latest main.
+
+- **Why:** today the menu cannot tell you whether Update would do anything.
+- **Size:** Small.
+- **Decide:** how often to check. Every 15 minutes is plenty.
+
+### R2. Go back one version
+
+A menu item that returns to the version that was running before the last update.
+
+- **Why:** if an update breaks the page, this fixes it in one click, without git.
+- **Size:** Small. `service.py` would note the commit it is leaving on every update.
+- **Decide:** going back should not rewrite main on GitHub; it only changes what this Mac runs
+  until the next update. Is that the behaviour you want?
+
+### R3. Play and stop from the menu bar
+
+What is playing, in the dropdown, with Stop and a list of the twelve stations to start.
+
+- **Why:** control from the Mac without opening the page.
+- **Size:** Small to medium.
+- **Decide:** whether the menu bar should stay a service control only. Mixing "restart the
+  server" and "play KEXP" in one dropdown may make it worse at both; a second icon is an option.
+
+### R4. Keyboard shortcuts
+
+Hammerspoon hotkeys or Raycast commands: stop, next station, a favourite station.
+
+- **Size:** Small. Each key is a few lines in the Hammerspoon module, calling the dashboard's
+  existing Play and Stop.
+- **Decide:** which actions deserve a key.
+
+### R5. Tell me when something breaks
+
+A Mac notification when the dashboard stops serving, a restart fails, or a feed breaks (S3).
+
+- **Why:** the icon only helps if you look at it.
+- **Size:** Small.
+- **Decide:** what is worth interrupting you for. A streamer going off is normal and should
+  never notify.
+
+### R6. A status page for the phone
+
+A plain page at `/status`: version, running since, each feed's health, each streamer.
+
+- **Why:** the menu bar answers "is it working" only at the Mac. This answers it from the couch.
+- **Size:** Small.
+
+### R7. Update by itself
+
+The Mac pulls and restarts whenever main changes on GitHub, with no click.
+
+- **Why:** pushing from anywhere would deploy.
+- **Size:** Small, on top of R1.
+- **Decide:** this trades control for convenience; a restart could land mid-song (playback is
+  not touched, but the page blinks). R2 should exist first.
+
+---
+
+## Hardware awareness
+
+### H1. Presets catch up when a room comes on
+
+When a Mini that was off during a lineup change is switched on, bring its presets up to date.
+
+- **Why:** the Minis are often off, so they miss `apply all`. Today `check all` has to be run by
+  hand to notice.
+- **Size:** Medium. It writes to a streamer without being asked, so it must back up first as
+  `apply` does, and should start as "tell me it is behind" before it ever becomes automatic.
+- **Decide:** notify only, or notify and fix.
+
+### H2. Firmware change warning
+
+Remember each streamer's firmware version and warn when it changes.
+
+- **Why:** presets are written through an undocumented call. After a firmware update the table
+  should be read and compared before anything is written again.
+- **Size:** Small.
+
+### H3. Switch a room on from the page
+
+If the Wi-Fi outlets can be controlled over the network, a room could be powered on from the
+page and would join the group by itself a few seconds later.
+
+- **Size:** Unknown until the outlets' make is known.
+- **Decide:** which outlets they are, and whether you want the page to control power at all.
+
+---
+
+## Testing still owed
+
+### T1. Finish the untested list
+
+Things that work in tests or by reasoning but have not been seen on the real house:
+
+- Play and Stop tapped on a phone.
+- Play while a Mini is off, and with BeatBaton as the one that is off.
+- Auto-join acting on a Mini that starts up outside the group.
+- `restore` from a backup.
+- The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log.
+- Logging out and in again: the dashboard should come back with Hammerspoon.
+
+Some of these start or regroup playback, so they need a time when nobody is listening.
+
+---
+
+## Considered and parked
+
+Not planned. Listed so the reasoning is not lost.
+
+- **Reaching the page away from home.** The dashboard has no login and assumes home Wi-Fi.
+  Opening it up would need real access control first.
+- **Moving off the Mac to a small always-on box.** It would remove the Hammerspoon and macOS
+  permission arrangement, but adds a machine to look after. Worth it only if the Mac stops being
+  always on.
+- **A launchd service instead of Hammerspoon.** Tried on 18 Dec 2026. macOS counts it as
+  "Python" and blocks it from the streamers unless all of Python is allowed.
