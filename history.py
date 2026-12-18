@@ -8,7 +8,8 @@ history/YYYY-MM-DD.jsonl, a file per day, in the folder that also holds config.j
      "artist": "SAULT", "album": "Chapter 1", "duration": 268}
 
 `seen` is when the dashboard first saw it and is always there. `started` is the station's own
-start time, present only when its feed gives one. `kind` is "programme" for a show, a DJ or a
+start time, present only when its feed gives one, moved later by `Station.delay` where one is set,
+so it is roughly when the house heard the song begin. `kind` is "programme" for a show, a DJ or a
 talk segment; a line without it is a song. Stations are recorded by name, not slot, so moving
 a station to another preset does not rewrite its past.
 

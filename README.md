@@ -57,7 +57,8 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
 The small pie next to a song shows roughly how far through it is. It turns red for the last
 stretch, and disappears once a song is well past its length (the station has usually moved on
-and not said so yet). It is an estimate: expect it to be off by half a minute either way.
+and not said so yet). It is an estimate. On the eight stations timed against their audio it is
+usually within 20 seconds (WFUV within 30); on KCRW and WWOZ it may run about a minute early.
 
 ### The last 10 songs
 
@@ -144,6 +145,32 @@ On the dashboard it shows greyed out and is left out of the group until it is sw
 
 Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
 time and the length. WNCU publishes neither, so it never shows a pie.
+
+The audio reaches the house well after the feed says a song started, so each station can carry a
+`delay` in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026 by
+watching the song titles inside each audio stream and timing them against the feed:
+
+| Station | Delay | Measured on |
+| --- | --- | --- |
+| The Current | 70 s | 12 songs, 64 to 74 s |
+| WYEP | 75 s | 13 songs, 70 to 86 s |
+| KUTX | 63 s | 5 songs, 60 to 82 s |
+| WQXR | 50 s | 3 pieces, 45 to 69 s |
+| WBGO | 50 s | 2 songs, 49 and 52 s |
+| KEXP | 40 s | 6 songs, 37 to 46 s |
+| WXPN | 40 s | 3 programme segments, 37 to 38 s (no songs were on air) |
+| WFUV | 60 s | 7 songs, 32 to 80 s |
+
+The first five were timed with a fresh connection every 10 seconds, which hears what a player
+that has just pressed play hears. KEXP, WXPN and WFUV only show their titles to a listener that
+stays connected, and such a listener reads the stream's newest audio, about 10 seconds ahead of
+a player (each of these streams hands a new listener its last 10 seconds to start on, and a
+player stays that far behind). Their figures include those 10 seconds. The Current, measured
+both ways, came out at 70 and 67 seconds.
+
+WFUV's feed gives start times to the minute only, so its pie can be half a minute out either way
+whatever the delay. KCRW and WWOZ send no titles in their streams; they are left at 0, their pies
+probably fill early, and they would have to be timed by ear.
 
 ## Things to know
 

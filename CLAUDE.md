@@ -118,6 +118,9 @@ whenever possible, because this plays over the household hi-fi.
 - Song timing is optional per source: `started` (epoch seconds) and `duration` (seconds), added with
   `_timing` so a feed without them returns nothing extra. A start with no length gets a rough length
   from Apple's search API (`song_length`). The page draws the pie and hides it when timing looks stale.
+- `Station.delay` shifts a station's pie later by the seconds its audio stream runs behind its feed.
+  Only set it from a measurement (stream title changes timed against the feed's start times, as in
+  README "Where the now-playing data comes from"); leave it at 0 for a station nobody has measured.
 - Scraped sources (The Current, WFUV) are expected to break when those sites change. A parser must
   return `{}` on an unrecognised page, never raise on layout changes.
 - An answer that is a programme, a talk segment or a DJ's name, not a song, carries
