@@ -16,8 +16,8 @@ Sizes are about scope, not time:
 ## Where things stand (18 Dec 2026)
 
 - Twelve station presets on all three streamers, written from `stations.py`.
-- The On Air page at http://onair.local: what every station is playing, Play on the whole house,
-  Stop, and which streamers are on.
+- The On Air page at http://onair.local: what every station is playing, a small pie showing how
+  far through each song is, Play on the whole house, Stop, and which streamers are on.
 - The 📻 menu bar item: is it serving, Restart, Update to latest main.
 - Pushing to main restarts the dashboard by itself.
 
@@ -204,9 +204,10 @@ a break, the house hops to a station where a song has just started.
 
 - **Why:** continuous music across the whole lineup with no taps.
 - **What is there to build on:** ten of the twelve feeds give each song's start time (checked
-  18 Dec 2026), so "which station has the newest song" is answerable now. Eight also give the
-  song's length, which says when a song should be ending. Hopping between presets uses the Play
-  that already exists.
+  18 Dec 2026), so "which station has the newest song" is answerable now, and the page already
+  draws it as the pie beside each song. Six feeds also publish the song's length; for four more
+  the dashboard looks a length up, which is rougher and sometimes missing. A length says when a
+  song should be ending. Hopping between presets uses the Play that already exists.
 - **The hard part is knowing a break has started.** These are public stations: a break is a DJ
   talking, an underwriting spot, news on the hour, or a pledge drive, and the feeds do not mark
   most of those. The likely signals are "the song's length has run out and no new song has
