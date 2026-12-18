@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""On Air: a phone-friendly page showing what each preset station is playing,
+with buttons that start a preset on every WiiM streamer in the house, in sync.
+
+    python3 dashboard.py            start the server and print the address to open
+    python3 dashboard.py --check    print one round of now-playing data and exit
+
+Standard library only. Serves on the local network; there is no login, so do not
+expose the port to the internet.
+"""
+import json
+import re
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Dict, List, Optional
+from urllib.parse import urlparse
+
+import nowplaying
+import wiim
+from stations import BY_SLOT, BY_URL, STATIONS, Station
+
+PORT = 8377
+HERE = Path(__file__).resolve().parent
+CONFIG = HERE / "config.json"
+REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
+STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
+RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
+
+
+class NowPlayingCache:
+    """Keeps the latest answer per station, refreshed in the background.
+
+    Requests never wait on station websites (except the very first), and one slow or
+    broken feed cannot hold up the others or blank its own card straight away.
+    """
+
+    def __init__(self, stations: List[Station]):
+        self.stations = stations
+        self._entries: Dict[int, dict] = {}
+        self._lock = threading.Lock()
+        self._refreshing = False
+        self._updated = 0.0
+
+    def _fetch(self, st: Station) -> None:
+        try:
+            try:
+                info = nowplaying.now_playing(st)
+            except Exception:
+                info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
+            entry = {"info": info, "at": time.time(), "stale": False}
+        except Exception:
+            previous = self._entries.get(st.slot)
+            if previous and time.time() - previous["at"] < STALE_AFTER:
+                entry = {**previous, "stale": True}
+            else:
+                entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
+        with self._lock:
+            self._entries[st.slot] = entry
+
+    def refresh(self) -> None:
+        with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
+            list(pool.map(self._fetch, self.stations))
+        with self._lock:
+            self._updated, self._refreshing = time.time(), False
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            first_run = not self._entries
+            due = time.time() - self._updated > REFRESH_SECONDS and not self._refreshing
+            if due:
+                self._refreshing = True
+        if first_run:
+            self.refresh()
+        elif due:
+            threading.Thread(target=self.refresh, daemon=True).start()
+        with self._lock:
+            rows = []
+            for st in self.stations:
+                entry = self._entries.get(st.slot, {"info": {}, "stale": False})
+                rows.append({"slot": st.slot, "name": st.name, "city": st.city, "tag": st.tag,
+                             "quality": st.quality, "stale": entry["stale"], **entry["info"]})
+            return {"updated": self._updated, "stations": rows}
+
+
+class Devices:
+    """The streamers on the network. Addresses are remembered in config.json.
+
+    One of them is the leader: pressing play gathers every other streamer into a group
+    behind it, so the whole house plays the same station in sync. Set "leader" in
+    config.json to choose; by default it is the WiiM Pro.
+    """
+
+    def __init__(self):
+        self.items: Dict[str, wiim.WiiM] = {}
+
+    def load(self) -> None:
+        """Start with the remembered streamers straight away, then look for new or moved ones."""
+        self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="never")}
+        threading.Thread(target=self._rescan, daemon=True).start()
+
+    def _rescan(self) -> None:
+        time.sleep(RESCAN_DELAY)   # let the first page load finish before sweeping the network
+        try:
+            self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="always")}
+        except Exception:
+            pass   # keep what we have; a failed sweep must not take the dashboard down
+
+    @property
+    def leader(self) -> Optional[wiim.WiiM]:
+        devices = list(self.items.values())
+        wanted = (wiim.read_config(CONFIG).get("leader") or "").lower()
+        for d in devices:
+            if wanted and wanted in (d.name.lower(), d.ip):
+                return d
+        return next((d for d in devices if "pro" in d.model.lower()), devices[0] if devices else None)
+
+    def play_everywhere(self, slot: int) -> List[str]:
+        """Start a preset on the leader and pull every other streamer into its group."""
+        leader = self.leader
+        if not leader:
+            raise wiim.WiiMError("No streamer found on the network")
+        others = [d for d in self.items.values() if d.ip != leader.ip]
+        if leader.leader_ip():          # leader is stuck following someone: must be freed before it can play
+            problems = wiim.gather_group(leader, [])
+        else:
+            problems = []
+        leader.play_preset(slot)        # sound starts now; followers lock on as they join
+        reachable = wiim.probe_known(d.ip for d in others)
+        problems += wiim.gather_group(leader, reachable)
+        return problems
+
+    def stop_everywhere(self) -> None:
+        leader = self.leader
+        if not leader:
+            raise wiim.WiiMError("No streamer found on the network")
+        leader.stop()
+
+    def _state(self, device: wiim.WiiM, leader_ip: str) -> dict:
+        out = {"ip": device.ip, "name": device.name, "ok": False, "leader": device.ip == leader_ip}
+        try:
+            out.update(ok=True, **device.status())
+            if out["leader"] and out["state"] == "play":
+                station = BY_URL.get(device.current_uri())
+                out["slot"] = station.slot if station else None
+            if not out["leader"]:
+                out["synced"] = device.leader_ip() == leader_ip
+        except wiim.WiiMError:
+            pass
+        return out
+
+    def states(self) -> List[dict]:
+        leader = self.leader
+        if not leader:
+            return []
+        with ThreadPoolExecutor(max_workers=len(self.items)) as pool:
+            rows = list(pool.map(lambda d: self._state(d, leader.ip), self.items.values()))
+        return sorted(rows, key=lambda r: not r["leader"])
+
+
+CACHE = NowPlayingCache(STATIONS)
+DEVICES = Devices()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code: int, body, content_type: str = "application/json") -> None:
+        data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        path = urlparse(self.path).path
+        if path == "/":
+            self._send(200, (HERE / "dashboard.html").read_bytes(), "text/html")
+        elif path == "/api/now":
+            self._send(200, {**CACHE.snapshot(), "devices": DEVICES.states()})
+        else:
+            self._send(404, {"ok": False})
+
+    def do_POST(self) -> None:
+        path = urlparse(self.path).path
+        play = re.fullmatch(r"/api/play/(\d{1,2})", path)
+        try:
+            if play and int(play.group(1)) in BY_SLOT:
+                self._send(200, {"ok": True, "warnings": DEVICES.play_everywhere(int(play.group(1)))})
+            elif path == "/api/stop":
+                DEVICES.stop_everywhere()
+                self._send(200, {"ok": True})
+            else:
+                self._send(404, {"ok": False, "error": "No such preset or action"})
+        except wiim.WiiMError as e:
+            self._send(502, {"ok": False, "error": str(e)})
+
+    def log_message(self, *args) -> None:   # keep the terminal quiet
+        pass
+
+
+def check() -> int:
+    """One round of lookups, printed as a table. Exit code 1 if any feed failed."""
+    failures = 0
+    for row in CACHE.snapshot()["stations"]:
+        ok = row.get("note") != "Feed unavailable"
+        failures += not ok
+        text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
+        print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else ""))
+    return 1 if failures else 0
+
+
+def main() -> int:
+    nowplaying.check_tls()
+    if "--check" in sys.argv:
+        return check()
+    DEVICES.load()
+    names = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
+    address = _lan_address()
+    print(f"Streamers: {names}")
+    print(f"On Air dashboard:  http://{address}:{PORT}   (Ctrl+C to stop)")
+    try:
+        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    except OSError as e:
+        print(f"Could not start on port {PORT}: {e}. Is the dashboard already running in another window?")
+        return 1
+    return 0
+
+
+def _lan_address() -> str:
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))
+            return s.getsockname()[0]
+    except OSError:
+        return "localhost"
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,58 @@
+# WiiM radio presets and On Air dashboard
+
+Twelve public and independent radio stations, loaded as presets on the WiiM streamers,
+plus a phone-friendly page showing what each one is playing right now.
+
+## Everyday use
+
+Double-click **Start Dashboard.command** (or run `python3 dashboard.py`). It prints an
+address like `http://192.168.86.20:8377`; open that on any phone or laptop on home Wi-Fi.
+Leave the Terminal window open. Closing it stops the dashboard.
+
+Pressing play on a station starts that preset on the leader streamer (BeatBaton) and pulls
+every other WiiM into its group, so the whole house plays in sync. This takes over from
+whatever was playing and breaks up any other groups. Stop stops the whole group.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
+| `wiim_presets.py` | Command-line tool: find streamers, show, back up, apply, restore presets. |
+| `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
+| `nowplaying.py` | One fetcher per kind of now-playing source. |
+| `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
+| `config.json` | Remembered streamers, created on first run (not in git). Add `"leader": "name"` to change the group leader. |
+| `backups/` | Preset tables saved before each change. |
+| `tests/` | Offline tests for the parsers and preset XML. |
+| `CLAUDE.md` | Notes for working on this with Claude Code. |
+
+## Common jobs
+
+    python3 wiim_presets.py find                 # list streamers (also picks up new ones)
+    python3 wiim_presets.py apply all            # back up, then load the lineup everywhere
+    python3 wiim_presets.py show BeatBaton
+    python3 wiim_presets.py restore BeatBaton backups/<file>.xml
+    python3 dashboard.py --check                 # test every station feed once
+    python3 -m unittest discover tests           # offline tests
+
+To change a station: edit its line in `stations.py`, then `apply all`.
+
+## Where the now-playing data comes from
+
+| Source | Stations | Notes |
+| --- | --- | --- |
+| NPR Cadence (`cadence.nprstations.org`) | WYEP, WBGO, WUNC | What the stations' own web players call. Needs the channel id from the station site. |
+| NPR Composer | KUTX | Older NPR service. |
+| Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
+| Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself. |
+| Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
+| TuneIn | show names for The Current, WXPN, WFUV | |
+
+## Things to know
+
+- Presets are written through an undocumented interface (the one the WiiM app uses). A
+  firmware update could change it. Backups are taken automatically before every write.
+- The dashboard has no login. Keep it on the home network.
+- Needs Python 3.9 or newer. No packages to install.
+- Ideas for later are in `ROADMAP.md`.

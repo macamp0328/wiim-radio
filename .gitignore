@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local to each machine: streamer addresses, and preset backups (these can hold account-specific URLs)
+config.json
+backups/
+
+# Personal Claude Code settings
+.claude/settings.local.json
