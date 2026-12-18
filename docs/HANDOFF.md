@@ -14,6 +14,13 @@ Read it once, then treat CLAUDE.md as the standing guide.
 4. Play button = put every WiiM in one group behind BeatBaton and play that preset, overriding
    whatever was playing and any other groups.
 5. Proper folder, Claude Code project, private GitHub repo.
+6. Later on 18 Dec, in Claude Code: keep the dashboard running and deployed without him (the menu
+   bar item and the git hooks), a roadmap of ideas, and then four items from it: the last 10
+   songs, a home screen icon, better streams for WYEP and WUNC, and logo art. A separate session
+   measured how far each station's sound runs behind its feed and shifted the pies to match.
+
+His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
+sound quality first, streamers come and go, and keep every doc current.
 
 His stated preference: Claude does the work end to end; he plugs things in and confirms results.
 
@@ -68,6 +75,11 @@ Tested:
   and read back the same. Nobody listened.
 - The last 10 songs and the home screen icon were tried on a trial copy of the dashboard at phone
   and tablet widths, with real feeds and a scratch song log. Not on a phone.
+- The same on the deployed dashboard (18 Dec), read-only towards the streamers: the song log
+  filling with no page open, lists surviving a restart with nothing logged twice, lists opened
+  by tap, mouse and keyboard at phone, tablet and laptop widths, and the icons and manifest
+  fetched through `onair.local`. The bar at the bottom was tried with a browser tab pretending
+  the house was playing, since the house was stopped.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -101,8 +113,9 @@ Not tested:
   because the station's own site had nothing usable: KUTX (only an SVG), WFUV (odd sizes), WBGO
   (its site icon is cropped mid-word) and KCRW (its image host refuses requests that do not come
   from a browser, which the WiiM app's would not).
-- A branch `claude/pie-stream-delay` was left unmerged at Miles's word. It edits the WYEP and WBGO
-  lines of `stations.py`, which changed on main after it was cut, so it will conflict there.
+- The pie delays came from a separate branch, `claude/pie-stream-delay`, which Miles merged on
+  18 Dec after the four roadmap items. Eight stations carry a measured `delay`. KCRW and WWOZ
+  send no titles in their streams and are left at 0; they would have to be timed by ear.
 - The Current and WFUV are scraped from web pages and will break when those sites change.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)

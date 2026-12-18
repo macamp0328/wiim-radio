@@ -64,7 +64,10 @@ usually within 20 seconds (WFUV within 30); on KCRW and WWOZ it may run about a 
 
 Tap a station's song to open the last 10 songs it played, newest first, with the time each one
 started. Tap again to close it. Tapping the "now playing" bar at the bottom opens the list for
-the station the house is on.
+the station the house is on. On a laptop it is a click, or Enter with the keyboard.
+
+The times are when the house heard each song begin, as near as is known: the station's own start
+time, moved later by that station's measured delay (see the table further down).
 
 The dashboard asks every station what it is playing once a minute, all day, whether or not the
 page is open, and keeps a month of answers in `history/`, one file per day. A few things follow

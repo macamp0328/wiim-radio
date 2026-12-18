@@ -71,10 +71,16 @@ deploy, and he does not want to do it or think about it.
 - Miles's own way to deploy is the menu's "Update to latest main" (`service.py update`). It only
   fast-forwards, and refuses if the main checkout has uncommitted changes or is not on main, so
   never leave edits lying in the main checkout.
-- To ship from a worktree: commit, fast-forward main in the main checkout, push main. Then run
+- To ship from a worktree: bring the docs up to date (see "Keep the docs current"), commit,
+  fast-forward main in the main checkout, push main. Then run
   `python3 service.py status` and do not report the work as shipped until it says the running
   commit is the latest. If the hook did not fire (for example after `git reset`), run
   `python3 service.py restart`.
+- Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
+  once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
+  addresses that changed, the live page at phone width, its log, and anything it writes to disk.
+  Stay read-only towards the streamers unless a playback test was agreed, and say in the report
+  what was tested on the deployed copy and what could not be.
 - Restarting the dashboard never touches playback. The streamers keep playing.
 - Why Hammerspoon and not launchd: macOS decides per app whether a program may reach devices on
   the local network. Started by launchd the dashboard counts as "Python", which is switched off on
@@ -88,6 +94,32 @@ deploy, and he does not want to do it or think about it.
 - `dashboard.py` must keep working on `/usr/bin/python3` (3.9); that is what runs it.
 - Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
   after a reload. Always give it a time limit and retry; never wait on it unbounded.
+
+## Keep the docs current
+
+Miles's rule (18 Dec 2026): agents always maintain all the docs, and the roadmap is updated
+whenever an item on it is completed. A change is not finished, and is not reported as shipped,
+until the docs are true again. Docs go to main in the same push as the code.
+
+- The docs, and what each one has to stay true about:
+  - `README.md`: how the thing is used and what it does today, the files table, the common jobs.
+  - `ROADMAP.md`: "Where things stand", the table and sections of ideas, and T1, the list of
+    what has not been tested on the real house.
+  - `CLAUDE.md`: commands, layout, and the rules. A new rule from Miles is written here.
+  - `docs/HANDOFF.md`: what has and has not been tested on real hardware, and the loose ends.
+  - `.claude/commands/*.md`, `config.example.json`, and the comments at the top of `stations.py`.
+- Completing a roadmap item: take it out of the table and delete its section, describe what was
+  built in "Where things stand", and correct every other idea that leaned on it (a mention by
+  number such as "after L3", a size that assumed it was missing, a row in a table). An item that
+  is only partly done stays, and says what is done and what is left.
+- Work that was not on the roadmap still changes it when it settles something an idea talks
+  about. Search the roadmap for the thing you changed, not only for an item number.
+- Anything checked on real hardware, or found to be impossible to check from here, goes into
+  HANDOFF's tested lists and, if it is still owed, into T1.
+- Before shipping, search all the docs for the names, numbers and commands the change touched.
+- A stale line is yours to fix even if another session or a merged branch left it. After a merge
+  lands on main, read the docs against it.
+- Updating the roadmap is not permission to build from it. Ideas wait until Miles picks them.
 
 ## Sound quality comes first
 

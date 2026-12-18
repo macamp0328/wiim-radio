@@ -1,8 +1,11 @@
 # Roadmap
 
-Ideas and add-ons to consider. Nothing here is built, and nothing here gets built until Miles
-picks it. Each idea says what it is, why it might be worth having, roughly how big it is, and
-what would need deciding first, so it can be tuned before any work starts.
+Ideas and add-ons to consider. Nothing in the lists of ideas is built, and nothing gets built
+until Miles picks it. Each idea says what it is, why it might be worth having, roughly how big it
+is, and what would need deciding first, so it can be tuned before any work starts.
+
+When an idea is built it leaves the table and its section, and moves into "Where things stand"
+below, in the same push as the code. Other ideas that leaned on it are corrected at the same time.
 
 One rule sits over all of it: sound quality comes first, since this plays over the hi-fi (see
 README). Where an idea offers a choice, the better sounding option is the default.
@@ -20,6 +23,10 @@ Sizes are about scope, not time:
 - The On Air page at http://onair.local: what every station is playing, a small pie showing how
   far through each song is, each station's last 10 songs (tap its card), Play on the whole
   house, Stop, and which streamers are on.
+- Pies that follow the sound, not the website. The sound reaches the house 40 to 75 seconds after
+  a station's website says a song started. Eight stations were timed on 18 Dec 2026 and each
+  carries its own `delay` in `stations.py`, which shifts its pie and the times in its last 10.
+  KCRW and WWOZ could not be timed that way (see T1), and WNCU and WUNC give no start times.
 - A song log. Every station is asked once a minute round the clock, and what it played is kept
   for one month in `history/`, one file per day.
 - A home screen icon and name for the phone. On Android it opens in a Chrome tab; full screen
@@ -174,10 +181,12 @@ already selected, to copy by hand.
 
 **Which song, and which video?**
 
-- The page shows what the station's website says, which can run up to half a minute ahead of or
-  behind the sound. Press Save in the last seconds of a song and the page may already show the
-  next one. The last 10 songs on each card is the fix: save or share from the history, not only from
-  the song on air.
+- The page shows a new song when the station's website says so, and the sound reaches the house
+  40 to 75 seconds after that (timed on eight stations, 18 Dec 2026; the figures are in README).
+  So for about the last minute of a song the card already shows the next one, and a Save pressed
+  then would save the wrong song. The last 10 songs on each card is the fix: save or share from
+  the history, not only from the song on air. Each station's measured `delay` could also tell
+  the button which of the two songs is being heard.
 - Picking the right video is the unreliable part. Radio plays live versions, B-sides and local
   bands. A search can return a cover, a lyric video or nothing.
 - Some stations give more to search with. WNCU's stream carries a recording code that
@@ -274,9 +283,10 @@ a break, the house hops to a station where a song has just started.
 - **The hard part is knowing a break has started.** These are public stations: a break is a DJ
   talking, an underwriting spot, news on the hour, or a pledge drive, and the feeds do not mark
   most of those. The likely signals are "the song's length has run out and no new song has
-  appeared" and "the feed has gone quiet". Both are guesses. On top of that a stream runs some
-  seconds behind or ahead of its own feed, so a hop can clip the end of a song or land in the
-  tail of someone else's break.
+  appeared" and "the feed has gone quiet". Both are guesses. On top of that the sound runs 40 to
+  75 seconds behind the feed. Eight stations now carry a measured `delay` for this (18 Dec 2026),
+  so a hop can allow for it; without that it would clip the end of a song or land in the tail of
+  someone else's break. KCRW and WWOZ have no measured delay yet.
 - **S6 changes this picture.** Some streams announce their own breaks in text that travels with
   the audio. Where that exists it is a fact, not a guess, and it is in step with what is heard.
 - **How to get there safely:** first run it in watch-only mode, where it changes nothing and
@@ -339,8 +349,10 @@ house. It does not join the WiiM group and nothing tries to keep the two in time
   - Some stations can open a new connection with an advert (KEXP, WXPN, WFUV and WUNC did in
     the S6 probes, 7 to 35 seconds), though not every time. Starting one of those on a device
     will sometimes begin with it.
-  - The song shown comes from the station's website feed, which can run ahead of or behind the
-    sound by up to half a minute. That is true on the WiiMs too.
+  - The song shown comes from the station's website feed, which runs 40 to 75 seconds ahead of
+    the sound on the WiiMs (measured 18 Dec 2026; each station's `delay` shifts its pie to
+    match). A browser holds a different amount of sound in reserve than a WiiM does, so on a
+    device the pie may be out by a different amount. That would need timing on the device.
   - A phone on mobile data would be using its data allowance. The page itself is only reachable
     on home Wi-Fi today, so this arises only if that changes (see "Considered and parked").
 - **Size:** Small to medium. It is all in the page and one small change to the data behind it.
@@ -486,7 +498,9 @@ Three things follow from that:
   all, and on some stations it states outright "this is a break" or "this is an advert".
 - **The text travels with the audio.** A website feed can run well ahead of or behind the sound.
   Text inside the stream changes when the sound changes, so it gives real song start times,
-  including for WNCU, whose feed gives none.
+  including for WNCU, whose feed gives none. This has already been used once, by hand: later on
+  18 Dec 2026 the stream text of eight stations was timed against their feeds, which is where
+  the `delay` values in `stations.py` come from (the feeds run 40 to 75 seconds ahead).
 - **Connecting has a price.** Four stations can open a new connection with an advert of 7 to 35
   seconds. It did not happen on a reconnect 35 seconds later, so it is not every time. Even so,
   a listener that dips in and out risks hearing adverts instead of the programme, and looks to
@@ -784,6 +798,7 @@ rule is written once against the difference and not once per station.
 | Publishes each song's length | KUTX, The Current, WYEP, WBGO, WWOZ, WQXR |
 | Publishes a start time but no length | KEXP, KCRW, WXPN, WFUV |
 | Says what is on next | WUNC |
+| Has a measured delay between feed and sound (already in `stations.py`) | KUTX, KEXP, The Current, WXPN, WFUV, WYEP, WBGO, WQXR |
 | Information read from a web page that may change | The Current, WFUV |
 | Shares an information platform with others | WYEP, WBGO, WUNC |
 
@@ -876,6 +891,11 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - The logo art in the WiiM app, nine presets of which changed on 18 Dec 2026. Several images have
   transparent backgrounds and nobody has seen how the app draws those.
 - WUNC by ear on its AAC stream. It was started muted and read back as playing; nobody listened.
+- The pies on KCRW and WWOZ. Their streams carry no song titles, so their delay could not be
+  measured the way the other eight were; they would have to be timed by ear. Until then their
+  pies probably fill about a minute early.
+- The last 10 songs over days: the list after midnight, and old days dropping out of the log
+  after a month. Both are covered by offline tests only.
 - Play while a Mini is off, and with BeatBaton as the one that is off.
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.
