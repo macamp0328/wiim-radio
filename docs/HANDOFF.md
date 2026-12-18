@@ -51,14 +51,17 @@ Tested:
 - Reading status, the playing stream URL, group membership.
 - All 12 now-playing feeds, repeatedly over about 12 hours.
 - Page layout at phone and tablet widths with sample data.
+- **Group take-over** (first Claude Code session, 18 Dec, all muted, checked by status only). Through
+  the dashboard's play endpoint: a lone Mini rejoined, a rival group of the two Minis was broken
+  up and both joined, and BeatBaton was freed from following a Mini and took the lead back. No
+  warnings in any case; followers were in place within a few seconds.
+- The dashboard's play and stop endpoints with real presets, and the live page at 390px.
 
 Not tested:
-- **Group take-over.** `gather_group` has only run when everything was already grouped, where it
-  correctly does nothing. Releasing a follower from another group, disbanding a rival group and
-  `ConnectMasterAp:JoinGroupMaster` have never run against these devices. First thing to verify:
-  ungroup a Mini in the WiiM app, press play on the dashboard, confirm it rejoins.
-- The play and stop buttons on the current page version (the endpoints were only exercised with
-  invalid input).
+- The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
+  themselves are not.
+- Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
+  amp at fixed volume, so its mute is trusted from status alone.
 - Playback on either Mini directly.
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
