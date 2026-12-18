@@ -33,6 +33,11 @@ VERSION_URL = "http://localhost:8377/api/version"
 HOOKS = ("post-merge", "post-commit", "post-rewrite")   # the ways main moves in a checkout
 HOOK_MARK = "# On Air dashboard: installed by service.py"
 START_WAIT = 45                      # seconds to wait for a restarted dashboard to answer
+NOW_URL = "http://localhost:8377/api/now"
+BLOCKED = """The dashboard cannot reach any streamer, but this command can reach {names}.
+macOS is blocking the background dashboard from the local network. To allow it:
+System Settings > Privacy & Security > Local Network > turn on "Python" (or "python3").
+Nothing needs restarting afterwards; the dashboard keeps trying."""
 
 
 def agent(root: Path) -> dict:
@@ -87,6 +92,24 @@ def running() -> Optional[dict]:
         return None
 
 
+def blocked_from_streamers() -> List[str]:
+    """Names of streamers that this command can reach while the running dashboard can reach none.
+
+    A program started by launchd needs the user's permission to talk to devices on the local
+    network (macOS asks once, or lists it under Privacy & Security > Local Network), whereas a
+    command typed in Terminal borrows Terminal's. Until it is granted the dashboard runs but
+    sees every streamer as off, which looks just like them all being switched off, so compare.
+    """
+    try:
+        with urllib.request.urlopen(NOW_URL, timeout=30) as r:
+            rows = json.load(r).get("devices", [])
+    except (OSError, ValueError):
+        return []
+    if not rows or any(row.get("ok") for row in rows):
+        return []
+    return [d.name for d in wiim.probe_known((row["ip"] for row in rows), patience=2, attempts=1)]
+
+
 def wait_for_start(after: float) -> Optional[dict]:
     """Wait for a dashboard that started after `after` to answer."""
     deadline = time.time() + START_WAIT
@@ -108,6 +131,10 @@ def report(now: Optional[dict]) -> int:
     where = "" if now.get("folder") == str(ROOT) else f", from {now.get('folder')} (not the main folder)"
     if now.get("commit") == wanted and not where:
         print(f"On Air dashboard: running commit {wanted}, the latest in the main folder, since {since}")
+        reachable = blocked_from_streamers()
+        if reachable:
+            print(BLOCKED.format(names=", ".join(reachable)))
+            return 2
         return 0
     print(f"On Air dashboard: running commit {now.get('commit') or 'unknown'} since {since}{where}; "
           f"the main folder is at {wanted}")

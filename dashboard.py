@@ -234,8 +234,8 @@ class Devices:
                 out["slot"] = station.slot if station else None
             if not out["leader"]:
                 out["synced"] = device.leader_ip() == leader_ip
-        except wiim.WiiMError:
-            pass
+        except wiim.WiiMError as e:
+            out["error"] = str(e)       # why it did not answer; "off" and "blocked by macOS" look different here
         return out
 
     def states(self) -> List[dict]:
