@@ -100,7 +100,9 @@ class NowPlayingCache:
             # shortly for the one being fetched now, without comparing its clock to this one.
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
             # has the same effect: a page that arrives mid-round asks again for the full answer.
-            return {"updated": self._updated, "age": round(time.time() - self._updated, 1), "stations": rows}
+            # "now" lets the page measure song progress by this clock, not the phone's.
+            now = time.time()
+            return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
 
 
 class Devices:
@@ -311,7 +313,11 @@ def check() -> int:
         ok = row.get("note") != "Feed unavailable"
         failures += not ok
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
-        print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else ""))
+        clock = lambda seconds: f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+        timing = ""
+        if row.get("started"):
+            timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
+        print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
     return 1 if failures else 0
 
 

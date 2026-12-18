@@ -5,6 +5,8 @@ import os
 import sys
 import unittest
 import xml.dom.minidom
+from datetime import datetime, timezone
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -117,6 +119,128 @@ class NormaliseTests(unittest.TestCase):
 
     def test_empty_values_dropped(self):
         self.assertEqual(self._with_feed({"title": "A", "artist": "", "art": None}), {"title": "A"})
+
+
+def utc(*parts):
+    return datetime(*parts, tzinfo=timezone.utc).timestamp()
+
+
+class TimingTests(unittest.TestCase):
+    """Song start and length, which drive the progress pie. 17:45:54 UTC is 11:45:54 in Austin."""
+    START = utc(2026, 12, 18, 17, 45, 54)
+
+    def test_timestamp_shapes(self):
+        for text in ("2026-12-18T17:45:54Z", "2026-12-18T11:45:54-0600", "2026-12-18T11:45:54.000-06:00",
+                     "2026-12-18T12:45:54-05:00"):
+            self.assertEqual(np.to_epoch(text), self.START, text)
+
+    def test_local_time_needs_the_station_zone(self):
+        self.assertEqual(np.to_epoch("12-18-2026 11:45:54", "America/Chicago"), self.START)
+        self.assertEqual(np.to_epoch("2026-12-18 12:45:54", "America/New_York"), self.START)
+        self.assertIsNone(np.to_epoch("2026-12-18 12:45:54"))
+
+    def test_unreadable_timestamps(self):
+        for text in (None, "", "yesterday", 12, "12/18, 11:32am"):
+            self.assertIsNone(np.to_epoch(text), text)
+
+    def test_clock_seconds(self):
+        self.assertEqual(np.clock_seconds("4:26"), 266)
+        self.assertEqual(np.clock_seconds("1:02:03"), 3723)
+        for text in (None, "", "4m26s", "266"):
+            self.assertIsNone(np.clock_seconds(text), text)
+
+    def test_composer(self):
+        data = {"onNow": {"song": {"trackName": "Reva's House", "_start_time": "12-18-2026 11:45:54", "_duration": 184000}}}
+        info = np.parse_composer(data, "America/Chicago")
+        self.assertEqual((info["started"], info["duration"]), (self.START, 184))
+        self.assertNotIn("started", np.parse_composer(data))     # zone unknown: no guessing
+
+    def test_cadence(self):
+        song = {"title": "Loser", "start": {"utc": "2026-12-18T17:45:54Z"}, "end": {"utc": "2026-12-18T17:49:33Z"}}
+        info = np.parse_cadence_song({"currentlyPlayingSong": {**song, "duration": 219000}})
+        self.assertEqual((info["started"], info["duration"]), (self.START, 219))
+        self.assertEqual(np.parse_cadence_song({"currentlyPlayingSong": song})["duration"], 219)   # from start and end
+
+    def test_start_only_feeds(self):
+        kexp = np.parse_kexp({"results": [{"play_type": "trackplay", "song": "Nosedive", "airdate": "2026-12-18T09:45:54-08:00"}]})
+        wxpn = np.parse_wxpn([{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}])
+        for info in (kexp, wxpn):
+            self.assertEqual(info["started"], self.START)
+            self.assertNotIn("duration", info)
+
+    def test_wqxr(self):
+        data = {"current_playlist_item": {"iso_start_time": "2026-12-18T17:45:54+00:00",
+                                          "catalog_entry": {"title": "Les preludes", "length": 959}}}
+        info = np.parse_wqxr(data)
+        self.assertEqual((info["started"], info["duration"]), (self.START, 959))
+
+    def test_current(self):
+        page = ('{"plays":[{"play_id":1,"played_at":"2026-12-18T11:45:54.000-06:00","song":{"title":"This Modern Love",'
+                '"duration":"4:26","art_url":null,"artist":"Bloc Party","album":"Silent Alarm"}},'
+                '{"played_at":"2026-12-18T11:39:59.000-06:00","song":{"title":"Older","duration":"4:01"}}]}')
+        info = np.parse_current(page)
+        self.assertEqual((info["title"], info["started"], info["duration"]), ("This Modern Love", self.START, 266))
+
+    def test_wfuv(self):
+        page = ('<div class="view-on-air-playlist"><table><tbody><tr><td><time datetime="2026-12-18T12:45:00-05:00">'
+                '12/18, 12:45pm</time></td><td>Rapture</td><td>Blondie</td></tr></tbody></table></div>')
+        self.assertEqual(np.parse_wfuv(page), {"title": "Rapture", "artist": "Blondie", "started": utc(2026, 12, 18, 17, 45)})
+
+    def test_bad_values_leave_timing_out(self):
+        data = {"onNow": {"song": {"trackName": "X", "_start_time": "soon", "_duration": "long"}}}
+        info = np.parse_composer(data, "America/Chicago")
+        self.assertNotIn("started", info)
+        self.assertNotIn("duration", info)
+
+
+class SongLengthTests(unittest.TestCase):
+    RESULTS = {"results": [
+        {"artistName": "Someone Else", "trackName": "Call Me", "trackTimeMillis": 100000},
+        {"artistName": "Blondie", "trackName": "Call Me (Theme from \"American Gigolo\")", "trackTimeMillis": 212400},
+    ]}
+
+    def setUp(self):
+        np._LENGTHS.clear()
+        self.addCleanup(np._LENGTHS.clear)
+
+    def _now_playing(self, result):
+        np.FEEDS["_test"] = lambda st: dict(result)
+        self.addCleanup(np.FEEDS.pop, "_test", None)
+        return np.now_playing(Station(99, "T", "C", "tag", "q", "http://x", "_test"))
+
+    def test_picks_the_matching_artist(self):
+        self.assertEqual(np.parse_itunes_length(self.RESULTS, "Blondie", "Call Me (Theme from American Gigolo)"), 212)
+
+    def test_loose_on_credits_accents_and_extra_words(self):
+        data = {"results": [{"artistName": "HaHa Sounds Collective", "trackName": "Silk Rock (feat. Laetitia Sadier)", "trackTimeMillis": 300939}]}
+        self.assertEqual(np.parse_itunes_length(data, "HaHa Collective", "Silk Rock"), 301)
+        data = {"results": [{"artistName": "Beyonc\u00e9", "trackName": "Halo", "trackTimeMillis": 261000}]}
+        self.assertEqual(np.parse_itunes_length(data, "Beyonce", "Halo feat. Nobody"), 261)
+
+    def test_no_match(self):
+        self.assertIsNone(np.parse_itunes_length(self.RESULTS, "Blondie", "Rapture"))
+        self.assertIsNone(np.parse_itunes_length(self.RESULTS, "Pat Metheny", "Call Me"))
+        self.assertIsNone(np.parse_itunes_length({}, "Blondie", "Call Me"))
+        self.assertIsNone(np.parse_itunes_length(self.RESULTS, "", "(untitled)"))
+
+    def test_fills_a_missing_length_and_asks_once_per_song(self):
+        song = {"title": "Call Me", "artist": "Blondie", "started": 1000}
+        with mock.patch.object(np, "http_json", return_value=self.RESULTS) as get:
+            self.assertEqual(self._now_playing(song)["duration"], 212)
+            self.assertEqual(self._now_playing(song)["duration"], 212)
+        self.assertEqual(get.call_count, 1)
+
+    def test_catalogue_down_or_no_match_still_shows_the_song(self):
+        song = {"title": "Rapture", "artist": "Blondie", "started": 1000}
+        with mock.patch.object(np, "http_json", side_effect=OSError("offline")):
+            self.assertEqual(self._now_playing(song), song)
+        with mock.patch.object(np, "http_json", return_value=self.RESULTS):
+            self.assertEqual(self._now_playing(song), song)
+
+    def test_no_lookup_when_the_feed_has_a_length_or_no_start(self):
+        with mock.patch.object(np, "http_json", side_effect=AssertionError("should not be called")):
+            self._now_playing({"title": "A", "artist": "B", "started": 1000, "duration": 200})
+            self._now_playing({"title": "A", "artist": "B"})
 
 
 class LineupTests(unittest.TestCase):

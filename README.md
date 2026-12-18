@@ -24,6 +24,10 @@ only happens once each time a streamer is switched on, and never to one that is 
 group or playing something of its own, so a room you take out of the group in the WiiM app stays
 out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
+The small pie next to a song shows roughly how far through it is. It turns red for the last
+stretch, and disappears once a song is well past its length (the station has usually moved on
+and not said so yet). It is an estimate: expect it to be off by half a minute either way.
+
 ## Files
 
 | File | What it is |
@@ -64,6 +68,10 @@ On the dashboard it shows greyed out and is left out of the group until it is sw
 | Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
 | TuneIn | show names for The Current, WXPN, WFUV | |
+| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV | These feeds give a start time but no length. No match means no pie. |
+
+Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
+time and the length. WNCU publishes neither, so it never shows a pie.
 
 ## Things to know
 

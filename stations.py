@@ -2,6 +2,7 @@
 
 Slot order is the order the WiiM Pro's front Preset button cycles through.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
+`tz` is only needed when that source reports song start times as local time with no UTC offset.
 """
 from dataclasses import dataclass
 from typing import List
@@ -18,12 +19,13 @@ class Station:
     feed: str
     feed_arg: str = ""
     logo: str = ""
+    tz: str = ""    # IANA zone name, e.g. "America/Chicago"
 
 
 STATIONS: List[Station] = [
     Station(1, "KUTX 98.9", "Austin", "Indie / Texas", "192k MP3",
             "https://streams.kut.org/4428_192.mp3", "composer", "50ef24ebe1c8a1369593d032",
-            "https://kutx.org/wp-content/uploads/2021/07/kutx989-logo.svg"),
+            "https://kutx.org/wp-content/uploads/2021/07/kutx989-logo.svg", tz="America/Chicago"),
     Station(2, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",
             "https://kexp.streamguys1.com/kexp160.aac", "kexp", "",
             "https://www.kexp.org/favicon.ico"),

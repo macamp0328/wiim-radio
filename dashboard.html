@@ -44,6 +44,10 @@ main{display:grid;gap:10px;padding:10px 14px;grid-template-columns:1fr}
 .sub{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note{color:var(--dim);font-style:italic;font-weight:400}
 .stale .txt{opacity:.55}
+.pie{flex:none;margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--dim);padding:2px;
+  background:conic-gradient(var(--dim) calc(var(--p,0)*1%),transparent 0) content-box}
+.pie.late{border-color:var(--warn);background:conic-gradient(var(--warn) calc(var(--p,0)*1%),transparent 0) content-box}
+.pie[hidden]{display:none}
 .play{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#1a1206;font-size:20px;display:grid;place-items:center}
 .play:active{transform:scale(.94)}
 .play:disabled{opacity:.4}
@@ -93,7 +97,8 @@ const GROUPS = {
   News: s => /news/i.test(s.tag),
 };
 const $ = id => document.getElementById(id);
-const state = { data: null, filter: "All", failures: 0, catchUps: 0 };
+const state = { data: null, filter: "All", failures: 0, catchUps: 0, skew: 0 };
+const PIE_GRACE = 120;   // seconds a full pie stays up after a song should have ended
 
 function remember(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
@@ -145,6 +150,11 @@ function card(s, dev) {
   const album = s.album && s.album !== s.title ? s.album : null;   // singles repeat the title
   txt.append(el("div", "sub", [s.show, album, s.tag].filter(Boolean).join(" \u00b7 ")));
   now.append(txt);
+  if (s.started && s.duration) {
+    const pie = el("span", "pie"); pie.setAttribute("role", "img");
+    pie.dataset.started = s.started; pie.dataset.duration = s.duration;
+    now.append(pie);
+  }
   const b = el("button", "play", playing ? "\u266a" : "\u25b6");
   b.setAttribute("aria-label", (playing ? "Playing " : "Play ") + s.name + " on all streamers");
   b.disabled = !dev || !dev.ok;
@@ -153,10 +163,28 @@ function card(s, dev) {
   return c;
 }
 
+// How far through its song each station is. Feeds are rough (DJs log late, streams lag), so the
+// pie is a hint, and it goes away once a song is well past its length.
+function tick() {
+  const now = Date.now() / 1000 + state.skew;
+  for (const pie of document.querySelectorAll(".pie")) {
+    const elapsed = now - pie.dataset.started, length = +pie.dataset.duration, left = length - elapsed;
+    pie.hidden = elapsed < -PIE_GRACE || left < -PIE_GRACE;
+    if (pie.hidden) continue;
+    const part = Math.min(1, Math.max(0, elapsed / length));
+    pie.style.setProperty("--p", (part * 100).toFixed(1));
+    pie.classList.toggle("late", part >= 0.85);
+    const label = left <= 0 ? "Song should be over" : left < 30 ? "Almost over"
+      : left < 90 ? "About a minute left" : "About " + Math.round(left / 60) + " minutes left";
+    pie.title = label; pie.setAttribute("aria-label", label);
+  }
+}
+
 function draw() {
   const d = state.data; if (!d) return;
   const dev = leader();
   $("grid").replaceChildren(...d.stations.filter(GROUPS[state.filter] || GROUPS.All).map(s => card(s, dev)));
+  tick();
 
   const row = $("devices"); row.replaceChildren();
   for (const x of d.devices) {
@@ -208,7 +236,9 @@ async function load() {
   try {
     const r = await fetch("/api/now", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
-    state.data = await r.json(); state.failures = 0; draw(); catchUp(state.data);
+    state.data = await r.json(); state.failures = 0;
+    if (state.data.now) state.skew = state.data.now - Date.now() / 1000;   // phone clocks drift; use the server's
+    draw(); catchUp(state.data);
   } catch (e) {
     if (++state.failures >= 2 || !state.data) { $("meta").className = "bad"; $("meta").textContent = "Dashboard server not reachable. Is it still running on the Mac?"; }
   }
@@ -218,6 +248,7 @@ state.filter = GROUPS[remember("filter")] ? remember("filter") : "All";
 $("stop").onclick = () => command("/api/stop", $("stop"));
 drawChips(); load();
 setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+setInterval(() => { if (!document.hidden) tick(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
 </body>
