@@ -29,6 +29,13 @@ class LineupTests(unittest.TestCase):
         for st in STATIONS:
             self.assertRegex(st.quality, r"^\d+k (MP3|AAC)$", st.name)
 
+    def test_stream_delays_are_plausible(self):
+        # Measured values have all been between 40 and 75 seconds. A slip of the keyboard (700, -70)
+        # would park every pie at empty or hide it, and nothing else would notice.
+        for st in STATIONS:
+            self.assertIsInstance(st.delay, int, st.name)
+            self.assertTrue(0 <= st.delay <= 150, f"{st.name}: {st.delay}")
+
     def test_every_station_has_artwork_the_app_can_draw(self):
         # The WiiM app shows this beside the preset. Vector images and browser tab icons were
         # the ones that looked wrong, so: a PNG or JPEG, from a secure address.

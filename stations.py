@@ -4,7 +4,8 @@ Slot order is the order the WiiM Pro's front Preset button cycles through.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 `tz` is only needed when that source reports song start times as local time with no UTC offset.
 `delay` is how many seconds the audio stream runs behind the feed's clock. It is measured, not
-guessed (see "Song timing" in README), and left at 0 for stations where it cannot be measured.
+guessed (see "Where the now-playing data comes from" in README), and left at 0 for a station
+nobody has measured.
 """
 from dataclasses import dataclass
 from typing import List
