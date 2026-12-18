@@ -49,6 +49,10 @@ They lean on each other, which suggests an order:
 the easiest place to try things out, because a browser will play any stream address without a
 streamer being involved.
 
+**C1, station traits** (added later the same day) changes nothing you can see, but it is the
+groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
+It is best done as the first step of whichever of those is built first.
+
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make L3 more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
@@ -99,6 +103,7 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 | H1 | Presets catch up when a room comes on | Hardware | Medium | |
 | H2 | Firmware change warning | Hardware | Small | |
 | H3 | Switch a room on from the page | Hardware | Unknown | |
+| C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes |
 | T1 | Finish the untested list | Testing | Medium | |
 
 ---
@@ -276,8 +281,9 @@ house. It does not join the WiiM group and nothing tries to keep the two in time
   artwork on the phone's lock screen with play and stop buttons, and keep playing when the
   screen is off.
 - **Things to expect:**
-  - Some stations play an advert at the start of every new connection (WXPN and WUNC did in the
-    S6 probe). Each time you start one of those on a device you will hear it.
+  - Some stations can open a new connection with an advert (KEXP, WXPN, WFUV and WUNC did in
+    the S6 probes, 7 to 35 seconds), though not every time. Starting one of those on a device
+    will sometimes begin with it.
   - The song shown comes from the station's website feed, which can run ahead of or behind the
     sound by up to half a minute. That is true on the WiiMs too.
   - A phone on mobile data would be using its data allowance. The page itself is only reachable
@@ -361,15 +367,15 @@ WWOZ's feed sometimes shows the same track for a long time.
 going out, instead of trusting each station's website to say so. It fills gaps the feeds leave,
 and it has to be realistic and efficient: cheap to run all day and fair to the stations.
 
-**What a one-off probe found (18 Dec 2026).** Each of the twelve streams was opened once for
-about eight seconds:
+**What the probes found (18 Dec 2026).** Each of the twelve streams was opened once for about
+eight seconds, then twice more briefly later the same day:
 
 | What | Result |
 |---|---|
 | Text carried inside the stream | Eleven of twelve have a text channel (WWOZ's was empty) |
-| Stations naming the song in that text | WFUV, WYEP, WNCU, WQXR |
-| Stations announcing their own breaks | KUTX ("this station will continue after this break"), WBGO ("return to program") |
-| Stations flagging an inserted advert | WXPN and WUNC (marked as a pre-roll with its length); KEXP carries advert data too |
+| Stations naming the song in that text | Seven: KUTX, KEXP, The Current, WFUV, WYEP, WNCU, WQXR (only four on the first look) |
+| Stations announcing their own breaks | KUTX ("this station will continue after this break"). WBGO showed "return to program" on every look, so that may be stuck |
+| Stations that can open with a flagged advert | KEXP, WXPN, WFUV, WUNC, 7 to 35 seconds, but not on every connection |
 | Decoding with the Mac's own tools | All twelve decoded, MP3 and AAC, nothing installed |
 | Cost of measuring the audio | About 20 ms of work for 8 seconds of sound |
 | Bitrate each stream reports | Matches `stations.py` for all twelve |
@@ -381,9 +387,10 @@ Three things follow from that:
 - **The text travels with the audio.** A website feed can run well ahead of or behind the sound.
   Text inside the stream changes when the sound changes, so it gives real song start times,
   including for WNCU, whose feed gives none.
-- **Connecting has a price.** WXPN and WUNC played a pre-roll advert at the start of the
-  connection. So dipping in for a few seconds every minute would mostly hear adverts, and would
-  look to the station like a stream of new listeners. The listener has to connect and stay.
+- **Connecting has a price.** Four stations can open a new connection with an advert of 7 to 35
+  seconds. It did not happen on a reconnect 35 seconds later, so it is not every time. Even so,
+  a listener that dips in and out risks hearing adverts instead of the programme, and looks to
+  the station like a stream of new listeners. The listener has to connect and stay.
 
 **Three layers, cheapest first:**
 
@@ -653,6 +660,109 @@ page and would join the group by itself a few seconds later.
 
 - **Size:** Unknown until the outlets' make is known.
 - **Decide:** which outlets they are, and whether you want the page to control power at all.
+
+---
+
+## Under the hood
+
+### C1. Station traits: one data model for how stations differ
+
+*Miles's idea.* The stations differ in a lot of small ways, and each difference usually applies
+to only a few of the twelve. Give the code one consistent way to record those differences, so a
+rule is written once against the difference and not once per station.
+
+**The shape of the problem.** There are no tidy families. Three looks at the streams on
+18 Dec 2026, plus the code, give this:
+
+| Trait | Stations it applies to |
+|---|---|
+| Can open with an advert | KEXP, WXPN, WFUV, WUNC |
+| Marks its own breaks in the stream | KUTX, and possibly WBGO |
+| Stream text names the song | KUTX, KEXP, The Current, WFUV, WYEP, WNCU, WQXR |
+| Stream text puts the title before the artist | KUTX, The Current, WNCU |
+| Stream text is empty | KCRW, WWOZ |
+| Publishes each song's length | KUTX, The Current, WYEP, WBGO, WWOZ, WQXR |
+| Publishes a start time but no length | KEXP, KCRW, WXPN, WFUV |
+| Says what is on next | WUNC |
+| Information read from a web page that may change | The Current, WFUV |
+| Low quality stream (56k) | WYEP, WUNC |
+| Shares an information platform with others | WYEP, WBGO, WUNC |
+
+Almost every row is a different handful of stations. A family tree of station classes cannot
+express that: WUNC would have to be a "platform station", an "advert station" and a "low quality
+station" all at once.
+
+**The model that fits: traits, not families.**
+
+- **One list of traits.** Each has a name, a plain meaning, the values it can take and a
+  default. The list lives in one place, and a misspelt trait is caught by a test.
+- **A station states only where it differs.** Most stations say nothing about most traits and
+  get the default. That is what keeps "a few of the twelve" cheap.
+- **"Unknown" is a real answer,** separate from "no". A station nobody has checked must not be
+  treated as free of adverts.
+- **Some answers are "sometimes".** See the advert finding below.
+- **Rules ask about traits, never about station names:** "does this station open with an
+  advert?", not "is this WXPN?".
+- **Shared bundles only where they are real.** Where several stations truly share a set of
+  traits (the three on one NPR platform), a named bundle supplies them and a station can still
+  override one. No bundle for a group of one.
+- **Stated or observed.** Some traits are facts written by hand: which information source, the
+  order of title and artist. Others can only be learned by watching: opens with an advert, marks
+  its breaks. Observed ones carry the date and how often they were seen, and are refreshed by
+  the S6 survey instead of being typed in.
+
+A sketch of how a station might then read:
+
+    Station("WXPN 88.5", stream="https://...", info=["xpn_playlist", "stream_text"],
+            traits={"opens_with_advert": "sometimes"})
+
+**The trait Miles raised: does the stream start with an advert?** Checked the same day, and it
+shows why yes and no are not enough:
+
+- On a fresh connection KEXP, WXPN, WFUV and WUNC each opened with a flagged advert, of 15, 16,
+  7 and 35 seconds.
+- On a second connection 35 seconds later, none of them did.
+- The first probe, earlier in the day, had caught it on WXPN and WUNC only.
+
+So the honest value is "sometimes". A guess, not yet tested: the advert is limited to once per
+listener over some period. Also not checked: whether the WiiMs get these adverts when a preset
+starts. They connect in the same way, so probably.
+
+It matters in three places. Auto switch (L9) should not hop away from a break and land in an
+advert. Play on this device (L11) can say what to expect. The analyzer (S6) should connect and
+stay.
+
+**One look is not enough to fill in a trait.** The first probe found four stations naming the
+song in their stream. Three looks found seven, because the others were in a break or an advert
+the first time. WBGO has shown the same "return to program" text on all three looks, so that may
+be a stuck value and not a break signal. This is the case for observed traits with a count
+behind them.
+
+**Why it is worth doing:**
+
+- A new station is a few lines: its addresses, and the traits where it differs. That is what
+  makes S4 (more than twelve stations) cheap.
+- The ideas above each add facts per station (S6, L8, L9, L11). With traits they have one home.
+  Without, they become "if this is WXPN" scattered through the code.
+- One command can print the whole grid, stations down the side and traits across, so the
+  buckets and the gaps are visible at a glance. The table above would be that printout.
+
+**Why to be careful:**
+
+- Today's pattern works: a pure parsing function per source, each with its own tests. That
+  stays. This is a better way to describe the stations around it.
+- A trait earns its place when a rule needs it, not because it can be measured. A long list
+  that nothing reads from is clutter.
+- It changes nothing you can see on the page, and done alone it risks guessing the wrong
+  traits. Done as the opening step of S4 or S6, the feature shows which ones are real.
+
+- **Size:** Medium. No new behaviour; the existing tests are what prove nothing changed.
+- **Decide:**
+  - When: as its own piece of work, or as the opening step of the first feature that needs it.
+    The second is recommended.
+  - Where observed traits live: typed into `stations.py` after a survey, or in a file the
+    survey writes and the code reads. The second keeps itself current but is more to build.
+  - How long an observation is trusted before it is checked again.
 
 ---
 
