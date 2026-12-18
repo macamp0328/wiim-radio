@@ -153,6 +153,26 @@ On the dashboard it shows greyed out and is left out of the group until it is sw
 Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
 time and the length. WNCU publishes neither, so it never shows a pie.
 
+For KEXP, KCRW, WXPN and WFUV the length is looked up by artist and title, and that is the
+roughest part of the pie. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
+played, comparing the looked-up length with how long each song was really on air:
+
+| Out of 254 songs | |
+| --- | --- |
+| Length within 20 seconds of the time on air | 138 |
+| Length more than 20 seconds too long (the pie shows time left that is not there) | 39 |
+| Length shorter than the gap to the next song (usually the DJ talking, so it cannot be judged) | 45 |
+| Not found, so no pie | 32 |
+
+The too-long ones are mostly not a wrong match. The station faded the song, talked over its end
+or played only part of it; half of them are over by 20 to 40 seconds. Where the catalogue holds
+several cuts of a song (album, single edit, live, remix) the lookup takes the first, and choosing
+differently was tried five ways on the same songs: the shortest, the most common length, the one
+from the same album, refusing live takes and remixes, and giving up when the cuts disagree. None
+did better, and picking with hindsight would have fixed only 7 of them. The one rule that earned
+its place is that the whole title has to match, which stops a medley getting the length of its
+first half.
+
 The audio reaches the house well after the feed says a song started, so each station can carry a
 `delay` in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026 by
 watching the song titles inside each audio stream and timing them against the feed:

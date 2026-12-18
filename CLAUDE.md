@@ -187,6 +187,9 @@ whenever possible, because this plays over the household hi-fi.
 - Song timing is optional per source: `started` (epoch seconds) and `duration` (seconds), added with
   `_timing` so a feed without them returns nothing extra. A start with no length gets a rough length
   from Apple's search API (`song_length`). The page draws the pie and hides it when timing looks stale.
+- Do not re-tune which catalogue result that lookup takes on a hunch. Five ways of choosing were
+  scored against 254 real plays on 18 Dec 2026 and none beat "the first with the same title"; most
+  wrong lengths are the station ending a song early (README, "Where the now-playing data comes from").
 - `Station.delay` shifts a station's pie later by the seconds its audio stream runs behind its feed.
   Only set it from a measurement (stream title changes timed against the feed's start times, as in
   README "Where the now-playing data comes from"); leave it at 0 for a station nobody has measured.

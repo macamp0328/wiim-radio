@@ -9,6 +9,17 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v8 (18 Dec 2026): A medley no longer gets the length of its first half
+
+- Fixed: on KEXP, KCRW, WXPN and WFUV a song whose title only began like another one was given
+  that other song's length. WXPN's six minute "Brain Damage/Eclipse" got the length of "Brain
+  Damage" alone, so its pie filled far too early. The whole title now has to match; if nothing
+  matches there is no pie.
+- Known gap: on those four stations about 1 song in 6 still shows more time left than there is.
+  Measured on 254 songs, the cause is mostly the station fading a song or talking over its end,
+  not a wrong match. Picking a different version of the song was tried five ways and did not
+  help. The numbers are in README.
+
 ## v7 (18 Dec 2026): A change log, and a roadmap that shows what is done
 
 - New: this change log, and a matching release on GitHub for every version, back to the first.
