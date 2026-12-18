@@ -12,6 +12,7 @@ Standard library only. Serves on the local network; there is no login, so do not
 expose the port to the internet.
 """
 import json
+import os
 import re
 import signal
 import subprocess
@@ -236,8 +237,8 @@ class Devices:
                 out["slot"] = station.slot if station else None
             if not out["leader"]:
                 out["synced"] = device.leader_ip() == leader_ip
-        except wiim.WiiMError:
-            pass
+        except wiim.WiiMError as e:
+            out["error"] = str(e)       # why it did not answer; "off" and "blocked by macOS" look different here
         return out
 
     def states(self) -> List[dict]:
@@ -265,6 +266,17 @@ class Devices:
         (self._silent.discard if answered else self._silent.add)(ip)
 
 
+def running_version() -> dict:
+    """Which code this process loaded and when it started, so a restart can be confirmed."""
+    try:
+        commit = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--short", "HEAD"],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        commit = ""
+    return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid()}
+
+
+VERSION: dict = {}       # filled in by main() when the server starts
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
 
@@ -285,6 +297,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (HERE / "dashboard.html").read_bytes(), "text/html")
         elif path == "/api/now":
             self._send(200, {**CACHE.snapshot(), "devices": DEVICES.states()})
+        elif path == "/api/version":
+            self._send(200, VERSION)
         else:
             self._send(404, {"ok": False})
 
@@ -403,6 +417,7 @@ def main() -> int:
     nowplaying.check_tls()
     if "--check" in sys.argv:
         return check()
+    VERSION.update(running_version())
     try:
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as e:

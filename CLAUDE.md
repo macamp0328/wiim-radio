@@ -17,7 +17,10 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
-    python3 dashboard.py                   # run the dashboard at http://onair.local (ports 80 and 8377)
+    python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
+    python3 service.py restart             # deploy by hand; normally the git hook does it
+    python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it
+    python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
@@ -29,6 +32,13 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery.
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
 - `wiim_presets.py`: CLI over `wiim.py`.
+- `service.py`: everything about keeping the dashboard running from the main checkout with
+  `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `status [--json]`, and the git hooks. Log:
+  `~/Library/Logs/onair-dashboard.log`.
+- The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
+  a thin Hammerspoon module over `service.py`, in Miles's separate `helpers` repository. Ask before
+  editing that repository. A change to the JSON from `status --json` or to the command names has to
+  be matched there.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
   that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
@@ -37,6 +47,40 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `backups/` (gitignored): preset tables saved before every write.
 - Both of those live in the main checkout only. `wiim.data_dir` points the code there when it runs
   from a git worktree, so sessions share one device list and backups outlive the worktree.
+
+## Shipping: main is what is running
+
+Miles's rule: every commit and push to main also restarts the dashboard on this Mac. That is the
+deploy, and he does not want to do it or think about it.
+
+- The dashboard that people use is hosted by the Hammerspoon menu bar item: it starts
+  `service.py run` (the main checkout's `dashboard.py`) and starts it again whenever it exits. A
+  copy started inside a Claude session or a worktree is only for trying things; stop it before
+  finishing, since it holds ports 80 and 8377 and the real one cannot start while it does.
+- Git hooks in the main checkout (`post-merge`, `post-commit`, `post-rewrite`, installed by
+  `service.py install --menu`) restart it whenever main moves there: `service.py restart` asks the
+  running dashboard to exit and Hammerspoon starts the next one within a couple of seconds. They
+  print one line saying which commit is now running.
+- Miles's own way to deploy is the menu's "Update to latest main" (`service.py update`). It only
+  fast-forwards, and refuses if the main checkout has uncommitted changes or is not on main, so
+  never leave edits lying in the main checkout.
+- To ship from a worktree: commit, fast-forward main in the main checkout, push main. Then run
+  `python3 service.py status` and do not report the work as shipped until it says the running
+  commit is the latest. If the hook did not fire (for example after `git reset`), run
+  `python3 service.py restart`.
+- Restarting the dashboard never touches playback. The streamers keep playing.
+- Why Hammerspoon and not launchd: macOS decides per app whether a program may reach devices on
+  the local network. Started by launchd the dashboard counts as "Python", which is switched off on
+  this Mac and which Miles does not want to allow wholesale. Started by Hammerspoon it counts as
+  Hammerspoon, which is allowed. `AssociatedBundleIdentifiers` in a launchd job did not change who
+  it counts as (tried 18 Dec 2026). `service.py install` (launchd) still exists for a Mac without
+  Hammerspoon; do not use it here.
+- A blocked dashboard runs but sees every streamer as off. `service.py status` run from a terminal
+  detects this (exit code 2) by comparing with what it can reach itself. Only Miles can change
+  Local Network settings; never try to approve them for him.
+- `dashboard.py` must keep working on `/usr/bin/python3` (3.9); that is what runs it.
+- Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
+  after a reload. Always give it a time limit and retry; never wait on it unbounded.
 
 ## Rules for this codebase
 

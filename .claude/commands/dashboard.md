@@ -1,6 +1,10 @@
 ---
-description: Start the On Air dashboard in the background and report its address
+description: Report whether the On Air dashboard is running and on the latest code
 ---
-Start `python3 dashboard.py` as a background task from the project root. Read its first lines of
-output and tell me the address to open (normally http://onair.local) and which streamers it
-found. If port 8377 is already in use, say so instead of starting a second copy.
+Run `python3 service.py status` and tell me the address to open (normally http://onair.local),
+whether it is running the latest commit on main, and which streamers it currently sees
+(from http://localhost:8377/api/now).
+
+The Hammerspoon menu bar item (📻) keeps it running. If nothing is answering, say so and suggest
+the menu's Restart, or reloading Hammerspoon; do not install the launchd job on this Mac.
+Do not start a second copy with `python3 dashboard.py` while the real one is running.
