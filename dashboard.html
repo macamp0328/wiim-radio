@@ -82,6 +82,9 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#0d0b0a;borde
 <script>
 "use strict";
 const REFRESH_MS = 30000;
+const OLD_AFTER_S = 45;     // older than a normal refresh ever leaves it: the page has been away
+const CATCH_UP_MS = 2500;   // how soon to ask again for the answer the server is fetching
+const CATCH_UP_TRIES = 6;
 const GROUPS = {
   All: () => true,
   Indie: s => /Indie|AAA|Eclectic/.test(s.tag),
@@ -90,7 +93,7 @@ const GROUPS = {
   News: s => /news/i.test(s.tag),
 };
 const $ = id => document.getElementById(id);
-const state = { data: null, filter: "All", failures: 0 };
+const state = { data: null, filter: "All", failures: 0, catchUps: 0 };
 
 function remember(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
@@ -177,7 +180,16 @@ function draw() {
   $("stop").disabled = !dev || !dev.ok || dev.state !== "play";
 
   const when = d.updated ? new Date(d.updated * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-  $("meta").className = ""; $("meta").textContent = "Updated " + when;
+  $("meta").className = ""; $("meta").textContent = when ? "Updated " + when + (d.age > OLD_AFTER_S ? " \u00b7 refreshing" : "") : "Loading";
+}
+
+// The server answers at once with what it has and fetches fresh data in the background. After the
+// page has been away (phone locked, another tab) that answer is old, so ask again in a moment
+// instead of showing it until the next regular refresh.
+function catchUp(d) {
+  clearTimeout(catchUp.timer);
+  if (!(d.age > OLD_AFTER_S)) state.catchUps = 0;
+  else if (state.catchUps < CATCH_UP_TRIES) { state.catchUps++; catchUp.timer = setTimeout(load, CATCH_UP_MS); }
 }
 
 async function command(path, button) {
@@ -196,7 +208,7 @@ async function load() {
   try {
     const r = await fetch("/api/now", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
-    state.data = await r.json(); state.failures = 0; draw();
+    state.data = await r.json(); state.failures = 0; draw(); catchUp(state.data);
   } catch (e) {
     if (++state.failures >= 2 || !state.data) { $("meta").className = "bad"; $("meta").textContent = "Dashboard server not reachable. Is it still running on the Mac?"; }
   }

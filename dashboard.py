@@ -83,7 +83,11 @@ class NowPlayingCache:
                 entry = self._entries.get(st.slot, {"info": {}, "stale": False})
                 rows.append({"slot": st.slot, "name": st.name, "city": st.city, "tag": st.tag,
                              "quality": st.quality, "stale": entry["stale"], **entry["info"]})
-            return {"updated": self._updated, "stations": rows}
+            # "age" lets the page see it was handed an old answer (it had been away) and ask again
+            # shortly for the one being fetched now, without comparing its clock to this one.
+            # Until the first round has finished, "updated" is 0 and the age is enormous, which
+            # has the same effect: a page that arrives mid-round asks again for the full answer.
+            return {"updated": self._updated, "age": round(time.time() - self._updated, 1), "stations": rows}
 
 
 class Devices:
