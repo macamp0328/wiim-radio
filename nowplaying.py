@@ -2,20 +2,25 @@
 
 Each feed is split into a pure `parse_*` function (unit tested in tests/) and a thin
 fetcher that does the network call. A fetcher returns a dict with any of:
-title, artist, album, show, art, note. Fetchers may raise; the cache handles that.
+title, artist, album, show, art, note, started, duration. Fetchers may raise; the cache handles that.
+
+`started` (epoch seconds) and `duration` (seconds) feed the "how far through the song" pie on the
+page. They are rough by nature: DJs log late, and the stream reaches the house a little behind.
 """
 import html
 import json
 import re
 import ssl
+import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
-from typing import Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from stations import Station
 
-Info = Dict[str, Optional[str]]
+Info = Dict[str, Any]
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) wiim-dashboard/1.0"
 _TLS = ssl.create_default_context()
 
@@ -44,6 +49,47 @@ def http_get(url: str, timeout: float = 6, headers: Optional[Dict[str, str]] = N
 
 def http_json(url: str, timeout: float = 6):
     return json.loads(http_get(url, timeout))
+
+
+# ---- Track timing ------------------------------------------------------------
+def to_epoch(text, tz: str = "") -> Optional[float]:
+    """A feed's timestamp as seconds since 1970, or None if it cannot be read.
+    `tz` is the station's zone, for the feeds that give local time with no UTC offset."""
+    text = str(text or "").strip()
+    text = re.sub(r"Z$", "+00:00", text)
+    text = re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", text)             # -0600 -> -06:00
+    text = re.sub(r"^(\d\d)-(\d\d)-(\d{4}) ", r"\3-\1-\2 ", text)    # Composer writes month-day-year
+    try:
+        when = datetime.fromisoformat(text)
+        if when.tzinfo is None:
+            from zoneinfo import ZoneInfo
+            when = when.replace(tzinfo=ZoneInfo(tz))   # no zone given: raises, and the time is unusable
+        return when.timestamp()
+    except Exception:
+        return None
+
+
+def clock_seconds(text) -> Optional[int]:
+    """ "4:26" or "1:02:03" as seconds, or None."""
+    if not re.fullmatch(r"\d+(:\d\d){1,2}", str(text or "")):
+        return None
+    total = 0
+    for part in str(text).split(":"):
+        total = total * 60 + int(part)
+    return total
+
+
+def _timing(started, seconds=None, per_second: float = 1) -> Info:
+    """Only the parts a feed really gave, so a card without timing stays exactly as it was."""
+    out: Info = {}
+    if started:
+        out["started"] = round(started)
+    try:
+        if seconds and float(seconds) > 0:
+            out["duration"] = round(float(seconds) / per_second)
+    except (TypeError, ValueError):
+        pass
+    return out
 
 
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
@@ -103,8 +149,11 @@ def parse_cadence_song(data: dict) -> Info:
     song = data.get("currentlyPlayingSong") or {}
     if not song.get("title"):
         return {}
+    started = to_epoch((song.get("start") or {}).get("utc"))
+    ended = to_epoch((song.get("end") or {}).get("utc"))
+    length = song.get("duration") or ((ended - started) * 1000 if started and ended else None)
     return {"title": song["title"], "artist": ", ".join(song.get("artist") or []), "album": song.get("album"),
-            "show": _cadence_show(data)}
+            "show": _cadence_show(data), **_timing(started, length, 1000)}
 
 
 def parse_cadence_program(data: dict) -> Info:
@@ -129,15 +178,17 @@ def fetch_cadence(st: Station) -> Info:
     return info or parse_cadence_program(data)
 
 
-def parse_composer(data: dict) -> Info:
+def parse_composer(data: dict, tz: str = "") -> Info:
+    """Song start times here are the station's local time, hence `tz`."""
     on = data.get("onNow") or {}
     song = on.get("song") or {}
     return {"title": song.get("trackName"), "artist": song.get("artistName"), "album": song.get("collectionName"),
-            "show": (on.get("program") or {}).get("name")}
+            "show": (on.get("program") or {}).get("name"),
+            **_timing(to_epoch(song.get("_start_time"), tz), song.get("_duration"), 1000)}
 
 
 def fetch_composer(st: Station) -> Info:
-    return parse_composer(http_json(f"https://api.composer.nprstations.org/v1/widget/{st.feed_arg}/now?format=json"))
+    return parse_composer(http_json(f"https://api.composer.nprstations.org/v1/widget/{st.feed_arg}/now?format=json"), st.tz)
 
 
 # ---- Station-specific APIs --------------------------------------------------
@@ -148,7 +199,8 @@ def parse_kexp(data: dict) -> Info:
     p = plays[0]
     if p.get("play_type") != "trackplay":
         return {"note": "Air break"}
-    return {"title": p.get("song"), "artist": p.get("artist"), "album": p.get("album"), "art": p.get("thumbnail_uri")}
+    return {"title": p.get("song"), "artist": p.get("artist"), "album": p.get("album"), "art": p.get("thumbnail_uri"),
+            **_timing(to_epoch(p.get("airdate")))}
 
 
 def fetch_kexp(st: Station) -> Info:
@@ -158,20 +210,23 @@ def fetch_kexp(st: Station) -> Info:
 def fetch_kcrw(st: Station) -> Info:
     j = http_json(f"https://tracklist-api.kcrw.com/{st.feed_arg}/")
     return {"title": j.get("title"), "artist": j.get("artist"), "album": j.get("album"),
-            "art": j.get("albumImage"), "show": j.get("program_title")}
+            "art": j.get("albumImage"), "show": j.get("program_title"), **_timing(to_epoch(j.get("datetime")))}
 
 
 def fetch_wwoz(st: Station) -> Info:
     j = http_json("https://www.wwoz.org/api/tracks/current")
-    return {"title": j.get("song"), "artist": j.get("artist"), "album": j.get("release")}
+    return {"title": j.get("song"), "artist": j.get("artist"), "album": j.get("release"),
+            **_timing(to_epoch(j.get("start")), j.get("duration"))}
 
 
 def parse_wqxr(data: dict) -> Info:
-    entry = (data.get("current_playlist_item") or {}).get("catalog_entry") or {}
+    item = data.get("current_playlist_item") or {}
+    entry = item.get("catalog_entry") or {}
     info: Info = {"show": (data.get("current_show") or {}).get("title")}
     if entry:
         info.update(title=entry.get("title"), artist=(entry.get("composer") or {}).get("name"),
-                    album=(entry.get("ensemble") or {}).get("name"))
+                    album=(entry.get("ensemble") or {}).get("name"),
+                    **_timing(to_epoch(item.get("iso_start_time")), entry.get("length")))
     return info
 
 
@@ -193,7 +248,10 @@ def parse_current(page: str) -> Info:
     if not m:
         return {}
     unquote = lambda v: None if v == "null" else v.strip('"')
-    return {"title": m.group(1), "artist": m.group(3), "art": unquote(m.group(2)), "album": unquote(m.group(4))}
+    played = re.search(r'"played_at":"([^"]*)"', m.group(0))     # optional: the card works without them
+    length = re.search(r'"duration":"([^"]*)"', m.group(0))
+    return {"title": m.group(1), "artist": m.group(3), "art": unquote(m.group(2)), "album": unquote(m.group(4)),
+            **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
 
 
 def fetch_current(st: Station) -> Info:
@@ -212,7 +270,8 @@ def parse_wxpn(rows: list) -> Info:
     if not rows:
         return {}
     r = rows[0]
-    return {"title": r.get("song"), "artist": r.get("artist"), "album": r.get("album"), "art": r.get("image")}
+    return {"title": r.get("song"), "artist": r.get("artist"), "album": r.get("album"), "art": r.get("image"),
+            **_timing(to_epoch(r.get("timeslice"), "America/New_York"))}
 
 
 def fetch_wxpn(st: Station) -> Info:
@@ -244,13 +303,57 @@ def parse_wfuv(page: str) -> Info:
         return {}
     cells = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip())
              for c in re.findall(r"<td[^>]*>(.*?)</td>", row.group(1), re.S)]
-    return {"title": cells[1], "artist": cells[2]} if len(cells) >= 3 else {}
+    if len(cells) < 3:
+        return {}
+    logged = re.search(r'<time[^>]*datetime="([^"]*)"', row.group(1))    # to the minute only
+    return {"title": cells[1], "artist": cells[2], **_timing(to_epoch(logged.group(1)) if logged else None)}
 
 
 def fetch_wfuv(st: Station) -> Info:
     info = parse_wfuv(http_get("https://wfuv.org/playlist", timeout=8))
     info["show"] = tunein_show(st.feed_arg)
     return info
+
+
+# ---- Song length from a public catalogue ------------------------------------
+# Four feeds say when a song started but not how long it is. Apple's free search API fills
+# that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
+_LENGTHS: Dict[tuple, Optional[int]] = {}
+_FILLER = {"the", "a", "and"}
+
+
+def _words(text: str) -> list:
+    """Lower-case words with accents, bracketed extras and "feat. X" credits removed."""
+    text = unicodedata.normalize("NFKD", text or "").lower()
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"[(\[].*?[)\]]", " ", text)
+    text = re.split(r"\b(?:feat|ft|featuring)\b", text)[0]
+    return [w for w in re.findall(r"\w+", text) if w not in _FILLER]
+
+
+def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
+    """Seconds for the first search result that is plausibly the same song, else None."""
+    want_artist, want_title = set(_words(artist)), "".join(_words(title))
+    if not want_artist or not want_title:
+        return None
+    for r in data.get("results") or []:
+        got_title = "".join(_words(r.get("trackName") or ""))
+        same_title = got_title and (got_title.startswith(want_title) or want_title.startswith(got_title))
+        if same_title and want_artist & set(_words(r.get("artistName") or "")) and r.get("trackTimeMillis"):
+            return round(r["trackTimeMillis"] / 1000)
+    return None
+
+
+def song_length(artist: str, title: str) -> Optional[int]:
+    """Looked up once per song; a miss is remembered too. Raises if the catalogue is unreachable."""
+    key = (artist.lower(), title.lower())
+    if key not in _LENGTHS:
+        query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
+        found = parse_itunes_length(http_json("https://itunes.apple.com/search?" + query, timeout=4), artist, title)
+        if len(_LENGTHS) > 500:
+            _LENGTHS.clear()
+        _LENGTHS[key] = found
+    return _LENGTHS[key]
 
 
 FEEDS: Dict[str, Callable[[Station], Info]] = {
@@ -268,4 +371,11 @@ def now_playing(st: Station) -> Info:
             info = {"title": info["show"], "album": "Between songs"}
         else:
             info = {"note": "Nothing reported right now"}
+    if info.get("started") and not info.get("duration") and info.get("artist") and info.get("title"):
+        try:
+            length = song_length(info["artist"], info["title"])
+        except Exception:
+            length = None      # a nicety: the card must never fail because the catalogue did
+        if length:
+            info["duration"] = length
     return info

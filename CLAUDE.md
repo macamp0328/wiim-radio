@@ -90,6 +90,9 @@ deploy, and he does not want to do it or think about it.
 - New now-playing source: write `parse_x` (pure, tested in `tests/test_parsers.py`) and `fetch_x`,
   register it in `FEEDS`, point the station at it in `stations.py`. A fetcher may raise; the cache
   retries once and then shows the last good answer greyed out.
+- Song timing is optional per source: `started` (epoch seconds) and `duration` (seconds), added with
+  `_timing` so a feed without them returns nothing extra. A start with no length gets a rough length
+  from Apple's search API (`song_length`). The page draws the pie and hides it when timing looks stale.
 - Scraped sources (The Current, WFUV) are expected to break when those sites change. A parser must
   return `{}` on an unrecognised page, never raise on layout changes.
 - No em dashes in user-facing text or docs.
