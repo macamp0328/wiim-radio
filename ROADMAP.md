@@ -146,7 +146,7 @@ below says what was built.
 | S4 | More than twelve stations | Stations | Medium | yes | |
 | S5 | Work out the WWOZ repeats | Stations | Small | | |
 | S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes | |
-| S7 | Add Dave FM | Stations | Small | yes | |
+| S7 | Add Dave FM | Stations | Small, after S4 | yes | |
 | S8 | Your local NPR station, wherever the device is | Stations | Medium | yes | |
 | B1 | Today in Grateful Dead history | Beyond radio | Large | yes | |
 | B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes | |
@@ -634,6 +634,8 @@ started from the page.
   also needs a now-playing source; many streams carry their own song titles, which costs nothing.
   Since C1 a new station is its addresses plus the traits where it differs, so the lineup side
   of this is a few lines per station.
+- **First station waiting for it:** Dave FM from Helena (S7). Miles decided on 19 Dec 2026 that
+  S4 is built before Dave FM is added.
 - **Decide:** which stations to add, and whether the page shows everything as one list or the
   twelve presets first with the rest under "more". With L10, the most played could simply rise
   to the top wherever they come from.
@@ -750,12 +752,13 @@ Three things follow from that:
 - **What adding a station takes:** its best stream (the highest quality the station offers,
   with the real bitrate recorded), a source for what is playing, square logo art, and the
   traits where it differs. The `/add-station` command walks through it.
-- **The lineup is full.** Twelve is the WiiM's preset limit. So Dave FM either takes the place
-  of one of the twelve, or it is a thirteenth station that is not a preset, which is S4.
-  Playing a thirteenth on This device is the easy half, since a browser plays any stream
-  address; playing it on the house is the half S4 has to solve.
-- **Size:** Small as a swap. As a thirteenth it rides on S4.
-- **Decide:** swap or thirteenth, and if a swap, which station gives way.
+- **Decided by Miles (19 Dec 2026): it comes after S4.** Dave FM is a thirteenth station, not
+  a preset, and none of the twelve gives way for it. S4, more than twelve stations, is built
+  first, and Dave FM is then added through it.
+- **Size:** Small once S4 exists: a few lines in the lineup, plus finding its stream and a
+  source for what is playing.
+- **Nothing left to decide** beyond what S4 itself leaves open, such as where the extra
+  stations sit on the page.
 
 ### S8. Your local NPR station, wherever the device is
 
