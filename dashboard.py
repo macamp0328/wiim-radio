@@ -4,6 +4,7 @@ with buttons that start a preset on every WiiM streamer in the house, in sync.
 
     python3 dashboard.py            start the server and print the address to open
     python3 dashboard.py --check    print one round of now-playing data and exit
+    python3 dashboard.py --trial    isolated local copy on a free port (safe alongside the real one)
 
 The address is http://onair.local for anything on the same Wi-Fi: the name is announced by
 Bonjour while the dashboard runs and follows this computer if its address changes.
@@ -11,6 +12,7 @@ Bonjour while the dashboard runs and follows this computer if its address change
 Standard library only. Serves on the local network; there is no login, so do not
 expose the port to the internet.
 """
+import argparse
 import html
 import json
 import os
@@ -19,6 +21,7 @@ import secrets
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor, wait
@@ -264,10 +267,11 @@ class Devices:
                 return "waited"
             time.sleep(PLAYING_POLL)
 
-    def load(self) -> None:
+    def load(self, rescan: bool = True) -> None:
         """Start with the remembered streamers straight away, then look for new or moved ones."""
         self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="never")}
-        threading.Thread(target=self._rescan, daemon=True).start()
+        if rescan:
+            threading.Thread(target=self._rescan, daemon=True).start()
 
     def _rescan(self) -> None:
         time.sleep(RESCAN_DELAY)   # let the first page load finish before sweeping the network
@@ -1303,10 +1307,11 @@ def advert_command(name: str, address: str, port: int) -> List[str]:
     return [DNS_SD, "-P", "On Air", "_http._tcp", "local", str(port), name, address]
 
 
-def startup_lines(streamers: str, address: str, port: int, name: Optional[str]) -> List[str]:
+def startup_lines(streamers: str, address: str, port: int, name: Optional[str],
+                  also_port: Optional[int] = PORT) -> List[str]:
     """What to print once the server is up. The first address is the one to give people."""
     best = url(name or address, port)
-    others = ([url(address, port)] if name else []) + ([url(address, PORT)] if port != PORT else [])
+    others = ([url(address, port)] if name else []) + ([url(address, also_port)] if also_port and port != also_port else [])
     lines = [f"Streamers: {streamers}", f"On Air dashboard:  {best}   (Ctrl+C to stop)"]
     if others:
         lines.append(f"       also at:    {'  or  '.join(others)}")
@@ -1401,22 +1406,77 @@ def _close_ports(server, web, web_serving: bool) -> None:
     server.server_close()
 
 
-def main() -> int:
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="On Air dashboard server.")
+    parser.add_argument("--check", action="store_true", help="print one round of now-playing data and exit")
+    parser.add_argument("--trial", action="store_true",
+                        help="isolated copy on localhost with a free port, temp data dir, no Bonjour and no auto-join")
+    parser.add_argument("--host", help="address to bind (default: 0.0.0.0, or 127.0.0.1 with --trial)")
+    parser.add_argument("--port", type=int, help="serve on this single port only (0 picks any free port)")
+    parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl and youtube_cache.json")
+    parser.add_argument("--no-bonjour", action="store_true", help="do not announce onair.local via dns-sd")
+    return parser.parse_args(argv)
+
+
+def _prepare_trial_config(source: Path, dest: Path) -> None:
+    """Copy non-secret streamer settings into a trial data dir, leaving OAuth tokens out."""
+    data = wiim.read_config(source) if source.exists() else {}
+    safe = {k: data[k] for k in ("devices", "leader") if k in data}
+    safe["auto_join"] = False
+    safe["auto_update"] = False
+    wiim.update_config(dest, lambda _: safe)
+
+
+def _configure_paths(folder: Path) -> None:
+    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE
+    CONFIG = folder / "config.json"
+    HISTORY = folder / "history"
+    SAVED_PATH = folder / "saved.jsonl"
+    YOUTUBE_CACHE = folder / "youtube_cache.json"
+
+
+def main(argv: Optional[List[str]] = None) -> int:
     nowplaying.check_tls()
-    if "--check" in sys.argv:
+    args = parse_args(argv)
+    if args.check:
         return check()
+
+    trial_tmp = None
+    orig_config = CONFIG
+    if args.data_dir:
+        target_dir = Path(args.data_dir).expanduser().resolve()
+        target_dir.mkdir(parents=True, exist_ok=True)
+        if args.trial and not (target_dir / "config.json").exists():
+            _prepare_trial_config(orig_config, target_dir / "config.json")
+        _configure_paths(target_dir)
+    elif args.trial:
+        trial_tmp = tempfile.TemporaryDirectory(prefix="onair-trial-")
+        target_dir = Path(trial_tmp.name)
+        _prepare_trial_config(orig_config, target_dir / "config.json")
+        _configure_paths(target_dir)
+
+    host = args.host or ("127.0.0.1" if args.trial else "0.0.0.0")
+    single_port = args.port is not None or args.trial
+    bind_port = args.port if args.port is not None else (0 if args.trial else PORT)
+    use_bonjour = not (args.no_bonjour or args.trial)
+
     VERSION.update(running_version())
     RELEASE.update(release_now())
     try:
-        server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        server = ThreadingHTTPServer((host, bind_port), Handler)
     except OSError as e:
-        print(f"Could not start on port {PORT}: {e}. Is the dashboard already running in another window?")
+        if trial_tmp:
+            trial_tmp.cleanup()
+        print(f"Could not start on port {bind_port}: {e}. Is the dashboard already running in another window?")
         return 1
-    try:   # the plain web port too, when nothing else on this computer is using it
-        web = ThreadingHTTPServer(("0.0.0.0", WEB_PORT), Handler)
-    except OSError:
-        web = None
-    port = WEB_PORT if web else PORT
+    actual_port = server.server_address[1]
+    web = None
+    if not single_port:
+        try:   # the plain web port too, when nothing else on this computer is using it
+            web = ThreadingHTTPServer((host, WEB_PORT), Handler)
+        except OSError:
+            web = None
+    port = WEB_PORT if web else actual_port
     for sig in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), _interrupt)
@@ -1424,22 +1484,29 @@ def main() -> int:
     web_serving = False
     try:
         global SAVED, YOUTUBE
-        DEVICES.load()
-        threading.Thread(target=DEVICES.watch, daemon=True).start()
+        DEVICES.load(rescan=not args.trial)
+        if not args.trial:
+            threading.Thread(target=DEVICES.watch, daemon=True).start()
         CACHE.history = history.History(HISTORY, STATIONS)      # only now: `--check` and a copy that could
         CACHE.history.load()                                    # not get the port must never write to it
         SAVED = saved.SavedSongs(SAVED_PATH)
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
-        if os.environ.get(service.HOSTED):                      # only a copy that a host keeps running
-            threading.Thread(target=UPDATER.watch, daemon=True).start()
+        if not args.trial:
+            if os.environ.get(service.HOSTED):                  # only a copy that a host keeps running
+                threading.Thread(target=UPDATER.watch, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
-        named = local_name.start()
+        named = local_name.start() if use_bonjour else False
         if web:
             threading.Thread(target=web.serve_forever, daemon=True).start()
             web_serving = True
-        print("\n".join(startup_lines(streamers, _lan_address(), port, LOCAL_NAME if named else None)), flush=True)
+        display_host = host if host != "0.0.0.0" else _lan_address()
+        lines = startup_lines(streamers, display_host, port, LOCAL_NAME if named else None,
+                              also_port=None if single_port else PORT)
+        if args.trial:
+            lines.append(f"Trial mode: isolated data in {CONFIG.parent}, no Bonjour, no auto-join.")
+        print("\n".join(lines), flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
@@ -1451,6 +1518,8 @@ def main() -> int:
                 local_name.stop()
             finally:
                 service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
+                if trial_tmp:
+                    trial_tmp.cleanup()
     return 0
 
 

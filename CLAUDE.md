@@ -12,18 +12,24 @@ version.
 exactly what has and has not been tested on the real streamers. Read it at the start of a
 session before changing device code.
 
-Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/add-station`.
+Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/dashboard` (run it),
+`/add-station`, `/ship` (verify, update docs, fast-forward main, push, and check deployed status).
 
 ## Commands
 
+    python3 dev.py check                   # fast offline guardrails: 3.9 syntax, stdlib check, tests, JS, docs, secrets
+    python3 dev.py secrets --staged        # scan staged changes for secrets or forbidden local files
+    python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
+    python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
+    python3 dashboard.py --trial           # isolated trial dashboard on localhost with a free port (safe in parallel)
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
     python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it; no tests, lifts a hold
     python3 service.py back                # go back to the version that ran before main last moved, and hold there
     python3 release.py                     # the change log's versions, and which are on GitHub's Releases page
-    python3 release.py publish             # after shipping: publish the newest CHANGELOG.md entry as a release
+    python3 release.py publish             # publish manually (GitHub Actions Auto Release also does this on push to main)
     python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
     python3 youtube.py status              # YouTube Music connection and pending saved songs
     python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
@@ -59,6 +65,15 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `CHANGELOG.md` + `release.py`: the change log, and the tool that checks it and publishes each
   entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
   needs the `gh` command line tool; the dashboard never does.
+- `dev.py`: developer and agent guardrails (`check`, `secrets`, `pre-commit`, `worktrees`,
+  `hooks`). Stdlib only, Python 3.9.
+- `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
+  `dev.py check`, secret safety), pointing here for the full standing rules.
+- `.github/`: GitHub Actions CI (`ci.yml` on Python 3.9 and 3.13, `ruff` bug lint, `gitleaks`
+  secret scan), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
+  `feed-health.yml` (daily live station feed check that opens/closes a `feed-health` issue),
+  `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR
+  template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git
@@ -86,9 +101,10 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   a version being held back from, a version whose tests failed. Only `service.py` writes it.
   `deploy.lock` beside it is the lock file that makes whatever moves main take turns.
 - All six live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
-  share one device list and backups outlive the worktree. A trial dashboard started from a
-  worktree would therefore write to the real song log and saved list: point `dashboard.HISTORY`
-  and `dashboard.SAVED` somewhere else first.
+  share one device list and backups outlive the worktree. For safe parallel testing in a worktree
+  (without touching ports 80/8377, Bonjour, auto-join, auto-update, or real `history/`/`saved.jsonl`/`config.json`),
+  run `python3 dashboard.py --trial` (ephemeral localhost port, isolated temp data dir, OAuth
+  tokens stripped from the temp config).
 
 ## Shipping: a pull request, and main is what is running
 
@@ -105,9 +121,11 @@ want to do the deploy or think about it (18 Dec 2026).
 - If main moves before the merge, rebase the branch, run the tests again, and check that the
   change log entry still has the next free version number.
 - The dashboard that people use is hosted by the Hammerspoon menu bar item: it starts
-  `service.py run` (the main checkout's `dashboard.py`) and starts it again whenever it exits. A
-  copy started inside a Claude session or a worktree is only for trying things; stop it before
-  finishing, since it holds ports 80 and 8377 and the real one cannot start while it does.
+  `service.py run` (the main checkout's `dashboard.py`) and starts it again whenever it exits. To
+  try changes inside an agent session or worktree in parallel without colliding with ports 80 and
+  8377, run `python3 dashboard.py --trial` (and stop it before finishing).
+- Run `python3 dev.py check` before opening a pull request; GitHub Actions CI runs the same checks
+  plus `ruff` and `gitleaks` on every push and pull request.
 - Merging is the deploy. The hosted dashboard looks at GitHub's main every five minutes
   (`UPDATE_SECONDS`). When there is something newer it runs that code's offline tests in a bare
   copy (`service.preflight`); if they pass it fast-forwards the main checkout and exits, and
@@ -138,8 +156,9 @@ want to do the deploy or think about it (18 Dec 2026).
   `python3 service.py status` both say which commit is running. `service.py update` hurries it.
   Do not report the work as shipped until `service.py status` says the running commit is the
   latest. If the status page says the version was refused, its tests failed on the Mac: that is
-  a bug to fix in a new pull request, not something to force through. Last,
-  `python3 release.py publish`.
+  a bug to fix in a new pull request, not something to force through. GitHub Actions `Auto Release`
+  publishes the newest `CHANGELOG.md` entry automatically on merge to main (or run
+  `python3 release.py publish` by hand).
 - Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
   once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
   addresses that changed, the live page at phone width, its log, and anything it writes to disk.
