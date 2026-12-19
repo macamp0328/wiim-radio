@@ -444,8 +444,12 @@ seconds to switch stations and regroup the streamers.
   and Stop was greyed out. Miles asked for it to be fixed. The hold now lasts until the leader
   reports the station playing, and Stop works on a streamer that is still starting. Tried with
   two copies of the page against a stand-in house whose leader takes 3 seconds to start: the
-  page went straight from "Switching to ..." to the station, on both.
-- **Still owed:** fingers on two real phones, and the v13 hold on the real streamers (see T1).
+  page went straight from "Switching to ..." to the station, on both. Then on the real
+  streamers, muted, from a trial copy of the fix: in three switches the station was lit the
+  moment the buttons let go, 3.2 to 3.4 seconds after the tap, and Stop during the hold worked
+  at once.
+- **Still owed:** fingers on two real phones, and the v13 hold on the dashboard that is
+  deployed (see T1).
 
 ### L13. Full screen on Android, which needs https
 
@@ -1382,8 +1386,8 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - L12 with fingers on two real phones. The hold, the already-playing no-op, regroup only and
   Stop during a switch all passed on the real streamers on 19 Dec 2026, muted, through the
   dashboard and through two copies of the page in a browser at phone width.
-- The longer hold of v13 on the real streamers: that the buttons let go just as the station
-  lights up. It rests on offline tests and a stand-in house.
+- The longer hold of v13 on the deployed dashboard and on a phone. It passed on the real
+  streamers on 19 Dec 2026, muted, from a trial copy of the fix before it was merged.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),

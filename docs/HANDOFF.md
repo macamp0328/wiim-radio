@@ -183,14 +183,23 @@ Tested:
   throughout. Stop during the wait: both stopped within 50 ms. A stream that never starts:
   held 9.3 s, then "Starting..." with Stop usable. A start from the front button: "Starting..."
   with Stop usable, then the station.
+- **The v13 hold on the real streamers** (19 Dec, muted, old funk off, Miles's go-ahead), from a
+  trial copy of the fix on spare ports before it was merged; the deployed dashboard was still
+  v12. Three switches: Play answered after 3.3, 3.4 and 3.2 s, and at the first look after the
+  hold ended the leader read `play` with the new station every time, so there was no moment
+  with nothing held and nothing lit. Asked directly every 0.1 s, BeatBaton went from `play`
+  with the old address to `load` with no known address 0.5 to 0.7 s after the tap, and to
+  `play` with the new address 1.6 to 3.0 s after it. It never read `play` for the old station
+  after `load`. Play on the station already on still answered in 0.65 s. Stop 1.8 s into a
+  switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
+  volumes, mutes, group and station were put back and read back three times.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
-- The v13 hold on the real streamers. Whether BeatBaton ever reports `play` for the station it
-  is leaving, or `play` before the new stream is audible, is not known; the wait asks for the
-  new station's address as well as `play` to be safe.
+- The v13 hold on the deployed dashboard, and on a phone. Whether BeatBaton reports `play`
+  before the new stream is audible is not known either: nobody listened.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
@@ -216,6 +225,10 @@ Not tested:
 
 ## Loose ends
 
+- A Play that Stop interrupts can take a couple of seconds to answer (2.7 s on 19 Dec), because
+  it only notices between steps and asking a switched-off Mini costs `JOIN_PATIENCE`. Every
+  other phone is released at once. The phone whose Play it was keeps its buttons held until
+  the answer comes. It was like this before v13.
 - A page or a `curl` that goes away while the dashboard is exiting leaves a `BrokenPipeError`
   traceback in the log. Harmless, but it makes the log look worse than things are.
 - When muting the house for a test with a script that re-mutes whatever comes unmuted, stop
