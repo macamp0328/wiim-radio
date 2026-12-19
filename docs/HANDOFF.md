@@ -129,6 +129,13 @@ Tested:
   to date" both times, so it can fetch. `status --json` carries `back` and `held`. The menu
   after a reload of Hammerspoon lists "Go back one version", greyed out, since the update from
   v9 noted nothing to go back to.
+- A real update arriving by itself (19 Dec). Pull request 6 (v12) was merged on GitHub and
+  nothing was clicked on the Mac. The dashboard's next look, five minutes after its last, found
+  it, ran its tests, moved the main folder forward and exited; Hammerspoon started v12, which
+  was answering five and a half minutes after the merge, on both ports. The log says "updated
+  from v11 (8b9f1ff) to v12 (8efe18e)". `deploy.json` noted v11, `status --json` and the menu
+  offer it to go back to, and no test run or copy was left behind. The new copy's status page
+  shows the new version and when it started; the "updated from" line is only in the log.
 - That reload showed a fault that was already there (twice in 25 starts in the log): the new
   copy came up on port 8377 only, and `http://onair.local` did not answer until a restart. The
   old copy gave back its main port the moment it stopped serving and its web port only when the
@@ -158,12 +165,9 @@ Not tested:
   there is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
-- A real update arriving by itself. The rehearsal used a repository on the same disk. Whether
-  the dashboard, started by Hammerspoon, can fetch from GitHub with the Mac's saved login is
-  only proved by the first pull request merged after v11: the status page should then say it
-  updated.
+- An update that fails its tests, on the real Mac. Only rehearsed.
 - "Go back one version" clicked in the menu, and `service.py back` in the real main folder.
-  There has been nothing to go back to yet; there will be after the next update.
+  The menu has offered "to v11" since v12 arrived.
 - The status page on a phone.
 - The v12 fix on the real ports: it needs a reload of Hammerspoon at a moment when the old copy
   is still asking a station, which cannot be arranged. After any reload, `service.py status`

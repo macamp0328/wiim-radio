@@ -774,6 +774,8 @@ A menu item that returns to the version that was running before the last update.
   the Mac stays put until Update to latest main is clicked.
 - **Still owed:** clicking it in the menu on the real Mac (see T1). It has been run end to end
   only as a rehearsal, with throwaway repositories standing in for GitHub and the main folder.
+  On the real Mac the version to go back to is noted and the menu names it (after v12 arrived,
+  19 Dec 2026: "Go back one version, to v11").
 
 ### R3. Play and stop from the menu bar
 
@@ -862,9 +864,12 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
 - **Mind:** a restart never touches what the house is playing, and a phone playing on This
   device keeps playing. The page blinks for a couple of seconds. A Google sign-in that is half
   way through at `/youtube/setup` would have to be started again.
-- **Still owed:** a real update arriving by itself from GitHub (see T1). The first pull request
-  merged after v11 is that test. It has been run end to end only as a rehearsal, with throwaway
-  repositories standing in for GitHub and the main folder.
+- **Seen on the real Mac (19 Dec 2026):** v12 was merged on GitHub and nothing was clicked. The
+  dashboard tested it, moved onto it and restarted, and v12 was answering five and a half
+  minutes after the merge. The log has the line ("updated from v11 to v12"); the status page of
+  the new copy shows the new version and when it started, not that line.
+- **Still owed:** a version that fails its tests on the real Mac (see T1). That has only been
+  rehearsed, with throwaway repositories standing in for GitHub and the main folder.
 
 ---
 
@@ -1071,12 +1076,10 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
-  one version (R2). Go back has had nothing to go back to so far: v11 reached the Mac from a
-  version that did not note one. It can be tried after the next update.
-- An update arriving by itself from GitHub (R7). The deployed dashboard looks at GitHub every
-  five minutes and has said "up to date" each time (19 Dec 2026), so it can reach GitHub. What
-  is left is seeing it take a version: the first pull request merged after v11 is that test,
-  and the status page should say it updated within about five minutes of the merge.
+  one version (R2). Since v12 arrived the menu offers "Go back one version, to v11"; nobody
+  has clicked it.
+- An update that fails its tests on the real Mac (R7): the status page should name it and say
+  why. A good one arriving by itself has been seen (v12, 19 Dec 2026).
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
   browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
