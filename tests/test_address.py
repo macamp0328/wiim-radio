@@ -103,5 +103,61 @@ class LocalNameTests(unittest.TestCase):
         self.assertEqual(len(started_threads), 1)
 
 
+class ClosePortsTests(unittest.TestCase):
+    """On the way out the web port is given back before the main one. A copy started the moment
+    the main port is free (a reload of the menu bar item does that) must find both free, or
+    http://onair.local stops answering until the next restart (seen on 19 Dec 2026)."""
+
+    class Port:
+        def __init__(self, name, did):
+            self.name, self.did = name, did
+
+        def shutdown(self):
+            self.did.append(self.name + " loop ended")
+
+        def server_close(self):
+            self.did.append(self.name + " closed")
+
+    def test_the_web_port_goes_first(self):
+        did = []
+        dashboard._close_ports(self.Port("main", did), self.Port("web", did), True)
+        self.assertEqual(did, ["web loop ended", "web closed", "main closed"])
+
+    def test_a_web_port_that_never_served_is_closed_without_waiting_on_its_loop(self):
+        # shutdown() waits for a loop to end; with no loop started it would wait for ever.
+        did = []
+        dashboard._close_ports(self.Port("main", did), self.Port("web", did), False)
+        self.assertEqual(did, ["web closed", "main closed"])
+
+    def test_no_web_port_at_all(self):
+        did = []
+        dashboard._close_ports(self.Port("main", did), None, False)
+        self.assertEqual(did, ["main closed"])
+
+    def test_real_ports_stop_listening_at_once(self):
+        import socket
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        def listening(port):
+            with socket.socket() as probe:
+                probe.settimeout(1)
+                return probe.connect_ex(("127.0.0.1", port)) == 0
+        main = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+        web = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+        loop = threading.Thread(target=web.serve_forever, daemon=True)
+        loop.start()
+        ports = (main.server_address[1], web.server_address[1])
+        self.assertEqual([listening(p) for p in ports], [True, True])
+        dashboard._close_ports(main, web, True)
+        self.assertEqual([listening(p) for p in ports], [False, False])
+        loop.join(2)
+        self.assertFalse(loop.is_alive())
+
+    def test_main_closes_them_before_anything_else_on_the_way_out(self):
+        source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
+        self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving\)\n\s+finally:")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1071,10 +1071,14 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
-  one version (R2).
-- An update arriving by itself from GitHub (R7). The first pull request merged after v11 is
-  that test: the status page should say it updated, within about five minutes of the merge.
-- The status page (R6) opened on the phone.
+  one version (R2). Go back has had nothing to go back to so far: v11 reached the Mac from a
+  version that did not note one. It can be tried after the next update.
+- An update arriving by itself from GitHub (R7). The deployed dashboard looks at GitHub every
+  five minutes and has said "up to date" each time (19 Dec 2026), so it can reach GitHub. What
+  is left is seeing it take a version: the first pull request merged after v11 is that test,
+  and the status page should say it updated within about five minutes of the merge.
+- The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
+  browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
 
 Some of these start or regroup playback, so they need a time when nobody is listening.

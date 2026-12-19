@@ -1361,6 +1361,21 @@ def _interrupt(signum, frame) -> None:
     raise KeyboardInterrupt   # closing the Terminal window or `kill` should tidy up like Ctrl+C does
 
 
+def _close_ports(server, web, web_serving: bool) -> None:
+    """Give both ports back now, the plain web port first.
+
+    Left to themselves they go at different moments: the main port as soon as main() returns,
+    the web port only when the process is gone, which waits for any station still being asked
+    (seconds). A copy started in between, as on a reload of the menu bar item, got the main port
+    and not the web one, and `http://onair.local` stopped answering until the next restart.
+    """
+    if web:
+        if web_serving:
+            web.shutdown()          # ends its loop first; only safe once that loop has been started
+        web.server_close()
+    server.server_close()
+
+
 def main() -> int:
     nowplaying.check_tls()
     if "--check" in sys.argv:
@@ -1381,6 +1396,7 @@ def main() -> int:
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), _interrupt)
     local_name = LocalName(LOCAL_NAME, port)
+    web_serving = False
     try:
         global SAVED, YOUTUBE
         DEVICES.load()
@@ -1397,15 +1413,19 @@ def main() -> int:
         named = local_name.start()
         if web:
             threading.Thread(target=web.serve_forever, daemon=True).start()
+            web_serving = True
         print("\n".join(startup_lines(streamers, _lan_address(), port, LOCAL_NAME if named else None)), flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
         try:
-            local_name.stop()
+            _close_ports(server, web, web_serving)
         finally:
-            service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
+            try:
+                local_name.stop()
+            finally:
+                service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
     return 0
 
 

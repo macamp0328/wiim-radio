@@ -121,6 +121,19 @@ Tested:
   Started again, the dashboard then took the next version by itself in 33 seconds.
 - A read of GitHub's main from a terminal with the bare `PATH` the menu gives its programs
   (19 Dec). It worked, so the saved login does not depend on Homebrew being on the `PATH`.
+- v11 on the deployed dashboard (19 Dec), read-only towards the streamers, with one Mini off and
+  the house playing. `service.py update` took the Mac from v9 to v11. `/api/status` and the
+  status page through `onair.local` at phone width: the version, all 12 feeds answering, the
+  streamers, YouTube Music, and no key or token in the answer. The Status link on the main page.
+  The dashboard's own look at GitHub, started by Hammerspoon, one minute after each start: "up
+  to date" both times, so it can fetch. `status --json` carries `back` and `held`. The menu
+  after a reload of Hammerspoon lists "Go back one version", greyed out, since the update from
+  v9 noted nothing to go back to.
+- That reload showed a fault that was already there (twice in 25 starts in the log): the new
+  copy came up on port 8377 only, and `http://onair.local` did not answer until a restart. The
+  old copy gave back its main port the moment it stopped serving and its web port only when the
+  process was gone, 4 seconds later in a rehearsal with slow feeds. Fixed in v12: both go within
+  0.1 seconds in the same rehearsal.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -150,7 +163,11 @@ Not tested:
   only proved by the first pull request merged after v11: the status page should then say it
   updated.
 - "Go back one version" clicked in the menu, and `service.py back` in the real main folder.
+  There has been nothing to go back to yet; there will be after the next update.
 - The status page on a phone.
+- The v12 fix on the real ports: it needs a reload of Hammerspoon at a moment when the old copy
+  is still asking a station, which cannot be arranged. After any reload, `service.py status`
+  and the log's "On Air dashboard:" line say whether the plain address came up.
 
 ## Loose ends
 
