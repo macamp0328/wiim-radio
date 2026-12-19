@@ -9,6 +9,33 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v10 (19 Dec 2026): Reliability, playback, YouTube and browser fixes
+
+- Fixed: when a switched-off streamer took several seconds to time out, repeated page refreshes
+  could pile up checks behind it and make the online leader appear offline. Each streamer now has
+  at most one check in flight at a time, and stalled HTTP connections time out instead of holding
+  server threads open.
+- Fixed: if the dashboard started at login before Wi-Fi had an address, `onair.local` was never
+  announced until a restart. It now keeps watching and announces once Wi-Fi connects, and shuts
+  down cleanly without leaving a leftover `dns-sd` process.
+- Fixed: tapping Copy in the Share dialog or sharing from the Saved songs list now works over plain
+  http (previously the open dialog made the hidden copy element inert).
+- Fixed: listening on This device no longer gets stuck showing "buffering" when a live stream fires
+  a brief `stalled` event while audio keeps playing, and retrying a failed station reloads cleanly.
+- Fixed: a second open phone no longer stays locked on "Switching to ..." for up to 30 seconds after
+  a station switch finishes, Stop no longer stays stuck disabled if a request fails, and slow
+  out-of-order refreshes cannot overwrite newer state.
+- Fixed: saved-song matching on the page now uses the same word rules as the server so distinct
+  songs with words like "in", "on" or "of" no longer collide in the UI.
+- Fixed: a deleted or private YouTube video (404 `videoNotFound`) no longer wipes the saved playlist
+  id, playlist discovery now pages past 50 playlists, the YouTube search cache stays bounded, and
+  HTTP errors from YouTube or a booting streamer no longer crash requests.
+- Fixed: reloading the song log after a restart no longer drops older songs when a music station
+  logged many programmes on the newest day; WXPN feed outages now retry and show the stale card
+  instead of an empty playlist; concurrent song-length cache clears no longer drop durations.
+- Fixed: cross-origin browser POSTs are rejected, `/oauth/callback` checks OAuth state before
+  showing error text, and station artwork URLs are checked before loading.
+
 ## v9 (18 Dec 2026): Play on this device, buttons that hold, and save or share a song
 
 - New: switch between **House** and **This device** in the header to listen directly on your

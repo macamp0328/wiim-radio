@@ -68,7 +68,7 @@ def show(device: wiim.WiiM) -> None:
     presets = device.presets()
     print(f"{device.name} ({device.ip}): {len(presets)} presets")
     for p in presets:
-        print(f"  {p['number']:>2}  {p['name']:<28} {p.get('url', '')}")
+        print(f"  {p['number']:>2}  {(p.get('name') or ''):<28} {p.get('url', '')}")
 
 
 def check(device: wiim.WiiM) -> None:
@@ -119,8 +119,11 @@ def main(argv: List[str]) -> int:
         return 0
     if len(argv) < 3:
         sys.exit(__doc__)
-    if command == "restore" and len(argv) < 4:
-        sys.exit("restore needs a backup file")
+    if command == "restore":
+        if len(argv) < 4:
+            sys.exit("restore needs a backup file")
+        if not Path(argv[3]).is_file():
+            sys.exit(f"No such backup file: {argv[3]}")
 
     def restore(device: wiim.WiiM) -> None:
         device.set_keylist(Path(argv[3]).read_text())

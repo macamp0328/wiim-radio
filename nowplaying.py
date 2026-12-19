@@ -16,6 +16,7 @@ import html
 import json
 import re
 import ssl
+import threading
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -107,8 +108,12 @@ def read_icy_title(url: str, timeout: float = 6) -> str:
         if not interval:
             return ""
         for _ in range(2):
-            r.read(interval)
-            length = r.read(1)[0] * 16
+            if len(r.read(interval)) < interval:
+                break
+            size = r.read(1)
+            if not size:
+                break
+            length = size[0] * 16
             if length:
                 m = re.search(r"StreamTitle='(.*?)';", r.read(length).decode("utf-8", "replace"))
                 return m.group(1).strip() if m else ""
@@ -167,7 +172,11 @@ def parse_cadence_program(data: dict) -> Info:
     on, nxt = data.get("onNow") or {}, data.get("upNext") or {}
     if not on.get("programName"):
         return {}
-    upcoming = f"Until {on.get('endTime', '')}" + (f", then {nxt['programName']}" if nxt.get("programName") else "")
+    end, next_name = on.get("endTime"), nxt.get("programName")
+    if end:
+        upcoming = f"Until {end}" + (f", then {next_name}" if next_name else "")
+    else:
+        upcoming = f"Next: {next_name}" if next_name else ""
     return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "show": upcoming,
             "kind": PROGRAMME}
 
@@ -293,13 +302,18 @@ def fetch_wxpn(st: Station) -> Info:
     except Exception:
         now = datetime.now()
     info: Info = {}
+    fetched, last_error = False, None
     for day in (now, now - timedelta(days=1)):   # just after midnight today's file can be empty
         try:
             info = parse_wxpn(http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json"))
-        except Exception:
+            fetched = True
+        except Exception as e:
+            last_error = e
             continue
         if info:
             break
+    if not fetched and last_error is not None:
+        raise last_error
     info["show"] = tunein_show(st.feed_arg)
     return info
 
@@ -330,6 +344,8 @@ def fetch_wfuv(st: Station) -> Info:
 # Four feeds say when a song started but not how long it is. Apple's free search API fills
 # that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
 _LENGTHS: Dict[tuple, Optional[int]] = {}
+_LENGTHS_LOCK = threading.Lock()
+_MISSING = object()
 _FILLER = {"the", "a", "and"}
 
 
@@ -368,13 +384,17 @@ def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
 def song_length(artist: str, title: str) -> Optional[int]:
     """Looked up once per song; a miss is remembered too. Raises if the catalogue is unreachable."""
     key = (artist.lower(), title.lower())
-    if key not in _LENGTHS:
-        query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
-        found = parse_itunes_length(http_json("https://itunes.apple.com/search?" + query, timeout=4), artist, title)
+    with _LENGTHS_LOCK:
+        cached = _LENGTHS.get(key, _MISSING)
+    if cached is not _MISSING:
+        return cached
+    query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
+    found = parse_itunes_length(http_json("https://itunes.apple.com/search?" + query, timeout=4), artist, title)
+    with _LENGTHS_LOCK:
         if len(_LENGTHS) > 500:
             _LENGTHS.clear()
         _LENGTHS[key] = found
-    return _LENGTHS[key]
+    return found
 
 
 FEEDS: Dict[str, Callable[[Station], Info]] = {

@@ -34,6 +34,19 @@ class IcyTests(unittest.TestCase):
         self.assertEqual(np.parse_icy(""), {})
         self.assertEqual(np.parse_icy("Morning Jazz"), {"title": "Morning Jazz"})
 
+    def test_read_icy_title_handles_premature_eof(self):
+        class ShortStream:
+            headers = {"icy-metaint": "16"}
+            def read(self, n):
+                return b""
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with mock.patch.object(np.urllib.request, "urlopen", return_value=ShortStream()):
+            self.assertEqual(np.read_icy_title("https://example.org/stream"), "")
+
 
 class CadenceTests(unittest.TestCase):
     MUSIC = {"currentlyPlayingSong": {"title": "This Here", "artist": ["Bobby Timmons"], "album": "This Here is Bobby Timmons"},
@@ -54,6 +67,11 @@ class CadenceTests(unittest.TestCase):
 
     def test_nothing_scheduled(self):
         self.assertEqual(np.parse_cadence_program({}), {})
+
+    def test_program_without_end_time_omits_until_none(self):
+        data = {"onNow": {"programName": "1A", "endTime": None}, "upNext": {"programName": "Due South"}}
+        self.assertEqual(np.parse_cadence_program(data)["show"], "Next: Due South")
+        self.assertEqual(np.parse_cadence_program({"onNow": {"programName": "1A"}})["show"], "")
 
 
 class StationApiTests(unittest.TestCase):
@@ -91,6 +109,19 @@ class StationApiTests(unittest.TestCase):
         self.assertEqual(info["kind"], "programme")
         self.assertEqual(info["artist"], "World Cafe")
         self.assertNotIn("kind", np.parse_wxpn([{"artist": "Michigander", "song": "Taxi"}]))
+
+    def test_fetch_wxpn_raises_when_playlist_requests_fail(self):
+        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn", "s24040")
+        with mock.patch.object(np, "http_json", side_effect=OSError("down")), \
+                mock.patch.object(np, "tunein_show", return_value="World Cafe"):
+            with self.assertRaises(OSError):
+                np.fetch_wxpn(st)
+
+    def test_fetch_wxpn_empty_playlist_returns_show(self):
+        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn", "s24040")
+        with mock.patch.object(np, "http_json", return_value=[]), \
+                mock.patch.object(np, "tunein_show", return_value="World Cafe"):
+            self.assertEqual(np.fetch_wxpn(st), {"show": "World Cafe"})
 
 
 class ScrapedPageTests(unittest.TestCase):
@@ -280,6 +311,13 @@ class SongLengthTests(unittest.TestCase):
         with mock.patch.object(np, "http_json", side_effect=AssertionError("should not be called")):
             self._now_playing({"title": "A", "artist": "B", "started": 1000, "duration": 200})
             self._now_playing({"title": "A", "artist": "B"})
+
+    def test_song_length_survives_cache_clear(self):
+        for i in range(505):
+            np._LENGTHS[(f"a{i}", f"t{i}")] = i
+        with mock.patch.object(np, "http_json", return_value=self.RESULTS):
+            self.assertEqual(np.song_length("Blondie", "Call Me"), 212)
+        self.assertEqual(np._LENGTHS, {("blondie", "call me"): 212})
 
 
 class LineupTests(unittest.TestCase):

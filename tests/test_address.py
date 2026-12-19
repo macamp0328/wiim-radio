@@ -83,6 +83,25 @@ class LocalNameTests(unittest.TestCase):
         with mock.patch.object(dashboard.subprocess, "Popen", side_effect=OSError("no such file")):
             self.assertFalse(self.name._announce(self.address))
 
+    def test_stop_prevents_late_announcement(self):
+        self.name.stop()
+        self.assertFalse(self.name._announce(self.address))
+        self.assertEqual(self.started, [])
+
+    def test_losing_network_withdraws_the_old_announcement(self):
+        self.name._announce(self.address)
+        self.assertFalse(self.name._announce("localhost"))
+        self.started[0].terminate.assert_called_once()
+        self.assertEqual(self.name.address, "")
+
+    def test_start_watches_when_network_is_not_up_yet(self):
+        self.address = "localhost"
+        started_threads = []
+        with mock.patch.object(dashboard.Path, "exists", return_value=True), \
+                mock.patch.object(dashboard.threading, "Thread", side_effect=lambda **kw: started_threads.append(kw) or mock.Mock()):
+            self.assertFalse(self.name.start())
+        self.assertEqual(len(started_threads), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

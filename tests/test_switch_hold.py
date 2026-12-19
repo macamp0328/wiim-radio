@@ -406,9 +406,11 @@ class HandlerApiTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _request(self, method, path, payload=None, host="localhost:8377"):
+    def _request(self, method, path, payload=None, host="localhost:8377", origin=None):
         body_bytes = b""
         headers = {"Host": host}
+        if origin is not None:
+            headers["Origin"] = origin
         if payload is not None:
             body_bytes = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
             headers["Content-Type"] = "application/json"
@@ -733,6 +735,35 @@ class HandlerApiTests(unittest.TestCase):
         self.assertIn('id="sync-msg"', conn_html)
         self.assertIn('id="pendingCount"', conn_html)
         self.assertNotIn("\u2014", conn_html)
+
+    def test_cross_origin_post_is_rejected_and_same_origin_allowed(self):
+        code, body = self._request("POST", "/api/stop", host="onair.local", origin="https://evil.example")
+        self.assertEqual(code, 403)
+        self.assertFalse(body["ok"])
+
+        code, body = self._request("POST", "/api/stop", host="onair.local", origin="null")
+        self.assertEqual(code, 403)
+
+        code, body = self._request("POST", "/api/stop", host="onair.local", origin="http://onair.local")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+
+        code, body = self._request("POST", "/api/stop", host="onair.local:80", origin="http://onair.local")
+        self.assertEqual(code, 200)
+
+    def test_oauth_callback_rejects_unverified_error_spoofing(self):
+        code, err_html = self._request("GET", "/oauth/callback?error=Phishing+message+call+now")
+        self.assertEqual(code, 400)
+        self.assertNotIn("Phishing message", err_html)
+        self.assertIn("state token was missing or expired", err_html)
+
+    def test_dashboard_html_round2_guards(self):
+        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('const SONG_FILLER = new Set(["the", "a", "and"]);', page)
+        self.assertIn('document.querySelectorAll("dialog[open]")', page)
+        self.assertIn("const artUrl = safeHref(s.art);", page)
+        self.assertIn("if (d.switching)", page)
+        self.assertNotIn('addEventListener("stalled"', page)
 
 
 if __name__ == "__main__":

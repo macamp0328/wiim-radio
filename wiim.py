@@ -7,6 +7,7 @@ Two interfaces are used:
     own GetKeyMapping output.
 """
 import html
+import http.client
 import json
 import os
 import re
@@ -45,8 +46,18 @@ class WiiM:
         try:
             with urllib.request.urlopen(url, timeout=timeout, context=_DEVICE_TLS) as r:
                 return r.read().decode("utf-8", "replace")
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             raise WiiMError(f"{self.name} did not answer: {e}") from e
+
+    def _api_json(self, command: str, timeout: float = 5) -> dict:
+        raw = self.api(command, timeout=timeout)
+        try:
+            data = json.loads(raw)
+        except ValueError as e:
+            raise WiiMError(f"{self.name} sent a bad answer to {command}") from e
+        if not isinstance(data, dict):
+            raise WiiMError(f"{self.name} sent an unexpected answer to {command}")
+        return data
 
     def _soap(self, path: str, service: str, action: str, args: str = "", timeout: float = 10) -> str:
         body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
@@ -58,7 +69,7 @@ class WiiM:
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read().decode("utf-8", "replace")
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             raise WiiMError(f"{self.name} rejected {action}: {e}") from e
 
     # ---- playback -----------------------------------------------------------
@@ -72,8 +83,17 @@ class WiiM:
         self.api(f"setPlayerCmd:mute:{1 if muted else 0}")
 
     def status(self) -> Dict[str, object]:
-        raw = json.loads(self.api("getPlayerStatus"))
-        text = lambda key: bytes.fromhex(raw.get(key) or "").decode("utf-8", "replace")
+        raw = self._api_json("getPlayerStatus")
+
+        def text(key: str) -> str:
+            val = raw.get(key) or ""
+            if not isinstance(val, str):
+                return ""
+            try:
+                return bytes.fromhex(val).decode("utf-8", "replace")
+            except ValueError:
+                return val
+
         return {"state": raw.get("status"), "title": text("Title"), "artist": text("Artist"),
                 "volume": raw.get("vol"), "muted": raw.get("mute") == "1",
                 "grouped": raw.get("mode") == MODE_GROUP_FOLLOWER}
@@ -87,12 +107,12 @@ class WiiM:
     # ---- multiroom groups ---------------------------------------------------
     def leader_ip(self) -> Optional[str]:
         """IP of the streamer this one is following, or None if it is not a follower."""
-        info = json.loads(self.api("getStatusEx"))
+        info = self._api_json("getStatusEx")
         return (info.get("master_ip") or None) if info.get("group") == "1" else None
 
     def follower_ips(self) -> List[str]:
-        data = json.loads(self.api("multiroom:getSlaveList"))
-        return [f["ip"] for f in data.get("slave_list") or [] if f.get("ip")]
+        data = self._api_json("multiroom:getSlaveList")
+        return [f["ip"] for f in data.get("slave_list") or [] if isinstance(f, dict) and f.get("ip")]
 
     def release(self, follower_ip: str) -> None:
         """As a group leader, drop one follower."""
@@ -107,7 +127,7 @@ class WiiM:
 
     # ---- presets ------------------------------------------------------------
     def presets(self) -> List[dict]:
-        return json.loads(self.api("getPresetInfo")).get("preset_list") or []
+        return self._api_json("getPresetInfo").get("preset_list") or []
 
     def get_keylist(self) -> str:
         """Raw preset table (KeyList XML). Save this to back up a device's presets."""
@@ -362,8 +382,9 @@ def load_devices(config_path, scan: str = "if-missing") -> List["WiiM"]:
     answered = {d.ip for d in live}
     if scan == "always" or (scan == "if-missing" and len(answered) < max(len(saved), 1)):
         subnets = [d["ip"].rsplit(".", 1)[0] for d in saved]
-        if local_subnet():
-            subnets.append(local_subnet())
+        net = local_subnet()
+        if net:
+            subnets.append(net)
         live += sweep(subnets, skip=answered)
     live.sort(key=lambda d: d.ip)
     live_ips, live_names = {d.ip for d in live}, {d.name for d in live}

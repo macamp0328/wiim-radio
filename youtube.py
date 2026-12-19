@@ -7,6 +7,7 @@ and are never returned by status(). Search results are cached in youtube_cache.j
 Standard library only.
 """
 import html
+import http.client
 import http.server
 import json
 import os
@@ -36,6 +37,8 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_BASE = "https://www.googleapis.com/youtube/v3"
 
 MISS_CACHE_TTL = 6 * 3600
+MAX_CACHE_ENTRIES = 2000
+MAX_PLAYLIST_PAGES = 10
 HTTP_TIMEOUT = 10
 MIN_SAVE_SCORE = 1.0
 
@@ -271,6 +274,8 @@ def _parse_api_error(status: int, body: bytes) -> Tuple[str, str]:
     if status == 401 or "invalid_grant" in lower_reasons:
         return "auth_expired", message
     if status == 404:
+        if "videonotfound" in lower_reasons or ("video" in message.lower() and "playlist" not in message.lower()):
+            return "video_not_found", message
         return "not_found", message
     return "api_error", message
 
@@ -323,6 +328,13 @@ class YouTubeClient:
 
     def _save_cache_unlocked(self) -> None:
         if self._cache is not None:
+            if len(self._cache) > MAX_CACHE_ENTRIES:
+                keep = sorted(
+                    self._cache.items(),
+                    key=lambda kv: float((kv[1] or {}).get("cached_at") or 0) if isinstance(kv[1], dict) else 0.0,
+                    reverse=True,
+                )[:MAX_CACHE_ENTRIES]
+                self._cache = dict(keep)
             _atomic_write_json(self.cache_path, self._cache)
 
     # ---- HTTP transport -----------------------------------------------------
@@ -346,7 +358,7 @@ class YouTubeClient:
             except Exception:
                 body = b""
             return e.code, body
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             raise YouTubeError(f"Network error: {e}", code="network_error") from e
 
     def _api_json(
@@ -489,7 +501,10 @@ class YouTubeClient:
         if not access_token:
             raise YouTubeError("Token response did not contain an access_token", code="api_error")
 
-        expires_in = int(data.get("expires_in") or 3600)
+        try:
+            expires_in = int(data.get("expires_in") or 3600)
+        except (TypeError, ValueError):
+            expires_in = 3600
         updates = {
             "access_token": access_token,
             "refresh_token": data.get("refresh_token") or yt.get("refresh_token") or "",
@@ -547,7 +562,10 @@ class YouTubeClient:
             if not access_token:
                 raise YouTubeError("Refresh response did not contain an access_token", code="api_error")
 
-            expires_in = int(data.get("expires_in") or 3600)
+            try:
+                expires_in = int(data.get("expires_in") or 3600)
+            except (TypeError, ValueError):
+                expires_in = 3600
             updates: Dict[str, Any] = {
                 "access_token": access_token,
                 "expires_at": time.time() + expires_in - 60,
@@ -662,14 +680,24 @@ class YouTubeClient:
             return pid, playlist_url(pid)
 
         name = yt.get("playlist_name") or DEFAULT_PLAYLIST_NAME
-        list_url = f"{API_BASE}/playlists?{urllib.parse.urlencode({'part': 'snippet', 'mine': 'true', 'maxResults': '50'})}"
-        data = self._api_json("GET", list_url, use_auth=True)
         target = name.strip().lower()
-        for item in data.get("items") or []:
-            snippet = (item or {}).get("snippet") or {}
-            title = html.unescape(snippet.get("title") or "").strip().lower()
-            if title == target and item.get("id"):
-                pid = str(item["id"])
+        page_token = ""
+        for _ in range(MAX_PLAYLIST_PAGES):
+            q: Dict[str, str] = {"part": "snippet", "mine": "true", "maxResults": "50"}
+            if page_token:
+                q["pageToken"] = page_token
+            list_url = f"{API_BASE}/playlists?{urllib.parse.urlencode(q)}"
+            data = self._api_json("GET", list_url, use_auth=True)
+            for item in data.get("items") or []:
+                snippet = (item or {}).get("snippet") or {}
+                title = html.unescape(snippet.get("title") or "").strip().lower()
+                if title == target and item.get("id"):
+                    pid = str(item["id"])
+                    break
+            if pid:
+                break
+            page_token = str(data.get("nextPageToken") or "")
+            if not page_token:
                 break
 
         if not pid:

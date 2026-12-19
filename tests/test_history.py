@@ -157,6 +157,18 @@ class HistoryTests(unittest.TestCase):
         self.log = self.restarted()
         self.assertEqual(self.titles(), [f"Song {n}" for n in range(11, 1, -1)])
 
+    def test_restart_keeps_reading_older_days_when_programmes_fill_before_songs(self):
+        yesterday = NOON - 86400
+        for n in range(9):
+            self.log.note(KEXP, song(f"Yesterday {n}"), yesterday + 200 * n)
+        self.log.note(KEXP, song("Today 0"), NOON)
+        for n in range(10):
+            self.log.note(KEXP, {"title": f"Show {n}", "kind": "programme"}, NOON + 200 * (n + 1))
+        self.log = self.restarted()
+        self.assertEqual(len(self.titles()), 10)
+        self.assertEqual(self.titles()[0], "Today 0")
+        self.assertEqual(self.titles()[-1], "Yesterday 0")
+
     def test_damaged_lines_and_strangers_are_skipped(self):
         self.log.note(KEXP, song("Good"), NOON)
         with open(self.folder / "2026-12-18.jsonl", "a") as f:
@@ -205,7 +217,12 @@ class HistoryTests(unittest.TestCase):
             self.log.note(KEXP, {"title": 42}, NOON + 60)
             self.log.note(KEXP, {"title": "!!!"}, NOON + 120)                               # no words in it at all
             self.log.note(KEXP, {"title": "!!!"}, NOON + 180)
-        self.assertEqual(self.titles(), ["!!!", "42"])
+            self.assertIsNone(self.log.note(KEXP, {"title": "   "}, NOON + 240))            # whitespace-only title
+            entry = self.log.note(KEXP, {"title": "Valid", "artist": "  ", "started": "bad", "duration": True}, NOON + 300)
+        self.assertNotIn("artist", entry)
+        self.assertNotIn("started", entry)
+        self.assertNotIn("duration", entry)
+        self.assertEqual(self.titles(), ["Valid", "!!!", "42"])
         self.assertEqual(said.getvalue(), "")
 
 

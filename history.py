@@ -38,15 +38,21 @@ DAY_FILE = re.compile(r"\d{4}-\d\d-\d\d")
 
 def entry_for(station_name: str, info: dict, at: float) -> Optional[dict]:
     """The log line for one now-playing answer, or None when it names nothing (a break, no data)."""
-    if info.get("note") or not info.get("title"):
+    title = str(info.get("title") or "").strip()
+    if info.get("note") or not title:
         return None
     entry = {"seen": round(at), "station": station_name}
     started = info.get("started")
-    if started and started <= at + AHEAD_SLACK:
+    if isinstance(started, (int, float)) and not isinstance(started, bool) and 0 < started <= at + AHEAD_SLACK:
         entry["started"] = round(started)
-    entry.update({key: str(info[key]).strip() for key in TEXT if info.get(key)})    # a feed can send anything
-    if isinstance(info.get("duration"), (int, float)) and info["duration"] > 0:
-        entry["duration"] = round(info["duration"])
+    for key in TEXT:
+        raw = info.get(key)
+        val = str(raw).strip() if raw else ""
+        if val:
+            entry[key] = val
+    duration = info.get("duration")
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0:
+        entry["duration"] = round(duration)
     if info.get("kind") == PROGRAMME:
         entry["kind"] = PROGRAMME
     return entry
@@ -97,7 +103,11 @@ class History:
         dashboard (each deploy is one) would log the song on air a second time."""
         self.prune()
         found: Dict[Tuple[str, str], List[dict]] = {}          # newest first while reading backwards
-        full = lambda name: max(len(found.get((name, kind), [])) for kind in (SONG, PROGRAMME)) >= self.per_station
+
+        def full(name: str) -> bool:
+            songs = len(found.get((name, SONG), []))
+            return songs >= self.per_station or (songs == 0 and len(found.get((name, PROGRAMME), [])) >= self.per_station)
+
         for path in reversed(self._day_files()):
             try:
                 lines = path.read_text(encoding="utf-8").splitlines()
@@ -106,7 +116,7 @@ class History:
             for line in reversed(lines):
                 try:
                     entry = json.loads(line)
-                    name, kind = entry["station"], entry.get("kind", SONG)
+                    name, kind = entry["station"], entry.get("kind") or SONG
                     entry["seen"], entry["title"]                # a line without these is not one of ours
                 except (ValueError, KeyError, TypeError):
                     continue                                     # half a line after a crash: skip it
