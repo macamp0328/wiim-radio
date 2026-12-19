@@ -30,9 +30,12 @@ from urllib.parse import parse_qs, urlparse
 import history
 import icon
 import nowplaying
+import release
 import saved
+import service
 import wiim
 import youtube
+import traits
 from stations import BY_SLOT, BY_URL, STATIONS, Station
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
@@ -54,6 +57,9 @@ RESCAN_DELAY = 30        # seconds after start before looking for new or moved s
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
+UPDATE_FIRST = 60        # seconds after start before the first look at GitHub for newer code
+UPDATE_SECONDS = 300     # how often to look after that
+SWITCH_PATIENCE = 300    # longest an update waits for a station switch to end before restarting anyway
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
@@ -75,25 +81,63 @@ class NowPlayingCache:
         self._lock = threading.Lock()
         self._refreshing = False
         self._updated = 0.0
+        self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
 
     def _fetch(self, st: Station) -> None:
+        info: dict = {}
+        error: Optional[Exception] = None
         try:
             try:
                 info = nowplaying.now_playing(st)
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
-            entry = {"info": info, "at": time.time(), "stale": False}
+            at = time.time()
             if self.history:
-                self.history.note(st, info, entry["at"])
-        except Exception:
-            with self._lock:
-                previous = self._entries.get(st.slot)
-            if previous and time.time() - previous["at"] < STALE_AFTER:
-                entry = {**previous, "stale": True}
+                self.history.note(st, info, at)
+        except Exception as e:
+            error, at = e, time.time()
+        with self._lock:                            # the card and its health change together, so the
+            if error is None:                       # status page never sees one without the other
+                entry = {"info": info, "at": at, "stale": False}
             else:
-                entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
-        with self._lock:
+                previous = self._entries.get(st.slot)
+                if previous and at - previous["at"] < STALE_AFTER:
+                    entry = {**previous, "stale": True}
+                else:
+                    entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
             self._entries[st.slot] = entry
+            self._note_health(st.slot, at, info=info, error=error)
+
+    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
+        """Call it with the lock held."""
+        h = self._health.setdefault(slot, {"good": None, "heard": None, "failing_since": None, "error": ""})
+        if error is None:
+            h.update(good=at, failing_since=None, error="")
+            if (info or {}).get("title"):
+                h["heard"] = at             # a feed can answer and still name nothing: a scraper gone quiet
+        else:
+            why = " ".join(f"{type(error).__name__}: {error}".split())
+            h.update(failing_since=h["failing_since"] or at, error=why[:160])
+
+    def health(self) -> List[dict]:
+        """How each station's feed is doing, for the status page. `state` is "ok", "stale" (failing,
+        and the card still shows the last good answer), "failing", or "waiting" (not asked yet).
+        `good` is when it last answered and `heard` when it last named a song or programme. `said` is
+        the station's last real answer, and empty when there is none: never the card's own stand-in."""
+        with self._lock:
+            rows = []
+            for st in self.stations:
+                h, entry = self._health.get(st.slot), self._entries.get(st.slot)
+                info = entry["info"] if entry and entry["at"] else {}
+                if not h:
+                    state = "waiting"
+                elif h["failing_since"]:
+                    state = "stale" if entry and entry["stale"] else "failing"
+                else:
+                    state = "ok"
+                said = " / ".join(filter(None, [info.get("artist"), info.get("title")])) or info.get("note", "")
+                rows.append({"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})})
+            return rows
 
     def refresh(self) -> None:
         try:
@@ -476,9 +520,77 @@ def manifest() -> dict:
             "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
 
 
+class Updater:
+    """Keeps a hosted dashboard on GitHub's main without anyone pressing anything (roadmap R7).
+
+    Every UPDATE_SECONDS it has `service.auto_update` look at GitHub. When that has moved the main
+    folder forward (the new code passed its offline tests first), this dashboard exits and its
+    host starts the new code, as with any restart. Playback is not touched.
+
+    A copy started by hand, a copy running from a worktree and a trial copy update nothing.
+    `"auto_update": false` in config.json switches it off, and is read on every round.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.checked: Optional[float] = None    # when GitHub was last looked at
+        self.result = ""                        # what that look found, in words for the status page
+        self.problem = False                    # whether it is something that needs a person
+
+    def why_off(self) -> str:
+        """Why this copy does not update itself, or "" when it does."""
+        if not os.environ.get(service.HOSTED):
+            return "This copy was started by hand."
+        if HERE != service.ROOT:
+            return "This copy does not run from the main folder."
+        if wiim.read_config(CONFIG).get("auto_update") is False:
+            return 'Switched off with "auto_update": false in config.json.'
+        return ""
+
+    def status(self) -> dict:
+        """For the status page: is it on, the last look, and anything being held or refused."""
+        state, why = service.in_force(), self.why_off()
+        with self._lock:
+            out = {"on": not why, "why": why, "checked": self.checked, "result": self.result, "problem": self.problem}
+        out.update(held=service.label(state.get("held")), refused=service.label(state.get("refused")),
+                   refused_why=state.get("refused_why", ""), back=service.label(service.back_target()))
+        return out
+
+    def check(self) -> bool:
+        """Look once. True when the main folder moved and this dashboard should make way for the new code."""
+        try:
+            found = service.auto_update()
+        except Exception as e:      # a look that blows up must not end the looking
+            found = {"moved": False, "problem": True, "result": f"the check failed ({type(e).__name__}: {e})"[:160]}
+        with self._lock:
+            changed = found["result"] != self.result
+            self.checked, self.result, self.problem = time.time(), found["result"], found["problem"]
+        if changed:                 # one line when the answer changes, not one every five minutes
+            print(f"{time.strftime('%H:%M')}  Update check: {found['result']}", flush=True)
+        return found["moved"]
+
+    def watch(self, first: float = UPDATE_FIRST, every: float = UPDATE_SECONDS) -> None:
+        time.sleep(first)
+        while True:
+            if not self.why_off() and self.check():
+                self.make_way()
+                return
+            time.sleep(every)
+
+    def make_way(self) -> None:
+        """Exit so the host starts the new code, but not in the middle of a station switch."""
+        deadline = time.time() + SWITCH_PATIENCE
+        while DEVICES.switching and time.time() < deadline:
+            time.sleep(1)
+        print(f"{time.strftime('%H:%M')}  Restarting onto the new version", flush=True)
+        os.kill(os.getpid(), signal.SIGTERM)    # the same tidy exit as `service.py restart` asks for
+
+
 VERSION: dict = {}       # filled in by main() when the server starts
+RELEASE: dict = {}       # the change log entry this code came with; filled in by main() too
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
+UPDATER = Updater()
 SAVED: Optional["saved.SavedSongs"] = None
 YOUTUBE: Optional["youtube.YouTubeClient"] = None
 
@@ -506,6 +618,77 @@ def _youtube_status() -> dict:
         "playlist_id": "",
         "playlist_name": "On Air",
         "playlist_url": "",
+    }
+
+
+def release_now() -> dict:
+    """The newest entry in the change log beside this code: {"name": "v11", "date", "title"}.
+    Read once at start, so it names the version that is running, not one pulled since."""
+    try:
+        entries = release.parse((HERE / "CHANGELOG.md").read_text(encoding="utf-8"))
+    except OSError:
+        entries = []
+    if not entries:
+        return {}
+    newest = max(entries, key=lambda e: e.version)
+    return {"name": newest.tag, "date": newest.date, "title": newest.title}
+
+
+def _day(iso: str) -> str:
+    """ "2026-12-18" as "18 Dec 2026"; anything else comes back as it was."""
+    try:
+        return time.strftime("%d %b %Y", time.strptime(iso, "%Y-%m-%d")).lstrip("0")
+    except (TypeError, ValueError):
+        return str(iso or "")
+
+
+def feed_source(st: Station) -> str:
+    """Where a station's now-playing information comes from, in plain words. Asked of its traits."""
+    if st.trait("platform"):
+        return st.trait("platform")
+    if st.trait("scraped") == traits.YES:
+        return "A web page"
+    return "Text in the audio stream" if st.feed == "icy" else "The station's own feed"
+
+
+def feed_notes(st: Station) -> List[str]:
+    """What is worth knowing about a station's feed, one plain line each, from its traits."""
+    notes = []
+    if st.trait("scraped") == traits.YES:
+        notes.append("Read from a web page, so it stops working when the site is redesigned.")
+    timing, delay = st.trait("timing"), st.trait("delay")
+    if timing == "start_only":
+        notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
+    elif timing == "none":
+        notes.append("The feed gives no start times, so there is no pie.")
+    if isinstance(delay, (int, float)) and not isinstance(delay, bool):
+        seen = st.observation("delay")
+        notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
+    elif delay == traits.UNKNOWN and timing != "none":
+        notes.append("Nobody has measured how far the sound runs behind the feed, so the pie probably fills early.")
+    advert = st.observation("opens_with_advert")
+    if advert and advert.value in (traits.YES, traits.SOMETIMES):
+        often = f" on {advert.seen} of {advert.looks} looks" if advert.looks else ""
+        notes.append(f"A new connection can open with an advert (seen{often}, {_day(advert.on)}).")
+    return notes
+
+
+def status_payload() -> dict:
+    """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
+    It only reads what the dashboard already knows; it asks no station anything."""
+    store, yt = _saved(), _youtube_status()
+    feeds = [{**row, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES, "notes": feed_notes(st)}
+             for st, row in zip(CACHE.stations, CACHE.health())]
+    return {
+        "now": time.time(),
+        "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
+        "updates": UPDATER.status(),
+        "feeds": feeds,
+        "streamers": DEVICES.states(),
+        "switching": DEVICES.switching,
+        "youtube": {"connected": bool(yt.get("connected")), "auth_expired": bool(yt.get("auth_expired")),
+                    "playlist_name": str(yt.get("playlist_name") or ""),
+                    "saved": store.count() if store else 0, "waiting": len(store.pending()) if store else 0},
     }
 
 
@@ -946,6 +1129,10 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_oauth_callback(parsed.query)
         elif path == "/api/version":
             self._send(200, VERSION)
+        elif path == "/status":
+            self._send(200, (HERE / "status.html").read_bytes(), "text/html")
+        elif path == "/api/status":
+            self._send(200, status_payload())
         elif path == "/manifest.webmanifest":
             self._send(200, manifest(), "application/manifest+json")
         elif path in ICONS:
@@ -1179,6 +1366,7 @@ def main() -> int:
     if "--check" in sys.argv:
         return check()
     VERSION.update(running_version())
+    RELEASE.update(release_now())
     try:
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as e:
@@ -1203,6 +1391,8 @@ def main() -> int:
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
+        if os.environ.get(service.HOSTED):                      # only a copy that a host keeps running
+            threading.Thread(target=UPDATER.watch, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
         named = local_name.start()
         if web:
@@ -1212,7 +1402,10 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
-        local_name.stop()
+        try:
+            local_name.stop()
+        finally:
+            service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
     return 0
 
 

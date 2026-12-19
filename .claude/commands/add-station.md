@@ -13,6 +13,10 @@ Add or swap this station: $ARGUMENTS
 3. If it needs a new source type, add `parse_x` and `fetch_x` to `nowplaying.py` with tests.
 4. Update `stations.py`. There are 12 slots; if no slot was given, ask which station to replace.
    The logo is a square PNG or JPEG of at least 150px, from the station's own site if it has one.
+   State the traits where the station differs (see `traits.py`; `python3 traits.py` prints the
+   grid): how its feed gives timing, a `feed_zone` if its times have no offset, `scraped` if it
+   is read from a web page. Leave observed traits (the delay, an advert on connecting) unstated
+   unless you measured them, and give each one you state as a `Seen` with today's date.
 5. Run `/check`.
 6. Show the change and ask before running `python3 wiim_presets.py apply all`, since that
    overwrites presets on real devices.

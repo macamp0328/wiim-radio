@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<title>On Air status</title>
+<style>
+:root{--bg:#14110f;--card:#1f1b18;--line:#322c27;--ink:#f3ece4;--dim:#a2978b;--acc:#ffb347;--live:#5fd38d;--warn:#e0876a;--amber:#e3b341}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+a{color:var(--acc)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:rgba(20,17,15,.94);backdrop-filter:blur(8px);
+  padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:8px}
+h1{margin:0;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+h1 span{color:var(--acc)}
+.back{margin-left:auto;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+#meta{color:var(--dim);font-size:12px;margin-top:4px}
+#meta.bad{color:var(--warn)}
+main{padding:4px 14px;max-width:720px;margin:0 auto}
+h2{margin:18px 0 8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+h2 small{font-weight:400;letter-spacing:0;text-transform:none;margin-left:6px}
+h2 small.bad{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card + .card{margin-top:8px}
+.big{font-size:17px;font-weight:600}
+.dim{color:var(--dim);font-size:13px}
+.line{margin-top:4px;font-size:14px;overflow-wrap:anywhere}
+.line.bad{color:var(--warn)}
+.line.hold{color:var(--amber)}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row + .row,details + details{border-top:1px solid var(--line)}
+.row{padding:10px 14px}
+summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;cursor:pointer;list-style:none;
+  -webkit-tap-highlight-color:transparent}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);
+  transform:rotate(45deg);margin:0 2px 3px 4px}
+details[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.dot.ok{background:var(--live)}
+.dot.stale{background:var(--amber)}
+.dot.failing{background:var(--warn)}
+.who{min-width:0;flex:1}
+.who b{display:block;font-weight:600;font-size:15px}
+.who span{display:block;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.when{flex:none;color:var(--dim);font-size:12px;text-align:right;white-space:nowrap}
+.when.bad{color:var(--warn)}
+.more{padding:0 14px 12px 34px;font-size:13px;color:var(--dim)}
+.more p{margin:6px 0 0;overflow-wrap:anywhere}
+.more p.bad{color:var(--warn)}
+.more p.said{color:var(--ink)}
+.srow{display:flex;align-items:center;gap:10px}
+.srow .who span{white-space:normal}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <h1><span aria-hidden="true">&#9679;</span> On Air status</h1>
+    <a class="back" href="/">Back to On Air</a>
+  </div>
+  <div id="meta" role="status">Loading</div>
+</header>
+<main>
+  <h2>Version</h2>
+  <div class="card" id="version"><div class="dim">Loading</div></div>
+
+  <h2>Station feeds <small id="feeds-sum"></small></h2>
+  <div class="rows" id="feeds"></div>
+
+  <h2>Streamers <small id="streamers-sum"></small></h2>
+  <div class="rows" id="streamers"></div>
+
+  <h2>YouTube Music</h2>
+  <div class="card" id="youtube"><div class="dim">Loading</div></div>
+</main>
+
+<script>
+"use strict";
+const REFRESH_MS = 30000;
+const QUIET_AFTER_S = 1800;     // a feed that answers but has named nothing for this long gets a line saying so
+const $ = id => document.getElementById(id);
+const open = new Set();         // feed rows the reader has opened, kept open across refreshes
+let failures = 0;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+
+function ago(seconds) {
+  if (seconds === null || seconds === undefined || isNaN(seconds)) return "";
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 5) return "just now";
+  if (s < 90) return s + " s ago";
+  if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+
+function lasting(seconds) {     // "for 3 h", without the "ago"
+  return ago(seconds).replace(" ago", "").replace("just now", "a moment");
+}
+
+function clock(epoch) {
+  const d = new Date(epoch * 1000), today = new Date().toDateString() === d.toDateString();
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return today ? t : d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + t;
+}
+
+function drawVersion(d) {
+  const v = d.version || {}, box = $("version");
+  box.replaceChildren();
+  box.append(el("div", "big", v.name ? v.name + ": " + v.title : "Version not known"));
+  const bits = [];
+  if (v.date) bits.push("Released " + v.date);
+  if (v.commit) bits.push("commit " + v.commit);
+  if (bits.length) box.append(el("div", "dim", bits.join(" \u00b7 ")));
+  if (v.started) box.append(el("div", "line", "Running since " + clock(v.started) + " (" + lasting(d.now - v.started) + ")"));
+  drawUpdates(box, d);
+}
+
+function drawUpdates(box, d) {
+  const u = d.updates;
+  if (!u) return;
+  let text;
+  if (!u.on) text = "Does not update itself. " + (u.why || "");
+  else if (!u.checked) text = "Updates itself from GitHub. It has not looked yet.";
+  else text = "Updates itself from GitHub. Looked " + ago(d.now - u.checked) + ": " + (u.result || "no answer") + ".";
+  box.append(el("div", "line" + (u.on && u.problem ? " bad" : ""), text.trim()));
+  if (u.held) box.append(el("div", "line hold", "Gone back one version. It will not update itself onto " + u.held + " again. It moves on when GitHub has something newer, or with Update to latest main in the menu."));
+  if (u.refused) box.append(el("div", "line bad", "It did not take " + u.refused + ": its tests failed on this Mac" + (u.refused_why ? " (" + u.refused_why + ")." : ".")));
+  if (u.back) box.append(el("div", "dim", "Go back one version in the menu would return to " + u.back + "."));
+}
+
+function feedWhen(f, now) {
+  if (f.state === "waiting") return ["Not asked yet", false];
+  if (f.state === "ok") return [ago(now - f.good), false];
+  return [f.good ? "last good " + ago(now - f.good) : "never answered", true];
+}
+
+function drawFeeds(d) {
+  const box = $("feeds"), rows = [];
+  let bad = 0;
+  for (const f of d.feeds) {
+    if (f.state === "stale" || f.state === "failing") bad++;
+    const det = el("details");
+    det.open = open.has(f.slot);
+    det.addEventListener("toggle", () => { det.open ? open.add(f.slot) : open.delete(f.slot); });
+    const sum = el("summary");
+    const dot = el("i", "dot " + f.state);
+    dot.setAttribute("aria-hidden", "true");
+    const who = el("div", "who");
+    who.append(el("b", "", f.name), el("span", "", f.state === "ok" ? (f.said || "Nothing named") : f.state === "waiting" ? "Waiting for the first answer" : "Not answering"));
+    const [whenText, whenBad] = feedWhen(f, d.now);
+    sum.append(dot, who, el("div", "when" + (whenBad ? " bad" : ""), whenText));
+    const more = el("div", "more");
+    if (f.failing_since) more.append(el("p", "bad", "Failing since " + clock(f.failing_since) + ". " + (f.error || "")));
+    if (f.state === "stale") more.append(el("p", "", "Its card still shows the last good answer, greyed out."));
+    if (f.state !== "ok" && f.said) more.append(el("p", "said", "Last said: " + f.said));
+    if (f.state === "ok" && f.heard && d.now - f.heard > QUIET_AFTER_S) more.append(el("p", "bad", "Answering, but it last named anything " + ago(d.now - f.heard) + "."));
+    if (f.state === "ok" && !f.heard) more.append(el("p", "bad", "Answering, but it has named nothing since the dashboard started."));
+    more.append(el("p", "", "Source: " + f.source));
+    for (const note of f.notes || []) more.append(el("p", "", note));
+    det.append(sum, more);
+    rows.push(det);
+  }
+  box.replaceChildren(...rows);
+  const sum = $("feeds-sum");
+  sum.className = bad ? "bad" : "";
+  sum.textContent = bad ? bad + " of " + d.feeds.length + " not answering" : "all " + d.feeds.length + " answering";
+  if (d.feeds.some(f => f.state === "waiting")) sum.textContent = "first answers coming";
+}
+
+const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};   // anything else is stopped
+
+function streamerLine(s, feeds) {
+  if (!s.ok) return "Off, or not answering";
+  const bits = [];
+  if (s.leader) bits.push("Leads the house");
+  else bits.push(s.synced ? "Following the leader" : "On its own");
+  // A follower reports "stop" for itself while it plays the leader's sound, so only say it of the others.
+  const station = s.slot ? feeds.find(f => f.slot === s.slot) : null;
+  if (s.leader || !s.synced) {
+    const doing = DOING[s.state] || "stopped";
+    bits.push(doing + (station && doing !== "stopped" ? " " + station.name : ""));
+  }
+  if (s.volume !== undefined && s.volume !== null) bits.push("volume " + s.volume + (s.muted ? ", muted" : ""));
+  return bits.join(" \u00b7 ");
+}
+
+function drawStreamers(d) {
+  const box = $("streamers"), rows = [];
+  let on = 0;
+  for (const s of d.streamers) {
+    if (s.ok) on++;
+    const row = el("div", "row srow");
+    const dot = el("i", "dot " + (s.ok ? "ok" : ""));
+    dot.setAttribute("aria-hidden", "true");
+    const who = el("div", "who");
+    who.append(el("b", "", s.name), el("span", "", streamerLine(s, d.feeds)));
+    row.append(dot, who, el("div", "when", s.ip || ""));
+    rows.push(row);
+  }
+  if (!rows.length) rows.push(el("div", "row dim", "No streamers are remembered yet."));
+  if (d.switching) rows.push(el("div", "row", "Switching the house to " + d.switching.name + " now."));
+  box.replaceChildren(...rows);
+  $("streamers-sum").textContent = d.streamers.length ? on + " of " + d.streamers.length + " on" : "";
+}
+
+function drawYouTube(d) {
+  const y = d.youtube || {}, box = $("youtube");
+  box.replaceChildren();
+  const head = y.connected ? "Connected" : y.auth_expired ? "Sign-in has expired" : "Not connected";
+  box.append(el("div", "big", head));
+  const songs = (y.saved === 1 ? "1 saved song" : (y.saved || 0) + " saved songs");
+  const waiting = y.waiting ? ", " + y.waiting + " waiting to reach the playlist" : y.saved ? ", all on the playlist" : "";
+  box.append(el("div", "line" + (y.waiting && !y.connected ? " bad" : ""), songs + waiting + "."));
+  if (y.connected && y.playlist_name) box.append(el("div", "dim", "Playlist: " + y.playlist_name));
+  if (!y.connected) {
+    const p = el("div", "line");
+    const a = el("a", "", "Connect YouTube Music");
+    a.href = "/youtube/setup";
+    p.append(a);
+    box.append(p);
+  }
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" });
+    if (!r.ok) throw new Error("status " + r.status);
+    const d = await r.json();
+    failures = 0;
+    drawVersion(d); drawFeeds(d); drawStreamers(d); drawYouTube(d);
+    $("meta").className = "";
+    $("meta").textContent = "As of " + clock(d.now) + " \u00b7 refreshes every 30 seconds";
+  } catch (e) {
+    if (++failures >= 2 || !$("feeds").children.length) {
+      $("meta").className = "bad";
+      $("meta").textContent = "Dashboard server not reachable. Is it still running on the Mac?";
+    }
+  }
+}
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

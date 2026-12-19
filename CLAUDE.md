@@ -20,13 +20,15 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
     python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
-    python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it
+    python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it; no tests, lifts a hold
+    python3 service.py back                # go back to the version that ran before main last moved, and hold there
     python3 release.py                     # the change log's versions, and which are on GitHub's Releases page
     python3 release.py publish             # after shipping: publish the newest CHANGELOG.md entry as a release
     python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
     python3 youtube.py status              # YouTube Music connection and pending saved songs
     python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
     python3 youtube.py sync                # sync pending saved.jsonl entries to the "On Air" playlist
+    python3 traits.py                      # the grid of station traits: stations down the side, traits across
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
@@ -34,11 +36,16 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 ## Layout
 
 - `stations.py`: the lineup, single source of truth. Slot order is the Pro's front-button order.
+  Each station states the traits where it differs from the others.
+- `traits.py`: the one list of station traits (what each means, its answers, its default, what
+  reads it), the bundles, and the grid that `python3 traits.py` prints.
 - `nowplaying.py`: one fetcher per source. Each is a pure `parse_*` function plus a thin `fetch_*`.
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery, and
   `wiim.update_config` for atomic locked `0600` updates to `config.json` (shared by `wiim.py`
   and `youtube.py`).
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
+  `dashboard.Updater` is the thread that keeps a hosted dashboard on GitHub's main.
+- `status.html`: the status page at `/status`, fed by `/api/status`. It only reads.
 - `history.py`: the song log. `History.note` is handed every good now-playing answer and decides
   whether it is a new play; `recent` gives a station's last 10. One JSON line per play in
   `history/YYYY-MM-DD.jsonl`, a month deep, read back at start so a restart logs nothing twice.
@@ -54,12 +61,14 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   needs the `gh` command line tool; the dashboard never does.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
-  `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `status [--json]`, and the git hooks. Log:
+  `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git
+  hooks. Also `auto_update` and `preflight`, which the dashboard calls to update itself. Log:
   `~/Library/Logs/onair-dashboard.log`.
 - The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
   a thin Hammerspoon module over `service.py`, in Miles's separate `helpers` repository. Ask before
-  editing that repository. A change to the JSON from `status --json` or to the command names has to
-  be matched there.
+  editing that repository, and use a branch and a pull request there too. A change to the JSON
+  from `status --json` or to the command names has to be matched there. It reads `back` and
+  `held` from that JSON for its "Go back one version" item.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
   that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
@@ -71,37 +80,70 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `history/` (gitignored): the song log. Only the running dashboard writes it.
 - `saved.jsonl` (gitignored): saved songs and their YouTube Music playlist sync status.
 - `youtube_cache.json` (gitignored): cached YouTube search lookups for Share and Save.
-- All five live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
+- `deploy.json` (gitignored): what updating remembers between runs: the version to go back to,
+  a version being held back from, a version whose tests failed. Only `service.py` writes it.
+  `deploy.lock` beside it is the lock file that makes whatever moves main take turns.
+- All six live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
   share one device list and backups outlive the worktree. A trial dashboard started from a
   worktree would therefore write to the real song log and saved list: point `dashboard.HISTORY`
   and `dashboard.SAVED` somewhere else first.
 
-## Shipping: main is what is running
+## Shipping: a pull request, and main is what is running
 
-Miles's rule: every commit and push to main also restarts the dashboard on this Mac. That is the
-deploy, and he does not want to do it or think about it.
+Miles's rules. Everything is built in a branch and merged through a pull request; nothing is
+pushed straight to main (19 Dec 2026). What is on main is what runs on this Mac, and he does not
+want to do the deploy or think about it (18 Dec 2026).
 
+- Build in a git worktree, on a branch. Never edit in the main checkout: the dashboard runs
+  from it, and nothing will update it while it has uncommitted changes or is not on main.
+- Open a pull request against main when the code, its tests, the docs and the change log entry
+  are all in the branch (see "Keep the docs current" and "The change log"). Say in it what was
+  tested and what could not be. Miles merges it, unless he says otherwise for that pull request.
+  Never push to main, and never switch on auto-merge unless he asks.
+- If main moves before the merge, rebase the branch, run the tests again, and check that the
+  change log entry still has the next free version number.
 - The dashboard that people use is hosted by the Hammerspoon menu bar item: it starts
   `service.py run` (the main checkout's `dashboard.py`) and starts it again whenever it exits. A
   copy started inside a Claude session or a worktree is only for trying things; stop it before
   finishing, since it holds ports 80 and 8377 and the real one cannot start while it does.
+- Merging is the deploy. The hosted dashboard looks at GitHub's main every five minutes
+  (`UPDATE_SECONDS`). When there is something newer it runs that code's offline tests in a bare
+  copy (`service.preflight`); if they pass it fast-forwards the main checkout and exits, and
+  Hammerspoon starts the new code. `"auto_update": false` in config.json switches this off.
+- `python3 service.py update` (the menu's "Update to latest main") does the same at once and
+  without the tests. It is the override: it also lifts a hold and forgets a refused version.
+- The gate runs the tests with `/usr/bin/python3` in a copy that has no `.git` folder. A test
+  that needs the internet, a newer Python or a git checkout would make the Mac refuse every
+  update. `tests/test_updater.py` runs the whole suite in such a copy to catch that. The gate
+  gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about half a minute there.
+- The dashboard, `service.py update` and `service.py back` are separate programs that can run at
+  the same moment. Anything that moves main in the main folder or writes `deploy.json` does it
+  inside `service._deploy_lock`, and checks under the lock that main is still where it read it.
+  The test gate runs outside the lock, so a click is never kept waiting on it. A hold or a
+  refusal is read through `service.in_force`, never straight from the file: it drops one that
+  main has already reached, which happens when main is moved in the main folder by hand.
+- A dashboard that is asked to exit while the gate is running ends the test run and clears its
+  copy first (`service.stop_preflight`), and that is not counted against the version.
+- If a version is bad, `python3 service.py back` (the menu's "Go back one version") returns the
+  main checkout to the version that ran before, restarts, and holds there: the dashboard will
+  not take the version it went back from again. It moves on when GitHub's main has something
+  newer, or with `service.py update`. It moves this Mac's main only, never GitHub's.
 - Git hooks in the main checkout (`post-merge`, `post-commit`, `post-rewrite`, installed by
-  `service.py install --menu`) restart it whenever main moves there: `service.py restart` asks the
-  running dashboard to exit and Hammerspoon starts the next one within a couple of seconds. They
-  print one line saying which commit is now running.
-- Miles's own way to deploy is the menu's "Update to latest main" (`service.py update`). It only
-  fast-forwards, and refuses if the main checkout has uncommitted changes or is not on main, so
-  never leave edits lying in the main checkout.
-- To ship from a worktree: bring the docs up to date and add the change log entry (see "Keep the
-  docs current" and "The change log"), commit, fast-forward main in the main checkout, push main.
-  Then run `python3 service.py status` and do not report the work as shipped until it says the
-  running commit is the latest. If the hook did not fire (for example after `git reset`), run
-  `python3 service.py restart`. Last, `python3 release.py publish`.
+  `service.py install --menu`) still restart the dashboard when main moves there by hand:
+  `service.py restart` asks the running dashboard to exit and Hammerspoon starts the next one
+  within a couple of seconds. They print one line saying which commit is now running.
+- After the merge, wait for the Mac to take it: the status page (http://onair.local/status) and
+  `python3 service.py status` both say which commit is running. `service.py update` hurries it.
+  Do not report the work as shipped until `service.py status` says the running commit is the
+  latest. If the status page says the version was refused, its tests failed on the Mac: that is
+  a bug to fix in a new pull request, not something to force through. Last,
+  `python3 release.py publish`.
 - Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
   once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
   addresses that changed, the live page at phone width, its log, and anything it writes to disk.
   Stay read-only towards the streamers unless a playback test was agreed, and say in the report
-  what was tested on the deployed copy and what could not be.
+  what was tested on the deployed copy and what could not be. What that finds goes into the docs
+  through a small follow-up pull request.
 - Restarting the dashboard never touches playback. The streamers keep playing.
 - Why Hammerspoon and not launchd: macOS decides per app whether a program may reach devices on
   the local network. Started by launchd the dashboard counts as "Python", which is switched off on
@@ -120,7 +162,7 @@ deploy, and he does not want to do it or think about it.
 
 Miles's rule (18 Dec 2026): agents always maintain all the docs, and the roadmap is updated
 whenever an item on it is completed. A change is not finished, and is not reported as shipped,
-until the docs are true again. Docs go to main in the same push as the code.
+until the docs are true again. Docs go to main in the same pull request as the code.
 
 - The docs, and what each one has to stay true about:
   - `README.md`: how the thing is used and what it does today, the files table, the common jobs.
@@ -155,14 +197,15 @@ until the docs are true again. Docs go to main in the same push as the code.
 Miles's rule (18 Dec 2026): keep a change log, maintained by whoever ships, and do not use the
 roadmap for it. `CHANGELOG.md` is the record; GitHub's Releases page shows the same entries.
 
-- Every push to main that changes what the project does, how it is run, or the rules for working
-  on it gets a new entry at the top of `CHANGELOG.md`, in the same push: the next version number,
-  today's date and a short title, in the form `## v8 (19 Dec 2026): Title`. A push that only
+- Every pull request that changes what the project does, how it is run, or the rules for working
+  on it gets a new entry at the top of `CHANGELOG.md`, in that pull request: the next version
+  number, the date and a short title, in the form `## v8 (19 Dec 2026): Title`. One that only
   tidies wording gets none.
 - Write it for Miles, not for a programmer: what he would notice, in plain words, each line
   starting `New:`, `Changed:` or `Fixed:`. Name the roadmap item when one was completed. It is
   not a list of commits.
-- One push, one version. Several things shipped together share an entry.
+- One pull request, one version. Several things shipped together share an entry. Two pull
+  requests open at once will both claim the next number; the second to merge takes the one after.
 - After `service.py status` shows the new commit running, run `python3 release.py publish`. It
   tags that commit `v8` on GitHub and creates the release from the entry. It refuses if the
   entry has not been pushed. `python3 release.py` lists what is and is not on GitHub.
@@ -205,9 +248,14 @@ whenever possible, because this plays over the household hi-fi.
 - Do not re-tune which catalogue result that lookup takes on a hunch. Five ways of choosing were
   scored against 254 real plays on 18 Dec 2026 and none beat "the first with the same title"; most
   wrong lengths are the station ending a song early (README, "Where the now-playing data comes from").
-- `Station.delay` shifts a station's pie later by the seconds its audio stream runs behind its feed.
-  Only set it from a measurement (stream title changes timed against the feed's start times, as in
-  README "Where the now-playing data comes from"); leave it at 0 for a station nobody has measured.
+- A way one station differs from the others is a trait: listed once in `traits.py`, stated in
+  `stations.py` only by the stations it applies to. Code asks `st.trait("scraped")`; it never
+  tests a station's name. Add a trait when a rule needs it. An observed one is a `Seen` with the
+  day it was observed and what it rests on, and "unknown" is not the same as "no".
+- The `delay` trait shifts a station's pie later by the seconds its audio stream runs behind its
+  feed. Only set it from a measurement (stream title changes timed against the feed's start times,
+  as in README "Where the now-playing data comes from"); a station nobody has measured says
+  nothing, which is "unknown" and shifts nothing. Never write 0 for one that was not measured.
 - Scraped sources (The Current, WFUV) are expected to break when those sites change. A parser must
   return `{}` on an unrecognised page, never raise on layout changes.
 - An answer that is a programme, a talk segment or a DJ's name, not a song, carries

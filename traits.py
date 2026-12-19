@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Station traits: one list of the ways the stations differ from each other.
+
+    python3 traits.py     print the grid, stations down the side and traits across
+
+The stations differ in many small ways, and each difference applies to only a few of them, so
+there are no tidy families. Every difference is a trait: it has a name, a plain meaning, the
+values it can take and a default. A station (in stations.py) states only the traits where it
+differs from the default. Code asks about a trait, never about a station's name:
+`st.trait("scraped")`, not "is this WFUV?".
+
+Two kinds:
+
+  stated     a fact written down by hand, such as the order of title and artist in a stream.
+  observed   something only learned by watching, such as whether a stream opens with an advert.
+             It is given as a `Seen`, which carries the date and how often it was seen. Nothing
+             here expires an observation; the grid shows its date so an old one can be seen.
+
+"Unknown" is an answer of its own, separate from "no": a station nobody has checked must not be
+treated as free of adverts. A trait whose default is unknown says so in the grid with a "?".
+
+A bundle supplies a set of traits to the stations that truly share them (the three on NPR's
+Cadence platform). A station's own value wins over its bundle's.
+
+A trait earns its place when a rule reads it. `read_by` says what does; an empty one is a fact
+recorded for an idea that is not built yet (see ROADMAP.md, C1).
+"""
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+
+UNKNOWN = "unknown"
+NOT_APPLICABLE = "n/a"       # the question does not arise: a delay for a feed that gives no start times
+YES, NO, SOMETIMES = "yes", "no", "sometimes"
+NOT_SEEN = "not_seen"        # looked for and not seen. Weaker than "no": see how many looks it rests on
+
+
+@dataclass(frozen=True)
+class Seen:
+    """An observed answer: what was seen, on which day, and how much it rests on."""
+    value: Any
+    on: str              # the day it was observed, "2026-12-18"
+    seen: int = 0        # how many of the looks showed it
+    looks: int = 0       # how many looks there were; 0 when it was not counted that way
+    how: str = ""        # what the answer rests on, in a few words
+
+
+@dataclass(frozen=True)
+class Trait:
+    name: str
+    heading: str                         # the column heading in the grid
+    meaning: str
+    values: Optional[Tuple[str, ...]]    # the answers it can take; None for a number or a free name
+    default: Any
+    observed: bool = False
+    read_by: str = ""                    # what reads it today; empty when nothing does yet
+
+
+TRAITS: Dict[str, Trait] = {t.name: t for t in [
+    Trait("feed_zone", "zone",
+          "The time zone of the feed's clock, for a feed that gives local times with no offset.",
+          None, "", read_by="nowplaying: fetch_composer, fetch_wxpn"),
+    Trait("delay", "delay",
+          "Seconds the audio stream runs behind the feed's clock. Shifts the pie and the times in the last 10.",
+          None, UNKNOWN, observed=True, read_by="nowplaying.now_playing; the status page"),
+    Trait("timing", "timing",
+          "What the feed says about a song's timing: its start and length, its start only, or neither.",
+          ("start_and_length", "start_only", "none", UNKNOWN), UNKNOWN, read_by="the status page"),
+    Trait("stream_text", "text",
+          "What the text inside the audio stream carries: the song, nothing, or something else.",
+          ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),
+    Trait("stream_text_order", "order",
+          "Which comes first in the stream's text, the artist or the title.",
+          ("artist-title", "title-artist"), "artist-title",
+          read_by="nowplaying: fetch_icy, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
+    Trait("opens_with_advert", "advert",
+          "Whether a new connection to the stream opens with an advert.",
+          (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True, read_by="the status page"),
+    Trait("marks_breaks", "breaks",
+          "Whether the stream's text announces the station's own breaks.",
+          (YES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True),
+    Trait("says_next", "next",
+          "Whether the feed says what is on next.",
+          (YES, NO), NO),
+    Trait("scraped", "scraped",
+          "Whether the information is read from a web page, which breaks when the site is redesigned.",
+          (YES, NO), NO, read_by="the status page"),
+    Trait("platform", "platform",
+          "The information service the station's feed runs on, where it is one that others share.",
+          None, "", read_by="the status page"),
+]}
+
+BUNDLES: Dict[str, Dict[str, Any]] = {
+    # What the stations' own web players call. It gives each song's start and length.
+    "npr_cadence": {"platform": "NPR Cadence", "timing": "start_and_length"},
+}
+
+
+def answer(stated: Mapping[str, Any], bundles: Iterable[str], name: str) -> Any:
+    """What a station says about one trait, as stated: its own answer, else a bundle's, else the
+    trait's default. An observed answer comes back as its `Seen`. Raises KeyError for a name that
+    is not a trait, so a misspelling cannot pass for the default."""
+    trait = TRAITS[name]
+    if name in stated:
+        return stated[name]
+    for bundle in bundles:
+        if name in BUNDLES[bundle]:
+            return BUNDLES[bundle][name]
+    return trait.default
+
+
+def value(stated: Mapping[str, Any], bundles: Iterable[str], name: str) -> Any:
+    """The plain answer, with an observation's date and count left off."""
+    found = answer(stated, bundles, name)
+    return found.value if isinstance(found, Seen) else found
+
+
+def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str]:
+    """What is wrong with a station's traits, one line each. Empty when they are sound."""
+    out = [f"no such bundle: {b}" for b in bundles if b not in BUNDLES]
+    for name, given in stated.items():
+        trait = TRAITS.get(name)
+        if not trait:
+            out.append(f"no such trait: {name}")
+            continue
+        if trait.observed and not isinstance(given, Seen):
+            out.append(f"{name} is observed, so it needs a Seen with the date")
+        if isinstance(given, Seen) and not trait.observed:
+            out.append(f"{name} is stated by hand, not observed")
+        plain = given.value if isinstance(given, Seen) else given
+        if trait.values is not None and plain not in trait.values:
+            out.append(f"{name} cannot be {plain!r}; it is one of {', '.join(trait.values)}")
+        if name == "delay" and (isinstance(plain, bool) or not (isinstance(plain, (int, float)) or plain in (UNKNOWN, NOT_APPLICABLE))):
+            out.append(f"delay cannot be {plain!r}; it is a number of seconds, {UNKNOWN!r} or {NOT_APPLICABLE!r}")
+        if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
+            out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
+    return out
+
+
+# ---- the grid ----------------------------------------------------------------
+_BRIEF = {"": ".", NO: ".", UNKNOWN: "?", NOT_APPLICABLE: "n/a", NOT_SEEN: "not seen",
+          "start_and_length": "start+length", "start_only": "start", "artist-title": ".",
+          "title-artist": "title first"}
+
+
+def cell(found: Any) -> str:
+    """One box of the grid. "." is no or nothing, "?" is unknown; 2/3 is seen on 2 of 3 looks."""
+    plain = found.value if isinstance(found, Seen) else found
+    text = _BRIEF.get(plain, str(plain))
+    if text.startswith("America/"):
+        text = text[len("America/"):]
+    if isinstance(found, Seen) and found.looks:
+        text += f" {found.seen}/{found.looks}"
+    return text
+
+
+def grid(stations) -> str:
+    """Stations down the side, traits across."""
+    names = list(TRAITS)
+    rows = [["", ""] + [TRAITS[n].heading for n in names]]
+    for st in stations:
+        rows.append([str(st.slot), st.name] + [cell(answer(st.traits, st.bundles, n)) for n in names])
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    lines = []
+    for row in rows:
+        lines.append("  ".join([row[0].rjust(widths[0])] + [text.ljust(widths[i + 1]) for i, text in enumerate(row[1:])]).rstrip())
+    return "\n".join(lines)
+
+
+def legend(stations) -> str:
+    """What each column means and what reads it, then what the observations rest on."""
+    lines = ['"." is no or nothing, "?" is unknown, 2/3 is seen on 2 of 3 looks.', ""]
+    for trait in TRAITS.values():
+        kind = "observed" if trait.observed else "stated"
+        lines.append(f"{trait.heading:<9} {trait.meaning}")
+        lines.append(f"{'':<9} {kind}; read by {trait.read_by or 'nothing yet'}")
+    notes = []
+    for st in stations:
+        for name in TRAITS:
+            found = st.traits.get(name)
+            if isinstance(found, Seen) and found.how:
+                notes.append(f"{st.name:<16} {TRAITS[name].heading:<7} {found.on}  {found.how}")
+    if notes:
+        lines += ["", "What the observations rest on:"] + notes
+    return "\n".join(lines)
+
+
+def main() -> int:
+    from stations import STATIONS      # here, not at the top: stations.py imports this module
+    print(grid(STATIONS))
+    print()
+    print(legend(STATIONS))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    import traits      # the copy stations.py imports: a `Seen` made there must be this module's `Seen`
+    sys.exit(traits.main())

@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import nowplaying                               # noqa: E402
+import traits                                   # noqa: E402
 from stations import BY_SLOT, BY_URL, STATIONS  # noqa: E402
 
 
@@ -31,10 +32,17 @@ class LineupTests(unittest.TestCase):
 
     def test_stream_delays_are_plausible(self):
         # Measured values have all been between 40 and 75 seconds. A slip of the keyboard (700, -70)
-        # would park every pie at empty or hide it, and nothing else would notice.
+        # would park every pie at empty or hide it, and nothing else would notice. A station nobody
+        # has measured is "unknown", and one whose feed gives no start times is "n/a"; neither is 0.
+        measured = 0
         for st in STATIONS:
-            self.assertIsInstance(st.delay, int, st.name)
-            self.assertTrue(0 <= st.delay <= 150, f"{st.name}: {st.delay}")
+            delay = st.trait("delay")
+            if delay in (traits.UNKNOWN, traits.NOT_APPLICABLE):
+                continue
+            measured += 1
+            self.assertIsInstance(delay, int, st.name)
+            self.assertTrue(0 < delay <= 150, f"{st.name}: {delay}")
+        self.assertEqual(measured, 8)
 
     def test_every_station_has_artwork_the_app_can_draw(self):
         # The WiiM app shows this beside the preset. Vector images and browser tab icons were

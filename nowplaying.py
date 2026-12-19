@@ -10,7 +10,10 @@ station's list of songs.
 
 `started` (epoch seconds) and `duration` (seconds) feed the "how far through the song" pie on the
 page. They are rough by nature: DJs log late, and the stream reaches the house well behind the
-feed (a minute or more on some stations). `Station.delay` corrects the part that is steady.
+feed (a minute or more on some stations). A station's `delay` trait corrects the part that is steady.
+
+Where stations differ, the code here asks about a trait (`st.trait(...)`, see traits.py) and never
+about a station's name.
 """
 import html
 import json
@@ -134,7 +137,7 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
 
 
 def fetch_icy(st: Station) -> Info:
-    return parse_icy(read_icy_title(st.url), st.feed_arg or "artist-title")
+    return parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
 
 
 # ---- TuneIn (show names only; used to enrich feeds that lack them) ---------
@@ -186,7 +189,7 @@ def fetch_cadence(st: Station) -> Info:
     info = parse_cadence_song(data)
     if not info:   # some stations only put the track in the stream itself
         try:
-            from_stream = parse_icy(read_icy_title(st.url))
+            from_stream = parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
         except Exception:
             from_stream = {}
         if from_stream.get("title"):
@@ -204,7 +207,7 @@ def parse_composer(data: dict, tz: str = "") -> Info:
 
 
 def fetch_composer(st: Station) -> Info:
-    return parse_composer(http_json(f"https://api.composer.nprstations.org/v1/widget/{st.feed_arg}/now?format=json"), st.tz)
+    return parse_composer(http_json(f"https://api.composer.nprstations.org/v1/widget/{st.feed_arg}/now?format=json"), st.trait("feed_zone"))
 
 
 # ---- Station-specific APIs --------------------------------------------------
@@ -249,7 +252,7 @@ def parse_wqxr(data: dict) -> Info:
 def fetch_wqxr(st: Station) -> Info:
     info = parse_wqxr(http_json("https://api.wnyc.org/api/v1/whats_on/wqxr/"))
     if not info.get("title"):
-        info.update(parse_icy(read_icy_title(st.url)))
+        info.update(parse_icy(read_icy_title(st.url), st.trait("stream_text_order")))
     return info
 
 
@@ -282,12 +285,13 @@ def fetch_current(st: Station) -> Info:
     return info
 
 
-def parse_wxpn(rows: list) -> Info:
+def parse_wxpn(rows: list, tz: str = "") -> Info:
+    """Song start times here are the station's local time, hence `tz`."""
     if not rows:
         return {}
     r = rows[0]
     info = {"title": r.get("song"), "artist": r.get("artist"), "album": r.get("album"), "art": r.get("image"),
-            **_timing(to_epoch(r.get("timeslice"), "America/New_York"))}
+            **_timing(to_epoch(r.get("timeslice"), tz))}
     segment = re.fullmatch(r"\|(.+)\|", (r.get("artist") or "").strip())
     if segment:    # a talk segment, logged in the playlist with the show's name between bars: |World Cafe|
         info.update(artist=segment.group(1).strip(), kind=PROGRAMME)
@@ -295,17 +299,18 @@ def parse_wxpn(rows: list) -> Info:
 
 
 def fetch_wxpn(st: Station) -> Info:
-    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia."""
+    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia (its `feed_zone`)."""
     try:
         from zoneinfo import ZoneInfo
-        now = datetime.now(ZoneInfo("America/New_York"))
+        now = datetime.now(ZoneInfo(st.trait("feed_zone")))
     except Exception:
         now = datetime.now()
     info: Info = {}
     fetched, last_error = False, None
     for day in (now, now - timedelta(days=1)):   # just after midnight today's file can be empty
         try:
-            info = parse_wxpn(http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json"))
+            info = parse_wxpn(http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json"),
+                              st.trait("feed_zone"))
             fetched = True
         except Exception as e:
             last_error = e
@@ -420,6 +425,7 @@ def now_playing(st: Station) -> Info:
             length = None      # a nicety: the card must never fail because the catalogue did
         if length:
             info["duration"] = length
-    if info.get("started") and st.delay:
-        info["started"] += st.delay     # the feed's clock runs ahead of what the house hears
+    delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
+    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
+        info["started"] += delay        # the feed's clock runs ahead of what the house hears
     return info

@@ -172,13 +172,13 @@ class NormaliseTests(unittest.TestCase):
     def test_stream_delay_moves_the_song_start_later(self):
         np.FEEDS["_test"] = lambda st: {"title": "A", "started": 1000, "duration": 200}
         self.addCleanup(np.FEEDS.pop, "_test")
-        late = Station(99, "T", "C", "tag", "q", "http://x", "_test", delay=70)
+        late = Station(99, "T", "C", "tag", "q", "http://x", "_test", traits={"delay": 70})
         self.assertEqual(np.now_playing(late), {"title": "A", "started": 1070, "duration": 200})
 
     def test_delay_needs_a_start_time(self):
         np.FEEDS["_test"] = lambda st: {"title": "A"}
         self.addCleanup(np.FEEDS.pop, "_test")
-        self.assertEqual(np.now_playing(Station(99, "T", "C", "tag", "q", "http://x", "_test", delay=70)), {"title": "A"})
+        self.assertEqual(np.now_playing(Station(99, "T", "C", "tag", "q", "http://x", "_test", traits={"delay": 70})), {"title": "A"})
 
 
 def utc(*parts):
@@ -223,7 +223,7 @@ class TimingTests(unittest.TestCase):
 
     def test_start_only_feeds(self):
         kexp = np.parse_kexp({"results": [{"play_type": "trackplay", "song": "Nosedive", "airdate": "2026-12-18T09:45:54-08:00"}]})
-        wxpn = np.parse_wxpn([{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}])
+        wxpn = np.parse_wxpn([{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}], "America/New_York")
         for info in (kexp, wxpn):
             self.assertEqual(info["started"], self.START)
             self.assertNotIn("duration", info)
