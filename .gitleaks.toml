@@ -1,0 +1,18 @@
+title = "wiim-radio gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "wiim-oauth-json-secret"
+description = "Hardcoded OAuth client_secret, refresh_token, or access_token in JSON"
+regex = '''"(client_secret|refresh_token|access_token)"\s*:\s*"[A-Za-z0-9._/\-]{16,}"'''
+keywords = ["client_secret", "refresh_token", "access_token"]
+
+[allowlist]
+description = "Allow synthetic test fixtures and pattern definitions"
+paths = [
+  '''^tests/test_youtube\.py$''',
+  '''^tests/test_dev\.py$''',
+  '''^dev\.py$''',
+]

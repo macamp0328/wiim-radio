@@ -616,7 +616,9 @@ Check every station feed on a timer and show it: a warning on the 📻 icon and 
 dropdown naming the station whose feed has stopped answering.
 
 - **Why:** The Current and WFUV are read from web pages and will break when those sites change.
-  Today the only sign is a greyed-out card that is easy to miss.
+  Today the only sign is a greyed-out card that is easy to miss. (A daily GitHub Actions job now
+  checks all 12 feeds and opens an issue when one breaks; this idea adds a live warning right in
+  the Mac menu bar.)
 - **Size:** Small, and smaller since R6. The dashboard now keeps each feed's health (when it
   last answered, when it last named anything, since when it has been failing) and shows it on
   the status page. What is left is passing that to the menu through `service.py status --json`.

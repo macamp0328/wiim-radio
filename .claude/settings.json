@@ -2,19 +2,43 @@
   "permissions": {
     "allow": [
       "Bash(python3 -m unittest:*)",
+      "Bash(/usr/bin/python3 -m unittest:*)",
+      "Bash(python3 dev.py check:*)",
+      "Bash(/usr/bin/python3 dev.py check:*)",
+      "Bash(python3 dev.py secrets:*)",
+      "Bash(python3 dev.py worktrees)",
       "Bash(python3 dashboard.py --check)",
+      "Bash(python3 dashboard.py --trial:*)",
+      "Bash(python3 release.py)",
+      "Bash(python3 release.py check)",
+      "Bash(python3 service.py status:*)",
+      "Bash(python3 youtube.py status)",
       "Bash(python3 wiim_presets.py find)",
+      "Bash(python3 wiim_presets.py check:*)",
       "Bash(python3 wiim_presets.py show:*)",
       "Bash(python3 wiim_presets.py backup:*)",
-      "Bash(python3 dashboard.py)",
       "Bash(node --check:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git worktree list:*)"
     ],
     "ask": [
       "Bash(python3 wiim_presets.py apply:*)",
-      "Bash(python3 wiim_presets.py restore:*)"
+      "Bash(python3 wiim_presets.py restore:*)",
+      "Bash(python3 dev.py worktrees --prune)",
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Read(config.json)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(backups/*)",
+      "Read(client_secret*.json)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)"
     ]
   }
 }

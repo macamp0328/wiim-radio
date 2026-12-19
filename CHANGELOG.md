@@ -9,6 +9,23 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
+
+- New: `python3 dashboard.py --trial` starts an isolated local copy on a free port with its own
+  temporary data folder, no Bonjour, no auto-join, no auto-update, and no OAuth tokens copied, so
+  multiple agent sessions can test changes side by side without touching the live dashboard or real
+  listening log.
+- New: `python3 dev.py` brings one-command checks (`check`), a secret and forbidden-file scanner
+  (`secrets`), a fast `pre-commit` safety hook (`hooks`), and merged worktree cleanup (`worktrees`).
+- New: GitHub Actions CI checks every push and pull request on Python 3.9 and 3.13, runs `ruff`
+  for Python bugs, validates `dashboard.html` JavaScript syntax, and runs `gitleaks` to catch
+  leaked secrets.
+- New: pushing a new `CHANGELOG.md` entry to `main` automatically publishes the matching GitHub
+  Release, a daily feed-health job opens and closes an issue if any of the 12 station feeds break,
+  and Dependabot keeps GitHub Actions up to date automatically.
+- Changed: added `AGENTS.md`, hardened `.gitignore`, expanded `.claude/settings.json` with safe
+  read-only defaults and secret-file read blocks, and added a `/ship` slash command.
+
 ## v13 (19 Dec 2026): The buttons hold until the station is really playing
 
 - Fixed: after switching stations the page showed nothing playing, with Stop greyed out, for a

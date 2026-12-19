@@ -1,0 +1,178 @@
+"""Offline tests for dev.py guardrails and dashboard.py --trial / CLI flags.
+Run from the project folder:  python3 -m unittest discover tests
+"""
+import json
+import os
+import stat
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import dashboard  # noqa: E402
+import dev        # noqa: E402
+
+
+class ForbiddenPathTests(unittest.TestCase):
+    def test_blocks_local_state_and_secret_files(self):
+        blocked = [
+            "config.json",
+            "saved.jsonl",
+            "youtube_cache.json",
+            "deploy.json",
+            "deploy.lock",
+            "backups/BeatBaton-2026.xml",
+            "history/2026-12-19.jsonl",
+            ".env",
+            ".env.local",
+            "client_secret_12345.json",
+            "certs/server.key",
+            "certs/ca.pem",
+            ".claude/settings.local.json",
+            ".claude/worktrees/feat/dashboard.py",
+        ]
+        for path in blocked:
+            self.assertIsNotNone(dev.is_forbidden_path(path), path)
+
+    def test_allows_normal_project_files(self):
+        allowed = [
+            "config.example.json",
+            "dashboard.py",
+            "dashboard.html",
+            "README.md",
+            ".claude/settings.json",
+            ".github/workflows/ci.yml",
+        ]
+        for path in allowed:
+            self.assertIsNone(dev.is_forbidden_path(path), path)
+
+
+class SecretScannerTests(unittest.TestCase):
+    def test_catches_real_looking_tokens_and_keys(self):
+        samples = [
+            ("Google OAuth client secret", "secret = '" + "GOCSPX-" + "aBcDeFgHiJkLmNoPq" + "'"),
+            ("Google API key", "key = '" + "AIza" + "SyA1234567890abcdefGHIJKLMN01234567" + "'"),
+            ("Google OAuth access token", "tok = '" + "ya29." + "a0AfH6SMBx1234567890abcdef" + "'"),
+            ("Google OAuth refresh token", "ref = '" + "1//" + "04abcdef1234567890ghijklm" + "'"),
+            ("GitHub token", "gh = '" + "ghp_" + "1234567890abcdef1234567890abcdef1234" + "'"),
+            ("AWS access key", "aws = '" + "AKIA" + "IOSFODNN7EXAMPLE" + "'"),
+            ("private key block", "-----BEGIN " + "RSA PRIVATE KEY-----"),
+            ("hardcoded refresh_token", '{"refresh_token": "' + "a1b2c3d4e5f6g7h8i9j0k1l2" + '"}'),
+        ]
+        for expected, line in samples:
+            findings = dev.scan_text_for_secrets(line, "sample.py")
+            self.assertTrue(any(expected in f for f in findings), (expected, findings))
+
+    def test_ignores_placeholders_and_explicit_allow_markers(self):
+        clean = "\n".join([
+            '{"refresh_token": "your_example_placeholder_token"}',
+            "tok = '" + "GOCSPX-" + "aBcDeFgHiJkLmNoPq" + "'  # secrets: ignore",
+            "tok = '" + "ghp_" + "1234567890abcdef1234567890abcdef1234" + "'  # gitleaks:allow",
+        ])
+        self.assertEqual(dev.scan_text_for_secrets(clean, "sample.py"), [])
+
+    def test_real_repo_has_no_secrets_or_forbidden_files(self):
+        self.assertEqual(dev.scan_secrets(staged=False, root=dev.HERE), [])
+
+
+class PythonCheckTests(unittest.TestCase):
+    def test_accepts_stdlib_and_local_imports_and_flags_third_party(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "helper.py").write_text("import json\nimport os\n", encoding="utf-8")
+            (root / "ok.py").write_text("import helper\nfrom pathlib import Path\n", encoding="utf-8")
+            (root / "bad_import.py").write_text("import definitely_not_stdlib_pkg_xyz\n", encoding="utf-8")
+            (root / "bad_syntax.py").write_text("def broken(:\n", encoding="utf-8")
+
+            self.assertEqual(dev.check_python_files([root / "helper.py", root / "ok.py"], root), [])
+            bad_imp = dev.check_python_files([root / "bad_import.py"], root)
+            self.assertTrue(any("non-stdlib import 'definitely_not_stdlib_pkg_xyz'" in p for p in bad_imp), bad_imp)
+            bad_syn = dev.check_python_files([root / "bad_syntax.py"], root)
+            self.assertTrue(any("syntax error" in p for p in bad_syn), bad_syn)
+
+
+class EmDashTests(unittest.TestCase):
+    def test_flags_em_dash_in_docs_and_html_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("Good line\nBad \u2014 line\n", encoding="utf-8")
+            (root / "dashboard.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
+            (root / "code.py").write_text("x = '\u2014'\n", encoding="utf-8")
+
+            found = dev.check_em_dashes(["README.md", "dashboard.html", "code.py"], root)
+            self.assertEqual(len(found), 2)
+            self.assertTrue(any("README.md:2" in f for f in found))
+            self.assertTrue(any("dashboard.html:1" in f for f in found))
+
+
+class WorktreeAndHookTests(unittest.TestCase):
+    def test_parses_porcelain_worktree_list(self):
+        sample = (
+            "worktree /repo\nHEAD 1111111\nbranch refs/heads/main\n\n"
+            "worktree /repo/.claude/worktrees/feat\nHEAD 2222222\nbranch refs/heads/feat\n"
+        )
+        parsed = dev.parse_worktrees(sample)
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(parsed[0]["worktree"], "/repo")
+        self.assertEqual(parsed[1]["branch"], "refs/heads/feat")
+
+    def test_pre_commit_hook_is_marked_and_safe_across_worktrees(self):
+        script = dev.pre_commit_hook_script()
+        self.assertTrue(script.startswith("#!/bin/sh\n"))
+        self.assertIn(dev.HOOK_MARK, script)
+        self.assertIn('dev.py" pre-commit', script)
+        self.assertIn('[ -f "$TOP/dev.py" ] || exit 0', script)
+
+
+class DashboardTrialModeTests(unittest.TestCase):
+    def test_parse_args_defaults_and_trial_flags(self):
+        default = dashboard.parse_args([])
+        self.assertFalse(default.check)
+        self.assertFalse(default.trial)
+        self.assertIsNone(default.port)
+        self.assertIsNone(default.host)
+        self.assertIsNone(default.data_dir)
+        self.assertFalse(default.no_bonjour)
+
+        trial = dashboard.parse_args(["--trial", "--port", "8899", "--host", "127.0.0.1", "--data-dir", "/tmp/x"])
+        self.assertTrue(trial.trial)
+        self.assertEqual(trial.port, 8899)
+        self.assertEqual(trial.host, "127.0.0.1")
+        self.assertEqual(trial.data_dir, "/tmp/x")
+
+    def test_prepare_trial_config_strips_youtube_secrets_and_disables_auto_join(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "real_config.json"
+            dst = root / "trial_config.json"
+            src.write_text(json.dumps({
+                "devices": [{"ip": "192.168.86.57", "name": "BeatBaton", "model": "WiiM Pro"}],
+                "leader": "BeatBaton",
+                "auto_join": True,
+                "youtube": {
+                    "client_id": "id.apps.googleusercontent.com",
+                    "client_secret": "do-not-copy-secret",
+                    "refresh_token": "do-not-copy-refresh",
+                },
+            }), encoding="utf-8")
+
+            dashboard._prepare_trial_config(src, dst)
+            copied = json.loads(dst.read_text(encoding="utf-8"))
+            self.assertEqual(copied["leader"], "BeatBaton")
+            self.assertEqual(len(copied["devices"]), 1)
+            self.assertFalse(copied["auto_join"])
+            self.assertFalse(copied["auto_update"])
+            self.assertNotIn("youtube", copied)
+            self.assertEqual(stat.S_IMODE(dst.stat().st_mode), 0o600)
+
+    def test_startup_lines_for_single_port_trial_omits_default_port(self):
+        lines = dashboard.startup_lines("BeatBaton", "127.0.0.1", 54321, None, also_port=None)
+        self.assertEqual(len(lines), 2)
+        self.assertIn("http://127.0.0.1:54321", lines[1])
+        self.assertNotIn("8377", "\n".join(lines))
+
+
+if __name__ == "__main__":
+    unittest.main()

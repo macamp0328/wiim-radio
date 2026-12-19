@@ -1,0 +1,10 @@
+target-version = "py39"
+line-length = 120
+
+[lint]
+# Focus on real bugs (syntax, undefined names, unused imports/vars, mutable defaults)
+# without nagging about personal formatting choices.
+select = ["E9", "F", "B006", "B033"]
+
+[lint.per-file-ignores]
+"tests/*" = ["E402", "F841"]

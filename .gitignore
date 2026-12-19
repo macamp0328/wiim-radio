@@ -1,6 +1,9 @@
 __pycache__/
 *.pyc
 .DS_Store
+.ruff_cache/
+.pytest_cache/
+*.bak
 
 # Local to each machine: streamer addresses, preset backups (these can hold account-specific URLs),
 # the song log, saved songs, the YouTube lookup cache, and what updating remembers between runs
@@ -13,5 +16,15 @@ deploy.json
 .deploy-*.tmp
 deploy.lock
 
-# Personal Claude Code settings
+# Secrets and local environment files
+.env
+.env.*
+client_secret*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Personal Claude Code settings and parallel agent worktrees
 .claude/settings.local.json
+.claude/worktrees/

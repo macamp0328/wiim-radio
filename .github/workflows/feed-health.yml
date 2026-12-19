@@ -1,0 +1,57 @@
+name: Station Feed Health
+
+on:
+  schedule:
+    # Once a day (13:17 UTC) so scraped feeds like The Current or WFUV are caught the day they break.
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-feeds:
+    name: Check all 12 station feeds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Check station feeds (with one retry on transient errors)
+        id: feeds
+        run: |
+          set +e
+          python3 dashboard.py --check > feed_check.txt 2>&1
+          code=$?
+          if [ $code -ne 0 ] || grep -q "^ERR " feed_check.txt; then
+            echo "First check had errors; retrying once in 10 seconds..."
+            sleep 10
+            python3 dashboard.py --check > feed_check.txt 2>&1
+            code=$?
+          fi
+          cat feed_check.txt
+          if [ $code -ne 0 ] || grep -q "^ERR " feed_check.txt; then
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "healthy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open, update, or close feed-health issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEALTHY: ${{ steps.feeds.outputs.healthy }}
+        run: |
+          gh label create feed-health --color D93F0B --description "Automated station feed health check" 2>/dev/null || true
+          OPEN_ISSUE=$(gh issue list --label feed-health --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$HEALTHY" = "false" ]; then
+            BODY=$(printf 'One or more station feeds failed `python3 dashboard.py --check` (after a retry):\n\n```\n%s\n```\n\nRun: %s/actions/runs/%s' \
+              "$(cat feed_check.txt)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+            if [ -n "$OPEN_ISSUE" ]; then
+              gh issue comment "$OPEN_ISSUE" --body "$BODY"
+            else
+              gh issue create --title "Station feed health check failed" --label feed-health --body "$BODY"
+            fi
+          elif [ -n "$OPEN_ISSUE" ]; then
+            gh issue close "$OPEN_ISSUE" --comment "All 12 station feeds are healthy again."
+          fi
