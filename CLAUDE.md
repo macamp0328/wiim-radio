@@ -82,6 +82,7 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
 - `youtube_cache.json` (gitignored): cached YouTube search lookups for Share and Save.
 - `deploy.json` (gitignored): what updating remembers between runs: the version to go back to,
   a version being held back from, a version whose tests failed. Only `service.py` writes it.
+  `deploy.lock` beside it is the lock file that makes whatever moves main take turns.
 - All six live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
   share one device list and backups outlive the worktree. A trial dashboard started from a
   worktree would therefore write to the real song log and saved list: point `dashboard.HISTORY`
@@ -113,7 +114,16 @@ want to do the deploy or think about it (18 Dec 2026).
   without the tests. It is the override: it also lifts a hold and forgets a refused version.
 - The gate runs the tests with `/usr/bin/python3` in a copy that has no `.git` folder. A test
   that needs the internet, a newer Python or a git checkout would make the Mac refuse every
-  update. `tests/test_updater.py` runs the whole suite in such a copy to catch that.
+  update. `tests/test_updater.py` runs the whole suite in such a copy to catch that. The gate
+  gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about half a minute there.
+- The dashboard, `service.py update` and `service.py back` are separate programs that can run at
+  the same moment. Anything that moves main in the main folder or writes `deploy.json` does it
+  inside `service._deploy_lock`, and checks under the lock that main is still where it read it.
+  The test gate runs outside the lock, so a click is never kept waiting on it. A hold or a
+  refusal is read through `service.in_force`, never straight from the file: it drops one that
+  main has already reached, which happens when main is moved in the main folder by hand.
+- A dashboard that is asked to exit while the gate is running ends the test run and clears its
+  copy first (`service.stop_preflight`), and that is not counted against the version.
 - If a version is bad, `python3 service.py back` (the menu's "Go back one version") returns the
   main checkout to the version that ran before, restarts, and holds there: the dashboard will
   not take the version it went back from again. It moves on when GitHub's main has something

@@ -181,6 +181,8 @@ function drawFeeds(d) {
   if (d.feeds.some(f => f.state === "waiting")) sum.textContent = "first answers coming";
 }
 
+const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};   // anything else is stopped
+
 function streamerLine(s, feeds) {
   if (!s.ok) return "Off, or not answering";
   const bits = [];
@@ -188,7 +190,10 @@ function streamerLine(s, feeds) {
   else bits.push(s.synced ? "Following the leader" : "On its own");
   // A follower reports "stop" for itself while it plays the leader's sound, so only say it of the others.
   const station = s.slot ? feeds.find(f => f.slot === s.slot) : null;
-  if (s.leader || !s.synced) bits.push(s.state === "play" ? "playing" + (station ? " " + station.name : "") : "stopped");
+  if (s.leader || !s.synced) {
+    const doing = DOING[s.state] || "stopped";
+    bits.push(doing + (station && doing !== "stopped" ? " " + station.name : ""));
+  }
   if (s.volume !== undefined && s.volume !== null) bits.push("volume " + s.volume + (s.muted ? ", muted" : ""));
   return bits.join(" \u00b7 ");
 }

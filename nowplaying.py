@@ -426,6 +426,6 @@ def now_playing(st: Station) -> Info:
         if length:
             info["duration"] = length
     delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
-    if info.get("started") and isinstance(delay, (int, float)) and delay:
+    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
         info["started"] += delay        # the feed's clock runs ahead of what the house hears
     return info

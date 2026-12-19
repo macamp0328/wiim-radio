@@ -10,7 +10,8 @@ history/
 saved.jsonl
 youtube_cache.json
 deploy.json
-deploy.json.tmp
+.deploy-*.tmp
+deploy.lock
 
 # Personal Claude Code settings
 .claude/settings.local.json

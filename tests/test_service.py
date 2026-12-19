@@ -2,6 +2,7 @@
 Run from the project folder:  python3 -m unittest discover tests
 """
 import contextlib
+import fcntl
 import io
 import os
 import json
@@ -9,6 +10,8 @@ import plistlib
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -362,6 +365,21 @@ class DeployTestCase(TwoRepositories):
             code = service.back()
         return code, out.getvalue()
 
+    def pull_by_hand(self):
+        """Main moved in the main folder without `update` or the dashboard: a `git pull` typed there."""
+        git(self.mac, "pull", "--quiet", "--ff-only", "origin", "main")
+
+    @contextlib.contextmanager
+    def someone_else_moving_main(self):
+        """Another program holds the deploy lock, as `update`, `back` or the dashboard would."""
+        with open(service.deploy_file().with_name("deploy.lock"), "a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                with mock.patch.object(service, "LOCK_WAIT", 0.3):
+                    yield
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+
 
 class DeployStateTests(unittest.TestCase):
     def setUp(self):
@@ -390,6 +408,44 @@ class DeployStateTests(unittest.TestCase):
         for text in ("{not json", "[1, 2]", ""):
             self.path.write_text(text)
             self.assertEqual(service.deploy_state(), {}, text)
+
+    def test_a_write_that_fails_leaves_the_old_file_and_no_temporary_one(self):
+        service._remember(previous="aaa")
+        with mock.patch.object(service.os, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            service._remember(held="bbb")
+        self.assertEqual(service.deploy_state(), {"previous": "aaa"})
+        self.assertEqual([f.name for f in Path(self.tmp.name).iterdir()], ["deploy.json"])
+
+    def test_each_write_uses_a_temporary_file_of_its_own(self):
+        # Two programs writing at once must not share one temporary name (review of pull request 5).
+        names = []
+        real = service.os.replace
+        with mock.patch.object(service.os, "replace", lambda a, b: (names.append(a), real(a, b))[1]):
+            service._remember(previous="aaa")
+            service._remember(previous="bbb")
+        self.assertEqual(len(set(names)), 2)
+
+    def test_the_lock_lets_one_in_at_a_time_and_is_given_back(self):
+        with service._deploy_lock(0) as first:
+            with service._deploy_lock(0.2) as second:
+                self.assertEqual((first, second), (True, False))
+        with service._deploy_lock(0) as again:
+            self.assertTrue(again)
+
+
+class GitTests(unittest.TestCase):
+    def test_a_git_command_that_hangs_reads_as_failed_not_as_a_wait_for_ever(self):
+        hung = subprocess.TimeoutExpired("git", service.GIT_WAIT)
+        with mock.patch.object(service.subprocess, "run", side_effect=hung) as run:
+            done = service._git_run("status")
+            self.assertEqual((done.returncode, done.stdout), (124, ""))
+            self.assertEqual(run.call_args.kwargs["timeout"], service.GIT_WAIT)
+            self.assertEqual(service._git("rev-parse", "HEAD"), "")
+
+    def test_a_caller_that_names_its_own_limit_hears_when_it_runs_out(self):
+        with mock.patch.object(service.subprocess, "run", side_effect=subprocess.TimeoutExpired("git", 60)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                service._git_run("fetch", timeout=60)
 
 
 class AutoUpdateTests(DeployTestCase):
@@ -469,6 +525,65 @@ class AutoUpdateTests(DeployTestCase):
         self.assertEqual((found["moved"], found["problem"], self.gate), (False, True, []))
         self.assertIn("separate ways", found["result"])
 
+    def test_a_refusal_ends_when_main_is_moved_onto_that_version_by_hand(self):
+        self.commit(self.github, "broken")
+        self.passes = False
+        service.auto_update()
+        refused = self.full(self.github)
+        self.assertEqual(service.in_force().get("refused"), refused)
+        self.pull_by_hand()                               # no `update`, no dashboard: nothing has cleared the file
+        self.assertEqual(service.deploy_state().get("refused"), refused)
+        self.assertEqual(service.in_force(), {})          # yet nothing shows it as refused any more
+        with contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.object(service, "installed", lambda: False):
+            service.status()
+        self.assertNotIn("did not take", out.getvalue())
+        self.assertEqual(service.auto_update()["result"], "up to date")
+        self.assertEqual(service.deploy_state(), {})      # and the next look forgets it in the file too
+
+    def test_update_by_hand_while_the_tests_run_is_not_undone_or_repeated(self):
+        self.commit(self.github, "two")
+        old, new = self.full(self.mac), self.full(self.github)
+
+        def update_meanwhile(commit):
+            self.gate.append(commit)
+            self.update()
+            return True, ""
+        with mock.patch.object(service, "preflight", update_meanwhile):
+            found = service.auto_update()
+        self.assertEqual((found["moved"], found["problem"]), (False, False))
+        self.assertIn("main moved here while", found["result"])
+        self.assertEqual((self.full(self.mac), service.deploy_state()), (new, {"previous": old}))
+
+    def test_failed_tests_are_not_held_against_a_version_when_main_moved_meanwhile(self):
+        self.commit(self.github, "two")
+
+        def fail_after_a_move(commit):
+            self.update()
+            return False, "FAILED (failures=1)"
+        with mock.patch.object(service, "preflight", fail_after_a_move):
+            found = service.auto_update()
+        self.assertFalse(found["problem"])
+        self.assertNotIn("refused", service.deploy_state())
+
+    def test_another_program_moving_main_is_waited_for_then_left_to_it(self):
+        self.commit(self.github, "two")
+        old = self.full(self.mac)
+        with self.someone_else_moving_main():
+            found = service.auto_update()
+            code, text = self.update()
+        self.assertEqual((found["moved"], found["problem"], self.full(self.mac)), (False, False, old))
+        self.assertEqual(self.gate, [self.full(self.github)])     # it tested, then found main was not its to move
+        self.assertEqual((code, self.restarts), (1, 0))
+        self.assertIn("something else is updating or going back", text)
+        self.assertEqual(self.update()[0], 0)                      # and once the other is done, it goes through
+
+    def test_being_stopped_mid_test_is_not_a_refusal(self):
+        self.commit(self.github, "two")
+        with mock.patch.object(service, "preflight", lambda commit: (False, service.STOPPED)):
+            found = service.auto_update()
+        self.assertEqual(found, {"moved": False, "problem": False, "result": "stopped while testing the newest version"})
+        self.assertEqual(service.deploy_state(), {})
+
     def test_the_result_names_versions_when_the_change_log_does(self):
         for folder, text in ((self.github, "# Log\n\n## v4 (1 Jan 2027): Older\n"),):
             (folder / "CHANGELOG.md").write_text(text)
@@ -528,6 +643,77 @@ class BackTests(DeployTestCase):
         code, _ = self.update()
         self.assertEqual((code, self.full(self.mac), self.gate), (0, self.full(self.github), []))
         self.assertNotIn("refused", service.deploy_state())
+
+    def test_going_back_while_the_tests_run_wins_over_the_update(self):
+        # The review's case: `back` is clicked during the 20 seconds a newer version is being tested.
+        self.commit(self.github, "three")
+
+        def go_back_meanwhile(commit):
+            self.gate.append(commit)
+            self.back()
+            return True, ""
+        with mock.patch.object(service, "preflight", go_back_meanwhile):
+            found = service.auto_update()
+        self.assertFalse(found["moved"])
+        self.assertEqual(self.full(self.mac), self.old, "main stays where `back` put it")
+        self.assertEqual(service.deploy_state(), {"held": self.new}, "and the hold is not written over")
+
+    def test_a_hold_ends_when_main_is_moved_onto_that_version_by_hand(self):
+        self.back()
+        self.pull_by_hand()                               # back onto the held version, with no `update`
+        self.assertEqual(service.deploy_state(), {"held": self.new})
+        self.assertEqual(service.in_force(), {})
+        with mock.patch.object(service, "installed", lambda: False), mock.patch.object(service, "seen_streamers", lambda: []):
+            self.assertEqual(service.snapshot()["held"], "")
+        with contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.object(service, "installed", lambda: False):
+            service.status()
+        self.assertNotIn("Gone back one version", out.getvalue())
+        self.assertEqual(service.auto_update()["result"], "up to date")
+        self.assertEqual(service.deploy_state(), {})
+
+    def test_a_hold_ends_when_main_is_moved_past_that_version_by_hand(self):
+        self.back()
+        self.commit(self.github, "three")
+        self.pull_by_hand()
+        self.assertEqual(service.in_force(), {})
+
+    def test_the_restart_after_a_move_by_hand_forgets_the_hold_and_notes_where_it_was(self):
+        self.back()
+        self.serving = self.head(self.mac)                # the dashboard is running the version gone back to
+        self.pull_by_hand()                               # the post-merge hook then runs `restart`
+        service._note_previous(self.fake_running())
+        self.assertEqual(service.deploy_state(), {"previous": self.old})
+
+    def test_a_hold_still_in_force_is_left_alone_by_a_restart(self):
+        self.back()
+        self.serving = self.head(self.mac)
+        service._note_previous(self.fake_running())
+        self.assertEqual(service.deploy_state(), {"held": self.new})
+
+    def test_another_program_moving_main_stops_it(self):
+        with self.someone_else_moving_main():
+            code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, self.new, 0))
+        self.assertIn("something else is updating or going back", text)
+
+    def test_not_knowing_what_github_has_stops_it(self):
+        # No origin/main to compare with: git answers 128, not 1, and that must not read as "safe".
+        git(self.mac, "update-ref", "-d", "refs/remotes/origin/main")
+        code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, self.new, 0))
+        self.assertIn("could not tell whether GitHub has everything", text)
+        self.assertEqual(service.deploy_state(), {"previous": self.old})
+
+    def test_a_version_is_named_by_asking_git_once(self):
+        with mock.patch.object(service, "_LABELS", {}):
+            first = service.label(self.new)
+            with mock.patch.object(service, "_git_run", side_effect=AssertionError("asked git again")):
+                self.assertEqual(service.label(self.new), first)
+                self.assertEqual(service.label(""), "")
+            self.assertEqual(service.label("f" * 40), "fffffff")      # not a commit here
+            self.assertNotIn((str(self.mac), "f" * 40), service._LABELS, "an unknown commit is not remembered as one")
+            service.label(self.new[:7])
+            self.assertNotIn((str(self.mac), self.new[:7]), service._LABELS, "a short id could come to mean another commit")
 
     def test_there_is_only_one_step_back(self):
         self.back()
@@ -628,7 +814,8 @@ class PreflightTests(unittest.TestCase):
         self.repo = Path(self.tmp.name).resolve() / "repo"
         (self.repo / "tests").mkdir(parents=True)
         git(self.repo, "init", "--quiet", "-b", "main")
-        for patch in (mock.patch.object(service, "ROOT", self.repo), mock.patch.object(service, "PYTHON", sys.executable)):
+        for patch in (mock.patch.object(service, "ROOT", self.repo), mock.patch.object(service, "PYTHON", sys.executable),
+                      mock.patch.object(service, "_stopping", False)):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -652,7 +839,8 @@ class PreflightTests(unittest.TestCase):
 
     def test_the_copy_is_bare_and_not_marked_as_hosted(self):
         body = "self.assertFalse(os.path.exists('.git')); self.assertNotIn('ONAIR_HOSTED', os.environ); " \
-               "self.assertFalse([k for k in os.environ if k.startswith('GIT_')])"
+               "self.assertFalse([k for k in os.environ if k.startswith('GIT_')]); import tempfile; " \
+               "self.assertEqual(os.path.realpath(tempfile.gettempdir()), os.path.realpath('.tmp'))"   # cleared with the copy
         with mock.patch.dict(os.environ, {"ONAIR_HOSTED": "1", "GIT_DIR": str(self.repo / ".git")}):
             self.assertEqual(service.preflight(self.commit(body)), (True, ""))
 
@@ -660,6 +848,51 @@ class PreflightTests(unittest.TestCase):
         commit = self.commit("import time; time.sleep(30)")
         with mock.patch.object(service, "PREFLIGHT_WAIT", 1):
             self.assertEqual(service.preflight(commit), (False, "its tests did not finish in 1 seconds"))
+
+    def test_tests_that_never_finish_are_ended_along_with_what_they_started(self):
+        note = self.repo.parent / "child.pid"
+        body = ("import subprocess, sys, time; child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+                f"open({str(note)!r}, 'w').write(str(child.pid)); time.sleep(60)")
+        commit = self.commit(body)
+        with mock.patch.object(service, "PREFLIGHT_WAIT", 2):
+            self.assertEqual(service.preflight(commit), (False, "its tests did not finish in 2 seconds"))
+        self.assertGone(int(note.read_text()))
+
+    def assertGone(self, pid):
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.1)
+        self.fail(f"process {pid} is still running")
+
+    def test_a_dashboard_that_exits_ends_the_test_run_and_clears_its_copy(self):
+        note = self.repo.parent / "where.txt"
+        commit = self.commit(f"import time; open({str(note)!r}, 'w').write(str(os.getpid()) + ' ' + os.getcwd()); time.sleep(60)")
+        answers = []
+        gate = threading.Thread(target=lambda: answers.append(service.preflight(commit)))
+        gate.start()
+        deadline = time.time() + 20
+        while not note.exists() or not note.read_text().strip().count(" "):
+            self.assertLess(time.time(), deadline, "the test run never started")
+            time.sleep(0.05)
+        pid, folder = note.read_text().split(" ", 1)
+        self.assertTrue(os.path.isdir(folder))
+        began = time.time()
+        service.stop_preflight()                          # what the dashboard does on its way out
+        self.assertLess(time.time() - began, 5)
+        self.assertFalse(os.path.exists(folder), "the copy is cleared away before the dashboard goes")
+        gate.join(5)
+        self.assertEqual(answers, [(False, service.STOPPED)])
+        self.assertGone(int(pid))
+        self.assertEqual(service.preflight(commit), (False, service.STOPPED), "and no new run starts on the way out")
+
+    def test_stopping_with_no_test_run_in_flight_returns_at_once(self):
+        began = time.time()
+        service.stop_preflight()
+        self.assertLess(time.time() - began, 1)
 
     def test_something_that_is_not_a_commit_is_refused(self):
         self.commit("self.assertTrue(True)")

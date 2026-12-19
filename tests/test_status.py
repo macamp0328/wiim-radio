@@ -62,9 +62,35 @@ class FeedHealthTests(unittest.TestCase):
         self.error = OSError("down")
         self.cache.refresh()
         first = self.row()
-        self.assertEqual((first["state"], first["good"], first["said"]), ("failing", None, "Feed unavailable"))
+        # "Feed unavailable" is the card's own stand-in, not something the station said.
+        self.assertEqual((first["state"], first["good"], first["said"]), ("failing", None, ""))
+        self.assertEqual(self.cache._entries[STATIONS[0].slot]["info"], {"note": "Feed unavailable"})
         self.cache.refresh()
         self.assertEqual(self.row()["failing_since"], first["failing_since"])
+
+    def test_a_feed_that_has_failed_for_too_long_no_longer_says_anything(self):
+        self.cache.refresh()
+        self.error = OSError("down")
+        with mock.patch.object(dashboard, "STALE_AFTER", 0):
+            self.cache.refresh()
+        row = self.row()
+        self.assertEqual((row["state"], row["said"]), ("failing", ""))
+
+    def test_the_card_and_its_health_change_in_one_step(self):
+        # A status request between the two would see a failing feed as "failing" before "stale",
+        # or a recovered one as ok and still unavailable (review of pull request 5).
+        seen = []
+        real = self.cache._note_health
+
+        def note(slot, at, info=None, error=None):
+            entry = self.cache._entries.get(slot)
+            seen.append((self.cache._lock.locked(), bool(entry and entry["stale"]), bool(error)))
+            real(slot, at, info=info, error=error)
+        self.cache._note_health = note
+        self.cache.refresh()
+        self.error = OSError("down")
+        self.cache.refresh()
+        self.assertEqual(seen, [(True, False, False), (True, True, True)])
 
     def test_recovery_clears_the_failure(self):
         self.error = OSError("down")
@@ -235,6 +261,13 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("\u2014", page)
         for outside in ("<script src", "<link rel=\"stylesheet\"", "https://", "http://"):
             self.assertNotIn(outside, page)
+
+    def test_a_streamer_that_is_paused_or_loading_is_not_called_stopped(self):
+        page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
+        self.assertIn('const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};', page)
+        self.assertIn('DOING[s.state] || "stopped"', page)
+        for state in dashboard.BUSY:                         # every state the dashboard counts as in use has a word
+            self.assertRegex(page, r"DOING = \{[^}]*\b" + state + ":")
 
     def test_main_page_links_to_it_with_a_big_enough_target(self):
         page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")

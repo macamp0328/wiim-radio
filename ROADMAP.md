@@ -758,7 +758,10 @@ A menu item that returns to the version that was running before the last update.
     commit or merge made there), the version that was running is noted in `deploy.json`.
   - Going back moves this Mac's main to that version, restarts the dashboard, and holds: the
     dashboard will not update itself onto the version it went back from. It moves on when
-    GitHub's main has something newer, or with Update to latest main.
+    GitHub's main has something newer, or with Update to latest main. A hold also ends when
+    main is moved onto or past that version in the main folder by hand.
+  - Go back, Update to latest main and the dashboard's own updating take turns through a lock
+    file, so a click while a newer version is being tested is not undone a moment later.
   - It refuses, and changes nothing, when the main folder has uncommitted changes, is not on
     main, or has commits GitHub does not have.
   - The status page, the menu and `service.py status` all say when the Mac is being held back.
@@ -843,6 +846,8 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
   - A version whose tests fail is left alone and not tried again. The status page names it and
     says why. The next version that reaches GitHub is tried afresh.
   - It waits for a station switch to finish before restarting.
+  - Asked to exit while it is testing a newer version, it ends that test run and clears the
+    copy first, and does not hold the interruption against the version.
   - It does nothing while the main folder has uncommitted changes or is not on main, and the
     status page says so.
   - A copy started by hand, from a worktree or as a trial never updates anything.

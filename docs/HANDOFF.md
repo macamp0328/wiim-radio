@@ -112,6 +112,15 @@ Tested:
   and the dashboard then held there. A commit with a failing test was refused and named on the
   status page. Nothing in this touched the real main folder or the real GitHub.
 - The whole test suite passes in a copy with no `.git` folder, which the update gate relies on.
+- After the code review of the pull request (19 Dec), three more rehearsals of the same kind,
+  each with the dashboard half way through testing a newer version. Asked to exit: it stopped
+  at once, the test run and everything it had started were gone, nothing was left in the
+  temporary folder, and the version was not marked as refused. `update` run as a second program:
+  main moved once, to the new version, and the dashboard made way. `back` run as a second
+  program: main went back and stayed there with its hold, and the dashboard did not undo it.
+  Started again, the dashboard then took the next version by itself in 33 seconds.
+- A read of GitHub's main from a terminal with the bare `PATH` the menu gives its programs
+  (19 Dec). It worked, so the saved login does not depend on Homebrew being on the `PATH`.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -178,7 +187,8 @@ Not tested:
   Mac: macOS blocked it from the streamers unless all of "Python" was allowed.
 - The update gate runs the offline tests with `/usr/bin/python3` before taking a new version. A
   test that is slow, needs the internet or needs a git checkout would stop every update. The
-  gate gives up after two minutes; the suite takes about 20 seconds there.
+  gate gives up after two minutes; the suite takes about half a minute there (19 Dec), so mind
+  that before adding a slow test.
 - Per-room play was removed when whole-house play went in. Miles has not asked for it back.
 
 ## How the first session was constrained (so you do not repeat its workarounds)

@@ -55,6 +55,9 @@ for a couple of seconds and the music carries on. A phone playing on This device
   to the one before, restarts, and stays there: the dashboard will not take the version it went
   back from again. It moves on by itself when GitHub has something newer, or when you click
   Update to latest main. It is one step back only, and it changes this Mac, never GitHub.
+- Update, Go back and the dashboard's own updating take turns. A click while the dashboard is
+  half way through testing a new version wins: the dashboard drops that test and looks again
+  later. If two of them really do collide, the second says so and changes nothing; click again.
 - To switch updating off, add `"auto_update": false` to `config.json`. It takes effect within
   five minutes, with no restart.
 - A version from before v11 does not know how to update itself. After going back that far, the
@@ -187,7 +190,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
-| `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. |
+| `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |

@@ -84,46 +84,51 @@ class NowPlayingCache:
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
 
     def _fetch(self, st: Station) -> None:
+        info: dict = {}
+        error: Optional[Exception] = None
         try:
             try:
                 info = nowplaying.now_playing(st)
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
-            entry = {"info": info, "at": time.time(), "stale": False}
+            at = time.time()
             if self.history:
-                self.history.note(st, info, entry["at"])
-            self._note_health(st.slot, entry["at"], info=info)
+                self.history.note(st, info, at)
         except Exception as e:
-            self._note_health(st.slot, time.time(), error=e)
-            with self._lock:
-                previous = self._entries.get(st.slot)
-            if previous and time.time() - previous["at"] < STALE_AFTER:
-                entry = {**previous, "stale": True}
+            error, at = e, time.time()
+        with self._lock:                            # the card and its health change together, so the
+            if error is None:                       # status page never sees one without the other
+                entry = {"info": info, "at": at, "stale": False}
             else:
-                entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
-        with self._lock:
+                previous = self._entries.get(st.slot)
+                if previous and at - previous["at"] < STALE_AFTER:
+                    entry = {**previous, "stale": True}
+                else:
+                    entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
             self._entries[st.slot] = entry
+            self._note_health(st.slot, at, info=info, error=error)
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
-        with self._lock:
-            h = self._health.setdefault(slot, {"good": None, "heard": None, "failing_since": None, "error": ""})
-            if error is None:
-                h.update(good=at, failing_since=None, error="")
-                if (info or {}).get("title"):
-                    h["heard"] = at         # a feed can answer and still name nothing: a scraper gone quiet
-            else:
-                why = " ".join(f"{type(error).__name__}: {error}".split())
-                h.update(failing_since=h["failing_since"] or at, error=why[:160])
+        """Call it with the lock held."""
+        h = self._health.setdefault(slot, {"good": None, "heard": None, "failing_since": None, "error": ""})
+        if error is None:
+            h.update(good=at, failing_since=None, error="")
+            if (info or {}).get("title"):
+                h["heard"] = at             # a feed can answer and still name nothing: a scraper gone quiet
+        else:
+            why = " ".join(f"{type(error).__name__}: {error}".split())
+            h.update(failing_since=h["failing_since"] or at, error=why[:160])
 
     def health(self) -> List[dict]:
         """How each station's feed is doing, for the status page. `state` is "ok", "stale" (failing,
         and the card still shows the last good answer), "failing", or "waiting" (not asked yet).
-        `good` is when it last answered and `heard` when it last named a song or programme."""
+        `good` is when it last answered and `heard` when it last named a song or programme. `said` is
+        the station's last real answer, and empty when there is none: never the card's own stand-in."""
         with self._lock:
             rows = []
             for st in self.stations:
                 h, entry = self._health.get(st.slot), self._entries.get(st.slot)
-                info = entry["info"] if entry else {}
+                info = entry["info"] if entry and entry["at"] else {}
                 if not h:
                     state = "waiting"
                 elif h["failing_since"]:
@@ -544,7 +549,7 @@ class Updater:
 
     def status(self) -> dict:
         """For the status page: is it on, the last look, and anything being held or refused."""
-        state, why = service.deploy_state(), self.why_off()
+        state, why = service.in_force(), self.why_off()
         with self._lock:
             out = {"on": not why, "why": why, "checked": self.checked, "result": self.result, "problem": self.problem}
         out.update(held=service.label(state.get("held")), refused=service.label(state.get("refused")),
@@ -656,7 +661,7 @@ def feed_notes(st: Station) -> List[str]:
         notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
     elif timing == "none":
         notes.append("The feed gives no start times, so there is no pie.")
-    if isinstance(delay, (int, float)):
+    if isinstance(delay, (int, float)) and not isinstance(delay, bool):
         seen = st.observation("delay")
         notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
     elif delay == traits.UNKNOWN and timing != "none":
@@ -1397,7 +1402,10 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
-        local_name.stop()
+        try:
+            local_name.stop()
+        finally:
+            service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
     return 0
 
 

@@ -36,7 +36,7 @@ class UpdaterTestCase(unittest.TestCase):
                       mock.patch.object(dashboard, "HERE", service.ROOT),
                       mock.patch.object(dashboard.wiim, "read_config", lambda path: self.config),
                       mock.patch.object(service, "auto_update", look),
-                      mock.patch.object(service, "deploy_state", lambda: {}),
+                      mock.patch.object(service, "in_force", lambda: {}),
                       mock.patch.object(service, "back_target", lambda: ""),
                       mock.patch.object(service, "label", lambda commit: (commit or "")[:7])):
             patch.start()
@@ -103,7 +103,7 @@ class CheckTests(UpdaterTestCase):
 
     def test_status_carries_what_is_held_refused_and_where_back_goes(self):
         state = {"held": "aaaaaaaaaa", "refused": "bbbbbbbbbb", "refused_why": "FAILED (failures=1)"}
-        with mock.patch.object(service, "deploy_state", lambda: state), mock.patch.object(service, "back_target", lambda: "cccccccccc"):
+        with mock.patch.object(service, "in_force", lambda: state), mock.patch.object(service, "back_target", lambda: "cccccccccc"):
             status = self.updater.status()
         self.assertEqual((status["held"], status["refused"], status["refused_why"], status["back"]),
                          ("aaaaaaa", "bbbbbbb", "FAILED (failures=1)", "ccccccc"))
@@ -190,6 +190,12 @@ class StartTests(unittest.TestCase):
         source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"if os\.environ\.get\(service\.HOSTED\):[^\n]*\n\s+threading\.Thread\(target=UPDATER\.watch")
         self.assertEqual(source.count("UPDATER.watch"), 1)
+
+    def test_a_dashboard_on_its_way_out_ends_a_test_run_in_flight(self):
+        # The gate runs on a thread that dies with the program; main() has to end the tests and
+        # wait for their copy to be cleared (service.stop_preflight), whatever else goes wrong.
+        source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+        self.assertRegex(source, r"finally:\n\s+try:\n\s+local_name\.stop\(\)\n\s+finally:\n\s+service\.stop_preflight\(\)")
 
     def test_the_menu_hosted_run_marks_itself_hosted(self):
         source = (ROOT / "service.py").read_text(encoding="utf-8")

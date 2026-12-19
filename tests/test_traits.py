@@ -55,6 +55,16 @@ class ModelTests(unittest.TestCase):
         own = station(bundles=("npr_cadence",), traits={"timing": "none"})
         self.assertEqual((own.trait("platform"), own.trait("timing")), ("NPR Cadence", "none"))
 
+    def test_every_bundle_is_itself_sound(self):
+        for name, shared in traits.BUNDLES.items():
+            self.assertEqual(traits.problems(shared), [], name)
+
+    def test_a_delay_is_a_number_of_seconds_or_says_why_not(self):
+        for good in (70, 62.5, UNKNOWN, traits.NOT_APPLICABLE):
+            self.assertEqual(traits.problems({"delay": Seen(good, "2026-12-18")}), [], good)
+        for bad in (True, False, "70", None):
+            self.assertIn("delay cannot be", traits.problems({"delay": Seen(bad, "2026-12-18")})[0], bad)
+
     def test_no_bundle_for_a_group_of_one(self):
         for bundle in traits.BUNDLES:
             self.assertGreater(len([st for st in STATIONS if bundle in st.bundles]), 1, bundle)
@@ -133,7 +143,9 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
 
     def test_an_unknown_or_absent_delay_shifts_nothing(self):
         answer = {"title": "A", "started": 1000, "duration": 200}
-        for stated in ({}, {"delay": Seen(UNKNOWN, "2026-12-18")}, {"delay": Seen(traits.NOT_APPLICABLE, "2026-12-18")}):
+        # True is a number to Python (1), so a slip in stations.py must not shift a pie by a second.
+        for stated in ({}, {"delay": Seen(UNKNOWN, "2026-12-18")}, {"delay": Seen(traits.NOT_APPLICABLE, "2026-12-18")},
+                       {"delay": Seen(True, "2026-12-18")}):
             self.assertEqual(self._now(station(traits=stated), answer)["started"], 1000, stated)
 
     def test_an_observed_delay_shifts_the_start(self):

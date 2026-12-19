@@ -129,6 +129,8 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
         plain = given.value if isinstance(given, Seen) else given
         if trait.values is not None and plain not in trait.values:
             out.append(f"{name} cannot be {plain!r}; it is one of {', '.join(trait.values)}")
+        if name == "delay" and (isinstance(plain, bool) or not (isinstance(plain, (int, float)) or plain in (UNKNOWN, NOT_APPLICABLE))):
+            out.append(f"delay cannot be {plain!r}; it is a number of seconds, {UNKNOWN!r} or {NOT_APPLICABLE!r}")
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
     return out
