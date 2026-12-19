@@ -715,11 +715,11 @@ Three things follow from that:
 
 *Miles's idea (19 Dec 2026).* Add Dave FM, which is another station.
 
-- **Which Dave FM:** the one on air in Montana (Miles, 19 Dec 2026). A search the same day
-  found the name on more than one Montana frequency, so the exact one is still to confirm:
-  107.7 Dave FM in Butte (call sign KMTZ, adult hits) and 104.5 Dave FM in Helena ("hits and
-  variety"). They may carry the same programme. None of this was confirmed against the
-  station's own site, and no stream was tried.
+- **Which Dave FM:** the one from Helena, Montana (Miles, 19 Dec 2026). A search the same day
+  lists it as 104.5 Dave FM, "Helena's hits and variety". The name is also used on 107.7 in
+  Butte (call sign KMTZ), which is not the one meant, though the two may carry the same
+  programme. None of this was confirmed against the station's own site, and no stream was
+  tried.
 - **It is a different kind of station.** The twelve are public and independent stations. Dave
   FM is a commercial one, so expect advert breaks, probably an advert on connecting (the trait
   in C1), and a stream whose quality has to be measured, not assumed.
@@ -731,8 +731,7 @@ Three things follow from that:
   Playing a thirteenth on This device is the easy half, since a browser plays any stream
   address; playing it on the house is the half S4 has to solve.
 - **Size:** Small as a swap. As a thirteenth it rides on S4.
-- **Decide:** Butte or Helena, if they differ. Swap or thirteenth, and if a swap, which station
-  gives way.
+- **Decide:** swap or thirteenth, and if a swap, which station gives way.
 
 ### S8. Your local NPR station, wherever the device is
 
@@ -756,10 +755,12 @@ NPR station based on the device's location.
   best. For WUNC it listed an MP3 stream, while the lineup uses a 128k AAC stream found by
   hand. A station found this way should say so, not pose as hand-picked.
 - **It is a thirteenth station,** and one whose identity changes, so it leans on S4.
+- **Decided by Miles (19 Dec 2026): one local NPR station,** not a list to choose from.
 - **Size:** Medium.
 - **Decide:**
-  - One station (the main news station nearby) or a short list to choose from. A city often
-    has several: news, classical, music.
+  - Which one, when a place has several. The test point in New York returned seven. The
+    natural pick is the main news station nearest the device, but the finder's order and what
+    marks a station as the main one were not examined.
   - On This device only, or on the house as well.
   - What to show at home, where the local station is already one of the twelve.
 
