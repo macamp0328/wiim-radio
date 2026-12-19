@@ -281,6 +281,10 @@ assume any streamer is on, and never assume they were all on when a change was p
 - The dashboard must stay quick with any of them off: a page refresh waits at most `STATE_WAIT`
   for streamer status and not at all for one that was silent last time, and Play waits at most
   `JOIN_PATIENCE` for each other streamer. Every streamer is still asked on every refresh.
+- A switch stays held until the leader says it is playing the station, at most `PLAYING_WAIT`
+  after the regrouping (`Devices._await_playing`). The page lights a station only when the
+  leader reports `play` with that station's address, so letting go any earlier shows a house
+  with nothing playing. Stop ends the wait at once.
 - A Mini remembers its group across a power cycle: on 18 Dec 2026 old funk was following BeatBaton
   again 1.7s after it first answered, with no help from this code.
 - `Devices.auto_join` (run every `AUTO_JOIN_SECONDS` by the dashboard) is a safety net for a

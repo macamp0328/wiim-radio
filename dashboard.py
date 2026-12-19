@@ -56,6 +56,8 @@ STALE_AFTER = 300        # keep showing the last good answer this long when a fe
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
+PLAYING_WAIT = 8.0       # longest a switch stays held, after regrouping, for the leader to say it is playing
+PLAYING_POLL = 0.3       # how often it is asked meanwhile
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
 UPDATE_FIRST = 60        # seconds after start before the first look at GitHub for newer code
 UPDATE_SECONDS = 300     # how often to look after that
@@ -239,6 +241,29 @@ class Devices:
         with self._switch_lock:
             return self._stop_gen != gen
 
+    def _await_playing(self, leader: wiim.WiiM, slot: int, stop_gen: int) -> str:
+        """Keep a switch held until the leader says it is playing `slot`, which is what lights the
+        station on the page. Returns "playing", "cancelled" (Stop arrived) or "waited".
+
+        A streamer answers the Play command at once and then takes a few seconds to start the
+        stream. Letting go of the buttons in between left every phone showing nothing playing
+        and Stop greyed out (seen on the real house, 19 Dec 2026). A stream that never starts
+        must not hold the house either, so this gives up after PLAYING_WAIT."""
+        deadline = time.monotonic() + PLAYING_WAIT
+        while True:
+            if self._is_cancelled(stop_gen):
+                return "cancelled"
+            try:
+                if leader.status().get("state") == "play":
+                    playing = BY_URL.get(leader.current_uri())
+                    if playing and playing.slot == slot:
+                        return "playing"
+            except (wiim.WiiMError, ValueError):
+                pass                    # busy starting the stream: ask again
+            if time.monotonic() >= deadline:
+                return "waited"
+            time.sleep(PLAYING_POLL)
+
     def load(self) -> None:
         """Start with the remembered streamers straight away, then look for new or moved ones."""
         self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="never")}
@@ -364,7 +389,7 @@ class Devices:
                     return {"ok": True, "cancelled": True, "warnings": []}
 
                 problems += wiim.gather_group(leader, reachable)
-                if self._is_cancelled(stop_gen):
+                if self._await_playing(leader, slot, stop_gen) == "cancelled":
                     try:
                         leader.stop()
                     except wiim.WiiMError:
