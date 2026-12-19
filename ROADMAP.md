@@ -7,7 +7,7 @@ is, and what would need deciding first, so it can be tuned before any work start
 **Finished ideas stay here, marked ✅.** When an idea is built it keeps its row in the table
 ("All ideas at a glance") and its section further down, and both are marked done with the date.
 The section then says what was built and how it differs from the idea. Other ideas that leaned on
-it are corrected in the same push as the code.
+it are corrected in the same pull request as the code.
 
 This file is not the change log. What changed and when is in `CHANGELOG.md` and on the
 repository's Releases page on GitHub.
@@ -21,7 +21,7 @@ Sizes are about scope, not time:
 - **Medium**: touches several files, or needs a careful test on the real streamers.
 - **Large**: a new area of the project.
 
-## Where things stand (18 Dec 2026)
+## Where things stand (19 Dec 2026)
 
 What exists today, in brief. For how it got here, see `CHANGELOG.md`.
 
@@ -39,14 +39,23 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   `python3 youtube.py setup`), and direct YouTube Share links with a copy dialog fallback.
 - Pies that follow the sound, not the website. The sound reaches the house 40 to 75 seconds after
   a station's website says a song started. Eight stations were timed on 18 Dec 2026 and each
-  carries its own `delay` in `stations.py`, which shifts its pie and the times in its last 10.
-  KCRW and WWOZ could not be timed that way (see T1), and WNCU and WUNC give no start times.
+  carries its own measured `delay` in `stations.py`, which shifts its pie and the times in its
+  last 10. KCRW and WWOZ could not be timed that way (see T1), and WNCU and WUNC give no start
+  times.
+- Station traits. Every way the stations differ from each other (a delay, an advert on
+  connecting, a feed read from a web page, and so on) is a named trait, and each station states
+  only where it differs. `python3 traits.py` prints the whole grid.
 - A song log. Every station is asked once a minute round the clock, and what it played is kept
   for one month in `history/`, one file per day.
 - A home screen icon and name for the phone. On Android it opens in a Chrome tab; full screen
   is L13.
-- The 📻 menu bar item: is it serving, Restart, Update to latest main.
-- Pushing to main restarts the dashboard by itself.
+- A status page at http://onair.local/status, linked from the main page: the version and how
+  long it has been running, how each feed is doing, which streamers are on, and whether YouTube
+  Music is connected.
+- The 📻 menu bar item: is it serving, Restart, Update to latest main, Go back one version.
+- Updates by themselves. Work reaches main through a pull request. Once one is merged the Mac
+  notices within five minutes, runs the new code's tests, and restarts onto it. If a version
+  turns out bad, Go back one version returns to the one before and holds there.
 
 ## Miles's five (added 18 Dec 2026)
 
@@ -81,9 +90,9 @@ later the same day. L12 stood alone. L4 builds on the last 10 songs, because the
 is often the one that just ended, and needs a one-time Google sign-in at `/youtube/setup` (or
 `python3 youtube.py setup`) before YouTube Music sync and Share links go live.
 
-**C1, station traits** (added later the same day) changes nothing you can see, but it is the
-groundwork that keeps S4, S6, L8 and L9 from turning into a pile of per-station special cases.
-It is best done as the first step of whichever of those is built first.
+**C1, station traits. ✅ Done on 19 Dec 2026.** Added later on 18 Dec. It changes nothing you can
+see, but it is the groundwork that keeps S4, S6, L8 and L9 from turning into a pile of
+per-station special cases. Miles picked it as its own piece of work, ahead of those.
 
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make the song log more accurate and L9 far more realistic, so they
@@ -97,8 +106,10 @@ None of these were asked for. They are cheap and remove a daily annoyance each:
 
 - **Volume per room on the page** (L1). The one thing that still sends you to the WiiM app.
 - **Feed health in the menu bar** (S3). Two feeds are scraped and will break one day; this is
-  how you find out the same day instead of weeks later.
-- **Update waiting indicator** (R1). Tells you when the Update menu item has something to do.
+  how you find out the same day instead of weeks later. The status page (R6) already shows it
+  to anyone who looks.
+- **Update waiting indicator** (R1). Mostly overtaken by R7: updates now arrive by themselves.
+  What is left is saying in the menu when one is being held back or was refused.
 
 ## All ideas at a glance
 
@@ -130,16 +141,16 @@ below says what was built.
 | B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes | |
 | B3 | Line in to the whole house | Beyond radio | Medium | | |
 | R1 | Update waiting indicator | Running it | Small | | |
-| R2 | Go back one version | Running it | Small | | |
+| R2 | Go back one version | Running it | Small | | ✅ Done 19 Dec 2026 |
 | R3 | Play and stop from the menu bar | Running it | Small to medium | | |
 | R4 | Keyboard shortcuts | Running it | Small | | |
 | R5 | Tell me when something breaks | Running it | Small | | |
-| R6 | A status page for the phone | Running it | Small | | |
-| R7 | Update by itself | Running it | Small | | |
+| R6 | A status page for the phone | Running it | Small | | ✅ Done 19 Dec 2026 |
+| R7 | Update by itself | Running it | Small | | ✅ Done 19 Dec 2026 |
 | H1 | Presets catch up when a room comes on | Hardware | Medium | | |
 | H2 | Firmware change warning | Hardware | Small | | |
 | H3 | Switch a room on from the page | Hardware | Unknown | | |
-| C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes | |
+| C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes | ✅ Done 19 Dec 2026 |
 | T1 | Finish the untested list | Testing | Medium | | |
 
 ---
@@ -305,7 +316,9 @@ a break, the house hops to a station where a song has just started.
   appeared" and "the feed has gone quiet". Both are guesses. On top of that the sound runs 40 to
   75 seconds behind the feed. Eight stations now carry a measured `delay` for this (18 Dec 2026),
   so a hop can allow for it; without that it would clip the end of a song or land in the tail of
-  someone else's break. KCRW and WWOZ have no measured delay yet.
+  someone else's break. KCRW and WWOZ have no measured delay yet. Which stations can open with
+  an advert is recorded too (the `opens_with_advert` trait, C1), so a hop can avoid landing in
+  one.
 - **S6 changes this picture.** Some streams announce their own breaks in text that travels with
   the audio. Where that exists it is a fact, not a guess, and it is in step with what is heard.
 - **How to get there safely:** first run it in watch-only mode, where it changes nothing and
@@ -468,7 +481,9 @@ dropdown naming the station whose feed has stopped answering.
 
 - **Why:** The Current and WFUV are read from web pages and will break when those sites change.
   Today the only sign is a greyed-out card that is easy to miss.
-- **Size:** Small. `dashboard.py --check` already does the checking; this surfaces it.
+- **Size:** Small, and smaller since R6. The dashboard now keeps each feed's health (when it
+  last answered, when it last named anything, since when it has been failing) and shows it on
+  the status page. What is left is passing that to the menu through `service.py status --json`.
 - **Decide:** how long a feed must be silent before it counts as broken (overnight automation on
   some stations sends nothing for hours and that is normal).
 
@@ -485,6 +500,8 @@ started from the page.
 - **What stays the same:** the Pro's front button still cycles the twelve presets only.
 - **Size:** Medium. The direct play has to be tried on the real streamers. Each added station
   also needs a now-playing source; many streams carry their own song titles, which costs nothing.
+  Since C1 a new station is its addresses plus the traits where it differs, so the lineup side
+  of this is a few lines per station.
 - **Decide:** which stations to add, and whether the page shows everything as one list or the
   twelve presets first with the rest under "more". With L10, the most played could simply rise
   to the top wherever they come from.
@@ -559,6 +576,9 @@ Three things follow from that:
 - **L9, auto switch:** announced breaks and advert flags, in step with the sound.
 - **The last 10 songs:** true start times, and a second source when a website feed is down.
 - **S3, feed health:** "the stream itself is silent or unreachable", which no website feed shows.
+- **C1, station traits:** the observed traits (opens with an advert, marks its breaks, what the
+  stream text carries) are typed into `stations.py` by hand today, from the looks of 18 Dec 2026.
+  A survey would refresh them and their dates.
 - **S4, more stations:** a station with no usable website feed can still show its song if the
   stream names it.
 - **A bonus, level the loudness:** stations run at different levels (in the probe the quietest
@@ -714,20 +734,43 @@ Switch BeatBaton to its line in or optical input from the page, and have the Min
 
 The menu checks GitHub now and then and says "2 updates waiting" beside Update to latest main.
 
-- **Why:** today the menu cannot tell you whether Update would do anything.
-- **Size:** Small.
-- **Decide:** how often to check. Every 15 minutes is plenty.
+- **Why:** when this was written the menu could not tell you whether Update would do anything.
+- **Mostly overtaken by R7 (19 Dec 2026).** The dashboard now looks at GitHub every five minutes
+  and takes what it finds, so there is normally nothing waiting. Two cases remain where
+  something is: the Mac was sent back one version and is holding there, or the newest version
+  failed its tests on the Mac. The status page says both, and `service.py status --json` carries
+  the hold (`held`), which the menu shows as a line. The refused case is not in the menu yet.
+- **Size:** Small. What is left is one more line in the menu.
+- **Decide:** whether it is still wanted at all.
 
-### R2. Go back one version
+### ✅ R2. Go back one version
+
+**Done on 19 Dec 2026** (v11 in `CHANGELOG.md`).
 
 A menu item that returns to the version that was running before the last update.
 
-- **Why:** if an update breaks the page, this fixes it in one click, without git.
-- **Size:** Small. `service.py` would note the commit it is leaving on every update. Since
-  18 Dec 2026 every shipped version also has a tag (`v1`, `v2` and so on, see `CHANGELOG.md`),
-  so "go back to v6" is possible too.
-- **Decide:** going back should not rewrite main on GitHub; it only changes what this Mac runs
-  until the next update. Is that the behaviour you want?
+- **Why:** if an update breaks the page, this fixes it in one click, without git. It was built
+  together with R7, because R7 said it should exist first.
+- **What was built:**
+  - `python3 service.py back`, and **Go back one version** in the 📻 menu, which runs it. The
+    menu item is greyed out when there is nothing to go back to.
+  - Every time main moves in the main folder (an update by itself, Update to latest main, or a
+    commit or merge made there), the version that was running is noted in `deploy.json`.
+  - Going back moves this Mac's main to that version, restarts the dashboard, and holds: the
+    dashboard will not update itself onto the version it went back from. It moves on when
+    GitHub's main has something newer, or with Update to latest main.
+  - It refuses, and changes nothing, when the main folder has uncommitted changes, is not on
+    main, or has commits GitHub does not have.
+  - The status page, the menu and `service.py status` all say when the Mac is being held back.
+- **Decided by Miles:** build it alongside R7 (18 Dec 2026). The idea's own question, whether
+  going back should leave GitHub alone, was settled the way the idea proposed: it only changes
+  what this Mac runs.
+- **Where it differs from the idea:** it is one step. After going back there is nothing further
+  back until main moves again. "Go back to v6" by tag was not built.
+- **Mind:** a version from before v11 has no updater and no `back`. After going back that far
+  the Mac stays put until Update to latest main is clicked.
+- **Still owed:** clicking it in the menu on the real Mac (see T1). It has been run end to end
+  only as a rehearsal, with throwaway repositories standing in for GitHub and the main folder.
 
 ### R3. Play and stop from the menu bar
 
@@ -755,21 +798,68 @@ A Mac notification when the dashboard stops serving, a restart fails, or a feed 
 - **Decide:** what is worth interrupting you for. A streamer going off is normal and should
   never notify.
 
-### R6. A status page for the phone
+### ✅ R6. A status page for the phone
+
+**Done on 19 Dec 2026** (v11 in `CHANGELOG.md`).
 
 A plain page at `/status`: version, running since, each feed's health, each streamer.
 
 - **Why:** the menu bar answers "is it working" only at the Mac. This answers it from the couch.
-- **Size:** Small.
+- **What was built:**
+  - http://onair.local/status, reached from a small **Status** link beside "Updated" on the main
+    page. It refreshes every 30 seconds and changes nothing.
+  - **Version:** the change log version and commit that are running and since when, when GitHub
+    was last looked at and what was found (R7), and a line when the Mac is held back one version
+    or a newer version was refused (R2).
+  - **Station feeds:** a dot per station (answering, failing but still showing its last answer,
+    failing, not asked yet), what it last said and how long ago. Tap a station for where its
+    information comes from, the error and since when if it is failing, and what is worth knowing
+    about it from its traits (C1): read from a web page, no song lengths, how far the sound runs
+    behind, whether a connection can open with an advert.
+  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute.
+  - **YouTube Music:** connected or not, how many songs are saved and how many are still
+    waiting to reach the playlist. No keys or tokens are shown.
+  - `/api/status` carries the same as data.
+- **Where it differs from the idea:** it also covers YouTube Music and updates, which did not
+  exist when the idea was written. A feed that answers but has named nothing for half an hour
+  gets its own warning, which is how a scraped page that has changed shows up.
+- **Still owed:** opening it on the phone itself (see T1). It was checked in a browser at phone
+  width.
 
-### R7. Update by itself
+### ✅ R7. Update by itself
+
+**Done on 19 Dec 2026** (v11 in `CHANGELOG.md`).
 
 The Mac pulls and restarts whenever main changes on GitHub, with no click.
 
-- **Why:** pushing from anywhere would deploy.
-- **Size:** Small, on top of R1.
-- **Decide:** this trades control for convenience; a restart could land mid-song (playback is
-  not touched, but the page blinks). R2 should exist first.
+- **Why:** merging from anywhere deploys. It is also what makes "everything goes through a pull
+  request" comfortable: nobody has to be at the Mac to finish the job.
+- **What was built:**
+  - The dashboard that the menu bar item hosts looks at GitHub's main one minute after it
+    starts and every five minutes after that.
+  - When there is something newer it first runs that code's offline tests in a separate copy,
+    with the same Python that runs the dashboard. Only if they pass does it move the main folder
+    forward and exit, and its host starts the new code as with any restart.
+  - A version whose tests fail is left alone and not tried again. The status page names it and
+    says why. The next version that reaches GitHub is tried afresh.
+  - It waits for a station switch to finish before restarting.
+  - It does nothing while the main folder has uncommitted changes or is not on main, and the
+    status page says so.
+  - A copy started by hand, from a worktree or as a trial never updates anything.
+    `"auto_update": false` in `config.json` switches it off.
+  - **Update to latest main** in the menu stays the plain override: it runs no tests, and it
+    lifts a hold or a refusal.
+- **Decided by Miles:** build R2 alongside it, and test new code before taking it (18 Dec 2026).
+- **Decided while building, say if any should change:** every five minutes; the looking is done
+  by the dashboard itself and not by the menu; Update to latest main is not gated.
+- **Where it differs from the idea:** it was not built on top of R1, which does not exist. The
+  test gate was not in the idea.
+- **Mind:** a restart never touches what the house is playing, and a phone playing on This
+  device keeps playing. The page blinks for a couple of seconds. A Google sign-in that is half
+  way through at `/youtube/setup` would have to be started again.
+- **Still owed:** a real update arriving by itself from GitHub (see T1). The first pull request
+  merged after v11 is that test. It has been run end to end only as a rehearsal, with throwaway
+  repositories standing in for GitHub and the main folder.
 
 ---
 
@@ -805,11 +895,56 @@ page and would join the group by itself a few seconds later.
 
 ## Under the hood
 
-### C1. Station traits: one data model for how stations differ
+### ✅ C1. Station traits: one data model for how stations differ
+
+**Done on 19 Dec 2026** (v11 in `CHANGELOG.md`).
 
 *Miles's idea.* The stations differ in a lot of small ways, and each difference usually applies
 to only a few of the twelve. Give the code one consistent way to record those differences, so a
 rule is written once against the difference and not once per station.
+
+**What was built.**
+
+- `traits.py` holds the one list of traits. Each has a name, a plain meaning, the answers it can
+  take, a default, whether it is stated by hand or observed, and what reads it.
+- Each station in `stations.py` states only where it differs. `Station.trait("delay")` gives its
+  answer: its own, else its bundle's, else the default. A misspelt trait is an error, in the
+  code and in a test.
+- Observed answers carry the day they were seen and what they rest on ("seen on 2 of 3 looks",
+  "12 songs, 64 to 74 s"). "Unknown" is its own answer: KCRW and WWOZ have an unknown delay,
+  which is not the same as none.
+- One bundle, because only one is real: the three stations on NPR's Cadence platform.
+- `python3 traits.py` prints the grid, stations down the side and traits across, then what each
+  column means, what reads it, and what every observation rests on.
+- The rules that used to look at a station's own fields now ask about traits: the delay that
+  shifts a pie, the time zone of a feed's clock (WXPN's was written into its parser), and the
+  order of title and artist in stream text (WNCU's rode in another field). The status page (R6)
+  reads traits to say what is worth knowing about each feed.
+- Nothing you can see on the main page changed, and the existing tests are what show it.
+
+**Decided by Miles.** Build it now as its own piece of work (18 Dec 2026). Record the advert
+trait and change nothing on the main page for it (19 Dec 2026).
+
+**Decided while building, say if any should change.** Observed traits are typed into
+`stations.py` with their date, since there is no survey yet to write them (that is S6). Nothing
+expires an observation; the grid shows its date so an old one can be seen.
+
+**Where it differs from the idea.**
+
+- A station still has one information source (`feed`). The sketch below shows a list of them;
+  that waits for a feature that needs a second source.
+- Three traits are recorded that no rule reads yet (what the stream text carries, whether the
+  stream marks its breaks, whether the feed says what is next), because the table below was to
+  be recorded whole. The grid says "read by nothing yet" beside each, so they are easy to find
+  and to drop if L9 and S6 never use them.
+- Two extra traits came out of the code: the time zone of a feed's clock, and the platform a
+  feed runs on.
+
+**Still owed.** The delay on KCRW and WWOZ (see T1). Whether WBGO's "return to program" text is
+a break signal or a stuck value. What WUNC's stream text carries, which nobody noted. Whether
+the WiiMs get the opening advert when a preset starts.
+
+**The idea as written on 18 Dec 2026** follows, since it is the reasoning behind the model.
 
 **The shape of the problem.** There are no tidy families. Three looks at the streams on
 18 Dec 2026, plus the code, give this:
@@ -897,12 +1032,10 @@ behind them.
   traits. Done as the opening step of S4 or S6, the feature shows which ones are real.
 
 - **Size:** Medium. No new behaviour; the existing tests are what prove nothing changed.
-- **Decide:**
-  - When: as its own piece of work, or as the opening step of the first feature that needs it.
-    The second is recommended.
-  - Where observed traits live: typed into `stations.py` after a survey, or in a file the
-    survey writes and the code reads. The second keeps itself current but is more to build.
-  - How long an observation is trusted before it is checked again.
+- **Decided, as above:** it was built as its own piece of work, and observed traits are typed
+  into `stations.py`. A file that a survey writes and the code reads would keep itself current;
+  that belongs to S6. How long an observation is trusted before it is checked again is still
+  open, and nothing expires one today.
 
 ---
 
@@ -932,7 +1065,11 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - Play while a Mini is off, and with BeatBaton as the one that is off.
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.
-- The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log.
+- The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
+  one version (R2).
+- An update arriving by itself from GitHub (R7). The first pull request merged after v11 is
+  that test: the status page should say it updated, within about five minutes of the merge.
+- The status page (R6) opened on the phone.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
 
 Some of these start or regroup playback, so they need a time when nobody is listening.

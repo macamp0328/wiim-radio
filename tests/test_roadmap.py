@@ -54,6 +54,10 @@ class RoadmapTests(unittest.TestCase):
         done = {n for n, ticked in sections(self.text).items() if ticked}
         self.assertLessEqual({"L2", "L3", "S1", "S2"}, done)
 
+    def test_the_four_built_on_19_dec_are_marked(self):
+        done = {n for n, ticked in sections(self.text).items() if ticked}
+        self.assertLessEqual({"C1", "R2", "R6", "R7"}, done)
+
     def test_no_em_dashes(self):
         self.assertNotIn("\u2014", self.text)
 

@@ -43,6 +43,16 @@ His stated preference: Claude does the work end to end; he plugs things in and c
   the streamers on the LAN. So the dashboard is a stdlib Python server on the Mac, opened from the
   phone over home Wi-Fi.
 - **Stdlib only, Python 3.9.** So it runs on the Mac with nothing to install.
+- **A branch and a pull request for everything** (Miles, 19 Dec). Nothing is pushed straight to
+  main, and Miles merges. The same goes for the menu bar item in his `helpers` repository.
+- **Merging is the deploy** (19 Dec, roadmap R7 and R2). The hosted dashboard looks at GitHub
+  every five minutes, tests new code in a bare copy before taking it, and restarts itself.
+  Miles wanted "Go back one version" in place before the Mac updated itself, and wanted new code
+  tested first. Chosen while building and his to change: five minutes; the looking is done by
+  the dashboard, not the menu; the menu's Update is not gated.
+- **Traits, not families** (Miles's idea, 19 Dec, roadmap C1). Each way the stations differ is a
+  named trait in `traits.py`, and a station states only where it differs. Miles chose to record
+  the advert trait without changing the main page for it.
 
 ## The devices
 
@@ -91,6 +101,17 @@ Tested:
   stream payloads and UI behaviour, `saved.jsonl` deduplication and atomic writes, YouTube
   candidate scoring, search caching, OAuth token handling and playlist sync, and locked `0600`
   `config.json` updates.
+- Station traits (19 Dec): no behaviour was meant to change, and the existing tests and a live
+  check of all 12 feeds passed unchanged.
+- The status page (19 Dec) on a trial copy at phone width, with real feeds and reading the real
+  streamers: one Mini off, the house playing The Current. Not on a phone.
+- Updating by itself and going back (19 Dec), as a rehearsal: a throwaway repository standing in
+  for GitHub, a clone of it standing in for the main folder, and a dashboard run from the clone
+  with `/usr/bin/python3`. A new commit was tested in a bare copy, taken, and the dashboard exited
+  by itself, about 27 seconds after the commit appeared. `back` returned to the version before
+  and the dashboard then held there. A commit with a failing test was refused and named on the
+  status page. Nothing in this touched the real main folder or the real GitHub.
+- The whole test suite passes in a copy with no `.git` folder, which the update gate relies on.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -115,6 +136,12 @@ Not tested:
   there is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
+- A real update arriving by itself. The rehearsal used a repository on the same disk. Whether
+  the dashboard, started by Hammerspoon, can fetch from GitHub with the Mac's saved login is
+  only proved by the first pull request merged after v11: the status page should then say it
+  updated.
+- "Go back one version" clicked in the menu, and `service.py back` in the real main folder.
+- The status page on a phone.
 
 ## Loose ends
 
@@ -132,8 +159,12 @@ Not tested:
   (its site icon is cropped mid-word) and KCRW (its image host refuses requests that do not come
   from a browser, which the WiiM app's would not).
 - The pie delays came from a separate branch, `claude/pie-stream-delay`, which Miles merged on
-  18 Dec after the four roadmap items. Eight stations carry a measured `delay`. KCRW and WWOZ
-  send no titles in their streams and are left at 0; they would have to be timed by ear.
+  18 Dec after the four roadmap items. Eight stations carry a measured `delay`, which since
+  19 Dec is one of their traits. KCRW and WWOZ send no titles in their streams, so theirs is
+  recorded as unknown; they would have to be timed by ear.
+- The observed traits (an advert on connecting, what the stream text carries, whether a stream
+  marks its breaks) were typed into `stations.py` from three looks on 18 Dec. Nothing refreshes
+  them; that would be the stream survey (roadmap S6). Each carries its date.
 - The looked-up song lengths (KEXP, KCRW, WXPN, WFUV) are the pie's weak spot: about 1 song in 6
   gets a length more than 20 seconds too long. Miles asked for the lookup to be tightened; scoring
   the ideas against 254 real plays showed that choosing a different cut does not help, because the
@@ -141,9 +172,13 @@ Not tested:
 - The Current and WFUV are scraped from web pages and will break when those sites change.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)
-  through `service.py`, and restarted by git hooks whenever main changes in the main folder. Built
-  in the first Claude Code session at Miles's request. A launchd agent was tried first and dropped
-  for this Mac: macOS blocked it from the streamers unless all of "Python" was allowed.
+  through `service.py`. Since 19 Dec it moves itself onto whatever is merged to main on GitHub;
+  git hooks still restart it when main changes in the main folder by hand. Built in the first
+  Claude Code session at Miles's request. A launchd agent was tried first and dropped for this
+  Mac: macOS blocked it from the streamers unless all of "Python" was allowed.
+- The update gate runs the offline tests with `/usr/bin/python3` before taking a new version. A
+  test that is slow, needs the internet or needs a git checkout would stop every update. The
+  gate gives up after two minutes; the suite takes about 20 seconds there.
 - Per-room play was removed when whole-house play went in. Miles has not asked for it back.
 
 ## How the first session was constrained (so you do not repeat its workarounds)

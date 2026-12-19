@@ -3,11 +3,37 @@
 What changed in On Air, newest first. It is written for the person using it: what you would
 notice, not a list of commits.
 
-Each entry is one version that was shipped to main, which is also what the Mac runs. The same
+Each entry is one version that was merged to main, which is also what the Mac runs. The same
 entries are on the repository's Releases page on GitHub, each with a tag (`v1`, `v2` and so on)
 marking the exact code. `python3 release.py` checks this file and publishes it there.
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
+
+## v11 (19 Dec 2026): A status page, updates by themselves, go back one version, station traits
+
+- New: a status page for the phone at http://onair.local/status, reached from a small **Status**
+  link beside "Updated" at the top of the main page. It shows which version is running and since
+  when, how each of the twelve station feeds is doing, which streamers are on, and whether
+  YouTube Music is connected. Tap a station for where its information comes from and what is
+  worth knowing about it. It refreshes every 30 seconds and changes nothing. (Roadmap R6.)
+- New: the Mac updates itself. The dashboard looks at GitHub every five minutes. When there is a
+  newer version it runs that version's own tests first, and only if they pass moves onto it and
+  restarts. The music carries on. A version whose tests fail is left alone, and the status page
+  names it and says why. `"auto_update": false` in `config.json` switches this off. (Roadmap R7.)
+- New: **Go back one version** in the 📻 menu, and `python3 service.py back`. It returns to the
+  version that ran before the last update and stays there until GitHub has something newer, or
+  until you click Update to latest main. It changes this Mac only, never GitHub. The menu item
+  itself is a change to the separate `helpers` folder and arrives with that. (Roadmap R2.)
+- New: station traits. Every way the stations differ from each other (how far the sound runs
+  behind the feed, whether a connection can open with an advert, a feed read from a web page,
+  and so on) now has one name and one place, and each station states only where it differs.
+  `python3 traits.py` prints the whole grid. Nothing on the main page changes. (Roadmap C1.)
+- Changed: **Update to latest main** is now also the way past the safety checks: it takes what
+  is on GitHub at once without testing it, and it lifts a hold left by Go back one version.
+- Changed: KCRW and WWOZ, whose delay nobody has been able to measure, are now recorded as
+  "unknown" instead of 0. Their pies behave as before.
+- Changed: the rule for working on the project. Everything is built in a branch and merged
+  through a pull request, and nothing is pushed straight to main. Merging is now the deploy.
 
 ## v10 (19 Dec 2026): Reliability, playback, YouTube and browser fixes
 

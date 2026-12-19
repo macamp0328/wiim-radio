@@ -1,6 +1,7 @@
 {
   "leader": "BeatBaton",
   "auto_join": true,
+  "auto_update": true,
   "devices": [
     {"ip": "192.168.86.57", "name": "BeatBaton", "model": "WiiM_Pro_with_gc4a"}
   ]

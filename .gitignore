@@ -3,12 +3,14 @@ __pycache__/
 .DS_Store
 
 # Local to each machine: streamer addresses, preset backups (these can hold account-specific URLs),
-# the song log, saved songs, and the YouTube lookup cache
+# the song log, saved songs, the YouTube lookup cache, and what updating remembers between runs
 config.json
 backups/
 history/
 saved.jsonl
 youtube_cache.json
+deploy.json
+deploy.json.tmp
 
 # Personal Claude Code settings
 .claude/settings.local.json

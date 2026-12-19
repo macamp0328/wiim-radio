@@ -12,8 +12,11 @@ compressed where both exist, and nothing that re-encodes the audio on its way to
 Open **http://onair.local** on any phone or laptop on home Wi-Fi.
 
 The dashboard runs in the background on the Mac. It starts when you log in, comes back by itself
-if it ever stops, and restarts onto new code whenever the `main` branch changes in this folder,
-so there is nothing to start or stop by hand.
+if it ever stops, and updates itself whenever the `main` branch changes on GitHub, so there is
+nothing to start, stop or deploy by hand.
+
+To see how it is doing from the couch, tap **Status** beside "Updated" at the top of the page, or
+open **http://onair.local/status** (see "The status page" below).
 
 ### The menu bar item
 
@@ -22,7 +25,10 @@ The 📻 in the Mac's menu bar is the control for it. Click it for:
 - whether the site is being served, which version, since when, and which streamers it sees
 - **Open On Air**
 - **Restart**
-- **Update to latest main**: pulls the newest `main` from GitHub and starts it
+- **Update to latest main**: pulls the newest `main` from GitHub and starts it, straight away
+  and without testing it first
+- **Go back one version**: returns to the version that ran before the last update. Greyed out
+  when there is nothing to go back to
 - **Show log**
 
 The icon alone tells you the state: 📻 all good, 📻⚠️ serving but worth a look (older code, or
@@ -30,7 +36,51 @@ blocked from the streamers), 📻❌ not serving, ⏳ working.
 
 The menu is a Hammerspoon module, `hammerspoon/onair.lua` in the separate `helpers` folder, and it
 is also what keeps the dashboard running. Hammerspoon starts at login, so the dashboard does too.
-Restart and Update never touch playback.
+Restart, Update and Go back never touch playback.
+
+### Updates by themselves, and going back
+
+New versions reach `main` on GitHub through pull requests. The dashboard looks there every five
+minutes. When there is something newer it first runs the new code's own tests in a separate
+copy; only if they pass does it move this folder forward and restart onto it. The page blinks
+for a couple of seconds and the music carries on. A phone playing on This device keeps playing.
+
+- A version whose tests fail on the Mac is left alone, and the status page names it and says
+  why. The next version that arrives is tried afresh.
+- Nothing is updated while this folder has changes that are not committed, or is not on `main`.
+  The status page says so.
+- **Update to latest main** in the menu is the override: it takes whatever is on GitHub at once,
+  with no tests.
+- **Go back one version** is for a version that passed its tests but turned out bad. It returns
+  to the one before, restarts, and stays there: the dashboard will not take the version it went
+  back from again. It moves on by itself when GitHub has something newer, or when you click
+  Update to latest main. It is one step back only, and it changes this Mac, never GitHub.
+- To switch updating off, add `"auto_update": false` to `config.json`. It takes effect within
+  five minutes, with no restart.
+- A version from before v11 does not know how to update itself. After going back that far, the
+  Mac stays put until Update to latest main is clicked.
+- A Google sign-in that is half way through at `/youtube/setup` when an update lands has to be
+  started again.
+
+### The status page
+
+**http://onair.local/status** is a plain page for a phone that answers "is it working?":
+
+- **Version**: which version is running and since when, when it last looked at GitHub and what
+  it found, and a line if it has been sent back one version or refused a newer one.
+- **Station feeds**: a green dot for a feed that is answering, amber for one that is failing
+  while its card still shows the last good answer, red for one that has failed for longer, with
+  what each last said and how long ago. Tap a station for where its information comes from,
+  the error if there is one, and what is worth knowing about it (read from a web page, no song
+  lengths, how far the sound runs behind, whether a connection can open with an advert). A feed
+  that answers but has named nothing for half an hour is called out, which is how a web page
+  that changed its layout shows up.
+- **Streamers**: which are on, who leads, what is playing, volume and mute.
+- **YouTube Music**: connected or not, and how many saved songs are still waiting to reach the
+  playlist.
+
+It refreshes every 30 seconds and changes nothing. `http://onair.local/api/status` gives the
+same as data.
 
 macOS asks once whether Hammerspoon may find devices on the local network. It must be allowed
 (System Settings > Privacy & Security > Local Network > Hammerspoon), or every streamer shows as
@@ -120,22 +170,25 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 
 | File | What it is |
 | --- | --- |
-| `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. |
+| `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. Each station also states the traits where it differs from the others. |
+| `traits.py` | The list of station traits: every way the stations differ, what each means, and what reads it. `python3 traits.py` prints the grid. |
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
-| `dashboard.py` / `dashboard.html` | The web server and the page it serves. |
+| `dashboard.py` / `dashboard.html` | The web server and the page it serves. The server also keeps itself up to date from GitHub. |
+| `status.html` | The status page at `/status`. |
 | `history.py` | The song log: what every station played, and each station's last 10. |
 | `saved.py` | Saved songs log (`saved.jsonl`), deduplication, and sync state. |
 | `youtube.py` | YouTube Data API search, OAuth 2.0 setup, playlist sync, and CLI (`status`, `setup`, `sync`). |
 | `icon.py` | Draws the home screen icon, so the project holds no image files. |
-| `service.py` | What the menu bar item runs: status, restart, update from GitHub. Also the git hooks that restart the dashboard when the code changes. |
+| `service.py` | What the menu bar item runs: status, restart, update from GitHub, go back one version. Also the test gate the dashboard uses before it updates itself, and the git hooks that restart it when the code changes in this folder. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
-| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves. |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself. |
 | `backups/` | Preset tables saved before each change. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
-| `tests/` | Offline tests: parsers, preset XML, the lineup, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, switched-off streamers, and that the change log and roadmap are well formed. |
+| `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. |
+| `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
@@ -151,6 +204,8 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 service.py status                    # is the dashboard running, and on the latest code?
     python3 service.py restart                   # the menu's Restart
     python3 service.py update                    # the menu's Update to latest main
+    python3 service.py back                      # the menu's Go back one version
+    python3 traits.py                            # how the stations differ, as a grid
     python3 dashboard.py --check                 # test every station feed once
     python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
     python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
@@ -161,7 +216,8 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 To change a station: edit its line in `stations.py`, then `apply all`. Use the best stream the
 station offers, and record its real bitrate and codec on that line. Measure the bitrate from the
 audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send 128k.
-Preset art is a square PNG or JPEG of 150 pixels or more.
+Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
+traits, the ways it differs from the others; `traits.py` lists them and what each means.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
 Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,
@@ -207,8 +263,8 @@ its place is that the whole title has to match, which stops a medley getting the
 first half.
 
 The audio reaches the house well after the feed says a song started, so each station can carry a
-`delay` in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026 by
-watching the song titles inside each audio stream and timing them against the feed:
+`delay` trait in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026
+by watching the song titles inside each audio stream and timing them against the feed:
 
 | Station | Delay | Measured on |
 | --- | --- | --- |
@@ -229,14 +285,21 @@ player stays that far behind). Their figures include those 10 seconds. The Curre
 both ways, came out at 70 and 67 seconds.
 
 WFUV's feed gives start times to the minute only, so its pie can be half a minute out either way
-whatever the delay. KCRW and WWOZ send no titles in their streams; they are left at 0, their pies
-probably fill early, and they would have to be timed by ear.
+whatever the delay. KCRW and WWOZ send no titles in their streams; their delay is recorded as
+unknown and nothing is shifted, so their pies probably fill early. They would have to be timed
+by ear.
+
+The delay is one of the station traits. `python3 traits.py` prints all of them as a grid, with
+what each observation rests on: which streams were seen to open with an advert on 18 Dec 2026
+(KEXP and WFUV on one of three looks, WXPN and WUNC on two), which carry song titles, which
+feeds give a song's length, and so on. An answer nobody has checked shows as "?".
 
 ## Things to know
 
 - Presets are written through an undocumented interface (the one the WiiM app uses). A
   firmware update could change it. Backups are taken automatically before every write.
-- The dashboard has no login. Keep it on the home network.
+- The dashboard has no login. Keep it on the home network. The status page shows no keys or
+  tokens, but it does show the streamers' addresses.
 - It asks all twelve stations what they are playing once a minute, round the clock, for the song
   log (every 20 seconds while the page is open).
 - Needs Python 3.9 or newer. No packages to install.
