@@ -71,7 +71,9 @@ Slash commands: `/check` (tests plus live feed check), `/dashboard` (run it), `/
   `held` from that JSON for its "Go back one version" item.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
   `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
-  that is free and always port 8377. Stopping the dashboard withdraws the name; after a hard kill
+  that is free and always port 8377. On its way out it closes the web port before the main one
+  (`_close_ports`), because a new copy starts the moment the main port is free and must find
+  both. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
 - `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`, and
   `"youtube"` OAuth credentials/tokens (`0600` permissions via `wiim.update_config`). See

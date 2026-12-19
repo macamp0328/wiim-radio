@@ -9,6 +9,13 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v12 (19 Dec 2026): The plain address survives a reload of the menu
+
+- Fixed: after Hammerspoon was reloaded, http://onair.local could stop answering, and only the
+  address ending in `:8377` worked, until the next restart. It happened when the old copy was
+  still asking a station as the new one started. Seen once when v11 was put on the Mac, and once
+  before in the log. The dashboard now gives up both of its ports together as it exits.
+
 ## v11 (19 Dec 2026): A status page, updates by themselves, go back one version, station traits
 
 - New: a status page for the phone at http://onair.local/status, reached from a small **Status**
