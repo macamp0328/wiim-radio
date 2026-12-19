@@ -97,6 +97,11 @@ per-station special cases. Miles picked it as its own piece of work, ahead of th
 **L14, badges** (added 19 Dec 2026) stands alone. Its first badge, the Christmas tree, reads
 the song log that came with L3, so nothing else has to be built first.
 
+**Four more, added 19 Dec 2026: R8, H4, S7 and S8.** R8, a hosted version, is the big one and
+changes what the project is. S8, the local NPR station, mostly makes sense once R8 exists, and
+both it and S7, Dave FM, are a thirteenth station, so they lean on S4. H4, Chromecast, stands
+apart from the rest; it needs the code to stop assuming that "the house" means the WiiM group.
+
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make the song log more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
@@ -141,6 +146,8 @@ below says what was built.
 | S4 | More than twelve stations | Stations | Medium | yes | |
 | S5 | Work out the WWOZ repeats | Stations | Small | | |
 | S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes | |
+| S7 | Add Dave FM | Stations | Small | yes | |
+| S8 | Your local NPR station, wherever the device is | Stations | Medium | yes | |
 | B1 | Today in Grateful Dead history | Beyond radio | Large | yes | |
 | B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes | |
 | B3 | Line in to the whole house | Beyond radio | Medium | | |
@@ -151,9 +158,11 @@ below says what was built.
 | R5 | Tell me when something breaks | Running it | Small | | |
 | R6 | A status page for the phone | Running it | Small | | ✅ Done 19 Dec 2026 |
 | R7 | Update by itself | Running it | Small | | ✅ Done 19 Dec 2026 |
+| R8 | A hosted version, for listening anywhere | Running it | Very large, in stages | yes | |
 | H1 | Presets catch up when a room comes on | Hardware | Medium | | |
 | H2 | Firmware change warning | Hardware | Small | | |
 | H3 | Switch a room on from the page | Hardware | Unknown | | |
+| H4 | Play to other speakers, starting with Chromecast | Hardware | Large | yes | |
 | C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes | ✅ Done 19 Dec 2026 |
 | T1 | Finish the untested list | Testing | Medium | | |
 
@@ -726,6 +735,59 @@ Three things follow from that:
   Python 3.9 but has been dropped from the newest Python, so this code is tied to the system
   Python the dashboard already runs on.
 
+### S7. Add Dave FM
+
+*Miles's idea (19 Dec 2026).* Add Dave FM, which is another station.
+
+- **Which Dave FM:** the one from Helena, Montana (Miles, 19 Dec 2026). A search the same day
+  lists it as 104.5 Dave FM, "Helena's hits and variety". The name is also used on 107.7 in
+  Butte (call sign KMTZ), which is not the one meant, though the two may carry the same
+  programme. None of this was confirmed against the station's own site, and no stream was
+  tried.
+- **It is a different kind of station.** The twelve are public and independent stations. Dave
+  FM is a commercial one, so expect advert breaks, probably an advert on connecting (the trait
+  in C1), and a stream whose quality has to be measured, not assumed.
+- **What adding a station takes:** its best stream (the highest quality the station offers,
+  with the real bitrate recorded), a source for what is playing, square logo art, and the
+  traits where it differs. The `/add-station` command walks through it.
+- **The lineup is full.** Twelve is the WiiM's preset limit. So Dave FM either takes the place
+  of one of the twelve, or it is a thirteenth station that is not a preset, which is S4.
+  Playing a thirteenth on This device is the easy half, since a browser plays any stream
+  address; playing it on the house is the half S4 has to solve.
+- **Size:** Small as a swap. As a thirteenth it rides on S4.
+- **Decide:** swap or thirteenth, and if a swap, which station gives way.
+
+### S8. Your local NPR station, wherever the device is
+
+*Miles's idea (19 Dec 2026).* We already have WUNC, but it would be cool to include the local
+NPR station based on the device's location.
+
+- **Finding the stations is solved.** NPR runs a public station finder that answers without a
+  key or an account. Tried on 19 Dec 2026 with a test point in New York: it returned seven
+  stations (WNYC on FM and AM, WFUV, WBGO and others) with names, cities and stream entries.
+- **Knowing where the device is, is not.** A browser tells a page its location only on a secure
+  (https) page, so not at http://onair.local. That is the same limit as the clipboard in L13.
+  Real device location arrives with L13 or R8. Without either, the choices are a city or zip
+  code typed in once, or the rough location of the internet connection.
+- **Where it earns its place.** At home the answer never changes, and it is already in the
+  lineup. The value is on This device away from home, which pairs it with R8.
+- **What is playing.** Many NPR stations run on the two platforms the dashboard already reads
+  (WYEP, WBGO and WUNC on one, KUTX on the other), but each station has its own id there, and
+  whether the finder gives it was not checked. Without it the card shows the station's name and
+  whatever its stream says about itself.
+- **Sound quality.** The finder lists a stream per station, which may not be the station's
+  best. For WUNC it listed an MP3 stream, while the lineup uses a 128k AAC stream found by
+  hand. A station found this way should say so, not pose as hand-picked.
+- **It is a thirteenth station,** and one whose identity changes, so it leans on S4.
+- **Decided by Miles (19 Dec 2026): one local NPR station,** not a list to choose from.
+- **Size:** Medium.
+- **Decide:**
+  - Which one, when a place has several. The test point in New York returned seven. The
+    natural pick is the main news station nearest the device, but the finder's order and what
+    marks a station as the main one were not examined.
+  - On This device only, or on the house as well.
+  - What to show at home, where the local station is already one of the twelve.
+
 ---
 
 ## Beyond radio
@@ -1000,6 +1062,85 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
 - **Still owed:** a version that fails its tests on the real Mac (see T1). That has only been
   rehearsed, with throwaway repositories standing in for GitHub and the main folder.
 
+### R8. A hosted version, for listening anywhere
+
+*Miles's idea (19 Dec 2026).* Make this a hosted site, specifically for the play on this device
+feature, so that it does not have to be on my Wi-Fi and I do not need the Mac on. This will
+obviously be a bigger project with many tech choices. We will want to let users log in to their
+own Google accounts. The WiiM integration would then need to be separated; perhaps that is just
+based on scanning what is available on the Wi-Fi.
+
+**What carries over as it is:**
+
+- **Playing on the device.** The browser connects straight to each station, so the server
+  carries no audio and nothing is re-encoded. Sound quality is the same as today.
+- **The page.** It is one file and needs little change.
+
+**What still needs a server** (checked 19 Dec 2026):
+
+- **What is playing.** Of seven feeds tried, only three let a page on another site read them
+  (KEXP, the NPR platform, KCRW). WWOZ, WQXR, WFUV and The Current do not. So a hosted page
+  cannot ask the stations itself; a server has to ask for it, as the Mac does now. This cannot
+  be a page with nothing behind it.
+- **The song log, the last 10, the pies and the badges.** Something has to ask every station
+  once a minute, round the clock. One server doing that serves every listener the same answer.
+- **Song lengths and YouTube searches.**
+
+**What changes character:**
+
+- **Sign-in.** Today one Google sign-in lives on the Mac and everyone at home saves into one
+  playlist. Hosted, each person signs in and saves to their own YouTube Music, so the server
+  holds each person's Google permission and has to keep it safe. Google also reviews apps that
+  ask to manage YouTube playlists: until an app is reviewed it shows a warning screen and is
+  limited to a small number of named users. That is fine for family and friends and a real job
+  for anything wider. (From Google's rules as generally known; check when this is picked up.)
+- **The saved list and settings** become per person instead of per house.
+- **The project's rules.** Standard library only, no build step and one Mac have kept this
+  simple. A hosted service adds a host, a domain, https, accounts, a database, a small monthly
+  cost, and a duty of care for other people's data. Python with only its standard library does
+  run on a small rented server, so the rules could survive; hosts that run code only on demand
+  would push towards a rewrite.
+- **It brings https,** which unlocks L13 (full screen on Android, the modern clipboard and share
+  sheet) and device location for S8.
+
+**The WiiM side cannot come along as it is.** A page served from the internet is not allowed
+by browsers to scan a home network or to talk to the streamers. So scanning the Wi-Fi cannot
+happen from the hosted page itself. Three ways to split:
+
+1. **Two front doors.** The hosted site is for listening on a device. The house keeps the
+   dashboard on the Mac at http://onair.local, as now. Simplest, and nothing at home is exposed.
+2. **A helper at home.** The Mac, or a small always-on box, keeps a connection open to the
+   hosted site and carries out house commands for it. That gives house control from anywhere,
+   which is real remote control of the house and needs real security.
+3. **No house control in the hosted version at all.**
+
+**Decided by Miles (19 Dec 2026):**
+
+- **It is for family and friends.** A handful of named people, each signing in with their own
+  Google account. Not a public site. That keeps it inside Google's limits for an app that has
+  not been reviewed, and makes the stations' terms a small question.
+- **The house side is left open for now.** All three ways above stay on the table.
+
+**Stages:**
+
+1. **Split the code** into listening (stations, feeds, the log, the page, device play) and
+   house (streamers, grouping, presets, the menu bar). Worth having even if nothing is ever
+   hosted, and it is also what H4 needs.
+2. **Host the listening half,** with no sign-in: stations, what is playing, the last 10, play
+   on this device. Reached by a private address or one shared password.
+3. **Sign in with Google,** with Save and Share per person.
+4. **The house link** (the helper at home), if it is wanted.
+
+- **Size:** Very large as a whole. Stage 1 is medium and stands alone.
+- **Decide:**
+  - Whether controlling the house from away is wanted at all (left open on 19 Dec 2026).
+  - Whether the Mac's dashboard stays the main one, with the hosted site as a second door, or
+    the hosted site becomes the product and the Mac shrinks to the house helper.
+  - Where to host and what monthly cost is acceptable.
+  - Whether the standard-library and no-build rules still hold for the hosted half.
+  - How family and friends are let in: an invitation list, or anyone with the address who
+    signs in.
+
 ---
 
 ## Hardware awareness
@@ -1029,6 +1170,56 @@ page and would join the group by itself a few seconds later.
 
 - **Size:** Unknown until the outlets' make is known.
 - **Decide:** which outlets they are, and whether you want the page to control power at all.
+
+### H4. Play to other speakers, starting with Chromecast
+
+*Miles's idea (19 Dec 2026).* Expand the device control beyond my local WiiM devices. Being
+able to send through Google Chromecast would be a good start.
+
+- **What is on the network.** A read-only listen on 19 Dec 2026 heard two Chromecast receivers
+  announcing themselves: a Google Nest Mini, and the WiiM Pro itself. BeatBaton is a Chromecast
+  receiver as well as the leader of the WiiM group. Five AirPlay receivers answered too,
+  BeatBaton among them.
+- **It suits radio and the sound quality rule.** With Chromecast the sender hands the speaker a
+  stream address and the speaker fetches the stream itself. Nothing passes through the Mac and
+  nothing is re-encoded. How good the speaker is, is another matter.
+
+**Two ways to send:**
+
+- **From the page.** Google's Cast button, added to the page. It works only in Chrome and on
+  Android, it loads Google's code from the internet (the page is one self-contained file
+  today), and it probably needs https (L13); that last point was not checked.
+- **From the Mac.** The dashboard talks to the speaker, so any phone can press Play, an iPhone
+  included, the same way the WiiMs are driven now. The Chromecast protocol is not in Python's
+  standard library and the usual library for it is an install, so it would be written by hand:
+  finding speakers (the project already uses the Mac's tool for that), an encrypted connection,
+  and Google's message format. Not tried.
+
+**Keeping time is the catch.** A Chromecast speaker cannot join the WiiM group, so the two
+kinds of speaker would not play in step. Either it is either/or, as with This device, or rooms
+are allowed to be out of step with each other. One thing worth a test: since BeatBaton is
+itself a Chromecast receiver, a speaker group made in the Google Home app containing BeatBaton
+and the Nest Mini might keep both kinds in step, with the Minis following BeatBaton as they do
+now. Untested, and it would need you listening.
+
+**What it needs underneath.** The code assumes one house, and that the house is the WiiM
+group. This needs a list of outputs, each of some kind (the WiiM group, a Chromecast speaker,
+this device), each able to play, stop and report. That is the same split as stage 1 of R8, and
+it is where L5 (choose which rooms play) would live.
+
+**After Chromecast.** AirPlay is the obvious next one and is harder under this project's rules:
+with AirPlay the sender carries the audio, so the Mac would have to fetch each stream and pass
+it on, and probably re-encode it.
+
+**Decided by Miles (19 Dec 2026): separate is fine.** A Chromecast speaker is another place to
+play, either/or with the house, like This device. It does not have to play in step with the
+WiiMs, so the Google Home group test above is a curiosity and not a requirement.
+
+- **Size:** Large. The outputs list is medium; the protocol by hand is the uncertain part.
+- **Decide:**
+  - Which speakers you want to reach. If it is the Nest Mini, this is about convenience and
+    not sound quality.
+  - From the page or from the Mac.
 
 ---
 
@@ -1227,7 +1418,8 @@ Some of these start or regroup playback, so they need a time when nobody is list
 Not planned. Listed so the reasoning is not lost.
 
 - **Reaching the page away from home.** The dashboard has no login and assumes home Wi-Fi.
-  Opening it up would need real access control first.
+  Opening it up would need real access control first. Miles has since raised a hosted version
+  for listening on a device, which is a different thing from opening up the Mac: see R8.
 - **Moving off the Mac to a small always-on box.** It would remove the Hammerspoon and macOS
   permission arrangement, but adds a machine to look after. Worth it only if the Mac stops being
   always on.
