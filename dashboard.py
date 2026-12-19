@@ -30,9 +30,11 @@ from urllib.parse import parse_qs, urlparse
 import history
 import icon
 import nowplaying
+import release
 import saved
 import wiim
 import youtube
+import traits
 from stations import BY_SLOT, BY_URL, STATIONS, Station
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
@@ -75,6 +77,7 @@ class NowPlayingCache:
         self._lock = threading.Lock()
         self._refreshing = False
         self._updated = 0.0
+        self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
 
     def _fetch(self, st: Station) -> None:
         try:
@@ -85,7 +88,9 @@ class NowPlayingCache:
             entry = {"info": info, "at": time.time(), "stale": False}
             if self.history:
                 self.history.note(st, info, entry["at"])
-        except Exception:
+            self._note_health(st.slot, entry["at"], info=info)
+        except Exception as e:
+            self._note_health(st.slot, time.time(), error=e)
             with self._lock:
                 previous = self._entries.get(st.slot)
             if previous and time.time() - previous["at"] < STALE_AFTER:
@@ -94,6 +99,36 @@ class NowPlayingCache:
                 entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
         with self._lock:
             self._entries[st.slot] = entry
+
+    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
+        with self._lock:
+            h = self._health.setdefault(slot, {"good": None, "heard": None, "failing_since": None, "error": ""})
+            if error is None:
+                h.update(good=at, failing_since=None, error="")
+                if (info or {}).get("title"):
+                    h["heard"] = at         # a feed can answer and still name nothing: a scraper gone quiet
+            else:
+                why = " ".join(f"{type(error).__name__}: {error}".split())
+                h.update(failing_since=h["failing_since"] or at, error=why[:160])
+
+    def health(self) -> List[dict]:
+        """How each station's feed is doing, for the status page. `state` is "ok", "stale" (failing,
+        and the card still shows the last good answer), "failing", or "waiting" (not asked yet).
+        `good` is when it last answered and `heard` when it last named a song or programme."""
+        with self._lock:
+            rows = []
+            for st in self.stations:
+                h, entry = self._health.get(st.slot), self._entries.get(st.slot)
+                info = entry["info"] if entry else {}
+                if not h:
+                    state = "waiting"
+                elif h["failing_since"]:
+                    state = "stale" if entry and entry["stale"] else "failing"
+                else:
+                    state = "ok"
+                said = " / ".join(filter(None, [info.get("artist"), info.get("title")])) or info.get("note", "")
+                rows.append({"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})})
+            return rows
 
     def refresh(self) -> None:
         try:
@@ -477,6 +512,7 @@ def manifest() -> dict:
 
 
 VERSION: dict = {}       # filled in by main() when the server starts
+RELEASE: dict = {}       # the change log entry this code came with; filled in by main() too
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
 SAVED: Optional["saved.SavedSongs"] = None
@@ -506,6 +542,76 @@ def _youtube_status() -> dict:
         "playlist_id": "",
         "playlist_name": "On Air",
         "playlist_url": "",
+    }
+
+
+def release_now() -> dict:
+    """The newest entry in the change log beside this code: {"name": "v11", "date", "title"}.
+    Read once at start, so it names the version that is running, not one pulled since."""
+    try:
+        entries = release.parse((HERE / "CHANGELOG.md").read_text(encoding="utf-8"))
+    except OSError:
+        entries = []
+    if not entries:
+        return {}
+    newest = max(entries, key=lambda e: e.version)
+    return {"name": newest.tag, "date": newest.date, "title": newest.title}
+
+
+def _day(iso: str) -> str:
+    """ "2026-12-18" as "18 Dec 2026"; anything else comes back as it was."""
+    try:
+        return time.strftime("%d %b %Y", time.strptime(iso, "%Y-%m-%d")).lstrip("0")
+    except (TypeError, ValueError):
+        return str(iso or "")
+
+
+def feed_source(st: Station) -> str:
+    """Where a station's now-playing information comes from, in plain words. Asked of its traits."""
+    if st.trait("platform"):
+        return st.trait("platform")
+    if st.trait("scraped") == traits.YES:
+        return "A web page"
+    return "Text in the audio stream" if st.feed == "icy" else "The station's own feed"
+
+
+def feed_notes(st: Station) -> List[str]:
+    """What is worth knowing about a station's feed, one plain line each, from its traits."""
+    notes = []
+    if st.trait("scraped") == traits.YES:
+        notes.append("Read from a web page, so it stops working when the site is redesigned.")
+    timing, delay = st.trait("timing"), st.trait("delay")
+    if timing == "start_only":
+        notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
+    elif timing == "none":
+        notes.append("The feed gives no start times, so there is no pie.")
+    if isinstance(delay, (int, float)):
+        seen = st.observation("delay")
+        notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
+    elif delay == traits.UNKNOWN and timing != "none":
+        notes.append("Nobody has measured how far the sound runs behind the feed, so the pie probably fills early.")
+    advert = st.observation("opens_with_advert")
+    if advert and advert.value in (traits.YES, traits.SOMETIMES):
+        often = f" on {advert.seen} of {advert.looks} looks" if advert.looks else ""
+        notes.append(f"A new connection can open with an advert (seen{often}, {_day(advert.on)}).")
+    return notes
+
+
+def status_payload() -> dict:
+    """Everything the status page shows: the version, each feed, each streamer, YouTube Music.
+    It only reads what the dashboard already knows; it asks no station anything."""
+    store, yt = _saved(), _youtube_status()
+    feeds = [{**row, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES, "notes": feed_notes(st)}
+             for st, row in zip(CACHE.stations, CACHE.health())]
+    return {
+        "now": time.time(),
+        "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
+        "feeds": feeds,
+        "streamers": DEVICES.states(),
+        "switching": DEVICES.switching,
+        "youtube": {"connected": bool(yt.get("connected")), "auth_expired": bool(yt.get("auth_expired")),
+                    "playlist_name": str(yt.get("playlist_name") or ""),
+                    "saved": store.count() if store else 0, "waiting": len(store.pending()) if store else 0},
     }
 
 
@@ -946,6 +1052,10 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_oauth_callback(parsed.query)
         elif path == "/api/version":
             self._send(200, VERSION)
+        elif path == "/status":
+            self._send(200, (HERE / "status.html").read_bytes(), "text/html")
+        elif path == "/api/status":
+            self._send(200, status_payload())
         elif path == "/manifest.webmanifest":
             self._send(200, manifest(), "application/manifest+json")
         elif path in ICONS:
@@ -1179,6 +1289,7 @@ def main() -> int:
     if "--check" in sys.argv:
         return check()
     VERSION.update(running_version())
+    RELEASE.update(release_now())
     try:
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     except OSError as e:
