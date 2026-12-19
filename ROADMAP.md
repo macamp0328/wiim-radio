@@ -518,13 +518,22 @@ to show the shape:
 - A pledge drive.
 - May open with an advert (the trait in C1).
 
+**Decided by Miles (19 Dec 2026):**
+
+- **The tree is information only.** It is neither a warning nor an invitation. No filter comes
+  with it, and auto switch (L9) takes no notice of it.
+- **"Mostly" means right now.** More than half of a station's songs over the last hour or so.
+  The tree comes and goes through the day; it does not wait for a station to go Christmas all
+  day.
+- **Takeover only.** A station with a sprinkle of Christmas songs in its normal mix shows
+  nothing. There is no lighter mark.
+
 - **Size:** Small to medium. The log and the traits are there already. What is new is the rule,
   the symbol on the card, and a test that runs the rule over a saved log.
 - **Decide:**
-  - What the tree is for: a warning to steer round, or an invitation. That decides whether it
-    comes with a filter ("hide these" or "only these") and what auto switch (L9) does with it.
-  - What "mostly" means. The trial used 6 of the last 10 songs.
-  - Whether a station with only a sprinkle of Christmas songs gets a lighter mark, or nothing.
+  - The exact line: how many songs, over how long, and how few are too few to say. The trial
+    used 6 of the last 10.
+  - Whether you can set or clear a station's tree by hand.
   - Where the badge sits. The cards are tight at phone width.
 
 ---
