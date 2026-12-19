@@ -94,6 +94,9 @@ is often the one that just ended, and needs a one-time Google sign-in at `/youtu
 see, but it is the groundwork that keeps S4, S6, L8 and L9 from turning into a pile of
 per-station special cases. Miles picked it as its own piece of work, ahead of those.
 
+**L14, badges** (added 19 Dec 2026) stands alone. Its first badge, the Christmas tree, reads
+the song log that came with L3, so nothing else has to be built first.
+
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make the song log more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
@@ -131,6 +134,7 @@ below says what was built.
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
 | L12 | Buttons that hold while the house is switching | Listening | Small | yes | ✅ Done 18 Dec 2026 |
 | L13 | Full screen on Android, which needs https | Listening | Medium | | |
+| L14 | Badges on stations, starting with a Christmas tree | Listening | Small to medium | yes | |
 | S1 | Better streams for WYEP and WUNC | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S3 | Feed health in the menu bar | Stations | Small | | |
@@ -436,6 +440,101 @@ and all. Opening it like an app, full screen, needs the page to be served over h
 - **Size:** Medium. Mostly the certificate, and proving it on the phone.
 - **Decide:** whether losing the address bar is worth this. Which route. Whether guests' phones
   matter, since on the first route each one needs the trust step.
+
+### L14. Badges on stations, starting with a Christmas tree
+
+*Miles's idea (19 Dec 2026).* Add a concept of badges to the stations. The first badge is for
+stations that are currently playing mostly Christmas music instead of their normal stuff. It
+should be a Christmas tree.
+
+- **What a badge is:** a small symbol on a station's card that says something true right now.
+  The genre label on a card is fixed; a badge comes and goes. It is the passing counterpart to
+  the lasting traits in C1: a badge is a rule that reads recent songs, the show on air and a
+  station's traits, and answers yes or no.
+- **Each badge needs:** a symbol, a plain name for screen readers, the rule that switches it on,
+  and a reason shown on a tap ("7 of the last 10 songs were Christmas music"), so a badge that
+  looks wrong can be understood.
+- **What is there to build on:** the song log. Every station is asked once a minute and a month
+  of plays is kept, so "what has this station been playing" can be answered today, and a rule
+  can be tried against the saved log before it goes near the page.
+
+**What the song log shows.** Read on 19 Dec 2026, covering about 22 hours from 18 Dec 15:37,
+counting songs with a Christmas word in the title or album:
+
+| Station | Songs logged | Christmas | Share | Most in any ten in a row |
+|---|---|---|---|---|
+| WUNC | 57 | 49 | 85% | 10 |
+| WWOZ | 24 | 8 | 33% | 5 |
+| WXPN | 289 | 57 | 19% | 10 |
+| WNCU | 253 | 32 | 12% | 9 |
+| The Current | 338 | 38 | 11% | 9 |
+| WBGO | 236 | 24 | 10% | 6 |
+| WQXR | 84 | 5 | 5% | 2 |
+| WYEP | 327 | 14 | 4% | 6 |
+| KEXP | 293 | 11 | 3% | 6 |
+| KUTX, KCRW, WFUV | about 300 each | 0 | 0% | 0 |
+
+What that says:
+
+- **Over a whole day nobody is mostly Christmas.** WUNC only looks it because it is a talk
+  station whose songs all came from one Friday night music show. WWOZ logged too few songs to
+  judge.
+- **Christmas comes in blocks.** A trial rule, "6 or more of the last 10 songs", would have lit
+  a tree on seven stations at some point: WXPN from 18:23 to 23:09 on the Friday, The Current
+  from 09:22 to 11:01 on the Saturday, WNCU twice for about 45 minutes, and WBGO, KEXP and WYEP
+  for under 25 minutes each. That fits "currently" in the idea: the tree is about now, and it
+  comes and goes through the day.
+- **The show name did not help.** During those blocks the shows on air had ordinary names
+  ("Funky Friday", "Teenage Kicks"). The one show name with a Christmas word, WQXR's "Mozart's
+  The Magic Flute: Holiday Presentation", was over music that is not Christmas music.
+
+**Two traps the trial showed:**
+
+- **Old songs.** WUNC would have kept its tree all through Saturday's news, because its last
+  ten songs were still Friday night's. The rule has to look only at recent songs, for example
+  those from the last hour, and say nothing when there are too few.
+- **Flicker.** WYEP's tree came on for 8 minutes, went off, and came back for 5. The tree
+  should switch on when the share passes a line and off only when it falls well below.
+
+**How a Christmas song is recognised:**
+
+- **Words in the title or album.** Cheap and fairly good; it is what the table uses. It misses
+  carols with no telling word in either, and it misfires now and then: "Holiday" by Naughty by
+  Nature counted on KEXP.
+- **Apple's genre label.** The dashboard already asks Apple's song search for some song lengths,
+  and the same answer carries a genre. Tried on five songs: two Christmas songs came back
+  "Holiday" and "Christmas", a jazz version of a carol came back "Jazz", and Vampire Weekend's
+  "Holiday" correctly came back "Alternative". A useful second opinion, not a full answer.
+- **By hand.** A way to set or clear the tree yourself for a station, for when the rule is wrong
+  or a station announces a full day of it.
+- **A season.** Only look between late November and early January. It saves work and avoids a
+  tree in July because of one song.
+
+**Other badges the same mechanism could carry.** None of these were asked for; they are listed
+to show the shape:
+
+- On a break right now (from S6).
+- A live session or studio guest (from the show name).
+- A pledge drive.
+- May open with an advert (the trait in C1).
+
+**Decided by Miles (19 Dec 2026):**
+
+- **The tree is information only.** It is neither a warning nor an invitation. No filter comes
+  with it, and auto switch (L9) takes no notice of it.
+- **"Mostly" means right now.** More than half of a station's songs over the last hour or so.
+  The tree comes and goes through the day; it does not wait for a station to go Christmas all
+  day.
+- **Takeover only.** A station with a sprinkle of Christmas songs in its normal mix shows
+  nothing. There is no lighter mark.
+
+- **Size:** Small to medium. The log and the traits are there already. What is new is the rule,
+  the symbol on the card, and a test that runs the rule over a saved log.
+- **Decide:**
+  - The exact line: how many songs, over how long, and how few are too few to say. The trial
+    used 6 of the last 10.
+  - Whether you can set or clear a station's tree by hand.
+  - Where the badge sits. The cards are tight at phone width.
 
 ---
 
