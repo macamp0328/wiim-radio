@@ -16,11 +16,15 @@ permissions:
 jobs:
   verify:
     name: Verify (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.13"]
+        include:
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.13"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,9 +41,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-ruff@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: Check Python bugs with ruff
-        run: ruff check .
+        run: |
+          python3 -m pip install --quiet ruff
+          ruff check .
 
   secrets:
     name: Secret scan (gitleaks)

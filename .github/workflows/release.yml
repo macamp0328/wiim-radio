@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: "3.13"
       - name: Check CHANGELOG.md
         run: python3 release.py check
       - name: Publish or update GitHub Release
