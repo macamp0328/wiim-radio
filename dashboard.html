@@ -988,6 +988,7 @@ function draw() {
 
   const np = $("np");
   let on = null;
+  const starting = !!dev && dev.ok && (dev.state === "load" || dev.state === "loading");
   if (houseMode) {
     $("npdev").textContent = dev ? "Whole house, led by " + dev.name : "No streamer found";
     let text = "Start the dashboard on the same network as a WiiM";
@@ -999,10 +1000,12 @@ function draw() {
       const track = st ? [st.artist, st.title] : [dev.artist, dev.title];
       text = (st ? st.name + ": " : "") + (track.filter(Boolean).join(" \u00b7 ") || "Playing");
       on = st || null;
-    } else if (dev && dev.grouped) text = "Following another group. Press play to take over";
+    } else if (dev && starting) text = "Starting...";
+    else if (dev && dev.grouped) text = "Following another group. Press play to take over";
     else if (dev) text = "Stopped";
     $("nptext").textContent = text;
-    $("stop").disabled = !dev || !dev.ok || (dev.state !== "play" && !sw);
+    // A streamer that is still starting a stream can be stopped too, not only one that is playing.
+    $("stop").disabled = !dev || !dev.ok || (dev.state !== "play" && !starting && !sw);
   } else {
     const st = state.local.slot != null ? d.stations.find(s => s.slot === state.local.slot) : null;
     const statusSuffix = state.local.status === "loading" ? " \u00b7 buffering"

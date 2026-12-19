@@ -100,10 +100,11 @@ work laptops), use the numeric address the dashboard prints next to "also at".
 Pressing play on a station starts that preset on the leader streamer (BeatBaton) and pulls
 every other WiiM into its group, so the whole house plays in sync. This takes over from
 whatever was playing and breaks up any other groups. While a switch is running, the page shows
-"Switching to ..." and holds every Play button across all open phones until it finishes; taps
-during a switch are ignored rather than queued, tapping the already-playing station skips
-restarting the stream when rooms are already in sync, and Stop always gets through immediately
-to stop the whole group.
+"Switching to ..." and holds every Play button across all open phones until the leader says the
+station is playing (or 8 seconds have passed with no stream); taps during a switch are ignored
+rather than queued, tapping the already-playing station skips restarting the stream when rooms
+are already in sync, and Stop always gets through immediately to stop the whole group, also
+while a station is still starting.
 
 ### House or this device
 

@@ -409,6 +409,8 @@ seconds to switch stations and regroup the streamers.
   - Tapping Play on the station the house is already playing skips restarting the stream when
     every on-line room is already in sync (and still regroups if a room is out of sync).
   - Stop always gets through immediately, preempting an in-progress switch.
+  - Since v13 the hold lasts until the leader says the station is playing, not only until the
+    streamers are regrouped, with a limit of 8 seconds for a stream that never starts.
 - **Decided by Miles:** taps during a switch are ignored until it is done, neither queued nor
   latest-wins.
 - **Tried on the real streamers (19 Dec 2026):** everything muted, one Mini off, judged by
@@ -427,10 +429,14 @@ seconds to switch stations and regroup the streamers.
     held all 12 buttons at once; the other, tapped while its picture was out of date, said
     "Switching to KEXP 90.3" and held its 12 too; both let go together. Stop from the second
     copy during a switch left both showing the house stopped.
-- **Seen in that test, not changed:** the hold ends when the switch is done, which is before
-  the streamer says it is playing. For about 3 seconds on the phone that tapped, and until its
-  next refresh on any other (6 seconds here), no station is lit and Stop is greyed out.
-- **Still owed:** fingers on two real phones (see T1).
+- **Found in that test and fixed in v13 (19 Dec 2026):** the hold ended when the streamers were
+  regrouped, which is before the leader says it is playing. For about 3 seconds on the phone
+  that tapped, and until its next refresh on any other (6 seconds there), no station was lit
+  and Stop was greyed out. Miles asked for it to be fixed. The hold now lasts until the leader
+  reports the station playing, and Stop works on a streamer that is still starting. Tried with
+  two copies of the page against a stand-in house whose leader takes 3 seconds to start: the
+  page went straight from "Switching to ..." to the station, on both.
+- **Still owed:** fingers on two real phones, and the v13 hold on the real streamers (see T1).
 
 ### L13. Full screen on Android, which needs https
 
@@ -1182,6 +1188,8 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - L12 with fingers on two real phones. The hold, the already-playing no-op, regroup only and
   Stop during a switch all passed on the real streamers on 19 Dec 2026, muted, through the
   dashboard and through two copies of the page in a browser at phone width.
+- The longer hold of v13 on the real streamers: that the buttons let go just as the station
+  lights up. It rests on offline tests and a stand-in house.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),

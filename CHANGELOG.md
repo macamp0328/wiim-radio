@@ -9,6 +9,18 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v13 (19 Dec 2026): The buttons hold until the station is really playing
+
+- Fixed: after switching stations the page showed nothing playing, with Stop greyed out, for a
+  few seconds: about 3 on the phone that tapped and 6 on any other. The buttons let go when the
+  streamers had been regrouped, which is before BeatBaton has the stream going. They now hold,
+  still saying "Switching to ...", until it says the station is playing, so the page goes
+  straight from one to the other. A stream that never starts is given 8 seconds. Found in the
+  muted test of L12 on the real house.
+- Changed: Stop can be pressed while a station is still starting, and the bar at the bottom
+  says "Starting..." then, where it used to say "Stopped". That also covers a station started
+  from BeatBaton's front button or the WiiM app.
+
 ## v12 (19 Dec 2026): The plain address survives a reload of the menu
 
 - Fixed: after Hammerspoon was reloaded, http://onair.local could stop answering, and only the

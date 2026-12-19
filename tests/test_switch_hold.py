@@ -107,9 +107,129 @@ class SwitchHoldTests(unittest.TestCase):
             mock.patch.object(wiim, "read_config", lambda path: {}),
             mock.patch.object(wiim, "probe_known", side_effect=fake_probe),
             mock.patch.object(wiim, "gather_group", side_effect=fake_gather),
+            mock.patch.object(dashboard, "PLAYING_WAIT", 0.4),      # 8 seconds in the house
+            mock.patch.object(dashboard, "PLAYING_POLL", 0.01),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    # ---- the hold lasts until the leader says it is playing the station ------------------------
+
+    def _slow_start(self, state="load", uri=None):
+        """Make the leader answer Play at once and then sit in `state`, as a real one does while
+        it starts a stream. Returns the function that lets the stream start."""
+        def play(slot):
+            self.pro.played_slots.append(slot)
+            self.pro.state = state
+            self.pro.uri = uri if uri is not None else next(s.url for s in STATIONS if s.slot == slot)
+        patcher = mock.patch.object(self.pro, "play_preset", side_effect=play)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def started(slot):
+            self.pro.uri = next(s.url for s in STATIONS if s.slot == slot)
+            self.pro.state = "play"
+        return started
+
+    def _switch_in_thread(self, slot):
+        result = {}
+        t = threading.Thread(target=lambda: result.update(answer=self.devices.switch_to(slot)))
+        t.start()
+        self.addCleanup(t.join, 5)
+        return t, result
+
+    def _until(self, check, limit=2.0):
+        end = time.time() + limit
+        while time.time() < end:
+            if check():
+                return True
+            time.sleep(0.005)
+        return False
+
+    def test_the_hold_lasts_until_the_leader_says_it_is_playing(self):
+        started = self._slow_start()
+        with mock.patch.object(dashboard, "PLAYING_WAIT", 5):
+            t, result = self._switch_in_thread(1)
+            self.assertTrue(self._until(lambda: self.gather_calls))     # regrouping is done...
+            time.sleep(0.05)
+            self.assertTrue(t.is_alive())                               # ...and Play has not answered
+            self.assertEqual(self.devices.switching["slot"], 1)
+            with self.assertRaises(dashboard.SwitchBusyError):
+                self.devices.switch_to(2)
+            started(1)
+            t.join(2)
+        self.assertFalse(t.is_alive())
+        self.assertEqual(result["answer"], {"ok": True, "noop": False, "warnings": []})
+        self.assertIsNone(self.devices.switching)
+        self.assertEqual(self.pro.played_slots, [1])
+
+    def test_playing_the_station_it_is_leaving_does_not_end_the_hold(self):
+        # Right after the Play command a streamer can still say "play" for the old station.
+        old = next(s.url for s in STATIONS if s.slot == 3)
+        started = self._slow_start(state="play", uri=old)
+        with mock.patch.object(dashboard, "PLAYING_WAIT", 5):
+            t, result = self._switch_in_thread(1)
+            self.assertTrue(self._until(lambda: self.gather_calls))
+            time.sleep(0.05)
+            self.assertTrue(t.is_alive())
+            self.assertEqual(self.devices.switching["slot"], 1)
+            started(1)
+            t.join(2)
+        self.assertEqual(result["answer"], {"ok": True, "noop": False, "warnings": []})
+
+    def test_a_stream_that_never_starts_lets_go_after_the_wait(self):
+        self._slow_start()
+        began = time.time()
+        res = self.devices.switch_to(1)
+        took = time.time() - began
+        self.assertEqual(res, {"ok": True, "noop": False, "warnings": []})
+        self.assertGreaterEqual(took, 0.4)
+        self.assertLess(took, 3)
+        self.assertIsNone(self.devices.switching)
+        self.assertEqual(self.devices.switch_to(2)["ok"], True)         # the next tap is accepted
+
+    def test_stop_while_waiting_for_the_stream_cancels_at_once(self):
+        self._slow_start()
+        with mock.patch.object(dashboard, "PLAYING_WAIT", 30):
+            t, result = self._switch_in_thread(1)
+            self.assertTrue(self._until(lambda: self.gather_calls))
+            began = time.time()
+            self.devices.stop_everywhere()
+            self.assertIsNone(self.devices.switching)
+            t.join(2)
+            took = time.time() - began
+        self.assertFalse(t.is_alive())
+        self.assertLess(took, 1)
+        self.assertEqual(result["answer"], {"ok": True, "cancelled": True, "warnings": []})
+        self.assertEqual(self.pro.state, "stop")
+        self.assertGreaterEqual(self.pro.stop_calls, 1)
+
+    def test_a_leader_too_busy_to_answer_is_asked_again(self):
+        started = self._slow_start()
+        real_status, calls = self.pro.status, []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) in (2, 3, 4):
+                raise wiim.WiiMError("BeatBaton did not answer")
+            if len(calls) == 5:
+                started(1)
+            return real_status()
+
+        with mock.patch.object(self.pro, "status", side_effect=flaky), \
+             mock.patch.object(dashboard, "PLAYING_WAIT", 5):
+            res = self.devices.switch_to(1)
+        self.assertEqual(res, {"ok": True, "noop": False, "warnings": []})
+        self.assertGreaterEqual(len(calls), 5)
+
+    def test_a_station_already_playing_answers_without_waiting(self):
+        self.pro.play_preset(1)
+        self.mini.following = PRO
+        with mock.patch.object(dashboard, "PLAYING_WAIT", 30):
+            began = time.time()
+            res = self.devices.switch_to(1)
+        self.assertEqual(res["noop"], True)
+        self.assertLess(time.time() - began, 1)
 
     def test_overlapping_switch_is_rejected_immediately(self):
         entered = threading.Event()
@@ -402,6 +522,8 @@ class HandlerApiTests(unittest.TestCase):
             mock.patch.object(wiim, "read_config", lambda path: {}),
             mock.patch.object(wiim, "probe_known", lambda ips, **kw: [self.mini]),
             mock.patch.object(wiim, "gather_group", lambda leader, others: []),
+            mock.patch.object(dashboard, "PLAYING_WAIT", 0.2),      # 8 seconds in the house
+            mock.patch.object(dashboard, "PLAYING_POLL", 0.01),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)

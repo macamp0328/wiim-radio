@@ -171,11 +171,26 @@ Tested:
   row, each 0.5 to 8 seconds after the last start, one of them with all 12 feeds still
   unanswered. The new copy had ports 80 and 8377 every time. Before the fix 2 of 25 starts
   came up without port 80, so nine clean ones are a good sign, not proof.
+- The gap that test showed, and its fix in v13 (19 Dec). On the real house the hold ended when
+  `switch_to` returned, but BeatBaton took another 1 to 3 seconds to report `play`; in between
+  no card was lit and Stop was greyed out (the phone that tapped caught up 2.7 s after the hold
+  ended, the other 6.4 s after). v13 keeps the hold until the leader reports `play` with the
+  station's address, for at most `PLAYING_WAIT`, and the page lets Stop through for `load` and
+  `loading`. Tried only against a stand-in house: a trial copy with two made-up streamers in
+  memory, the leader saying `load` for 3 seconds after Play. Two copies of the page at 390px:
+  the one that tapped went from "Switching to KEXP 90.3..." straight to the station at 3.2 s,
+  the other at its next look (5.1 s), both holding 12 of 12 until then and Stop usable
+  throughout. Stop during the wait: both stopped within 50 ms. A stream that never starts:
+  held 9.3 s, then "Starting..." with Stop usable. A start from the front button: "Starting..."
+  with Stop usable, then the station.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
+- The v13 hold on the real streamers. Whether BeatBaton ever reports `play` for the station it
+  is leaving, or `play` before the new stream is audible, is not known; the wait asks for the
+  new station's address as well as `play` to be safe.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
@@ -201,11 +216,6 @@ Not tested:
 
 ## Loose ends
 
-- After a switch the page shows nothing playing for a few seconds (seen 19 Dec). The hold ends
-  when `switch_to` returns, but BeatBaton takes another 1 to 3 seconds to report `play`. In that
-  gap no card is lit and Stop is greyed out, because the page enables Stop only for `play` or a
-  switch in progress. The phone that tapped caught up 2.7 s after the hold ended, the other at
-  its next refresh, 6.4 s after. A tap on the same station in that gap would start it again.
 - A page or a `curl` that goes away while the dashboard is exiting leaves a `BrokenPipeError`
   traceback in the log. Harmless, but it makes the log look worse than things are.
 - When muting the house for a test with a script that re-mutes whatever comes unmuted, stop
