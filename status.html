@@ -132,12 +132,13 @@ function drawVersion(d) {
 function drawUpdates(box, d) {
   const u = d.updates;
   if (!u) return;
-  let text = u.on ? "Updates itself from GitHub." : "Updates by itself: off. " + (u.why || "");
-  if (u.on && u.checked) text += " Checked " + ago(d.now - u.checked) + ": " + (u.result || "no answer") + ".";
-  else if (u.on) text += " Not checked yet.";
-  box.append(el("div", "line" + (u.problem ? " bad" : ""), text.trim()));
-  if (u.held) box.append(el("div", "line hold", "Holding back from " + u.held + " after going back one version. It moves on when GitHub has something newer, or with Update to latest main in the menu."));
-  if (u.refused) box.append(el("div", "line bad", "Did not take " + u.refused + ": its tests failed on this Mac." + (u.refused_why ? " " + u.refused_why : "")));
+  let text;
+  if (!u.on) text = "Does not update itself. " + (u.why || "");
+  else if (!u.checked) text = "Updates itself from GitHub. It has not looked yet.";
+  else text = "Updates itself from GitHub. Looked " + ago(d.now - u.checked) + ": " + (u.result || "no answer") + ".";
+  box.append(el("div", "line" + (u.on && u.problem ? " bad" : ""), text.trim()));
+  if (u.held) box.append(el("div", "line hold", "Gone back one version. It will not update itself onto " + u.held + " again. It moves on when GitHub has something newer, or with Update to latest main in the menu."));
+  if (u.refused) box.append(el("div", "line bad", "It did not take " + u.refused + ": its tests failed on this Mac" + (u.refused_why ? " (" + u.refused_why + ")." : ".")));
   if (u.back) box.append(el("div", "dim", "Go back one version in the menu would return to " + u.back + "."));
 }
 

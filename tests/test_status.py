@@ -139,6 +139,9 @@ class StatusEndpointTests(unittest.TestCase):
     STREAMERS = [{"ip": "192.0.2.10", "name": "BeatBaton", "ok": True, "leader": True, "state": "stop", "volume": "100", "muted": False},
                  {"ip": "192.0.2.11", "name": "old funk", "ok": False, "leader": False, "error": "timed out"}]
 
+    UPDATES = {"on": True, "why": "", "checked": 1797600100.0, "result": "up to date", "problem": False,
+               "held": "", "refused": "", "refused_why": "", "back": "v10 (ed3dc17)"}
+
     def setUp(self):
         self.server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -163,6 +166,7 @@ class StatusEndpointTests(unittest.TestCase):
                       mock.patch.object(dashboard, "SAVED", Saved()),
                       mock.patch.object(dashboard, "YOUTUBE", YouTube()),
                       mock.patch.object(dashboard.DEVICES, "states", lambda: [dict(s) for s in self.STREAMERS]),
+                      mock.patch.object(dashboard.UPDATER, "status", lambda: dict(self.UPDATES)),
                       mock.patch.dict(dashboard.VERSION, {"commit": "abc1234", "started": 1797600000.0, "folder": "/x", "pid": 1}),
                       mock.patch.dict(dashboard.RELEASE, {"name": "v11", "date": "19 Dec 2026", "title": "A title"}),
                       mock.patch.object(dashboard.nowplaying, "now_playing", lambda st: {"artist": "A", "title": "T"})):
@@ -182,6 +186,7 @@ class StatusEndpointTests(unittest.TestCase):
     def test_the_answer_has_every_part(self):
         d = self.status()
         self.assertEqual(d["version"], {"name": "v11", "date": "19 Dec 2026", "title": "A title", "commit": "abc1234", "started": 1797600000.0})
+        self.assertEqual(d["updates"], self.UPDATES)
         self.assertEqual([f["name"] for f in d["feeds"]], [st.name for st in STATIONS])
         self.assertEqual([s["name"] for s in d["streamers"]], ["BeatBaton", "old funk"])
         self.assertIsNone(d["switching"])

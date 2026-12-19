@@ -19,6 +19,18 @@ import dashboard                 # noqa: E402
 import service                   # noqa: E402
 
 ROOT = Path("/Users/someone/dev/wiim-radio")
+_SCRATCH = tempfile.TemporaryDirectory()
+_DEPLOY = mock.patch.object(service, "deploy_file", lambda: Path(_SCRATCH.name) / "deploy.json")
+
+
+def setUpModule():
+    # No test here may read or write the real main folder's deploy.json. Tests about it use their own.
+    _DEPLOY.start()
+
+
+def tearDownModule():
+    _DEPLOY.stop()
+    _SCRATCH.cleanup()
 
 
 class AgentTests(unittest.TestCase):
@@ -32,6 +44,9 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(job["RunAtLoad"])
         self.assertTrue(job["KeepAlive"])
         self.assertGreaterEqual(job["ThrottleInterval"], 10)
+
+    def test_marks_the_dashboard_as_hosted_so_it_may_update_itself(self):
+        self.assertEqual(service.agent(ROOT)["EnvironmentVariables"], {"ONAIR_HOSTED": "1"})
 
     def test_is_a_valid_property_list(self):
         self.assertEqual(plistlib.loads(plistlib.dumps(service.agent(ROOT)))["Label"], service.LABEL)
@@ -218,8 +233,8 @@ def git(folder, *args):
     return done.stdout.strip()
 
 
-class UpdateTests(unittest.TestCase):
-    """`update` against real throwaway repositories: a stand-in for GitHub and a clone of it."""
+class TwoRepositories(unittest.TestCase):
+    """Real throwaway repositories: a stand-in for GitHub and a clone of it standing in for the Mac."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -249,8 +264,9 @@ class UpdateTests(unittest.TestCase):
     def fake_running(self):
         return {"commit": self.serving, "started": 1.0, "folder": str(self.mac), "pid": 4242}
 
-    def fake_restart(self):
+    def fake_restart(self, only_if_installed=False, note=True):
         self.restarts += 1
+        self.restart_noted = note
         self.serving = self.head(self.mac)
         return 0
 
@@ -258,6 +274,10 @@ class UpdateTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = service.update()
         return code, out.getvalue()
+
+
+class UpdateTests(TwoRepositories):
+    """`update`, the menu's "Update to latest main"."""
 
     def test_already_on_the_latest_leaves_the_dashboard_running(self):
         code, text = self.update()
@@ -316,6 +336,334 @@ class UpdateTests(unittest.TestCase):
         code, text = self.update()
         self.assertEqual((code, self.restarts), (1, 0))
         self.assertIn("could not reach GitHub", text)
+
+
+class DeployTestCase(TwoRepositories):
+    """The same two repositories, with a deploy.json of their own and a test gate that is faked."""
+
+    def setUp(self):
+        super().setUp()
+        self.gate = []                                    # every commit the test gate was asked about
+        self.passes = True
+        for name, fake in (("deploy_file", lambda: self.mac / "deploy.json"), ("preflight", self.fake_preflight)):
+            patch = mock.patch.object(service, name, fake)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fake_preflight(self, commit):
+        self.gate.append(commit)
+        return (True, "") if self.passes else (False, "FAILED (failures=1)")
+
+    def full(self, folder):
+        return git(folder, "rev-parse", "HEAD")
+
+    def back(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = service.back()
+        return code, out.getvalue()
+
+
+class DeployStateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / "deploy.json"
+        patch = mock.patch.object(service, "deploy_file", lambda: self.path)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_nothing_remembered_at_first(self):
+        self.assertEqual(service.deploy_state(), {})
+
+    def test_remembers_and_forgets(self):
+        service._remember(previous="aaa", held="bbb")
+        service._remember(held=None, refused="ccc")
+        self.assertEqual(service.deploy_state(), {"previous": "aaa", "refused": "ccc"})
+        self.assertEqual(json.loads(self.path.read_text()), {"previous": "aaa", "refused": "ccc"})
+        self.assertEqual([f.name for f in Path(self.tmp.name).iterdir()], ["deploy.json"])     # no temp file left
+
+    def test_forgetting_what_was_never_there_writes_nothing(self):
+        service._remember(held=None, refused=None)
+        self.assertFalse(self.path.exists())
+
+    def test_a_damaged_file_reads_as_nothing(self):
+        for text in ("{not json", "[1, 2]", ""):
+            self.path.write_text(text)
+            self.assertEqual(service.deploy_state(), {}, text)
+
+
+class AutoUpdateTests(DeployTestCase):
+    """What the dashboard does every few minutes: `auto_update`."""
+
+    def test_nothing_new(self):
+        self.assertEqual(service.auto_update(), {"moved": False, "problem": False, "result": "up to date"})
+        self.assertEqual((self.gate, service.deploy_state()), ([], {}))
+
+    def test_new_code_that_passes_is_taken_and_the_old_noted(self):
+        old = self.full(self.mac)
+        self.commit(self.github, "two")
+        marker = self.mac / "hook-ran"
+        hook = self.mac / ".git" / "hooks" / "post-merge"
+        hook.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+        hook.chmod(0o755)
+        found = service.auto_update()
+        new = self.full(self.github)
+        self.assertEqual((found["moved"], found["problem"]), (True, False))
+        self.assertEqual(found["result"], f"updated from {old[:7]} to {new[:7]}")
+        self.assertEqual((self.full(self.mac), self.gate), (new, [new]))
+        self.assertEqual(service.deploy_state(), {"previous": old})
+        self.assertEqual(self.restarts, 0, "restarting is the dashboard's own job")
+        self.assertFalse(marker.exists(), "the post-merge hook would restart it as well")
+
+    def test_new_code_that_fails_its_tests_is_refused_and_not_tried_again(self):
+        old = self.full(self.mac)
+        self.commit(self.github, "broken")
+        self.passes = False
+        first, second = service.auto_update(), service.auto_update()
+        new = self.full(self.github)
+        self.assertEqual(first, {"moved": False, "problem": True, "result": "the newest version failed its tests here"})
+        self.assertEqual(second, first)
+        self.assertEqual((self.full(self.mac), self.gate), (old, [new]))
+        self.assertEqual(service.deploy_state(), {"refused": new, "refused_why": "FAILED (failures=1)"})
+
+    def test_a_fix_after_a_refusal_is_tried_and_clears_it(self):
+        self.commit(self.github, "broken")
+        self.passes = False
+        service.auto_update()
+        self.commit(self.github, "fixed")
+        self.passes = True
+        self.assertTrue(service.auto_update()["moved"])
+        self.assertEqual(self.full(self.mac), self.full(self.github))
+        self.assertNotIn("refused", service.deploy_state())
+        self.assertNotIn("refused_why", service.deploy_state())
+
+    def test_uncommitted_changes_stop_it_before_anything_is_fetched_or_tested(self):
+        self.commit(self.github, "two")
+        before = self.full(self.mac)
+        (self.mac / "file.txt").write_text("edited by hand")
+        found = service.auto_update()
+        self.assertEqual((found["moved"], found["problem"]), (False, True))
+        self.assertIn("has changes that are not committed", found["result"])
+        self.assertEqual((self.full(self.mac), self.gate), (before, []))
+
+    def test_another_branch_stops_it(self):
+        git(self.mac, "checkout", "--quiet", "-b", "experiment")
+        found = service.auto_update()
+        self.assertEqual((found["moved"], found["problem"], self.gate), (False, True, []))
+        self.assertIn("is not on the main branch", found["result"])
+
+    def test_github_out_of_reach_is_a_problem_but_changes_nothing(self):
+        git(self.mac, "remote", "set-url", "origin", str(self.github) + "-gone")
+        found = service.auto_update()
+        self.assertEqual((found["moved"], found["problem"]), (False, True))
+        self.assertIn("could not reach GitHub", found["result"])
+
+    def test_being_ahead_of_github_is_not_a_problem(self):
+        self.commit(self.mac, "local work")
+        self.assertEqual(service.auto_update(), {"moved": False, "problem": False, "result": "this Mac's main is ahead of GitHub"})
+
+    def test_histories_that_split_are_a_problem(self):
+        self.commit(self.github, "theirs")
+        self.commit(self.mac, "ours")
+        found = service.auto_update()
+        self.assertEqual((found["moved"], found["problem"], self.gate), (False, True, []))
+        self.assertIn("separate ways", found["result"])
+
+    def test_the_result_names_versions_when_the_change_log_does(self):
+        for folder, text in ((self.github, "# Log\n\n## v4 (1 Jan 2027): Older\n"),):
+            (folder / "CHANGELOG.md").write_text(text)
+            git(folder, "add", "CHANGELOG.md")
+            git(folder, "commit", "--quiet", "-m", "v4")
+        service.auto_update()
+        (self.github / "CHANGELOG.md").write_text("# Log\n\n## v5 (2 Jan 2027): Newer\n\n## v4 (1 Jan 2027): Older\n")
+        git(self.github, "add", "CHANGELOG.md")
+        git(self.github, "commit", "--quiet", "-m", "v5")
+        old, found = self.head(self.mac), service.auto_update()
+        self.assertEqual(found["result"], f"updated from v4 ({old}) to v5 ({self.head(self.github)})")
+
+
+class BackTests(DeployTestCase):
+    """`back`: go back one version and hold there."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = self.full(self.mac)
+        self.commit(self.github, "two")
+        service.auto_update()                             # the Mac is now on "two", with "one" noted
+        self.new = self.full(self.mac)
+        self.serving = self.head(self.mac)
+        self.gate.clear()
+
+    def test_goes_back_holds_and_restarts_without_noting_the_bad_version(self):
+        code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts, self.restart_noted), (0, self.old, 1, False))
+        self.assertEqual(service.deploy_state(), {"held": self.new})
+        self.assertIn(f"Gone back from {self.new[:7]} to {self.old[:7]}", text)
+        self.assertEqual(self.full(self.github), self.new, "GitHub is not touched")
+
+    def test_the_version_gone_back_from_is_not_taken_again(self):
+        self.back()
+        found = service.auto_update()
+        self.assertEqual(found, {"moved": False, "problem": False, "result": "holding one version back"})
+        self.assertEqual((self.full(self.mac), self.gate), (self.old, []))
+
+    def test_updating_resumes_when_github_has_something_newer(self):
+        self.back()
+        self.commit(self.github, "three")
+        self.assertTrue(service.auto_update()["moved"])
+        self.assertEqual(self.full(self.mac), self.full(self.github))
+        self.assertEqual(service.deploy_state(), {"previous": self.old})
+
+    def test_update_by_hand_lifts_the_hold(self):
+        self.back()
+        code, _ = self.update()
+        self.assertEqual((code, self.full(self.mac)), (0, self.new))
+        self.assertEqual(service.deploy_state(), {"previous": self.old})
+
+    def test_update_by_hand_forgets_a_refusal_and_asks_no_tests(self):
+        self.commit(self.github, "broken")
+        self.passes = False
+        service.auto_update()
+        self.gate.clear()
+        code, _ = self.update()
+        self.assertEqual((code, self.full(self.mac), self.gate), (0, self.full(self.github), []))
+        self.assertNotIn("refused", service.deploy_state())
+
+    def test_there_is_only_one_step_back(self):
+        self.back()
+        code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, self.old, 1))
+        self.assertIn("no earlier version is noted", text)
+
+    def test_nothing_noted_means_nothing_to_go_back_to(self):
+        service._remember(previous=None)
+        code, _ = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, self.new, 0))
+
+    def test_a_noted_version_that_is_not_behind_this_one_is_ignored(self):
+        self.commit(self.github, "elsewhere")
+        service._remember(previous=self.full(self.github))        # ahead of the Mac, not behind it
+        self.assertEqual(service.back_target(), "")
+        self.assertEqual(self.back()[0], 1)
+
+    def test_uncommitted_changes_stop_it(self):
+        (self.mac / "file.txt").write_text("edited by hand")
+        code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, self.new, 0))
+        self.assertIn("changes that are not committed", text)
+        self.assertEqual((self.mac / "file.txt").read_text(), "edited by hand")
+
+    def test_another_branch_stops_it(self):
+        git(self.mac, "checkout", "--quiet", "-b", "experiment")
+        code, text = self.back()
+        self.assertEqual((code, self.restarts), (1, 0))
+        self.assertIn("not on the main branch", text)
+
+    def test_commits_github_does_not_have_are_not_dropped(self):
+        self.commit(self.mac, "local work")
+        here = self.full(self.mac)
+        code, text = self.back()
+        self.assertEqual((code, self.full(self.mac), self.restarts), (1, here, 0))
+        self.assertIn("commits GitHub does not have", text)
+
+    def test_files_git_does_not_track_survive(self):
+        (self.mac / "config.json").write_text("{}")
+        self.back()
+        self.assertEqual((self.mac / "config.json").read_text(), "{}")
+
+    def test_the_menu_is_told_what_back_would_do_and_what_is_held(self):
+        def snapshot():
+            with mock.patch.object(service, "installed", lambda: False), \
+                    mock.patch.object(service, "seen_streamers", lambda: []):
+                return service.snapshot()
+        before = snapshot()
+        self.assertEqual((before["back"], before["held"]), (self.old[:7], ""))
+        self.back()
+        after = snapshot()
+        self.assertEqual((after["back"], after["held"]), ("", self.new[:7]))
+        self.assertTrue(after["latest"])
+        json.dumps(after)
+
+    def test_status_says_when_it_is_held(self):
+        self.back()
+        with contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.object(service, "installed", lambda: False):
+            service.status()
+        self.assertIn(f"will not update itself onto {self.new[:7]} again", out.getvalue())
+
+
+class NotePreviousTests(DeployTestCase):
+    """A restart after main moved in the main folder (the git hooks) notes what was running."""
+
+    def test_what_was_running_is_noted(self):
+        old = self.full(self.mac)
+        self.commit(self.mac, "merged by hand")
+        service._note_previous(self.fake_running())
+        self.assertEqual(service.deploy_state(), {"previous": old})
+
+    def test_nothing_is_noted_when_it_already_runs_this_code(self):
+        service._note_previous(self.fake_running())
+        self.assertEqual(service.deploy_state(), {})
+
+    def test_a_copy_from_another_folder_or_nothing_running_notes_nothing(self):
+        self.commit(self.mac, "merged by hand")
+        service._note_previous(dict(self.fake_running(), folder="/tmp/some-worktree"))
+        service._note_previous(None)
+        service._note_previous(dict(self.fake_running(), commit=""))
+        service._note_previous(dict(self.fake_running(), commit="fffffff"))        # not a commit here
+        self.assertEqual(service.deploy_state(), {})
+
+    def test_a_commit_this_one_did_not_grow_out_of_is_not_noted(self):
+        git(self.mac, "checkout", "--quiet", "--orphan", "other")
+        self.commit(self.mac, "unrelated")
+        service._note_previous(self.fake_running())
+        self.assertEqual(service.deploy_state(), {})
+
+
+class PreflightTests(unittest.TestCase):
+    """The gate itself, against a real throwaway repository with a real test in it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name).resolve() / "repo"
+        (self.repo / "tests").mkdir(parents=True)
+        git(self.repo, "init", "--quiet", "-b", "main")
+        for patch in (mock.patch.object(service, "ROOT", self.repo), mock.patch.object(service, "PYTHON", sys.executable)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def commit(self, body):
+        (self.repo / "tests" / "test_it.py").write_text(
+            "import os\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n        " + body + "\n")
+        git(self.repo, "add", "tests/test_it.py")
+        git(self.repo, "commit", "--quiet", "-m", "x")
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def test_passing_tests_pass_the_gate(self):
+        self.assertEqual(service.preflight(self.commit("self.assertTrue(True)")), (True, ""))
+
+    def test_failing_tests_are_refused_with_the_reason(self):
+        self.assertEqual(service.preflight(self.commit("self.fail('no')")), (False, "FAILED (failures=1)"))
+
+    def test_the_commit_asked_about_is_tested_not_the_folder(self):
+        good = self.commit("self.assertTrue(True)")
+        self.commit("self.fail('newer and broken')")
+        self.assertEqual(service.preflight(good), (True, ""))
+
+    def test_the_copy_is_bare_and_not_marked_as_hosted(self):
+        body = "self.assertFalse(os.path.exists('.git')); self.assertNotIn('ONAIR_HOSTED', os.environ); " \
+               "self.assertFalse([k for k in os.environ if k.startswith('GIT_')])"
+        with mock.patch.dict(os.environ, {"ONAIR_HOSTED": "1", "GIT_DIR": str(self.repo / ".git")}):
+            self.assertEqual(service.preflight(self.commit(body)), (True, ""))
+
+    def test_tests_that_never_finish_are_refused(self):
+        commit = self.commit("import time; time.sleep(30)")
+        with mock.patch.object(service, "PREFLIGHT_WAIT", 1):
+            self.assertEqual(service.preflight(commit), (False, "its tests did not finish in 1 seconds"))
+
+    def test_something_that_is_not_a_commit_is_refused(self):
+        self.commit("self.assertTrue(True)")
+        self.assertEqual(service.preflight("0" * 40), (False, "could not make a copy of it to test"))
 
 
 class VersionTests(unittest.TestCase):

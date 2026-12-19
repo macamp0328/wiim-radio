@@ -5,6 +5,7 @@
     python3 service.py status --json    the same as data, for the menu bar item
     python3 service.py restart          load the code now in the main folder (this is "deploying")
     python3 service.py update           pull the latest main from GitHub, then restart onto it
+    python3 service.py back             go back to the version that ran before the last update
     python3 service.py install --menu   the menu bar item runs the dashboard; add the git hooks only
     python3 service.py install          launchd runs the dashboard (at login, and again if it exits)
     python3 service.py uninstall        remove the launchd job and the git hooks
@@ -20,17 +21,27 @@ Something has to start the dashboard and bring it back if it stops. There are tw
 Either way the dashboard always runs from the main checkout, never from a worktree, so what is
 running is what is on the main branch in that folder. The git hooks make main changing there (a
 merge, a pull, a commit) restart it. Nothing here touches the streamers or playback.
+
+The dashboard also updates itself: every few minutes it calls `auto_update` here, which looks at
+GitHub's main, runs the new code's offline tests in a copy, and only then moves the main folder
+forward. `back` undoes the last move and holds there until GitHub has something newer. What the
+two need to remember between runs is in `deploy.json` in the main folder (see `deploy_state`).
+`update` is the override: it asks no tests and lifts a hold.
 """
+import io
 import json
 import os
 import plistlib
+import re
 import signal
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import wiim
 
@@ -48,6 +59,8 @@ NOW_URL = "http://localhost:8377/api/now"
 SITE = "http://onair.local"
 FETCH_WAIT = 60                      # seconds to wait for GitHub before giving up on an update
 HOSTED_ELSEWHERE = 3                 # exit code of `run` when launchd already has the job
+HOSTED = "ONAIR_HOSTED"              # set for a dashboard that a host keeps running; only that one updates itself
+PREFLIGHT_WAIT = 120                 # seconds the new code's offline tests may take before an update is refused
 BLOCKED = """The dashboard cannot reach any streamer, but this command can reach {names}.
 macOS is blocking the background dashboard from the local network. To allow it:
 System Settings > Privacy & Security > Local Network > turn on "{app}".
@@ -69,6 +82,7 @@ def agent(root: Path) -> dict:
         "ThrottleInterval": 30,      # if it cannot start (port taken), try again every 30s, not flat out
         "StandardOutPath": str(LOG),
         "StandardErrorPath": str(LOG),
+        "EnvironmentVariables": {HOSTED: "1"},
     }
 
 
@@ -116,6 +130,56 @@ def _git_run(*args: str, timeout: Optional[float] = None) -> subprocess.Complete
 
 def _git(*args: str) -> str:
     return _git_run(*args).stdout.strip()
+
+
+def _is_behind(older: str, newer: str) -> bool:
+    """Is `older` in the history of `newer`? (False too when either is not a commit here.)"""
+    return bool(older and newer) and _git_run("merge-base", "--is-ancestor", older, newer).returncode == 0
+
+
+def deploy_file() -> Path:
+    return ROOT / "deploy.json"
+
+
+def deploy_state() -> dict:
+    """What updating has to remember between runs. All three are full commit ids, and any may be absent:
+
+      previous   what ran before main last moved here; where `back` returns to
+      held       what `back` went back from; the dashboard will not update itself onto it again
+      refused    the newest main on GitHub when its tests failed here (`refused_why` says how)
+    """
+    try:
+        state = json.loads(deploy_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def _remember(**changes: Optional[str]) -> None:
+    """Change what is remembered. None forgets a key. Written whole, so a reader never sees half a file."""
+    state = deploy_state()
+    after = {k: v for k, v in {**state, **changes}.items() if v is not None}
+    if after == state:
+        return
+    path = deploy_file()
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(after, indent=2) + "\n", encoding="utf-8")
+    os.replace(str(temp), str(path))
+
+
+def label(commit: Optional[str]) -> str:
+    """A commit as Miles would name it: "v11 (ab12cd3)" when its change log names a version."""
+    if not commit:
+        return ""
+    short = _git("rev-parse", "--short", commit) or commit[:7]
+    newest = re.search(r"^## (v\d+) \(", _git_run("show", f"{commit}:CHANGELOG.md").stdout, re.M)
+    return f"{newest.group(1)} ({short})" if newest else short
+
+
+def back_target() -> str:
+    """The commit `back` would return to, or "" when there is none it could."""
+    previous, here = deploy_state().get("previous", ""), _git("rev-parse", "HEAD")
+    return previous if previous != here and _is_behind(previous, here) else ""
 
 
 def running() -> Optional[dict]:
@@ -259,8 +323,21 @@ def _ask_to_exit(now: dict) -> None:
         pass
 
 
-def restart(only_if_installed: bool = False) -> int:
+def _note_previous(now: Optional[dict]) -> None:
+    """Main moved in the main folder and the dashboard is about to be replaced: note what it was
+    running, so `back` can return to it. Only a commit this one grew out of counts."""
+    if not ours(now) or not now.get("commit"):
+        return
+    was = _git("rev-parse", "--verify", "--quiet", f"{now['commit']}^{{commit}}")
+    here = _git("rev-parse", "HEAD")
+    if was and was != here and _is_behind(was, here):
+        _remember(previous=was)
+
+
+def restart(only_if_installed: bool = False, note: bool = True) -> int:
     began = time.time()
+    if note:
+        _note_previous(running())
     if installed():
         done = _launchctl("kickstart", "-k", _target())
         if done.returncode != 0:
@@ -300,6 +377,7 @@ def run() -> int:
     os.dup2(log, 1)
     os.dup2(log, 2)
     os.chdir(str(ROOT))
+    os.environ[HOSTED] = "1"                     # this copy is kept running, so it may update itself
     os.execv(PYTHON, [PYTHON, "-u", str(ROOT / "dashboard.py")])
     return 1                                     # not reached
 
@@ -320,6 +398,8 @@ def snapshot() -> dict:
         "streamers": [{"name": row.get("name", "?"), "on": bool(row.get("ok"))} for row in rows or []],
         "blocked": blocked_from_streamers(rows) if rows else [],
         "permission": permission_name(),
+        "back": label(back_target()),        # what "Go back one version" would return to; "" when it cannot
+        "held": label(deploy_state().get("held")),   # set after going back: updates wait for something newer
     }
 
 
@@ -333,7 +413,45 @@ def status(as_json: bool = False) -> int:
     elif not now and not installed():
         print("Nothing is set up to run the dashboard: reload Hammerspoon for the menu bar item, "
               "or run python3 service.py install.")
+    state = deploy_state()
+    if state.get("held"):
+        print(f"Gone back one version: it will not update itself onto {label(state['held'])} again. "
+              "It moves on when GitHub has something newer, or with python3 service.py update.")
+    if state.get("refused"):
+        print(f"It did not take {label(state['refused'])}: its tests failed here ({state.get('refused_why') or 'no reason kept'}).")
     return report(now)
+
+
+def _not_ready() -> str:
+    """Why main cannot be moved in the main folder just now, or "" when it can."""
+    if _git("symbolic-ref", "--short", "-q", "HEAD") != "main":
+        return f"{ROOT} is not on the main branch."
+    if _git("status", "--porcelain", "--untracked-files=no"):
+        return f"{ROOT} has changes that are not committed."
+    return ""
+
+
+def _fetch() -> Tuple[str, str]:
+    """Ask GitHub where its main is. Returns (commit, "") or ("", why not)."""
+    try:
+        fetched = _git_run("fetch", "--quiet", "origin", "main", timeout=FETCH_WAIT)
+    except subprocess.TimeoutExpired:
+        return "", "GitHub did not answer in time."
+    if fetched.returncode != 0:
+        lines = (fetched.stderr.strip() or "no reason given").splitlines()
+        return "", f"could not reach GitHub ({lines[-1]})."
+    return _git("rev-parse", "FETCH_HEAD"), ""
+
+
+def _forward(here: str, there: str) -> str:
+    """Move main forward from `here` to `there`, and note `here` as the version to go back to.
+    Returns "" or why it could not. The post-merge hook would restart the dashboard; whoever
+    calls this sees to that, once."""
+    moved = _git_run("-c", "core.hooksPath=/dev/null", "merge", "--ff-only", "--quiet", there)
+    if moved.returncode != 0:
+        return (moved.stderr.strip() or moved.stdout.strip() or "no reason given").splitlines()[-1]
+    _remember(previous=here)
+    return ""
 
 
 def update() -> int:
@@ -341,42 +459,136 @@ def update() -> int:
 
     Only ever moves main forward. It refuses, and changes nothing, if the main folder is on another
     branch, has edits that are not committed, or has commits of its own that GitHub does not have.
+
+    This is the override for the dashboard updating itself: it runs no tests first, and it lifts
+    the hold that `back` sets and forgets a version whose tests had failed.
     """
-    if _git("symbolic-ref", "--short", "-q", "HEAD") != "main":
-        print(f"Not updated: {ROOT} is not on the main branch.")
+    problem = _not_ready()
+    if problem:
+        print(f"Not updated: {problem}")
         return 1
-    if _git("status", "--porcelain", "--untracked-files=no"):
-        print(f"Not updated: {ROOT} has changes that are not committed.")
+    there, problem = _fetch()
+    if problem:
+        print(f"Not updated: {problem}")
         return 1
-    try:
-        fetched = _git_run("fetch", "--quiet", "origin", "main", timeout=FETCH_WAIT)
-    except subprocess.TimeoutExpired:
-        print("Not updated: GitHub did not answer in time.")
-        return 1
-    if fetched.returncode != 0:
-        lines = (fetched.stderr.strip() or "no reason given").splitlines()
-        print(f"Not updated: could not reach GitHub ({lines[-1]}).")
-        return 1
-    here, there = _git("rev-parse", "HEAD"), _git("rev-parse", "FETCH_HEAD")
+    here = _git("rev-parse", "HEAD")
     if here == there:
         print(f"Already on the latest main ({here[:7]}).")
-    elif _git_run("merge-base", "--is-ancestor", here, there).returncode == 0:
+    elif _is_behind(here, there):
         count = _git("rev-list", "--count", f"{here}..{there}")
-        # The post-merge hook would restart the dashboard; this command does that itself, once, below.
-        moved = _git_run("-c", "core.hooksPath=/dev/null", "merge", "--ff-only", "--quiet", there)
-        if moved.returncode != 0:
-            print(f"Not updated: {(moved.stderr.strip() or moved.stdout.strip() or 'no reason given').splitlines()[-1]}")
+        problem = _forward(here, there)
+        if problem:
+            print(f"Not updated: {problem}")
             return 1
         print(f"Updated main from {here[:7]} to {there[:7]} ({count} new commit{'' if count == '1' else 's'}).")
-    elif _git_run("merge-base", "--is-ancestor", there, here).returncode == 0:
+    elif _is_behind(there, here):
         print(f"Nothing to pull: this Mac's main ({here[:7]}) is ahead of GitHub.")
     else:
         print("Not updated: this Mac's main and GitHub's main have gone separate ways. Sort that out in git first.")
         return 1
+    _remember(held=None, refused=None, refused_why=None)
     now = running()
     if ours(now) and now.get("commit") == _git("rev-parse", "--short", "HEAD"):
         return report(now)                       # already running this code; no need to interrupt it
     return restart()
+
+
+def preflight(commit: str) -> Tuple[bool, str]:
+    """Would `commit` pass its own offline tests on this Mac? Returns (yes, "") or (no, why).
+
+    The tests run in a bare copy of that commit in a temporary folder, with the Python that runs
+    the dashboard, so nothing in the main folder changes and the copy has no `.git` to find its
+    way back to the real data files.
+    """
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != HOSTED}
+    packed = subprocess.run(["/usr/bin/git", "-C", str(ROOT), "archive", "--format=tar", commit], capture_output=True, env=env)
+    if packed.returncode != 0:
+        return False, "could not make a copy of it to test"
+    with tempfile.TemporaryDirectory(prefix="onair-preflight-") as folder:
+        with tarfile.open(fileobj=io.BytesIO(packed.stdout)) as tar:
+            try:
+                tar.extractall(folder, filter="data")
+            except TypeError:                    # a Python from before the filter existed
+                tar.extractall(folder)
+        try:
+            ran = subprocess.run([PYTHON, "-m", "unittest", "discover", "tests"], cwd=folder, env=env,
+                                 capture_output=True, text=True, timeout=PREFLIGHT_WAIT)
+        except subprocess.TimeoutExpired:
+            return False, f"its tests did not finish in {PREFLIGHT_WAIT} seconds"
+    if ran.returncode == 0:
+        return True, ""
+    lines = (ran.stderr.strip() or ran.stdout.strip() or "no reason given").splitlines()
+    return False, lines[-1][:160]
+
+
+def auto_update() -> dict:
+    """One look at GitHub on the dashboard's behalf. Moves main forward only when the new code passes
+    its offline tests here; it restarts nothing, which is the caller's job when "moved" is true.
+
+    Returns {"moved": bool, "problem": bool, "result": words for the status page}. A problem is
+    something that stops it updating until someone acts; "up to date" and a hold are not.
+    """
+    def answer(result: str, moved: bool = False, problem: bool = False) -> dict:
+        return {"moved": moved, "problem": problem, "result": result}
+
+    problem = _not_ready()
+    if problem:
+        return answer("cannot update while " + problem.rstrip("."), problem=True)
+    there, problem = _fetch()
+    if problem:
+        return answer(problem.rstrip("."), problem=True)
+    here, state = _git("rev-parse", "HEAD"), deploy_state()
+    if here == there:
+        return answer("up to date")
+    if there == state.get("held"):
+        return answer("holding one version back")
+    if there == state.get("refused"):
+        return answer("the newest version failed its tests here", problem=True)
+    if _is_behind(there, here):
+        return answer("this Mac's main is ahead of GitHub")
+    if not _is_behind(here, there):
+        return answer("this Mac's main and GitHub's main have gone separate ways", problem=True)
+    passed, why = preflight(there)
+    if not passed:
+        _remember(refused=there, refused_why=why)
+        return answer("the newest version failed its tests here", problem=True)
+    problem = _forward(here, there)
+    if problem:
+        return answer(problem, problem=True)
+    _remember(held=None, refused=None, refused_why=None)
+    return answer(f"updated from {label(here)} to {label(there)}", moved=True)
+
+
+def back() -> int:
+    """Go back to the version that ran before main last moved here, and hold there.
+
+    Moves this Mac's main only; GitHub is not touched. It refuses, and changes nothing, when the
+    main folder is on another branch or has edits that are not committed, when no earlier version
+    was noted, or when this Mac's main has commits GitHub does not have (going back would drop
+    them). The dashboard then leaves the version it went back from alone until GitHub's main
+    moves past it. `update` lifts that.
+    """
+    problem = _not_ready()
+    if problem:
+        print(f"Not gone back: {problem}")
+        return 1
+    here, previous = _git("rev-parse", "HEAD"), back_target()
+    if not previous:
+        print("Not gone back: no earlier version is noted to go back to. One is noted each time main moves here.")
+        return 1
+    if _git_run("merge-base", "--is-ancestor", here, "origin/main").returncode == 1:
+        print("Not gone back: this Mac's main has commits GitHub does not have, and going back would drop them.")
+        return 1
+    was, now = label(here), label(previous)
+    # --keep, not --hard: it stops rather than overwrite a file somebody edited in the meantime.
+    moved = _git_run("reset", "--keep", "--quiet", previous)
+    if moved.returncode != 0:
+        print(f"Not gone back: {(moved.stderr.strip() or moved.stdout.strip() or 'no reason given').splitlines()[-1]}")
+        return 1
+    _remember(previous=None, held=here, refused=None, refused_why=None)
+    print(f"Gone back from {was} to {now}. It will not update itself onto {was} again; "
+          "it moves on when GitHub has something newer, or with python3 service.py update.")
+    return restart(note=False)
 
 
 def uninstall() -> int:
@@ -391,7 +603,7 @@ def uninstall() -> int:
 
 def main(argv: List[str]) -> int:
     commands = {"install": install_for_menu if "--menu" in argv else install,
-                "uninstall": uninstall, "update": update, "run": run, "stop": stop,
+                "uninstall": uninstall, "update": update, "back": back, "run": run, "stop": stop,
                 "status": lambda: status("--json" in argv),
                 "restart": lambda: restart("--if-installed" in argv)}
     if len(argv) < 2 or argv[1] not in commands:

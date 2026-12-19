@@ -32,6 +32,7 @@ import icon
 import nowplaying
 import release
 import saved
+import service
 import wiim
 import youtube
 import traits
@@ -56,6 +57,9 @@ RESCAN_DELAY = 30        # seconds after start before looking for new or moved s
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
+UPDATE_FIRST = 60        # seconds after start before the first look at GitHub for newer code
+UPDATE_SECONDS = 300     # how often to look after that
+SWITCH_PATIENCE = 300    # longest an update waits for a station switch to end before restarting anyway
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
@@ -511,10 +515,77 @@ def manifest() -> dict:
             "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
 
 
+class Updater:
+    """Keeps a hosted dashboard on GitHub's main without anyone pressing anything (roadmap R7).
+
+    Every UPDATE_SECONDS it has `service.auto_update` look at GitHub. When that has moved the main
+    folder forward (the new code passed its offline tests first), this dashboard exits and its
+    host starts the new code, as with any restart. Playback is not touched.
+
+    A copy started by hand, a copy running from a worktree and a trial copy update nothing.
+    `"auto_update": false` in config.json switches it off, and is read on every round.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.checked: Optional[float] = None    # when GitHub was last looked at
+        self.result = ""                        # what that look found, in words for the status page
+        self.problem = False                    # whether it is something that needs a person
+
+    def why_off(self) -> str:
+        """Why this copy does not update itself, or "" when it does."""
+        if not os.environ.get(service.HOSTED):
+            return "This copy was started by hand."
+        if HERE != service.ROOT:
+            return "This copy does not run from the main folder."
+        if wiim.read_config(CONFIG).get("auto_update") is False:
+            return 'Switched off with "auto_update": false in config.json.'
+        return ""
+
+    def status(self) -> dict:
+        """For the status page: is it on, the last look, and anything being held or refused."""
+        state, why = service.deploy_state(), self.why_off()
+        with self._lock:
+            out = {"on": not why, "why": why, "checked": self.checked, "result": self.result, "problem": self.problem}
+        out.update(held=service.label(state.get("held")), refused=service.label(state.get("refused")),
+                   refused_why=state.get("refused_why", ""), back=service.label(service.back_target()))
+        return out
+
+    def check(self) -> bool:
+        """Look once. True when the main folder moved and this dashboard should make way for the new code."""
+        try:
+            found = service.auto_update()
+        except Exception as e:      # a look that blows up must not end the looking
+            found = {"moved": False, "problem": True, "result": f"the check failed ({type(e).__name__}: {e})"[:160]}
+        with self._lock:
+            changed = found["result"] != self.result
+            self.checked, self.result, self.problem = time.time(), found["result"], found["problem"]
+        if changed:                 # one line when the answer changes, not one every five minutes
+            print(f"{time.strftime('%H:%M')}  Update check: {found['result']}", flush=True)
+        return found["moved"]
+
+    def watch(self, first: float = UPDATE_FIRST, every: float = UPDATE_SECONDS) -> None:
+        time.sleep(first)
+        while True:
+            if not self.why_off() and self.check():
+                self.make_way()
+                return
+            time.sleep(every)
+
+    def make_way(self) -> None:
+        """Exit so the host starts the new code, but not in the middle of a station switch."""
+        deadline = time.time() + SWITCH_PATIENCE
+        while DEVICES.switching and time.time() < deadline:
+            time.sleep(1)
+        print(f"{time.strftime('%H:%M')}  Restarting onto the new version", flush=True)
+        os.kill(os.getpid(), signal.SIGTERM)    # the same tidy exit as `service.py restart` asks for
+
+
 VERSION: dict = {}       # filled in by main() when the server starts
 RELEASE: dict = {}       # the change log entry this code came with; filled in by main() too
 CACHE = NowPlayingCache(STATIONS)
 DEVICES = Devices()
+UPDATER = Updater()
 SAVED: Optional["saved.SavedSongs"] = None
 YOUTUBE: Optional["youtube.YouTubeClient"] = None
 
@@ -598,7 +669,7 @@ def feed_notes(st: Station) -> List[str]:
 
 
 def status_payload() -> dict:
-    """Everything the status page shows: the version, each feed, each streamer, YouTube Music.
+    """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
     It only reads what the dashboard already knows; it asks no station anything."""
     store, yt = _saved(), _youtube_status()
     feeds = [{**row, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES, "notes": feed_notes(st)}
@@ -606,6 +677,7 @@ def status_payload() -> dict:
     return {
         "now": time.time(),
         "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
+        "updates": UPDATER.status(),
         "feeds": feeds,
         "streamers": DEVICES.states(),
         "switching": DEVICES.switching,
@@ -1314,6 +1386,8 @@ def main() -> int:
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
+        if os.environ.get(service.HOSTED):                      # only a copy that a host keeps running
+            threading.Thread(target=UPDATER.watch, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
         named = local_name.start()
         if web:
