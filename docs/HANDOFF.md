@@ -141,12 +141,41 @@ Tested:
   old copy gave back its main port the moment it stopped serving and its web port only when the
   process was gone, 4 seconds later in a rehearsal with slow feeds. Fixed in v12: both go within
   0.1 seconds in the same rehearsal.
+- **L12 on the real streamers** (19 Dec, muted, judged by status, old funk off, Miles's
+  go-ahead whatever was playing). Play and Stop went through the running dashboard as a phone's
+  do; mute and volume went straight to the streamers. Thirteen checks, all passed: Play on the
+  station already on is a no-op (0.7 s, stream position keeps counting); a second Play during a
+  switch gets 409 with the station's name, for another station and for the same one; the hold
+  lasted 1.2 s and 3.0 s in two runs and was gone afterwards; newnewnew released from the
+  group and Play on the same station brought it back in 0.5 s without restarting the stream;
+  Stop 0.4 s into a switch answered in 0.2 s, the Play it interrupted said `cancelled`, and
+  BeatBaton read `stop` for the next 10 s; Stop with nothing playing is fine; Play right after
+  Stop is accepted. No mute flag flipped at any point. Volumes, mutes, group and station were
+  put back and read back twice.
+- **The page during a real switch** (19 Dec, same muted house): two copies of the page at 390px
+  in one browser tab, the second in a frame, standing in for two phones. The copy that was
+  tapped held 12 of 12 Play buttons within 7 ms. The other, tapped 0.4 s later while it still
+  showed the old picture, got the 409, showed "Switching to KEXP 90.3" and held its 12. Both
+  let go at 3.4 s. Stop from the second copy 0.4 s into another switch: both showed the house
+  stopped at 1.6 s and it stayed so.
+- A restart in the middle of that test: another session's merge restarted the dashboard a few
+  seconds after a switch. BeatBaton kept playing and both mutes stayed on.
+- **Go back one version on the real Mac** (19 Dec): `service.py back` from a terminal. Main
+  went from `d0f1b97` to `1769480` and the dashboard was serving it on both ports 2 seconds
+  later. `deploy.json` held `{"held": d0f1b97}`; `service.py status` (exit 0), the status page
+  ("holding one version back") and the menu ("Version 1769480, one version back", "Not taking
+  v12 (d0f1b97) again until there is something newer", Go back greyed) all said so, and the
+  next look at GitHub logged "holding one version back" and moved nothing. `service.py update`
+  lifted the hold, returned to `d0f1b97` and noted `1769480` to go back to again.
+- The v12 fix on the real ports (19 Dec): six restarts and three reloads of Hammerspoon in a
+  row, each 0.5 to 8 seconds after the last start, one of them with all 12 feeds still
+  unanswered. The new copy had ports 80 and 8377 every time. Before the fix 2 of 25 starts
+  came up without port 80, so nine clean ones are a good sign, not proof.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
-- L12 switch hold, already-playing no-op, and Stop preemption on the real streamers and across
-  two phones.
+- L12 with fingers on two real phones. See the tested list for what stood in for them.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
@@ -166,15 +195,22 @@ Not tested:
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
 - An update that fails its tests, on the real Mac. Only rehearsed.
-- "Go back one version" clicked in the menu, and `service.py back` in the real main folder.
-  The menu has offered "to v11" since v12 arrived.
+- "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
+- A hold lifting by itself when GitHub's main gets something newer. Only rehearsed.
 - The status page on a phone.
-- The v12 fix on the real ports: it needs a reload of Hammerspoon at a moment when the old copy
-  is still asking a station, which cannot be arranged. After any reload, `service.py status`
-  and the log's "On Air dashboard:" line say whether the plain address came up.
 
 ## Loose ends
 
+- After a switch the page shows nothing playing for a few seconds (seen 19 Dec). The hold ends
+  when `switch_to` returns, but BeatBaton takes another 1 to 3 seconds to report `play`. In that
+  gap no card is lit and Stop is greyed out, because the page enables Stop only for `play` or a
+  switch in progress. The phone that tapped caught up 2.7 s after the hold ended, the other at
+  its next refresh, 6.4 s after. A tap on the same station in that gap would start it again.
+- A page or a `curl` that goes away while the dashboard is exiting leaves a `BrokenPipeError`
+  traceback in the log. Harmless, but it makes the log look worse than things are.
+- When muting the house for a test with a script that re-mutes whatever comes unmuted, stop
+  that script before putting volumes back. On 19 Dec it undid a restore and the house sat
+  silent for about a minute until it was noticed and restored again.
 - `config.json` and `backups/` are not in git. The newnewnew backup and the three-device
   `config.json` were written to the old working copy at `~/Claude/wiim-presets`. The backup was
   copied across in the first Claude Code session, so that folder now holds nothing unique and can
