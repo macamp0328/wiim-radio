@@ -411,8 +411,26 @@ seconds to switch stations and regroup the streamers.
   - Stop always gets through immediately, preempting an in-progress switch.
 - **Decided by Miles:** taps during a switch are ignored until it is done, neither queued nor
   latest-wins.
-- **Still owed:** trying the switch hold, already-playing no-op, and Stop preemption on the real
-  streamers and across two phones (see T1).
+- **Tried on the real streamers (19 Dec 2026):** everything muted, one Mini off, judged by
+  status, through the running dashboard. All of it held up:
+  - Play on the station already on, with everyone in sync, answered in 0.7 seconds that there
+    was nothing to do, and the stream's position kept counting.
+  - During a switch a second Play was refused (409, naming the station being switched to),
+    for another station and for the same one. The buttons were held for 1.2 and 3.0 seconds
+    in two runs; the station was playing about 4 seconds after the tap and the Mini was in
+    sync half a second after that.
+  - With the Mini dropped out of the group, Play on the same station only brought it back
+    (0.5 seconds) and the stream's position kept counting.
+  - Stop sent 0.4 seconds into a switch answered in 0.2 seconds, the interrupted Play said it
+    was cancelled, and the house stayed stopped. Play straight after a Stop was accepted.
+  - Two copies of the page at phone width, standing in for two phones: the one that tapped
+    held all 12 buttons at once; the other, tapped while its picture was out of date, said
+    "Switching to KEXP 90.3" and held its 12 too; both let go together. Stop from the second
+    copy during a switch left both showing the house stopped.
+- **Seen in that test, not changed:** the hold ends when the switch is done, which is before
+  the streamer says it is playing. For about 3 seconds on the phone that tapped, and until its
+  next refresh on any other (6 seconds here), no station is lit and Stop is greyed out.
+- **Still owed:** fingers on two real phones (see T1).
 
 ### L13. Full screen on Android, which needs https
 
@@ -871,10 +889,16 @@ A menu item that returns to the version that was running before the last update.
   back until main moves again. "Go back to v6" by tag was not built.
 - **Mind:** a version from before v11 has no updater and no `back`. After going back that far
   the Mac stays put until Update to latest main is clicked.
-- **Still owed:** clicking it in the menu on the real Mac (see T1). It has been run end to end
-  only as a rehearsal, with throwaway repositories standing in for GitHub and the main folder.
-  On the real Mac the version to go back to is noted and the menu names it (after v12 arrived,
-  19 Dec 2026: "Go back one version, to v11").
+- **Run on the real Mac (19 Dec 2026):** `python3 service.py back`, which is what the menu
+  item runs. The main folder was one update back and the dashboard restarted on it within 2
+  seconds, on both ports, with the music untouched. The status page said "holding one version
+  back", the menu said "one version back" and "Not taking ... again until there is something
+  newer" with Go back greyed out, and the dashboard's next look at GitHub left the newer
+  version alone. `python3 service.py update` then lifted the hold and returned to the latest.
+- **It goes back one update, not one version number.** After two pull requests with no change
+  log entry it offered "v12" from "v12": the same code with older docs.
+- **Still owed:** the menu item clicked with a mouse, and a hold lifting by itself when GitHub
+  has something newer (see T1). The second has only been rehearsed.
 
 ### R3. Play and stop from the menu bar
 
@@ -1155,8 +1179,9 @@ behind them.
 Things that work in tests or by reasoning but have not been seen on the real house:
 
 - Play and Stop tapped on a phone.
-- L12 switch hold, already-playing no-op, and Stop preemption on the real streamers and across
-  two phones.
+- L12 with fingers on two real phones. The hold, the already-playing no-op, regroup only and
+  Stop during a switch all passed on the real streamers on 19 Dec 2026, muted, through the
+  dashboard and through two copies of the page in a browser at phone width.
 - L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
   pie timing feels on a device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
@@ -1175,8 +1200,10 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - Auto-join acting on a Mini that starts up outside the group.
 - `restore` from a backup.
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
-  one version (R2). Since v12 arrived the menu offers "Go back one version, to v11"; nobody
-  has clicked it.
+  one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
+  2026; the menu item itself has not been clicked.
+- A hold lifting by itself (R2): after going back, the dashboard should move on when GitHub's
+  main has something newer. Rehearsed only; on the real Mac the hold was lifted by hand.
 - An update that fails its tests on the real Mac (R7): the status page should name it and say
   why. A good one arriving by itself has been seen (v12, 19 Dec 2026).
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
