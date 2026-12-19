@@ -266,6 +266,7 @@ const state = {
   savedCount: 0,
   savedLoaded: false,
   savedLoading: false,
+  loadSeq: 0,
 };
 const PIE_GRACE = 120;   // seconds a full pie stays up after a song should have ended
 
@@ -298,7 +299,7 @@ function shareIcon() {
 function safeHref(u) {
   return typeof u === "string" && /^https?:\/\//i.test(u) ? u : null;
 }
-const SONG_FILLER = new Set(["the", "a", "an", "and", "of", "in", "on", "to", "feat", "ft"]);
+const SONG_FILLER = new Set(["the", "a", "and"]);
 function songWords(text) {
   let s = String(text || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   s = s.replace(/[(\[].*?[)\]]/g, " ");
@@ -403,7 +404,7 @@ function updateMediaSession() {
     try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
     return;
   }
-  const art = st.art || st.logo;
+  const art = safeHref(st.art) || safeHref(st.logo);
   try {
     if (typeof MediaMetadata !== "undefined") {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -435,6 +436,7 @@ function playDevice(s) {
   state.local = { slot: s.slot, status: "loading" };
   state.lastLocalSlot = s.slot;
   p.src = s.url;
+  p.load();
   draw();
   updateMediaSession();
   const playing = p.play();
@@ -471,11 +473,6 @@ function bindAudio() {
     draw();
   });
   p.addEventListener("waiting", () => {
-    if (state.local.slot === null) return;
-    state.local.status = "loading";
-    draw();
-  });
-  p.addEventListener("stalled", () => {
     if (state.local.slot === null) return;
     state.local.status = "loading";
     draw();
@@ -564,7 +561,9 @@ async function copyText(text) {
   ta.style.position = "fixed";
   ta.style.top = "-9999px";
   ta.style.left = "-9999px";
-  document.body.append(ta);
+  const dialogs = document.querySelectorAll("dialog[open]");
+  const host = dialogs.length ? dialogs[dialogs.length - 1] : document.body;
+  host.append(ta);
   ta.focus();
   ta.select();
   ta.setSelectionRange(0, text.length);
@@ -865,8 +864,9 @@ function card(s, dev, sw) {
   const now = el("div", "now");
   asButton(now, () => toggle(s.slot)); now.setAttribute("aria-expanded", String(open));
   now.title = (open ? "Hide" : "Show") + " what " + s.name + " played earlier";
-  if (s.art) {
-    const img = el("img"); img.src = s.art; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+  const artUrl = safeHref(s.art);
+  if (artUrl) {
+    const img = el("img"); img.src = artUrl; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
     img.onerror = () => img.remove(); now.append(img);
   }
   const txt = el("div", "txt");
@@ -1038,6 +1038,10 @@ function showPlaying(slot) {      // from the bar at the bottom: open the card o
 // instead of showing it until the next regular refresh.
 function catchUp(d) {
   clearTimeout(catchUp.timer);
+  if (d.switching) {
+    catchUp.timer = setTimeout(load, CATCH_UP_MS);
+    return;
+  }
   if (!(d.age > OLD_AFTER_S)) state.catchUps = 0;
   else if (state.catchUps < CATCH_UP_TRIES) { state.catchUps++; catchUp.timer = setTimeout(load, CATCH_UP_MS); }
 }
@@ -1075,22 +1079,28 @@ async function stopHouse() {
   draw();
   const btn = $("stop");
   btn.disabled = true;
+  let ok = false;
   try {
     const r = await fetch("/api/stop", { method: "POST" });
     const body = await r.json().catch(() => ({}));
     if (!r.ok) toast(body.error || "That did not work");
+    else ok = true;
   } catch (e) {
     toast("Dashboard server not reachable");
   }
+  if (!ok) btn.disabled = false;
   load();
   setTimeout(load, 2500);
 }
 
 async function load() {
+  const seq = ++state.loadSeq;
   try {
     const r = await fetch("/api/now", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
-    state.data = await r.json(); state.failures = 0;
+    const data = await r.json();
+    if (seq !== state.loadSeq) return;
+    state.data = data; state.failures = 0;
     if (state.data.now) state.skew = state.data.now - Date.now() / 1000;   // phone clocks drift; use the server's
     if (typeof state.data.saved_count === "number") {
       const changed = state.data.saved_count !== state.savedCount;
@@ -1101,6 +1111,7 @@ async function load() {
     if (state.local.slot !== null) updateMediaSession();
     if (state.open) loadPast(state.open);
   } catch (e) {
+    if (seq !== state.loadSeq) return;
     if (++state.failures >= 2 || !state.data) { $("meta").className = "bad"; $("meta").textContent = "Dashboard server not reachable. Is it still running on the Mac?"; }
   }
 }

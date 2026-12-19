@@ -116,6 +116,12 @@ class PresetToolTests(unittest.TestCase):
         self.assertEqual(self.on.done, 1)
         self.assertIn("BeatBaton: FAILED", text)
 
+    def test_restore_missing_backup_file_exits_before_touching_streamers(self):
+        with self.assertRaises(SystemExit) as ctx:
+            wiim_presets.main(["wiim_presets.py", "restore", "BeatBaton", "/nonexistent/backup.xml"])
+        self.assertIn("No such backup file", str(ctx.exception))
+        self.assertEqual(self.sweeps, [])
+
 
 class DashboardStateTests(unittest.TestCase):
     def test_page_refresh_does_not_wait_for_a_silent_streamer(self):
@@ -185,6 +191,63 @@ class DashboardStateTests(unittest.TestCase):
             rows = devices.states()                         # ...and is back on the page by the next refresh
             self.assertEqual([(r["name"], r["ok"], r.get("synced")) for r in rows],
                              [("BeatBaton", True, None), ("old funk", True, True)])
+
+    def test_repeated_refreshes_do_not_stack_checks_for_a_hanging_streamer(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        slow_calls = 0
+
+        class Slow(wiim.WiiM):
+            def status(self):
+                nonlocal slow_calls
+                slow_calls += 1
+                release.wait(5)
+                raise wiim.WiiMError("no answer")
+
+        class Quick(wiim.WiiM):
+            def status(self):
+                return {"state": "stop", "title": "", "artist": "", "volume": "50", "muted": False, "grouped": False}
+
+            def current_uri(self):
+                return ""
+
+            def leader_ip(self):
+                return None
+
+        devices = dashboard.Devices()
+        devices.items = {"10.0.0.1": Quick("10.0.0.1", "BeatBaton", "WiiM_Pro"), "10.0.0.2": Slow("10.0.0.2", "old funk", "Mini")}
+        with mock.patch.object(dashboard, "STATE_WAIT", 0.1), \
+                mock.patch.object(wiim, "read_config", lambda path: {}):
+            for _ in range(5):
+                devices.states()
+        self.assertEqual(slow_calls, 1)
+
+
+class WiiMErrorHandlingTests(unittest.TestCase):
+    def test_bad_json_and_http_errors_raise_wiim_error(self):
+        import http.client
+        device = wiim.WiiM("10.0.0.1", "BeatBaton")
+        with mock.patch.object(device, "api", return_value="Failed"):
+            with self.assertRaises(wiim.WiiMError):
+                device.status()
+            with self.assertRaises(wiim.WiiMError):
+                device.leader_ip()
+            with self.assertRaises(wiim.WiiMError):
+                device.follower_ips()
+            with self.assertRaises(wiim.WiiMError):
+                device.presets()
+        with mock.patch.object(wiim.urllib.request, "urlopen", side_effect=http.client.BadStatusLine("bad")):
+            with self.assertRaises(wiim.WiiMError):
+                device.api("getPlayerStatus")
+
+    def test_non_hex_title_falls_back_to_raw_text(self):
+        import json
+        device = wiim.WiiM("10.0.0.1", "BeatBaton")
+        payload = json.dumps({"status": "play", "Title": "unknown", "Artist": "426c6f6e646965", "vol": "50", "mute": "0"})
+        with mock.patch.object(device, "api", return_value=payload):
+            got = device.status()
+        self.assertEqual(got["title"], "unknown")
+        self.assertEqual(got["artist"], "Blondie")
 
 
 if __name__ == "__main__":

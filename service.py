@@ -365,7 +365,7 @@ def update() -> int:
         # The post-merge hook would restart the dashboard; this command does that itself, once, below.
         moved = _git_run("-c", "core.hooksPath=/dev/null", "merge", "--ff-only", "--quiet", there)
         if moved.returncode != 0:
-            print(f"Not updated: {(moved.stderr.strip() or moved.stdout.strip()).splitlines()[-1]}")
+            print(f"Not updated: {(moved.stderr.strip() or moved.stdout.strip() or 'no reason given').splitlines()[-1]}")
             return 1
         print(f"Updated main from {here[:7]} to {there[:7]} ({count} new commit{'' if count == '1' else 's'}).")
     elif _git_run("merge-base", "--is-ancestor", there, here).returncode == 0:

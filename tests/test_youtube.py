@@ -718,6 +718,56 @@ class YouTubeClientTests(unittest.TestCase):
         statuses = sorted(r["status"] for r in results)
         self.assertEqual(statuses, ["added", "already_saved", "already_saved", "already_saved"])
 
+    def test_video_not_found_404_does_not_wipe_playlist_id(self):
+        self._connected_config(playlist_id="PL-keep")
+        err_body = {"error": {"code": 404, "message": "Video not found.", "errors": [{"reason": "videoNotFound"}]}}
+        opener = FakeOpener(lambda req: json_resp(err_body, status=404))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.add_to_playlist("deleted-vid")
+        self.assertEqual(ctx.exception.code, "video_not_found")
+        self.assertEqual(client.status()["playlist_id"], "PL-keep")
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_ensure_playlist_follows_pagination(self):
+        self._connected_config(playlist_id="", playlist_name="On Air")
+
+        def handle(req):
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(req["url"]).query)
+            if qs.get("pageToken") == ["page-2"]:
+                return json_resp({"items": [{"id": "PL-page2", "snippet": {"title": "On Air"}}]})
+            return json_resp({
+                "items": [{"id": "PL-1", "snippet": {"title": "Other"}}],
+                "nextPageToken": "page-2",
+            })
+
+        opener = FakeOpener(handle)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        pid, _ = client.ensure_playlist()
+        self.assertEqual(pid, "PL-page2")
+        self.assertEqual(len(opener.calls), 2)
+
+    def test_http_exception_raises_youtube_error(self):
+        import http.client
+        self._connected_config()
+        client = youtube.YouTubeClient(self.config_path, self.cache_path)
+        with mock.patch.object(youtube.urllib.request, "urlopen", side_effect=http.client.BadStatusLine("bad")):
+            with self.assertRaises(youtube.YouTubeError) as ctx:
+                client.find_video("SAULT", "Puppet")
+        self.assertEqual(ctx.exception.code, "network_error")
+
+    def test_search_cache_prunes_oldest_entries_above_limit(self):
+        self._connected_config()
+        opener = FakeOpener(lambda req: json_resp({"items": [yt_item("v-new", "Newest", "Artist - Topic")]}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        client._cache = {f"old-{i}": {"found": False, "cached_at": i} for i in range(10)}
+        with mock.patch.object(youtube, "MAX_CACHE_ENTRIES", 5):
+            client.find_video("Artist", "Newest")
+        saved_cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(saved_cache), 5)
+        self.assertIn(youtube.normalize_song_key("Newest", "Artist"), saved_cache)
+        self.assertNotIn("old-0", saved_cache)
+
 
 if __name__ == "__main__":
     unittest.main()

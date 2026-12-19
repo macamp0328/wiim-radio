@@ -62,6 +62,20 @@ class CacheAgeTests(unittest.TestCase):
         self.assertEqual(fresh["stations"][0]["title"], "Song 2")
         self.assertLess(fresh["age"], 5)
 
+    def test_second_request_during_first_refresh_does_not_start_a_duplicate(self):
+        self.feed_answers.clear()
+        first = threading.Thread(target=self.cache.snapshot)
+        first.start()
+        deadline = time.time() + 2
+        while not self.cache._refreshing and time.time() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(self.cache._refreshing)
+        second = self.cache.snapshot()     # must return immediately without starting a second refresh
+        self.assertEqual(second["updated"], 0.0)
+        self.feed_answers.set()
+        first.join(timeout=5)
+        self.assertEqual(self.calls, 1)
+
 
 class Notebook:
     """Stands in for the song log: remembers what it was offered."""

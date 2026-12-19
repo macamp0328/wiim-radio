@@ -21,7 +21,7 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, wait
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -86,7 +86,8 @@ class NowPlayingCache:
             if self.history:
                 self.history.note(st, info, entry["at"])
         except Exception:
-            previous = self._entries.get(st.slot)
+            with self._lock:
+                previous = self._entries.get(st.slot)
             if previous and time.time() - previous["at"] < STALE_AFTER:
                 entry = {**previous, "stale": True}
             else:
@@ -128,7 +129,7 @@ class NowPlayingCache:
             due = time.time() - self._updated > REFRESH_SECONDS and not self._refreshing
             if due:
                 self._refreshing = True
-        if first_run:
+        if first_run and due:
             self.refresh()
         elif due:
             threading.Thread(target=self.refresh, daemon=True).start()
@@ -174,6 +175,8 @@ class Devices:
     def __init__(self):
         self.items: Dict[str, wiim.WiiM] = {}
         self._pool = ThreadPoolExecutor(max_workers=8)
+        self._state_lock = threading.Lock()
+        self._inflight: Dict[tuple, Future] = {}   # (device_ip, leader_ip) -> unfinished status check
         self._silent = set()   # addresses that gave no answer last time; asked again, but not waited for
         self._on: Optional[set] = None   # addresses that answered at the last auto-join look; None before the first
         self._fresh = set()    # switched on since then and not yet joined, grouped by someone, or put to use
@@ -279,7 +282,7 @@ class Devices:
                         return {"ok": True, "noop": True, "already_playing": True, "warnings": []}
                     if self._is_cancelled(stop_gen):
                         return {"ok": True, "cancelled": True, "warnings": []}
-                    problems = wiim.gather_group(leader, reachable)
+                    problems = wiim.gather_group(leader, unsynced)
                     if self._is_cancelled(stop_gen):
                         try:
                             leader.stop()
@@ -380,9 +383,9 @@ class Devices:
         while True:
             time.sleep(AUTO_JOIN_SECONDS)
             try:
-                leader = self.leader
                 for name in self.auto_join():
-                    print(f"{time.strftime('%H:%M')}  {name} came on and joined {leader.name}", flush=True)
+                    leader = self.leader
+                    print(f"{time.strftime('%H:%M')}  {name} came on and joined {leader.name if leader else 'leader'}", flush=True)
             except Exception:
                 pass                    # a bad round must not end the watch
 
@@ -413,24 +416,42 @@ class Devices:
         if not leader:
             return []
         devices = list(self.items.values())
-        asked = {d.ip: self._pool.submit(self._state, d, leader.ip) for d in devices}
-        for ip, answer in asked.items():
-            answer.add_done_callback(lambda a, ip=ip: self._heard(ip, not a.exception() and a.result()["ok"]))
+        asked = {}
+        new_futures = []
+        active_keys = set()
+        with self._state_lock:
+            for d in devices:
+                key = (d.ip, leader.ip)
+                active_keys.add(key)
+                fut = self._inflight.get(key)
+                if fut is None or fut.done():
+                    fut = self._pool.submit(self._state, d, leader.ip)
+                    self._inflight[key] = fut
+                    new_futures.append((d.ip, fut))
+                asked[d.ip] = fut
+            for key in [k for k, f in self._inflight.items() if k not in active_keys and f.done()]:
+                self._inflight.pop(key, None)
+            to_wait = [a for ip, a in asked.items() if ip not in self._silent]
+        for ip, fut in new_futures:
+            fut.add_done_callback(lambda a, ip=ip: self._heard(ip, not a.exception() and a.result()["ok"]))
         # Every streamer is asked every time, so one that has just been switched on shows up on
         # the next refresh. Only those that answered last time are worth holding the page for.
-        wait([a for ip, a in asked.items() if ip not in self._silent], timeout=STATE_WAIT)
+        wait(to_wait, timeout=STATE_WAIT)
         rows = []
         for d in devices:
             answer = asked[d.ip]
             if answer.done() and not answer.exception():
                 rows.append(answer.result())
             else:
-                self._heard(d.ip, False)
+                with self._state_lock:
+                    if not answer.done():
+                        self._silent.add(d.ip)
                 rows.append({"ip": d.ip, "name": d.name, "ok": False, "leader": d.ip == leader.ip})   # show as off
         return sorted(rows, key=lambda r: not r["leader"])
 
     def _heard(self, ip: str, answered: bool) -> None:
-        (self._silent.discard if answered else self._silent.add)(ip)
+        with self._state_lock:
+            (self._silent.discard if answered else self._silent.add)(ip)
 
 
 def running_version() -> dict:
@@ -755,6 +776,22 @@ def _render_oauth_result(ok: bool, title: str, detail: str, playlist_name: str =
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30
+
+    def _is_same_origin(self) -> bool:
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        host = (self.headers.get("Host") or "").strip().lower()
+        if not host:
+            return False
+        parsed = urlparse(origin)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return False
+        default_port = ":80" if parsed.scheme == "http" else ":443"
+        norm = lambda h: h[:-len(default_port)] if h.endswith(default_port) else h
+        return norm(parsed.netloc.lower()) == norm(host)
+
     def _send(self, code: int, body, content_type: str = "application/json", cache: str = "no-store") -> None:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
         text = content_type.startswith("text/") or content_type.endswith("json")
@@ -800,18 +837,16 @@ class Handler(BaseHTTPRequestHandler):
         code = (params.get("code") or [""])[0].strip()
         state = (params.get("state") or [""])[0].strip()
 
-        if error:
-            if state:
-                _consume_oauth_state(state)
-            self._send(400, _render_oauth_result(
-                False, "YouTube Music Sign-in Cancelled",
-                f"Google returned an error: {error}"
-            ), "text/html")
-            return
         if not _consume_oauth_state(state):
             self._send(400, _render_oauth_result(
                 False, "YouTube Music Sign-in Expired",
                 "The sign-in state token was missing or expired. Please start again from YouTube setup."
+            ), "text/html")
+            return
+        if error:
+            self._send(400, _render_oauth_result(
+                False, "YouTube Music Sign-in Cancelled",
+                f"Google returned an error: {error}"
             ), "text/html")
             return
         if not code:
@@ -919,6 +954,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"ok": False})
 
     def do_POST(self) -> None:
+        if not self._is_same_origin():
+            self._send(403, {"ok": False, "error": "Cross-origin request rejected"})
+            return
         path = urlparse(self.path).path
         play = re.fullmatch(r"/api/play/(\d{1,2})", path)
         try:
@@ -1075,29 +1113,36 @@ class LocalName:
         self.name, self.port = name, port
         self.address = ""
         self._process: Optional[subprocess.Popen] = None
+        self._lock = threading.Lock()
         self._stopped = threading.Event()
 
     def start(self) -> bool:
-        """True if the name is being announced. False where there is no dns-sd or no network."""
-        if not Path(DNS_SD).exists() or not self._announce(_lan_address()):
+        """True if the name is being announced right now. Keeps watching when Wi-Fi is not up yet."""
+        if not Path(DNS_SD).exists():
             return False
+        announced = self._announce(_lan_address())
         threading.Thread(target=self._watch, daemon=True).start()
-        return True
+        return announced
 
     def _announce(self, address: str) -> bool:
-        if address == "localhost":
-            return False
-        self._withdraw()
-        try:
-            self._process = subprocess.Popen(advert_command(self.name, address, self.port),
-                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                             stderr=subprocess.DEVNULL)
-        except OSError:
-            return False
-        self.address = address
-        return True
+        with self._lock:
+            if self._stopped.is_set():
+                return False
+            if address == "localhost":
+                self._withdraw_locked()
+                self.address = ""
+                return False
+            self._withdraw_locked()
+            try:
+                self._process = subprocess.Popen(advert_command(self.name, address, self.port),
+                                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                 stderr=subprocess.DEVNULL)
+            except OSError:
+                return False
+            self.address = address
+            return True
 
-    def _withdraw(self) -> None:
+    def _withdraw_locked(self) -> None:
         if self._process and self._process.poll() is None:
             self._process.terminate()
             try:
@@ -1106,16 +1151,23 @@ class LocalName:
                 self._process.kill()
         self._process = None
 
+    def _withdraw(self) -> None:
+        with self._lock:
+            self._withdraw_locked()
+
     def _watch(self) -> None:
         while not self._stopped.wait(NAME_CHECK_SECONDS):
             address = _lan_address()
-            gone = self._process is None or self._process.poll() is not None
-            if address != self.address or gone:
+            with self._lock:
+                gone = self._process is None or self._process.poll() is not None
+                changed = address != self.address or (gone and address != "localhost")
+            if changed:
                 self._announce(address)
 
     def stop(self) -> None:
-        self._stopped.set()
-        self._withdraw()
+        with self._lock:
+            self._stopped.set()
+            self._withdraw_locked()
 
 
 def _interrupt(signum, frame) -> None:
