@@ -715,9 +715,14 @@ Three things follow from that:
 
 *Miles's idea (19 Dec 2026).* Add Dave FM, which is another station.
 
-- **Which Dave FM is not settled.** A search on 19 Dec 2026 found more than one station using
-  the name, among them one in Auckland, New Zealand (Top 40 and hits from the 70s to the 90s)
-  and one listed in the United States. Miles needs to say which, or give its website.
+- **Which Dave FM:** the one on air in Montana (Miles, 19 Dec 2026). A search the same day
+  found the name on more than one Montana frequency, so the exact one is still to confirm:
+  107.7 Dave FM in Butte (call sign KMTZ, adult hits) and 104.5 Dave FM in Helena ("hits and
+  variety"). They may carry the same programme. None of this was confirmed against the
+  station's own site, and no stream was tried.
+- **It is a different kind of station.** The twelve are public and independent stations. Dave
+  FM is a commercial one, so expect advert breaks, probably an advert on connecting (the trait
+  in C1), and a stream whose quality has to be measured, not assumed.
 - **What adding a station takes:** its best stream (the highest quality the station offers,
   with the real bitrate recorded), a source for what is playing, square logo art, and the
   traits where it differs. The `/add-station` command walks through it.
@@ -726,7 +731,8 @@ Three things follow from that:
   Playing a thirteenth on This device is the easy half, since a browser plays any stream
   address; playing it on the house is the half S4 has to solve.
 - **Size:** Small as a swap. As a thirteenth it rides on S4.
-- **Decide:** which Dave FM. Swap or thirteenth, and if a swap, which station gives way.
+- **Decide:** Butte or Helena, if they differ. Swap or thirteenth, and if a swap, which station
+  gives way.
 
 ### S8. Your local NPR station, wherever the device is
 
@@ -1077,6 +1083,13 @@ happen from the hosted page itself. Three ways to split:
    which is real remote control of the house and needs real security.
 3. **No house control in the hosted version at all.**
 
+**Decided by Miles (19 Dec 2026):**
+
+- **It is for family and friends.** A handful of named people, each signing in with their own
+  Google account. Not a public site. That keeps it inside Google's limits for an app that has
+  not been reviewed, and makes the stations' terms a small question.
+- **The house side is left open for now.** All three ways above stay on the table.
+
 **Stages:**
 
 1. **Split the code** into listening (stations, feeds, the log, the page, device play) and
@@ -1089,15 +1102,13 @@ happen from the hosted page itself. Three ways to split:
 
 - **Size:** Very large as a whole. Stage 1 is medium and stands alone.
 - **Decide:**
-  - Who it is for: only you away from home, family and friends, or anyone. Almost every other
-    choice follows from this one.
-  - Whether controlling the house from away is wanted at all.
+  - Whether controlling the house from away is wanted at all (left open on 19 Dec 2026).
   - Whether the Mac's dashboard stays the main one, with the hosted site as a second door, or
     the hosted site becomes the product and the Mac shrinks to the house helper.
   - Where to host and what monthly cost is acceptable.
   - Whether the standard-library and no-build rules still hold for the hosted half.
-  - Stations' terms. A private household tool is one thing; a public site showing their
-    playlists and playing their streams is another, and worth reading their terms for.
+  - How family and friends are let in: an invitation list, or anyone with the address who
+    signs in.
 
 ---
 
@@ -1169,12 +1180,15 @@ it is where L5 (choose which rooms play) would live.
 with AirPlay the sender carries the audio, so the Mac would have to fetch each stream and pass
 it on, and probably re-encode it.
 
+**Decided by Miles (19 Dec 2026): separate is fine.** A Chromecast speaker is another place to
+play, either/or with the house, like This device. It does not have to play in step with the
+WiiMs, so the Google Home group test above is a curiosity and not a requirement.
+
 - **Size:** Large. The outputs list is medium; the protocol by hand is the uncertain part.
 - **Decide:**
   - Which speakers you want to reach. If it is the Nest Mini, this is about convenience and
     not sound quality.
   - From the page or from the Mac.
-  - Whether other speakers must play in step with the WiiMs, or separately is fine.
 
 ---
 
