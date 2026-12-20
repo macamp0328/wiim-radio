@@ -90,6 +90,38 @@ class GeminiModelDiscoveryTests(unittest.TestCase):
         self.assertEqual(calls[0][1].get("x-goog-api-key"), "key123")
         self.assertNotIn("key123", calls[0][0])
 
+    def test_extract_gemini_text_skips_thought_parts(self):
+        data = {
+            "candidates": [{
+                "content": {
+                    "parts": [
+                        {"text": "internal thinking...", "thought": True},
+                        {"text": "**Looks good to merge.**"},
+                    ]
+                }
+            }]
+        }
+        self.assertEqual(pr_review._extract_gemini_text(data), "**Looks good to merge.**")
+
+    def test_fetch_pr_from_github_returns_metadata_stat_and_diff(self):
+        def fake_json(url, headers, payload=None, method=None, timeout=90):
+            if url.endswith("/pulls/17"):
+                return 200, {"title": "Add HTTPS", "body": "Details", "head": {"sha": "abc12345"}}
+            if "/files?" in url:
+                return 200, [{"filename": "dashboard.py", "additions": 10, "deletions": 2}]
+            raise AssertionError(url)
+
+        def fake_text(url, headers, timeout=90):
+            self.assertEqual(headers["Accept"], "application/vnd.github.v3.diff")
+            return 200, "diff --git a/dashboard.py b/dashboard.py\n+ok\n"
+
+        with mock.patch.object(pr_review, "_http_json", fake_json), \
+                mock.patch.object(pr_review, "_http_text", fake_text):
+            title, body, sha, stat, diff = pr_review.fetch_pr_from_github("owner/repo", 17, "tok")
+        self.assertEqual((title, body, sha), ("Add HTTPS", "Details", "abc12345"))
+        self.assertIn("dashboard.py (+10/-2)", stat)
+        self.assertIn("+ok", diff)
+
 
 class AnthropicAndCommentTests(unittest.TestCase):
     def test_call_anthropic_parses_text_blocks(self):

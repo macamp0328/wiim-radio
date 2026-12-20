@@ -144,7 +144,7 @@ def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
 def _extract_gemini_text(data: dict) -> str:
     for cand in data.get("candidates") or []:
         parts = (cand.get("content") or {}).get("parts") or []
-        texts = [str(p.get("text") or "") for p in parts if p.get("text")]
+        texts = [str(p.get("text") or "") for p in parts if p.get("text") and not p.get("thought")]
         if texts:
             return "\n".join(texts).strip()
     return ""
@@ -156,7 +156,7 @@ def call_gemini(api_key: str, model: str, user_prompt: str) -> Tuple[str, str]:
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200},
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     status, data = _http_json(url, headers, payload)
@@ -215,21 +215,57 @@ def format_comment(review_text: str, provider_label: str, head_sha: str) -> str:
     clean = review_text.replace("\u2014", ", ").strip()
     return (
         f"{COMMENT_MARKER}\n"
-        f"### Automatic Code Review ({provider_label})\n\n"
+        f"### Automatic Code Review: {provider_label}\n\n"
         f"{clean}\n\n"
         f"---\n"
         f"*Reviewed commit `{short_sha}` against `CLAUDE.md` rules.*"
     )
 
 
-def upsert_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
-    """Create or update the single sticky review comment on the PR."""
-    headers = {
+def _github_headers(token: str, accept: str = "application/vnd.github+json") -> Dict[str, str]:
+    return {
         "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
+        "Accept": accept,
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "wiim-radio-pr-review",
     }
+
+
+def _http_text(url: str, headers: Dict[str, str], timeout: int = HTTP_TIMEOUT) -> Tuple[int, str]:
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+
+def fetch_pr_from_github(repo: str, pr_number: int, token: str) -> Tuple[str, str, str, str, str]:
+    """Fetch (title, body, head_sha, stat, diff) for a PR via GitHub REST API."""
+    pr_url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
+    status, data = _http_json(pr_url, _github_headers(token))
+    if status != 200:
+        raise RuntimeError(f"Failed to fetch PR #{pr_number} ({status}): {json.dumps(data)[:300]}")
+    title = str(data.get("title") or "")
+    body = str(data.get("body") or "")
+    head_sha = str((data.get("head") or {}).get("sha") or "")
+
+    d_status, diff = _http_text(pr_url, _github_headers(token, accept="application/vnd.github.v3.diff"))
+    if d_status != 200:
+        raise RuntimeError(f"Failed to fetch diff for PR #{pr_number} ({d_status}): {diff[:300]}")
+
+    files_url = f"{pr_url}/files?per_page=100"
+    f_status, files_data = _http_json(files_url, _github_headers(token))
+    stat_lines: List[str] = []
+    if f_status == 200 and isinstance(files_data, list):
+        for item in files_data:
+            stat_lines.append(f"{item.get('filename', '?')} (+{item.get('additions', 0)}/-{item.get('deletions', 0)})")
+    return title, body, head_sha, "\n".join(stat_lines), diff
+
+
+def upsert_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
+    """Create or update the single sticky review comment on the PR."""
+    headers = _github_headers(token)
     list_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100"
     status, comments = _http_json(list_url, headers)
     existing_id = None
@@ -263,8 +299,9 @@ def _write_summary(text: str) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Automatic PR code reviewer for wiim-radio.")
-    parser.add_argument("--base", default=os.environ.get("BASE_SHA", "origin/main"), help="base ref or SHA")
-    parser.add_argument("--head", default=os.environ.get("HEAD_SHA", "HEAD"), help="head ref or SHA")
+    parser.add_argument("--base", default=os.environ.get("BASE_SHA", ""), help="base ref or SHA")
+    parser.add_argument("--head", default=os.environ.get("HEAD_SHA", ""), help="head ref or SHA")
+    parser.add_argument("--pr", default=os.environ.get("PR_NUMBER", ""), help="pull request number")
     parser.add_argument("--dry-run", action="store_true", help="print the review to stdout instead of posting to GitHub")
     args = parser.parse_args(argv)
 
@@ -278,14 +315,38 @@ def main(argv: Optional[List[str]] = None) -> int:
         _write_summary(msg)
         return 0
 
-    stat, diff = git_diff(args.base, args.head, REPO_ROOT)
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    token = os.environ.get("GITHUB_TOKEN", "")
+    pr_raw = str(args.pr or "").strip()
+
+    if args.base and args.head:
+        title = os.environ.get("PR_TITLE", "")
+        body = os.environ.get("PR_BODY", "")
+        stat, diff = git_diff(args.base, args.head, REPO_ROOT)
+        head_sha = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", args.head],
+            capture_output=True, text=True,
+        ).stdout.strip() or args.head
+    elif repo and pr_raw.isdigit() and token:
+        title, body, head_sha, stat, diff = fetch_pr_from_github(repo, int(pr_raw), token)
+    else:
+        base_ref = args.base or "origin/main"
+        head_ref = args.head or "HEAD"
+        title = os.environ.get("PR_TITLE", "")
+        body = os.environ.get("PR_BODY", "")
+        stat, diff = git_diff(base_ref, head_ref, REPO_ROOT)
+        head_sha = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", head_ref],
+            capture_output=True, text=True,
+        ).stdout.strip() or head_ref
+
     if not diff.strip():
         print("Empty diff; nothing to review.")
         return 0
 
     prompt = build_user_prompt(
-        title=os.environ.get("PR_TITLE", ""),
-        body=os.environ.get("PR_BODY", ""),
+        title=title,
+        body=body,
         stat=stat,
         diff=diff,
         rules=read_rules(REPO_ROOT),
@@ -297,19 +358,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         label, review = call_anthropic(api_key, model, prompt)
 
-    head_sha = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "rev-parse", args.head],
-        capture_output=True, text=True,
-    ).stdout.strip() or args.head
     comment = format_comment(review, label, head_sha)
 
     if args.dry_run:
         print(comment)
         return 0
 
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    pr_raw = os.environ.get("PR_NUMBER", "")
-    token = os.environ.get("GITHUB_TOKEN", "")
     if not (repo and pr_raw.isdigit() and token):
         print("Missing GITHUB_REPOSITORY, PR_NUMBER, or GITHUB_TOKEN; printing review instead:\n")
         print(comment)
