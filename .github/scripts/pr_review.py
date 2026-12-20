@@ -6,7 +6,7 @@ Runs in GitHub Actions on every PR (or locally with --dry-run). Supports:
   - ANTHROPIC_API_KEY (cheap pay-per-use fallback via Anthropic Messages API)
 
 If neither key is set, exits cleanly with a short setup hint so CI stays green.
-Standard library only, compatible with Python 3.9.
+Standard library only, targeting the Python version pinned in .python-version.
 """
 import argparse
 import json
@@ -36,7 +36,7 @@ Keep the review short, practical, and friendly (not enterprise bureaucracy).
 
 Focus ONLY on things that genuinely matter:
 1. Real bugs, edge cases, race conditions, resource leaks, or security/secret exposure.
-2. Python 3.9 compatibility and stdlib-only rule (no 3.10+ syntax like `X | Y`, no third-party imports).
+2. Python compatibility (pinned in .python-version) and the stdlib-only rule (no third-party imports).
 3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
 4. Sound quality first (no audio re-encoding; honest measured bitrates).
 5. Project rules in CLAUDE.md (docs/CHANGELOG.md/ROADMAP.md kept current when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
@@ -310,23 +310,9 @@ def fetch_pr_from_github(repo: str, pr_number: int, token: str) -> Tuple[str, st
     return title, body, head_sha, "\n".join(stat_lines), diff
 
 
-def upsert_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
-    """Create or update the single sticky review comment on the PR."""
+def post_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
+    """Post a fresh review comment on the PR so every push leaves a clear history trail."""
     headers = _github_headers(token)
-    list_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100"
-    status, comments = _http_json(list_url, headers)
-    existing_id = None
-    if status == 200 and isinstance(comments, list):
-        for item in comments:
-            if COMMENT_MARKER in str(item.get("body") or ""):
-                existing_id = item.get("id")
-                break
-    if existing_id is not None:
-        patch_url = f"https://api.github.com/repos/{repo}/issues/comments/{existing_id}"
-        p_status, p_data = _http_json(patch_url, headers, {"body": body}, method="PATCH")
-        if p_status not in (200, 201):
-            raise RuntimeError(f"Failed to update PR comment ({p_status}): {json.dumps(p_data)[:300]}")
-        return "updated"
     post_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
     c_status, c_data = _http_json(post_url, headers, {"body": body}, method="POST")
     if c_status not in (200, 201):
@@ -423,7 +409,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(comment)
         return 0
 
-    action = upsert_pr_comment(repo, int(pr_raw), token, comment)
+    action = post_pr_comment(repo, int(pr_raw), token, comment)
     print(f"PR review comment {action} on {repo}#{pr_raw} using {label}.")
     return 0
 
