@@ -12,7 +12,7 @@ on:
         type: string
 
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: claude-review-${{ github.event.pull_request.number || github.event.inputs.pr_number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -53,6 +53,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true
           prompt: |
             Review pull request #${{ github.event.pull_request.number || inputs.pr_number }} in this repository (${{ github.repository }}).
             Read CLAUDE.md for the standing project rules, then inspect the PR with `gh pr view` and `gh pr diff`.
