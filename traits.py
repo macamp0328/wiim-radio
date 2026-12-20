@@ -158,7 +158,8 @@ def grid(stations) -> str:
     names = list(TRAITS)
     rows = [["", ""] + [TRAITS[n].heading for n in names]]
     for st in stations:
-        rows.append([str(st.slot), st.name] + [cell(answer(st.traits, st.bundles, n)) for n in names])
+        label = str(st.slot) if getattr(st, "is_preset", True) else "-"
+        rows.append([label, st.name] + [cell(answer(st.traits, st.bundles, n)) for n in names])
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
     lines = []
     for row in rows:

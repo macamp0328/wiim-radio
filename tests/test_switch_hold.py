@@ -35,6 +35,7 @@ class FakeStreamer(wiim.WiiM):
         self.following = None
         self.followers = []
         self.played_slots = []
+        self.played_urls = []
         self.stop_calls = 0
         self.joins = []
 
@@ -71,6 +72,12 @@ class FakeStreamer(wiim.WiiM):
         self.state = "play"
         st = next((s for s in STATIONS if s.slot == slot), None)
         self.uri = st.url if st else ""
+
+    def play_url(self, url, title="", art=""):
+        self._check()
+        self.played_urls.append((url, title, art))
+        self.state = "play"
+        self.uri = url
 
     def stop(self):
         self._check()
@@ -886,6 +893,89 @@ class HandlerApiTests(unittest.TestCase):
         self.assertIn("const artUrl = safeHref(s.art);", page)
         self.assertIn("if (d.switching)", page)
         self.assertNotIn('addEventListener("stalled"', page)
+
+    def test_extra_station_play_and_history_endpoints_and_ui_guards(self):
+        extra = next(s for s in STATIONS if not s.is_preset)
+        code, body = self._request("POST", f"/api/play/{extra.slot}")
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(self.pro.played_slots, [])
+        self.assertEqual(self.pro.played_urls, [(extra.url, extra.name, extra.logo)])
+
+        code, hbody = self._request("GET", f"/api/history/{extra.slot}")
+        self.assertEqual(code, 200)
+        self.assertEqual(hbody["slot"], extra.slot)
+        self.assertEqual(hbody["name"], extra.name)
+
+        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn("if (s.preset !== false)", page)
+        self.assertIn("Variety:", page)
+
+
+class DirectPlayTests(unittest.TestCase):
+    """Offline tests for S4 direct URL playback on non-preset stations."""
+
+    def test_play_url_sends_set_av_transport_uri_and_play_soap(self):
+        dev = wiim.WiiM("10.0.0.1", "BeatBaton")
+        calls = []
+
+        def fake_soap(path, service, action, args="", timeout=10):
+            calls.append((path, service, action, args))
+            return ""
+
+        with mock.patch.object(dev, "_soap", side_effect=fake_soap):
+            dev.play_url("https://example.org/stream?a=1&b=2", title="Dave & Co <FM>", art="https://example.org/logo.png")
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][:3], ("/upnp/control/rendertransport1", wiim.AVTRANSPORT, "SetAVTransportURI"))
+        self.assertIn("<CurrentURI>https://example.org/stream?a=1&amp;b=2</CurrentURI>", calls[0][3])
+        self.assertIn("Dave &amp;amp; Co &amp;lt;FM&amp;gt;", calls[0][3])
+        self.assertIn("https://example.org/logo.png", calls[0][3])
+        self.assertEqual(calls[1], ("/upnp/control/rendertransport1", wiim.AVTRANSPORT, "Play",
+                                    "<InstanceID>0</InstanceID><Speed>1</Speed>"))
+
+    def test_switch_to_extra_station_uses_play_url_and_supports_noop_and_stop(self):
+        extra = next(s for s in STATIONS if not s.is_preset)
+        pro = FakeStreamer(PRO, "BeatBaton", "WiiM_Pro")
+        mini = FakeStreamer(MINI, "old funk", "Muzo_Mini")
+        devices = dashboard.Devices()
+        devices.items = {PRO: pro, MINI: mini}
+
+        def fake_probe(ips, **kw):
+            wanted = set(ips)
+            return [d for d in (pro, mini) if d.ip in wanted and d.on]
+
+        def fake_gather(leader, others):
+            for d in others:
+                if d.ip != leader.ip and d.following != leader.ip:
+                    d.follow(leader.ip)
+            return []
+
+        with mock.patch.object(wiim, "read_config", lambda path: {}), \
+                mock.patch.object(wiim, "probe_known", side_effect=fake_probe), \
+                mock.patch.object(wiim, "gather_group", side_effect=fake_gather), \
+                mock.patch.object(dashboard, "PLAYING_WAIT", 0.4), \
+                mock.patch.object(dashboard, "PLAYING_POLL", 0.01):
+            res = devices.switch_to(extra.slot)
+            self.assertEqual(res, {"ok": True, "noop": False, "warnings": []})
+            self.assertEqual(pro.played_slots, [])
+            self.assertEqual(pro.played_urls, [(extra.url, extra.name, extra.logo)])
+            self.assertEqual(mini.following, PRO)
+
+            # Tapping Play again skips restarting the direct stream when everyone is synced.
+            noop = devices.switch_to(extra.slot)
+            self.assertTrue(noop["noop"])
+            self.assertEqual(len(pro.played_urls), 1)
+
+            # Leader state reports the extra station's slot by matching current_uri().
+            rows = devices.states()
+            leader_row = next(r for r in rows if r["leader"])
+            self.assertEqual(leader_row["slot"], extra.slot)
+
+            # play_everywhere also uses play_url for extra stations.
+            problems = devices.play_everywhere(extra.slot)
+            self.assertEqual(problems, [])
+            self.assertEqual(len(pro.played_urls), 2)
 
 
 if __name__ == "__main__":

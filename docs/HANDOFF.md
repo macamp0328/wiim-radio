@@ -194,7 +194,21 @@ Tested:
   switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
   volumes, mutes, group and station were put back and read back three times.
 
+- **S4 and S7 on the real streamers** (20 Dec 2026, muted, old funk off, Miles's go-ahead):
+  `WiiM.play_url` (UPnP `AVTransport#SetAVTransportURI` with DIDL-Lite title/art + `Play`) started
+  104.5 Dave FM (`https://ice6.securenetsystems.net/KIMOHD2`, 64k AAC measured via `afinfo`) on
+  BeatBaton in 2.68 s (`load` at 0.92 s, `play` at 2.68 s), with `title='104.5 Dave FM'` and
+  `current_uri()` matching Dave FM's stream URL while newnewnew stayed grouped under BeatBaton.
+  `Devices.switch_to(13)` while already playing answered as a no-op in 0.84 s; switching to preset
+  2 (KEXP, 3.68 s) and back to direct-URL Dave FM (3.32 s) worked cleanly, as did Stop. No mute
+  flag came undone; volumes, mutes and group were restored and read back. BeatBaton had been on a
+  Chromecast session (`vendor: CAST`, empty `current_uri`), which could not be resumed via the WiiM
+  API after Stop. `wiim_presets.py check all` confirmed BeatBaton and newnewnew stayed up to date
+  on the 12 presets with station 13 left off the preset tables.
+
 Not tested:
+- S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a phone,
+  and whether direct connections to Dave FM ever open with an audio advert.
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.

@@ -22,7 +22,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
     python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
     python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
-    python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
+    python3 dashboard.py --check           # live check of all station feeds (needs internet)
     python3 dashboard.py --trial           # isolated trial dashboard on localhost with a free port (safe in parallel)
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
@@ -41,12 +41,14 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 
 ## Layout
 
-- `stations.py`: the lineup, single source of truth. Slot order is the Pro's front-button order.
-  Each station states the traits where it differs from the others.
+- `stations.py`: the lineup, single source of truth. Slots 1 to 12 (`PRESETS`, `st.is_preset`) are
+  WiiM presets in the Pro's front-button order; slots 13+ are extra dashboard-only stations played
+  by direct stream URL. Each station states the traits where it differs from the others.
 - `traits.py`: the one list of station traits (what each means, its answers, its default, what
   reads it), the bundles, and the grid that `python3 traits.py` prints.
 - `nowplaying.py`: one fetcher per source. Each is a pure `parse_*` function plus a thin `fetch_*`.
-- `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery, and
+- `wiim.py`: device client (HTTPS command API, UPnP `PlayQueue` for presets and `AVTransport`
+  `SetAVTransportURI` + `Play` for direct URL playback via `play_url`), grouping, discovery, and
   `wiim.update_config` for atomic locked `0600` updates to `config.json` (shared by `wiim.py`
   and `youtube.py`).
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.

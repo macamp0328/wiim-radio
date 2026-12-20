@@ -24,7 +24,8 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional
 
 from stations import Station
@@ -345,6 +346,44 @@ def fetch_wfuv(st: Station) -> Info:
     return info
 
 
+def parse_securenetsystems(xml_text: str) -> Info:
+    """SecureNet Systems (Cirrus) XML status feed: <playlist><title>, <artist>, <programStartTS> (UTC)."""
+    text = (xml_text or "").strip()
+    if not text:
+        return {}
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return {}
+    field = lambda tag: (root.findtext(tag) or "").strip()
+    ptype = field("programType").upper()
+    if ptype in ("ADV", "PRL") or field("adBlockPos"):
+        return {"note": "Commercial break"}
+    title = field("title")
+    if not title:
+        return {}
+    cover = field("cover")
+    art = cover if cover.startswith(("https://", "http://")) and "album-art-default" not in cover else None
+    ts = field("programStartTS")
+    started: Optional[float] = None
+    if ts:
+        try:
+            started = datetime.strptime(ts, "%d %b %Y %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            started = to_epoch(ts)
+    return {"title": title, "artist": field("artist") or None, "album": field("album") or None,
+            "art": art, **_timing(started, field("duration"))}
+
+
+def fetch_securenetsystems(st: Station) -> Info:
+    if st.feed_arg.startswith(("https://", "http://")):
+        url = st.feed_arg
+    else:
+        host, callsign = st.feed_arg.split("/", 1)
+        url = f"https://{host}.securenetsystems.net/player_status_update/{callsign}.xml"
+    return parse_securenetsystems(http_get(url))
+
+
 # ---- Song length from a public catalogue ------------------------------------
 # Four feeds say when a song started but not how long it is. Apple's free search API fills
 # that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
@@ -405,7 +444,7 @@ def song_length(artist: str, title: str) -> Optional[int]:
 FEEDS: Dict[str, Callable[[Station], Info]] = {
     "icy": fetch_icy, "cadence": fetch_cadence, "composer": fetch_composer, "kexp": fetch_kexp,
     "kcrw": fetch_kcrw, "wwoz": fetch_wwoz, "wqxr": fetch_wqxr, "current": fetch_current,
-    "wxpn": fetch_wxpn, "wfuv": fetch_wfuv,
+    "wxpn": fetch_wxpn, "wfuv": fetch_wfuv, "securenetsystems": fetch_securenetsystems,
 }
 
 

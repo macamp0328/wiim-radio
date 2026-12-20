@@ -249,6 +249,7 @@ const GROUPS = {
   Jazz: s => /Jazz/.test(s.tag),
   Classical: s => /Classical/.test(s.tag),
   News: s => /news/i.test(s.tag),
+  Variety: s => /Variety|Hits/i.test(s.tag),
 };
 const $ = id => document.getElementById(id);
 const state = {
@@ -862,7 +863,8 @@ function card(s, dev, sw) {
   const c = el("section", cls);
   c.dataset.slot = s.slot;
   const top = el("div", "top");
-  top.append(el("span", "num", String(s.slot).padStart(2, "0")), el("span", "name", s.name),
+  if (s.preset !== false) top.append(el("span", "num", String(s.slot).padStart(2, "0")));
+  top.append(el("span", "name", s.name),
              el("span", "where", s.city + " \u00b7 " + s.quality));
   const now = el("div", "now");
   asButton(now, () => toggle(s.slot)); now.setAttribute("aria-expanded", String(open));

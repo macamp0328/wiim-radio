@@ -1,6 +1,8 @@
 """The station lineup: single source of truth for presets and the dashboard.
 
-Slot order is the order the WiiM Pro's front Preset button cycles through.
+Slots 1 to 12 are WiiM presets (in the order the WiiM Pro's front Preset button cycles through).
+Stations with slot > 12 are dashboard-only extra stations: they are not written to the streamers'
+preset tables, and Play starts them by handing their stream address directly to the leader.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 
 `traits` holds the ways a station differs from the others; the list of traits, what each means
@@ -26,6 +28,9 @@ import traits as _traits
 from traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, YES, Seen
 
 
+PRESET_SLOTS = 12   # the WiiM app shows 12 presets, and the Pro's front button cycles them
+
+
 @dataclass(frozen=True)
 class Station:
     slot: int
@@ -33,12 +38,17 @@ class Station:
     city: str
     tag: str        # genre label; also drives the dashboard filter chips
     quality: str    # stream bitrate and codec, measured from the audio frames (the header label can be wrong)
-    url: str        # direct stream URL saved into the preset
+    url: str        # direct stream URL (saved into the preset for slots 1-12, played directly for extras)
     feed: str
     feed_arg: str = ""
     logo: str = ""  # preset artwork in the WiiM app: a square PNG or JPEG, 150px or more
     traits: Mapping[str, Any] = field(default_factory=dict, hash=False)   # where it differs; see traits.py
     bundles: Tuple[str, ...] = ()                                         # shared sets of traits, from traits.BUNDLES
+
+    @property
+    def is_preset(self) -> bool:
+        """True for the 12 stations stored as presets on the WiiMs; False for extra dashboard-only stations."""
+        return 1 <= self.slot <= PRESET_SLOTS
 
     def trait(self, name: str) -> Any:
         """This station's answer for one trait: its own, else a bundle's, else the default.
@@ -137,7 +147,14 @@ STATIONS: List[Station] = [
             traits={"timing": "none", "says_next": YES,
                     "delay": Seen(NOT_APPLICABLE, LOOKED, how="it plays programmes, and gives no song start times"),
                     "opens_with_advert": _advert(2, 35)}),
+    # Extra stations beyond the 12 presets (played by direct stream URL, not written to WiiM presets).
+    Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
+            "https://ice6.securenetsystems.net/KIMOHD2", "securenetsystems", "streamdb4web/KIMOHD2",
+            "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
+            traits={"platform": "SecureNet Systems", "timing": "start_only",
+                    "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML")}),
 ]
 
+PRESETS: List[Station] = [s for s in STATIONS if s.is_preset]
 BY_SLOT = {s.slot: s for s in STATIONS}
 BY_URL = {s.url: s for s in STATIONS}

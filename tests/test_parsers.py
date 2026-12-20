@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import nowplaying as np          # noqa: E402
 import wiim                      # noqa: E402
-from stations import STATIONS, Station   # noqa: E402
+from stations import PRESETS, STATIONS, Station   # noqa: E402
 
 
 class IcyTests(unittest.TestCase):
@@ -122,6 +122,52 @@ class StationApiTests(unittest.TestCase):
         with mock.patch.object(np, "http_json", return_value=[]), \
                 mock.patch.object(np, "tunein_show", return_value="World Cafe"):
             self.assertEqual(np.fetch_wxpn(st), {"show": "World Cafe"})
+
+    def test_securenetsystems_song_and_utc_timestamp(self):
+        xml_text = (
+            '<?xml version="1.0" encoding="UTF-8"?><playlist>'
+            "<stationCallSign>KIMOHD2</stationCallSign><programType>PGM</programType>"
+            "<title>With Or Without You</title><artist>U2</artist><album>The Joshua Tree</album>"
+            "<cover>https://cdnrf.securenetsystems.net/file_radio/album_art/K/1/5/51KKURPO4dL.jpg</cover>"
+            "<duration>0</duration><programStartTS>20 Dec 2026 19:59:12</programStartTS><adBlockPos></adBlockPos>"
+            "</playlist>"
+        )
+        info = np.parse_securenetsystems(xml_text)
+        self.assertEqual(info["title"], "With Or Without You")
+        self.assertEqual(info["artist"], "U2")
+        self.assertEqual(info["album"], "The Joshua Tree")
+        self.assertEqual(info["art"], "https://cdnrf.securenetsystems.net/file_radio/album_art/K/1/5/51KKURPO4dL.jpg")
+        self.assertEqual(info["started"], utc(2026, 12, 20, 19, 59, 12))
+        self.assertNotIn("duration", info)     # 0 is omitted so song_length can fill in a rough length
+
+    def test_securenetsystems_positive_duration_and_default_art_filtered(self):
+        xml_text = (
+            "<playlist><programType>PGM</programType><title>Time After Time</title><artist>Cyndi Lauper</artist>"
+            "<cover>https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/album-art-default.png</cover>"
+            "<duration>246</duration><programStartTS>20 Dec 2026 19:59:12</programStartTS></playlist>"
+        )
+        info = np.parse_securenetsystems(xml_text)
+        self.assertIsNone(info["art"])
+        self.assertEqual(info["duration"], 246)
+
+    def test_securenetsystems_commercial_break_and_bad_xml(self):
+        for xml_text in (
+            "<playlist><programType>ADV</programType><title>Sponsor</title></playlist>",
+            "<playlist><programType>PRL</programType><title>Pre-roll</title></playlist>",
+            "<playlist><programType>PGM</programType><adBlockPos>1</adBlockPos><title>Spot</title></playlist>",
+        ):
+            self.assertEqual(np.parse_securenetsystems(xml_text), {"note": "Commercial break"}, xml_text)
+        for empty in ("", "not xml", "<playlist><programType>PGM</programType><title></title></playlist>"):
+            self.assertEqual(np.parse_securenetsystems(empty), {}, empty)
+
+    def test_fetch_securenetsystems_builds_url_from_host_and_callsign(self):
+        st = Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
+                     "https://ice6.securenetsystems.net/KIMOHD2", "securenetsystems", "streamdb4web/KIMOHD2")
+        xml_text = "<playlist><programType>PGM</programType><title>Song</title><artist>Band</artist></playlist>"
+        with mock.patch.object(np, "http_get", return_value=xml_text) as get:
+            info = np.fetch_securenetsystems(st)
+        get.assert_called_once_with("https://streamdb4web.securenetsystems.net/player_status_update/KIMOHD2.xml")
+        self.assertEqual(info["title"], "Song")
 
 
 class ScrapedPageTests(unittest.TestCase):
@@ -321,8 +367,12 @@ class SongLengthTests(unittest.TestCase):
 
 
 class LineupTests(unittest.TestCase):
-    def test_slots_are_1_to_12_and_unique(self):
-        self.assertEqual([s.slot for s in STATIONS], list(range(1, 13)))
+    def test_presets_are_1_to_12_and_all_slots_are_unique(self):
+        self.assertEqual([s.slot for s in PRESETS], list(range(1, 13)))
+        self.assertEqual(len({s.slot for s in STATIONS}), len(STATIONS))
+        for s in STATIONS:
+            if not s.is_preset:
+                self.assertGreater(s.slot, 12, s.name)
 
     def test_every_station_has_a_known_feed_and_https_stream(self):
         for s in STATIONS:

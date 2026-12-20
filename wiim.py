@@ -76,6 +76,15 @@ class WiiM:
     def play_preset(self, slot: int) -> None:
         self.api(f"MCUKeyShortClick:{int(slot)}")
 
+    def play_url(self, url: str, title: str = "", art: str = "") -> None:
+        """Start a direct stream URL on this streamer without needing a saved preset."""
+        meta = _didl_xml(title, art) if (title or art) else ""
+        args = (f"<InstanceID>0</InstanceID>"
+                f"<CurrentURI>{escape(url)}</CurrentURI>"
+                f"<CurrentURIMetaData>{escape(meta)}</CurrentURIMetaData>")
+        self._soap("/upnp/control/rendertransport1", AVTRANSPORT, "SetAVTransportURI", args)
+        self._soap("/upnp/control/rendertransport1", AVTRANSPORT, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
+
     def stop(self) -> None:
         self.api("setPlayerCmd:stop")
 
@@ -142,11 +151,12 @@ class WiiM:
                    f"<QueueContext>{escape(keylist)}</QueueContext>")
 
     def write_presets(self, stations: Iterable[Station]) -> None:
-        """Replace the preset in each station's slot. Other slots are left untouched."""
+        """Replace the preset in each preset station's slot. Extra stations and other slots are untouched."""
+        presets = [st for st in stations if st.is_preset]
         keylist = self.get_keylist()
         if "<Key1>" not in keylist:   # a streamer that has never had a preset returns an empty table
             keylist = _empty_keylist()
-        for st in stations:
+        for st in presets:
             keylist, count = re.subn(rf"<Key{st.slot}>.*?</Key{st.slot}>", lambda _m, st=st: _key_xml(st),
                                      keylist, flags=re.S)
             if count != 1:
@@ -173,9 +183,11 @@ def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
     slot that is not what write_presets would put there. Empty means it is up to date.
 
     A streamer that was switched off when the lineup was last pushed keeps its old presets, so
-    this is how to tell who still needs an `apply`."""
+    this is how to tell who still needs an `apply`. Extra non-preset stations are ignored."""
     out = []
     for st in stations:
+        if not st.is_preset:
+            continue
         m = re.search(rf"<Key{st.slot}>(.*?)</Key{st.slot}>", keylist, re.S)
         fields = {k: html.unescape(v) for k, v in
                   re.findall(r"<(Name|Url|Source|PicUrl)>(.*?)</\1>", m.group(1) if m else "", re.S)}
@@ -199,15 +211,20 @@ def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
     return out
 
 
-def _key_xml(st: Station) -> str:
-    """One preset entry, in the shape the WiiM app writes for a direct stream URL."""
-    didl = ('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" '
+def _didl_xml(title: str, art: str = "") -> str:
+    """DIDL-Lite metadata block for a direct stream (used in presets and direct UPnP playback)."""
+    return ('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" '
             'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:song="www.wiimu.com/song/" '
             'xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"> '
             '<upnp:class>object.item.audioItem.musicTrack</upnp:class> <item> <song:bitrate></song:bitrate> '
             '<song:id>0</song:id><song:singerid>null</song:singerid><song:albumid>null</song:albumid>'
-            f'<dc:title>{escape(st.name)}</dc:title> <upnp:artist></upnp:artist> <upnp:creator></upnp:creator> '
-            f'<upnp:album></upnp:album> <upnp:albumArtURI>{escape(st.logo)}</upnp:albumArtURI> </item> </DIDL-Lite> ')
+            f'<dc:title>{escape(title)}</dc:title> <upnp:artist></upnp:artist> <upnp:creator></upnp:creator> '
+            f'<upnp:album></upnp:album> <upnp:albumArtURI>{escape(art)}</upnp:albumArtURI> </item> </DIDL-Lite> ')
+
+
+def _key_xml(st: Station) -> str:
+    """One preset entry, in the shape the WiiM app writes for a direct stream URL."""
+    didl = _didl_xml(st.name, st.logo)
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     return (f"<Key{st.slot}>\n<Name>{escape(preset_label(st))}_#~{stamp}</Name>\n<Url>{escape(st.url)}</Url>\n"
             f"<Metadata>{escape(didl, {chr(34): '&quot;'})}</Metadata>\n<Source>Linkplay Radio</Source>\n"

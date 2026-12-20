@@ -186,7 +186,7 @@ class NowPlayingCache:
             rows = []
             for st in self.stations:
                 entry = self._entries.get(st.slot, {"info": {}, "stale": False})
-                rows.append({"slot": st.slot, "name": st.name, "city": st.city, "tag": st.tag,
+                rows.append({"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
                              "quality": st.quality, "url": st.url, "logo": st.logo,
                              "stale": entry["stale"], **entry["info"]})
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
@@ -289,8 +289,15 @@ class Devices:
                 return d
         return next((d for d in devices if "pro" in d.model.lower()), devices[0] if devices else None)
 
+    def _play_station(self, leader: wiim.WiiM, slot: int) -> None:
+        station = BY_SLOT.get(slot)
+        if station and not station.is_preset:
+            leader.play_url(station.url, title=station.name, art=station.logo)
+        else:
+            leader.play_preset(slot)
+
     def play_everywhere(self, slot: int) -> List[str]:
-        """Start a preset on the leader and pull every other streamer into its group."""
+        """Start a station on the leader (by preset or direct URL) and pull every other streamer into its group."""
         leader = self.leader
         if not leader:
             raise wiim.WiiMError("No streamer found on the network")
@@ -300,7 +307,7 @@ class Devices:
                 problems = wiim.gather_group(leader, [])
             else:
                 problems = []
-            leader.play_preset(slot)    # sound starts now; followers lock on as they join
+            self._play_station(leader, slot)    # sound starts now; followers lock on as they join
             reachable = wiim.probe_known((d.ip for d in others), patience=JOIN_PATIENCE, attempts=1)
             problems += wiim.gather_group(leader, reachable)
         return problems
@@ -312,7 +319,7 @@ class Devices:
         if not leader:
             raise wiim.WiiMError("No streamer found on the network")
         station = BY_SLOT.get(slot)
-        station_name = station.name if station else f"Preset {slot}"
+        station_name = station.name if station else f"Station {slot}"
         with self._switch_lock:
             if self._switching is not None:
                 raise SwitchBusyError(f"Switching to {self._switching['name']}", dict(self._switching))
@@ -375,7 +382,7 @@ class Devices:
                 if self._is_cancelled(stop_gen):
                     return {"ok": True, "cancelled": True, "warnings": []}
 
-                leader.play_preset(slot)    # sound starts now; followers lock on as they join
+                self._play_station(leader, slot)    # sound starts now; followers lock on as they join
                 if self._is_cancelled(stop_gen):
                     try:
                         leader.stop()
@@ -706,7 +713,8 @@ def status_payload() -> dict:
     """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
     It only reads what the dashboard already knows; it asks no station anything."""
     store, yt = _saved(), _youtube_status()
-    feeds = [{**row, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES, "notes": feed_notes(st)}
+    feeds = [{**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
+              "notes": feed_notes(st)}
              for st, row in zip(CACHE.stations, CACHE.health())]
     return {
         "now": time.time(),
@@ -1117,7 +1125,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
-        past = re.fullmatch(r"/api/history/(\d{1,2})", path)
+        past = re.fullmatch(r"/api/history/(\d+)", path)
         if path == "/":
             self._send(200, (HERE / "dashboard.html").read_bytes(), "text/html")
         elif path == "/api/now":
@@ -1174,7 +1182,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(403, {"ok": False, "error": "Cross-origin request rejected"})
             return
         path = urlparse(self.path).path
-        play = re.fullmatch(r"/api/play/(\d{1,2})", path)
+        play = re.fullmatch(r"/api/play/(\d+)", path)
         try:
             if play and int(play.group(1)) in BY_SLOT:
                 self._send(200, DEVICES.switch_to(int(play.group(1))))
@@ -1268,7 +1276,7 @@ class Handler(BaseHTTPRequestHandler):
                     authorize_url = yt.authorize_url(self._oauth_redirect_uri(), state=state)
                 self._send(200, {"ok": True, "status": st, "authorize_url": authorize_url})
             else:
-                self._send(404, {"ok": False, "error": "No such preset or action"})
+                self._send(404, {"ok": False, "error": "No such station or action"})
         except ValueError as e:
             self._send(400, {"ok": False, "error": str(e)})
         except SwitchBusyError as e:

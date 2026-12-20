@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import dashboard                 # noqa: E402
 import wiim                      # noqa: E402
 import wiim_presets              # noqa: E402
-from stations import STATIONS    # noqa: E402
+from stations import PRESETS, STATIONS    # noqa: E402
 
 
 def keylist_for(stations) -> str:
@@ -29,16 +29,25 @@ def keylist_for(stations) -> str:
 
 class PresetDifferenceTests(unittest.TestCase):
     def test_freshly_written_table_is_up_to_date(self):
-        self.assertEqual(wiim.preset_differences(keylist_for(STATIONS), STATIONS), [])
+        self.assertEqual(wiim.preset_differences(keylist_for(PRESETS), STATIONS), [])
 
-    def test_empty_table_differs_in_every_slot(self):
+    def test_empty_table_differs_in_every_preset_slot_only(self):
         differences = wiim.preset_differences(wiim._empty_keylist(), STATIONS)
-        self.assertEqual(len(differences), len(STATIONS))
+        self.assertEqual(len(differences), len(PRESETS))
         self.assertIn("slot 1: empty", differences[0])
+
+    def test_write_presets_skips_extra_non_preset_stations(self):
+        written = {}
+        dev = wiim.WiiM("10.0.0.1", "BeatBaton")
+        with mock.patch.object(dev, "get_keylist", return_value=wiim._empty_keylist()), \
+                mock.patch.object(dev, "set_keylist", side_effect=lambda kl: written.setdefault("xml", kl)):
+            dev.write_presets(STATIONS)
+        self.assertEqual(wiim.preset_differences(written["xml"], STATIONS), [])
+        self.assertIn("<Key13>\n<RoutineId>Empty</RoutineId>\n</Key13>", written["xml"])
 
     def test_streamer_that_missed_a_lineup_change(self):
         # It was off when slot 3 changed, so it still has the station that used to be there.
-        old = [st for st in STATIONS if st.slot != 3] + [
+        old = [st for st in PRESETS if st.slot != 3] + [
             wiim.Station(3, "WFMU 91.1", "Jersey City", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
         differences = wiim.preset_differences(keylist_for(old), STATIONS)
         self.assertEqual(len(differences), 1)
@@ -46,12 +55,12 @@ class PresetDifferenceTests(unittest.TestCase):
 
     def test_same_station_moved_to_a_better_stream(self):
         # It was off when WUNC's address changed: the name matches, the address does not.
-        old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/wunc-old") for st in STATIONS]
+        old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/wunc-old") for st in PRESETS]
         self.assertEqual(wiim.preset_differences(keylist_for(old), STATIONS),
                          ["slot 12: same station at an older stream address"])
 
     def test_renamed_preset_with_same_stream(self):
-        table = keylist_for(STATIONS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
+        table = keylist_for(PRESETS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
         self.assertEqual(wiim.preset_differences(table, STATIONS),
                          ['slot 11: named "WQXR 105.9 Classical NYC", should be "WQXR 105.9 New York"'])
 
