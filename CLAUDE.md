@@ -12,8 +12,9 @@ version.
 exactly what has and has not been tested on the real streamers. Read it at the start of a
 session before changing device code.
 
-Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/dashboard` (run it),
-`/add-station`, `/ship` (verify, update docs, fast-forward main, push, and check deployed status).
+Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/dashboard` (is it
+running, and on the latest code), `/add-station`, `/ship` (verify, update docs, push the branch, open a pull request, and check
+what is deployed after the merge).
 
 ## Commands
 
@@ -38,6 +39,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
     python3 wiim_presets.py apply all      # back up, then write stations.py to every streamer that is on
+    python3 wiim_presets.py accept <name>  # after reading its table by hand: trust a streamer whose firmware changed
 
 ## Layout
 
@@ -51,7 +53,12 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   and `youtube.py`).
 - `dashboard.py` + `dashboard.html`: stdlib HTTP server, background cache, and the page.
   `dashboard.Updater` is the thread that keeps a hosted dashboard on GitHub's main.
-- `status.html`: the status page at `/status`, fed by `/api/status`. It only reads.
+- `status.html`: the status page at `/status`, fed by `/api/status`. It reads, with one
+  exception: Bring up to date, which posts to `/api/presets/apply`. `tests/test_status.py`
+  counts its requests; do not add a second thing it can change without asking Miles.
+- `upkeep.py`: `Upkeep`, the dashboard's watch on each streamer's presets and firmware (roadmap
+  H1 and H2). `look` runs every `LOOK_SECONDS`, `row` is what a streamer's row gains on both
+  pages, and `bring_up_to_date` is what the button runs. It never writes by itself.
 - `history.py`: the song log. `History.note` is handed every good now-playing answer and decides
   whether it is a new play; `recent` gives a station's last 10. One JSON line per play in
   `history/YYYY-MM-DD.jsonl`, a month deep, read back at start so a restart logs nothing twice.
@@ -90,7 +97,8 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   (`_close_ports`), because a new copy starts the moment the main port is free and must find
   both. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
-- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`, and
+- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`,
+  `"firmware"` (each streamer's firmware as last checked, kept by `wiim.settle_firmware`), and
   `"youtube"` OAuth credentials/tokens (`0600` permissions via `wiim.update_config`). See
   `config.example.json`.
 - `backups/` (gitignored): preset tables saved before every write.
@@ -104,7 +112,9 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   share one device list and backups outlive the worktree. For safe parallel testing in a worktree
   (without touching ports 80/8377, Bonjour, auto-join, auto-update, or real `history/`/`saved.jsonl`/`config.json`),
   run `python3 dashboard.py --trial` (ephemeral localhost port, isolated temp data dir, OAuth
-  tokens stripped from the temp config).
+  tokens stripped from the temp config). A trial still watches the real streamers' presets,
+  its Bring up to date button really writes to them, and it keeps the backups it makes in the
+  main checkout's `backups/`.
 
 ## Shipping: a pull request, and main is what is running
 
@@ -304,6 +314,11 @@ assume any streamer is on, and never assume they were all on when a change was p
   after the regrouping (`Devices._await_playing`). The page lights a station only when the
   leader reports `play` with that station's address, so letting go any earlier shows a house
   with nothing playing. Stop ends the wait at once.
+- A Mini that was off for a lineup change comes back with old presets. The dashboard notices
+  and says so (`upkeep.py`); it does not fix it. Miles's choice (20 Dec 2026): "tell me, one
+  tap fixes". Nothing writes presets without a tap or a command.
+- A Mini cannot be restarted from here: it answers `unknown command` to `reboot` (20 Dec 2026).
+  A test that needs one to start up needs its outlet, which is Miles's.
 - A Mini remembers its group across a power cycle: on 18 Dec 2026 old funk was following BeatBaton
   again 1.7s after it first answered, with no help from this code.
 - `Devices.auto_join` (run every `AUTO_JOIN_SECONDS` by the dashboard) is a safety net for a
@@ -321,10 +336,16 @@ The streamers are live audio equipment in the house. Someone may be listening.
 - Reading state is always fine (`show`, `find`, status, `getPresetInfo`).
 - Do not start, stop or regroup playback as a test without asking first. If a playback test is
   agreed, mute first and restore the previous state afterwards.
-- `apply` and `restore` overwrite presets. `apply` backs up automatically; never bypass that.
+- `apply`, `restore` and the status page's Bring up to date overwrite presets. `apply` and the
+  button back up automatically (`wiim.apply_presets`); never bypass that, and never write
+  presets with a one-off script: it would skip both the backup and Miles's permission prompt.
 - Presets are written through an undocumented UPnP call (`PlayQueue#SetKeyMapping`), worked out from
-  the devices' own `GetKeyMapping` output. After a firmware update, read a device's table and
-  compare it with `_key_xml` before writing.
+  the devices' own `GetKeyMapping` output. Each streamer's firmware is remembered, and when it
+  changes its table is compared with `_key_xml` before anything is written
+  (`wiim.table_problems`, run by the dashboard and by `check`). A table that no longer compares
+  holds that streamer: `apply` and the button refuse it (`wiim.FirmwareChanged`) until someone
+  has read the table and run `python3 wiim_presets.py accept <name>`. Do not run `accept` to
+  get past a refusal; work out what changed in the table first, and change `_key_xml` if needed.
 - A streamer with no presets returns an empty table (`MaxNumber 0`); `write_presets` handles that.
 - `leader_ip`/`gather_group` use `multiroom:*` and `ConnectMasterAp:JoinGroupMaster`. Every path
   (lone follower, rival group, leader stuck following) passed on real hardware on 18 Dec 2026.

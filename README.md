@@ -78,12 +78,14 @@ for a couple of seconds and the music carries on. A phone playing on This device
   lengths, how far the sound runs behind, whether a connection can open with an advert). A feed
   that answers but has named nothing for half an hour is called out, which is how a web page
   that changed its layout shows up.
-- **Streamers**: which are on, who leads, what is playing, volume and mute.
+- **Streamers**: which are on, who leads, what is playing, volume and mute, and each one's
+  firmware. A streamer whose presets are behind the lineup says so here, with what differs and
+  a **Bring up to date** button (see "When a streamer was off for a change" below).
 - **YouTube Music**: connected or not, and how many saved songs are still waiting to reach the
   playlist.
 
-It refreshes every 30 seconds and changes nothing. `http://onair.local/api/status` gives the
-same as data.
+It refreshes every 30 seconds. Bring up to date is the only thing on it that changes anything.
+`http://onair.local/api/status` gives the same as data.
 
 macOS asks once whether Hammerspoon may find devices on the local network. It must be allowed
 (System Settings > Privacy & Security > Local Network > Hammerspoon), or every streamer shows as
@@ -176,9 +178,10 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | --- | --- |
 | `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. Each station also states the traits where it differs from the others. |
 | `traits.py` | The list of station traits: every way the stations differ, what each means, and what reads it. `python3 traits.py` prints the grid. |
-| `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets. |
+| `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets, and accept a changed firmware. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. The server also keeps itself up to date from GitHub. |
 | `status.html` | The status page at `/status`. |
+| `upkeep.py` | Watches each streamer's presets and firmware for the dashboard, and is what Bring up to date runs. |
 | `history.py` | The song log: what every station played, and each station's last 10. |
 | `saved.py` | Saved songs log (`saved.jsonl`), deduplication, and sync state. |
 | `youtube.py` | YouTube Data API search, OAuth 2.0 setup, playlist sync, and CLI (`status`, `setup`, `sync`). |
@@ -186,7 +189,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `service.py` | What the menu bar item runs: status, restart, update from GitHub, go back one version. Also the test gate the dashboard uses before it updates itself, and the git hooks that restart it when the code changes in this folder. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
-| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself. |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `backups/` | Preset tables saved before each change. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
@@ -207,6 +210,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 wiim_presets.py check all            # does each streamer have the current lineup?
     python3 wiim_presets.py show BeatBaton
     python3 wiim_presets.py restore BeatBaton backups/<file>.xml
+    python3 wiim_presets.py accept BeatBaton     # its firmware changed and you have read its presets: trust it again
     python3 service.py status                    # is the dashboard running, and on the latest code?
     python3 service.py restart                   # the menu's Restart
     python3 service.py update                    # the menu's Update to latest main
@@ -233,9 +237,27 @@ The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remo
 Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,
 and run `python3 service.py uninstall`.
 
-A streamer that is switched off is skipped and named in the output; nothing waits for it. The
-next time it is on, `check all` will show it is behind and `apply all` brings it up to date.
+A streamer that is switched off is skipped and named in the output; nothing waits for it.
 On the dashboard it shows greyed out and is left out of the group until it is switched on again.
+
+### When a streamer was off for a change
+
+It keeps its old presets. The next time it is on, the dashboard reads its presets within half
+a minute. If they are behind, its pill at the bottom of the main page turns amber and says
+"presets behind"; tap it for the status page, which lists what differs. **Bring up to date**
+there, tapped twice, saves the streamer's presets as they are into `backups/`, writes the
+lineup and reads it back. Nothing is written until you tap. From a terminal, `check all` shows
+the same and `apply all` does the same.
+
+### When a streamer's firmware changes
+
+The streamers update their own firmware. Presets are written through a call WiiM does not
+document, so On Air remembers each streamer's firmware and, when it changes, compares the
+streamer's preset table with what On Air writes. Nearly always it still matches: the status
+page notes the change for a week and nothing else happens. If it does not match, the status
+page says so in red and nothing is written to that streamer, by the button or by `apply`,
+until its presets have been read by hand (`show`, `backup`) and
+`python3 wiim_presets.py accept <name>` has been run.
 
 ## Where the now-playing data comes from
 

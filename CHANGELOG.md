@@ -9,6 +9,25 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v15 (20 Dec 2026): Presets that catch up, and a firmware watch
+
+- New: On Air notices when a streamer's presets are behind the lineup, which is what happens to
+  a Mini that was switched off during a change. Its pill on the main page turns amber and says
+  "presets behind", and the status page lists what differs. (Roadmap H1.)
+- New: **Bring up to date** on the status page puts it right in two taps: it saves the
+  streamer's presets as they are, writes the lineup and reads it back. Nothing is written until
+  you tap. It is the first thing the status page can change.
+- New: each streamer's firmware is remembered and shown on the status page. When one updates
+  itself, On Air checks that its presets are still stored the way On Air writes them. If they
+  are, there is a note for a week. If they are not, the page says so in red and no presets are
+  written to that streamer until it has been looked at. (Roadmap H2.)
+- New: `python3 wiim_presets.py find` lists each streamer's firmware, `check` reports a firmware
+  change, and `accept` clears a firmware warning after a look by hand.
+- Changed: part of the untested list was worked through on the real house, muted: the buttons
+  holding on the running dashboard, Play with a room switched off, `restore`, the last 10 songs
+  across midnight, and playing on this device in a Mac browser. What only a phone or a pair of
+  ears can settle is still owed. (Roadmap T1.)
+
 ## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
 
 - New: `python3 dashboard.py --trial` starts an isolated local copy on a free port with its own

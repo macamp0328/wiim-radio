@@ -124,7 +124,7 @@ main{display:grid;gap:10px;padding:10px 14px;grid-template-columns:1fr}
 
 footer{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#0d0b0a;border-top:1px solid var(--line);
   padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
-#devices{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;transition:opacity .15s}
+#devices{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;transition:opacity .15s}
 #devices::-webkit-scrollbar{display:none}
 #devices:empty{display:none}
 #devices.dimmed{opacity:.5}
@@ -133,6 +133,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#0d0b0a;borde
 .dev.synced{color:var(--ink)}
 .dev.synced i{background:var(--live)}
 .dev.off{opacity:.55}
+a.dev.attn{min-height:40px;border-radius:20px;border-color:#e3b341;color:#e3b341;text-decoration:none}
 #bar{display:flex;gap:10px;align-items:center}
 #np{min-width:0;flex:1;min-height:44px;display:flex;flex-direction:column;justify-content:center;border-radius:8px}
 #np.link{cursor:pointer}
@@ -341,6 +342,11 @@ function describe(x) {            // one streamer's place in the group, for its 
   if (!x.ok) return ["off", "offline"];
   if (x.leader) return ["synced", "leads"];
   return x.synced ? ["synced", "in sync"] : ["", "not in group"];
+}
+function needsLook(x) {           // what the status page has to say about a streamer that is on, if anything
+  if (!x.ok) return "";
+  if (x.firmware && x.firmware.problems && x.firmware.problems.length) return "firmware changed";
+  return x.presets && x.presets.behind ? "presets behind" : "";
 }
 function clock(seconds) {         // "3:41 PM", with the weekday in front when it was not today
   const d = new Date(seconds * 1000);
@@ -980,9 +986,10 @@ function draw() {
   const row = $("devices"); row.replaceChildren();
   row.classList.toggle("dimmed", !houseMode);
   for (const x of d.devices) {
-    const [cls, label] = describe(x);
-    const pill = el("span", "dev " + cls);
-    pill.append(el("i"), document.createTextNode(x.name + " \u00b7 " + label));
+    const [cls, label] = describe(x), look = needsLook(x);
+    const pill = el(look ? "a" : "span", "dev " + cls + (look ? " attn" : ""));
+    if (look) pill.href = "/status";            // where it says what is behind, and can put it right
+    pill.append(el("i"), document.createTextNode(x.name + " \u00b7 " + (look || label)));   // the dot still shows its place in the group
     row.append(pill);
   }
 

@@ -7,14 +7,21 @@
     python3 wiim_presets.py backup <device>      save its preset table to backups/
     python3 wiim_presets.py apply  <device>      back up, then write the lineup in stations.py
     python3 wiim_presets.py restore <device> <backup-file>
+    python3 wiim_presets.py accept <device>      its firmware changed and you have read its table: trust it again
 
 <device> is a name ("BeatBaton"), an IP address, or "all". The lineup lives in stations.py.
 
 Streamers are often switched off. One that does not answer is reported and skipped, never
 waited for, so after `apply all` run `check all` once the others are on to see who is behind.
+The dashboard's status page says so too, and can bring one up to date with a tap.
+
+Each streamer's firmware is remembered in config.json. Presets are written through a call
+nobody documents, so when a firmware changes, `check` compares the streamer's preset table with
+what this code writes. If it still matches, the new firmware is remembered and that is all. If
+it does not, `apply` writes nothing to that streamer until its table has been read by hand
+(`show`, `backup`) and `accept` has been run.
 """
 import sys
-import time
 from pathlib import Path
 from typing import Callable, List, Tuple
 
@@ -58,10 +65,21 @@ def choose(wanted: str) -> List[wiim.WiiM]:
 
 
 def backup(device: wiim.WiiM) -> Path:
-    BACKUPS.mkdir(exist_ok=True)
-    path = BACKUPS / f"{device.name.replace(' ', '-')}-{time.strftime('%Y%m%d-%H%M%S')}.xml"
-    path.write_text(device.get_keylist())
-    return path
+    return wiim.backup_presets(device, BACKUPS)
+
+
+def firmware_lines(device: wiim.WiiM, verdict: dict) -> List[str]:
+    """What to say about a streamer's firmware after a look, if anything."""
+    was, now = wiim.firmware_label(verdict["was"]), wiim.firmware_label(verdict["now"])
+    if verdict["state"] == "changed":
+        return [f"{device.name}: firmware changed from {was} to {now}. Its preset table still reads the way "
+                f"this code writes it, so presets are safe to write."]
+    if verdict["state"] == "held":
+        return [f"{device.name}: FIRMWARE CHANGED from {was} to {now}, and its preset table no longer reads "
+                f"the way this code writes it:"] + [f"  {line}" for line in verdict["problems"]] + [
+                f"  Nothing will be written to it. Read its table (`show`, `backup`), compare it with _key_xml "
+                f"in wiim.py, then run `python3 wiim_presets.py accept {device.name}`."]
+    return []
 
 
 def show(device: wiim.WiiM) -> None:
@@ -72,7 +90,10 @@ def show(device: wiim.WiiM) -> None:
 
 
 def check(device: wiim.WiiM) -> None:
-    differences = wiim.preset_differences(device.get_keylist(), STATIONS)
+    report = wiim.preset_report(device, STATIONS)
+    for line in firmware_lines(device, wiim.settle_firmware(CONFIG, device.name, report)):
+        print(line)
+    differences = report["differences"]
     if not differences:
         print(f"{device.name}: up to date")
         return
@@ -82,14 +103,19 @@ def check(device: wiim.WiiM) -> None:
 
 
 def apply(device: wiim.WiiM) -> None:
-    saved = backup(device)
-    device.write_presets(STATIONS)
-    time.sleep(1)
-    written = {p["number"]: p.get("url") for p in device.presets()}
-    missing = [s.name for s in STATIONS if written.get(s.slot) != s.url]
-    if missing:
-        raise wiim.WiiMError(f"these did not save: {', '.join(missing)}. Backup is at {saved}")
+    saved = wiim.apply_presets(device, STATIONS, BACKUPS, CONFIG)
     print(f"{device.name}: {len(STATIONS)} presets written. Previous presets backed up to {saved.name}")
+
+
+def accept(device: wiim.WiiM) -> None:
+    version = str(device.info().get("firmware") or "")
+    if not version:
+        raise wiim.WiiMError(f"{device.name} did not say which firmware it has")
+    verdict = wiim.accept_firmware(CONFIG, device.name, version)
+    if verdict["state"] == "same":
+        print(f"{device.name}: firmware {wiim.firmware_label(version)} was already the one remembered")
+    else:
+        print(f"{device.name}: firmware {wiim.firmware_label(version)} remembered. Presets will be written to it again.")
 
 
 def run(action: Callable[[wiim.WiiM], None], devices: List[wiim.WiiM]) -> Tuple[List[str], List[str]]:
@@ -103,6 +129,10 @@ def run(action: Callable[[wiim.WiiM], None], devices: List[wiim.WiiM]) -> Tuple[
             continue
         try:
             action(device)
+        except wiim.FirmwareChanged as e:
+            print(f"{e} Read its table (`show`, `backup`), compare it with _key_xml in wiim.py, "
+                  f"then run `python3 wiim_presets.py accept {device.name}`.")
+            failed.append(device.name)
         except wiim.WiiMError as e:   # for one, it may have been switched off part-way through
             print(f"{device.name}: FAILED. {e}")
             failed.append(device.name)
@@ -110,12 +140,13 @@ def run(action: Callable[[wiim.WiiM], None], devices: List[wiim.WiiM]) -> Tuple[
 
 
 def main(argv: List[str]) -> int:
-    if len(argv) < 2 or argv[1] not in ("find", "show", "check", "backup", "apply", "restore"):
+    if len(argv) < 2 or argv[1] not in ("find", "show", "check", "backup", "apply", "restore", "accept"):
         sys.exit(__doc__)
     command = argv[1]
     if command == "find":
         for d in remembered("always"):
-            print(f"{d.name:<16} {d.ip:<16} {OFF if d.offline else d.model}")
+            firmware = "" if d.offline else wiim.firmware_label(d.firmware)
+            print(f"{d.name:<16} {d.ip:<16} {OFF if d.offline else d.model}{'  firmware ' + firmware if firmware else ''}")
         return 0
     if len(argv) < 3:
         sys.exit(__doc__)
@@ -129,7 +160,7 @@ def main(argv: List[str]) -> int:
         device.set_keylist(Path(argv[3]).read_text())
         print(f"{device.name}: restored from {argv[3]}")
 
-    actions = {"show": show, "check": check, "apply": apply, "restore": restore,
+    actions = {"show": show, "check": check, "apply": apply, "restore": restore, "accept": accept,
                "backup": lambda device: print(f"{device.name}: saved {backup(device)}")}
     devices = choose(argv[2])
     skipped, failed = run(actions[command], devices)
