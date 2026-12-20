@@ -37,9 +37,10 @@ def tearDownModule():
 
 
 class AgentTests(unittest.TestCase):
-    def test_runs_the_main_folder_dashboard_with_the_system_python(self):
+    def test_runs_the_main_folder_dashboard_with_the_pinned_python(self):
         job = service.agent(ROOT)
-        self.assertEqual(job["ProgramArguments"], ["/usr/bin/python3", "-u", f"{ROOT}/dashboard.py"])
+        self.assertEqual(service.PYTHON, "/opt/homebrew/bin/python3.14")
+        self.assertEqual(job["ProgramArguments"], [service.PYTHON, "-u", f"{ROOT}/dashboard.py"])
         self.assertEqual(job["WorkingDirectory"], str(ROOT))
 
     def test_starts_at_login_and_comes_back(self):

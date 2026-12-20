@@ -739,9 +739,8 @@ Three things follow from that:
     itself on the Minis (BeatBaton's is fixed).
   - Whether stage 4 is worth attempting, once stages 1 to 3 show how much the text already says.
 - **Fits the project's rules:** standard library plus the Mac's own audio converter, nothing to
-  install. One caution: the standard-library module that measures loudness is in the Mac's
-  Python 3.9 but has been dropped from the newest Python, so this code is tied to the system
-  Python the dashboard already runs on.
+  install. One note: Python 3.14 no longer includes the old `audioop` module, so loudness
+  measurement would read the converted PCM samples in pure Python (or via macOS tools) instead.
 
 ### S7. Add Dave FM
 

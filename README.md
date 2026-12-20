@@ -196,7 +196,8 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
-| `.github/` | GitHub Actions CI (Python 3.9/3.13 tests, ruff, gitleaks), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
+| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 
@@ -216,7 +217,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
     python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
     python3 youtube.py sync                      # backfill pending saved songs to the YouTube Music playlist
-    python3 dev.py check                         # offline tests, Python 3.9 & JS checks, docs, secret scan
+    python3 dev.py check                         # offline tests, pinned Python & JS checks, docs, secret scan
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
@@ -312,6 +313,6 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
   tokens, but it does show the streamers' addresses.
 - It asks all twelve stations what they are playing once a minute, round the clock, for the song
   log (every 20 seconds while the page is open).
-- Needs Python 3.9 or newer. No packages to install.
+- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install.
 - Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
   is in `CHANGELOG.md`.

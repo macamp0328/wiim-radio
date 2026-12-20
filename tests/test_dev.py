@@ -3,6 +3,7 @@ Run from the project folder:  python3 -m unittest discover tests
 """
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -13,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import dashboard  # noqa: E402
 import dev        # noqa: E402
+import service    # noqa: E402
 
 
 class ForbiddenPathTests(unittest.TestCase):
@@ -172,6 +174,34 @@ class DashboardTrialModeTests(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         self.assertIn("http://127.0.0.1:54321", lines[1])
         self.assertNotIn("8377", "\n".join(lines))
+
+
+class VersionPinTests(unittest.TestCase):
+    def test_python_and_node_version_files_are_exact_semver_pins(self):
+        py_ver = dev.pinned_python_version(dev.HERE)
+        self.assertRegex(py_ver, r"^\d+\.\d+\.\d+$")
+        node_ver = (dev.HERE / ".node-version").read_text(encoding="utf-8").strip()
+        self.assertRegex(node_ver, r"^\d+\.\d+\.\d+$")
+
+    def test_service_and_ruff_match_python_version_pin(self):
+        major, minor = dev.pinned_python_version(dev.HERE).split(".")[:2]
+        self.assertTrue(service.PYTHON.endswith(f"python{major}.{minor}"), service.PYTHON)
+        ruff_cfg = (dev.HERE / ".ruff.toml").read_text(encoding="utf-8")
+        self.assertIn(f'target-version = "py{major}{minor}"', ruff_cfg)
+
+    def test_workflows_pin_actions_runners_and_tools(self):
+        workflows = sorted((dev.HERE / ".github" / "workflows").glob("*.yml"))
+        self.assertTrue(workflows)
+        for wf in workflows:
+            text = wf.read_text(encoding="utf-8")
+            self.assertNotIn("ubuntu-latest", text, wf.name)
+            self.assertNotRegex(text, r"^\s*python-version:", wf.name)
+            self.assertNotRegex(text, r"^\s*node-version:", wf.name)
+            for match in re.finditer(r"uses:\s*([^\s#]+)", text):
+                ref = match.group(1)
+                self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$", f"{wf.name}: unpinned action {ref}")
+            for match in re.finditer(r"pip install[^\n]*\bruff(\S*)", text):
+                self.assertRegex(match.group(1), r"^==\d+\.\d+\.\d+$", f"{wf.name}: unpinned ruff")
 
 
 if __name__ == "__main__":

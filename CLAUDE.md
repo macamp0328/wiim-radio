@@ -17,7 +17,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 
 ## Commands
 
-    python3 dev.py check                   # fast offline guardrails: 3.9 syntax, stdlib check, tests, JS, docs, secrets
+    python3 dev.py check                   # fast offline guardrails: pinned Python syntax, stdlib check, tests, JS, docs, secrets
     python3 dev.py secrets --staged        # scan staged changes for secrets or forbidden local files
     python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
     python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
@@ -66,19 +66,23 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
   needs the `gh` command line tool; the dashboard never does.
 - `dev.py`: developer and agent guardrails (`check`, `secrets`, `pre-commit`, `worktrees`,
-  `hooks`). Stdlib only, Python 3.9.
+  `hooks`). Stdlib only, Python 3.14.3 (pinned in `.python-version`).
+- `.python-version` / `.node-version`: single source of truth for the pinned Python (`3.14.3`)
+  and Node.js (`24.5.0`, used for `dashboard.html` JS syntax checking) versions across local checks
+  and CI.
 - `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
   `dev.py check`, secret safety), pointing here for the full standing rules.
-- `.github/`: GitHub Actions CI (`ci.yml` on Python 3.9 and 3.13, `ruff` bug lint, `gitleaks`
-  secret scan), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
-  `feed-health.yml` (daily live station feed check that opens/closes a `feed-health` issue),
-  `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR
-  template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
+- `.github/`: GitHub Actions CI (`ci.yml` on pinned Python `3.14.3` and Node `24.5.0`, pinned
+  `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `release.yml`
+  (auto-publishes new `CHANGELOG.md` entries on push to `main`), `feed-health.yml` (daily live
+  station feed check that opens/closes a `feed-health` issue), `dependabot.yml` +
+  `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR template.
+  `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
-  `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git
-  hooks. Also `auto_update` and `preflight`, which the dashboard calls to update itself. Log:
-  `~/Library/Logs/onair-dashboard.log`.
+  `/opt/homebrew/bin/python3.14` (pinned in `.python-version`): `run`, `stop`, `restart`, `update`,
+  `back`, `status [--json]`, and the git hooks. Also `auto_update` and `preflight`, which the
+  dashboard calls to update itself. Log: `~/Library/Logs/onair-dashboard.log`.
 - The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
   a thin Hammerspoon module over `service.py`, in Miles's separate `helpers` repository. Ask before
   editing that repository, and use a branch and a pull request there too. A change to the JSON
@@ -132,10 +136,11 @@ want to do the deploy or think about it (18 Dec 2026).
   Hammerspoon starts the new code. `"auto_update": false` in config.json switches this off.
 - `python3 service.py update` (the menu's "Update to latest main") does the same at once and
   without the tests. It is the override: it also lifts a hold and forgets a refused version.
-- The gate runs the tests with `/usr/bin/python3` in a copy that has no `.git` folder. A test
-  that needs the internet, a newer Python or a git checkout would make the Mac refuse every
-  update. `tests/test_updater.py` runs the whole suite in such a copy to catch that. The gate
-  gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about half a minute there.
+- The gate runs the tests with `/opt/homebrew/bin/python3.14` (matching `.python-version`) in a copy
+  that has no `.git` folder. A test that needs the internet, another Python or a git checkout would
+  make the Mac refuse every update. `tests/test_updater.py` runs the whole suite in such a copy to
+  catch that. The gate gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about a minute
+  there.
 - The dashboard, `service.py update` and `service.py back` are separate programs that can run at
   the same moment. Anything that moves main in the main folder or writes `deploy.json` does it
   inside `service._deploy_lock`, and checks under the lock that main is still where it read it.
@@ -175,7 +180,7 @@ want to do the deploy or think about it (18 Dec 2026).
 - A blocked dashboard runs but sees every streamer as off. `service.py status` run from a terminal
   detects this (exit code 2) by comparing with what it can reach itself. Only Miles can change
   Local Network settings; never try to approve them for him.
-- `dashboard.py` must keep working on `/usr/bin/python3` (3.9); that is what runs it.
+- `dashboard.py` runs on `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, `3.14.3`).
 - Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
   after a reload. Always give it a time limit and retry; never wait on it unbounded.
 
@@ -257,8 +262,9 @@ whenever possible, because this plays over the household hi-fi.
 
 ## Rules for this codebase
 
-- Python standard library only, compatible with Python 3.9 (the Mac's system Python). No pip installs,
-  no build step. The page is one HTML file with inline CSS and JS, no frameworks.
+- Python standard library only, pinned to Python 3.14.3 in `.python-version` (Homebrew
+  `/opt/homebrew/bin/python3.14` on this Mac). No pip installs, no build step. The page is one HTML
+  file with inline CSS and JS, no frameworks.
 - Mobile first. Check any page change at 390px wide; tap targets at least 40px.
 - New now-playing source: write `parse_x` (pure, tested in `tests/test_parsers.py`) and `fetch_x`,
   register it in `FEEDS`, point the station at it in `stations.py`. A fetcher may raise; the cache
