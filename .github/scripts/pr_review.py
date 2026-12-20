@@ -29,7 +29,7 @@ MAX_DIFF_CHARS = 60000
 MAX_RULES_CHARS = 24000
 HTTP_TIMEOUT = 90
 TRANSIENT_STATUSES = (429, 500, 502, 503, 504)
-RETRY_DELAYS = (5, 15, 30)
+RETRY_DELAYS = (5, 15)
 
 SYSTEM_PROMPT = """You are reviewing a pull request for wiim-radio, a personal home music and radio project.
 Keep the review short, practical, and friendly (not enterprise bureaucracy).
@@ -76,6 +76,8 @@ def _http_json(
         except ValueError:
             parsed = {"error": body[:500]}
         return e.code, parsed
+    except (TimeoutError, urllib.error.URLError, OSError) as e:
+        return 504, {"error": f"network/timeout error: {e}"}
 
 
 def git_diff(base: str, head: str, root: Path = REPO_ROOT) -> Tuple[str, str]:
@@ -174,7 +176,7 @@ def call_gemini(api_key: str, model: str, user_prompt: str) -> Tuple[str, str]:
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4096},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     status, data = _post_with_retries(url, headers, payload)
