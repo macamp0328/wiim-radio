@@ -48,6 +48,7 @@ class Upkeep:
         self._work = threading.Lock()         # one read or write of a streamer at a time
         self._write = threading.Lock()        # held for the whole of a write, so a second tap is refused
         self._writing = ""                    # the streamer being written to, for that refusal
+        self._trouble = ""                    # why the last look failed outright, so it is said once
 
     @property
     def writing(self) -> bool:
@@ -112,15 +113,29 @@ class Upkeep:
                          "reads the way this code writes it; presets will not be written to it")
         return lines
 
+    def one_round(self) -> None:
+        """One look, with what it found said in the log. A round that fails must not end the
+        watch, but it must not fail unseen either: the reason is said once, and again only if
+        it changes, so a fault that lasts does not fill the log every half minute."""
+        try:
+            lines = self.look()
+        except Exception as e:
+            trouble = f"{type(e).__name__}: {e}"
+            if trouble != self._trouble:
+                self._say(f"Could not look at the streamers' presets ({trouble}). Still trying.")
+            self._trouble = trouble
+            return
+        if self._trouble:
+            self._say("Looking at the streamers' presets works again")
+        self._trouble = ""
+        for line in lines:
+            self._say(line)
+
     def watch(self, every: float = LOOK_SECONDS, first: float = 5) -> None:
-        """Run look() for as long as the dashboard is up."""
+        """Run one_round() for as long as the dashboard is up."""
         time.sleep(first)
         while True:
-            try:
-                for line in self.look():
-                    self._say(line)
-            except Exception:
-                pass                          # a bad round must not end the watch
+            self.one_round()
             time.sleep(every)
 
     # ---- telling ------------------------------------------------------------

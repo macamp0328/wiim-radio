@@ -335,6 +335,26 @@ class LookTests(WithConfig):
         self.assertEqual(self.keep.row(self.mini.ip), {})              # nothing is known of one that is off
         self.assertEqual(self.remembered(), {"BeatBaton": {"version": "Linkplay.4.8.833748"}})
 
+    def test_a_look_that_fails_outright_says_so_once_and_the_watch_goes_on(self):
+        """From the review of the pull request: a round that raised used to be dropped in
+        silence, so a watch that had stopped working looked the same as a quiet house."""
+        looks = iter([OSError("no route"), OSError("no route"), ValueError("bad table"), ["old funk came on"], []])
+
+        def look():
+            found = next(looks)
+            if isinstance(found, Exception):
+                raise found
+            return found
+
+        with mock.patch.object(self.keep, "look", look):
+            for _ in range(5):
+                self.keep.one_round()                                      # never raises
+        self.assertEqual(self.said, [
+            "Could not look at the streamers' presets (OSError: no route). Still trying.",
+            "Could not look at the streamers' presets (ValueError: bad table). Still trying.",
+            "Looking at the streamers' presets works again",
+            "old funk came on"])
+
     def test_one_in_order_is_read_again_only_every_few_minutes(self):
         self.keep.look()
         self.keep.look()
