@@ -20,6 +20,7 @@ deploy.lock
 .env
 .env.*
 client_secret*.json
+certs/
 *.pem
 *.key
 *.p12

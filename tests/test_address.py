@@ -14,9 +14,11 @@ import dashboard                 # noqa: E402
 class UrlTests(unittest.TestCase):
     def test_web_port_is_left_out(self):
         self.assertEqual(dashboard.url("onair.local", 80), "http://onair.local")
+        self.assertEqual(dashboard.url("onair.local", 443, scheme="https"), "https://onair.local")
 
     def test_other_ports_are_shown(self):
         self.assertEqual(dashboard.url("192.168.86.61", 8377), "http://192.168.86.61:8377")
+        self.assertEqual(dashboard.url("onair.local", 8443, scheme="https"), "https://onair.local:8443")
 
 
 class StartupLinesTests(unittest.TestCase):
@@ -37,7 +39,11 @@ class StartupLinesTests(unittest.TestCase):
         self.assertIn("http://192.168.86.61:8377", lines[1])
 
     def test_no_em_dash_in_output(self):
-        self.assertNotIn("\u2014", "".join(dashboard.startup_lines("x", "192.168.86.61", 80, "onair.local")))
+        self.assertNotIn("\u2014", "".join(dashboard.startup_lines("x", "192.168.86.61", 80, "onair.local", https_port=443)))
+
+    def test_https_line_shown_when_enabled(self):
+        lines = dashboard.startup_lines("BeatBaton", "192.168.86.61", 80, "onair.local", https_port=443)
+        self.assertTrue(any("https://onair.local" in line and "/https" in line for line in lines), lines)
 
 
 class LocalNameTests(unittest.TestCase):
@@ -154,9 +160,14 @@ class ClosePortsTests(unittest.TestCase):
         loop.join(2)
         self.assertFalse(loop.is_alive())
 
+    def test_https_and_web_ports_both_close_before_main(self):
+        did = []
+        dashboard._close_ports(self.Port("main", did), self.Port("web", did), True, self.Port("https", did), True)
+        self.assertEqual(did, ["https loop ended", "https closed", "web loop ended", "web closed", "main closed"])
+
     def test_main_closes_them_before_anything_else_on_the_way_out(self):
         source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
-        self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving\)\n\s+finally:")
+        self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving, https, https_serving\)\n\s+finally:")
 
 
 if __name__ == "__main__":

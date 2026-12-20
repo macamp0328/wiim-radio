@@ -21,7 +21,7 @@ Sizes are about scope, not time:
 - **Medium**: touches several files, or needs a careful test on the real streamers.
 - **Large**: a new area of the project.
 
-## Where things stand (19 Dec 2026)
+## Where things stand (20 Dec 2026)
 
 What exists today, in brief. For how it got here, see `CHANGELOG.md`.
 
@@ -47,11 +47,13 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   only where it differs. `python3 traits.py` prints the whole grid.
 - A song log. Every station is asked once a minute round the clock, and what it played is kept
   for one month in `history/`, one file per day.
-- A home screen icon and name for the phone. On Android it opens in a Chrome tab; full screen
-  is L13.
+- HTTPS and full-screen app support (L13). The dashboard serves https://onair.local alongside
+  plain http://onair.local using an auto-renewing local certificate (`tls.py`), with a `/https`
+  phone setup page, a network-first service worker (`/sw.js`), native Share sheet support over
+  HTTPS, and `--tls-cert`/`--tls-key` plus `--trust-proxy` support ready for a hosted site (R8).
 - A status page at http://onair.local/status, linked from the main page: the version and how
-  long it has been running, how each feed is doing, which streamers are on, and whether YouTube
-  Music is connected.
+  long it has been running, how each feed is doing, which streamers are on, whether YouTube
+  Music is connected, and HTTPS status.
 - The 📻 menu bar item: is it serving, Restart, Update to latest main, Go back one version.
 - Updates by themselves. Work reaches main through a pull request. Once one is merged the Mac
   notices within five minutes, runs the new code's tests, and restarts onto it. If a version
@@ -138,7 +140,7 @@ below says what was built.
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes | |
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
 | L12 | Buttons that hold while the house is switching | Listening | Small | yes | ✅ Done 18 Dec 2026 |
-| L13 | Full screen on Android, which needs https | Listening | Medium | | |
+| L13 | Full screen on Android, which needs https | Listening | Medium | | ✅ Done 20 Dec 2026 |
 | L14 | Badges on stations, starting with a Christmas tree | Listening | Small to medium | yes | |
 | S1 | Better streams for WYEP and WUNC | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | | ✅ Done 18 Dec 2026 |
@@ -193,9 +195,9 @@ full screen with no browser bar.
   with two rings on the page's dark background. The icon is drawn in code (`icon.py`), so the
   project still holds no image files.
 - **Decided by Miles:** Android and Chrome only; icon and name only; that icon; that name.
-- **Where it differs from the idea:** it does not open full screen. On Android the icon opens an
-  ordinary Chrome tab, because Chrome gives a page its own window only when it is served over
-  https. Full screen is now its own idea, L13.
+- **Where it differs from the idea:** in L2 it opened an ordinary Chrome tab on Android because
+  the dashboard spoke only plain http. HTTPS, the service worker, and Android full-screen setup
+  were added later in L13.
 - **Still owed:** nobody has added it to a phone's home screen yet (see T1).
 
 ### ✅ L3. The last 10 songs played
@@ -243,10 +245,10 @@ Music playlist and to copy a shareable message with a direct link to the song.
   - A private "On Air" YouTube playlist is created automatically on the first save. Every Save
     also writes a local record in `saved.jsonl` so nothing is lost before sign-in or when Google
     is unreachable; pending songs backfill automatically once YouTube Music is connected.
-  - Share looks up the song on YouTube and copies a message naming the song, artist, station and
+  - Share looks up the song on YouTube and sends a message naming the song, artist, station and
     direct YouTube link. It refuses uncertain matches rather than sending a friend the wrong
-    song, and falls back to a pre-selected `<dialog>` copy box when the browser restricts
-    clipboard access over plain http.
+    song. Over HTTPS (L13) it opens the phone's native share sheet (falling back to clipboard
+    copy on desktop), and over plain http it copies with a pre-selected `<dialog>` box fallback.
 - **Decided by Miles:**
   - **One tap on Save straight into the playlist,** with zero extra steps per song. The odd wrong
     version can be tidied up in YouTube Music later.
@@ -451,32 +453,45 @@ seconds to switch stations and regroup the streamers.
 - **Still owed:** fingers on two real phones, and the v13 hold on the dashboard that is
   deployed (see T1).
 
-### L13. Full screen on Android, which needs https
+### ✅ L13. Full screen on Android, which needs https
 
-The home screen icon (built 18 Dec 2026) opens the page in an ordinary Chrome tab, address bar
-and all. Opening it like an app, full screen, needs the page to be served over https.
+**Done on 20 Dec 2026** (v15 in `CHANGELOG.md`).
 
-- **Why it is not there already:** Chrome on Android gives a page its own full-screen window
-  only when the page is secure. The dashboard speaks plain http, so it gets a shortcut. An
-  iPhone does not have this limit.
-- **It would unlock more than the look.** L4 works on the plain page today using the older
-  `execCommand` copy call and a `<dialog>` fallback box, because the modern Clipboard API and
-  the phone's native share sheet are switched off on plain http for the same reason. Serving
-  over https would unlock both.
-- **Two routes, neither proven here:**
-  - *A certificate the dashboard makes for itself,* limited to `onair.local`. Each phone has to
-    be told once, in Android's settings, to trust it, and Android shows a warning when you do.
-    Whether Chrome then offers "Install app" has to be tried on a real phone: there is no Android
-    phone emulator on this Mac. A Chrome setting that treats one plain address as secure was
-    also looked at; reports disagree on whether current Chrome still has it, so it is not a plan.
-  - *A real domain name* pointed at the Mac's address at home, with a free public certificate.
-    Nothing to trust on the phone, but it needs a domain, and a certificate that is renewed
-    every few months, which is more than the standard library does comfortably.
-- **What is already in place:** the page's manifest asks for full screen and the icon is the
-  right shape, so the page itself needs no change.
-- **Size:** Medium. Mostly the certificate, and proving it on the phone.
-- **Decide:** whether losing the address bar is worth this. Which route. Whether guests' phones
-  matter, since on the first route each one needs the trust step.
+The home screen icon (built 18 Dec 2026) opened the page in an ordinary Chrome tab because the
+dashboard spoke only plain http. Serving over https unlocks full-screen standalone launch on
+Android, the phone's native Share sheet, and the modern Clipboard API.
+
+- **What was built:**
+  - `tls.py`, a stdlib-only certificate helper that runs in two direct modes: an automatic local
+    Root CA and 365-day `onair.local` server certificate in `certs/` (renewed automatically 30
+    days before expiry or when the Mac's LAN address changes, without reinstalling the CA), or
+    supplied certificate files via `--tls-cert`/`--tls-key` or `"tls"` in `config.json`.
+  - Direct HTTPS serving in `dashboard.py` (`ThreadingHTTPSServer`) on port 443 (falling back to
+    8443 if 443 is busy), alongside HTTP on 80 and 8377 so guests who do not install the local CA
+    can keep using `http://onair.local` with no certificate warning. All auxiliary ports close
+    before the main port on reload.
+  - Reverse-proxy support (`--trust-proxy`, `"trust_proxy": true`, or `ONAIR_TRUST_PROXY=1`) so
+    the exact same app works behind a hosted HTTPS proxy for R8, honouring `X-Forwarded-Proto`
+    and `X-Forwarded-Host` for same-origin checks and Google OAuth redirect URIs.
+  - A `/https` setup page and `/https/ca.crt` public CA download (hidden when not using a local
+    CA), plus an **HTTPS & full screen** card on `/status` and `/api/status`.
+  - A minimal network-first service worker at `/sw.js` (registered only in secure contexts,
+    never caching `/api/*`, OAuth, or audio streams) and explicit `"id": "/"` in
+    `/manifest.webmanifest`, plus standalone meta tags in `dashboard.html`.
+  - Native Share sheet support (`navigator.share`) in `dashboard.html` over HTTPS without
+    duplicating the link in the shared message, staying quiet if dismissed, and falling back to
+    the modern Clipboard API and copy dialog on desktop or plain http.
+- **Decided by Miles (20 Dec 2026):**
+  - **Build it so it makes sense for a hosted R8 website too**, not only as a home-only hack.
+  - **Open the phone's native share sheet over HTTPS**, falling back to clipboard copy on
+    desktop.
+- **Where it differs from the idea:** instead of choosing only one of the two certificate routes,
+  both local CA (zero-config at home) and supplied certs / hosted reverse-proxy TLS (for a real
+  domain or R8) are supported through the same PWA layer, and plain http stays open alongside
+  https so guests never hit a certificate warning.
+- **Still owed:** trusting `onair-local-ca.crt` from `/https`, installing `https://onair.local`
+  as a full-screen app in Chrome on the real Android phone, and confirming the native Share sheet
+  on Android (see T1).
 
 ### L14. Badges on stations, starting with a Christmas tree
 
@@ -774,10 +789,10 @@ NPR station based on the device's location.
 - **Finding the stations is solved.** NPR runs a public station finder that answers without a
   key or an account. Tried on 19 Dec 2026 with a test point in New York: it returned seven
   stations (WNYC on FM and AM, WFUV, WBGO and others) with names, cities and stream entries.
-- **Knowing where the device is, is not.** A browser tells a page its location only on a secure
-  (https) page, so not at http://onair.local. That is the same limit as the clipboard in L13.
-  Real device location arrives with L13 or R8. Without either, the choices are a city or zip
-  code typed in once, or the rough location of the internet connection.
+- **Knowing where the device is.** A browser tells a page its location only on a secure (https)
+  page. HTTPS is now available at home via L13 (`https://onair.local`) and will come with no CA
+  step on R8. Without https, the choices are a city or zip code typed in once, or the rough
+  location of the internet connection.
 - **Where it earns its place.** At home the answer never changes, and it is already in the
   lineup. The value is on This device away from home, which pairs it with R8.
 - **What is playing.** Many NPR stations run on the two platforms the dashboard already reads
@@ -1109,8 +1124,9 @@ based on scanning what is available on the Wi-Fi.
   cost, and a duty of care for other people's data. Python with only its standard library does
   run on a small rented server, so the rules could survive; hosts that run code only on demand
   would push towards a rewrite.
-- **It brings https,** which unlocks L13 (full screen on Android, the modern clipboard and share
-  sheet) and device location for S8.
+- **It brings public https,** which pairs with the PWA service worker, native share sheet, and
+  `--trust-proxy` support built in L13 (with no local CA step on phones) and unlocks device
+  location for S8.
 
 **The WiiM side cannot come along as it is.** A page served from the internet is not allowed
 by browsers to scan a home network or to talk to the streamers. So scanning the Wi-Fi cannot
@@ -1197,7 +1213,7 @@ able to send through Google Chromecast would be a good start.
 
 - **From the page.** Google's Cast button, added to the page. It works only in Chrome and on
   Android, it loads Google's code from the internet (the page is one self-contained file
-  today), and it probably needs https (L13); that last point was not checked.
+  today), and it probably needs https (now available via L13); that last point was not checked.
 - **From the Mac.** The dashboard talks to the speaker, so any phone can press Play, an iPhone
   included, the same way the WiiMs are driven now. The Chromecast protocol is not in Python's
   standard library and the usual library for it is an install, so it would be written by hand:
@@ -1395,7 +1411,9 @@ Things that work in tests or by reasoning but have not been seen on the real hou
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
   confirming the private "On Air" playlist appears in the YouTube Music app, and Share
   clipboard copy on the Android phone.
-- "Add to Home screen" from Chrome on the Android phone: the icon and the name under it.
+- "Add to Home screen" and L13 HTTPS on the real Android phone: downloading and trusting
+  `onair-local-ca.crt` from `/https`, installing `https://onair.local` as a full-screen app in
+  Chrome, and confirming the native Share sheet opens when tapping Share.
 - The logo art in the WiiM app, nine presets of which changed on 18 Dec 2026. Several images have
   transparent backgrounds and nobody has seen how the app draws those.
 - WUNC by ear on its AAC stream. It was started muted and read back as playing; nobody listened.

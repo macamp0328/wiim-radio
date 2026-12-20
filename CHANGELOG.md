@@ -9,6 +9,23 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v15 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
+
+- New: On Air now serves **https://onair.local** (port 443, falling back to 8443 if busy)
+  alongside plain **http://onair.local**, using an automatically generated and auto-renewing
+  local certificate (`tls.py`), so Chrome on Android can install On Air full screen with no
+  address bar. Plain HTTP stays open for guests who do not install the local certificate.
+  Roadmap L13.
+- New: a phone setup page at **http://onair.local/https** (also linked from the **HTTPS & full
+  screen** card on `/status`) to download the local CA certificate (`onair-local-ca.crt`) and
+  walk through the one-time Android trust and install steps.
+- New: a minimal network-first service worker at `/sw.js` for installed apps (never caches live
+  station data, API calls, or audio streams) and native Share sheet support (`navigator.share`)
+  when tapping **Share** over HTTPS, falling back to clipboard copy on desktop or plain HTTP.
+- New: supplied-certificate (`--tls-cert`/`--tls-key` or `"tls"` in `config.json`) and hosted
+  reverse-proxy (`--trust-proxy` or `"trust_proxy": true`) HTTPS modes so the same app and
+  OAuth redirect handling work on a hosted R8 website without changes.
+
 ## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
 
 - New: `python3 dashboard.py --trial` starts an isolated local copy on a free port with its own
