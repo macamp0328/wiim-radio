@@ -80,6 +80,9 @@ details[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 
   <h2>YouTube Music</h2>
   <div class="card" id="youtube"><div class="dim">Loading</div></div>
+
+  <h2>HTTPS &amp; full screen</h2>
+  <div class="card" id="https"><div class="dim">Loading</div></div>
 </main>
 
 <script>
@@ -246,13 +249,43 @@ function drawYouTube(d) {
   }
 }
 
+function drawHttps(d) {
+  const h = d.https || {}, box = $("https");
+  box.replaceChildren();
+  const labels = {local_ca: "On (local certificate)", custom: "On (custom certificate)", proxy: "On (hosted proxy)", off: "Off"};
+  box.append(el("div", "big", labels[h.mode] || (h.enabled ? "On" : "Off")));
+  if (h.url) {
+    try {
+      const parsed = new URL(h.url);
+      if (parsed.protocol === "https:") {
+        const line = el("div", "line");
+        line.append(document.createTextNode("Address: "));
+        const a = el("a", "", h.url);
+        a.href = h.url;
+        line.append(a);
+        box.append(line);
+      }
+    } catch (e) {}
+  }
+  if (h.expires) {
+    const exp = new Date(h.expires * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    box.append(el("div", "dim", "Certificate valid through " + exp + "."));
+  }
+  if (h.error) box.append(el("div", "line bad", h.error));
+  const p = el("div", "line");
+  const a = el("a", "", h.mode === "local_ca" ? "Phone setup for full screen on Android" : "Full-screen app setup");
+  a.href = "/https";
+  p.append(a);
+  box.append(p);
+}
+
 async function refresh() {
   try {
     const r = await fetch("/api/status", { cache: "no-store" });
     if (!r.ok) throw new Error("status " + r.status);
     const d = await r.json();
     failures = 0;
-    drawVersion(d); drawFeeds(d); drawStreamers(d); drawYouTube(d);
+    drawVersion(d); drawFeeds(d); drawStreamers(d); drawYouTube(d); drawHttps(d);
     $("meta").className = "";
     $("meta").textContent = "As of " + clock(d.now) + " \u00b7 refreshes every 30 seconds";
   } catch (e) {

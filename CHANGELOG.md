@@ -9,7 +9,7 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v17 (20 Dec 2026): The programme guide
+## v20 (20 Dec 2026): The programme guide
 
 - New: a **Guide** button in the header opens a TV guide for the lineup: stations down the side,
   hours across the top, from about an hour ago to the end of tomorrow, in your phone's own time.
@@ -30,6 +30,47 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
   from, when it was read, and what it cannot show.
 - Changed: `python3 dashboard.py --check` and the daily health check on GitHub read all 12
   schedules as well as the 12 feeds, so a schedule that breaks opens an issue the same day.
+
+## v19 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
+
+- New: On Air now serves **https://onair.local** (port 443, falling back to 8443 if busy)
+  alongside plain **http://onair.local**, using an automatically generated and auto-renewing
+  local certificate (`tls.py`) scoped with X.509 name constraints to `onair.local`, `localhost`,
+  and private LAN addresses, so Chrome on Android can install On Air full screen with no address
+  bar. Plain HTTP stays open for guests who do not install the local certificate. Roadmap L13.
+- New: a phone setup page at **http://onair.local/https** (also linked from the **HTTPS & full
+  screen** card on `/status`) to download the local CA certificate (`onair-local-ca.crt`),
+  verify its SHA-256 fingerprint against `python3 tls.py status` on the Mac, and walk through
+  the one-time Android trust and install steps.
+- New: a minimal network-first service worker at `/sw.js` for installed apps (never caches live
+  station data, API calls, or audio streams) and native Share sheet support (`navigator.share`)
+  when tapping **Share** over HTTPS, falling back to clipboard copy on desktop or plain HTTP.
+- New: supplied-certificate (`--tls-cert`/`--tls-key` or `"tls"` in `config.json`) and hosted
+  reverse-proxy (`--trust-proxy` or `"trust_proxy": true`) HTTPS modes so the same app and
+  OAuth redirect handling work on a hosted R8 website without changes.
+
+## v18 (20 Dec 2026): Matching Gemini and Claude PR review trails
+
+- Changed: renamed the Gemini review workflow and check to `Gemini PR Review` / `Gemini Code Review`
+  so it matches `Claude PR Review` / `Claude Code Review` side by side in GitHub Checks.
+- Changed: Gemini now posts a fresh review comment on every push (matching Claude) instead of
+  editing its first comment in place, so every pull request keeps a clear history of both models'
+  reviews across commits.
+- Changed: turned `show_full_output` back off on `Claude PR Review` now that authentication is
+  verified, and added matching commit-SHA footers to Claude reviews.
+
+## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
+
+- Changed: condensed the project from two Python versions (macOS 3.9 and CI 3.13) onto a single
+  version, Python 3.14.3, pinned in `.python-version`. The Mac dashboard (`service.py`), local
+  checks (`dev.py`), `Start Dashboard.command`, `.ruff.toml`, and every GitHub Actions workflow now
+  all target Python 3.14.3.
+- Changed: pinned all remaining CI tool versions so builds are reproducible: Node.js `24.5.0` in
+  `.node-version`, `ruff==0.17.8`, `ubuntu-24.04` runners across every workflow, and full commit
+  SHAs (with version comments) for all GitHub Actions.
+- New: offline guardrail tests verify that `.python-version`, `.node-version`, `service.py`,
+  `.ruff.toml`, and all GitHub Actions workflows stay pinned and in sync.
+
 ## v16 (20 Dec 2026): Claude Pro automatic PR review
 
 - New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every

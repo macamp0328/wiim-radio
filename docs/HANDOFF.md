@@ -47,7 +47,10 @@ His stated preference: Claude does the work end to end; he plugs things in and c
 - **Local server instead of a hosted page.** A hosted page cannot call the station sites or reach
   the streamers on the LAN. So the dashboard is a stdlib Python server on the Mac, opened from the
   phone over home Wi-Fi.
-- **Stdlib only, Python 3.9.** So it runs on the Mac with nothing to install.
+- **Stdlib only, pinned to Python 3.14.3.** Originally built on macOS system Python 3.9 (`/usr/bin/python3`)
+  while CI ran 3.9 and 3.13. On 20 Dec 2026 Miles condensed the project onto one Python version,
+  `3.14.3` (`.python-version`, matching Homebrew `/opt/homebrew/bin/python3.14`), and pinned Node.js
+  (`.node-version`), `ruff`, Ubuntu runners (`ubuntu-24.04`), and all GitHub Actions by commit SHA.
 - **A branch and a pull request for everything** (Miles, 19 Dec). Nothing is pushed straight to
   main, and Miles merges. The same goes for the menu bar item in his `helpers` repository.
 - **Merging is the deploy** (19 Dec, roadmap R7 and R2). The hosted dashboard looks at GitHub
@@ -215,6 +218,16 @@ Tested:
   listed twice, a KEXP slot changing hands, and a schedule's show hiding a silent feed on the
   status page.
 
+- **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
+  CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
+  leaf renewal on LAN IP change without rotating the CA, custom cert loading, and `tls.py` CLI
+  (`status`, `init`, `renew`). `ThreadingHTTPSServer` verified end-to-end on `/`, `/status`,
+  `/https`, `/https/ca.crt`, `/manifest.webmanifest`, `/sw.js`, and `/api/status` over real
+  TLS verified against the downloaded `ca.crt`, plus graceful handling of plain-HTTP probes on
+  the HTTPS port and clean `_close_ports` ordering. Reverse-proxy mode (`--trust-proxy`) tested
+  for hosted R8 scheme, same-origin, and OAuth redirect URI handling. Port 443 confirmed
+  bindable without root on this Mac. Not yet tried on a real Android phone.
+
 Not tested:
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
   hours pinned. A browser at phone width stood in.
@@ -242,8 +255,9 @@ Not tested:
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
 - `restore`.
-- "Add to Home screen" on the Android phone. The manifest and icons are served and tested, but
-  there is no Android phone emulator on this Mac.
+- "Add to Home screen" and L13 HTTPS on the Android phone: installing `onair-local-ca.crt` from
+  `/https`, launching `https://onair.local` full screen in Chrome, and tapping Share to verify
+  the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
 - An update that fails its tests, on the real Mac. Only rehearsed.
@@ -305,10 +319,14 @@ Not tested:
   git hooks still restart it when main changes in the main folder by hand. Built in the first
   Claude Code session at Miles's request. A launchd agent was tried first and dropped for this
   Mac: macOS blocked it from the streamers unless all of "Python" was allowed.
-- The update gate runs the offline tests with `/usr/bin/python3` before taking a new version. A
-  test that is slow, needs the internet or needs a git checkout would stop every update. The
-  gate gives up after two minutes; the suite takes about half a minute there (19 Dec), so mind
-  that before adding a slow test.
+- The update gate runs the offline tests with `/opt/homebrew/bin/python3.14` (pinned in
+  `.python-version`) before taking a new version. A test that is slow, needs the internet or needs
+  a git checkout would stop every update. The gate gives up after two minutes; the suite takes
+  about a minute there, so mind that before adding a slow test.
+- `~/my_files/dev/helpers/hammerspoon/onair.lua` (in Miles's separate `helpers` repo) may still
+  invoke `service.py` with `/usr/bin/python3`; `service.py run` immediately `os.execv`s into
+  `/opt/homebrew/bin/python3.14`, so the dashboard itself runs on 3.14.3 either way, and updating
+  `onair.lua` can happen in its own PR when convenient.
 - Per-room play was removed when whole-house play went in. Miles has not asked for it back.
 
 ## How the first session was constrained (so you do not repeat its workarounds)

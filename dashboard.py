@@ -14,11 +14,13 @@ expose the port to the internet.
 """
 import argparse
 import html
+import ipaddress
 import json
 import os
 import re
 import secrets
 import signal
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -37,14 +39,20 @@ import release
 import saved
 import schedule
 import service
+import tls
+import traits
 import wiim
 import youtube
-import traits
 from stations import BY_SLOT, BY_URL, STATIONS, Station
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
 WEB_PORT = 80                # also served when it is free, so the address needs no port number
+HTTPS_PORT = 443             # served when free and TLS is enabled, for full-screen Android app and native Share
+HTTPS_FALLBACK_PORT = 8443   # used if port 443 is busy on this machine
+HTTPS_HANDSHAKE_TIMEOUT = 10 # seconds a TLS handshake may take before giving up
+TLS_CHECK_SECONDS = 86400    # how often a long-running local CA dashboard checks leaf cert expiry/IP
 LOCAL_NAME = "onair.local"   # announced on the home network while the dashboard runs
+TRUST_PROXY = False          # trust X-Forwarded-Proto/Host behind a hosted proxy (never enable on direct LAN)
 DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
 NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent
@@ -559,15 +567,71 @@ def running_version() -> dict:
 
 
 def manifest() -> dict:
-    """What a phone needs for "Add to Home screen": the name and the icon (drawn by icon.py).
-
-    `standalone` asks to open without the browser's address bar. Chrome on Android only honours
-    that for a page served over https, which this is not, so there the icon opens an ordinary
-    tab. It is declared anyway so that nothing here changes on the day https exists."""
+    """What a phone needs for "Add to Home screen" / "Install app": the name, full-screen display,
+    and icons (drawn by icon.py). Works identically on https://onair.local and on a hosted site."""
     icons = [{"src": path, "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
              for path, size in ICONS.items() if path.startswith("/icon-") for purpose in ("any", "maskable")]
-    return {"name": APP_NAME, "short_name": APP_NAME, "start_url": "/", "scope": "/", "display": "standalone",
-            "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
+    return {"id": "/", "name": APP_NAME, "short_name": APP_NAME, "start_url": "/", "scope": "/",
+            "display": "standalone", "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
+
+
+def service_worker_js() -> str:
+    """Minimal network-first service worker for installed apps.
+
+    Only intercepts top-level page navigations so live station data, API calls, OAuth, and
+    audio streams always go straight to the network and are never served stale."""
+    return (
+        '"use strict";\n'
+        'self.addEventListener("install", () => self.skipWaiting());\n'
+        'self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));\n'
+        'self.addEventListener("fetch", event => {\n'
+        '  if (event.request.mode !== "navigate") return;\n'
+        '  event.respondWith(\n'
+        '    fetch(event.request).catch(() => new Response(\n'
+        '      "<!DOCTYPE html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\">"\n'
+        '      + "<meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\">"\n'
+        '      + "<title>On Air offline</title><style>"\n'
+        '      + "body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14110f;color:#f3ece4;"\n'
+        '      + "font:16px/1.5 system-ui,-apple-system,sans-serif;padding:20px;text-align:center}"\n'
+        '      + ".box{max-width:340px}h1{font-size:20px;margin:0 0 8px}p{color:#a2978b;margin:0 0 18px}"\n'
+        '      + "button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#ffb347;color:#1a1206;font:600 15px/1 system-ui,sans-serif}"\n'
+        '      + "</style></head><body><div class=\\"box\\"><h1>On Air is offline</h1>"\n'
+        '      + "<p>Check your connection and make sure On Air is running, then try again.</p>"\n'
+        '      + "<button type=\\"button\\" onclick=\\"location.reload()\\">Try again</button></div></body></html>",\n'
+        '      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }\n'
+        '    ))\n'
+        '  );\n'
+        '});\n'
+    )
+
+
+class ThreadingHTTPSServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer that performs TLS handshakes on each worker thread.
+
+    Keeping the listening socket plain TCP prevents a slow client or an untrusted-CA rejection
+    from blocking accept() for everyone else, and keeps aborted handshakes quiet. The SSLContext
+    can be swapped atomically via `reload_ssl_context` when a leaf certificate renews."""
+
+    def __init__(self, server_address, RequestHandlerClass, ssl_context: ssl.SSLContext):
+        self._ssl_lock = threading.Lock()
+        self._ssl_context = ssl_context
+        super().__init__(server_address, RequestHandlerClass)
+
+    def reload_ssl_context(self, ssl_context: ssl.SSLContext) -> None:
+        with self._ssl_lock:
+            self._ssl_context = ssl_context
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            request.settimeout(HTTPS_HANDSHAKE_TIMEOUT)
+            with self._ssl_lock:
+                ctx = self._ssl_context
+            tls_sock = ctx.wrap_socket(request, server_side=True)
+            tls_sock.settimeout(None)
+        except (ssl.SSLError, OSError):
+            self.shutdown_request(request)
+            return
+        super().process_request_thread(tls_sock, client_address)
 
 
 class Updater:
@@ -638,6 +702,17 @@ class Updater:
 
 VERSION: dict = {}       # filled in by main() when the server starts
 RELEASE: dict = {}       # the change log entry this code came with; filled in by main() too
+TLS_STATE: dict = {      # filled in by main() when HTTPS is active
+    "enabled": False,
+    "mode": "off",
+    "port": None,
+    "url": "",
+    "expires": None,
+    "ca_cert": None,
+    "ca_fingerprint": "",
+    "leaf_fingerprint": "",
+    "error": "",
+}
 GUIDE = schedule.Guide(STATIONS)      # asks no station anything until main() starts it
 CACHE = NowPlayingCache(STATIONS, guide=GUIDE)
 DEVICES = Devices()
@@ -738,12 +813,36 @@ def guide_notes(row: dict) -> List[str]:
 
 
 def guide_payload() -> dict:
-    """The programme guide: every station's shows from two hours ago to two days ahead, which covers
-    the hour before now, where the grid opens, to the end of tomorrow wherever the phone is. Times are seconds since 1970; the page turns them
-    into its own. `ready` is false until every schedule has been tried once after a start.
-    It only reads what the guide already holds; it asks no station anything."""
+    """The programme guide: every station's shows from two hours ago to two days ahead, which
+    covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
+    is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
+    every schedule has been tried once after a start. It only reads what the guide already
+    holds; it asks no station anything."""
     now = time.time()
     return {"now": now, "ready": GUIDE.ready, "stations": GUIDE.window(now - schedule.BACK, now + schedule.AHEAD)}
+
+
+def https_status() -> dict:
+    """Public HTTPS summary for /api/status and /https. Never exposes file paths or private keys."""
+    if TLS_STATE.get("enabled"):
+        return {
+            "enabled": True,
+            "mode": str(TLS_STATE.get("mode") or "local_ca"),
+            "port": TLS_STATE.get("port"),
+            "url": str(TLS_STATE.get("url") or ""),
+            "expires": TLS_STATE.get("expires"),
+            "error": "",
+        }
+    if TRUST_PROXY:
+        return {"enabled": True, "mode": "proxy", "port": None, "url": "", "expires": None, "error": ""}
+    return {
+        "enabled": False,
+        "mode": "off",
+        "port": None,
+        "url": "",
+        "expires": None,
+        "error": str(TLS_STATE.get("error") or ""),
+    }
 
 
 def status_payload() -> dict:
@@ -763,6 +862,7 @@ def status_payload() -> dict:
         "now": time.time(),
         "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
         "updates": UPDATER.status(),
+        "https": https_status(),
         "feeds": feeds,
         "streamers": DEVICES.states(),
         "switching": DEVICES.switching,
@@ -772,13 +872,36 @@ def status_payload() -> dict:
     }
 
 
+def _strip_host_port(host: str) -> str:
+    cleaned = (host or "").strip().lower()
+    if cleaned.startswith("["):
+        end = cleaned.find("]")
+        return cleaned[1:end] if end != -1 else cleaned
+    return cleaned.split(":", 1)[0]
+
+
+def _is_public_https_host(host: str) -> bool:
+    """True for a non-local domain name (used when hosted behind HTTPS, e.g. R8)."""
+    name = _strip_host_port(host)
+    if not name or name == "localhost" or name.endswith(".local") or "." not in name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return False
+    except ValueError:
+        return True
+
+
 def _is_local_host(host: str) -> bool:
     cleaned = (host or "").strip().lower()
     m = re.fullmatch(r"(?:localhost|127\.0\.0\.1)(?::(\d{1,5}))?", cleaned)
     if not m:
         return False
     port_str = m.group(1)
-    if port_str is not None and port_str not in (str(PORT), str(WEB_PORT)):
+    allowed_ports = {str(PORT), str(WEB_PORT), str(HTTPS_PORT), str(HTTPS_FALLBACK_PORT)}
+    if TLS_STATE.get("port"):
+        allowed_ports.add(str(TLS_STATE["port"]))
+    if port_str is not None and port_str not in allowed_ports:
         return False
     return True
 
@@ -1038,30 +1161,162 @@ def _render_oauth_result(ok: bool, title: str, detail: str, playlist_name: str =
     return _page_shell(title, body)
 
 
+def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str = "") -> str:
+    mode = info.get("mode", "off")
+    enabled = bool(info.get("enabled"))
+    https_url = _safe_https_url(str(info.get("url") or ""))
+    if not https_url and enabled and host:
+        https_url = f"https://{host}"
+    expires = info.get("expires")
+    exp_text = time.strftime("%d %b %Y", time.gmtime(expires)).lstrip("0") if isinstance(expires, (int, float)) else ""
+
+    if scheme == "https":
+        conn_card = (
+            "<div class=\"card\">"
+            "<span class=\"badge ok\">Using HTTPS now</span>"
+            "<p>This page is loaded over a secure connection. Full-screen app install on Android, "
+            "the native Share sheet, and clipboard copy are unlocked here.</p>"
+            "</div>"
+        )
+    elif enabled:
+        conn_card = (
+            "<div class=\"card notice-warn\">"
+            "<span class=\"badge warn\">Currently on plain HTTP</span>"
+            "<p>HTTPS is running on this server, so you can switch to the secure address once your phone trusts it.</p>"
+            "</div>"
+        )
+    else:
+        err = html.escape(str(info.get("error") or ""))
+        err_p = f"<p>Details: {err}</p>" if err else ""
+        conn_card = (
+            "<div class=\"card notice-err\">"
+            "<span class=\"badge err\">HTTPS is off</span>"
+            "<p>HTTPS is not active on this copy of On Air.</p>"
+            f"{err_p}"
+            "</div>"
+        )
+
+    if mode == "local_ca":
+        open_btn = (
+            f"<a class=\"btn\" href=\"{html.escape(https_url)}\">Open {html.escape(https_url)}</a>"
+            if https_url else ""
+        )
+        fp_html = (
+            "<p>CA SHA-256 fingerprint (check against <code>python3 tls.py status</code> on the Mac "
+            f"before installing):<br><code>{html.escape(ca_fingerprint)}</code></p>"
+            if ca_fingerprint else ""
+        )
+        exp_html = (
+            f"<p>Server certificate valid through <strong>{html.escape(exp_text)}</strong> "
+            "(renews automatically without reinstalling the CA).</p>"
+            if exp_text else ""
+        )
+        steps_card = (
+            "<div class=\"card\">"
+            "<h2>One-time setup on Android (local certificate)</h2>"
+            "<div class=\"row\">"
+            "<a class=\"btn primary\" href=\"/https/ca.crt\">Download CA certificate</a>"
+            f"{open_btn}"
+            "</div>"
+            "<ol>"
+            "<li>Tap <strong>Download CA certificate</strong> above to save <code>onair-local-ca.crt</code>.</li>"
+            "<li>Because this page is over plain HTTP, compare the CA SHA-256 fingerprint below against "
+            "<code>python3 tls.py status</code> on the Mac before installing.</li>"
+            "<li>Open Android <strong>Settings &gt; Security &amp; privacy &gt; More security &amp; privacy &gt; "
+            "Encryption &amp; credentials &gt; Install a certificate &gt; CA certificate</strong> "
+            "(on Samsung: <strong>Other security settings &gt; Install from device storage &gt; CA certificate</strong>), "
+            "tap <strong>Install anyway</strong>, and choose the downloaded file.</li>"
+            f"<li>Open <code>{html.escape(https_url or 'https://onair.local')}</code> in Chrome and confirm there is no certificate warning.</li>"
+            "<li>Tap Chrome's three-dot menu and choose <strong>Add to Home screen</strong> &gt; <strong>Install</strong> "
+            "(or <strong>Install app</strong>) to launch On Air full screen without the address bar.</li>"
+            "</ol>"
+            f"{exp_html}"
+            f"{fp_html}"
+            "<p>Guests do not need to install anything: plain <code>http://onair.local</code> keeps working as before.</p>"
+            "</div>"
+        )
+    elif mode in ("custom", "proxy"):
+        open_row = (
+            f"<div class=\"row\"><a class=\"btn primary\" href=\"{html.escape(https_url)}\">Open {html.escape(https_url)}</a></div>"
+            if https_url and scheme != "https" else ""
+        )
+        exp_html = f"<p>Certificate valid through <strong>{html.escape(exp_text)}</strong>.</p>" if exp_text else ""
+        steps_card = (
+            "<div class=\"card\">"
+            "<h2>Install as a full-screen app on Android</h2>"
+            "<p>HTTPS is served with a standard certificate, so phones do not need a custom CA installed.</p>"
+            f"{open_row}"
+            "<ol>"
+            "<li>Open On Air over HTTPS in Chrome on Android.</li>"
+            "<li>Tap the three-dot menu and choose <strong>Install app</strong> (or <strong>Add to Home screen</strong> &gt; <strong>Install</strong>).</li>"
+            "</ol>"
+            f"{exp_html}"
+            "</div>"
+        )
+    else:
+        steps_card = (
+            "<div class=\"card\">"
+            "<h2>Enabling HTTPS</h2>"
+            "<p>Start the dashboard normally on the Mac (without <code>--no-tls</code> or "
+            "<code>\"https\": false</code> in <code>config.json</code>), supply <code>--tls-cert</code> "
+            "and <code>--tls-key</code>, or run behind a hosted HTTPS proxy with <code>--trust-proxy</code>.</p>"
+            "</div>"
+        )
+
+    body = (
+        "<p><a href=\"/\">&larr; Back to On Air</a> &middot; <a href=\"/status\">Status</a></p>"
+        "<h1>HTTPS &amp; Full Screen App</h1>"
+        f"{conn_card}"
+        f"{steps_card}"
+    )
+    return _page_shell("HTTPS & Full Screen", body)
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30
+
+    def _request_scheme(self) -> str:
+        if isinstance(getattr(self, "connection", None), ssl.SSLSocket):
+            return "https"
+        if TRUST_PROXY:
+            proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+            if proto in ("http", "https"):
+                return proto
+        return "http"
+
+    def _request_host(self) -> str:
+        if TRUST_PROXY:
+            fwd = (self.headers.get("X-Forwarded-Host") or "").split(",")[0].strip()
+            if fwd:
+                return fwd
+        return (self.headers.get("Host") or "").strip()
 
     def _is_same_origin(self) -> bool:
         origin = (self.headers.get("Origin") or "").strip()
         if not origin:
             return True
-        host = (self.headers.get("Host") or "").strip().lower()
+        host = self._request_host().lower()
         if not host:
             return False
         parsed = urlparse(origin)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             return False
+        if parsed.scheme != self._request_scheme():
+            return False
         default_port = ":80" if parsed.scheme == "http" else ":443"
         norm = lambda h: h[:-len(default_port)] if h.endswith(default_port) else h
         return norm(parsed.netloc.lower()) == norm(host)
 
-    def _send(self, code: int, body, content_type: str = "application/json", cache: str = "no-store") -> None:
+    def _send(self, code: int, body, content_type: str = "application/json", cache: str = "no-store",
+              extra_headers: Optional[Dict[str, str]] = None) -> None:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
-        text = content_type.startswith("text/") or content_type.endswith("json")
+        text = content_type.startswith("text/") or content_type.endswith(("json", "javascript"))
         self.send_response(code)
         self.send_header("Content-Type", f"{content_type}; charset=utf-8" if text else content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -1089,9 +1344,12 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def _oauth_redirect_uri(self) -> str:
-        host = (self.headers.get("Host") or "").strip().lower()
+        host = self._request_host().lower()
+        scheme = self._request_scheme()
+        if scheme == "https" and _is_public_https_host(host):
+            return f"https://{host}/oauth/callback"
         if _is_local_host(host):
-            return f"http://{host}/oauth/callback"
+            return f"{scheme}://{host}/oauth/callback"
         return f"http://localhost:{PORT}/oauth/callback"
 
     def _handle_oauth_callback(self, query: str) -> None:
@@ -1194,14 +1452,16 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/youtube/setup":
             store = _saved()
             pending = len(store.pending()) if store else 0
-            host = (self.headers.get("Host") or "").strip()
+            host = self._request_host()
+            scheme = self._request_scheme()
+            direct_oauth = _is_local_host(host) or (scheme == "https" and _is_public_https_host(host))
             self._send(
                 200,
                 _render_youtube_setup(
                     _youtube_status(),
                     pending,
                     self._oauth_redirect_uri(),
-                    is_local=_is_local_host(host),
+                    is_local=direct_oauth,
                 ),
                 "text/html",
             )
@@ -1215,8 +1475,39 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (HERE / "status.html").read_bytes(), "text/html")
         elif path == "/api/status":
             self._send(200, status_payload())
+        elif path == "/https":
+            self._send(
+                200,
+                _render_https_setup(
+                    https_status(),
+                    self._request_scheme(),
+                    self._request_host(),
+                    ca_fingerprint=str(TLS_STATE.get("ca_fingerprint") or ""),
+                ),
+                "text/html",
+            )
+        elif path == "/https/ca.crt":
+            ca_path = TLS_STATE.get("ca_cert")
+            if TLS_STATE.get("mode") == "local_ca" and ca_path and Path(ca_path).is_file():
+                self._send(
+                    200,
+                    Path(ca_path).read_bytes(),
+                    "application/x-x509-ca-cert",
+                    cache="no-store",
+                    extra_headers={"Content-Disposition": 'attachment; filename="onair-local-ca.crt"'},
+                )
+            else:
+                self._send(404, {"ok": False, "error": "Local CA certificate is not available"})
         elif path == "/manifest.webmanifest":
             self._send(200, manifest(), "application/manifest+json")
+        elif path == "/sw.js":
+            self._send(
+                200,
+                service_worker_js(),
+                "application/javascript",
+                cache="no-cache",
+                extra_headers={"Service-Worker-Allowed": "/"},
+            )
         elif path in ICONS:
             self._send(200, icon.png(ICONS[path]), "image/png", cache="max-age=86400")
         else:
@@ -1379,8 +1670,9 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     return lines
 
 
-def url(host: str, port: int) -> str:
-    return f"http://{host}" if port == 80 else f"http://{host}:{port}"
+def url(host: str, port: int, scheme: str = "http") -> str:
+    default_port = 443 if scheme == "https" else 80
+    return f"{scheme}://{host}" if port == default_port else f"{scheme}://{host}:{port}"
 
 
 def advert_command(name: str, address: str, port: int) -> List[str]:
@@ -1389,13 +1681,16 @@ def advert_command(name: str, address: str, port: int) -> List[str]:
 
 
 def startup_lines(streamers: str, address: str, port: int, name: Optional[str],
-                  also_port: Optional[int] = PORT) -> List[str]:
+                  also_port: Optional[int] = PORT, https_port: Optional[int] = None) -> List[str]:
     """What to print once the server is up. The first address is the one to give people."""
     best = url(name or address, port)
     others = ([url(address, port)] if name else []) + ([url(address, also_port)] if also_port and port != also_port else [])
     lines = [f"Streamers: {streamers}", f"On Air dashboard:  {best}   (Ctrl+C to stop)"]
     if others:
         lines.append(f"       also at:    {'  or  '.join(others)}")
+    if https_port:
+        secure = url(name or address, https_port, scheme="https")
+        lines.append(f"       HTTPS at:   {secure}   (phone setup: {best}/https)")
     return lines
 
 
@@ -1472,18 +1767,20 @@ def _interrupt(signum, frame) -> None:
     raise KeyboardInterrupt   # closing the Terminal window or `kill` should tidy up like Ctrl+C does
 
 
-def _close_ports(server, web, web_serving: bool) -> None:
-    """Give both ports back now, the plain web port first.
+def _close_ports(server, web, web_serving: bool, https=None, https_serving: bool = False) -> None:
+    """Give all ports back now, the auxiliary web and HTTPS ports before the main one.
 
     Left to themselves they go at different moments: the main port as soon as main() returns,
-    the web port only when the process is gone, which waits for any station still being asked
-    (seconds). A copy started in between, as on a reload of the menu bar item, got the main port
-    and not the web one, and `http://onair.local` stopped answering until the next restart.
+    the web and HTTPS ports only when the process is gone, which waits for any station still
+    being asked (seconds). A copy started in between, as on a reload of the menu bar item, got
+    the main port and not the web or HTTPS ones, and `onair.local` stopped answering until the
+    next restart.
     """
-    if web:
-        if web_serving:
-            web.shutdown()          # ends its loop first; only safe once that loop has been started
-        web.server_close()
+    for extra, serving in ((https, https_serving), (web, web_serving)):
+        if extra:
+            if serving:
+                extra.shutdown()    # ends its loop first; only safe once that loop has been started
+            extra.server_close()
     server.server_close()
 
 
@@ -1493,10 +1790,126 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--trial", action="store_true",
                         help="isolated copy on localhost with a free port, temp data dir, no Bonjour and no auto-join")
     parser.add_argument("--host", help="address to bind (default: 0.0.0.0, or 127.0.0.1 with --trial)")
-    parser.add_argument("--port", type=int, help="serve on this single port only (0 picks any free port)")
-    parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl and youtube_cache.json")
+    parser.add_argument("--port", type=int, help="serve HTTP on this single port only (0 picks any free port)")
+    parser.add_argument("--https-port", type=int, help="serve HTTPS on this port (0 picks any free port)")
+    parser.add_argument("--tls-cert", help="path to a TLS certificate PEM file (requires --tls-key)")
+    parser.add_argument("--tls-key", help="path to a TLS private key PEM file (requires --tls-cert)")
+    parser.add_argument("--no-tls", action="store_true", help="do not start an HTTPS listener")
+    parser.add_argument("--trust-proxy", action="store_true",
+                        help="trust X-Forwarded-Proto and X-Forwarded-Host behind a hosted reverse proxy (never use with direct LAN access)")
+    parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl, certs/, and youtube_cache.json")
     parser.add_argument("--no-bonjour", action="store_true", help="do not announce onair.local via dns-sd")
     return parser.parse_args(argv)
+
+
+def _reset_tls_state() -> None:
+    TLS_STATE.clear()
+    TLS_STATE.update({
+        "enabled": False,
+        "mode": "off",
+        "port": None,
+        "url": "",
+        "expires": None,
+        "ca_cert": None,
+        "ca_fingerprint": "",
+        "leaf_fingerprint": "",
+        "error": "",
+    })
+
+
+def maybe_renew_tls(
+    https_server: ThreadingHTTPSServer,
+    data_dir: Path,
+    local_hostname: str,
+    lan_ip: str = "",
+    force: bool = False,
+) -> bool:
+    """Renew and hot-reload the local leaf certificate if it is nearing expiry or the LAN IP changed."""
+    if TLS_STATE.get("mode") != "local_ca":
+        return False
+    ips = ["127.0.0.1"] + ([lan_ip] if tls._valid_ip(lan_ip) else [])
+    bundle = tls.ensure_server_cert(data_dir / "certs", hosts=(local_hostname, "localhost"), ips=ips, force=force)
+    new_fp = str((bundle.get("info") or {}).get("fingerprint") or "")
+    if not force and new_fp and new_fp == TLS_STATE.get("leaf_fingerprint"):
+        return False
+    https_server.reload_ssl_context(tls.build_ssl_context(bundle["cert"], bundle["key"]))
+    TLS_STATE["expires"] = (bundle.get("info") or {}).get("not_after")
+    TLS_STATE["leaf_fingerprint"] = new_fp
+    return True
+
+
+def _watch_tls(https_server: ThreadingHTTPSServer, data_dir: Path, local_hostname: str,
+               stop_event: threading.Event, every: float = TLS_CHECK_SECONDS) -> None:
+    """Periodically check local leaf certificate expiry and LAN IP while the dashboard stays running."""
+    while not stop_event.wait(every):
+        try:
+            if maybe_renew_tls(https_server, data_dir, local_hostname, lan_ip=_lan_address()):
+                print(f"{time.strftime('%H:%M')}  Renewed local HTTPS certificate", flush=True)
+        except Exception as e:
+            print(f"{time.strftime('%H:%M')}  HTTPS certificate renewal check failed: {type(e).__name__}: {e}", flush=True)
+
+
+def _start_https_server(
+    host: str,
+    data_dir: Path,
+    cfg: dict,
+    args: argparse.Namespace,
+    display_host: str,
+    local_hostname: str,
+) -> Optional[ThreadingHTTPSServer]:
+    """Bind an HTTPS server when enabled. Returns the server or None."""
+    _reset_tls_state()
+    explicit_tls = args.https_port is not None or bool(args.tls_cert or args.tls_key)
+    single_port = args.port is not None or args.trial
+    if args.no_tls or (single_port and not explicit_tls):
+        return None
+    try:
+        bundle = tls.resolve_tls(
+            data_dir=data_dir,
+            config=cfg,
+            cert_arg=args.tls_cert,
+            key_arg=args.tls_key,
+            hostname=local_hostname,
+            lan_ip=display_host,
+            disabled=False,
+        )
+        if bundle is None:
+            return None
+        ssl_ctx = tls.build_ssl_context(bundle["cert"], bundle["key"])
+    except tls.TLSError as e:
+        TLS_STATE["error"] = str(e)
+        print(f"HTTPS disabled: {e}", flush=True)
+        return None
+
+    ports_to_try = [args.https_port] if args.https_port is not None else [HTTPS_PORT, HTTPS_FALLBACK_PORT]
+    https_server: Optional[ThreadingHTTPSServer] = None
+    last_err: Optional[OSError] = None
+    for candidate in ports_to_try:
+        try:
+            https_server = ThreadingHTTPSServer((host, candidate), Handler, ssl_ctx)
+            break
+        except OSError as e:
+            last_err = e
+    if https_server is None:
+        TLS_STATE["error"] = f"Could not bind HTTPS port: {last_err}"
+        print(f"HTTPS disabled: {TLS_STATE['error']}", flush=True)
+        return None
+
+    actual_https_port = https_server.server_address[1]
+    info = bundle.get("info") or {}
+    ca_info = bundle.get("ca_info") or {}
+    TLS_STATE.update({
+        "enabled": True,
+        "mode": bundle["mode"],
+        "port": actual_https_port,
+        "url": "",
+        "expires": info.get("not_after"),
+        "ca_cert": str(bundle["ca_cert"]) if bundle.get("ca_cert") else None,
+        "ca_fingerprint": str(ca_info.get("fingerprint") or ""),
+        "leaf_fingerprint": str(info.get("fingerprint") or ""),
+        "error": "",
+    })
+    return https_server
 
 
 def _prepare_trial_config(source: Path, dest: Path) -> None:
@@ -1540,6 +1953,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     single_port = args.port is not None or args.trial
     bind_port = args.port if args.port is not None else (0 if args.trial else PORT)
     use_bonjour = not (args.no_bonjour or args.trial)
+    cfg = wiim.read_config(CONFIG)
+
+    global TRUST_PROXY
+    TRUST_PROXY = bool(args.trust_proxy or os.environ.get("ONAIR_TRUST_PROXY") == "1" or cfg.get("trust_proxy"))
 
     VERSION.update(running_version())
     RELEASE.update(release_now())
@@ -1557,12 +1974,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             web = ThreadingHTTPServer((host, WEB_PORT), Handler)
         except OSError:
             web = None
+    display_host = host if host != "0.0.0.0" else _lan_address()
+    https = _start_https_server(host, CONFIG.parent, cfg, args, display_host, LOCAL_NAME)
+    if https is None and (args.https_port is not None or args.tls_cert or args.tls_key) and not args.no_tls:
+        _close_ports(server, web, False)
+        if trial_tmp:
+            trial_tmp.cleanup()
+        return 1
     port = WEB_PORT if web else actual_port
     for sig in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), _interrupt)
     local_name = LocalName(LOCAL_NAME, port)
+    tls_stop = threading.Event()
     web_serving = False
+    https_serving = False
     try:
         global SAVED, YOUTUBE
         DEVICES.load(rescan=not args.trial)
@@ -1580,12 +2006,22 @@ def main(argv: Optional[List[str]] = None) -> int:
                 threading.Thread(target=UPDATER.watch, daemon=True).start()
         streamers = ", ".join(d.name for d in DEVICES.items.values()) or "none found"
         named = local_name.start() if use_bonjour else False
+        if https:
+            TLS_STATE["url"] = url(LOCAL_NAME if named else display_host, https.server_address[1], scheme="https")
+            threading.Thread(target=https.serve_forever, daemon=True).start()
+            https_serving = True
+            if TLS_STATE.get("mode") == "local_ca":
+                threading.Thread(
+                    target=_watch_tls,
+                    args=(https, CONFIG.parent, LOCAL_NAME, tls_stop),
+                    daemon=True,
+                ).start()
         if web:
             threading.Thread(target=web.serve_forever, daemon=True).start()
             web_serving = True
-        display_host = host if host != "0.0.0.0" else _lan_address()
         lines = startup_lines(streamers, display_host, port, LOCAL_NAME if named else None,
-                              also_port=None if single_port else PORT)
+                              also_port=None if single_port else PORT,
+                              https_port=https.server_address[1] if https else None)
         if args.trial:
             lines.append(f"Trial mode: isolated data in {CONFIG.parent}, no Bonjour, no auto-join.")
         print("\n".join(lines), flush=True)
@@ -1594,12 +2030,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("\nStopped.")
     finally:
         try:
-            _close_ports(server, web, web_serving)
+            _close_ports(server, web, web_serving, https, https_serving)
         finally:
             try:
                 local_name.stop()
             finally:
                 service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
+                tls_stop.set()
                 if trial_tmp:
                     trial_tmp.cleanup()
     return 0
