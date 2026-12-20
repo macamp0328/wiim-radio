@@ -606,6 +606,7 @@ class ThreadingHTTPSServer(ThreadingHTTPServer):
             with self._ssl_lock:
                 ctx = self._ssl_context
             tls_sock = ctx.wrap_socket(request, server_side=True)
+            tls_sock.settimeout(None)
         except (ssl.SSLError, OSError):
             self.shutdown_request(request)
             return
