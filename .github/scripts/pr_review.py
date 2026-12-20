@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -27,6 +28,8 @@ DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6"
 MAX_DIFF_CHARS = 60000
 MAX_RULES_CHARS = 24000
 HTTP_TIMEOUT = 90
+TRANSIENT_STATUSES = (429, 500, 502, 503, 504)
+RETRY_DELAYS = (5, 15, 30)
 
 SYSTEM_PROMPT = """You are reviewing a pull request for wiim-radio, a personal home music and radio project.
 Keep the review short, practical, and friendly (not enterprise bureaucracy).
@@ -117,8 +120,8 @@ def build_user_prompt(title: str, body: str, stat: str, diff: str, rules: str) -
     return "\n\n".join(parts)
 
 
-def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
-    """Pick the newest available Gemini Flash model supporting generateContent."""
+def ranked_gemini_flash_models(models_payload: dict) -> List[str]:
+    """Return available Gemini Flash models supporting generateContent, newest first."""
     candidates: List[Tuple[Tuple[int, ...], int, int, str]] = []
     for item in models_payload.get("models") or []:
         name = str(item.get("name") or "")
@@ -136,10 +139,24 @@ def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
         not_lite = 0 if "lite" in low else 1
         not_preview = 0 if ("preview" in low or "exp" in low) else 1
         candidates.append((nums, not_lite, not_preview, name))
-    if not candidates:
-        return None
     candidates.sort(reverse=True)
-    return candidates[0][3]
+    return [item[3] for item in candidates]
+
+
+def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
+    """Pick the newest available Gemini Flash model supporting generateContent."""
+    ranked = ranked_gemini_flash_models(models_payload)
+    return ranked[0] if ranked else None
+
+
+def _post_with_retries(url: str, headers: Dict[str, str], payload: dict) -> Tuple[int, dict]:
+    status, data = _http_json(url, headers, payload)
+    for delay in RETRY_DELAYS:
+        if status not in TRANSIENT_STATUSES:
+            break
+        time.sleep(delay)
+        status, data = _http_json(url, headers, payload)
+    return status, data
 
 
 def _extract_gemini_text(data: dict) -> str:
@@ -152,7 +169,7 @@ def _extract_gemini_text(data: dict) -> str:
 
 
 def call_gemini(api_key: str, model: str, user_prompt: str) -> Tuple[str, str]:
-    """Call Gemini generateContent, auto-discovering an active Flash model if `model` returns 404."""
+    """Call Gemini generateContent, retrying transient errors and falling back to another Flash model."""
     headers = {"x-goog-api-key": api_key}
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
@@ -160,14 +177,16 @@ def call_gemini(api_key: str, model: str, user_prompt: str) -> Tuple[str, str]:
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    status, data = _http_json(url, headers, payload)
-    if status == 404:
+    status, data = _post_with_retries(url, headers, payload)
+    if status == 404 or status in TRANSIENT_STATUSES:
         m_status, m_data = _http_json("https://generativelanguage.googleapis.com/v1beta/models", headers)
-        fallback = pick_gemini_flash_model(m_data) if m_status == 200 else None
-        if fallback and fallback != model:
-            model = fallback
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            status, data = _http_json(url, headers, payload)
+        fallbacks = [m for m in (ranked_gemini_flash_models(m_data) if m_status == 200 else []) if m != model]
+        for alt in fallbacks[:2]:
+            alt_url = f"https://generativelanguage.googleapis.com/v1beta/models/{alt}:generateContent"
+            status, data = _post_with_retries(alt_url, headers, payload)
+            if status == 200:
+                model = alt
+                break
     if status != 200:
         raise RuntimeError(f"Gemini API error ({status}): {json.dumps(data)[:400]}")
     text = _extract_gemini_text(data)
@@ -188,7 +207,7 @@ def call_anthropic(api_key: str, model: str, user_prompt: str) -> Tuple[str, str
         "system": SYSTEM_PROMPT,
         "messages": [{"role": "user", "content": user_prompt}],
     }
-    status, data = _http_json("https://api.anthropic.com/v1/messages", headers, payload)
+    status, data = _post_with_retries("https://api.anthropic.com/v1/messages", headers, payload)
     if status != 200:
         raise RuntimeError(f"Anthropic API error ({status}): {json.dumps(data)[:400]}")
     texts = [str(b.get("text") or "") for b in (data.get("content") or []) if b.get("type") == "text"]

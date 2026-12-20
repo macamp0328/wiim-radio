@@ -90,6 +90,27 @@ class GeminiModelDiscoveryTests(unittest.TestCase):
         self.assertEqual(calls[0][1].get("x-goog-api-key"), "key123")
         self.assertNotIn("key123", calls[0][0])
 
+    def test_gemini_retries_503_and_falls_back_to_alternate_flash_model(self):
+        attempts = []
+
+        def fake_http(url, headers, payload=None, method=None, timeout=90):
+            attempts.append(url)
+            if "gemini-3.8-flash:generateContent" in url:
+                return 503, {"error": {"status": "UNAVAILABLE"}}
+            if url.endswith("/v1beta/models"):
+                return 200, {"models": [
+                    {"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                ]}
+            return 200, {"candidates": [{"content": {"parts": [{"text": "**Looks good to merge.**"}]}}]}
+
+        with mock.patch.object(pr_review, "_http_json", fake_http), \
+                mock.patch.object(pr_review, "RETRY_DELAYS", (0,)):
+            label, text = pr_review.call_gemini("key123", "gemini-3.8-flash", "review me")
+        self.assertEqual(label, "Gemini (gemini-3.5-flash-lite)")
+        self.assertIn("Looks good to merge", text)
+        self.assertGreaterEqual(len(attempts), 4)
+
     def test_extract_gemini_text_skips_thought_parts(self):
         data = {
             "candidates": [{
