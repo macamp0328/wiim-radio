@@ -111,6 +111,27 @@ class ClockChangeTests(unittest.TestCase):
         self.assertEqual(brief(shows)[1][1], "01 10:00")                # 5 AM standard time
 
 
+    def test_a_weekly_show_keeps_its_time_on_the_station_s_clock_across_both_changes(self):
+        # A regular week is read on the station's wall clock, so a 9 AM show stays at 9 AM there
+        # and moves an hour in UTC. Each of the three time zones the weekly readers use, on the
+        # Saturday before, the Sunday of, and the Monday after each change.
+        for zone, winter, summer in (("America/New_York", 14, 13), ("America/Chicago", 15, 14), ("America/Los_Angeles", 17, 16)):
+            for day, march, november in ((5, "13", "31"), (6, "14", "01"), (0, "15", "02")):
+                slots = [{"day": day, "start": 540, "end": 660, "title": "Nine"}]
+                spring = brief(schedule.weekly(slots, zone, utc("2027-03-13 00:00"), utc("2027-03-16 00:00")))
+                autumn = brief(schedule.weekly(slots, zone, utc("2026-10-31 00:00"), utc("2026-11-03 00:00")))
+                hour = winter if day == 5 else summer           # in March only the Saturday is still on winter time
+                self.assertEqual(spring, [("%s %02d:00" % (march, hour), "%s %02d:00" % (march, hour + 2), "Nine")], zone)
+                hour = summer if day == 5 else winter           # in November only the Saturday is still on summer time
+                self.assertEqual(autumn, [("%s %02d:00" % (november, hour), "%s %02d:00" % (november, hour + 2), "Nine")], zone)
+
+    def test_a_show_across_midnight_on_the_night_the_clocks_go_forward_ends_at_the_right_time(self):
+        slots = [{"day": 5, "start": 22 * 60, "end": 4 * 60, "title": "Late"}, {"day": 6, "start": 4 * 60, "end": 6 * 60, "title": "Early"}]
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, utc("2027-03-14 00:00"), utc("2027-03-14 12:00")))
+        # 10 PM standard time is 03:00 UTC; 4 AM daylight time is 08:00 UTC: five hours on air, not six.
+        self.assertEqual(brief(shows), [("14 03:00", "14 08:00", "Late"), ("14 08:00", "14 10:00", "Early")])
+
+
 class WeeklyTests(unittest.TestCase):
     def test_a_slot_becomes_a_moment_in_the_station_s_zone(self):
         # Noon on Sunday in Seattle is 20:00 UTC in winter.
