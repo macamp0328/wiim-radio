@@ -34,6 +34,7 @@ import ipaddress
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -470,6 +471,15 @@ def resolve_tls(
     return ensure_server_cert(data_dir / "certs", hosts=(hostname, "localhost"), ips=ips)
 
 
+def _lan_address() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 9))
+            return sock.getsockname()[0]
+    except OSError:
+        return ""
+
+
 def _format_expiry(not_after: Optional[float]) -> str:
     if not_after is None:
         return "unknown"
@@ -487,12 +497,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     data_dir = Path(args.data_dir).expanduser().resolve() if args.data_dir else wiim.data_dir(HERE)
     config = wiim.read_config(data_dir / "config.json")
     cert_dir = data_dir / "certs"
+    lan_ip = _lan_address()
+    ips = ["127.0.0.1"] + ([lan_ip] if _valid_ip(lan_ip) else [])
 
     try:
         if args.action == "init":
-            bundle = resolve_tls(data_dir, config, hostname=args.host)
+            bundle = resolve_tls(data_dir, config, hostname=args.host, lan_ip=lan_ip)
         elif args.action == "renew":
-            bundle = ensure_server_cert(cert_dir, hosts=(args.host, "localhost"), ips=("127.0.0.1",), force=True)
+            bundle = ensure_server_cert(cert_dir, hosts=(args.host, "localhost"), ips=ips, force=True)
         else:
             tls_cfg = config.get("tls")
             if isinstance(tls_cfg, dict) and tls_cfg.get("cert") and tls_cfg.get("key"):

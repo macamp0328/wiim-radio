@@ -1762,8 +1762,8 @@ def _watch_tls(https_server: ThreadingHTTPSServer, data_dir: Path, local_hostnam
         try:
             if maybe_renew_tls(https_server, data_dir, local_hostname, lan_ip=_lan_address()):
                 print(f"{time.strftime('%H:%M')}  Renewed local HTTPS certificate", flush=True)
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"{time.strftime('%H:%M')}  HTTPS certificate renewal check failed: {type(e).__name__}: {e}", flush=True)
 
 
 def _start_https_server(

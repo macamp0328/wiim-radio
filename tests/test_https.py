@@ -90,6 +90,18 @@ class CertGenerationTests(unittest.TestCase):
             self.assertIn("192.168.86.99", renewed["info"]["ip_addresses"])
             self.assertTrue(tls._verify_signed_by(renewed["cert"], renewed["ca_cert"]))
 
+    def test_cli_renew_includes_lan_address_san(self):
+        with tempfile.TemporaryDirectory(prefix="onair-tls-cli-") as td:
+            cdir = Path(td) / "certs"
+            shutil.copytree(self.cert_dir, cdir)
+            with mock.patch.object(tls, "_lan_address", lambda: "192.168.86.77"), \
+                    mock.patch("sys.stdout", io.StringIO()):
+                rc = tls.main(["renew", "--data-dir", td])
+            self.assertEqual(rc, 0)
+            info = tls.inspect_cert(cdir / "server.crt")
+            self.assertIn("192.168.86.77", info["ip_addresses"])
+            self.assertIn("127.0.0.1", info["ip_addresses"])
+
     def test_ca_carries_name_constraints_and_rejects_public_domains(self):
         out = tls._run_openssl(["x509", "-in", str(self.bundle["ca_cert"]), "-noout", "-text"]).stdout
         self.assertIn("X509v3 Name Constraints", out)
