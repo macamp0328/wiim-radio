@@ -455,7 +455,7 @@ seconds to switch stations and regroup the streamers.
 
 ### ✅ L13. Full screen on Android, which needs https
 
-**Done on 20 Dec 2026** (v18 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v19 in `CHANGELOG.md`).
 
 The home screen icon (built 18 Dec 2026) opened the page in an ordinary Chrome tab because the
 dashboard spoke only plain http. Serving over https unlocks full-screen standalone launch on

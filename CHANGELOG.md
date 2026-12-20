@@ -9,7 +9,7 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v18 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
+## v19 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
 
 - New: On Air now serves **https://onair.local** (port 443, falling back to 8443 if busy)
   alongside plain **http://onair.local**, using an automatically generated and auto-renewing
@@ -26,6 +26,16 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
 - New: supplied-certificate (`--tls-cert`/`--tls-key` or `"tls"` in `config.json`) and hosted
   reverse-proxy (`--trust-proxy` or `"trust_proxy": true`) HTTPS modes so the same app and
   OAuth redirect handling work on a hosted R8 website without changes.
+
+## v18 (20 Dec 2026): Matching Gemini and Claude PR review trails
+
+- Changed: renamed the Gemini review workflow and check to `Gemini PR Review` / `Gemini Code Review`
+  so it matches `Claude PR Review` / `Claude Code Review` side by side in GitHub Checks.
+- Changed: Gemini now posts a fresh review comment on every push (matching Claude) instead of
+  editing its first comment in place, so every pull request keeps a clear history of both models'
+  reviews across commits.
+- Changed: turned `show_full_output` back off on `Claude PR Review` now that authentication is
+  verified, and added matching commit-SHA footers to Claude reviews.
 
 ## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
 

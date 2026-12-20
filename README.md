@@ -213,7 +213,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), automatic AI PR code reviews (`pr-review.yml` with free `GEMINI_API_KEY` and `claude-review.yml` with a Claude Pro/Max `CLAUDE_CODE_OAUTH_TOKEN`), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), matching `Gemini PR Review` (`pr-review.yml`) and `Claude PR Review` (`claude-review.yml`) workflows that each post a fresh review comment per push, automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 

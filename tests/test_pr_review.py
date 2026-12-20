@@ -171,28 +171,23 @@ class AnthropicAndCommentTests(unittest.TestCase):
         self.assertEqual(label, "Claude (claude-sonnet-4-6)")
         self.assertIn("Looks good to merge", text)
 
-    def test_upsert_creates_then_updates_single_sticky_comment(self):
-        existing = []
+    def test_post_pr_comment_creates_new_comment_for_each_review(self):
+        posted = []
 
         def fake_http(url, headers, payload=None, method=None, timeout=90):
-            if method is None and "comments?per_page=100" in url:
-                return 200, list(existing)
-            if method == "POST":
-                existing.append({"id": 77, "body": payload["body"]})
-                return 201, existing[-1]
-            if method == "PATCH":
-                self.assertTrue(url.endswith("/issues/comments/77"))
-                existing[0]["body"] = payload["body"]
-                return 200, existing[0]
-            raise AssertionError((method, url))
+            self.assertEqual(method, "POST")
+            self.assertTrue(url.endswith("/issues/9/comments"))
+            posted.append(payload["body"])
+            return 201, {"id": len(posted), "body": payload["body"]}
 
         body1 = pr_review.format_comment("First review", "Gemini", "aaaaaaa")
         body2 = pr_review.format_comment("Second review", "Gemini", "bbbbbbb")
         with mock.patch.object(pr_review, "_http_json", fake_http):
-            self.assertEqual(pr_review.upsert_pr_comment("owner/repo", 9, "tok", body1), "created")
-            self.assertEqual(pr_review.upsert_pr_comment("owner/repo", 9, "tok", body2), "updated")
-        self.assertEqual(len(existing), 1)
-        self.assertIn("Second review", existing[0]["body"])
+            self.assertEqual(pr_review.post_pr_comment("owner/repo", 9, "tok", body1), "created")
+            self.assertEqual(pr_review.post_pr_comment("owner/repo", 9, "tok", body2), "created")
+        self.assertEqual(len(posted), 2)
+        self.assertIn("First review", posted[0])
+        self.assertIn("Second review", posted[1])
 
     def test_main_skips_cleanly_without_api_key(self):
         clean_env = {k: v for k, v in os.environ.items()
