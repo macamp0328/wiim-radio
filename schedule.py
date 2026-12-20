@@ -35,7 +35,7 @@ Show = Dict[str, Any]
 Slot = Dict[str, Any]          # one line of a weekly pattern: day (Monday is 0), start and end in minutes
 
 BACK = 3600                    # how far behind now a schedule is kept
-AHEAD = 48 * 3600              # and how far ahead: the end of tomorrow, wherever the phone is
+AHEAD = 48 * 3600              # and how far ahead the page may ask: the end of tomorrow, wherever the phone is
 GAP = 120                      # a gap this short between two shows is how the source writes "then"
 GUIDE_SECONDS = 1800           # how often a schedule given day by day is read again
 GUIDE_SLOW_SECONDS = 6 * 3600  # and one given as a weekly pattern, which hardly ever changes
@@ -64,9 +64,10 @@ def clock_minutes(text, end: bool = False) -> Optional[int]:
     return total if minutes < 60 and 0 <= total <= 1440 else None
 
 
-def span(now: float) -> Tuple[float, float]:
-    """The stretch of time a schedule is kept for."""
-    return now - BACK, now + AHEAD
+def span(now: float, wait: float = GUIDE_SECONDS) -> Tuple[float, float]:
+    """The stretch of time a schedule is read for. It reaches past `AHEAD` by `wait`, the time
+    until the schedule is read again, so the far end of the guide is not blank in between."""
+    return now - BACK, now + AHEAD + wait
 
 
 def local_days(zone: str, start: float, end: float) -> List[date]:
@@ -226,7 +227,7 @@ def fetch_kexp(st: Station, now: float) -> List[Show]:
     zone = st.trait("feed_zone")
     today = datetime.fromtimestamp(now, ZoneInfo(zone)).date().isoformat()
     return weekly(parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT), today),
-                  zone, *span(now))
+                  zone, *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wxpn_programs(rows) -> List[Slot]:
@@ -249,7 +250,7 @@ def parse_wxpn_programs(rows) -> List[Slot]:
 
 def fetch_wxpn(st: Station, now: float) -> List[Show]:
     rows = nowplaying.http_json("https://xpn.org/wp-json/wp/v2/program?per_page=100&_fields=title,acf", PAGE_WAIT)
-    return weekly(parse_wxpn_programs(rows), st.trait("feed_zone"), *span(now))
+    return weekly(parse_wxpn_programs(rows), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wncu(data: dict) -> Tuple[List[Slot], str]:
@@ -268,7 +269,7 @@ def parse_wncu(data: dict) -> Tuple[List[Slot], str]:
 
 def fetch_wncu(st: Station, now: float) -> List[Show]:
     slots, zone = parse_wncu(nowplaying.http_json("https://www.wncu.org/wp-json/onair/v1/schedule", PAGE_WAIT))
-    return weekly(slots, zone or st.trait("feed_zone") or "America/New_York", *span(now))
+    return weekly(slots, zone or st.trait("feed_zone") or "America/New_York", *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wwoz(page: str) -> List[Slot]:
@@ -309,7 +310,7 @@ def parse_wwoz(page: str) -> List[Slot]:
 
 
 def fetch_wwoz(st: Station, now: float) -> List[Show]:
-    return weekly(parse_wwoz(nowplaying.http_get("https://www.wwoz.org/schedule", PAGE_WAIT)), st.trait("feed_zone"), *span(now))
+    return weekly(parse_wwoz(nowplaying.http_get("https://www.wwoz.org/schedule", PAGE_WAIT)), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
 
 
 # ---- Stations read from a web page, day by day ---------------------------------------
@@ -428,7 +429,7 @@ def fetch_current(st: Station, now: float) -> List[Show]:
     if not real:
         return []
     last_week: List[Show] = []
-    for day in local_days(zone, now, now + AHEAD):
+    for day in local_days(zone, now, span(now)[1]):
         key = (day - timedelta(days=7)).isoformat()
         if key not in _CURRENT_PAST:
             try:
@@ -438,12 +439,12 @@ def fetch_current(st: Station, now: float) -> List[Show]:
         last_week += _CURRENT_PAST[key]
     for key in sorted(_CURRENT_PAST)[:-8]:
         del _CURRENT_PAST[key]
-    return real + usual_after(real, last_week, now + AHEAD)
+    return real + usual_after(real, last_week, span(now)[1])
 
 
 # ---- A station that is one programme around the clock --------------------------------
 def fetch_one_programme(st: Station, now: float) -> List[Show]:
-    start, end = span(now)
+    start, end = span(now, GUIDE_SLOW_SECONDS)
     return [_show(int(start // 3600 * 3600), int(end), st.name, always=True)]
 
 
@@ -502,7 +503,7 @@ class Guide:
         if not reader:
             return False
         try:
-            start, end = span(now)
+            start, end = span(now, reader.every)
             shows = [s for s in tidy(reader.fetch(st, now)) if s["end"] > start and s["start"] < end]
             error = "" if shows else "no shows found"
         except Exception as e:

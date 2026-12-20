@@ -53,6 +53,29 @@ class ClockTests(unittest.TestCase):
             self.assertIsNone(schedule.clock_minutes(text), text)
 
 
+class SpanTests(unittest.TestCase):
+    def test_a_schedule_is_read_past_the_guide_s_edge_by_the_wait_until_the_next_read(self):
+        # Otherwise the last hours of tomorrow evening would be blank just before a weekly
+        # pattern is read again.
+        self.assertEqual(schedule.span(NOW), (NOW - schedule.BACK, NOW + schedule.AHEAD + schedule.GUIDE_SECONDS))
+        self.assertEqual(schedule.span(NOW, schedule.GUIDE_SLOW_SECONDS)[1], NOW + schedule.AHEAD + schedule.GUIDE_SLOW_SECONDS)
+
+    def test_a_weekly_reader_still_covers_the_guide_just_before_its_next_read(self):
+        every_day = [{"day": d, "start": 0, "end": 1440, "title": f"Day {d}"} for d in range(7)]
+        seen = {}
+
+        def fetch(st, now):
+            return schedule.weekly(every_day, "America/New_York", *schedule.span(now, schedule.GUIDE_SLOW_SECONDS))
+
+        with mock.patch.dict(schedule.GUIDES, {"week": schedule.Reader(fetch, "A week", every=schedule.GUIDE_SLOW_SECONDS)}):
+            clock = [NOW]
+            guide = schedule.Guide([station("week")], clock=lambda: clock[0])
+            guide.refresh()
+            clock[0] = NOW + schedule.GUIDE_SLOW_SECONDS - 60          # a minute before it is read again
+            seen = guide.window(clock[0] - schedule.BACK, clock[0] + schedule.AHEAD)[0]["shows"]
+        self.assertGreaterEqual(max(s["end"] for s in seen), clock[0] + schedule.AHEAD)
+
+
 class WeeklyTests(unittest.TestCase):
     def test_a_slot_becomes_a_moment_in_the_station_s_zone(self):
         # Noon on Sunday in Seattle is 20:00 UTC in winter.
@@ -468,7 +491,7 @@ class OneProgrammeTests(unittest.TestCase):
         self.assertEqual(len(shows), 1)
         self.assertEqual((shows[0]["title"], shows[0]["always"]), ("KCRW Eclectic24", True))
         self.assertLessEqual(shows[0]["start"], NOW + 600 - schedule.BACK)
-        self.assertEqual(shows[0]["end"], NOW + 600 + schedule.AHEAD)
+        self.assertEqual(shows[0]["end"], NOW + 600 + schedule.AHEAD + schedule.GUIDE_SLOW_SECONDS)
 
 
 class GuideTests(unittest.TestCase):
