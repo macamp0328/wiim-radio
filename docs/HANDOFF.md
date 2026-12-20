@@ -245,6 +245,12 @@ Tested:
   own stream address, its clock advanced, and the lock-screen details read the song, artist
   and "KEXP 90.3". Play KUTX replaced it. Stop: paused, address cleared, details cleared. The
   house stayed stopped throughout. Nobody listened.
+- **20 Dec, a hold lifting by itself (R2).** `python3 service.py back` at 15:47:18 moved the
+  Mac from 3b85287 to 16432bd; `service.py status` and `/api/status` both named the hold.
+  GitHub's main had gained a merge at 15:45. The dashboard's first look, at 15:48, logged
+  "updated from v14 (16432bd) to v15 (6ab112c)", passed its tests, and restarted onto it at
+  15:48:55 with no hold left. The streamers were stopped and stayed as they were. The hold
+  was read from the status data, not looked at on the page: it lasted a minute and a half.
 
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
@@ -279,7 +285,6 @@ Not tested:
   backgrounds; nobody has seen how the app draws them.
 - An update that fails its tests, on the real Mac. Only rehearsed.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
-- A hold lifting by itself when GitHub's main gets something newer. Only rehearsed.
 - The status page on a phone.
 
 ## Loose ends

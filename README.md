@@ -199,7 +199,7 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
-| `.github/` | GitHub Actions CI (Python 3.9/3.13 tests, ruff, gitleaks), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.github/` | GitHub Actions CI (Python 3.9/3.13 tests, ruff, gitleaks), automatic AI PR code review (`pr-review.yml`, free with `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 

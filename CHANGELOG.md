@@ -9,7 +9,7 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v15 (20 Dec 2026): Presets that catch up, and a firmware watch
+## v16 (20 Dec 2026): Presets that catch up, and a firmware watch
 
 - New: On Air notices when a streamer's presets are behind the lineup, which is what happens to
   a Mini that was switched off during a change. Its pill on the main page turns amber and says
@@ -27,6 +27,14 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
   holding on the running dashboard, Play with a room switched off, `restore`, the last 10 songs
   across midnight, and playing on this device in a Mac browser. What only a phone or a pair of
   ears can settle is still owed. (Roadmap T1.)
+## v15 (20 Dec 2026): Automatic PR code review
+
+- New: every pull request (except Dependabot bumps) now gets an automatic, low-noise code review
+  comment checked against `CLAUDE.md` rules (Python 3.9 stdlib only, hardware safety, sound quality,
+  docs, and real bugs). It updates one single sticky comment as new commits are pushed.
+- New: runs with a free Google AI Studio `GEMINI_API_KEY` secret (auto-discovering the active Flash
+  model if Google rotates model names), or falls back to `ANTHROPIC_API_KEY`. Skips cleanly without
+  failing CI if neither secret is configured yet.
 
 ## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
 

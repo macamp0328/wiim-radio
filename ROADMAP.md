@@ -986,8 +986,11 @@ A menu item that returns to the version that was running before the last update.
   version alone. `python3 service.py update` then lifted the hold and returned to the latest.
 - **It goes back one update, not one version number.** After two pull requests with no change
   log entry it offered "v12" from "v12": the same code with older docs.
-- **Still owed:** the menu item clicked with a mouse, and a hold lifting by itself when GitHub
-  has something newer (see T1). The second has only been rehearsed.
+- **A hold lifting by itself, seen on 20 Dec 2026.** `service.py back` at 15:47 took the Mac
+  from 3b85287 to 16432bd and held it there. GitHub's main had moved two minutes earlier. At
+  its first look, 15:48, the dashboard logged "updated from v14 (16432bd) to v15 (6ab112c)" and
+  restarted onto it; the hold was gone from `service.py status` and the status data.
+- **Still owed:** the menu item clicked with a mouse (see T1).
 
 ### R3. Play and stop from the menu bar
 
@@ -1024,7 +1027,7 @@ A plain page at `/status`: version, running since, each feed's health, each stre
 - **Why:** the menu bar answers "is it working" only at the Mac. This answers it from the couch.
 - **What was built:**
   - http://onair.local/status, reached from a small **Status** link beside "Updated" on the main
-    page. It refreshes every 30 seconds. It changed nothing until v15, which gave it one
+    page. It refreshes every 30 seconds. It changed nothing until v16, which gave it one
     button: Bring up to date, for a streamer whose presets are behind (H1).
   - **Version:** the change log version and commit that are running and since when, when GitHub
     was last looked at and what was found (R7), and a line when the Mac is held back one version
@@ -1034,7 +1037,7 @@ A plain page at `/status`: version, running since, each feed's health, each stre
     information comes from, the error and since when if it is failing, and what is worth knowing
     about it from its traits (C1): read from a web page, no song lengths, how far the sound runs
     behind, whether a connection can open with an advert.
-  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute. Since v15
+  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute. Since v16
     also its firmware, and whether its presets are behind the lineup (H1, H2).
   - **YouTube Music:** connected or not, how many songs are saved and how many are still
     waiting to reach the playlist. No keys or tokens are shown.
@@ -1170,7 +1173,7 @@ happen from the hosted page itself. Three ways to split:
 
 ### ✅ H1. Presets catch up when a room comes on
 
-**Done on 20 Dec 2026** (v15 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v16 in `CHANGELOG.md`).
 
 When a Mini that was off during a lineup change is switched on, bring its presets up to date.
 
@@ -1213,7 +1216,7 @@ When a Mini that was off during a lineup change is switched on, bring its preset
 
 ### ✅ H2. Firmware change warning
 
-**Done on 20 Dec 2026** (v15 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v16 in `CHANGELOG.md`).
 
 Remember each streamer's firmware version and warn when it changes.
 
@@ -1467,6 +1470,7 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - `restore` from a backup: two backups were restored onto newnewnew and read back as expected.
 - The last 10 songs across midnight (see L3).
 - L11 in a Mac browser, muted (see L11).
+- A hold lifting by itself when GitHub's main has something newer (see R2).
 
 **Still owed:**
 
@@ -1499,8 +1503,6 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
   one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
   2026; the menu item itself has not been clicked.
-- A hold lifting by itself (R2): after going back, the dashboard should move on when GitHub's
-  main has something newer. Rehearsed only; on the real Mac the hold was lifted by hand.
 - An update that fails its tests on the real Mac (R7): the status page should name it and say
   why. A good one arriving by itself has been seen (v12, 19 Dec 2026).
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
