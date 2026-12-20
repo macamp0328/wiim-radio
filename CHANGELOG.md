@@ -9,7 +9,7 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v16 (20 Dec 2026): Presets that catch up, and a firmware watch
+## v17 (20 Dec 2026): Presets that catch up, and a firmware watch
 
 - New: On Air notices when a streamer's presets are behind the lineup, which is what happens to
   a Mini that was switched off during a change. Its pill on the main page turns amber and says
@@ -27,6 +27,14 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
   holding on the running dashboard, Play with a room switched off, `restore`, the last 10 songs
   across midnight, and playing on this device in a Mac browser. What only a phone or a pair of
   ears can settle is still owed. (Roadmap T1.)
+
+## v16 (20 Dec 2026): Claude Pro automatic PR review
+
+- New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every
+  pull request can also get an automatic second-opinion review powered by a Claude Pro/Max
+  membership (`CLAUDE_CODE_OAUTH_TOKEN`, no separate API billing). Skips cleanly until the token
+  secret is added, and supports on-demand runs via `workflow_dispatch`.
+
 ## v15 (20 Dec 2026): Automatic PR code review
 
 - New: every pull request (except Dependabot bumps) now gets an automatic, low-noise code review

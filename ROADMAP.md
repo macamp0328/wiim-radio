@@ -1027,7 +1027,7 @@ A plain page at `/status`: version, running since, each feed's health, each stre
 - **Why:** the menu bar answers "is it working" only at the Mac. This answers it from the couch.
 - **What was built:**
   - http://onair.local/status, reached from a small **Status** link beside "Updated" on the main
-    page. It refreshes every 30 seconds. It changed nothing until v16, which gave it one
+    page. It refreshes every 30 seconds. It changed nothing until v17, which gave it one
     button: Bring up to date, for a streamer whose presets are behind (H1).
   - **Version:** the change log version and commit that are running and since when, when GitHub
     was last looked at and what was found (R7), and a line when the Mac is held back one version
@@ -1037,7 +1037,7 @@ A plain page at `/status`: version, running since, each feed's health, each stre
     information comes from, the error and since when if it is failing, and what is worth knowing
     about it from its traits (C1): read from a web page, no song lengths, how far the sound runs
     behind, whether a connection can open with an advert.
-  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute. Since v16
+  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute. Since v17
     also its firmware, and whether its presets are behind the lineup (H1, H2).
   - **YouTube Music:** connected or not, how many songs are saved and how many are still
     waiting to reach the playlist. No keys or tokens are shown.
@@ -1173,7 +1173,7 @@ happen from the hosted page itself. Three ways to split:
 
 ### ✅ H1. Presets catch up when a room comes on
 
-**Done on 20 Dec 2026** (v16 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v17 in `CHANGELOG.md`).
 
 When a Mini that was off during a lineup change is switched on, bring its presets up to date.
 
@@ -1216,7 +1216,7 @@ When a Mini that was off during a lineup change is switched on, bring its preset
 
 ### ✅ H2. Firmware change warning
 
-**Done on 20 Dec 2026** (v16 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v17 in `CHANGELOG.md`).
 
 Remember each streamer's firmware version and warn when it changes.
 

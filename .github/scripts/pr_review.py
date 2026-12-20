@@ -170,22 +170,47 @@ def _extract_gemini_text(data: dict) -> str:
     return ""
 
 
+def _gemini_finish_reason(data: dict) -> str:
+    for cand in data.get("candidates") or []:
+        if cand.get("finishReason"):
+            return str(cand["finishReason"])
+    return ""
+
+
+def _build_gemini_payload(user_prompt: str, thinking_budget: Optional[int] = 1024) -> dict:
+    gen_cfg: Dict[str, object] = {"temperature": 0.2, "maxOutputTokens": 8192}
+    if thinking_budget is not None:
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": thinking_budget}
+    return {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": gen_cfg,
+    }
+
+
+def _call_gemini_model(url: str, headers: Dict[str, str], user_prompt: str) -> Tuple[int, dict]:
+    payload = _build_gemini_payload(user_prompt, thinking_budget=1024)
+    status, data = _post_with_retries(url, headers, payload)
+    if status == 400 and "thinking" in json.dumps(data).lower():
+        status, data = _post_with_retries(url, headers, _build_gemini_payload(user_prompt, thinking_budget=None))
+    if status == 200 and _gemini_finish_reason(data) == "MAX_TOKENS":
+        retry_status, retry_data = _post_with_retries(url, headers, _build_gemini_payload(user_prompt, thinking_budget=0))
+        if retry_status == 200 and _extract_gemini_text(retry_data):
+            return retry_status, retry_data
+    return status, data
+
+
 def call_gemini(api_key: str, model: str, user_prompt: str) -> Tuple[str, str]:
     """Call Gemini generateContent, retrying transient errors and falling back to another Flash model."""
     headers = {"x-goog-api-key": api_key}
-    payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4096},
-    }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    status, data = _post_with_retries(url, headers, payload)
+    status, data = _call_gemini_model(url, headers, user_prompt)
     if status == 404 or status in TRANSIENT_STATUSES:
         m_status, m_data = _http_json("https://generativelanguage.googleapis.com/v1beta/models", headers)
         fallbacks = [m for m in (ranked_gemini_flash_models(m_data) if m_status == 200 else []) if m != model]
         for alt in fallbacks[:2]:
             alt_url = f"https://generativelanguage.googleapis.com/v1beta/models/{alt}:generateContent"
-            status, data = _post_with_retries(alt_url, headers, payload)
+            status, data = _call_gemini_model(alt_url, headers, user_prompt)
             if status == 200:
                 model = alt
                 break
@@ -376,7 +401,14 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     provider, api_key, model = chosen
     if provider == "gemini":
-        label, review = call_gemini(api_key, model, prompt)
+        try:
+            label, review = call_gemini(api_key, model, prompt)
+        except RuntimeError:
+            anth_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+            if not anth_key:
+                raise
+            anth_model = (os.environ.get("ANTHROPIC_REVIEW_MODEL") or "").strip() or DEFAULT_ANTHROPIC_MODEL
+            label, review = call_anthropic(anth_key, anth_model, prompt)
     else:
         label, review = call_anthropic(api_key, model, prompt)
 
