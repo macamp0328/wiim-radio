@@ -27,6 +27,9 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
   holding on the running dashboard, Play with a room switched off, `restore`, the last 10 songs
   across midnight, and playing on this device in a Mac browser. What only a phone or a pair of
   ears can settle is still owed. (Roadmap T1.)
+- Fixed: the Claude reviewer on GitHub gave up on a large pull request before it could post
+  its review, and the check failed with nothing said. It now has room to finish (20 turns
+  where it had 8).
 
 ## v19 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
 
