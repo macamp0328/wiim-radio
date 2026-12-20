@@ -672,6 +672,14 @@ class GuideTests(unittest.TestCase):
         self.assertEqual([row["shows"] for row in self.guide.health()], [2, 1, 0])
         self.assertEqual([row["scraped"] for row in self.guide.health()], [False, True, False])
 
+    def test_now_and_next_come_from_one_look(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"), (2, 3, "Later"))}
+        self.guide.refresh()
+        with mock.patch.object(self.guide, "shows", wraps=self.guide.shows) as looked:
+            on, coming = self.guide.now_and_next(self.a)
+        self.assertEqual((on["title"], coming["title"], looked.call_count), ("Now", "Next", 1))
+        self.assertEqual(self.guide.now_and_next(self.none), (None, None))
+
     def test_on_now_and_up_next(self):
         self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"), (2, 3, "Later"))}
         self.guide.refresh()

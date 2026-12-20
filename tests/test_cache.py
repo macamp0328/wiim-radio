@@ -153,6 +153,9 @@ class Schedule:
     def up_next(self, station, when=None):
         return self.then
 
+    def now_and_next(self, station, when=None):
+        return self.on_now(station, when), self.up_next(station, when)
+
 
 class CacheAndGuideTests(unittest.TestCase):
     def setUp(self):

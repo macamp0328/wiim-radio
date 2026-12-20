@@ -592,19 +592,27 @@ class Guide:
         with self._lock:
             return [dict(s) for s in self._shows.get(st.slot, [])]
 
-    def on_now(self, st: Station, when: Optional[float] = None) -> Optional[Show]:
+    def now_and_next(self, st: Station, when: Optional[float] = None) -> Tuple[Optional[Show], Optional[Show]]:
+        """The show on air and the one after it, from one look at the station's shows. The one
+        after is the first to start from now on, but not across a gap of more than a few minutes
+        after the show on air, where nobody knows what fills it."""
         when = self._clock() if when is None else when
-        return next((s for s in self.shows(st) if s["start"] <= when < s["end"]), None)
+        on = coming = None
+        for show in self.shows(st):                 # in order of start
+            if show["start"] <= when < show["end"]:
+                on = show
+            elif show["start"] > when:
+                coming = show
+                break
+        if coming and on and coming["start"] - on["end"] > GAP:
+            coming = None
+        return on, coming
+
+    def on_now(self, st: Station, when: Optional[float] = None) -> Optional[Show]:
+        return self.now_and_next(st, when)[0]
 
     def up_next(self, st: Station, when: Optional[float] = None) -> Optional[Show]:
-        """The show after the one on air: the first to start from now on. Not across a gap of more
-        than a few minutes after the show on air, where nobody knows what fills it."""
-        when = self._clock() if when is None else when
-        now_on = self.on_now(st, when)
-        coming = next((s for s in self.shows(st) if s["start"] > when), None)
-        if coming and now_on and coming["start"] - now_on["end"] > GAP:
-            return None
-        return coming
+        return self.now_and_next(st, when)[1]
 
     @property
     def ready(self) -> bool:

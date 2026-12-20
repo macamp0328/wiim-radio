@@ -195,8 +195,7 @@ class NowPlayingCache:
         line. Nothing at all for a station whose schedule is unknown or is one programme all day."""
         if not self.guide:
             return {}
-        now = time.time()
-        on, coming = self.guide.on_now(st, now), self.guide.up_next(st, now)
+        on, coming = self.guide.now_and_next(st, time.time())
         if on and on.get("always"):
             return {}
         return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
@@ -1660,7 +1659,7 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
         elif not ok:
             text = row["error"] or "not read"
         else:
-            on, then = guide.on_now(st, now), guide.up_next(st, now)
+            on, then = guide.now_and_next(st, now)
             text = f"{row['shows']} shows   on now: {schedule.label(on) or 'nothing listed'}"
             if on and on.get("always"):
                 text = "one programme around the clock"

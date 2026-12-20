@@ -367,6 +367,14 @@ class PageTests(unittest.TestCase):
         for outside in ("<script src", "<link rel=\"stylesheet\"", "https://", "http://"):
             self.assertNotIn(outside, page)
 
+    def test_the_guide_says_it_is_reading_until_the_schedules_are_in(self):
+        # After a restart the guide holds nothing for about 20 seconds. The page must say so,
+        # row by row and under the grid, and ask again soon, not draw an empty grid in silence.
+        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('row.state === "waiting" ? "Reading the schedule"', page)
+        self.assertIn('ready ? "Tap a show for more" : "Reading the schedules"', page)
+        self.assertIn("if (!fresh.ready) wait = GUIDE_WAIT_MS;", page)
+
     def test_a_streamer_that_is_paused_or_loading_is_not_called_stopped(self):
         page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
         self.assertIn('const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};', page)
