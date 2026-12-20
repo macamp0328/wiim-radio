@@ -12,7 +12,7 @@ commit, with the entry's text), so the Releases page on GitHub says what the fil
 
 `publish` on a version that is already on GitHub rewrites that release's title and text and
 leaves its tag where it is. Publishing needs the GitHub command line tool `gh`, signed in.
-Standard library only, Python 3.9.
+Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
 import re

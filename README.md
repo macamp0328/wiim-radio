@@ -82,6 +82,8 @@ for a couple of seconds and the music carries on. A phone playing on This device
 - **Streamers**: which are on, who leads, what is playing, volume and mute.
 - **YouTube Music**: connected or not, and how many saved songs are still waiting to reach the
   playlist.
+- **HTTPS & full screen**: whether HTTPS is active (local certificate, custom certificate, or
+  hosted proxy), the HTTPS address, certificate expiry, and a link to `/https` setup.
 
 It refreshes every 30 seconds and changes nothing. `http://onair.local/api/status` gives the
 same as data.
@@ -124,9 +126,10 @@ buttons, and the **Saved** button in the header opens your saved list.
 - **Save** adds the song straight to a private "On Air" playlist in YouTube Music in one tap,
   and keeps a local record in `saved.jsonl`. Anything saved before YouTube is connected (or
   while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
-- **Share** copies a message naming the song, artist, station and direct YouTube video link.
-  If no confident match is found it says so instead of sending a wrong song, and if the browser
-  restricts clipboard access over plain http it opens a pre-selected copy box.
+- **Share** sends a message naming the song, artist, station and direct YouTube video link.
+  Over HTTPS on a phone it opens the native Share sheet; on desktop or plain http it copies
+  the message to the clipboard (or opens a pre-selected copy box if clipboard access is
+  restricted). If no confident match is found it says so instead of sending a wrong song.
 - **One-time YouTube setup:** open **http://onair.local/youtube/setup** (or run
   `python3 youtube.py setup`) to connect your Google account once for both search and playlist
   writes. Credentials and tokens are stored in `config.json` with `0600` permissions.
@@ -167,12 +170,23 @@ from how the stations report:
 - WNCU's song title is read from the audio stream itself, so the dashboard opens that stream for
   a moment about 1,400 times a day.
 
-### On the phone's home screen
+### On the phone's home screen (full screen over HTTPS)
 
-In Chrome on Android: open http://onair.local, then the three-dot menu, then **Add to Home
-screen**. That puts an On Air icon (an amber dot with two rings) on the home screen. It opens
-the page in an ordinary Chrome tab, address bar included. Opening full screen like an app needs
-the page to be served over https, which it is not; that is idea L13 in `ROADMAP.md`.
+The dashboard serves **https://onair.local** alongside plain **http://onair.local** using an
+automatically generated local certificate in `certs/` (renewed automatically before expiry).
+
+- **Full screen on Android:** open **http://onair.local/https** on your phone, tap **Download CA
+  certificate**, install `onair-local-ca.crt` once under Android's CA certificate settings, then
+  open **https://onair.local** in Chrome and tap the three-dot menu -> **Add to Home screen** ->
+  **Install** (or **Install app**). That puts the On Air icon on your home screen, opens full
+  screen with no address bar, and unlocks the native Android Share sheet.
+- **Guests:** plain **http://onair.local** stays open alongside HTTPS, so anyone on Wi-Fi can
+  use it without installing a certificate.
+- **Custom or hosted certificates:** pass `--tls-cert` and `--tls-key` (or set `"tls": {"cert":
+  "...", "key": "..."}` in `config.json`) to serve your own certificate, or run behind a hosted
+  HTTPS reverse proxy with `--trust-proxy` (or `"trust_proxy": true`; only use this behind a
+  proxy that overwrites `X-Forwarded-*` headers, never with direct LAN access). Set
+  `"https": false` in `config.json` (or `--no-tls`) to switch local HTTPS off.
 
 ## Files
 
@@ -187,10 +201,12 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `saved.py` | Saved songs log (`saved.jsonl`), deduplication, and sync state. |
 | `youtube.py` | YouTube Data API search, OAuth 2.0 setup, playlist sync, and CLI (`status`, `setup`, `sync`). |
 | `icon.py` | Draws the home screen icon, so the project holds no image files. |
+| `tls.py` | Creates and renews the local HTTPS CA and server certificate (or loads supplied certificate files) for full-screen Android install and native Share. |
 | `service.py` | What the menu bar item runs: status, restart, update from GitHub, go back one version. Also the test gate the dashboard uses before it updates itself, and the git hooks that restart it when the code changes in this folder. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
-| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself. |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. |
+| `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
 | `backups/` | Preset tables saved before each change. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
@@ -200,7 +216,8 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
-| `.github/` | GitHub Actions CI (Python 3.9/3.13 tests, ruff, gitleaks), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
+| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), matching `Gemini PR Review` (`pr-review.yml`) and `Claude PR Review` (`claude-review.yml`) workflows that each post a fresh review comment per push, automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 
@@ -220,7 +237,8 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
     python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
     python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
     python3 youtube.py sync                      # backfill pending saved songs to the YouTube Music playlist
-    python3 dev.py check                         # offline tests, Python 3.9 & JS checks, docs, secret scan
+    python3 tls.py status                        # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
+    python3 dev.py check                         # offline tests, pinned Python & JS checks, docs, secret scan
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
@@ -319,6 +337,6 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
   tokens, but it does show the streamers' addresses.
 - It asks every station what it is playing once a minute, round the clock, for the song log
   (every 20 seconds while the page is open).
-- Needs Python 3.9 or newer. No packages to install.
+- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install.
 - Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
   is in `CHANGELOG.md`.

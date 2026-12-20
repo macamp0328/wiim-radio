@@ -17,7 +17,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 
 ## Commands
 
-    python3 dev.py check                   # fast offline guardrails: 3.9 syntax, stdlib check, tests, JS, docs, secrets
+    python3 dev.py check                   # fast offline guardrails: pinned Python syntax, stdlib check, tests, JS, docs, secrets
     python3 dev.py secrets --staged        # scan staged changes for secrets or forbidden local files
     python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
     python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
@@ -34,6 +34,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
     python3 youtube.py status              # YouTube Music connection and pending saved songs
     python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
     python3 youtube.py sync                # sync pending saved.jsonl entries to the "On Air" playlist
+    python3 tls.py status                  # HTTPS certificate mode, expiry, SANs, and CA fingerprint (also init|renew)
     python3 traits.py                      # the grid of station traits: stations down the side, traits across
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
@@ -64,37 +65,57 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   `status|setup|sync`), private "On Air" playlist creation/sync, and search cache
   (`youtube_cache.json`).
 - `icon.py`: draws the home screen icon as PNG in pure Python. There are no image files here.
+- `tls.py`: stdlib-only TLS certificate helper (`status|init|renew`). Creates and auto-renews a
+  local Root CA (scoped with X.509 `nameConstraints` to `onair.local`, `localhost`, and private
+  LAN IP ranges) + 365-day `onair.local` leaf cert in `certs/` via `openssl`, or loads supplied
+  `--tls-cert`/`--tls-key` (or `config.json` `"tls"`). Private keys are `0600` and never
+  printed or served.
 - `CHANGELOG.md` + `release.py`: the change log, and the tool that checks it and publishes each
   entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
   needs the `gh` command line tool; the dashboard never does.
 - `dev.py`: developer and agent guardrails (`check`, `secrets`, `pre-commit`, `worktrees`,
-  `hooks`). Stdlib only, Python 3.9.
+  `hooks`). Stdlib only, Python 3.14.3 (pinned in `.python-version`).
+- `.python-version` / `.node-version`: single source of truth for the pinned Python (`3.14.3`)
+  and Node.js (`24.5.0`, used for `dashboard.html` JS syntax checking) versions across local checks
+  and CI.
 - `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
   `dev.py check`, secret safety), pointing here for the full standing rules.
-- `.github/`: GitHub Actions CI (`ci.yml` on Python 3.9 and 3.13, `ruff` bug lint, `gitleaks`
-  secret scan), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
-  `feed-health.yml` (daily live station feed check that opens/closes a `feed-health` issue),
-  `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR
-  template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
+- `.github/`: GitHub Actions CI (`ci.yml` on pinned Python `3.14.3` and Node `24.5.0`, pinned
+  `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `pr-review.yml` +
+  `scripts/pr_review.py` (`Gemini PR Review`: posts a fresh review comment per push against
+  `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` fallback), `claude-review.yml`
+  (`Claude PR Review`: posts a matching fresh review comment per push powered by a Claude Pro/Max
+  membership via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (auto-publishes new `CHANGELOG.md`
+  entries on push to `main`), `feed-health.yml` (daily live station feed check that opens/closes a
+  `feed-health` issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub
+  Actions updates), and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and
+  secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
-  `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git
-  hooks. Also `auto_update` and `preflight`, which the dashboard calls to update itself. Log:
-  `~/Library/Logs/onair-dashboard.log`.
+  `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, with fallback to `sys.executable` if
+  absent): `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git hooks. Also
+  `auto_update` and `preflight`, which the dashboard calls to update itself. Keep `service.py`
+  parseable by `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes
+  `/opt/homebrew/bin/python3.14` directly. Log: `~/Library/Logs/onair-dashboard.log`.
 - The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
   a thin Hammerspoon module over `service.py`, in Miles's separate `helpers` repository. Ask before
   editing that repository, and use a branch and a pull request there too. A change to the JSON
   from `status --json` or to the command names has to be matched there. It reads `back` and
   `held` from that JSON for its "Go back one version" item.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
-  `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
-  that is free and always port 8377. On its way out it closes the web port before the main one
-  (`_close_ports`), because a new copy starts the moment the main port is free and must find
-  both. Stopping the dashboard withdraws the name; after a hard kill
+  `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80
+  (HTTP) and port 443 (HTTPS, falling back to 8443) when free, and always port 8377 (HTTP).
+  Behind a hosted reverse proxy (R8), pass `--port <n> --no-bonjour --trust-proxy` (or set
+  `"trust_proxy": true` / `ONAIR_TRUST_PROXY=1`; only use behind a trusted proxy that overwrites
+  `X-Forwarded-*`, never with direct LAN access). On its way out it closes the HTTPS and web
+  ports before the main one (`_close_ports`), because a new copy starts the moment the main port
+  is free and must find all of them. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
-- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`, and
-  `"youtube"` OAuth credentials/tokens (`0600` permissions via `wiim.update_config`). See
-  `config.example.json`.
+- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`,
+  `"auto_update"`, `"https"`, `"tls"`, `"trust_proxy"`, and `"youtube"` OAuth credentials/tokens
+  (`0600` permissions via `wiim.update_config`). See `config.example.json`.
+- `certs/` (gitignored): local HTTPS Root CA (`ca.crt`/`ca.key`) and auto-renewing leaf cert
+  (`server.crt`/`server.key`). Only the public `ca.crt` is served at `/https/ca.crt`.
 - `backups/` (gitignored): preset tables saved before every write.
 - `history/` (gitignored): the song log. Only the running dashboard writes it.
 - `saved.jsonl` (gitignored): saved songs and their YouTube Music playlist sync status.
@@ -102,11 +123,11 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `deploy.json` (gitignored): what updating remembers between runs: the version to go back to,
   a version being held back from, a version whose tests failed. Only `service.py` writes it.
   `deploy.lock` beside it is the lock file that makes whatever moves main take turns.
-- All six live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
-  share one device list and backups outlive the worktree. For safe parallel testing in a worktree
-  (without touching ports 80/8377, Bonjour, auto-join, auto-update, or real `history/`/`saved.jsonl`/`config.json`),
-  run `python3 dashboard.py --trial` (ephemeral localhost port, isolated temp data dir, OAuth
-  tokens stripped from the temp config).
+- All seven live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
+  share one device list, certs, and backups that outlive the worktree. For safe parallel testing
+  in a worktree (without touching ports 80/443/8377, Bonjour, auto-join, auto-update, or real
+  `history/`/`saved.jsonl`/`certs/`/`config.json`), run `python3 dashboard.py --trial` (or
+  `--trial --https-port 0` to test HTTPS on an ephemeral port).
 
 ## Shipping: a pull request, and main is what is running
 
@@ -134,10 +155,11 @@ want to do the deploy or think about it (18 Dec 2026).
   Hammerspoon starts the new code. `"auto_update": false` in config.json switches this off.
 - `python3 service.py update` (the menu's "Update to latest main") does the same at once and
   without the tests. It is the override: it also lifts a hold and forgets a refused version.
-- The gate runs the tests with `/usr/bin/python3` in a copy that has no `.git` folder. A test
-  that needs the internet, a newer Python or a git checkout would make the Mac refuse every
-  update. `tests/test_updater.py` runs the whole suite in such a copy to catch that. The gate
-  gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about half a minute there.
+- The gate runs the tests with `/opt/homebrew/bin/python3.14` (matching `.python-version`) in a copy
+  that has no `.git` folder. A test that needs the internet, another Python or a git checkout would
+  make the Mac refuse every update. `tests/test_updater.py` runs the whole suite in such a copy to
+  catch that. The gate gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about a minute
+  there.
 - The dashboard, `service.py update` and `service.py back` are separate programs that can run at
   the same moment. Anything that moves main in the main folder or writes `deploy.json` does it
   inside `service._deploy_lock`, and checks under the lock that main is still where it read it.
@@ -177,7 +199,7 @@ want to do the deploy or think about it (18 Dec 2026).
 - A blocked dashboard runs but sees every streamer as off. `service.py status` run from a terminal
   detects this (exit code 2) by comparing with what it can reach itself. Only Miles can change
   Local Network settings; never try to approve them for him.
-- `dashboard.py` must keep working on `/usr/bin/python3` (3.9); that is what runs it.
+- `dashboard.py` runs on `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, `3.14.3`).
 - Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
   after a reload. Always give it a time limit and retry; never wait on it unbounded.
 
@@ -259,8 +281,9 @@ whenever possible, because this plays over the household hi-fi.
 
 ## Rules for this codebase
 
-- Python standard library only, compatible with Python 3.9 (the Mac's system Python). No pip installs,
-  no build step. The page is one HTML file with inline CSS and JS, no frameworks.
+- Python standard library only, pinned to Python 3.14.3 in `.python-version` (Homebrew
+  `/opt/homebrew/bin/python3.14` on this Mac). No pip installs, no build step. The page is one HTML
+  file with inline CSS and JS, no frameworks.
 - Mobile first. Check any page change at 390px wide; tap targets at least 40px.
 - New now-playing source: write `parse_x` (pure, tested in `tests/test_parsers.py`) and `fetch_x`,
   register it in `FEEDS`, point the station at it in `stations.py`. A fetcher may raise; the cache
@@ -286,8 +309,9 @@ whenever possible, because this plays over the household hi-fi.
 - The stations are asked once a minute round the clock (`LOG_SECONDS`, Miles's choice) so the song
   log has no holes, and every 20 seconds while the page is open. Mind that before adding a source
   that is expensive to ask.
-- The home screen icon opens an ordinary Chrome tab on Android. Full screen needs https (roadmap
-  L13); do not add it in passing.
+- HTTPS and PWA (roadmap L13): `dashboard.py` serves `/sw.js` (network-first navigation fallback
+  only; never cache `/api/*`, OAuth, or audio streams), `/https` setup, and `/https/ca.crt` in
+  local CA mode. Never send HSTS for `onair.local` so guests can keep using plain HTTP.
 - No em dashes in user-facing text or docs.
 
 ## Streamers come and go

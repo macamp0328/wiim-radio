@@ -1,6 +1,7 @@
 """Offline tests for service.py: the launchd job and the git hook that restarts the dashboard.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import ast
 import contextlib
 import fcntl
 import io
@@ -37,9 +38,10 @@ def tearDownModule():
 
 
 class AgentTests(unittest.TestCase):
-    def test_runs_the_main_folder_dashboard_with_the_system_python(self):
+    def test_runs_the_main_folder_dashboard_with_the_pinned_python(self):
         job = service.agent(ROOT)
-        self.assertEqual(job["ProgramArguments"], ["/usr/bin/python3", "-u", f"{ROOT}/dashboard.py"])
+        self.assertEqual(service.PYTHON, "/opt/homebrew/bin/python3.14")
+        self.assertEqual(job["ProgramArguments"], [service.PYTHON, "-u", f"{ROOT}/dashboard.py"])
         self.assertEqual(job["WorkingDirectory"], str(ROOT))
 
     def test_starts_at_login_and_comes_back(self):
@@ -53,6 +55,16 @@ class AgentTests(unittest.TestCase):
 
     def test_is_a_valid_property_list(self):
         self.assertEqual(plistlib.loads(plistlib.dumps(service.agent(ROOT)))["Label"], service.LABEL)
+
+    def test_python_falls_back_when_pinned_binary_is_missing(self):
+        with mock.patch.object(service, "PYTHON", "/nonexistent/python3.14"), \
+                mock.patch.object(service.shutil, "which", lambda name: None):
+            self.assertEqual(service._python(), sys.executable)
+
+    def test_service_stays_parseable_on_python_3_9(self):
+        # Hammerspoon's onair.lua may still invoke service.py with macOS /usr/bin/python3 (3.9).
+        src = Path(service.__file__).read_text(encoding="utf-8")
+        ast.parse(src, filename="service.py", feature_version=(3, 9))
 
 
 class HookTests(unittest.TestCase):

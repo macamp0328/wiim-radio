@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -249,7 +252,7 @@ const GROUPS = {
   Jazz: s => /Jazz/.test(s.tag),
   Classical: s => /Classical/.test(s.tag),
   News: s => /news/i.test(s.tag),
-  Variety: s => /Variety|Hits/i.test(s.tag),
+  Variety: s => /Variety/i.test(s.tag),
 };
 const $ = id => document.getElementById(id);
 const state = {
@@ -559,6 +562,7 @@ async function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
   }
+  const previousFocus = document.activeElement;
   const ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "");
@@ -574,7 +578,30 @@ async function copyText(text) {
   let ok = false;
   try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
   ta.remove();
+  if (previousFocus && previousFocus.focus) previousFocus.focus({ preventScroll: true });
   return ok;
+}
+
+function buildSharePayload(title, artist, message, link) {
+  const heading = artist ? title + " - " + artist : (title || "On Air");
+  if (!link) return { title: heading, text: message || heading };
+  let intro = message || "";
+  if (intro.endsWith(link)) intro = intro.slice(0, -link.length).replace(/[\s:]+$/, "");
+  return intro ? { title: heading, text: intro, url: link } : { title: heading, url: link };
+}
+
+async function nativeShare(payload) {
+  if (!window.isSecureContext || typeof navigator.share !== "function") return "unsupported";
+  if (typeof navigator.canShare === "function") {
+    try { if (!navigator.canShare(payload)) return "unsupported"; } catch (e) { return "unsupported"; }
+  }
+  try {
+    await navigator.share(payload);
+    return "shared";
+  } catch (e) {
+    if (e && e.name === "AbortError") return "cancelled";
+    return "failed";
+  }
 }
 
 function openCopyDialog(text) {
@@ -599,8 +626,11 @@ async function shareSong(station, title, artist, btn) {
       toast(body.error || "Could not share this song");
       return;
     }
-    const text = body.message || body.link || body.music_link || "";
+    const link = body.link || body.music_link || "";
+    const text = body.message || link;
     if (!text) { toast("No share link returned"); return; }
+    const shared = await nativeShare(buildSharePayload(title, artist, body.message || "", link));
+    if (shared === "shared" || shared === "cancelled") return;
     if (await copyText(text)) toast("Link copied to clipboard", "ok");
     else openCopyDialog(text);
   } catch (e) {
@@ -1148,6 +1178,9 @@ $("stop").onclick = () => { if (state.mode === "device") stopDevice(); else stop
 
 bindAudio();
 initMediaSession();
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 drawChips();
 load();
 loadSavedKeys();
