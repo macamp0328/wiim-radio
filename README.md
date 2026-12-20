@@ -206,7 +206,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
-| `backups/` | Preset tables saved before each change. |
+| `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |

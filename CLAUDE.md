@@ -122,7 +122,9 @@ what is deployed after the merge).
   (`0600` permissions via `wiim.update_config`). See `config.example.json`.
 - `certs/` (gitignored): local HTTPS Root CA (`ca.crt`/`ca.key`) and auto-renewing leaf cert
   (`server.crt`/`server.key`). Only the public `ca.crt` is served at `/https/ca.crt`.
-- `backups/` (gitignored): preset tables saved before every write.
+- `backups/` (gitignored): preset tables saved before every write. Nothing deletes them, on
+  purpose: they are about 14 KB each and made only when presets are written. Do not add a
+  clean-up that removes backups unless Miles asks.
 - `history/` (gitignored): the song log. Only the running dashboard writes it.
 - `saved.jsonl` (gitignored): saved songs and their YouTube Music playlist sync status.
 - `youtube_cache.json` (gitignored): cached YouTube search lookups for Share and Save.
