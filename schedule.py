@@ -386,32 +386,34 @@ def parse_wfuv(page: str, now: float, zone: str) -> List[Show]:
     return shows
 
 
-# show -> the starts the site gave for it while they were still to come. For WFUV only: the guide
-# reads up to four stations at once, but each station is read by one thread at a time, so as long
-# as one station uses this reader nothing else touches the dict. A second station would need its own.
-_WFUV_STARTS: Dict[str, List[int]] = {}
+# What two readers remember between reads. Each station has its own, and `_REMEMBERED` is held
+# while one is changed, so a second station on the same reader, or two reads at once, is safe.
+_REMEMBERED = threading.Lock()
+_WFUV_STARTS: Dict[int, Dict[str, List[int]]] = {}   # station slot -> show -> the starts the site gave while they were still to come
 
 
 def fetch_wfuv(st: Station, now: float) -> List[Show]:
     shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
-    for title in list(_WFUV_STARTS):
-        _WFUV_STARTS[title] = [start for start in _WFUV_STARTS[title] if start >= now - 24 * 3600]
-        if not _WFUV_STARTS[title]:
-            del _WFUV_STARTS[title]
-    for show in shows:
-        if show["start"] and show["start"] not in _WFUV_STARTS.setdefault(show["title"], []):
-            _WFUV_STARTS[show["title"]].append(show["start"])
-    if shows and not shows[0]["start"]:
-        # The show on air began at the latest start it was given that has passed. The same show
-        # is often listed again further on ("FUV Music"), and that later start is not this one's.
-        starts = _WFUV_STARTS.setdefault(shows[0]["title"], [])
-        begun = [start for start in starts if start <= now]
-        if not begun:
-            # Not seen while it was coming up (the dashboard has only just started): the top of
-            # this hour, remembered so it does not move on an hour with every read.
-            begun = [int(now // 3600 * 3600)]
-            starts.append(begun[0])
-        shows[0]["start"] = max(begun)
+    with _REMEMBERED:
+        known = _WFUV_STARTS.setdefault(st.slot, {})
+        for title in list(known):
+            known[title] = [start for start in known[title] if start >= now - 24 * 3600]
+            if not known[title]:
+                del known[title]
+        for show in shows:
+            if show["start"] and show["start"] not in known.setdefault(show["title"], []):
+                known[show["title"]].append(show["start"])
+        if shows and not shows[0]["start"]:
+            # The show on air began at the latest start it was given that has passed. The same show
+            # is often listed again further on ("FUV Music"), and that later start is not this one's.
+            starts = known.setdefault(shows[0]["title"], [])
+            begun = [start for start in starts if start <= now]
+            if not begun:
+                # Not seen while it was coming up (the dashboard has only just started): the top of
+                # this hour, remembered so it does not move on an hour with every read.
+                begun = [int(now // 3600 * 3600)]
+                starts.append(begun[0])
+            shows[0]["start"] = max(begun)
     return shows
 
 
@@ -454,7 +456,8 @@ def usual_after(real: List[Show], last_week: List[Show], until: float, zone: str
     return guesses
 
 
-_CURRENT_PAST: Dict[str, Tuple[List[Show], float]] = {}    # a day that is over never changes, so it is read once
+# station slot -> day -> (its shows, when it was asked for). A day that is over never changes, so it is read once.
+_CURRENT_PAST: Dict[int, Dict[str, Tuple[List[Show], float]]] = {}
 EMPTY_AGAIN_SECONDS = 3600     # but a past day's page that gave nothing is asked for again after this long
 
 
@@ -466,16 +469,20 @@ def fetch_current(st: Station, now: float) -> List[Show]:
     last_week: List[Show] = []
     for day in local_days(zone, now, span(now)[1]):
         key = (day - timedelta(days=7)).isoformat()
-        past, asked = _CURRENT_PAST.get(key, ([], 0))
+        with _REMEMBERED:
+            past, asked = _CURRENT_PAST.setdefault(st.slot, {}).get(key, ([], 0))
         if not past and now - asked >= EMPTY_AGAIN_SECONDS:
             try:
                 past = parse_current_schedule(nowplaying.http_get(f"{address}/{key}", PAGE_WAIT))
             except Exception:
                 continue                        # the real shows are still worth having
-            _CURRENT_PAST[key] = (past, now)
+            with _REMEMBERED:
+                _CURRENT_PAST[st.slot][key] = (past, now)
         last_week += past
-    for key in sorted(_CURRENT_PAST)[:-8]:
-        del _CURRENT_PAST[key]
+    with _REMEMBERED:
+        days = _CURRENT_PAST.setdefault(st.slot, {})
+        for key in sorted(days)[:-8]:
+            del days[key]
     return real + usual_after(real, last_week, span(now)[1], zone)
 
 

@@ -503,6 +503,14 @@ class ScrapedDayTests(unittest.TestCase):
                 shows = schedule.fetch_wfuv(st, utc("2026-12-21 05:20"))        # 12:20 AM, the next day there
         self.assertEqual((shows[0]["title"], shows[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-21 04:00")))
 
+    def test_two_stations_on_one_reader_do_not_share_what_they_remember(self):
+        one, two = station("wfuv", slot=6), station("wfuv", slot=13)
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+            schedule.fetch_wfuv(one, NOW + 20 * 60)
+            self.assertEqual(schedule.fetch_wfuv(two, NOW + 80 * 60)[0]["start"], NOW + HOUR)    # its own top of the hour
+            self.assertEqual(schedule.fetch_wfuv(one, NOW + 80 * 60)[0]["start"], NOW)           # and the first keeps its own
+            self.assertEqual(sorted(schedule._WFUV_STARTS), [6, 13])
+
     def test_wfuv_page_that_has_changed(self):
         self.assertEqual(schedule.parse_wfuv("<html>New site</html>", NOW, "America/New_York"), [])
         self.assertEqual(schedule.parse_wfuv("", NOW, "America/New_York"), [])
