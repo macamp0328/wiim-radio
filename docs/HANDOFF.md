@@ -23,6 +23,11 @@ Read it once, then treat CLAUDE.md as the standing guide.
    switching), L11 (play on this device instead of the house), and L4 (one-tap Save to a private
    "On Air" YouTube Music playlist and Share a direct song link).
 
+8. On 20 Dec: "build L8 from the roadmap", the programme guide. He chose all three stages in
+   one pull request, a window from about an hour ago to the end of tomorrow, one
+   sideways-scrolling grid on every screen, and last week's same day marked "usually" for The
+   Current, which publishes nothing ahead.
+
 His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
 sound quality first, streamers come and go, keep every doc current, mark finished roadmap items
 as done without removing them, and keep the change log (`CHANGELOG.md`, mirrored to GitHub's
@@ -193,8 +198,24 @@ Tested:
   after `load`. Play on the station already on still answered in 0.65 s. Stop 1.8 s into a
   switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
   volumes, mutes, group and station were put back and read back three times.
+- **The programme guide, L8** (20 Dec, a Sunday; nothing here touches the streamers). Every
+  reader was first tried as a throwaway against the live sites, then through `schedule.Guide`:
+  all 12 stations read in about 16 seconds, 1 to 28 shows each. `python3 dashboard.py --check`
+  printed 12 feeds and 12 schedules with no errors, and for the eight stations whose
+  now-playing feed names its show, the schedule's show on air was the same one. On a trial copy
+  (`--trial`) in a browser at 375px, 768px and 1280px: the cards showed the show and "Until
+  ..., then ..."; the Guide opened at now with the names and hours pinned, show names stayed in
+  view while scrolling, the corner changed from Today to Tomorrow, The Current's later hours
+  were dashed and said "usually", tapping a show filled the strip at the bottom, and tapping a
+  station's name closed the guide and opened its card. The status page listed each schedule.
 
 Not tested:
+- The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
+  hours pinned. A browser at phone width stood in.
+- The schedule readers on any day but a Sunday, and across a daylight-saving change. The
+  weekday and time zone handling is covered by offline tests only.
+- Whether GitHub's servers can reach every schedule. The daily feed health job now reads them
+  too, and three hosts are new to it (`xpn.org`, `wncu.org`, WQXR's schedule host).
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
@@ -258,7 +279,19 @@ Not tested:
   gets a length more than 20 seconds too long. Miles asked for the lookup to be tightened; scoring
   the ideas against 254 real plays showed that choosing a different cut does not help, because the
   station usually ended the song early. Only the whole-title rule went in. Numbers in README.
-- The Current and WFUV are scraped from web pages and will break when those sites change.
+- The Current and WFUV are scraped from web pages and will break when those sites change. Since
+  L8 so are four programme schedules: WWOZ's weekly table, WQXR's day pages, WFUV's home page
+  strip and The Current's schedule page. A broken one leaves that row of the guide blank and
+  shows on the status page.
+- TuneIn's schedule listings are out of date (it had the wrong times for The Current on 20 Dec),
+  which is why show names no longer come from it. The Current publishes nothing ahead anywhere:
+  its site and its parent's services were searched. Its page for a past day can be incomplete
+  (15 Dec 2026 listed three shows), so its "usually" hours can have holes.
+- WFUV's home page gives start times with no year and no end times. The reader takes the year
+  that puts a date nearest to now and remembers a show's start once it is on air; after a
+  restart the show on air starts "at the top of the hour" until the next one begins.
+- WBGO's feed was naming "RETURN_TO_PROGRAM" as artist and title on 20 Dec, as noted before for
+  its stream text. Still not known whether that marks a break or is a stuck value.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)
   through `service.py`. Since 19 Dec it moves itself onto whatever is merged to main on GitHub;

@@ -10,8 +10,11 @@ only where it differs. Ask with `st.trait("delay")`; never test a station's name
 Stated traits are written as plain values. Observed ones are a `Seen`, with the day they were
 observed and what they rest on. Two worth knowing here:
 
-- `feed_zone` is only needed when the source reports song start times as local time with no
-  UTC offset.
+- `feed_zone` is the station's own time zone. It is needed when the feed reports song start
+  times as local time with no UTC offset, or when the station's programme schedule gives local
+  clock times, which most do.
+- `guide` names the reader in schedule.GUIDES that gives the station's programme schedule, for
+  the "then ..." line on its card and for the guide grid. A station with none says nothing.
 - `delay` is how many seconds the audio stream runs behind the feed's clock. It is measured, not
   guessed (see "Where the now-playing data comes from" in README). A station nobody has measured
   says nothing and is "unknown", which shifts nothing.

@@ -322,6 +322,7 @@ const state = {
 };
 const PIE_GRACE = 120;   // seconds a full pie stays up after a song should have ended
 const GUIDE_PX_PER_HOUR = 120;      // two and a half hours across a phone
+const GUIDE_NAMES = 86;             // width of the station names, the same as --gn in the styles
 const GUIDE_REFRESH_MS = 300000;    // how often an open guide asks again
 const GUIDE_WAIT_MS = 3000;         // how soon to ask again while the schedules are still being read
 
@@ -884,7 +885,7 @@ function showName(show) {
 function thenLine(s) {            // under a card's programme: "Until 5:00 PM, then Roots & Rhythm"
   const on = s.on_now, next = s.up_next;
   const coming = next ? (next.usual ? "usually " : "") + showName(next) : "";
-  if (on && !on.open) return "Until " + clock(on.end) + (coming ? ", then " + coming : "");
+  if (on && !on.open) return (on.usual ? "Usually until " : "Until ") + clock(on.end) + (coming ? ", then " + coming : "");
   return next ? "At " + clock(next.start) + ": " + coming : "";
 }
 function hourLabel(seconds) {     // "3 PM"
@@ -932,8 +933,9 @@ function guideHint(ready) {
 function drawGuide(keepPlace) {
   const g = state.guide, inner = $("guide-inner"), box = $("guide-scroll");
   if (!g) return;
-  const now = guideNow(), [from, to] = guideSpan(now), names = 86;
-  const place = box.scrollLeft;
+  const now = guideNow(), [from, to] = guideSpan(now), names = GUIDE_NAMES;
+  // When the hour turns the left edge moves on an hour, so the place kept has to move with it.
+  const place = box.scrollLeft - (state.guideFrom ? (from - state.guideFrom) / 3600 * GUIDE_PX_PER_HOUR : 0);
   state.guideFrom = from;
   const width = guideX(to);
   inner.style.width = (names + width) + "px";
@@ -969,8 +971,7 @@ function drawGuide(keepPlace) {
     }
     for (const show of shows) {
       const left = Math.max(0, guideX(show.start)), right = Math.min(width, guideX(show.end));
-      const live = show.start <= now && now < show.end;
-      const block = el("div", "gshow" + (show.usual ? " usual" : "") + (show.open ? " open" : "") + (live ? " live" : ""));
+      const block = el("div", "gshow" + (show.usual ? " usual" : "") + (show.open ? " open" : ""));
       block.style.left = (names + left) + "px"; block.style.width = Math.max(4, right - left - 2) + "px";
       const label = el("div", "glabel");
       label.append(el("b", null, show.title),
@@ -980,7 +981,7 @@ function drawGuide(keepPlace) {
       block.setAttribute("aria-label", head + ", " + text);
       asButton(block, () => pickShow(row, show, block));
       if (state.guidePick === row.slot + ":" + show.start) picked = [row, show, block];
-      state.guideBlocks.push([left, right - left, label]);
+      state.guideBlocks.push([left, right - left, label, block, show]);
       line.append(block);
     }
     inner.append(line);
@@ -990,12 +991,13 @@ function drawGuide(keepPlace) {
   inner.append(line);
   placeGuideNow();
   if (picked) pickShow(...picked); else { state.guidePick = null; guideHint(g.ready); }
-  box.scrollLeft = keepPlace ? place : Math.max(0, guideX(now) - 6);
+  box.scrollLeft = keepPlace ? Math.max(0, place) : Math.max(0, guideX(now) - 6);
   fitGuide();
 }
-function placeGuideNow() {        // the line that marks now
-  const line = $("guide-now");
-  if (line) line.style.left = (86 + guideX(guideNow())) + "px";
+function placeGuideNow() {        // the line that marks now, and the outline of each show that is on
+  const line = $("guide-now"), now = guideNow();
+  if (line) line.style.left = (GUIDE_NAMES + guideX(now)) + "px";
+  for (const [, , , block, show] of state.guideBlocks) block.classList.toggle("live", show.start <= now && now < show.end);
 }
 // A show's name stays in view while its block scrolls (position: sticky). This gives the name
 // only the room that is left of its block, so the end of a show does not push it off the edge,

@@ -22,7 +22,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
     python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
     python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
     python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
-    python3 dashboard.py --check           # live check of all 12 station feeds (needs internet)
+    python3 dashboard.py --check           # live check of all 12 station feeds and schedules (needs internet)
     python3 dashboard.py --trial           # isolated trial dashboard on localhost with a free port (safe in parallel)
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
@@ -46,6 +46,10 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `traits.py`: the one list of station traits (what each means, its answers, its default, what
   reads it), the bundles, and the grid that `python3 traits.py` prints.
 - `nowplaying.py`: one fetcher per source. Each is a pure `parse_*` function plus a thin `fetch_*`.
+- `schedule.py`: the programme schedules, shaped the same way: one reader per source in
+  `schedule.GUIDES`, and `schedule.Guide`, the in-memory store behind the cards' "then ..." line
+  and the Guide grid (`/api/guide`). `dashboard.GUIDE` only starts reading in `main()`, never on
+  import; `--check` reads every schedule once.
 - `wiim.py`: device client (HTTPS command API, UPnP for presets), grouping, discovery, and
   `wiim.update_config` for atomic locked `0600` updates to `config.json` (shared by `wiim.py`
   and `youtube.py`).
@@ -74,9 +78,9 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` secret, updating one sticky
   comment), `claude-review.yml` (second-opinion PR review powered by a Claude Pro/Max membership
   via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push
-  to `main`), `feed-health.yml` (daily live station feed check that opens/closes a `feed-health`
-  issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates),
-  and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
+  to `main`), `feed-health.yml` (daily live check of every station feed and programme schedule
+  that opens/closes a `feed-health` issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly
+  grouped GitHub Actions updates), and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git
@@ -282,6 +286,22 @@ whenever possible, because this plays over the household hi-fi.
   nothing, which is "unknown" and shifts nothing. Never write 0 for one that was not measured.
 - Scraped sources (The Current, WFUV) are expected to break when those sites change. A parser must
   return `{}` on an unrecognised page, never raise on layout changes.
+- New programme schedule: write `parse_x` (pure, tested in `tests/test_schedule.py`) and
+  `fetch_x(st, now)` in `schedule.py`, add a `Reader` to `GUIDES` (its source in plain words,
+  `scraped=True` if it reads a web page, `every` for how often, `limit` for what it cannot
+  show), and name it in the station's `guide` trait. A show is `start` and `end` in epoch
+  seconds, `title`, and `host` when there is one; `usual` marks a guess. Pass the shows through
+  `tidy`. A scraped reader returns `[]` for a page it does not recognise and never raises on a
+  change of layout; `Guide` counts an empty answer as a failed read and keeps the last good one.
+- Schedules give local clock times, so a station with a `guide` that needs one states its
+  `feed_zone`: since L8 that trait means the station's own time zone, for a feed or a schedule.
+  Times leave the server as epoch seconds and the page turns them into the phone's.
+- On a card the feed's own show wins and the schedule fills in where there is none
+  (`nowplaying.with_show`). Do not ask TuneIn for show names again: its listings were out of
+  date (20 Dec 2026).
+- The Guide only shows. Tapping a station's name opens its card; nothing in it starts playback.
+- A schedule that gives nothing fails `dashboard.py --check` and the daily feed health job, the
+  same as a feed.
 - An answer that is a programme, a talk segment or a DJ's name, not a song, carries
   `"kind": nowplaying.PROGRAMME`. The song log keeps those out of a station's list of songs.
 - The stations are asked once a minute round the clock (`LOG_SECONDS`, Miles's choice) so the song

@@ -9,6 +9,27 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v17 (20 Dec 2026): The programme guide
+
+- New: a **Guide** button in the header opens a TV guide for the lineup: stations down the side,
+  hours across the top, from about an hour ago to the end of tomorrow, in your phone's own time.
+  Scroll it sideways; the station names and the hours stay put, and a line marks now. Tap a show
+  for its host and times, or a station's name to jump to its card. This is roadmap item L8.
+- New: a dashed show marked "usually" in the guide is a guess. The Current does not publish what
+  is coming, so its later hours are what it had a week before. WFUV lists only its next few
+  shows, and KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host does not show.
+- New: every card says when the show on air ends and what follows, for example "Until 5:00 PM,
+  then Roots & Rhythm".
+- New: KEXP, WWOZ and WNCU now name the show or DJ on air. They showed nothing before.
+- Changed: WXPN shows its programme and hosts where it used to show "Philadelphia".
+- Changed: The Current, WXPN and WFUV take their show names from the stations' own schedules and
+  no longer from TuneIn, whose listings were out of date.
+- Changed: WYEP, WBGO and WUNC no longer write "Until 3:00 PM, then ..." into the show line in
+  the station's clock. The new line under it says so in yours.
+- New: the status page shows each station's programme schedule under its feed: where it comes
+  from, when it was read, and what it cannot show.
+- Changed: `python3 dashboard.py --check` and the daily health check on GitHub read all 12
+  schedules as well as the 12 feeds, so a schedule that breaks opens an issue the same day.
 ## v16 (20 Dec 2026): Claude Pro automatic PR review
 
 - New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every
