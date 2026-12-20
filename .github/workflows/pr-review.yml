@@ -1,4 +1,4 @@
-name: PR Code Review
+name: Gemini PR Review
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ on:
         type: string
 
 concurrency:
-  group: pr-review-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: gemini-review-${{ github.event.pull_request.number || github.event.inputs.pr_number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -20,8 +20,8 @@ permissions:
   pull-requests: write
 
 jobs:
-  review:
-    name: AI Code Review
+  gemini-review:
+    name: Gemini Code Review
     runs-on: ubuntu-24.04
     if: github.actor != 'dependabot[bot]'
     steps:
@@ -31,14 +31,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ".python-version"
-      - name: Run automatic PR review
+      - name: Run Gemini Code Review
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_REVIEW_MODEL: ${{ vars.GEMINI_REVIEW_MODEL }}
           ANTHROPIC_REVIEW_MODEL: ${{ vars.ANTHROPIC_REVIEW_MODEL }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
