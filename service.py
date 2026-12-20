@@ -35,6 +35,7 @@ import json
 import os
 import plistlib
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -74,6 +75,14 @@ System Settings > Privacy & Security > Local Network > turn on "{app}".
 Nothing needs restarting afterwards; the dashboard keeps trying."""
 
 
+def _python() -> str:
+    """Return the pinned Python executable, falling back if Homebrew's path is absent."""
+    for candidate in (PYTHON, "/usr/local/bin/python3.14", shutil.which("python3.14"), sys.executable):
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return sys.executable
+
+
 def agent(root: Path) -> dict:
     """The launchd job: run the dashboard from `root`, at login, and again if it ever exits.
 
@@ -101,7 +110,9 @@ def hook_script(root: Path) -> str:
 # Restarts the dashboard when the main branch changes in the main folder.
 [ "$(git rev-parse --show-toplevel 2>/dev/null)" = "{root}" ] || exit 0
 [ "$(git symbolic-ref --short -q HEAD)" = "main" ] || exit 0
-exec {PYTHON} "{root / 'service.py'}" restart --if-installed
+PY="{PYTHON}"
+[ -x "$PY" ] || PY="python3"
+exec "$PY" "{root / 'service.py'}" restart --if-installed
 """
 
 
@@ -464,7 +475,8 @@ def run() -> int:
     os.dup2(log, 2)
     os.chdir(str(ROOT))
     os.environ[HOSTED] = "1"                     # this copy is kept running, so it may update itself
-    os.execv(PYTHON, [PYTHON, "-u", str(ROOT / "dashboard.py")])
+    py = _python()
+    os.execv(py, [py, "-u", str(ROOT / "dashboard.py")])
     return 1                                     # not reached
 
 
@@ -499,6 +511,8 @@ def status(as_json: bool = False) -> int:
     elif not now and not installed():
         print("Nothing is set up to run the dashboard: reload Hammerspoon for the menu bar item, "
               "or run python3 service.py install.")
+    if not (os.path.isfile(PYTHON) and os.access(PYTHON, os.X_OK)):
+        print(f"Note: pinned Python {PYTHON} was not found; falling back to {_python()}.")
     state = in_force()
     if state.get("held"):
         print(f"Gone back one version: it will not update itself onto {label(state['held'])} again. "
@@ -647,7 +661,7 @@ def preflight(commit: str) -> Tuple[bool, str]:
             with _GATE_LOCK:
                 if _stopping:
                     return False, STOPPED
-                _gate = ran = subprocess.Popen([PYTHON, "-m", "unittest", "discover", "tests"], cwd=folder, env=env,
+                _gate = ran = subprocess.Popen([_python(), "-m", "unittest", "discover", "tests"], cwd=folder, env=env,
                                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                                start_new_session=True)
             try:

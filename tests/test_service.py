@@ -55,6 +55,11 @@ class AgentTests(unittest.TestCase):
     def test_is_a_valid_property_list(self):
         self.assertEqual(plistlib.loads(plistlib.dumps(service.agent(ROOT)))["Label"], service.LABEL)
 
+    def test_python_falls_back_when_pinned_binary_is_missing(self):
+        with mock.patch.object(service, "PYTHON", "/nonexistent/python3.14"), \
+                mock.patch.object(service.shutil, "which", lambda name: None):
+            self.assertEqual(service._python(), sys.executable)
+
 
 class HookTests(unittest.TestCase):
     def setUp(self):

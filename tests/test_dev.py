@@ -199,7 +199,8 @@ class VersionPinTests(unittest.TestCase):
             self.assertNotRegex(text, r"^\s*node-version:", wf.name)
             for match in re.finditer(r"uses:\s*([^\s#]+)", text):
                 ref = match.group(1)
-                self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$", f"{wf.name}: unpinned action {ref}")
+                if not ref.startswith("./"):
+                    self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$", f"{wf.name}: unpinned action {ref}")
             for match in re.finditer(r"pip install[^\n]*\bruff(\S*)", text):
                 self.assertRegex(match.group(1), r"^==\d+\.\d+\.\d+$", f"{wf.name}: unpinned ruff")
 

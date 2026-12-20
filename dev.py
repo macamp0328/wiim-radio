@@ -61,7 +61,7 @@ def _find_pinned_python(root: Path = HERE) -> Optional[Path]:
     if which:
         candidates.append(Path(which))
     for candidate in candidates:
-        if candidate.exists():
+        if candidate.is_file() and os.access(candidate, os.X_OK):
             return candidate
     return None
 

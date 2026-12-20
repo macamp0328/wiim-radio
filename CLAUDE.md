@@ -83,9 +83,11 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
-  `/opt/homebrew/bin/python3.14` (pinned in `.python-version`): `run`, `stop`, `restart`, `update`,
-  `back`, `status [--json]`, and the git hooks. Also `auto_update` and `preflight`, which the
-  dashboard calls to update itself. Log: `~/Library/Logs/onair-dashboard.log`.
+  `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, with fallback to `sys.executable` if
+  absent): `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git hooks. Also
+  `auto_update` and `preflight`, which the dashboard calls to update itself. Keep `service.py`
+  parseable by `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes
+  `/opt/homebrew/bin/python3.14` directly. Log: `~/Library/Logs/onair-dashboard.log`.
 - The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
   a thin Hammerspoon module over `service.py`, in Miles's separate `helpers` repository. Ask before
   editing that repository, and use a branch and a pull request there too. A change to the JSON
