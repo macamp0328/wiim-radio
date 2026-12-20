@@ -9,7 +9,7 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v15 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
+## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
 
 - Changed: condensed the project from two Python versions (macOS 3.9 and CI 3.13) onto a single
   version, Python 3.14.3, pinned in `.python-version`. The Mac dashboard (`service.py`), local
@@ -20,6 +20,22 @@ Ideas that are not built yet are in `ROADMAP.md`, not here.
   SHAs (with version comments) for all GitHub Actions.
 - New: offline guardrail tests verify that `.python-version`, `.node-version`, `service.py`,
   `.ruff.toml`, and all GitHub Actions workflows stay pinned and in sync.
+
+## v16 (20 Dec 2026): Claude Pro automatic PR review
+
+- New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every
+  pull request can also get an automatic second-opinion review powered by a Claude Pro/Max
+  membership (`CLAUDE_CODE_OAUTH_TOKEN`, no separate API billing). Skips cleanly until the token
+  secret is added, and supports on-demand runs via `workflow_dispatch`.
+
+## v15 (20 Dec 2026): Automatic PR code review
+
+- New: every pull request (except Dependabot bumps) now gets an automatic, low-noise code review
+  comment checked against `CLAUDE.md` rules (Python 3.9 stdlib only, hardware safety, sound quality,
+  docs, and real bugs). It updates one single sticky comment as new commits are pushed.
+- New: runs with a free Google AI Studio `GEMINI_API_KEY` secret (auto-discovering the active Flash
+  model if Google rotates model names), or falls back to `ANTHROPIC_API_KEY`. Skips cleanly without
+  failing CI if neither secret is configured yet.
 
 ## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
 

@@ -73,11 +73,14 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
   `dev.py check`, secret safety), pointing here for the full standing rules.
 - `.github/`: GitHub Actions CI (`ci.yml` on pinned Python `3.14.3` and Node `24.5.0`, pinned
-  `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `release.yml`
-  (auto-publishes new `CHANGELOG.md` entries on push to `main`), `feed-health.yml` (daily live
-  station feed check that opens/closes a `feed-health` issue), `dependabot.yml` +
-  `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR template.
-  `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
+  `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `pr-review.yml` +
+  `scripts/pr_review.py` (automatic PR code review against `CLAUDE.md` using a free
+  `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` secret, updating one sticky comment),
+  `claude-review.yml` (second-opinion PR review powered by a Claude Pro/Max membership via
+  `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to
+  `main`), `feed-health.yml` (daily live station feed check that opens/closes a `feed-health`
+  issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates),
+  and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/opt/homebrew/bin/python3.14` (pinned in `.python-version`): `run`, `stop`, `restart`, `update`,
