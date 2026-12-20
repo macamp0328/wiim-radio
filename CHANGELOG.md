@@ -9,6 +9,15 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v15 (20 Dec 2026): Automatic PR code review
+
+- New: every pull request (except Dependabot bumps) now gets an automatic, low-noise code review
+  comment checked against `CLAUDE.md` rules (Python 3.9 stdlib only, hardware safety, sound quality,
+  docs, and real bugs). It updates one single sticky comment as new commits are pushed.
+- New: runs with a free Google AI Studio `GEMINI_API_KEY` secret (auto-discovering the active Flash
+  model if Google rotates model names), or falls back to `ANTHROPIC_API_KEY`. Skips cleanly without
+  failing CI if neither secret is configured yet.
+
 ## v14 (19 Dec 2026): Parallel agent workflow, secret guards, and GitHub automation
 
 - New: `python3 dashboard.py --trial` starts an isolated local copy on a free port with its own
