@@ -459,6 +459,50 @@ class ScrapedDayTests(unittest.TestCase):
         page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 31 at 07:00 PM")
         self.assertEqual(schedule.parse_wfuv(page, early_january, "America/New_York")[1]["start"], utc("2027-01-01 00:00"))
 
+    def test_wfuv_dates_are_new_york_s_on_either_side_of_midnight(self):
+        page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 21 at 12:00 AM").replace("Dec 21 at 12:00 AM </span>", "Dec 21 at 01:00 AM </span>")
+        want = [utc("2026-12-21 05:00"), utc("2026-12-21 06:00")]
+        for now in (utc("2026-12-20 23:55"),        # five to seven in the evening there: UTC is about to turn
+                    utc("2026-12-21 00:05"),        # and has turned
+                    utc("2026-12-21 04:55"),        # five to midnight in New York
+                    utc("2026-12-21 05:05")):       # five past: the dates on the page are now today's
+            self.assertEqual([s["start"] for s in schedule.parse_wfuv(page, now, "America/New_York")[1:]], want, now)
+
+    def test_wfuv_show_on_air_that_is_listed_again_later_keeps_the_start_that_has_passed(self):
+        # "FUV Music" is on now and is on again after midnight; the later start is not this one's.
+        st = station("wfuv")
+        coming = self.WFUV.replace("Cavalcade with Paul Cavalconte", "FUV Music")           # at 4 PM, and again at midnight
+        on_air = coming.replace(">Ceol na nGael<", ">FUV Music<").replace("Starting Dec 20 at 04:00 PM", "Starting Dec 20 at 09:00 PM").replace(
+            '<p class="text">FUV Music</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21',
+            '<p class="text">The Whole Wide World</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21')
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=coming):
+                schedule.fetch_wfuv(st, NOW + 20 * 60)
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=on_air):
+                shows = schedule.fetch_wfuv(st, NOW + 80 * 60)                  # 4:20 PM
+        self.assertEqual([(s["title"], s["start"]) for s in shows],
+                         [("FUV Music", utc("2026-12-20 21:00")), ("The Whole Wide World", utc("2026-12-21 02:00")),
+                          ("FUV Music", utc("2026-12-21 05:00"))])
+
+    def test_wfuv_start_that_was_never_seen_coming_stays_where_it_was_first_put(self):
+        st = station("wfuv")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+            first = schedule.fetch_wfuv(st, NOW + 50 * 60)[0]["start"]
+            second = schedule.fetch_wfuv(st, NOW + 80 * 60)[0]["start"]          # the next hour has begun
+        self.assertEqual((first, second), (NOW, NOW))
+
+    def test_wfuv_show_that_began_before_midnight_keeps_its_start_after_it(self):
+        st = station("wfuv")
+        before = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 20 at 11:00 PM")
+        after = before.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
+            "Starting Dec 20 at 11:00 PM", "Starting Dec 21 at 02:00 AM")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=before):
+                schedule.fetch_wfuv(st, utc("2026-12-21 03:30"))                # 10:30 PM: Cavalcade is still to come
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=after):
+                shows = schedule.fetch_wfuv(st, utc("2026-12-21 05:20"))        # 12:20 AM, the next day there
+        self.assertEqual((shows[0]["title"], shows[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-21 04:00")))
+
     def test_wfuv_page_that_has_changed(self):
         self.assertEqual(schedule.parse_wfuv("<html>New site</html>", NOW, "America/New_York"), [])
         self.assertEqual(schedule.parse_wfuv("", NOW, "America/New_York"), [])

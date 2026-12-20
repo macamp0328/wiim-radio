@@ -386,20 +386,32 @@ def parse_wfuv(page: str, now: float, zone: str) -> List[Show]:
     return shows
 
 
-_WFUV_STARTS: Dict[str, int] = {}      # show -> the start the site gave while it was still to come
+# show -> the starts the site gave for it while they were still to come. For WFUV only: the guide
+# reads up to four stations at once, but each station is read by one thread at a time, so as long
+# as one station uses this reader nothing else touches the dict. A second station would need its own.
+_WFUV_STARTS: Dict[str, List[int]] = {}
 
 
 def fetch_wfuv(st: Station, now: float) -> List[Show]:
     shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
+    for title in list(_WFUV_STARTS):
+        _WFUV_STARTS[title] = [start for start in _WFUV_STARTS[title] if start >= now - 24 * 3600]
+        if not _WFUV_STARTS[title]:
+            del _WFUV_STARTS[title]
     for show in shows:
-        if show["start"]:
-            _WFUV_STARTS[show["title"]] = show["start"]
-    for title in [t for t, start in _WFUV_STARTS.items() if start < now - 24 * 3600]:
-        del _WFUV_STARTS[title]
+        if show["start"] and show["start"] not in _WFUV_STARTS.setdefault(show["title"], []):
+            _WFUV_STARTS[show["title"]].append(show["start"])
     if shows and not shows[0]["start"]:
-        known = _WFUV_STARTS.get(shows[0]["title"])
-        # Not seen while it was coming up (the dashboard has only just started): the top of this hour.
-        shows[0]["start"] = known if known and known <= now else int(now // 3600 * 3600)
+        # The show on air began at the latest start it was given that has passed. The same show
+        # is often listed again further on ("FUV Music"), and that later start is not this one's.
+        starts = _WFUV_STARTS.setdefault(shows[0]["title"], [])
+        begun = [start for start in starts if start <= now]
+        if not begun:
+            # Not seen while it was coming up (the dashboard has only just started): the top of
+            # this hour, remembered so it does not move on an hour with every read.
+            begun = [int(now // 3600 * 3600)]
+            starts.append(begun[0])
+        shows[0]["start"] = max(begun)
     return shows
 
 
