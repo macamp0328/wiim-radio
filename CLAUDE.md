@@ -70,7 +70,9 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
   `dev.py check`, secret safety), pointing here for the full standing rules.
 - `.github/`: GitHub Actions CI (`ci.yml` on Python 3.9 and 3.13, `ruff` bug lint, `gitleaks`
-  secret scan), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
+  secret scan), `pr-review.yml` + `scripts/pr_review.py` (automatic PR code review against
+  `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` secret, updating one sticky
+  comment), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
   `feed-health.yml` (daily live station feed check that opens/closes a `feed-health` issue),
   `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR
   template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
