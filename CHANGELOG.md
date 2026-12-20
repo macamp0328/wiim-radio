@@ -9,6 +9,16 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v18 (20 Dec 2026): Matching Gemini and Claude PR review trails
+
+- Changed: renamed the Gemini review workflow and check to `Gemini PR Review` / `Gemini Code Review`
+  so it matches `Claude PR Review` / `Claude Code Review` side by side in GitHub Checks.
+- Changed: Gemini now posts a fresh review comment on every push (matching Claude) instead of
+  editing its first comment in place, so every pull request keeps a clear history of both models'
+  reviews across commits.
+- Changed: turned `show_full_output` back off on `Claude PR Review` now that authentication is
+  verified, and added matching commit-SHA footers to Claude reviews.
+
 ## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
 
 - Changed: condensed the project from two Python versions (macOS 3.9 and CI 3.13) onto a single
