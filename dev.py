@@ -519,6 +519,7 @@ def pre_commit_hook_script() -> str:
 TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [ -f "$TOP/dev.py" ] || exit 0
 PY="/opt/homebrew/bin/python{suffix}"
+[ -x "$PY" ] || PY="/usr/local/bin/python{suffix}"
 [ -x "$PY" ] || PY="python3"
 exec "$PY" "$TOP/dev.py" pre-commit
 """

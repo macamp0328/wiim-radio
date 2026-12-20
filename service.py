@@ -111,6 +111,7 @@ def hook_script(root: Path) -> str:
 [ "$(git rev-parse --show-toplevel 2>/dev/null)" = "{root}" ] || exit 0
 [ "$(git symbolic-ref --short -q HEAD)" = "main" ] || exit 0
 PY="{PYTHON}"
+[ -x "$PY" ] || PY="/usr/local/bin/python3.14"
 [ -x "$PY" ] || PY="python3"
 exec "$PY" "{root / 'service.py'}" restart --if-installed
 """

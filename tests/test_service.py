@@ -1,6 +1,7 @@
 """Offline tests for service.py: the launchd job and the git hook that restarts the dashboard.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import ast
 import contextlib
 import fcntl
 import io
@@ -59,6 +60,11 @@ class AgentTests(unittest.TestCase):
         with mock.patch.object(service, "PYTHON", "/nonexistent/python3.14"), \
                 mock.patch.object(service.shutil, "which", lambda name: None):
             self.assertEqual(service._python(), sys.executable)
+
+    def test_service_stays_parseable_on_python_3_9(self):
+        # Hammerspoon's onair.lua may still invoke service.py with macOS /usr/bin/python3 (3.9).
+        src = Path(service.__file__).read_text(encoding="utf-8")
+        ast.parse(src, filename="service.py", feature_version=(3, 9))
 
 
 class HookTests(unittest.TestCase):
