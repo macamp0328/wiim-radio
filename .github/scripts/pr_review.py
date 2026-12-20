@@ -39,6 +39,7 @@ Focus ONLY on things that genuinely matter:
 5. Project rules in CLAUDE.md (docs/CHANGELOG.md/ROADMAP.md kept current when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
 
 Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
+Do NOT claim that newer GitHub Action versions (such as @v7) or LLM model IDs do not exist based on older training data.
 Never use em dashes in your response.
 
 Format your review concisely in Markdown:
