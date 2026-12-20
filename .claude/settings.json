@@ -2,9 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(python3 -m unittest:*)",
-      "Bash(/usr/bin/python3 -m unittest:*)",
+      "Bash(/opt/homebrew/bin/python3.14 -m unittest:*)",
       "Bash(python3 dev.py check:*)",
-      "Bash(/usr/bin/python3 dev.py check:*)",
+      "Bash(/opt/homebrew/bin/python3.14 dev.py check:*)",
       "Bash(python3 dev.py secrets:*)",
       "Bash(python3 dev.py worktrees)",
       "Bash(python3 dashboard.py --check)",

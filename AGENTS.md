@@ -1,8 +1,9 @@
 # Agent guide for wiim-radio
 
-This is a personal music and radio project (Python 3.9 standard library only, single-file
-`dashboard.html`, no build step, no third-party packages). Read `CLAUDE.md` for the full standing
-rules and `docs/HANDOFF.md` before changing device or streamer code.
+This is a personal music and radio project (Python 3.14.3 standard library only, pinned in
+`.python-version`, single-file `dashboard.html`, no build step, no third-party packages). Read
+`CLAUDE.md` for the full standing rules and `docs/HANDOFF.md` before changing device or streamer
+code.
 
 ## Working safely in parallel
 
@@ -25,9 +26,9 @@ Multiple agents and sessions often run at the same time on this repo:
    ```sh
    python3 dev.py check
    ```
-   This verifies Python 3.9 syntax, stdlib-only imports, all offline tests on `/usr/bin/python3`,
-   `dashboard.html` inline JS syntax, `CHANGELOG.md` and `ROADMAP.md` rules, zero em dashes, and
-   the secret/forbidden-file scanner.
+   This verifies Python 3.14.3 syntax, stdlib-only imports, all offline tests on the pinned
+   Python (`/opt/homebrew/bin/python3.14`), `dashboard.html` inline JS syntax, `CHANGELOG.md` and
+   `ROADMAP.md` rules, zero em dashes, and the secret/forbidden-file scanner.
 4. **Clean up merged worktrees periodically:**
    ```sh
    python3 dev.py worktrees          # see clean/dirty and merged status

@@ -9,6 +9,18 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
+
+- Changed: condensed the project from two Python versions (macOS 3.9 and CI 3.13) onto a single
+  version, Python 3.14.3, pinned in `.python-version`. The Mac dashboard (`service.py`), local
+  checks (`dev.py`), `Start Dashboard.command`, `.ruff.toml`, and every GitHub Actions workflow now
+  all target Python 3.14.3.
+- Changed: pinned all remaining CI tool versions so builds are reproducible: Node.js `24.5.0` in
+  `.node-version`, `ruff==0.17.8`, `ubuntu-24.04` runners across every workflow, and full commit
+  SHAs (with version comments) for all GitHub Actions.
+- New: offline guardrail tests verify that `.python-version`, `.node-version`, `service.py`,
+  `.ruff.toml`, and all GitHub Actions workflows stay pinned and in sync.
+
 ## v16 (20 Dec 2026): Claude Pro automatic PR review
 
 - New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every

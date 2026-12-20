@@ -10,7 +10,7 @@
     python3 dev.py hooks              install the pre-commit safety hook (leaves service.py hooks alone)
     python3 dev.py hooks --uninstall  remove the pre-commit safety hook
 
-Standard library only, compatible with Python 3.9 (macOS /usr/bin/python3).
+Standard library only, targeting the Python version pinned in .python-version.
 """
 import argparse
 import ast
@@ -28,9 +28,42 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 import release
 
 HERE = Path(__file__).resolve().parent
-SYSTEM_PYTHON = Path("/usr/bin/python3")
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
+
+
+def pinned_python_version(root: Path = HERE) -> str:
+    """Return the exact Python version pinned in .python-version (e.g. '3.14.3')."""
+    path = root / ".python-version"
+    if path.is_file():
+        return path.read_text(encoding="utf-8").strip()
+    return ""
+
+
+def _pinned_major_minor(root: Path = HERE) -> Optional[Tuple[int, int]]:
+    ver = pinned_python_version(root)
+    match = re.match(r"^(\d+)\.(\d+)", ver)
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _find_pinned_python(root: Path = HERE) -> Optional[Path]:
+    mm = _pinned_major_minor(root)
+    if mm is None:
+        return None
+    major, minor = mm
+    candidates = [
+        Path(f"/opt/homebrew/bin/python{major}.{minor}"),
+        Path(f"/usr/local/bin/python{major}.{minor}"),
+    ]
+    which = shutil.which(f"python{major}.{minor}")
+    if which:
+        candidates.append(Path(which))
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    return None
 
 # Files that hold local machine state, secrets, or personal data and must never be committed.
 FORBIDDEN_FILES = {
@@ -214,7 +247,7 @@ def _is_stdlib_module(name: str) -> bool:
 
 
 def check_python_files(paths: Sequence[Path], root: Path = HERE) -> List[str]:
-    """Verify Python 3.9 syntax compatibility and stdlib-only imports."""
+    """Verify Python syntax compatibility and stdlib-only imports."""
     problems: List[str] = []
     local_names = _local_module_names(root)
     for path in paths:
@@ -243,18 +276,23 @@ def check_python_files(paths: Sequence[Path], root: Path = HERE) -> List[str]:
     return problems
 
 
-def check_python39_grammar(paths: Sequence[Path], root: Path = HERE) -> List[str]:
-    """When macOS /usr/bin/python3 (3.9) is present, verify every file parses on it."""
-    if sys.version_info[:2] == (3, 9) or not SYSTEM_PYTHON.exists() or not paths:
+def check_pinned_python_grammar(paths: Sequence[Path], root: Path = HERE) -> List[str]:
+    """When running on a different Python than .python-version, verify every file parses on it."""
+    mm = _pinned_major_minor(root)
+    if mm is None or sys.version_info[:2] == mm or not paths:
+        return []
+    target = _find_pinned_python(root)
+    if target is None:
         return []
     checker = (
         "import ast, sys; "
         "[ast.parse(open(p, encoding='utf-8').read(), filename=p) for p in sys.argv[1:]]"
     )
-    proc = subprocess.run([str(SYSTEM_PYTHON), "-c", checker, *[str(p) for p in paths]],
+    proc = subprocess.run([str(target), "-c", checker, *[str(p) for p in paths]],
                           capture_output=True, text=True)
     if proc.returncode != 0:
-        return [f"Python 3.9 syntax check failed: {(proc.stderr or proc.stdout).strip()}"]
+        ver = pinned_python_version(root)
+        return [f"Python {ver} syntax check failed: {(proc.stderr or proc.stdout).strip()}"]
     return []
 
 
@@ -318,8 +356,12 @@ def check_em_dashes(rel_paths: Iterable[str], root: Path = HERE) -> List[str]:
 def _preferred_python(choice: str = "auto") -> str:
     if choice == "current":
         return sys.executable
-    if SYSTEM_PYTHON.exists():
-        return str(SYSTEM_PYTHON)
+    mm = _pinned_major_minor(HERE)
+    if mm is not None and sys.version_info[:2] == mm:
+        return sys.executable
+    target = _find_pinned_python(HERE)
+    if target is not None:
+        return str(target)
     return sys.executable
 
 
@@ -339,8 +381,9 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
         else:
             print(f"[ OK ] {label}")
 
-    py_problems = check_python_files(py_files, HERE) + check_python39_grammar(py_files, HERE)
-    report(f"Python 3.9 syntax & stdlib-only imports ({len(py_files)} files)", py_problems)
+    pinned = pinned_python_version(HERE) or "3"
+    py_problems = check_python_files(py_files, HERE) + check_pinned_python_grammar(py_files, HERE)
+    report(f"Python {pinned} syntax & stdlib-only imports ({len(py_files)} files)", py_problems)
 
     js_problems = check_dashboard_js(HERE / "dashboard.html")
     node_note = "node --check" if shutil.which("node") else "skipped (node not found)"
@@ -357,7 +400,7 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
 
     if not skip_tests:
         py = _preferred_python(python_choice)
-        ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:2])))"],
+        ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"],
                              capture_output=True, text=True).stdout.strip()
         proc = subprocess.run([py, "-m", "unittest", "discover", "tests"], cwd=HERE, capture_output=True, text=True)
         if proc.returncode == 0:
@@ -384,7 +427,7 @@ def run_pre_commit() -> int:
 
     py_files = [HERE / f for f in files if f.endswith(".py") and (HERE / f).is_file()]
     problems.extend(check_python_files(py_files, HERE))
-    problems.extend(check_python39_grammar(py_files, HERE))
+    problems.extend(check_pinned_python_grammar(py_files, HERE))
 
     if "dashboard.html" in files:
         problems.extend(check_dashboard_js(HERE / "dashboard.html"))
@@ -468,12 +511,15 @@ def run_worktrees(prune: bool = False) -> int:
 
 
 def pre_commit_hook_script() -> str:
+    mm = _pinned_major_minor(HERE)
+    suffix = f"{mm[0]}.{mm[1]}" if mm else "3"
     return f"""#!/bin/sh
 {HOOK_MARK}
 # Blocks committing secrets, forbidden local files, syntax errors, and em dashes in docs.
 TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [ -f "$TOP/dev.py" ] || exit 0
-PY="/usr/bin/python3"
+PY="/opt/homebrew/bin/python{suffix}"
+[ -x "$PY" ] || PY="/usr/local/bin/python{suffix}"
 [ -x "$PY" ] || PY="python3"
 exec "$PY" "$TOP/dev.py" pre-commit
 """
@@ -509,7 +555,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p_check = sub.add_parser("check", help="run all fast offline checks")
     p_check.add_argument("--python", choices=["auto", "current"], default="auto",
-                         help="which Python runs tests (default: /usr/bin/python3 if present)")
+                         help="which Python runs tests (default: pinned Python from .python-version if present)")
     p_check.add_argument("--no-tests", action="store_true", help="skip unittest discovery")
 
     p_sec = sub.add_parser("secrets", help="scan for secrets and forbidden local files")

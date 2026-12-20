@@ -6,7 +6,7 @@ Runs in GitHub Actions on every PR (or locally with --dry-run). Supports:
   - ANTHROPIC_API_KEY (cheap pay-per-use fallback via Anthropic Messages API)
 
 If neither key is set, exits cleanly with a short setup hint so CI stays green.
-Standard library only, compatible with Python 3.9.
+Standard library only, targeting the Python version pinned in .python-version.
 """
 import argparse
 import json
@@ -36,7 +36,7 @@ Keep the review short, practical, and friendly (not enterprise bureaucracy).
 
 Focus ONLY on things that genuinely matter:
 1. Real bugs, edge cases, race conditions, resource leaks, or security/secret exposure.
-2. Python 3.9 compatibility and stdlib-only rule (no 3.10+ syntax like `X | Y`, no third-party imports).
+2. Python compatibility (pinned in .python-version) and the stdlib-only rule (no third-party imports).
 3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
 4. Sound quality first (no audio re-encoding; honest measured bitrates).
 5. Project rules in CLAUDE.md (docs/CHANGELOG.md/ROADMAP.md kept current when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
