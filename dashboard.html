@@ -30,7 +30,7 @@ h1 span{color:var(--acc)}
 .mbtn .dot{display:none;width:7px;height:7px;border-radius:50%;background:var(--live);flex:none}
 .mbtn .dot.live{display:inline-block}
 .mbtn.on .dot.live{box-shadow:0 0 0 1.5px rgba(26,18,6,.75)}
-#saved-btn{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 10px;border-radius:20px;
+#saved-btn,#guide-btn{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 10px;border-radius:20px;
   border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;flex:none}
 #saved-btn .cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:9px;background:rgba(255,179,71,.2);color:var(--acc);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -40,13 +40,13 @@ h1 span{color:var(--acc)}
   h1{font-size:17px}
   .hbar,.hcontrols{gap:5px}
   .mbtn{padding:0 7px;gap:4px;font-size:12.5px}
-  #saved-btn{padding:0 8px;gap:4px;font-size:12.5px}
+  #saved-btn,#guide-btn{padding:0 8px;gap:4px;font-size:12.5px}
 }
 @media(min-width:440px){
   h1{font-size:20px}
   .hbar,.hcontrols{gap:8px}
   .mbtn{padding:0 12px;font-size:14px}
-  #saved-btn{padding:0 12px;font-size:14px}
+  #saved-btn,#guide-btn{padding:0 12px;font-size:14px}
 }
 .mrow{display:flex;align-items:center;margin-top:4px}
 #meta{color:var(--dim);font-size:12px}
@@ -81,6 +81,7 @@ main{display:grid;gap:10px;padding:10px 14px;grid-template-columns:1fr}
 .title{font-size:17px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .artist{opacity:.85;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.then{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* what is next may take two lines */
 .note{color:var(--dim);font-style:italic;font-weight:400}
 .stale .txt{opacity:.55}
 .pie{flex:none;margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--dim);padding:2px;
@@ -181,6 +182,40 @@ dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
 .slink:hover{text-decoration:underline}
 .sempty{color:var(--dim);font-style:italic;font-size:14px;padding:8px 0}
 
+/* The programme guide: stations down the side, hours across the top. One box scrolls both ways;
+   the names and the hours stay put. --gn is the width of the names. */
+#guide-dlg{--gn:86px;width:min(1180px,calc(100vw - 12px));max-width:calc(100vw - 12px);max-height:92dvh}
+.gscroll{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--bg);position:relative;
+  scrollbar-color:#5a4e44 var(--bg);scrollbar-width:thin}
+.ginner{position:relative;min-height:100%}
+.gruler{position:sticky;top:0;z-index:4;height:30px;background:var(--card);border-bottom:1px solid var(--line)}
+.gcorner{position:sticky;left:0;z-index:5;width:var(--gn);height:29px;background:var(--card);border-right:1px solid var(--line);
+  display:flex;align-items:center;padding-left:8px;color:var(--acc);font-size:12px;font-weight:600}
+.ghour{position:absolute;top:0;height:29px;display:flex;align-items:center;padding-left:6px;border-left:1px solid var(--line);
+  color:var(--dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ghour.day{color:var(--acc);font-weight:600;border-left-color:var(--acc)}
+.grow{position:relative;height:48px;border-bottom:1px solid var(--line)}
+.gname{position:sticky;left:0;z-index:3;width:var(--gn);height:47px;padding:0 6px 0 8px;border:0;border-right:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:12px;font-weight:700;line-height:1.15;text-align:left;display:flex;align-items:center}
+.grow.on .gname{color:var(--live)}
+.gshow{position:absolute;top:4px;height:40px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);
+  overflow:clip;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gshow:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.gshow.sel{border-color:var(--acc);background:#2a231c}
+.gshow.live{border-color:rgba(95,211,141,.55)}
+.gshow.usual{border-style:dashed;background:none}
+.gshow.open{border-right-color:transparent;border-radius:8px 0 0 8px;
+  -webkit-mask-image:linear-gradient(to right,#000 55%,transparent);mask-image:linear-gradient(to right,#000 55%,transparent)}
+.glabel{position:sticky;left:calc(var(--gn) + 12px);display:block;width:max-content;max-width:100%;min-width:0}
+.glabel b,.glabel span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glabel b{font-size:13px;font-weight:600;line-height:1.25}
+.glabel span{font-size:11px;color:var(--dim);line-height:1.25}
+.gempty{position:sticky;left:calc(var(--gn) + 10px);display:inline-flex;align-items:center;height:47px;color:var(--dim);font-size:13px;font-style:italic}
+.gnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--warn);z-index:2;pointer-events:none}
+.gdetail{flex:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);min-height:88px;font-size:14px}
+.gdetail b{display:block;font-size:15px}
+.gdetail span{display:block;color:var(--dim);font-size:13px}
+
 #copy-text{width:100%;min-height:92px;padding:10px;border-radius:10px;border:1px solid var(--line);
   background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;resize:none}
 .cacts{display:flex;gap:8px;justify-content:flex-end}
@@ -197,6 +232,7 @@ dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
         <button type="button" id="m-house" class="mbtn on" aria-pressed="true"><i class="dot" aria-hidden="true"></i>House</button>
         <button type="button" id="m-device" class="mbtn" aria-pressed="false"><i class="dot" aria-hidden="true"></i>This device</button>
       </div>
+      <button type="button" id="guide-btn" aria-label="Programme guide">Guide</button>
       <button type="button" id="saved-btn" aria-label="Saved songs">Saved<span class="cnt" id="saved-cnt"></span></button>
     </div>
   </div>
@@ -221,6 +257,15 @@ dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
     <div id="saved-banner" class="banner"></div>
     <ul id="saved-list" class="slist"></ul>
   </div>
+</dialog>
+
+<dialog id="guide-dlg" aria-labelledby="guide-title">
+  <div class="dhead">
+    <h2 id="guide-title">Guide</h2>
+    <button type="button" class="dclose" id="guide-close" aria-label="Close">&times;</button>
+  </div>
+  <div class="gscroll" id="guide-scroll" tabindex="-1"><div class="ginner" id="guide-inner"></div></div>
+  <div class="gdetail" id="guide-detail" role="status"></div>
 </dialog>
 
 <dialog id="copy-dlg" aria-labelledby="copy-title">
@@ -270,8 +315,15 @@ const state = {
   savedLoaded: false,
   savedLoading: false,
   loadSeq: 0,
+  guide: null,          // the last answer from /api/guide
+  guideFrom: 0,         // the moment at the left edge of the grid, in seconds
+  guidePick: null,      // the show that was tapped: "slot:start"
+  guideBlocks: [],      // [left, width, label] of every show drawn, for fitting the labels
 };
 const PIE_GRACE = 120;   // seconds a full pie stays up after a song should have ended
+const GUIDE_PX_PER_HOUR = 120;      // two and a half hours across a phone
+const GUIDE_REFRESH_MS = 300000;    // how often an open guide asks again
+const GUIDE_WAIT_MS = 3000;         // how soon to ask again while the schedules are still being read
 
 function remember(key, value) {
   try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
@@ -824,6 +876,168 @@ async function loadPast(slot) {
 }
 // Cards in one row share a height, so an open list would stretch its neighbours into tall, mostly
 // empty boxes. Mark the cards beside the open one; the stylesheet lets those keep their own height.
+// ---- The programme guide ------------------------------------------------------
+// Times come from the server as seconds since 1970, so every time here is the phone's own.
+function showName(show) {
+  return show.title + (show.host ? " with " + show.host : "");
+}
+function thenLine(s) {            // under a card's programme: "Until 5:00 PM, then Roots & Rhythm"
+  const on = s.on_now, next = s.up_next;
+  const coming = next ? (next.usual ? "usually " : "") + showName(next) : "";
+  if (on && !on.open) return "Until " + clock(on.end) + (coming ? ", then " + coming : "");
+  return next ? "At " + clock(next.start) + ": " + coming : "";
+}
+function hourLabel(seconds) {     // "3 PM"
+  return new Date(seconds * 1000).toLocaleTimeString([], { hour: "numeric" });
+}
+function dayLabel(seconds) {      // "Mon 21 Dec"
+  return new Date(seconds * 1000).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+function guideSpan(now) {         // from the hour before now to the end of tomorrow, by this phone's clock
+  const from = new Date((now - 3600) * 1000); from.setMinutes(0, 0, 0);
+  const to = new Date(now * 1000); to.setHours(0, 0, 0, 0); to.setDate(to.getDate() + 2);
+  return [from.getTime() / 1000, to.getTime() / 1000];
+}
+function guideX(seconds) {
+  return Math.round((seconds - state.guideFrom) / 3600 * GUIDE_PX_PER_HOUR);
+}
+function guideNow() {
+  return Date.now() / 1000 + state.skew;
+}
+function playingSlot() {
+  if (state.mode !== "house") return state.local.slot;
+  const dev = leader();
+  return dev && dev.ok && dev.state === "play" ? dev.slot : null;
+}
+function describeShow(row, show) {
+  const when = clock(show.start) + " to " + (show.open ? "an end the station has not given" : clock(show.end));
+  let more = "";
+  if (show.always) more = "One programme around the clock.";
+  else if (show.usual) more = "Usually. " + row.name + " has not published this yet, so this is what it had on a week before.";
+  return [row.name + ": " + showName(show), show.always ? more : when + (more ? ". " + more : "")];
+}
+function pickShow(row, show, block) {
+  state.guidePick = row.slot + ":" + show.start;
+  for (const other of document.querySelectorAll(".gshow.sel")) other.classList.remove("sel");
+  if (block) block.classList.add("sel");
+  const [head, text] = describeShow(row, show);
+  $("guide-detail").replaceChildren(el("b", null, head), el("span", null, text));
+}
+function guideHint(ready) {
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { zone = ""; }
+  $("guide-detail").replaceChildren(el("b", null, ready ? "Tap a show for more" : "Reading the schedules"),
+    el("span", null, "Times are this device's own" + (zone ? " (" + zone.replace(/_/g, " ") + ")" : "") + ". Tap a station to see its card."));
+}
+function drawGuide(keepPlace) {
+  const g = state.guide, inner = $("guide-inner"), box = $("guide-scroll");
+  if (!g) return;
+  const now = guideNow(), [from, to] = guideSpan(now), names = 86;
+  const place = box.scrollLeft;
+  state.guideFrom = from;
+  const width = guideX(to);
+  inner.style.width = (names + width) + "px";
+  inner.replaceChildren();
+
+  const ruler = el("div", "gruler"), corner = el("div", "gcorner");
+  corner.id = "guide-day";
+  ruler.append(corner);
+  state.guideBlocks = [];
+  for (let t = from; t < to; t += 3600) {
+    const midnight = new Date(t * 1000).getHours() === 0;
+    const mark = el("div", "ghour" + (midnight ? " day" : ""),
+                    midnight ? dayLabel(t) : hourLabel(t));
+    mark.style.left = (names + guideX(t)) + "px"; mark.style.width = GUIDE_PX_PER_HOUR + "px";
+    ruler.append(mark);
+  }
+  inner.append(ruler);
+
+  const on = playingSlot();
+  let picked = null;
+  for (const row of g.stations) {
+    const line = el("div", "grow" + (row.slot === on ? " on" : ""));
+    const name = el("button", "gname", row.name);
+    name.type = "button";
+    name.setAttribute("aria-label", "Show the card for " + row.name);
+    name.onclick = () => { $("guide-dlg").close(); showPlaying(row.slot); };
+    line.append(name);
+    const shows = row.shows.filter(s => s.end > from && s.start < to);
+    if (!shows.length) {
+      const why = row.state === "waiting" ? "Reading the schedule" : row.state === "none" ? "No schedule for this station"
+        : "No schedule right now";
+      line.append(el("span", "gempty", why));
+    }
+    for (const show of shows) {
+      const left = Math.max(0, guideX(show.start)), right = Math.min(width, guideX(show.end));
+      const live = show.start <= now && now < show.end;
+      const block = el("div", "gshow" + (show.usual ? " usual" : "") + (show.open ? " open" : "") + (live ? " live" : ""));
+      block.style.left = (names + left) + "px"; block.style.width = Math.max(4, right - left - 2) + "px";
+      const label = el("div", "glabel");
+      label.append(el("b", null, show.title),
+                   el("span", null, show.always ? "around the clock" : [show.usual ? "usually" : "", show.host].filter(Boolean).join(" \u00b7 ")));
+      block.append(label);
+      const [head, text] = describeShow(row, show);
+      block.setAttribute("aria-label", head + ", " + text);
+      asButton(block, () => pickShow(row, show, block));
+      if (state.guidePick === row.slot + ":" + show.start) picked = [row, show, block];
+      state.guideBlocks.push([left, right - left, label]);
+      line.append(block);
+    }
+    inner.append(line);
+  }
+  const line = el("div", "gnow");
+  line.id = "guide-now";
+  inner.append(line);
+  placeGuideNow();
+  if (picked) pickShow(...picked); else { state.guidePick = null; guideHint(g.ready); }
+  box.scrollLeft = keepPlace ? place : Math.max(0, guideX(now) - 6);
+  fitGuide();
+}
+function placeGuideNow() {        // the line that marks now
+  const line = $("guide-now");
+  if (line) line.style.left = (86 + guideX(guideNow())) + "px";
+}
+// A show's name stays in view while its block scrolls (position: sticky). This gives the name
+// only the room that is left of its block, so the end of a show does not push it off the edge,
+// and says in the corner which day the left edge is in.
+function fitGuide() {
+  const x = $("guide-scroll").scrollLeft;
+  for (const [left, width, label] of state.guideBlocks) {
+    label.style.maxWidth = Math.max(0, Math.min(width - 14, left + width - x - 22)) + "px";
+  }
+  const corner = $("guide-day");
+  if (corner) {
+    const at = new Date((state.guideFrom + x / GUIDE_PX_PER_HOUR * 3600) * 1000);
+    corner.textContent = at.toDateString() === new Date(guideNow() * 1000).toDateString() ? "Today" : "Tomorrow";
+  }
+}
+async function loadGuide(keepPlace) {
+  clearTimeout(loadGuide.timer);
+  if (!$("guide-dlg").open) return;
+  let wait = GUIDE_REFRESH_MS;
+  try {
+    const r = await fetch("/api/guide", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const fresh = await r.json(), first = !state.guide;
+    state.guide = fresh;
+    if (fresh.now) state.skew = fresh.now - Date.now() / 1000;
+    if (!$("guide-dlg").open) return;
+    drawGuide(keepPlace && !first);
+    if (!fresh.ready) wait = GUIDE_WAIT_MS;
+  } catch (e) {
+    if (!state.guide) $("guide-detail").replaceChildren(el("b", null, "Could not load the guide"), el("span", null, "Is the dashboard still running on the Mac?"));
+    wait = GUIDE_WAIT_MS * 3;
+  }
+  loadGuide.timer = setTimeout(() => loadGuide(true), wait);
+}
+function openGuide() {
+  const dlg = $("guide-dlg");
+  if (!dlg.open) dlg.showModal();
+  state.guidePick = null;
+  if (state.guide) drawGuide(false); else $("guide-detail").replaceChildren(el("b", null, "Reading the schedules"));
+  loadGuide(false);
+}
+
 function settle() {
   const open = document.querySelector(".card.open");
   for (const c of document.querySelectorAll(".card")) c.classList.toggle("beside", !!open && c !== open && c.offsetTop === open.offsetTop);
@@ -877,6 +1091,8 @@ function card(s, dev, sw) {
   else txt.append(el("div", "title note", s.note || "No data"));
   const album = s.album && s.album !== s.title ? s.album : null;   // singles repeat the title
   txt.append(el("div", "sub", [s.show, album, s.tag].filter(Boolean).join(" \u00b7 ")));
+  const then = thenLine(s);
+  if (then) txt.append(el("div", "sub then", then));
   now.append(txt);
   if (s.started && s.duration) {
     const pie = el("span", "pie"); pie.setAttribute("role", "img");
@@ -1128,6 +1344,13 @@ updateModeUI(null);
 $("m-house").onclick = () => setMode("house");
 $("m-device").onclick = () => setMode("device");
 $("saved-btn").onclick = openSavedModal;
+$("guide-btn").onclick = openGuide;
+$("guide-close").onclick = () => $("guide-dlg").close();
+$("guide-dlg").addEventListener("click", ev => { if (ev.target === $("guide-dlg")) $("guide-dlg").close(); });
+$("guide-dlg").addEventListener("close", () => clearTimeout(loadGuide.timer));
+$("guide-scroll").addEventListener("scroll", () => {
+  if (!fitGuide.waiting) fitGuide.waiting = requestAnimationFrame(() => { fitGuide.waiting = 0; fitGuide(); });
+}, { passive: true });
 $("saved-close").onclick = () => $("saved-dlg").close();
 $("saved-dlg").addEventListener("click", ev => { if (ev.target === $("saved-dlg")) $("saved-dlg").close(); });
 $("copy-close").onclick = () => $("copy-dlg").close();
@@ -1151,6 +1374,7 @@ load();
 loadSavedKeys();
 setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
 setInterval(() => { if (!document.hidden) tick(); }, 5000);
+setInterval(() => { if (!document.hidden && $("guide-dlg").open) placeGuideNow(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 window.addEventListener("resize", settle);   // the rows change when the number of columns does
 </script>

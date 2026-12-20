@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import nowplaying                               # noqa: E402
+import schedule                                 # noqa: E402
 import traits                                   # noqa: E402
 from stations import BY_SLOT, BY_URL, STATIONS  # noqa: E402
 
@@ -21,6 +22,18 @@ class LineupTests(unittest.TestCase):
     def test_every_feed_exists(self):
         for st in STATIONS:
             self.assertIn(st.feed, nowplaying.FEEDS, st.name)
+
+    def test_every_programme_guide_exists_and_has_the_zone_it_needs(self):
+        # A reader that expands local clock times has nothing to go on without the station's zone.
+        for st in STATIONS:
+            self.assertIn(st.trait("guide"), schedule.GUIDES, st.name)
+            if st.trait("guide") != "one_programme":
+                self.assertTrue(st.trait("feed_zone"), st.name)
+
+    def test_no_station_still_carries_a_tunein_id(self):
+        # TuneIn gave three stations their show names until the programme guide replaced it.
+        for st in STATIONS:
+            self.assertNotRegex(st.feed_arg, r"^s\d+$", st.name)
 
     def test_streams_are_secure_addresses(self):
         for st in STATIONS:
