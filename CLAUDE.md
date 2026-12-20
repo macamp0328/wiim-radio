@@ -72,10 +72,11 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `.github/`: GitHub Actions CI (`ci.yml` on Python 3.9 and 3.13, `ruff` bug lint, `gitleaks`
   secret scan), `pr-review.yml` + `scripts/pr_review.py` (automatic PR code review against
   `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` secret, updating one sticky
-  comment), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push to `main`),
-  `feed-health.yml` (daily live station feed check that opens/closes a `feed-health` issue),
-  `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates), and PR
-  template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
+  comment), `claude-review.yml` (second-opinion PR review powered by a Claude Pro/Max membership
+  via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (auto-publishes new `CHANGELOG.md` entries on push
+  to `main`), `feed-health.yml` (daily live station feed check that opens/closes a `feed-health`
+  issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates),
+  and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/usr/bin/python3`: `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git

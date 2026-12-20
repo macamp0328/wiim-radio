@@ -9,6 +9,13 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v16 (20 Dec 2026): Claude Pro automatic PR review
+
+- New: added `.github/workflows/claude-review.yml` using `anthropics/claude-code-action` so every
+  pull request can also get an automatic second-opinion review powered by a Claude Pro/Max
+  membership (`CLAUDE_CODE_OAUTH_TOKEN`, no separate API billing). Skips cleanly until the token
+  secret is added, and supports on-demand runs via `workflow_dispatch`.
+
 ## v15 (20 Dec 2026): Automatic PR code review
 
 - New: every pull request (except Dependabot bumps) now gets an automatic, low-noise code review
