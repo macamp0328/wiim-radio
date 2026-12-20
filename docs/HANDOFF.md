@@ -197,6 +197,16 @@ Tested:
   switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
   volumes, mutes, group and station were put back and read back three times.
 
+- **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
+  CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
+  leaf renewal on LAN IP change without rotating the CA, custom cert loading, and `tls.py` CLI
+  (`status`, `init`, `renew`). `ThreadingHTTPSServer` verified end-to-end on `/`, `/status`,
+  `/https`, `/https/ca.crt`, `/manifest.webmanifest`, `/sw.js`, and `/api/status` over real
+  TLS verified against the downloaded `ca.crt`, plus graceful handling of plain-HTTP probes on
+  the HTTPS port and clean `_close_ports` ordering. Reverse-proxy mode (`--trust-proxy`) tested
+  for hosted R8 scheme, same-origin, and OAuth redirect URI handling. Port 443 confirmed
+  bindable without root on this Mac. Not yet tried on a real Android phone.
+
 Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
@@ -217,8 +227,9 @@ Not tested:
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
 - `restore`.
-- "Add to Home screen" on the Android phone. The manifest and icons are served and tested, but
-  there is no Android phone emulator on this Mac.
+- "Add to Home screen" and L13 HTTPS on the Android phone: installing `onair-local-ca.crt` from
+  `/https`, launching `https://onair.local` full screen in Chrome, and tapping Share to verify
+  the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
 - An update that fails its tests, on the real Mac. Only rehearsed.
