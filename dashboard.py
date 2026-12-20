@@ -96,13 +96,14 @@ class NowPlayingCache:
 
     def _fetch(self, st: Station) -> None:
         info: dict = {}
+        heard: dict = {}
         error: Optional[Exception] = None
         try:
             try:
                 info = nowplaying.now_playing(st)
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
-            at = time.time()
+            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
             on = self.guide.on_now(st, at) if self.guide else None
             if on and not on.get("always"):     # one programme all day is the station, not a show
                 info = nowplaying.with_show(info, schedule.label(on))
@@ -112,7 +113,7 @@ class NowPlayingCache:
             error, at = e, time.time()
         with self._lock:                            # the card and its health change together, so the
             if error is None:                       # status page never sees one without the other
-                entry = {"info": info, "at": at, "stale": False}
+                entry = {"info": info, "heard": heard, "at": at, "stale": False}
             else:
                 previous = self._entries.get(st.slot)
                 if previous and at - previous["at"] < STALE_AFTER:
@@ -120,7 +121,7 @@ class NowPlayingCache:
                 else:
                     entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
             self._entries[st.slot] = entry
-            self._note_health(st.slot, at, info=info, error=error)
+            self._note_health(st.slot, at, info=heard, error=error)
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
         """Call it with the lock held."""
@@ -142,7 +143,7 @@ class NowPlayingCache:
             rows = []
             for st in self.stations:
                 h, entry = self._health.get(st.slot), self._entries.get(st.slot)
-                info = entry["info"] if entry and entry["at"] else {}
+                info = entry.get("heard", entry["info"]) if entry and entry["at"] else {}
                 if not h:
                     state = "waiting"
                 elif h["failing_since"]:
@@ -737,8 +738,8 @@ def guide_notes(row: dict) -> List[str]:
 
 
 def guide_payload() -> dict:
-    """The programme guide: every station's shows from an hour ago to two days ahead, which covers
-    the end of tomorrow wherever the phone is. Times are seconds since 1970; the page turns them
+    """The programme guide: every station's shows from two hours ago to two days ahead, which covers
+    the hour before now, where the grid opens, to the end of tomorrow wherever the phone is. Times are seconds since 1970; the page turns them
     into its own. `ready` is false until every schedule has been tried once after a start.
     It only reads what the guide already holds; it asks no station anything."""
     now = time.time()

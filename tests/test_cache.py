@@ -198,6 +198,16 @@ class CacheAndGuideTests(unittest.TestCase):
         self.row(Schedule(self.on))
         self.assertEqual(seen[0]["show"], "The Roadhouse with Greg Vandy")
 
+    def test_the_guide_s_show_does_not_pass_for_the_feed_naming_something(self):
+        # The status page calls out a feed that answers but names nothing. A show from the
+        # schedule must not hide that.
+        self.answer = {"note": dashboard.nowplaying.NOTHING}
+        cache = dashboard.NowPlayingCache(STATIONS[:1], guide=Schedule(self.on))
+        cache.refresh()
+        self.assertEqual(cache.snapshot()["stations"][0]["title"], "The Roadhouse with Greg Vandy")     # the card
+        health = cache.health()[0]
+        self.assertEqual((health["state"], health["heard"], health["said"]), ("ok", None, dashboard.nowplaying.NOTHING))
+
     def test_a_guide_that_blows_up_costs_only_that_answer(self):
         class Broken(Schedule):
             def on_now(self, station, when=None):

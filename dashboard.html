@@ -1009,8 +1009,10 @@ function fitGuide() {
   }
   const corner = $("guide-day");
   if (corner) {
-    const at = new Date((state.guideFrom + x / GUIDE_PX_PER_HOUR * 3600) * 1000);
-    corner.textContent = at.toDateString() === new Date(guideNow() * 1000).toDateString() ? "Today" : "Tomorrow";
+    const at = new Date((state.guideFrom + x / GUIDE_PX_PER_HOUR * 3600) * 1000), today = new Date(guideNow() * 1000);
+    at.setHours(12, 0, 0, 0); today.setHours(12, 0, 0, 0);            // noon to noon, so a 23 hour day still counts as one
+    const days = Math.round((at - today) / 86400000);
+    corner.textContent = days < 0 ? "Yesterday" : days > 0 ? "Tomorrow" : "Today";
   }
 }
 async function loadGuide(keepPlace) {

@@ -76,6 +76,41 @@ class SpanTests(unittest.TestCase):
         self.assertGreaterEqual(max(s["end"] for s in seen), clock[0] + schedule.AHEAD)
 
 
+class ClockChangeTests(unittest.TestCase):
+    """The night the clocks go forward, 14 Mar 2027: 2 AM to 3 AM never happens in New York."""
+
+    DAY, ZONE = date(2027, 3, 14), "America/New_York"
+
+    def test_a_time_the_clocks_jump_over_is_the_moment_of_the_jump(self):
+        jump = utc("2027-03-14 07:00")                      # 2 AM standard time, which is 3 AM daylight time
+        self.assertEqual([schedule.at(self.DAY, m, self.ZONE) for m in (120, 150, 179, 180)], [jump] * 4)
+        self.assertEqual(schedule.at(self.DAY, 119, self.ZONE), jump - 60)
+        self.assertEqual(schedule.at(self.DAY, 240, self.ZONE), jump + HOUR)
+
+    def test_a_show_listed_in_the_missing_hour_does_not_eat_the_one_after_it(self):
+        slots = [{"day": 6, "start": 0, "end": 120, "title": "Overnight"}, {"day": 6, "start": 180, "end": 360, "title": "Sleepy Hollow"},
+                 {"day": 6, "start": 120, "end": 180, "title": "Night Hour"}, {"day": 6, "start": 360, "end": 600, "title": "Morning"}]
+        start = utc("2027-03-14 05:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual(brief(shows), [("14 05:00", "14 07:00", "Overnight"), ("14 07:00", "14 10:00", "Sleepy Hollow"),
+                                        ("14 10:00", "14 14:00", "Morning")])
+
+    def test_half_hour_rows_through_the_missing_hour(self):
+        slots = [{"day": 6, "start": a, "end": b, "title": t} for a, b, t in
+                 ((0, 120, "One"), (120, 150, "Two"), (150, 180, "Two and a half"), (180, 300, "Three"), (300, 420, "Five"))]
+        start = utc("2027-03-14 05:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual([s["title"] for s in shows], ["One", "Three", "Five"])
+        self.assertEqual(brief(shows)[1], ("14 07:00", "14 09:00", "Three"))
+
+    def test_the_night_the_clocks_go_back_has_no_holes(self):
+        slots = [{"day": 6, "start": 0, "end": 120, "title": "One"}, {"day": 6, "start": 120, "end": 300, "title": "Two"}]
+        start = utc("2026-11-01 03:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual(shows[0]["end"], shows[1]["start"])
+        self.assertEqual(brief(shows)[1][1], "01 10:00")                # 5 AM standard time
+
+
 class WeeklyTests(unittest.TestCase):
     def test_a_slot_becomes_a_moment_in_the_station_s_zone(self):
         # Noon on Sunday in Seattle is 20:00 UTC in winter.
@@ -165,6 +200,23 @@ class TidyTests(unittest.TestCase):
         tidy = schedule.tidy([self.show(0, 1, "First"), self.show(0, 2, "Second")])
         self.assertEqual(self.hours(tidy), [(0, 2, "Second")])
 
+    def test_a_show_with_no_length_is_dropped_and_harms_nothing(self):
+        tidy = schedule.tidy([self.show(3, 5, "Real"), self.show(3, 3, "Ghost"), self.show(5, 4, "Backwards"), self.show(5, 6, "Next")])
+        self.assertEqual(self.hours(tidy), [(3, 5, "Real"), (5, 6, "Next")])
+
+    def test_the_same_show_listed_again_inside_itself_keeps_its_end(self):
+        tidy = schedule.tidy([self.show(0, 6, "Mix"), self.show(2, 3, "Mix"), self.show(6, 7, "Next")])
+        self.assertEqual(self.hours(tidy), [(0, 6, "Mix"), (6, 7, "Next")])
+
+    def test_a_show_that_is_replaced_does_not_split_the_one_around_it(self):
+        tidy = schedule.tidy([self.show(0, 1, "X"), self.show(1, 2, "Y"), self.show(1, 3, "X")])
+        self.assertEqual(self.hours(tidy), [(0, 3, "X")])
+
+    def test_the_last_show_with_no_end_is_still_on_when_it_is_on_air_now(self):
+        # WFUV's page lists only the show on air, which began two and a half hours ago.
+        tidy = schedule.tidy([self.show(0, None, "Long Show")], NOW + 2.5 * HOUR)
+        self.assertEqual((tidy[0]["end"], tidy[0]["open"]), (NOW + 3.5 * HOUR, True))
+
     def test_shows_with_no_name_or_no_start_are_dropped(self):
         self.assertEqual(schedule.tidy([{"start": NOW, "end": NOW + 1, "title": ""}, {"start": None, "end": NOW, "title": "A"}]), [])
 
@@ -236,15 +288,25 @@ class WeeklySourceTests(unittest.TestCase):
     ]}
 
     def test_kexp_weekday_one_is_monday(self):
-        slots = schedule.parse_kexp_slots(self.KEXP, "2026-12-20")
-        self.assertEqual(slots, [
-            {"day": 6, "start": 540, "end": 720, "title": "The Roadhouse", "host": "Greg Vandy"},
-            {"day": 0, "start": 1320, "end": 60, "title": "Variety Mix", "host": "Sean"}])
+        slots = schedule.parse_kexp_slots(self.KEXP)
+        self.assertEqual(slots[:2], [
+            {"day": 6, "start": 540, "end": 720, "title": "The Roadhouse", "host": "Greg Vandy", "from": "2023-09-13"},
+            {"day": 0, "start": 1320, "end": 60, "title": "Variety Mix", "host": "Sean", "from": "2020-08-20"}])
+        self.assertEqual(schedule.parse_kexp_slots({}), [])
 
     def test_kexp_slots_that_are_over_or_not_begun_are_left_out(self):
-        self.assertEqual(len(schedule.parse_kexp_slots(self.KEXP, "2026-12-20")), 2)
-        self.assertEqual(len(schedule.parse_kexp_slots(self.KEXP)), 4)           # no date given: all of them
-        self.assertEqual(schedule.parse_kexp_slots({}), [])
+        self.assertEqual([(s["title"], s.get("from"), s.get("to")) for s in schedule.parse_kexp_slots(self.KEXP)[2:]],
+                         [("Gone", "2020-08-20", "2026-01-01"), ("Not yet", "2027-01-01", None)])
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.KEXP):
+            shows = schedule.fetch_kexp(station("kexp", "America/Los_Angeles"), utc("2026-12-20 18:00"))
+        self.assertEqual({s["title"] for s in shows}, {"The Roadhouse", "Variety Mix"})
+
+    def test_a_slot_changes_hands_on_its_own_day_not_on_the_day_it_is_read(self):
+        # Read on Sunday 20 Dec: Monday's show changes on the 21st, and Monday must show the new one.
+        slots = [{"day": 0, "start": 360, "end": 600, "title": "Old Monday Show", "to": "2026-12-20"},
+                 {"day": 0, "start": 360, "end": 600, "title": "New Monday Show", "from": "2026-12-21"}]
+        shows = schedule.weekly(slots, "America/Los_Angeles", NOW, NOW + 48 * HOUR)
+        self.assertEqual([s["title"] for s in shows], ["New Monday Show"])
 
     def test_kexp_on_a_sunday_morning_in_seattle(self):
         with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.KEXP):
@@ -444,13 +506,43 @@ class CurrentTests(unittest.TestCase):
 
     def test_last_week_fills_the_hours_the_station_has_not_published(self):
         real = schedule.parse_current_schedule(self.TODAY)
-        guesses = schedule.usual_after(real, schedule.parse_current_schedule(self.LAST_SUNDAY), NOW + 48 * HOUR)
+        guesses = schedule.usual_after(real, schedule.parse_current_schedule(self.LAST_SUNDAY), NOW + 48 * HOUR, "America/Chicago")
         # Today's real show ends at 3 PM in Minneapolis. Last week Gannon began at 2: his guess starts at 3.
         self.assertEqual(brief(sorted(guesses, key=lambda s: s["start"])),
                          [("20 21:00", "21 01:00", "The Current Music"), ("21 01:00", "21 03:00", "The Local Show"),
                           ("21 03:00", "21 06:00", "The Current Music")])
         self.assertTrue(all(s["usual"] for s in guesses))
         self.assertEqual(guesses[-1]["host"], "Gannon")
+
+    def test_a_week_on_is_the_same_time_on_the_station_s_clock_when_the_clocks_change(self):
+        # 2 PM to 7 PM on Sunday 25 Oct 2026 in Minneapolis, daylight time. The clocks go back on 1 Nov.
+        last_week = [{"start": utc("2026-10-25 19:00"), "end": utc("2026-10-26 00:00"), "title": "The Current Music"}]
+        guess = schedule.usual_after([], last_week, utc("2026-11-03 00:00"), "America/Chicago")[0]
+        self.assertEqual(brief([guess]), [("01 20:00", "02 01:00", "The Current Music")])     # still 2 PM to 7 PM there
+        # And forward on 14 Mar 2027.
+        last_week = [{"start": utc("2027-03-07 20:00"), "end": utc("2027-03-08 01:00"), "title": "The Current Music"}]
+        guess = schedule.usual_after([], last_week, utc("2027-03-16 00:00"), "America/Chicago")[0]
+        self.assertEqual(brief([guess]), [("14 19:00", "15 00:00", "The Current Music")])
+
+    def test_a_past_day_that_gave_nothing_is_asked_for_again_after_an_hour(self):
+        answers = {"12-13": ["<html>503 try later</html>", self.LAST_SUNDAY]}
+        asked = []
+
+        def page(url, wait):
+            asked.append(url.rsplit("/", 1)[1])
+            if url.endswith("the-current"):
+                return self.TODAY
+            waiting = answers.get(url[-5:])
+            return waiting.pop(0) if waiting else "<html></html>"
+
+        st = station("current", "America/Chicago")
+        with mock.patch.dict(schedule._CURRENT_PAST, clear=True), mock.patch.object(schedule.nowplaying, "http_get", side_effect=page):
+            first = schedule.fetch_current(st, NOW)
+            soon = schedule.fetch_current(st, NOW + 1800)
+            later = schedule.fetch_current(st, NOW + 3700)
+        self.assertFalse(any(s.get("usual") for s in first + soon))
+        self.assertEqual(asked.count("2026-12-13"), 2)                 # not asked again within the hour
+        self.assertTrue(any(s.get("usual") for s in later))
 
     def test_a_day_that_is_over_is_read_once(self):
         asked = []

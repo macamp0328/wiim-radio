@@ -34,7 +34,7 @@ from stations import Station
 Show = Dict[str, Any]
 Slot = Dict[str, Any]          # one line of a weekly pattern: day (Monday is 0), start and end in minutes
 
-BACK = 3600                    # how far behind now a schedule is kept
+BACK = 2 * 3600                # how far behind now a schedule is kept: the grid opens at the hour before now
 AHEAD = 48 * 3600              # and how far ahead the page may ask: the end of tomorrow, wherever the phone is
 GAP = 120                      # a gap this short between two shows is how the source writes "then"
 GUIDE_SECONDS = 1800           # how often a schedule given day by day is read again
@@ -83,23 +83,32 @@ def local_days(zone: str, start: float, end: float) -> List[date]:
 
 def at(day: date, minutes: int, zone: str) -> int:
     """A station's clock time on one of its days, as seconds since 1970. 1440 is the next midnight."""
-    midnight = datetime(day.year, day.month, day.day, tzinfo=ZoneInfo(zone))
-    return round((midnight + timedelta(minutes=minutes)).timestamp())
+    tz = ZoneInfo(zone)
+    when, skipped = datetime(day.year, day.month, day.day, tzinfo=tz) + timedelta(minutes=minutes), 0
+    # On the night the clocks go forward an hour of clock times never happens. Every time in it
+    # is the moment of the jump, so a show listed inside it gets no length and one that ends in
+    # it ends at the jump.
+    while datetime.fromtimestamp(when.timestamp(), tz).replace(tzinfo=None) != when.replace(tzinfo=None):
+        when, skipped = when - timedelta(minutes=1), 60
+    return round(when.timestamp()) + skipped
 
 
 def weekly(slots: List[Slot], zone: str, start: float, end: float) -> List[Show]:
     """A weekly pattern as dated shows, for the stretch between `start` and `end`.
-    An end at or before its start means the show runs past midnight."""
+    An end at or before its start means the show runs past midnight. A slot may carry `from`
+    and `to`, the first and last day (as "2026-12-21") it applies to."""
     shows: List[Show] = []
     for day in [local_days(zone, start, start)[0] - timedelta(days=1)] + local_days(zone, start, end):
         for slot in slots:
             if slot["day"] != day.weekday():
                 continue
+            if (slot.get("from") or "") > day.isoformat() or day.isoformat() > (slot.get("to") or "9"):
+                continue                        # a slot that has not begun, or has ended, by that day
             first, last = slot["start"], slot["end"]
             if last <= first:
                 last += 1440
             begin, finish = at(day, first, zone), at(day, last, zone)
-            if finish > start and begin < end:
+            if finish > begin and finish > start and begin < end:
                 shows.append(_show(begin, finish, slot.get("title"), slot.get("host")))
     return shows
 
@@ -113,31 +122,40 @@ def _show(start, end, title, host=None, **extra) -> Show:
     return show
 
 
-def tidy(shows: List[Show]) -> List[Show]:
+def tidy(shows: List[Show], now: float = 0) -> List[Show]:
     """One station's shows in order, as the grid wants them.
 
     Where two overlap, the one that starts later wins and the earlier is cut short. A gap of a
-    minute or two is closed. A show with no end runs to the next one; the last such gets an hour
-    past the last time it was listed and is marked `open`. Neighbours that are the same show become one. A host already named in
-    the title is not repeated."""
+    minute or two is closed. A show with no end runs to the next one; the last such is marked
+    `open` and gets an hour past the last time it was listed, or past `now` if it is still on.
+    Neighbours that are the same show become one, as does the same show listed twice over the
+    same hours. A show with no length is dropped. A host already named in the title is not
+    repeated."""
     out: List[Show] = []
     reaches = 0
-    for show in sorted((dict(s) for s in shows if s.get("title") and s.get("start")), key=lambda s: s["start"]):
+    usable = (dict(s) for s in shows if s.get("title") and s.get("start") and (s.get("end") is None or s["end"] > s["start"]))
+    for show in sorted(usable, key=lambda s: s["start"]):
         if show.get("host") and show["host"].lower() in show["title"].lower():
             del show["host"]
-        if out:
+        joined = False
+        while out and not joined:
             before = out[-1]
-            if before.get("end") is None or before["end"] > show["start"] or show["start"] - before["end"] <= GAP:
+            touching = before.get("end") is None or show["start"] - before["end"] <= GAP
+            if touching and _same(before, show):
+                ends = [e for e in (before.get("end"), show.get("end")) if e is not None and e > show["start"]]
+                before["end"] = max(ends) if ends else None
+                joined = True
+                break
+            if touching:
                 before["end"] = show["start"]
-            if before["end"] <= before["start"]:
-                out.pop()                       # two with one start: the later listed replaces it
-            elif before["end"] == show["start"] and _same(before, show):
-                before["end"], reaches = show.get("end"), show["start"]
-                continue
-        out.append(show)
+            if before["end"] > before["start"]:
+                break
+            out.pop()                           # two with one start: the later listed replaces it
+        if not joined:
+            out.append(show)
         reaches = show["start"]
     if out and out[-1].get("end") is None:
-        out[-1].update(end=reaches + 3600, open=True)      # an hour past the last time it was listed
+        out[-1].update(end=int(max(reaches, now)) + 3600, open=True)
     return [s for s in out if s["end"] > s["start"]]
 
 
@@ -207,27 +225,28 @@ def fetch_cadence(st: Station, now: float) -> List[Show]:
 
 
 # ---- Stations that publish a weekly pattern ----------------------------------------
-def parse_kexp_slots(data: dict, today: str = "") -> List[Slot]:
-    """KEXP's time slots: weekday 1 is Monday, times are Seattle's."""
+def parse_kexp_slots(data: dict) -> List[Slot]:
+    """KEXP's time slots: weekday 1 is Monday, times are Seattle's. A slot that is about to end,
+    or has not begun, says which days it applies to, and `weekly` keeps it to those."""
     slots = []
     for row in (data or {}).get("results") or []:
         first, last = clock_minutes(row.get("start_time")), clock_minutes(row.get("end_time"), end=True)
         weekday = row.get("weekday")
         if first is None or last is None or not isinstance(weekday, int) or not 1 <= weekday <= 7:
             continue
-        if today and ((row.get("end_date") or today) < today or (row.get("start_date") or today) > today):
-            continue                            # a slot that has ended, or has not begun
         if row.get("program_name"):
-            slots.append({"day": weekday - 1, "start": first, "end": last, "title": row["program_name"],
-                          "host": ", ".join(row.get("host_names") or [])})
+            slot = {"day": weekday - 1, "start": first, "end": last, "title": row["program_name"],
+                    "host": ", ".join(row.get("host_names") or [])}
+            for key, field in (("from", "start_date"), ("to", "end_date")):
+                if isinstance(row.get(field), str) and row[field]:
+                    slot[key] = row[field][:10]
+            slots.append(slot)
     return slots
 
 
 def fetch_kexp(st: Station, now: float) -> List[Show]:
-    zone = st.trait("feed_zone")
-    today = datetime.fromtimestamp(now, ZoneInfo(zone)).date().isoformat()
-    return weekly(parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT), today),
-                  zone, *span(now, GUIDE_SLOW_SECONDS))
+    return weekly(parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT)),
+                  st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wxpn_programs(rows) -> List[Slot]:
@@ -408,19 +427,23 @@ def _unescaped(text: str) -> str:
         return text
 
 
-def usual_after(real: List[Show], last_week: List[Show], until: float) -> List[Show]:
+def usual_after(real: List[Show], last_week: List[Show], until: float, zone: str) -> List[Show]:
     """Last week's shows moved a week on, for the hours the station has said nothing about yet:
-    from the end of the last real show. They are marked `usual`."""
+    from the end of the last real show. They are marked `usual`. A week on is the same time on
+    the station's clock, which is not 168 hours later in a week when the clocks change."""
     known = max((s["end"] for s in real), default=0)
+    tz = ZoneInfo(zone)
+    week_on = lambda when: round((datetime.fromtimestamp(when, tz) + timedelta(days=7)).timestamp())
     guesses = []
     for show in last_week:
-        start, end = show["start"] + 7 * 86400, show["end"] + 7 * 86400
+        start, end = week_on(show["start"]), week_on(show["end"])
         if end > known and start < until:
             guesses.append({**show, "start": max(start, known), "end": end, "usual": True})
     return guesses
 
 
-_CURRENT_PAST: Dict[str, List[Show]] = {}    # a day that is over never changes, so it is read once
+_CURRENT_PAST: Dict[str, Tuple[List[Show], float]] = {}    # a day that is over never changes, so it is read once
+EMPTY_AGAIN_SECONDS = 3600     # but a past day's page that gave nothing is asked for again after this long
 
 
 def fetch_current(st: Station, now: float) -> List[Show]:
@@ -431,15 +454,17 @@ def fetch_current(st: Station, now: float) -> List[Show]:
     last_week: List[Show] = []
     for day in local_days(zone, now, span(now)[1]):
         key = (day - timedelta(days=7)).isoformat()
-        if key not in _CURRENT_PAST:
+        past, asked = _CURRENT_PAST.get(key, ([], 0))
+        if not past and now - asked >= EMPTY_AGAIN_SECONDS:
             try:
-                _CURRENT_PAST[key] = parse_current_schedule(nowplaying.http_get(f"{address}/{key}", PAGE_WAIT))
+                past = parse_current_schedule(nowplaying.http_get(f"{address}/{key}", PAGE_WAIT))
             except Exception:
                 continue                        # the real shows are still worth having
-        last_week += _CURRENT_PAST[key]
+            _CURRENT_PAST[key] = (past, now)
+        last_week += past
     for key in sorted(_CURRENT_PAST)[:-8]:
         del _CURRENT_PAST[key]
-    return real + usual_after(real, last_week, span(now)[1])
+    return real + usual_after(real, last_week, span(now)[1], zone)
 
 
 # ---- A station that is one programme around the clock --------------------------------
@@ -504,7 +529,7 @@ class Guide:
             return False
         try:
             start, end = span(now, reader.every)
-            shows = [s for s in tidy(reader.fetch(st, now)) if s["end"] > start and s["start"] < end]
+            shows = [s for s in tidy(reader.fetch(st, now), now) if s["end"] > start and s["start"] < end]
             error = "" if shows else "no shows found"
         except Exception as e:
             shows, error = [], " ".join(f"{type(e).__name__}: {e}".split())[:160]
