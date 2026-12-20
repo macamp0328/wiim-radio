@@ -208,12 +208,19 @@ Tested:
   view while scrolling, the corner changed from Today to Tomorrow, The Current's later hours
   were dashed and said "usually", tapping a show filled the strip at the bottom, and tapping a
   station's name closed the guide and opened its card. The status page listed each schedule.
+  The trial was left running across 4:00 PM Eastern: at 4:02 the cards had moved on by
+  themselves (The Current to Gannon, which was the "usually" guess and turned out right, WFUV to
+  Cavalcade, WUNC to BBC Newshour). A second reviewer then read the whole change and found nine
+  edge cases, all fixed with tests before the pull request: clock-change days, the same show
+  listed twice, a KEXP slot changing hands, and a schedule's show hiding a silent feed on the
+  status page.
 
 Not tested:
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
   hours pinned. A browser at phone width stood in.
 - The schedule readers on any day but a Sunday, and across a daylight-saving change. The
-  weekday and time zone handling is covered by offline tests only.
+  weekday and time zone handling, including both clock-change nights, is covered by offline
+  tests only.
 - Whether GitHub's servers can reach every schedule. The daily feed health job now reads them
   too, and three hosts are new to it (`xpn.org`, `wncu.org`, WQXR's schedule host).
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
