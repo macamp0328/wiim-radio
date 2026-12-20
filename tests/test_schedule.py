@@ -536,6 +536,26 @@ class ScrapedDayTests(unittest.TestCase):
         self.assertEqual(schedule.parse_wfuv("<html>New site</html>", NOW, "America/New_York"), [])
         self.assertEqual(schedule.parse_wfuv("", NOW, "America/New_York"), [])
 
+    def test_wfuv_strip_with_pieces_missing_gives_what_it_can_and_never_raises(self):
+        zone = "America/New_York"
+        item = '<div class="carousel-item">'
+        for page in ("on-air-carousel",                                                     # the strip's name and nothing else
+                     "on-air-carousel" + item,                                              # an item cut off at its start
+                     "on-air-carousel" + item + '<p class="text">',                         # a name that never closes
+                     "on-air-carousel" + item + "On air now",                               # on air, but no name
+                     "on-air-carousel" + item + 'Starting Dec 20 at 04:00 PM',              # a time, but no name
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20',    # a date with no time
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Foo 20 at 04:00 PM',
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM',
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20 at 44:00 PM',
+                     self.WFUV[:len(self.WFUV) // 2], self.WFUV[:len(self.WFUV) // 3]):     # the real page, cut short
+            shows = schedule.parse_wfuv(page, NOW, zone)
+            self.assertTrue(all(s["title"] for s in shows), page)
+        self.assertEqual(schedule.parse_wfuv("on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM', NOW, zone), [])
+        st = station("wfuv")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=""):
+            self.assertEqual(schedule.fetch_wfuv(st, NOW), [])                             # an empty answer from the site
+
     def test_wfuv_remembers_when_the_show_on_air_was_due_to_start(self):
         st = station("wfuv")
         later = self.WFUV.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
