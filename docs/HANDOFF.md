@@ -48,6 +48,11 @@ His stated preference: Claude does the work end to end; he plugs things in and c
   (`.node-version`), `ruff`, Ubuntu runners (`ubuntu-24.04`), and all GitHub Actions by commit SHA.
 - **A branch and a pull request for everything** (Miles, 19 Dec). Nothing is pushed straight to
   main, and Miles merges. The same goes for the menu bar item in his `helpers` repository.
+- **Dynamic version assignment on merge** (Miles, 20 Dec). Because multiple PRs and agent sessions
+  stay open in parallel and merge in dynamic order, PRs never edit `CHANGELOG.md` or pick a version
+  number. Instead, a PR adds an unnumbered fragment in `changelog.d/`, and GitHub Actions
+  (`Auto Release` via `release.py auto`) stamps the next sequential `vN` entry into `CHANGELOG.md`,
+  deletes the fragment, pushes the release commit, and publishes the GitHub Release on merge.
 - **Merging is the deploy** (19 Dec, roadmap R7 and R2). The hosted dashboard looks at GitHub
   every five minutes, tests new code in a bare copy before taking it, and restarts itself.
   Miles wanted "Go back one version" in place before the Mac updated itself, and wanted new code

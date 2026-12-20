@@ -3,9 +3,11 @@
 What changed in On Air, newest first. It is written for the person using it: what you would
 notice, not a list of commits.
 
-Each entry is one version that was merged to main, which is also what the Mac runs. The same
-entries are on the repository's Releases page on GitHub, each with a tag (`v1`, `v2` and so on)
-marking the exact code. `python3 release.py` checks this file and publishes it there.
+Each entry is one version that was merged to main, which is also what the Mac runs. Open pull
+requests add a small unnumbered fragment file in `changelog.d/` instead of editing this file
+directly; on merge to `main`, GitHub Actions (`Auto Release`) assigns the next version number
+(`v1`, `v2` and so on), prepends the entry here, removes the fragment, and publishes the matching
+GitHub Release. `python3 release.py` checks both and manages releases.
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 

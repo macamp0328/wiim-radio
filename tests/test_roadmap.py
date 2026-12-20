@@ -48,7 +48,11 @@ class RoadmapTests(unittest.TestCase):
 
     def test_a_finished_section_says_when_and_points_at_the_change_log(self):
         for match in re.finditer(r"^### \u2705 ([A-Z]\d+)\. .*\n\n(.*)$", self.text, re.M):
-            self.assertRegex(match.group(2), r"^\*\*Done on \d{1,2} [A-Z][a-z]{2} \d{4}\*\* \(v\d+ in `CHANGELOG.md`\)\.$", match.group(1))
+            self.assertRegex(
+                match.group(2),
+                r"^\*\*Done on \d{1,2} [A-Z][a-z]{2} \d{4}\*\* \((?:v\d+ in|see) `CHANGELOG\.md`\)\.$",
+                match.group(1),
+            )
 
     def test_the_four_built_on_18_dec_are_marked(self):
         done = {n for n, ticked in sections(self.text).items() if ticked}

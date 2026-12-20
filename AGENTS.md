@@ -27,8 +27,9 @@ Multiple agents and sessions often run at the same time on this repo:
    python3 dev.py check
    ```
    This verifies Python 3.14.3 syntax, stdlib-only imports, all offline tests on the pinned
-   Python (`/opt/homebrew/bin/python3.14`), `dashboard.html` inline JS syntax, `CHANGELOG.md` and
-   `ROADMAP.md` rules, zero em dashes, and the secret/forbidden-file scanner.
+   Python (`/opt/homebrew/bin/python3.14`), `dashboard.html` inline JS syntax, `CHANGELOG.md`,
+   `changelog.d/` fragments, and `ROADMAP.md` rules, zero em dashes, and the secret/forbidden-file
+   scanner.
 4. **Clean up merged worktrees periodically:**
    ```sh
    python3 dev.py worktrees          # see clean/dirty and merged status
@@ -47,12 +48,14 @@ Multiple agents and sessions often run at the same time on this repo:
 
 ## Shipping to main
 
-1. Keep docs current (`README.md`, `ROADMAP.md`, `CHANGELOG.md`, `CLAUDE.md`, `docs/HANDOFF.md`)
-   in the same branch. No em dashes in docs or user-facing UI.
+1. Keep docs current (`README.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/HANDOFF.md`) in the same
+   branch, and add an unnumbered `.md` fragment in `changelog.d/` if behavior changed (never edit
+   `CHANGELOG.md` or pick a version number in a PR). No em dashes in docs or user-facing UI.
 2. Run `python3 dev.py check` and ensure it passes cleanly.
 3. Push the branch and open a pull request against `main` (never push straight to `main`). Once
-   merged, the Mac's auto-updater runs the tests and restarts onto the new version automatically
-   (or `python3 service.py update` hurries it), and GitHub Actions (`Auto Release`) publishes the
-   newest `CHANGELOG.md` entry as a GitHub Release automatically.
+   merged, GitHub Actions (`Auto Release`) stamps the `changelog.d/` fragment into `CHANGELOG.md`
+   with the next sequential version (`v18`, `v19`, ...), pushes the release commit, and publishes
+   the GitHub Release automatically. The Mac's auto-updater runs the tests and restarts onto the
+   new version automatically (or `python3 service.py update` hurries it once `Auto Release` finishes).
 4. Confirm with `python3 service.py status` and test the live deployed dashboard before reporting
    the work as shipped.

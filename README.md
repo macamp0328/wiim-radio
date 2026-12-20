@@ -193,11 +193,12 @@ the page to be served over https, which it is not; that is idea L13 in `ROADMAP.
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
-| `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
-| `release.py` | Checks the change log and publishes its entries as GitHub releases. |
+| `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
+| `changelog.d/` | Pending release-note fragments added by open pull requests (unnumbered, so parallel PRs never collide on version numbers). |
+| `release.py` | Validates `CHANGELOG.md` and `changelog.d/`, stamps the next version on merge, and publishes GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), automatic AI PR code reviews (`pr-review.yml` with free `GEMINI_API_KEY` and `claude-review.yml` with a Claude Pro/Max `CLAUDE_CODE_OAUTH_TOKEN`), automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), automatic AI PR code reviews (`pr-review.yml` with free `GEMINI_API_KEY` and `claude-review.yml` with a Claude Pro/Max `CLAUDE_CODE_OAUTH_TOKEN`), automatic version stamping and GitHub Releases from `changelog.d/`, daily station feed health check, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 

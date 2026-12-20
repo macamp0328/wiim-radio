@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
-"""The change log, and the GitHub releases made from it.
+"""The change log, pending fragments in changelog.d/, and GitHub releases.
 
-CHANGELOG.md is the record of what changed, one entry per version shipped to main. This tool
-checks that file and publishes its entries as GitHub releases (a tag such as v7 on the shipped
-commit, with the entry's text), so the Releases page on GitHub says what the file says.
+Pull requests do not edit CHANGELOG.md or pick a version number. Instead, a PR that changes
+behavior adds a small unnumbered fragment file in changelog.d/ (e.g. changelog.d/my-change.md):
 
-    python3 release.py                          # list the versions, and which are on GitHub
-    python3 release.py check                    # is CHANGELOG.md well formed? Works offline
-    python3 release.py publish                  # publish the newest entry at the commit GitHub's main is at
+    # Short plain-English title
+
+    - New: what Miles would notice.
+    - Fixed: something else.
+
+When the PR merges to main, GitHub Actions (Auto Release) runs `python3 release.py auto`, which
+assigns the next sequential version (v18, v19, ...), stamps today's date, prepends the entry to
+CHANGELOG.md, deletes the fragment, pushes the release commit, and publishes the GitHub Release.
+
+    python3 release.py                          # list versions on GitHub and any pending fragments
+    python3 release.py check                    # validate CHANGELOG.md and changelog.d/ offline
+    python3 release.py stamp                    # locally stamp changelog.d/ into CHANGELOG.md (no git/gh)
+    python3 release.py auto                     # CI: stamp, commit, push, and publish pending fragments
+    python3 release.py publish                  # publish the newest entry at GitHub's main
     python3 release.py publish v3 --at ca7e422  # publish or correct an older one at a named commit
 
 `publish` on a version that is already on GitHub rewrites that release's title and text and
@@ -18,13 +28,20 @@ import argparse
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional
+from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 HERE = Path(__file__).resolve().parent
 CHANGELOG = HERE / "CHANGELOG.md"
+FRAGMENTS_DIR = HERE / "changelog.d"
 HEADING = re.compile(r"^## v(\d+) \((\d{1,2} [A-Z][a-z]{2} \d{4})\): (\S.*)$")   # ## v7 (18 Dec 2026): Title
+FRAGMENT_TITLE = re.compile(r"^# (\S.*)$")                                        # # Short title
+VERSION_PREFIX = re.compile(r"^v\d+(?:[\s:(]|$)", re.I)
+SAFE_FRAGMENT_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
+RELEASE_TZ = "America/New_York"
+PUSH_ATTEMPTS = 3
 
 
 class Entry(NamedTuple):
@@ -44,6 +61,25 @@ class Entry(NamedTuple):
     @property
     def day(self) -> datetime:
         return datetime.strptime(self.date, "%d %b %Y")
+
+
+class Fragment(NamedTuple):
+    path: Path
+    title: str
+    body: str
+
+
+def format_date(day: date) -> str:
+    """Format a date the way CHANGELOG.md writes it: '20 Dec 2026' (no leading zero)."""
+    return f"{day.day} {day.strftime('%b %Y')}"
+
+
+def today_date() -> date:
+    """Today's calendar date in Miles's local timezone (falls back to system local date)."""
+    try:
+        return datetime.now(ZoneInfo(RELEASE_TZ)).date()
+    except ZoneInfoNotFoundError:
+        return datetime.now().date()
 
 
 def parse(text: str) -> List[Entry]:
@@ -86,56 +122,357 @@ def problems(text: str) -> List[str]:
     return wrong
 
 
-def run(*command: str, feed: Optional[str] = None) -> str:
-    done = subprocess.run(command, cwd=HERE, input=feed, capture_output=True, text=True)
+def _is_ignored_fragment_name(name: str) -> bool:
+    return name.startswith(".") or name.lower() == "readme.md"
+
+
+def fragment_files(fragments_dir: Path = FRAGMENTS_DIR) -> List[Path]:
+    """Return sorted pending markdown fragment files in changelog.d/ (ignoring README.md and dotfiles)."""
+    if not fragments_dir.is_dir():
+        return []
+    return sorted(
+        p for p in fragments_dir.iterdir()
+        if p.is_file() and p.suffix == ".md" and not _is_ignored_fragment_name(p.name)
+    )
+
+
+def parse_fragment(text: str, path: Path) -> Optional[Fragment]:
+    """Parse a single changelog.d/ fragment into a Fragment, or None if its title line is invalid."""
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+    if idx >= len(lines):
+        return None
+    match = FRAGMENT_TITLE.match(lines[idx])
+    if not match:
+        return None
+    title = match.group(1).strip()
+    body = "\n".join(lines[idx + 1:]).strip()
+    return Fragment(path=path, title=title, body=body)
+
+
+def fragment_problems(text: str, name: str = "fragment.md") -> List[str]:
+    """Validate one changelog.d/ fragment. Empty list when valid."""
+    wrong: List[str] = []
+    if not SAFE_FRAGMENT_NAME.match(name):
+        wrong.append(f"{name}: filename must be lowercase letters, digits, hyphens, underscores or dots ending in .md")
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+    if idx >= len(lines):
+        return wrong + [f"{name}: fragment is empty"]
+    first = lines[idx]
+    match = FRAGMENT_TITLE.match(first)
+    if not match:
+        wrong.append(f"{name}: first line must be '# Short title' (no version number or date), got {first!r}")
+    else:
+        title = match.group(1).strip()
+        if VERSION_PREFIX.match(title):
+            wrong.append(f"{name}: do not hardcode a version number in the title ({title!r}); versions are assigned on merge")
+        body_lines = lines[idx + 1:]
+        body = "\n".join(body_lines).strip()
+        if not body:
+            wrong.append(f"{name}: nothing written under the title")
+        for line in body_lines:
+            if line.startswith("## "):
+                wrong.append(f"{name}: fragments must not contain '##' headings ({line!r})")
+    if "\u2014" in text:
+        wrong.append(f"{name}: contains an em dash; the docs do not use them")
+    return wrong
+
+
+def all_problems(changelog_text: str, fragments_dir: Path = FRAGMENTS_DIR) -> List[str]:
+    """Validate CHANGELOG.md and every pending file in changelog.d/."""
+    wrong = [f"CHANGELOG.md: {p}" for p in problems(changelog_text)]
+    if fragments_dir.is_dir():
+        for path in sorted(fragments_dir.iterdir()):
+            if _is_ignored_fragment_name(path.name):
+                continue
+            if not path.is_file():
+                wrong.append(f"changelog.d/{path.name}: unexpected subdirectory; place .md fragments directly in changelog.d/")
+                continue
+            if path.suffix != ".md":
+                wrong.append(f"changelog.d/{path.name}: fragments must end in .md")
+                continue
+            text = path.read_text(encoding="utf-8")
+            wrong.extend(f"changelog.d/{p}" for p in fragment_problems(text, path.name))
+    return wrong
+
+
+def next_version(entries: List[Entry], existing_tags: Iterable[str] = ()) -> int:
+    """Return the next sequential version number, refusing if git tags are ahead of CHANGELOG.md."""
+    changelog_max = max((e.version for e in entries), default=0)
+    tag_versions = [int(m.group(1)) for t in existing_tags if (m := re.fullmatch(r"v(\d+)", t.strip()))]
+    tag_max = max(tag_versions, default=0)
+    if tag_max > changelog_max:
+        raise ValueError(
+            f"git tag v{tag_max} already exists ahead of CHANGELOG.md (newest v{changelog_max}); "
+            "resolve the mismatch before assigning the next version"
+        )
+    return changelog_max + 1
+
+
+def prepend_entry(changelog_text: str, entry: Entry) -> str:
+    """Insert a new numbered Entry ahead of the first existing '## ' entry in CHANGELOG.md."""
+    block = f"## {entry.tag} ({entry.date}): {entry.title}\n\n{entry.body.strip()}\n"
+    match = re.search(r"^## ", changelog_text, re.M)
+    if match:
+        prefix = changelog_text[:match.start()].rstrip("\n")
+        suffix = changelog_text[match.start():]
+        if prefix:
+            return f"{prefix}\n\n{block}\n{suffix}"
+        return f"{block}\n{suffix}"
+    base = changelog_text.rstrip("\n")
+    return f"{base}\n\n{block}" if base else block
+
+
+def resolve_stamp_date(entries: List[Entry], day: Optional[date] = None) -> str:
+    """Choose the date string for a newly stamped entry, never earlier than the previous entry."""
+    chosen = day or today_date()
+    if entries:
+        newest_day = entries[0].day.date()
+        if chosen < newest_day:
+            chosen = newest_day
+    return format_date(chosen)
+
+
+def _git_tags(root: Path = HERE) -> List[str]:
+    done = subprocess.run(["git", "tag", "--list", "v*"], cwd=root, capture_output=True, text=True)
+    if done.returncode != 0:
+        return []
+    return [line.strip() for line in done.stdout.splitlines() if line.strip()]
+
+
+def _order_fragments(paths: List[Path], root: Path = HERE) -> List[Path]:
+    """Order pending fragments by when git first added them (oldest first), breaking ties by filename."""
+    def sort_key(path: Path) -> Tuple[int, str]:
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            rel = path.name
+        done = subprocess.run(
+            ["git", "log", "--diff-filter=A", "--format=%ct", "-n", "1", "--", rel],
+            cwd=root, capture_output=True, text=True,
+        )
+        raw = done.stdout.strip()
+        ts = int(raw) if done.returncode == 0 and raw.isdigit() else sys.maxsize
+        return (ts, path.name)
+
+    return sorted(paths, key=sort_key)
+
+
+def stamp_fragment(
+    fragment_path: Path,
+    changelog_path: Path = CHANGELOG,
+    existing_tags: Iterable[str] = (),
+    day: Optional[date] = None,
+) -> Entry:
+    """Stamp a single changelog.d/ fragment into CHANGELOG.md and delete the fragment file."""
+    frag_text = fragment_path.read_text(encoding="utf-8")
+    frag_wrong = fragment_problems(frag_text, fragment_path.name)
+    if frag_wrong:
+        raise ValueError("; ".join(frag_wrong))
+    frag = parse_fragment(frag_text, fragment_path)
+    if frag is None:
+        raise ValueError(f"{fragment_path.name}: could not parse fragment")
+
+    changelog_text = changelog_path.read_text(encoding="utf-8")
+    cl_wrong = problems(changelog_text)
+    if cl_wrong:
+        raise ValueError("CHANGELOG.md is malformed: " + "; ".join(cl_wrong))
+    entries = parse(changelog_text)
+
+    ver = next_version(entries, existing_tags=existing_tags)
+    date_str = resolve_stamp_date(entries, day=day)
+    entry = Entry(version=ver, date=date_str, title=frag.title, body=frag.body)
+    updated = prepend_entry(changelog_text, entry)
+    after_wrong = problems(updated)
+    if after_wrong:
+        raise ValueError("stamped CHANGELOG.md failed validation: " + "; ".join(after_wrong))
+
+    changelog_path.write_text(updated, encoding="utf-8")
+    fragment_path.unlink()
+    return entry
+
+
+def stamp_all(
+    changelog_path: Path = CHANGELOG,
+    fragments_dir: Path = FRAGMENTS_DIR,
+    existing_tags: Iterable[str] = (),
+    day: Optional[date] = None,
+    root: Path = HERE,
+) -> List[Entry]:
+    """Stamp all pending fragments in changelog.d/ into CHANGELOG.md in order."""
+    paths = _order_fragments(fragment_files(fragments_dir), root=root)
+    stamped: List[Entry] = []
+    tags = list(existing_tags)
+    for path in paths:
+        entry = stamp_fragment(path, changelog_path=changelog_path, existing_tags=tags, day=day)
+        tags.append(entry.tag)
+        stamped.append(entry)
+    return stamped
+
+
+def run(*command: str, feed: Optional[str] = None, cwd: Path = HERE) -> str:
+    done = subprocess.run(command, cwd=cwd, input=feed, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"{' '.join(command[:3])} failed: {(done.stderr or done.stdout).strip()}")
     return done.stdout.strip()
 
 
-def on_github() -> Dict[str, str]:
+def on_github(cwd: Path = HERE) -> Dict[str, str]:
     """Tag -> title of every release on GitHub."""
     listing = run("gh", "release", "list", "--limit", "1000", "--json", "tagName,name",
-                  "--jq", ".[] | [.tagName, .name] | @tsv")
+                  "--jq", ".[] | [.tagName, .name] | @tsv", cwd=cwd)
     return dict(line.split("\t", 1) for line in listing.splitlines() if "\t" in line)
 
 
-def publish(entry: Entry, at: Optional[str]) -> str:
+def publish(entry: Entry, at: Optional[str], cwd: Path = HERE) -> str:
     """Create the release, or bring an existing one's title and text up to date."""
-    if entry.tag in on_github():
-        run("gh", "release", "edit", entry.tag, "--title", entry.name, "--notes-file", "-", feed=entry.body)
+    if entry.tag in on_github(cwd=cwd):
+        run("gh", "release", "edit", entry.tag, "--title", entry.name, "--notes-file", "-", feed=entry.body, cwd=cwd)
         return f"{entry.tag} was already on GitHub; its title and text now match CHANGELOG.md"
-    run("git", "fetch", "--quiet", "origin", "main")
-    main = run("git", "rev-parse", "origin/main")
+    run("git", "fetch", "--quiet", "origin", "main", cwd=cwd)
+    main = run("git", "rev-parse", "origin/main", cwd=cwd)
     if at:
-        commit = run("git", "rev-parse", "--verify", at + "^{commit}")
-        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, main], cwd=HERE).returncode:
+        commit = run("git", "rev-parse", "--verify", at + "^{commit}", cwd=cwd)
+        if subprocess.run(["git", "merge-base", "--is-ancestor", commit, main], cwd=cwd).returncode:
             raise SystemExit(f"{at} is not part of main on GitHub, so it cannot be released")
     else:
         commit = main                          # the newest entry describes what was just pushed
-        pushed = subprocess.run(["git", "show", f"{main}:CHANGELOG.md"], cwd=HERE, capture_output=True, text=True).stdout
+        pushed = subprocess.run(["git", "show", f"{main}:CHANGELOG.md"], cwd=cwd, capture_output=True, text=True).stdout
         if entry not in parse(pushed):
             raise SystemExit(f"{entry.tag} is not in CHANGELOG.md on GitHub's main yet. Push first, then publish.")
-    run("gh", "release", "create", entry.tag, "--target", commit, "--title", entry.name, "--notes-file", "-", feed=entry.body)
-    run("git", "fetch", "--quiet", "origin", "tag", entry.tag)
+    run("gh", "release", "create", entry.tag, "--target", commit, "--title", entry.name, "--notes-file", "-", feed=entry.body, cwd=cwd)
+    run("git", "fetch", "--quiet", "origin", "tag", entry.tag, cwd=cwd)
     return f"{entry.tag} published at {commit[:7]}: {entry.title}"
 
 
+def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int = PUSH_ATTEMPTS) -> List[Tuple[Entry, str]]:
+    """Stamp each pending fragment on main into its own release commit and push to origin/main.
+
+    Retries cleanly if another PR merges to origin/main between checkout and push.
+    Returns [(Entry, commit_sha), ...] in the order created, or [] when no fragments are pending.
+    """
+    changelog_path = root / "CHANGELOG.md"
+    fragments_dir = root / "changelog.d"
+
+    if run("git", "status", "--porcelain", cwd=root):
+        raise SystemExit("working tree has uncommitted changes; refusing to auto-release")
+
+    for attempt in range(1, attempts + 1):
+        run("git", "fetch", "--quiet", "--tags", "origin", "+refs/heads/main:refs/remotes/origin/main", cwd=root)
+        remote_main = run("git", "rev-parse", "origin/main", cwd=root)
+        head = run("git", "rev-parse", "HEAD", cwd=root)
+        if head != remote_main:
+            if subprocess.run(["git", "merge-base", "--is-ancestor", head, remote_main], cwd=root).returncode != 0:
+                raise SystemExit("local HEAD is not an ancestor of origin/main; refusing to overwrite commits")
+            run("git", "reset", "--hard", "--quiet", remote_main, cwd=root)
+
+        paths = _order_fragments(fragment_files(fragments_dir), root=root)
+        if not paths:
+            return []
+
+        tags = _git_tags(root)
+        created: List[Tuple[Entry, str]] = []
+        for path in paths:
+            try:
+                entry = stamp_fragment(path, changelog_path=changelog_path, existing_tags=tags, day=day)
+            except ValueError as err:
+                run("git", "reset", "--hard", "--quiet", remote_main, cwd=root)
+                raise SystemExit(f"cannot stamp {path.name}: {err}") from err
+            tags.append(entry.tag)
+            rel_frag = path.relative_to(root).as_posix()
+            run("git", "add", "--", "CHANGELOG.md", rel_frag, cwd=root)
+            run("git", "commit", "-m", f"Release {entry.tag}: {entry.title}", cwd=root)
+            commit = run("git", "rev-parse", "HEAD", cwd=root)
+            created.append((entry, commit))
+
+        pushed = subprocess.run(
+            ["git", "push", "origin", "HEAD:refs/heads/main"],
+            cwd=root, capture_output=True, text=True,
+        )
+        if pushed.returncode == 0:
+            return created
+
+        # Another PR landed on main while we were stamping; reset to origin/main and retry.
+        run("git", "reset", "--hard", "--quiet", remote_main, cwd=root)
+        if attempt == attempts:
+            err_msg = (pushed.stderr or pushed.stdout).strip()
+            raise SystemExit(f"git push failed after {attempts} attempts: {err_msg}")
+
+    return []
+
+
+def auto_release(root: Path = HERE, day: Optional[date] = None) -> List[str]:
+    """CI entry point: stamp any pending fragments on main and publish GitHub Releases.
+
+    When no fragments are pending (e.g. a manual typo fix in CHANGELOG.md or workflow_dispatch),
+    syncs the newest CHANGELOG.md entry to GitHub Releases.
+    """
+    created = stamp_and_push(root=root, day=day)
+    messages: List[str] = []
+    if created:
+        for entry, commit in created:
+            messages.append(publish(entry, at=commit, cwd=root))
+        return messages
+
+    changelog_text = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    wrong = problems(changelog_text)
+    if wrong:
+        raise SystemExit("CHANGELOG.md is malformed: " + "; ".join(wrong))
+    entries = parse(changelog_text)
+    if not entries:
+        return ["No changelog entries to publish."]
+    messages.append(publish(entries[0], at=None, cwd=root))
+    return messages
+
+
+def _parse_cli_date(raw: Optional[str]) -> Optional[date]:
+    if not raw:
+        return None
+    try:
+        return datetime.strptime(raw, "%d %b %Y").date()
+    except ValueError as err:
+        raise SystemExit(f"--date must look like '20 Dec 2026', got {raw!r}") from err
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check CHANGELOG.md and publish it as GitHub releases.")
-    parser.add_argument("command", nargs="?", default="list", choices=["list", "check", "publish"])
+    parser = argparse.ArgumentParser(description="Check CHANGELOG.md and changelog.d/, and publish GitHub releases.")
+    parser.add_argument("command", nargs="?", default="list", choices=["list", "check", "stamp", "auto", "publish"])
     parser.add_argument("version", nargs="?", help="for publish: which version, such as v3 (default: the newest)")
     parser.add_argument("--at", help="for publish: the commit the version was shipped at (default: GitHub's main)")
+    parser.add_argument("--date", help="for stamp/auto: override the release date (e.g. '20 Dec 2026')")
     args = parser.parse_args()
 
     text = CHANGELOG.read_text(encoding="utf-8")
-    wrong, entries = problems(text), parse(text)
+    wrong = all_problems(text, FRAGMENTS_DIR)
+    entries = parse(text)
+    pending = fragment_files(FRAGMENTS_DIR)
+
     for line in wrong:
-        print("CHANGELOG.md:", line)
+        print(line)
     if args.command == "check" or wrong:
         if not wrong:
-            print(f"CHANGELOG.md is fine: {len(entries)} versions, newest {entries[0].tag}")
+            frag_note = f", {len(pending)} pending fragment{'s' if len(pending) != 1 else ''} in changelog.d/" if pending else ""
+            print(f"CHANGELOG.md is fine: {len(entries)} versions, newest {entries[0].tag}{frag_note}")
         return 1 if wrong else 0
+
+    if args.command == "stamp":
+        if not pending:
+            print("No pending fragments in changelog.d/.")
+            return 0
+        stamped = stamp_all(CHANGELOG, FRAGMENTS_DIR, existing_tags=_git_tags(HERE), day=_parse_cli_date(args.date), root=HERE)
+        for entry in stamped:
+            print(f"Stamped {entry.tag} ({entry.date}): {entry.title}")
+        return 0
+
+    if args.command == "auto":
+        for line in auto_release(root=HERE, day=_parse_cli_date(args.date)):
+            print(line)
+        return 0
 
     if args.command == "publish":
         wanted = [e for e in entries if e.tag == (args.version or entries[0].tag)]
@@ -148,6 +485,12 @@ def main() -> int:
     for entry in entries:
         state = "on GitHub" if there.get(entry.tag) == entry.name else "title differs on GitHub" if entry.tag in there else "NOT on GitHub yet"
         print(f"{entry.tag:>4}  {entry.date:<12} {state:<24} {entry.title}")
+    if pending:
+        print("\nPending fragments in changelog.d/ (assigned a version on merge to main):")
+        for path in pending:
+            frag = parse_fragment(path.read_text(encoding="utf-8"), path)
+            title = frag.title if frag else "(unparsed)"
+            print(f"  - {path.name}: {title}")
     missing = [e.tag for e in entries if e.tag not in there]
     if missing:
         print(f"To publish the newest: python3 release.py publish   (missing: {', '.join(missing)})")
