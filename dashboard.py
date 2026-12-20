@@ -49,8 +49,9 @@ WEB_PORT = 80                # also served when it is free, so the address needs
 HTTPS_PORT = 443             # served when free and TLS is enabled, for full-screen Android app and native Share
 HTTPS_FALLBACK_PORT = 8443   # used if port 443 is busy on this machine
 HTTPS_HANDSHAKE_TIMEOUT = 10 # seconds a TLS handshake may take before giving up
+TLS_CHECK_SECONDS = 86400    # how often a long-running local CA dashboard checks leaf cert expiry/IP
 LOCAL_NAME = "onair.local"   # announced on the home network while the dashboard runs
-TRUST_PROXY = False          # trust X-Forwarded-Proto/Host when behind a hosted reverse proxy (R8)
+TRUST_PROXY = False          # trust X-Forwarded-Proto/Host behind a hosted proxy (never enable on direct LAN)
 DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
 NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent
@@ -587,16 +588,24 @@ class ThreadingHTTPSServer(ThreadingHTTPServer):
     """ThreadingHTTPServer that performs TLS handshakes on each worker thread.
 
     Keeping the listening socket plain TCP prevents a slow client or an untrusted-CA rejection
-    from blocking accept() for everyone else, and keeps aborted handshakes quiet."""
+    from blocking accept() for everyone else, and keeps aborted handshakes quiet. The SSLContext
+    can be swapped atomically via `reload_ssl_context` when a leaf certificate renews."""
 
     def __init__(self, server_address, RequestHandlerClass, ssl_context: ssl.SSLContext):
-        self.ssl_context = ssl_context
+        self._ssl_lock = threading.Lock()
+        self._ssl_context = ssl_context
         super().__init__(server_address, RequestHandlerClass)
+
+    def reload_ssl_context(self, ssl_context: ssl.SSLContext) -> None:
+        with self._ssl_lock:
+            self._ssl_context = ssl_context
 
     def process_request_thread(self, request, client_address) -> None:
         try:
             request.settimeout(HTTPS_HANDSHAKE_TIMEOUT)
-            tls_sock = self.ssl_context.wrap_socket(request, server_side=True)
+            with self._ssl_lock:
+                ctx = self._ssl_context
+            tls_sock = ctx.wrap_socket(request, server_side=True)
         except (ssl.SSLError, OSError):
             self.shutdown_request(request)
             return
@@ -679,6 +688,7 @@ TLS_STATE: dict = {      # filled in by main() when HTTPS is active
     "expires": None,
     "ca_cert": None,
     "ca_fingerprint": "",
+    "leaf_fingerprint": "",
     "error": "",
 }
 CACHE = NowPlayingCache(STATIONS)
@@ -1138,7 +1148,11 @@ def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str 
             f"<a class=\"btn\" href=\"{html.escape(https_url)}\">Open {html.escape(https_url)}</a>"
             if https_url else ""
         )
-        fp_html = f"<p>CA SHA-256 fingerprint:<br><code>{html.escape(ca_fingerprint)}</code></p>" if ca_fingerprint else ""
+        fp_html = (
+            "<p>CA SHA-256 fingerprint (check against <code>python3 tls.py status</code> on the Mac "
+            f"before installing):<br><code>{html.escape(ca_fingerprint)}</code></p>"
+            if ca_fingerprint else ""
+        )
         exp_html = (
             f"<p>Server certificate valid through <strong>{html.escape(exp_text)}</strong> "
             "(renews automatically without reinstalling the CA).</p>"
@@ -1153,6 +1167,8 @@ def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str 
             "</div>"
             "<ol>"
             "<li>Tap <strong>Download CA certificate</strong> above to save <code>onair-local-ca.crt</code>.</li>"
+            "<li>Because this page is over plain HTTP, compare the CA SHA-256 fingerprint below against "
+            "<code>python3 tls.py status</code> on the Mac before installing.</li>"
             "<li>Open Android <strong>Settings &gt; Security &amp; privacy &gt; More security &amp; privacy &gt; "
             "Encryption &amp; credentials &gt; Install a certificate &gt; CA certificate</strong> "
             "(on Samsung: <strong>Other security settings &gt; Install from device storage &gt; CA certificate</strong>), "
@@ -1697,7 +1713,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--tls-key", help="path to a TLS private key PEM file (requires --tls-cert)")
     parser.add_argument("--no-tls", action="store_true", help="do not start an HTTPS listener")
     parser.add_argument("--trust-proxy", action="store_true",
-                        help="trust X-Forwarded-Proto and X-Forwarded-Host from a hosted reverse proxy")
+                        help="trust X-Forwarded-Proto and X-Forwarded-Host behind a hosted reverse proxy (never use with direct LAN access)")
     parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl, certs/, and youtube_cache.json")
     parser.add_argument("--no-bonjour", action="store_true", help="do not announce onair.local via dns-sd")
     return parser.parse_args(argv)
@@ -1713,8 +1729,41 @@ def _reset_tls_state() -> None:
         "expires": None,
         "ca_cert": None,
         "ca_fingerprint": "",
+        "leaf_fingerprint": "",
         "error": "",
     })
+
+
+def maybe_renew_tls(
+    https_server: ThreadingHTTPSServer,
+    data_dir: Path,
+    local_hostname: str,
+    lan_ip: str = "",
+    force: bool = False,
+) -> bool:
+    """Renew and hot-reload the local leaf certificate if it is nearing expiry or the LAN IP changed."""
+    if TLS_STATE.get("mode") != "local_ca":
+        return False
+    ips = ["127.0.0.1"] + ([lan_ip] if tls._valid_ip(lan_ip) else [])
+    bundle = tls.ensure_server_cert(data_dir / "certs", hosts=(local_hostname, "localhost"), ips=ips, force=force)
+    new_fp = str((bundle.get("info") or {}).get("fingerprint") or "")
+    if not force and new_fp and new_fp == TLS_STATE.get("leaf_fingerprint"):
+        return False
+    https_server.reload_ssl_context(tls.build_ssl_context(bundle["cert"], bundle["key"]))
+    TLS_STATE["expires"] = (bundle.get("info") or {}).get("not_after")
+    TLS_STATE["leaf_fingerprint"] = new_fp
+    return True
+
+
+def _watch_tls(https_server: ThreadingHTTPSServer, data_dir: Path, local_hostname: str,
+               stop_event: threading.Event, every: float = TLS_CHECK_SECONDS) -> None:
+    """Periodically check local leaf certificate expiry and LAN IP while the dashboard stays running."""
+    while not stop_event.wait(every):
+        try:
+            if maybe_renew_tls(https_server, data_dir, local_hostname, lan_ip=_lan_address()):
+                print(f"{time.strftime('%H:%M')}  Renewed local HTTPS certificate", flush=True)
+        except Exception:
+            pass
 
 
 def _start_https_server(
@@ -1774,6 +1823,7 @@ def _start_https_server(
         "expires": info.get("not_after"),
         "ca_cert": str(bundle["ca_cert"]) if bundle.get("ca_cert") else None,
         "ca_fingerprint": str(ca_info.get("fingerprint") or ""),
+        "leaf_fingerprint": str(info.get("fingerprint") or ""),
         "error": "",
     })
     return https_server
@@ -1853,6 +1903,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), _interrupt)
     local_name = LocalName(LOCAL_NAME, port)
+    tls_stop = threading.Event()
     web_serving = False
     https_serving = False
     try:
@@ -1875,6 +1926,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             TLS_STATE["url"] = url(LOCAL_NAME if named else display_host, https.server_address[1], scheme="https")
             threading.Thread(target=https.serve_forever, daemon=True).start()
             https_serving = True
+            if TLS_STATE.get("mode") == "local_ca":
+                threading.Thread(
+                    target=_watch_tls,
+                    args=(https, CONFIG.parent, LOCAL_NAME, tls_stop),
+                    daemon=True,
+                ).start()
         if web:
             threading.Thread(target=web.serve_forever, daemon=True).start()
             web_serving = True
@@ -1895,6 +1952,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 local_name.stop()
             finally:
                 service.stop_preflight()    # a test run of newer code in flight must not outlive this dashboard
+                tls_stop.set()
                 if trial_tmp:
                     trial_tmp.cleanup()
     return 0

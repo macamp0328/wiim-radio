@@ -27,6 +27,10 @@ import tls        # noqa: E402
 class CertGenerationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        try:
+            tls.find_openssl()
+        except tls.TLSError as e:
+            raise unittest.SkipTest(f"openssl not available: {e}") from e
         cls._tmp = tempfile.TemporaryDirectory(prefix="onair-tls-test-")
         cls.cert_dir = Path(cls._tmp.name) / "certs"
         cls.bundle = tls.ensure_server_cert(
@@ -86,6 +90,32 @@ class CertGenerationTests(unittest.TestCase):
             self.assertIn("192.168.86.99", renewed["info"]["ip_addresses"])
             self.assertTrue(tls._verify_signed_by(renewed["cert"], renewed["ca_cert"]))
 
+    def test_ca_carries_name_constraints_and_rejects_public_domains(self):
+        out = tls._run_openssl(["x509", "-in", str(self.bundle["ca_cert"]), "-noout", "-text"]).stdout
+        self.assertIn("X509v3 Name Constraints", out)
+        self.assertIn("DNS:onair.local", out)
+        self.assertIn("DNS:localhost", out)
+        with tempfile.TemporaryDirectory(prefix="onair-nc-test-") as td:
+            d = Path(td)
+            bad_cfg = d / "bad.cnf"
+            bad_cfg.write_text(
+                "[req]\ndistinguished_name = dn\nprompt = no\n[dn]\nCN = example.com\n"
+                "[v3]\nbasicConstraints = critical, CA:FALSE\nsubjectAltName = DNS:example.com\n",
+                encoding="utf-8",
+            )
+            tls._run_openssl([
+                "req", "-new", "-newkey", "rsa:2048", "-nodes",
+                "-keyout", str(d / "bad.key"), "-out", str(d / "bad.csr"), "-config", str(bad_cfg),
+            ])
+            tls._run_openssl([
+                "x509", "-req", "-in", str(d / "bad.csr"),
+                "-CA", str(self.bundle["ca_cert"]), "-CAkey", str(self.cert_dir / "ca.key"),
+                "-CAcreateserial", "-CAserial", str(d / "ca.srl"),
+                "-out", str(d / "bad.crt"), "-days", "30", "-sha256",
+                "-extfile", str(bad_cfg), "-extensions", "v3",
+            ])
+            self.assertFalse(tls._verify_signed_by(d / "bad.crt", self.bundle["ca_cert"]))
+
     def test_resolve_tls_handles_disabled_custom_and_error_cases(self):
         with tempfile.TemporaryDirectory(prefix="onair-tls-res-") as td:
             data_dir = Path(td)
@@ -104,6 +134,10 @@ class CertGenerationTests(unittest.TestCase):
 class HTTPSServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        try:
+            tls.find_openssl()
+        except tls.TLSError as e:
+            raise unittest.SkipTest(f"openssl not available: {e}") from e
         cls._tmp = tempfile.TemporaryDirectory(prefix="onair-https-srv-")
         cls.cert_dir = Path(cls._tmp.name) / "certs"
         cls.bundle = tls.ensure_server_cert(cls.cert_dir, hosts=("onair.local", "localhost"), ips=("127.0.0.1",))
@@ -131,6 +165,7 @@ class HTTPSServerTests(unittest.TestCase):
                 "expires": self.bundle["info"]["not_after"],
                 "ca_cert": str(self.bundle["ca_cert"]),
                 "ca_fingerprint": self.bundle["ca_info"]["fingerprint"],
+                "leaf_fingerprint": self.bundle["info"]["fingerprint"],
                 "error": "",
             },
             clear=True,
@@ -168,6 +203,7 @@ class HTTPSServerTests(unittest.TestCase):
         text = body.decode("utf-8")
         self.assertIn("Using HTTPS now", text)
         self.assertIn("/https/ca.crt", text)
+        self.assertIn("python3 tls.py status", text)
         self.assertIn(self.bundle["ca_info"]["fingerprint"], text)
         self.assertNotIn("\u2014", text)
 
@@ -199,6 +235,14 @@ class HTTPSServerTests(unittest.TestCase):
                 sock.recv(64)
             except OSError:
                 pass
+        code, _, _ = self.get("/api/version")
+        self.assertEqual(code, 200)
+
+    def test_maybe_renew_tls_hot_reloads_ssl_context_in_place(self):
+        old_fp = dashboard.TLS_STATE["leaf_fingerprint"]
+        self.assertFalse(dashboard.maybe_renew_tls(self.server, Path(self._tmp.name), "onair.local"))
+        self.assertTrue(dashboard.maybe_renew_tls(self.server, Path(self._tmp.name), "onair.local", force=True))
+        self.assertNotEqual(dashboard.TLS_STATE["leaf_fingerprint"], old_fp)
         code, _, _ = self.get("/api/version")
         self.assertEqual(code, 200)
 

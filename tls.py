@@ -16,11 +16,14 @@ Two ways to serve HTTPS directly from dashboard.py:
      or a hosted environment).
 
 Behind a hosted reverse proxy (Cloud Run, Caddy, Nginx, Fly.io), TLS is handled
-by the proxy and dashboard.py runs with --port and --trust-proxy instead.
+by the proxy and dashboard.py runs with --port and --trust-proxy instead (only
+enable --trust-proxy when every request passes through a trusted proxy that
+overwrites X-Forwarded-* headers, never with direct LAN access).
 
-Standard library only (Python 3.9+), using the system openssl tool for local CA
-generation. Private keys are written atomically with 0600 permissions and are
-never printed or served over HTTP.
+Standard library only, using the system openssl tool for local CA generation.
+The local Root CA carries X.509 nameConstraints restricting it to onair.local,
+localhost, and private LAN IP ranges. Private keys are written atomically with
+0600 permissions and are never printed or served over HTTP.
 """
 import argparse
 import base64
@@ -47,7 +50,13 @@ LEAF_DAYS = 365              # under Chrome and Apple's 398-day leaf certificate
 RENEW_BEFORE_DAYS = 30       # renew the leaf certificate automatically a month before expiry
 CA_CN = "On Air Local CA"
 CA_ORG = "On Air"
-OPENSSL_CANDIDATES = ("/usr/bin/openssl", "/opt/homebrew/bin/openssl", "/usr/local/bin/openssl")
+OPENSSL_CANDIDATES = ("/usr/bin/openssl", "/opt/homebrew/bin/openssl", "/usr/local/bin/openssl", "/bin/openssl")
+PRIVATE_IP_CONSTRAINTS = (
+    "127.0.0.0/255.0.0.0",
+    "10.0.0.0/255.0.0.0",
+    "172.16.0.0/255.240.0.0",
+    "192.168.0.0/255.255.0.0",
+)
 _DNS_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$")
 
 
@@ -56,13 +65,13 @@ class TLSError(Exception):
 
 
 def find_openssl() -> str:
-    """Locate an openssl binary, preferring macOS's built-in /usr/bin/openssl."""
-    for candidate in OPENSSL_CANDIDATES:
-        if Path(candidate).is_file() and os.access(candidate, os.X_OK):
-            return candidate
+    """Locate an openssl binary on PATH, falling back to standard macOS/Linux locations."""
     found = shutil.which("openssl")
     if found:
         return found
+    for candidate in OPENSSL_CANDIDATES:
+        if Path(candidate).is_file() and os.access(candidate, os.X_OK):
+            return candidate
     raise TLSError("openssl was not found on this machine")
 
 
@@ -237,8 +246,16 @@ def _verify_signed_by(cert_path: Path, ca_path: Path) -> bool:
         return False
 
 
-def ensure_local_ca(cert_dir: Path, force: bool = False) -> Tuple[Path, Path]:
-    """Ensure the local Root CA (ca.crt and ca.key) exists and is valid."""
+def ensure_local_ca(
+    cert_dir: Path,
+    hosts: Sequence[str] = ("onair.local", "localhost"),
+    force: bool = False,
+) -> Tuple[Path, Path]:
+    """Ensure the local Root CA (ca.crt and ca.key) exists and is valid.
+
+    Newly created CAs include X.509 nameConstraints limiting them to the local
+    hostnames and private/loopback IPv4 ranges so a leaked key cannot sign
+    certificates for public websites."""
     _ensure_dir(cert_dir, 0o700)
     ca_crt = cert_dir / "ca.crt"
     ca_key = cert_dir / "ca.key"
@@ -251,6 +268,13 @@ def ensure_local_ca(cert_dir: Path, force: bool = False) -> Tuple[Path, Path]:
                 return ca_crt, ca_key
         except TLSError:
             pass
+
+    dns_list, _ = _normalize_sans(hosts, ())
+    if not dns_list:
+        dns_list = ["onair.local", "localhost"]
+    constraints = [f"permitted;DNS:{name}" for name in dns_list] + [
+        f"permitted;IP:{cidr}" for cidr in PRIVATE_IP_CONSTRAINTS
+    ]
 
     with tempfile.TemporaryDirectory(prefix="onair-ca-") as tmp:
         tmp_dir = Path(tmp)
@@ -266,7 +290,8 @@ def ensure_local_ca(cert_dir: Path, force: bool = False) -> Tuple[Path, Path]:
             "[v3_ca]\n"
             "basicConstraints = critical, CA:TRUE, pathlen:0\n"
             "keyUsage = critical, keyCertSign, cRLSign\n"
-            "subjectKeyIdentifier = hash\n",
+            "subjectKeyIdentifier = hash\n"
+            f"nameConstraints = critical,{','.join(constraints)}\n",
             encoding="utf-8",
         )
         tmp_key = tmp_dir / "ca.key"
@@ -291,12 +316,12 @@ def ensure_server_cert(
     force: bool = False,
 ) -> dict:
     """Ensure a valid leaf server certificate signed by the local CA covers `hosts` and `ips`."""
-    ca_crt, ca_key = ensure_local_ca(cert_dir)
     dns_list, ip_list = _normalize_sans(hosts, ips)
     if not dns_list:
         dns_list = ["localhost"]
     if not ip_list:
         ip_list = ["127.0.0.1"]
+    ca_crt, ca_key = ensure_local_ca(cert_dir, hosts=dns_list)
 
     srv_crt = cert_dir / "server.crt"
     srv_key = cert_dir / "server.key"

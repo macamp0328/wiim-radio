@@ -42,7 +42,10 @@ His stated preference: Claude does the work end to end; he plugs things in and c
 - **Local server instead of a hosted page.** A hosted page cannot call the station sites or reach
   the streamers on the LAN. So the dashboard is a stdlib Python server on the Mac, opened from the
   phone over home Wi-Fi.
-- **Stdlib only, Python 3.9.** So it runs on the Mac with nothing to install.
+- **Stdlib only, pinned to Python 3.14.3.** Originally built on macOS system Python 3.9 (`/usr/bin/python3`)
+  while CI ran 3.9 and 3.13. On 20 Dec 2026 Miles condensed the project onto one Python version,
+  `3.14.3` (`.python-version`, matching Homebrew `/opt/homebrew/bin/python3.14`), and pinned Node.js
+  (`.node-version`), `ruff`, Ubuntu runners (`ubuntu-24.04`), and all GitHub Actions by commit SHA.
 - **A branch and a pull request for everything** (Miles, 19 Dec). Nothing is pushed straight to
   main, and Miles merges. The same goes for the menu bar item in his `helpers` repository.
 - **Merging is the deploy** (19 Dec, roadmap R7 and R2). The hosted dashboard looks at GitHub
@@ -276,10 +279,14 @@ Not tested:
   git hooks still restart it when main changes in the main folder by hand. Built in the first
   Claude Code session at Miles's request. A launchd agent was tried first and dropped for this
   Mac: macOS blocked it from the streamers unless all of "Python" was allowed.
-- The update gate runs the offline tests with `/usr/bin/python3` before taking a new version. A
-  test that is slow, needs the internet or needs a git checkout would stop every update. The
-  gate gives up after two minutes; the suite takes about half a minute there (19 Dec), so mind
-  that before adding a slow test.
+- The update gate runs the offline tests with `/opt/homebrew/bin/python3.14` (pinned in
+  `.python-version`) before taking a new version. A test that is slow, needs the internet or needs
+  a git checkout would stop every update. The gate gives up after two minutes; the suite takes
+  about a minute there, so mind that before adding a slow test.
+- `~/my_files/dev/helpers/hammerspoon/onair.lua` (in Miles's separate `helpers` repo) may still
+  invoke `service.py` with `/usr/bin/python3`; `service.py run` immediately `os.execv`s into
+  `/opt/homebrew/bin/python3.14`, so the dashboard itself runs on 3.14.3 either way, and updating
+  `onair.lua` can happen in its own PR when convenient.
 - Per-room play was removed when whole-house play went in. Miles has not asked for it back.
 
 ## How the first session was constrained (so you do not repeat its workarounds)
