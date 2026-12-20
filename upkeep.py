@@ -141,7 +141,9 @@ class Upkeep:
         device = next((d for d in self._streamers() if d.ip == ip), None)
         if device is None:
             raise Refused("No streamer is remembered at that address.")
-        if self._switching():
+        if self._switching():                 # a courtesy, not a lock: a Play tapped during the write goes
+            # ahead. Presets are only stored, and a write to a Mini playing in the group disturbed
+            # nothing by status on 20 Dec 2026.
             raise Refused("The house is switching station. Try again in a moment.")
         if not self._write.acquire(blocking=False):
             raise Refused(f"Presets are already being written to {self._writing or 'a streamer'}.")

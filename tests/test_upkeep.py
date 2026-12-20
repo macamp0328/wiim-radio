@@ -492,7 +492,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(got[0], {**rows[0], **found})
         self.assertEqual(got[1], rows[1])
 
-    def post(self, body):
+    def post(self, body, **headers):
         """POST to the presets address of a real server on a spare local port."""
         import http.client
         server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.Handler)
@@ -501,7 +501,7 @@ class DashboardTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
         self.addCleanup(conn.close)
-        conn.request("POST", "/api/presets/apply", json.dumps(body), {"Content-Type": "application/json"})
+        conn.request("POST", "/api/presets/apply", json.dumps(body), {"Content-Type": "application/json", **headers})
         answer = conn.getresponse()
         return answer.status, json.loads(answer.read())
 
@@ -515,6 +515,16 @@ class DashboardTests(unittest.TestCase):
 
         with mock.patch.object(dashboard.UPKEEP, "bring_up_to_date", refuse):
             self.assertEqual(self.post({"ip": "10.0.0.2"}), (409, {"ok": False, "error": "old funk is off, or not answering."}))
+
+    def test_another_web_page_cannot_press_the_button(self):
+        """The one address that writes to a streamer is behind the same check as Play and Stop:
+        a request a browser sends on behalf of some other site is turned away before anything runs."""
+        asked = []
+        with mock.patch.object(dashboard.UPKEEP, "bring_up_to_date", lambda ip: asked.append(ip) or {"ok": True}):
+            code, body = self.post({"ip": "10.0.0.2"}, Host="onair.local", Origin="https://elsewhere.example")
+            self.assertEqual((code, body["ok"], asked), (403, False, []))
+            code, body = self.post({"ip": "10.0.0.2"}, Host="onair.local", Origin="http://onair.local")
+            self.assertEqual((code, asked), (200, ["10.0.0.2"]))
 
     def test_an_update_waits_for_a_write_as_it_does_for_a_switch(self):
         source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
