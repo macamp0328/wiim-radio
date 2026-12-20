@@ -111,6 +111,22 @@ class GeminiModelDiscoveryTests(unittest.TestCase):
         self.assertIn("Looks good to merge", text)
         self.assertGreaterEqual(len(attempts), 4)
 
+    def test_gemini_retries_without_thinking_on_max_tokens(self):
+        budgets = []
+
+        def fake_http(url, headers, payload=None, method=None, timeout=90):
+            cfg = (payload or {}).get("generationConfig") or {}
+            budget = (cfg.get("thinkingConfig") or {}).get("thinkingBudget")
+            budgets.append(budget)
+            if budget != 0:
+                return 200, {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "Wait!"}]}}]}
+            return 200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "**Looks good to merge.**"}]}}]}
+
+        with mock.patch.object(pr_review, "_http_json", fake_http):
+            label, text = pr_review.call_gemini("key123", "gemini-3.8-flash", "big diff")
+        self.assertEqual(budgets, [1024, 0])
+        self.assertEqual(text, "**Looks good to merge.**")
+
     def test_extract_gemini_text_skips_thought_parts(self):
         data = {
             "candidates": [{
