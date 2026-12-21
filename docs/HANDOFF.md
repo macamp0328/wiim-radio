@@ -409,7 +409,8 @@ Not tested:
   clipboard copy on the Android phone.
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
-- Direct playback of presets on either Mini (direct UPnP `play_url` standalone on `newnewnew` passed muted on 21 Dec 2026).
+- Standalone preset playback on either Mini (preset-slot playback as leader is still untested;
+  standalone direct-URL playback via `play_url` on `newnewnew` passed muted on 21 Dec 2026).
 - Auto-join acting on a real streamer. It needs a Mini that starts up outside the group
   (ungrouped, then switched off and on at its outlet); the one power-on seen so far rejoined by
   itself, and the Mini does not accept a restart command (20 Dec).
