@@ -437,14 +437,20 @@ export function createStore(options: StoreOptions): Store {
 
   // ---- things fetched on request ----
 
+  // Each thing asked for on request keeps its own count of asks, so a slow earlier answer can
+  // never land on top of a newer one (the same guard `refresh` has with `loadSeq`).
+  const askSeq: Record<string, number> = {};
+
   async function fetchInto<K extends 'saved' | 'guide' | 'status' | 'version', T>(
     key: K,
     get: () => Promise<Result<T>>,
     onData?: (data: T) => Partial<State>,
   ): Promise<void> {
+    const seq = (askSeq[key] = (askSeq[key] ?? 0) + 1);
     const had = state[key] as Resource<T>;
     set({ [key]: { ...had, loading: true } } as Partial<State>);
     const result = await get();
+    if (askSeq[key] !== seq) return; // a newer ask is on its way, or has landed
     const mine = state[key] as Resource<T>;
     if (result.ok) {
       set({
@@ -466,9 +472,12 @@ export function createStore(options: StoreOptions): Store {
   const loadVersion = () => fetchInto('version', client.version);
 
   async function loadHistory(slot: number): Promise<void> {
+    const id = `history:${slot}`;
+    const seq = (askSeq[id] = (askSeq[id] ?? 0) + 1);
     const had = state.history[slot] ?? empty<HistoryAnswer>();
     set({ history: { ...state.history, [slot]: { ...had, loading: true } } });
     const result = await client.history(slot);
+    if (askSeq[id] !== seq) return; // a newer ask for this station is on its way, or has landed
     const now = state.history[slot] ?? had;
     set({
       history: {
@@ -500,7 +509,10 @@ export function createStore(options: StoreOptions): Store {
     const seq = ++switchSeq;
     set({ localSwitching: { slot, name: station.name } });
     const result = await client.play(slot);
-    if (switchSeq === seq) set({ localSwitching: null });
+    // Stop (or a newer press) cancelled this switch while it was in flight: say nothing and look
+    // at nothing, because Stop does its own looking.
+    if (switchSeq !== seq) return;
+    set({ localSwitching: null });
     if (!result.ok) {
       const e = result.error;
       if (e.kind === 'busy' && e.switching && state.now) {
