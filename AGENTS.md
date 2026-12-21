@@ -45,14 +45,34 @@ runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources (epic #61; not shipped code)
+
+web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see "The web/ app")
+  src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
+  src/theme/            tokens, fonts, shared parts (keys, panels, lights)
+  src/api/              types, client, store, sample data
+  src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)
+  src/bench/            finds every bench page by itself and shows one piece at a time, in each of its states
 ```
 
 ### Monorepo rules (local vs hosted)
 
 - `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
-- `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`).
-- **Hosted internet radio app (Issue #33):** future hosted frontend/backend apps live in their own top-level directory (for example `web/` or `apps/`) and are **not** restricted to stdlib-only Python or single-file HTML. They may use a modern web stack (TypeScript/React, hosted backend framework, package manager, database, auth) without tripping `dev.py`'s stdlib-only check.
+- **Single-file pages:** `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`). That rule still holds for these two pages until the swap to the new page (#85); it does not apply to `web/`.
+- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. Any future hosted backend lives in its own top-level directory (for example `apps/`) and may use a modern stack too. `dev.py` leaves them out of its stdlib-only check but keeps them in the secret scan.
+
+## The web/ app (epic #61)
+
+`web/` is the new On Air page, built as small feature folders so that many sessions can work at once. `web/README.md` has the five-minute start, the route list and the bench.
+
+- **One feature folder per session.** A session owns exactly one folder, `web/src/features/<name>/`, and edits nothing else. The issue says which one (`light`, `keys`, `strip`, `player`, `bottom-keys`, `last10`, `guide`, `more`, `map`, `status`, `saved`, `youtube`, `tuning`, `screensaver`, `wide`).
+- **A feature's bench page and tests live inside its own folder:** `index.tsx` (the default export the shell mounts at that fixed path), `bench.tsx` (default-exports `defineBench({ title, states })`, one state per look of the piece) and `*.test.tsx`. The bench finds every `bench.tsx` by itself (`import.meta.glob`), and the shell already mounts every feature and declares every hash route (`#/`, `#/more`, `#/status`, `#/saved`, `#/youtube`, `#/map`, `#/guide`, `#/screensaver`, `#/last10` and `#/last10/<slot>`). So no feature ever edits a registry or `web/src/shell`.
+- **Shared folders:** `web/src/shell/`, `web/src/theme/` (tokens, fonts, shared parts; built in #66) and `web/src/api/` (types, client, store, sample data; built in #67) are shared by every session. Change one only when your piece needs it, keep the change small, and name it at the top of the pull request, because other sessions build on it at the same moment.
+- **Commands** (run in `web/`): `npm ci` (install), `npm run dev` (sample data, no server needed), `npm run dev:trial` (sends `/api` to a trial dashboard named in `ONAIR_TRIAL_URL`; never the live dashboard), `npm run check` (types, lint, unit tests, build; about 3 seconds), `npm run format`. `python3 dev.py check` runs `npm run check` when `web/node_modules` exists and says it skipped the `web/` checks when Node or `node_modules` is missing.
+- **Dependencies** are exact versions and the list stays short. A new one needs a reason in the pull request.
+- **Words on screen** have no em dashes (`dev.py check` scans `web/src` and `web/index.html`). Tap targets are 40 px or more at 390 px wide, motion stops under "reduce motion", and nothing animates at rest unless it is live.
+- **Screenshots** for review go in `web/.shots/` (git-ignored, like `web/node_modules/` and `web/dist/`, and left out of every scan).
+- **CI** runs the `web/` checks as steps of the one job, only when `web/` (or `.node-version`) changed.
 
 ## Working with GitHub Issues
 
@@ -73,7 +93,8 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast (~15s) offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, tests
+python3 dev.py check                     # fast (~15s) offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, web/ (when its node_modules exist), tests
+(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
@@ -129,7 +150,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 Keep CI, CD, and tests fast and low-cost (private GitHub repos bill per job, rounded up to a whole minute):
 
 - **Parallel-safe, fast tests:** `runtests.py` runs `tests/test_*.py` side by side (~10s total). Every test file must use its own ephemeral port (`0`) and temp directory, with nothing shared on disk. Serve test HTTP servers with `serve_forever(poll_interval=0.01)` so `shutdown()` is instant. Split a test file if it grows past a few seconds. Never trade away the bare-copy preflight gate, deploy lock, or secret scan for speed.
-- **Single-job CI (`ci.yml`):** keep checks (gitleaks, ruff, `release.py`, `dev.py check`) as steps in one job (`if: ${{ !cancelled() }}` on subsequent steps) rather than adding separate billed jobs.
+- **Single-job CI (`ci.yml`):** keep checks (gitleaks, ruff, `release.py`, the `web/` checks, `dev.py check`) as steps in one job (`if: ${{ !cancelled() }}` on subsequent steps) rather than adding separate billed jobs.
 - **Code-only AI reviews:** `ci.yml` triggers `Claude PR Review` after checks pass only when `.github/scripts/review_needed.py` sees new non-doc code changes (doc-only pushes and merges from `main` are skipped). `Gemini PR Review` is gated off behind repository variable `GEMINI_REVIEW=on`. Run a manual review anytime with `gh workflow run "Claude PR Review" -f pr_number=<n>`.
 
 ## Shipping and auto-deploy

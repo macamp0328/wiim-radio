@@ -1,0 +1,6 @@
+import { Stub } from '../../theme';
+
+// Stub from #63. The session that builds this piece (#75) replaces the files in this folder.
+export default function Guide() {
+  return <Stub name="guide" issue="#75" />;
+}

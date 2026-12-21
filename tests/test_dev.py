@@ -257,6 +257,90 @@ class VersionPinTests(unittest.TestCase):
                 self.assertRegex(match.group(1), r"^==\d+\.\d+\.\d+$", f"{wf.name}: unpinned ruff")
 
 
+class WebFolderTests(unittest.TestCase):
+    """web/ (the new page, epic #61) has its own toolchain: it is left out of the stdlib-only rule,
+    kept in the secret scan, held to the no em dash rule, and its checks run only when they can."""
+
+    def test_is_left_out_of_the_stdlib_rule_but_not_the_secret_scan(self):
+        self.assertFalse(dev.is_stdlib_python_path("web/tools/build.py"))
+        self.assertEqual(dev.scan_text_for_secrets("key = 'AKIA" + "ABCDEFGHIJKLMNOP'", "web/src/api/x.ts")[0][:16],
+                         "web/src/api/x.ts")
+        self.assertIsNotNone(dev.is_forbidden_path("web/.env.local"))
+
+    def test_installed_packages_the_build_and_screenshots_are_never_scanned(self):
+        for rel in ("web/node_modules/react/index.js", "web/dist/index.html", "web/.shots/63.png"):
+            self.assertTrue(dev.is_web_unscanned(rel), rel)
+        self.assertFalse(dev.is_web_unscanned("web/src/main.tsx"))
+        self.assertFalse(dev.is_web_unscanned("web/node_modules_notes.md"))
+        with tempfile.TemporaryDirectory() as tmp:        # a bare copy has no .git: the scan walks the folder
+            root = Path(tmp)
+            for rel in ("web/src/main.tsx", "web/node_modules/a/index.js", "web/dist/index.html", "web/.shots/a.png"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("x", encoding="utf-8")
+            self.assertEqual(dev.repo_files(root), ["web/src/main.tsx"])
+
+    def test_no_em_dashes_in_the_words_on_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {
+                "web/src/features/more/index.tsx": "export const t = 'a \u2014 b';\n",
+                "web/src/theme/theme.css": "/* a \u2014 b */\n",
+                "web/index.html": "<title>a \u2014 b</title>\n",
+                "web/README.md": "a \u2014 b\n",
+                "web/node_modules/x/README.md": "a \u2014 b\n",
+                "web/dist/index.html": "a \u2014 b\n",
+                "web/package.json": '{"description": "a \u2014 b"}\n',
+            }
+            for rel, text in files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text, encoding="utf-8")
+            found = dev.check_em_dashes(list(files), root)
+            self.assertEqual(sorted(f.split(":")[0] for f in found),
+                             ["web/README.md", "web/index.html", "web/src/features/more/index.tsx", "web/src/theme/theme.css"])
+
+    def test_checks_are_skipped_when_they_cannot_run_and_say_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            label, problems = dev.web_checks(root)
+            self.assertIn("skipped", label)
+            self.assertIn("no web/ folder", label)
+            (root / "web").mkdir()
+            (root / "web" / "package.json").write_text("{}", encoding="utf-8")
+            from unittest import mock
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"):
+                label, problems = dev.web_checks(root)                      # Node is here, the packages are not
+            self.assertIn("node_modules is missing", label)
+            with mock.patch.object(dev.shutil, "which", return_value=None):
+                label, problems = dev.web_checks(root)                      # a bare copy with no Node on the path
+            self.assertIn("Node not found", label)
+            label, problems = dev.web_checks(root, enabled=False)
+            self.assertIn("CI runs them", label)
+            self.assertEqual(problems, [])
+
+    def test_the_project_is_pinned_and_built_to_run_anywhere(self):
+        web = dev.HERE / "web"
+        package = json.loads((web / "package.json").read_text(encoding="utf-8"))
+        for group in ("dependencies", "devDependencies"):
+            for name, version in package.get(group, {}).items():
+                self.assertRegex(version, r"^\d+\.\d+\.\d+$", f"web/package.json: {name} is not an exact version")
+        self.assertTrue((web / "package-lock.json").is_file())
+        self.assertIn("save-exact=true", (web / ".npmrc").read_text(encoding="utf-8"))
+        self.assertIn("base: './'", (web / "vite.config.ts").read_text(encoding="utf-8"))   # relative links
+        ignored = (dev.HERE / ".gitignore").read_text(encoding="utf-8").splitlines()
+        for entry in ("web/node_modules/", "web/dist/", "web/.shots/"):
+            self.assertIn(entry, ignored)
+
+    def test_ci_is_still_one_job_that_runs_the_web_checks_when_web_changed(self):
+        text = (dev.HERE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"^\s+runs-on:", text, re.M)), 1, "ci.yml must stay one billed job")
+        self.assertIn("working-directory: web", text)
+        self.assertIn("npm ci", text)
+        self.assertIn("npm run check", text)
+        self.assertIn("steps.web.outputs.changed == 'true'", text)
+        self.assertIn("cache: npm", text)
+        self.assertIn("dev.py check --python current --no-web", text)
+
+
 class CommandMentionTests(unittest.TestCase):
     """A `python3 ...` command that the pages, the tools' own messages, the docs, or the GitHub
     workflows name must be a script or module that exists. v26 moved tls.py, youtube.py and traits.py

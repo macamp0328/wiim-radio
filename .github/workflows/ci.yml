@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Does this push bring new code for the AI reviewers?
         id: review
         if: github.event_name == 'pull_request'
@@ -60,9 +62,40 @@ jobs:
           /usr/bin/python3 --version
           /usr/bin/python3 release.py check
           /usr/bin/python3 -m unittest discover -s tests -p test_release.py
+      - name: Did web/ change?
+        id: web
+        if: ${{ always() }}
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          # The new page's checks run only for a push that touches web/ (or the Node pin). A pull
+          # request is checked out as a merge with main, so its own change is HEAD against its first parent.
+          changed=true
+          if [ "$EVENT" = "pull_request" ]; then
+            base=HEAD^1
+          elif [ "$EVENT" = "push" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            base="$BEFORE_SHA"
+          else
+            base=""
+          fi
+          if [ -n "$base" ] && git rev-parse -q --verify "$base" >/dev/null; then
+            if [ -z "$(git diff --name-only "$base" HEAD -- web .node-version)" ]; then changed=false; fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "web/ changed: $changed"
+      - name: Web, install (npm ci)
+        if: ${{ !cancelled() && steps.web.outputs.changed == 'true' }}
+        working-directory: web
+        run: npm ci
+      - name: Web, checks (types, lint, unit tests, build)
+        if: ${{ !cancelled() && steps.web.outputs.changed == 'true' }}
+        working-directory: web
+        run: npm run check
       - name: Offline checks and test suite
         if: ${{ !cancelled() }}
-        run: python3 dev.py check --python current
+        # The web/ checks ran in the steps above, when web/ changed: do not run them twice.
+        run: python3 dev.py check --python current --no-web
 
   claude-review:
     name: Claude review
