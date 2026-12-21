@@ -12,9 +12,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                           # noqa: E402
-import traits                              # noqa: E402
-from stations import BY_SLOT, STATIONS, Station     # noqa: E402
+from house import dashboard                           # noqa: E402
+from onair import traits                              # noqa: E402
+from onair.stations import BY_SLOT, STATIONS, Station     # noqa: E402
 
 
 class FeedHealthTests(unittest.TestCase):
@@ -224,7 +224,7 @@ class ScheduleWordsTests(unittest.TestCase):
 
 class VersionTests(unittest.TestCase):
     def test_the_release_is_the_newest_entry_in_the_change_log(self):
-        import release
+        from tools import release
         newest = max(release.parse((dashboard.HERE / "CHANGELOG.md").read_text(encoding="utf-8")), key=lambda e: e.version)
         self.assertEqual(dashboard.release_now(), {"name": newest.tag, "date": newest.date, "title": newest.title})
 
@@ -359,7 +359,7 @@ class StatusEndpointTests(unittest.TestCase):
 
 class PageTests(unittest.TestCase):
     def test_status_page_is_one_plain_file_that_changes_one_thing_only(self):
-        page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
         self.assertIn('fetch("/api/status"', page)
         self.assertIn('href="/"', page)                      # the way back to On Air
         # It read and nothing else until 20 Dec 2026. Bring up to date is the one thing it does,
@@ -374,25 +374,25 @@ class PageTests(unittest.TestCase):
     def test_the_guide_says_it_is_reading_until_the_schedules_are_in(self):
         # After a restart the guide holds nothing for about 20 seconds. The page must say so,
         # row by row and under the grid, and ask again soon, not draw an empty grid in silence.
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('row.state === "waiting" ? "Reading the schedule"', page)
         self.assertIn('ready ? "Tap a show for more" : "Reading the schedules"', page)
         self.assertIn("if (!fresh.ready) wait = GUIDE_WAIT_MS;", page)
 
     def test_a_streamer_that_is_paused_or_loading_is_not_called_stopped(self):
-        page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
         self.assertIn('const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};', page)
         self.assertIn('DOING[s.state] || "stopped"', page)
         for state in dashboard.BUSY:                         # every state the dashboard counts as in use has a word
             self.assertRegex(page, r"DOING = \{[^}]*\b" + state + ":")
 
     def test_main_page_links_to_it_with_a_big_enough_target(self):
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('<a id="status-link" href="/status">Status</a>', page)
         self.assertRegex(page, r"#status-link\{[^}]*min-height:40px")
 
     def test_every_trait_the_status_page_is_said_to_read_is_read(self):
-        source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
+        source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
         for name, trait in traits.TRAITS.items():
             if "status page" in trait.read_by:
                 self.assertIn(f'"{name}"', source, name)

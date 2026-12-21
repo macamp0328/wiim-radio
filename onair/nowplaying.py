@@ -31,7 +31,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional
 
-from stations import Station
+from onair.stations import Station
 
 Info = Dict[str, Any]
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) wiim-dashboard/1.0"

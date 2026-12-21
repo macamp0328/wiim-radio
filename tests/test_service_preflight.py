@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import service                   # noqa: E402
+from house import service                   # noqa: E402
 from service_repos import git, keep_off_the_real_deploy_file    # noqa: E402
 
 setUpModule, tearDownModule = keep_off_the_real_deploy_file()
@@ -47,7 +47,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_new_code_with_the_parallel_runner_is_tested_by_it(self):
         # What the real project has: runtests.py at the top, one process per test file.
-        runner = (Path(service.__file__).resolve().parent / "runtests.py").read_text(encoding="utf-8")
+        runner = (service.HERE / "runtests.py").read_text(encoding="utf-8")
         (self.repo / "runtests.py").write_text(runner, encoding="utf-8")
         (self.repo / "tests" / "test_other.py").write_text(
             "import os\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n"

@@ -8,8 +8,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-from stations import STATIONS    # noqa: E402
+from house import dashboard                 # noqa: E402
+from onair.stations import STATIONS    # noqa: E402
 
 
 class DevicePlaySnapshotTests(unittest.TestCase):

@@ -12,8 +12,8 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import icon                      # noqa: E402
+from house import dashboard                 # noqa: E402
+from onair import icon                      # noqa: E402
 
 
 def pixels(data: bytes):
@@ -88,7 +88,7 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(f"{dashboard.ICONS[entry['src']]}x{dashboard.ICONS[entry['src']]}", entry["sizes"])
 
     def test_page_links_to_the_manifest_and_icons(self):
-        page = (dashboard.HERE / "dashboard.html").read_text()
+        page = (dashboard.STATIC / "dashboard.html").read_text()
         for address in ('href="/manifest.webmanifest"', 'href="/icon-192.png"', 'href="/apple-touch-icon.png"'):
             self.assertIn(address, page)
 

@@ -8,8 +8,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import wiim                      # noqa: E402
+from house import dashboard                 # noqa: E402
+from house import wiim                      # noqa: E402
 
 PRO, MINI = "10.0.0.1", "10.0.0.2"
 

@@ -15,9 +15,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import saved    # noqa: E402
-import wiim     # noqa: E402
-import youtube  # noqa: E402
+from onair import saved    # noqa: E402
+from house import wiim     # noqa: E402
+from onair import youtube  # noqa: E402
 
 
 def yt_item(video_id, title, channel):
@@ -289,18 +289,18 @@ class YouTubeClientTests(unittest.TestCase):
         opener = FakeOpener(lambda req: json_resp({"items": []}))
         client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
 
-        with mock.patch("youtube.time.time", return_value=10000):
+        with mock.patch("onair.youtube.time.time", return_value=10000):
             self.assertIsNone(client.find_video("Obscure", "Track"))
             self.assertEqual(len(opener.calls), 1)
             self.assertIn("key=key-only", opener.calls[0]["url"])
 
         # Within 6 hours: cached miss, no HTTP call
-        with mock.patch("youtube.time.time", return_value=10000 + 3600):
+        with mock.patch("onair.youtube.time.time", return_value=10000 + 3600):
             self.assertIsNone(client.find_video("Obscure", "Track"))
             self.assertEqual(len(opener.calls), 1)
 
         # Past 6 hours: re-queries YouTube
-        with mock.patch("youtube.time.time", return_value=10000 + youtube.MISS_CACHE_TTL + 5):
+        with mock.patch("onair.youtube.time.time", return_value=10000 + youtube.MISS_CACHE_TTL + 5):
             self.assertIsNone(client.find_video("Obscure", "Track"))
             self.assertEqual(len(opener.calls), 2)
 
@@ -463,7 +463,7 @@ class YouTubeClientTests(unittest.TestCase):
 
     # ---- sync_pending -------------------------------------------------------
     def test_sync_pending_chronological_reuses_video_id_and_stops_on_quota(self):
-        with mock.patch("saved.time.time", side_effect=[100, 200, 300, 400]):
+        with mock.patch("onair.saved.time.time", side_effect=[100, 200, 300, 400]):
             self.store.record("KEXP", "First Song", "Artist A", video_id="pre-vid",
                               url=youtube.video_url("pre-vid"), music_url=youtube.music_video_url("pre-vid"),
                               playlist_status="error", error="transient")
@@ -647,20 +647,20 @@ class YouTubeClientTests(unittest.TestCase):
         opener = FakeOpener(handle)
         client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
 
-        with mock.patch("youtube.time.time", return_value=20000):
+        with mock.patch("onair.youtube.time.time", return_value=20000):
             first = client.find_video("SAULT", "Puppet")
             self.assertEqual(first["video_id"], "v-cover")
             self.assertFalse(first["confident"])
             self.assertEqual(len(opener.calls), 1)
 
         # Within MISS_CACHE_TTL: served from cache
-        with mock.patch("youtube.time.time", return_value=20000 + 3600):
+        with mock.patch("onair.youtube.time.time", return_value=20000 + 3600):
             cached = client.find_video("SAULT", "Puppet")
             self.assertEqual(cached["video_id"], "v-cover")
             self.assertEqual(len(opener.calls), 1)
 
         # Past MISS_CACHE_TTL: re-queried and upgraded to confident official match
-        with mock.patch("youtube.time.time", return_value=20000 + youtube.MISS_CACHE_TTL + 5):
+        with mock.patch("onair.youtube.time.time", return_value=20000 + youtube.MISS_CACHE_TTL + 5):
             refreshed = client.find_video("SAULT", "Puppet")
             self.assertEqual(refreshed["video_id"], "v-topic")
             self.assertTrue(refreshed["confident"])

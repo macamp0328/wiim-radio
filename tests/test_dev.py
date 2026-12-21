@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard  # noqa: E402
-import dev        # noqa: E402
-import service    # noqa: E402
+from house import dashboard  # noqa: E402
+from tools import dev        # noqa: E402
+from house import service    # noqa: E402
 
 
 class ForbiddenPathTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class ForbiddenPathTests(unittest.TestCase):
         allowed = [
             "config.example.json",
             "dashboard.py",
-            "dashboard.html",
+            "house/static/dashboard.html",
             "README.md",
             ".claude/settings.json",
             ".github/workflows/ci.yml",
@@ -95,6 +95,24 @@ class PythonCheckTests(unittest.TestCase):
             bad_syn = dev.check_python_files([root / "bad_syntax.py"], root)
             self.assertTrue(any("syntax error" in p for p in bad_syn), bad_syn)
 
+    def test_stdlib_scope_excludes_future_hosted_apps_and_onair_never_imports_house(self):
+        self.assertTrue(dev.is_stdlib_python_path("dashboard.py"))
+        self.assertTrue(dev.is_stdlib_python_path("onair/stations.py"))
+        self.assertTrue(dev.is_stdlib_python_path("house/wiim.py"))
+        self.assertTrue(dev.is_stdlib_python_path("tools/dev.py"))
+        self.assertFalse(dev.is_stdlib_python_path("web/api/app.py"))
+        self.assertFalse(dev.is_stdlib_python_path("apps/hosted/server.py"))
+
+        import ast
+        for path in sorted((dev.HERE / "onair").glob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        self.assertNotEqual(alias.name.split(".")[0], "house", f"{path.name} imports house")
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertNotEqual(node.module.split(".")[0], "house", f"{path.name} imports house")
+
 
 class EmDashTests(unittest.TestCase):
     def test_flags_em_dash_in_docs_and_html_only(self):
@@ -103,14 +121,15 @@ class EmDashTests(unittest.TestCase):
             (root / "README.md").write_text("Good line\nBad \u2014 line\n", encoding="utf-8")
             (root / "changelog.d").mkdir()
             (root / "changelog.d" / "note.md").write_text("# Title\n\n- New: bad \u2014 note\n", encoding="utf-8")
-            (root / "dashboard.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
+            (root / "house" / "static").mkdir(parents=True)
+            (root / "house" / "static" / "dashboard.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
             (root / "code.py").write_text("x = '\u2014'\n", encoding="utf-8")
 
-            found = dev.check_em_dashes(["README.md", "changelog.d/note.md", "dashboard.html", "code.py"], root)
+            found = dev.check_em_dashes(["README.md", "changelog.d/note.md", "house/static/dashboard.html", "code.py"], root)
             self.assertEqual(len(found), 3)
             self.assertTrue(any("README.md:2" in f for f in found))
             self.assertTrue(any("changelog.d/note.md:3" in f for f in found))
-            self.assertTrue(any("dashboard.html:1" in f for f in found))
+            self.assertTrue(any("house/static/dashboard.html:1" in f for f in found))
 
 
 class WorktreeAndHookTests(unittest.TestCase):

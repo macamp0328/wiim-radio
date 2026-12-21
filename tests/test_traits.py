@@ -9,10 +9,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import nowplaying as np                                    # noqa: E402
-import traits                                              # noqa: E402
-from stations import BY_SLOT, PRESETS, STATIONS, Station   # noqa: E402
-from traits import NOT_SEEN, SOMETIMES, UNKNOWN, YES, Seen  # noqa: E402
+from onair import nowplaying as np                                    # noqa: E402
+from onair import traits                                              # noqa: E402
+from onair.stations import BY_SLOT, PRESETS, STATIONS, Station   # noqa: E402
+from onair.traits import NOT_SEEN, SOMETIMES, UNKNOWN, YES, Seen  # noqa: E402
 
 
 def station(**kwargs):
@@ -102,8 +102,8 @@ class LineupTraitTests(unittest.TestCase):
                 if seen:
                     self.assertRegex(seen.on, r"^\d{4}-\d\d-\d\d$", f"{st.name} {name}")
 
-    def test_the_grid_is_the_table_in_the_roadmap(self):
-        # ROADMAP.md, C1 (the twelve presets, looked at on 18 Dec 2026) plus extra stations (S7: Dave FM).
+    def test_the_grid_matches_expected_traits(self):
+        # The twelve presets (looked at on 18 Dec 2026) plus extra stations (104.5 Dave FM).
         self.assertEqual(names("opens_with_advert", SOMETIMES), ["KEXP", "WXPN", "WFUV", "WUNC"])
         self.assertEqual(names("opens_with_advert", NOT_SEEN), ["KUTX", "KCRW", "The", "WYEP", "WWOZ", "WBGO", "WNCU", "WQXR"])
         self.assertEqual(names("opens_with_advert", UNKNOWN), ["104.5"])
@@ -200,7 +200,7 @@ class GridTests(unittest.TestCase):
     def test_the_command_prints_the_grid(self):
         import subprocess
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        out = subprocess.run([sys.executable, os.path.join(root, "traits.py")], capture_output=True, text=True, timeout=30)
+        out = subprocess.run([sys.executable, "-m", "onair.traits"], cwd=root, capture_output=True, text=True, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("sometimes 2/3", out.stdout)
         self.assertNotIn("Seen(", out.stdout)

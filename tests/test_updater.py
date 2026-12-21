@@ -17,8 +17,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import dashboard                 # noqa: E402
-import service                   # noqa: E402
+from house import dashboard                 # noqa: E402
+from house import service                   # noqa: E402
 
 
 class UpdaterTestCase(unittest.TestCase):
@@ -232,25 +232,25 @@ class MakeWayTests(UpdaterTestCase):
 
 class StartTests(unittest.TestCase):
     def test_only_a_hosted_dashboard_starts_the_watch(self):
-        source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+        source = (ROOT / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"if os\.environ\.get\(service\.HOSTED\):[^\n]*\n\s+threading\.Thread\(target=UPDATER\.watch")
         self.assertEqual(source.count("UPDATER.watch"), 1)
 
     def test_a_dashboard_on_its_way_out_ends_a_test_run_in_flight(self):
         # The gate runs on a thread that dies with the program; main() has to end the tests and
         # wait for their copy to be cleared (service.stop_preflight), whatever else goes wrong.
-        source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+        source = (ROOT / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"finally:\n\s+try:\n\s+local_name\.stop\(\)\n\s+finally:\n\s+service\.stop_preflight\(\)")
 
     def test_the_signal_that_means_look_now_is_heard_and_said_to_be(self):
         # `service.py wait` only sends it to a dashboard that says it understands: to one that
         # does not, the same signal means stop.
-        source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+        source = (ROOT / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"signal\.signal\(getattr\(signal, service\.NUDGE\), lambda \*_: UPDATER\.nudge\(\)\)")
         self.assertIs(dashboard.running_version()["nudge"], True)
 
     def test_the_menu_hosted_run_marks_itself_hosted(self):
-        source = (ROOT / "service.py").read_text(encoding="utf-8")
+        source = (ROOT / "house" / "service.py").read_text(encoding="utf-8")
         self.assertIn('os.environ[HOSTED] = "1"', source)
 
 

@@ -14,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import history                   # noqa: E402
-from stations import Station     # noqa: E402
+from onair import history                   # noqa: E402
+from onair.stations import Station     # noqa: E402
 
 KEXP = Station(2, "KEXP 90.3", "Seattle", "Indie", "160k AAC", "https://example.org/kexp", "kexp")
 WUNC = Station(12, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC", "https://example.org/wunc", "cadence")

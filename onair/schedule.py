@@ -28,8 +28,8 @@ from datetime import date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-import nowplaying
-from stations import Station
+from onair import nowplaying
+from onair.stations import Station
 
 Show = Dict[str, Any]
 Slot = Dict[str, Any]          # one line of a weekly pattern: day (Monday is 0), start and end in minutes

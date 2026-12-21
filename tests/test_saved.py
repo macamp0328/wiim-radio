@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import saved  # noqa: E402
+from onair import saved  # noqa: E402
 
 
 class NormalizeKeyTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class SavedSongsTests(unittest.TestCase):
         self.assertEqual(self.store.pending(), [])
 
     def test_record_new_and_reload(self):
-        with mock.patch("saved.time.time", return_value=1700000100):
+        with mock.patch("onair.saved.time.time", return_value=1700000100):
             entry, is_new = self.store.record(
                 " KEXP 90.3 ",
                 " Puppet ",
@@ -111,7 +111,7 @@ class SavedSongsTests(unittest.TestCase):
         self.assertEqual(updated_pending["error"], "")
 
     def test_entries_newest_first_and_pending_oldest_first(self):
-        with mock.patch("saved.time.time", side_effect=[100, 200, 300, 400]):
+        with mock.patch("onair.saved.time.time", side_effect=[100, 200, 300, 400]):
             self.store.record("KEXP", "First", "A", playlist_status="pending")
             self.store.record("KEXP", "Second", "B", playlist_status="added")
             self.store.record("KEXP", "Third", "C", playlist_status="error", error="boom")
@@ -121,7 +121,7 @@ class SavedSongsTests(unittest.TestCase):
         self.assertEqual([e["title"] for e in self.store.pending()], ["First", "Third"])
 
     def test_entries_same_second_reversed_insertion_order(self):
-        with mock.patch("saved.time.time", return_value=500):
+        with mock.patch("onair.saved.time.time", return_value=500):
             self.store.record("KEXP", "Alpha", "A")
             self.store.record("KEXP", "Beta", "B")
             self.store.record("KEXP", "Gamma", "C")

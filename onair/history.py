@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Deque, Dict, Iterable, List, Optional, Tuple
 
-from nowplaying import PROGRAMME, words
+from onair.nowplaying import PROGRAMME, words
 
 KEEP_DAYS = 31        # day files older than this are deleted
 PER_STATION = 10      # how many of each kind are kept in memory and shown

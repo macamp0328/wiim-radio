@@ -36,10 +36,10 @@ Keep the review short, practical, and friendly (not enterprise bureaucracy).
 
 Focus ONLY on things that genuinely matter:
 1. Real bugs, edge cases, race conditions, resource leaks, or security/secret exposure.
-2. Python compatibility (pinned in .python-version) and the stdlib-only rule (no third-party imports).
+2. Python compatibility (pinned in .python-version) and the stdlib-only rule for `onair/`, `house/`, `tools/`, and root scripts (`onair/` must never import `house/`). Future hosted web apps in their own directory may use their own stack.
 3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
 4. Sound quality first (no audio re-encoding; honest measured bitrates).
-5. Project rules in CLAUDE.md (docs/ROADMAP.md kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
+5. Project rules in AGENTS.md (docs kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
 
 Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
 Do NOT claim that newer GitHub Action versions (such as @v7) or LLM model IDs do not exist based on older training data.
@@ -101,13 +101,14 @@ def truncate_diff(diff: str, limit: int = MAX_DIFF_CHARS) -> str:
 
 
 def read_rules(root: Path = REPO_ROOT, limit: int = MAX_RULES_CHARS) -> str:
-    claude_md = root / "CLAUDE.md"
-    if not claude_md.is_file():
-        return ""
-    text = claude_md.read_text(encoding="utf-8")
-    if len(text) > limit:
-        return text[:limit] + "\n... [CLAUDE.md truncated] ...\n"
-    return text
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        guide = root / name
+        if guide.is_file():
+            text = guide.read_text(encoding="utf-8")
+            if len(text) > limit:
+                return text[:limit] + f"\n... [{name} truncated] ...\n"
+            return text
+    return ""
 
 
 def build_user_prompt(title: str, body: str, stat: str, diff: str, rules: str) -> str:
@@ -117,7 +118,7 @@ def build_user_prompt(title: str, body: str, stat: str, diff: str, rules: str) -
     if stat:
         parts.append(f"## Changed Files\n```\n{stat}\n```")
     if rules:
-        parts.append(f"## Project Rules (CLAUDE.md)\n{rules}")
+        parts.append(f"## Project Rules (AGENTS.md)\n{rules}")
     parts.append(f"## Diff\n```diff\n{truncate_diff(diff)}\n```")
     return "\n\n".join(parts)
 
@@ -265,7 +266,7 @@ def format_comment(review_text: str, provider_label: str, head_sha: str) -> str:
         f"### Automatic Code Review: {provider_label}\n\n"
         f"{clean}\n\n"
         f"---\n"
-        f"*Reviewed commit `{short_sha}` against `CLAUDE.md` rules.*"
+        f"*Reviewed commit `{short_sha}` against `AGENTS.md` rules.*"
     )
 
 

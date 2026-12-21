@@ -106,8 +106,7 @@ macOS asks once whether Hammerspoon may find devices on the local network. It mu
 off.
 
 On a Mac without Hammerspoon, `python3 service.py install` runs the dashboard from launchd
-instead. macOS then counts it as "Python", and Python has to be allowed under Local Network. Or
-double-click **Start Dashboard.command** to run it just while a Terminal window is open.
+instead. macOS then counts it as "Python", and Python has to be allowed under Local Network.
 
 The name `onair.local` exists only while the dashboard is running, and it follows the Mac if the
 router gives it a new address. If a device cannot find the name (Android before version 12, some
@@ -144,7 +143,7 @@ buttons, and the **Saved** button in the header opens your saved list.
   the message to the clipboard (or opens a pre-selected copy box if clipboard access is
   restricted). If no confident match is found it says so instead of sending a wrong song.
 - **One-time YouTube setup:** open **http://onair.local/youtube/setup** (or run
-  `python3 youtube.py setup`) to connect your Google account once for both search and playlist
+  `python3 -m onair.youtube setup`) to connect your Google account once for both search and playlist
   writes. Credentials and tokens are stored in `config.json` with `0600` permissions.
 
 Switching a streamer on while the house is playing is enough. A Mini remembers its group and
@@ -224,23 +223,12 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 ## Files
 
-| File | What it is |
+| Path | What it is |
 | --- | --- |
-| `stations.py` | The lineup: slots 1 to 12 are WiiM presets (front-button order on the Pro), and slots 13+ are extra dashboard-only stations played by direct stream URL. Each station also states the traits where it differs from the others. |
-| `traits.py` | The list of station traits: every way the stations differ, what each means, and what reads it. `python3 traits.py` prints the grid. |
-| `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets, and accept a changed firmware. |
-| `dashboard.py` / `dashboard.html` | The web server and the page it serves. The server also keeps itself up to date from GitHub. |
-| `status.html` | The status page at `/status`. |
-| `upkeep.py` | Watches each streamer's presets and firmware for the dashboard, and is what Bring up to date runs. |
-| `history.py` | The song log: what every station played, and each station's last 10. |
-| `saved.py` | Saved songs log (`saved.jsonl`), deduplication, and sync state. |
-| `youtube.py` | YouTube Data API search, OAuth 2.0 setup, playlist sync, and CLI (`status`, `setup`, `sync`). |
-| `icon.py` | Draws the home screen icon, so the project holds no image files. |
-| `tls.py` | Creates and renews the local HTTPS CA and server certificate (or loads supplied certificate files) for full-screen Android install and native Share. |
-| `service.py` | What the menu bar item runs: status, restart, update from GitHub, go back one version. Also the test gate the dashboard uses before it updates itself, and the git hooks that restart it when the code changes in this folder. |
-| `nowplaying.py` | One fetcher per kind of now-playing source. |
-| `schedule.py` | One reader per kind of programme schedule, and the store behind the cards' "then ..." line and the Guide. |
-| `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `static/` (`dashboard.html`, `status.html`). |
+| `tools/` | Developer and release tooling: `dev.py` (offline checks, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases). |
+| `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
@@ -248,16 +236,13 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
-| `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the programme schedules, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
+| `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
 | `changelog.d/` | Pending release-note fragments added by open pull requests (unnumbered, so parallel PRs never collide on version numbers). |
-| `release.py` | Validates `CHANGELOG.md` and `changelog.d/`, stamps the next version on merge, and publishes GitHub releases. |
-| `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
-| `runtests.py` | Runs the offline tests one process per test file, several at a time: the same tests in about 10 seconds instead of 50. The checks, and the test gate before an update, run them through it. |
+| `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions. CI is one job (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, the `gitleaks` secret scan and `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`). After its checks pass it starts the `Claude PR Review` (`claude-review.yml`), which posts a review comment, but only for a push that brings new code (`scripts/review_needed.py`); the `Gemini PR Review` (`pr-review.yml`) runs too only while the repository variable `GEMINI_REVIEW` is `on`. Also automatic version stamping and GitHub Releases from `changelog.d/`, a daily check of every station feed and programme schedule, and Dependabot updates for the Actions. |
-| `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
-| `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/`, daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs
 
@@ -272,26 +257,27 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 service.py wait                      # after a merge: wait until the dashboard is running it
     python3 service.py update                    # the menu's Update to latest main
     python3 service.py back                      # the menu's Go back one version
-    python3 traits.py                            # how the stations differ, as a grid
+    python3 -m onair.traits                      # how the stations differ, as a grid
     python3 dashboard.py --check                 # test every station feed and programme schedule once
-    python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
-    python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
-    python3 youtube.py sync                      # backfill pending saved songs to the YouTube Music playlist
-    python3 tls.py status                        # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
+    python3 -m onair.youtube status              # is YouTube Music connected, and how many saves are pending?
+    python3 -m onair.youtube setup               # one-time Google OAuth setup (or open /youtube/setup)
+    python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
+    python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
     python3 dev.py check                         # offline tests, pinned Python & JS checks, docs, secret scan
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
     python3 runtests.py                          # offline tests, in about 10 seconds
     python3 release.py                           # versions in the change log, and which are on GitHub
+    gh issue list                                # planned features, bugs, and real-hardware testing checklists
 
-To change a station: edit its line in `stations.py`. If you changed one of the twelve presets
+To change a station: edit its line in `onair/stations.py`. If you changed one of the twelve presets
 (slots 1 to 12), run `python3 wiim_presets.py apply all` to write the updated preset table to the
 streamers; extra stations (slot 13+) are played directly by URL and need no `apply`. Use the best
 stream the station offers, and record its real bitrate and codec on that line. Measure the bitrate
 from the audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send
 128k. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
-traits, the ways it differs from the others; `traits.py` lists them and what each means.
+traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
 Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, reload Hammerspoon,
@@ -381,7 +367,7 @@ whatever the delay. KCRW, WWOZ and 104.5 Dave FM send no titles in their streams
 recorded as unknown and nothing is shifted, so their pies probably fill early. They would have to
 be timed by ear.
 
-The delay is one of the station traits. `python3 traits.py` prints all of them as a grid, with
+The delay is one of the station traits. `python3 -m onair.traits` prints all of them as a grid, with
 what each observation rests on: which streams were seen to open with an advert on 18 Dec 2026
 (KEXP and WFUV on one of three looks, WXPN and WUNC on two), which carry song titles, which
 feeds give a song's length, and so on. An answer nobody has checked shows as "?".
@@ -427,6 +413,6 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 - It asks every station what it is playing once a minute, round the clock, for the song log
   (every 20 seconds while the page is open), and reads each station's programme schedule every
   30 minutes or every 6 hours.
-- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install.
-- Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
+- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
+- Planned ideas, bugs, and real-hardware testing checklists live in **GitHub Issues**. What changed and when
   is in `CHANGELOG.md`.

@@ -11,7 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import service                   # noqa: E402
+from house import service                   # noqa: E402
 from service_repos import DeployTestCase, git, keep_off_the_real_deploy_file    # noqa: E402
 
 setUpModule, tearDownModule = keep_off_the_real_deploy_file()

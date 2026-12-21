@@ -6,7 +6,7 @@ preset tables, and Play starts them by handing their stream address directly to 
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 
 `traits` holds the ways a station differs from the others; the list of traits, what each means
-and its default are in traits.py, and `python3 traits.py` prints the whole grid. A station states
+and its default are in onair/traits.py, and `python3 -m onair.traits` prints the whole grid. A station states
 only where it differs. Ask with `st.trait("delay")`; never test a station's name.
 
 Stated traits are written as plain values. Observed ones are a `Seen`, with the day they were
@@ -22,13 +22,13 @@ observed and what they rest on. Two worth knowing here:
   says nothing and is "unknown", which shifts nothing.
 
 The stream observations of 18 Dec 2026 came from three looks at every stream that day, and from
-timing eight streams' text against their feeds later the same day (ROADMAP.md, S6 and C1).
+timing eight streams' text against their feeds later the same day.
 """
 from dataclasses import dataclass, field
 from typing import Any, List, Mapping, Tuple
 
-import traits as _traits
-from traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, YES, Seen
+from onair import traits as _traits
+from onair.traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, YES, Seen
 
 
 PRESET_SLOTS = 12   # the WiiM app shows 12 presets, and the Pro's front button cycles them

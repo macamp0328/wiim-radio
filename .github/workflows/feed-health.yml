@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   check-feeds:
-    name: Check all 12 station feeds and schedules
+    name: Check all station feeds and schedules
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,5 +53,5 @@ jobs:
               gh issue create --title "Station feed health check failed" --label feed-health --body "$BODY"
             fi
           elif [ -n "$OPEN_ISSUE" ]; then
-            gh issue close "$OPEN_ISSUE" --comment "All 12 station feeds and schedules are healthy again."
+            gh issue close "$OPEN_ISSUE" --comment "All station feeds and schedules are healthy again."
           fi

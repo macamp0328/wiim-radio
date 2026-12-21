@@ -10,9 +10,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import nowplaying as np          # noqa: E402
-import wiim                      # noqa: E402
-from stations import PRESETS, STATIONS, Station   # noqa: E402
+from onair import nowplaying as np          # noqa: E402
+from house import wiim                      # noqa: E402
+from onair.stations import PRESETS, STATIONS, Station   # noqa: E402
 
 
 class WithShowTests(unittest.TestCase):

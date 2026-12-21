@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """TLS certificate management for On Air (local HTTPS and supplied certificates).
 
-    python3 tls.py status    show certificate mode, expiry, SANs, and CA fingerprint
-    python3 tls.py init      create the local CA and server certificate if missing
-    python3 tls.py renew     reissue the server certificate signed by the existing CA
+    python3 -m house.tls status    show certificate mode, expiry, SANs, and CA fingerprint
+    python3 -m house.tls init      create the local CA and server certificate if missing
+    python3 -m house.tls renew     reissue the server certificate signed by the existing CA
 
 Two ways to serve HTTPS directly from dashboard.py:
 
@@ -43,9 +43,9 @@ import time
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-import wiim
+from onair import config as _config
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 CA_DAYS = 3650               # 10 years for the local Root CA
 LEAF_DAYS = 365              # under Chrome and Apple's 398-day leaf certificate limit
 RENEW_BEFORE_DAYS = 30       # renew the leaf certificate automatically a month before expiry
@@ -494,8 +494,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--host", default="onair.local", help="primary hostname (default: onair.local)")
     args = parser.parse_args(argv)
 
-    data_dir = Path(args.data_dir).expanduser().resolve() if args.data_dir else wiim.data_dir(HERE)
-    config = wiim.read_config(data_dir / "config.json")
+    data_dir = Path(args.data_dir).expanduser().resolve() if args.data_dir else _config.data_dir(HERE)
+    config = _config.read_config(data_dir / "config.json")
     cert_dir = data_dir / "certs"
     lan_ip = _lan_address()
     ips = ["127.0.0.1"] + ([lan_ip] if _valid_ip(lan_ip) else [])
