@@ -1,16 +1,30 @@
+/* The bench: every piece in each of its states, each in a frame as wide as it will really be. */
 .bench {
-  padding: 16px;
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: 100%;
+  padding: 12px 0 32px;
+  overflow-x: clip;
 }
 
 .bench h1,
-.bench h2 {
-  font-size: 18px;
-  margin: 16px 0 8px;
+.bench h2,
+.bench > p,
+.bench-list {
+  padding: 0 12px;
 }
 
-.bench a {
+.bench h1 {
+  margin: 8px 0;
+  font: 400 26px / 1 var(--font-name);
+}
+
+.bench h2 {
+  margin: 20px 0 8px;
+  font: 400 20px / 1.1 var(--font-name);
+}
+
+.bench-list a,
+.bench h1 a,
+.bench h2 a {
   display: inline-block;
   min-height: var(--tap);
   line-height: var(--tap);
@@ -18,16 +32,63 @@
 }
 
 .bench-list {
-  padding: 0;
+  margin: 0;
   list-style: none;
 }
 
+.bench-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.bench-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
 .bench-state {
-  margin: 0 0 12px;
+  width: min(390px, 100%);
+  margin: 0;
+}
+
+.bench-state[data-width="wide"] {
+  width: min(1180px, 100%);
+}
+
+.bench-state[data-width="fit"] {
+  width: 100%;
 }
 
 .bench-state figcaption {
-  font-size: 12px;
+  padding: 0 12px 4px;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.bench-sample {
   opacity: 0.7;
-  margin-bottom: 4px;
+}
+
+/* The frame stands in for the page: a faceplate, padded the way the deck is. */
+.bench-frame {
+  display: flow-root;
+  padding: 10px 12px 18px;
+  background:
+    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
+  outline: 1px dashed rgb(42 26 46 / 0.35);
+  outline-offset: -1px;
+  overflow-x: auto;
+  /* a transform makes fixed things (a sheet, a toast) sit inside the frame, not the window */
+  transform: translateZ(0);
+}
+
+.bench-frame[data-width="wide"] {
+  width: min(1180px, 100%);
+}
+
+.bench-frame[data-width="fit"] {
+  width: 100%;
 }

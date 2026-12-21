@@ -1,133 +1,148 @@
 import { lazy, type ReactNode, Suspense } from 'react';
-import { features } from './features';
-import { hrefFor, type Route, SCREEN_NAMES } from './routes';
+import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
+import { features, slots } from './features';
+import { hrefFor, type Route } from './routes';
+import { SCREENS, type StackedScreen, stackedScreen } from './screens';
+import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
 
 const Bench = lazy(() => import('../bench/Bench'));
 
-const { Light, Keys, Strip, Player, BottomKeys, Tuning, Wide } = {
-  Light: features.light,
-  Keys: features.keys,
-  Strip: features.strip,
-  Player: features.player,
-  BottomKeys: features.bottomKeys,
-  Tuning: features.tuning,
-  Wide: features.wide,
-};
+/** From this width up the page is the wide layout: the deck on the left, a side panel on the right. */
+export const WIDE_QUERY = '(min-width: 900px)';
 
-function Screen({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="shell-screen" aria-label={title}>
-      <a className="shell-back" href={hrefFor({ name: 'deck' })}>
-        Back to the deck
-      </a>
-      {children}
-    </section>
-  );
-}
-
-function Deck() {
-  return (
-    <main className="shell-deck" aria-label="Deck">
-      <Keys />
-      <Strip />
-      <Player />
-      <BottomKeys />
-      <div className="shell-tuning-slot">
-        <Tuning />
-      </div>
-      <div className="shell-wide-slot">
-        <Wide />
-      </div>
-      <nav className="shell-links" aria-label="Every screen">
-        {SCREEN_NAMES.map((name) => (
-          <a key={name} href={hrefFor({ name })}>
-            {name}
-          </a>
-        ))}
-        <a href={hrefFor({ name: 'bench', id: 'all' })}>bench</a>
-      </nav>
-    </main>
-  );
-}
-
-function View({ route }: { route: Route }) {
-  switch (route.name) {
-    case 'deck':
-      return <Deck />;
-    case 'last10':
-      // Last 10 slides in as a sheet over the deck (screen D).
-      return (
-        <Screen title="Last 10">
-          <features.last10 slot={route.slot} />
-        </Screen>
-      );
+/** The feature that draws the body of a stacked screen. */
+function ScreenBody({ name }: { name: StackedScreen }) {
+  switch (name) {
     case 'more':
-      return (
-        <Screen title="More">
-          <features.more />
-        </Screen>
-      );
+      return <features.more />;
     case 'status':
-      return (
-        <Screen title="Status">
-          <features.status />
-        </Screen>
-      );
+      return <features.status />;
     case 'saved':
-      return (
-        <Screen title="Saved songs">
-          <features.saved />
-        </Screen>
-      );
+      return <features.saved />;
     case 'youtube':
-      return (
-        <Screen title="YouTube Music">
-          <features.youtube />
-        </Screen>
-      );
+      return <features.youtube />;
     case 'map':
-      return (
-        <Screen title="Signal map">
-          <features.map />
-        </Screen>
-      );
+      return <features.map />;
     case 'guide':
-      return (
-        <Screen title="Guide">
-          <features.guide />
-        </Screen>
-      );
+      return <features.guide />;
     case 'screensaver':
-      return (
-        <Screen title="Screensaver">
-          <features.screensaver />
-        </Screen>
-      );
-    case 'bench':
-      return (
-        <Suspense fallback={<p>Loading the bench...</p>}>
-          <Bench id={route.id} />
-        </Suspense>
-      );
+      return <features.screensaver />;
   }
 }
 
-/** The frame: the header (with the ON AIR light), the screen stack, and the slots of the wide layout. */
+/** A screen in its frame (heading, scrolling body, back crumb). */
+function FramedScreen({ name }: { name: StackedScreen }) {
+  const spec = SCREENS[name];
+  return (
+    <ScreenFrame
+      title={spec.title}
+      aside={spec.aside}
+      backHref={spec.back?.href}
+      backLabel={spec.back?.label}
+      bare={spec.bare}
+    >
+      <ScreenBody name={name} />
+    </ScreenFrame>
+  );
+}
+
+/** The slot of every piece of the deck, in the order it sits on the page. */
+function Deck({ covered }: { covered: boolean }) {
+  return (
+    <div className="shell-deck-col" inert={covered}>
+      <header className="shell-header">
+        <div className="shell-slot shell-light" data-slot="light">
+          <features.light />
+        </div>
+        <div className="shell-slot shell-more" data-slot="more-key">
+          <slots.moreKey />
+        </div>
+        <div className="shell-slot shell-switch" data-slot="player-switch">
+          <slots.playerSwitch />
+        </div>
+      </header>
+      <main className="shell-deck" aria-label="Deck">
+        <div className="shell-slot shell-tray" data-slot="keys">
+          <features.keys />
+        </div>
+        <div className="shell-slot shell-strip" data-slot="strip">
+          <features.strip />
+        </div>
+        <div className="shell-slot shell-bottom" data-slot="bottom-keys">
+          <features.bottomKeys />
+        </div>
+      </main>
+      {/* A layer over the whole deck, out of the way of taps: the This phone audio (player) and
+          the tuning-in show (tuning) live here. Each draws only what it needs. */}
+      <div className="shell-engine" data-slot="engine">
+        <features.player />
+        <features.tuning />
+      </div>
+    </div>
+  );
+}
+
+function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
+  const wide = useMediaQuery(WIDE_QUERY);
+  const screen = stackedScreen(route);
+  const sheet = route.name === 'last10' ? route : null;
+
+  return (
+    <div className="shell" data-wide={wide ? 'true' : 'false'}>
+      {/* Stacked screens cover the deck on a phone; Last 10 covers it on any width. */}
+      <Deck covered={Boolean(sheet) || (Boolean(screen) && !wide)} />
+      {wide ? (
+        <aside className="shell-side" aria-label="Side panel" data-slot="wide">
+          <features.wide
+            screen={screen}
+            renderScreen={(name: StackedScreen): ReactNode => <FramedScreen name={name} />}
+          />
+        </aside>
+      ) : screen ? (
+        <div className="shell-overlay" data-slot="screen">
+          <FramedScreen name={screen} />
+        </div>
+      ) : null}
+      {sheet ? (
+        <Sheet
+          label="Last 10"
+          onClose={() => {
+            window.location.hash = hrefFor({ name: 'deck' });
+          }}
+        >
+          <features.last10 slot={sheet.slot} />
+        </Sheet>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The frame of the whole page. It owns every slot, so a feature never edits it:
+ *
+ *   header      light (left), More key, House or This phone switch (right)
+ *   deck        the tray of station keys, the strip, the row of bottom keys
+ *   engine      a layer over the deck for the player and the tuning-in show
+ *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the side
+ *               panel when the window is wide
+ *   sheet       Last 10, which unfolds over the deck
+ *   toast       the one toast of the data layer, drawn under the header (ToastHost). Raise it
+ *               with useOnAir().actions.toast(message, kind); there is no second way
+ */
 export function Shell() {
+  useMotionAttribute();
   const route = useHashRoute();
   return (
-    <div className="shell">
-      <header className="shell-header">
-        <Light />
-        <a className="shell-title" href={hrefFor({ name: 'deck' })}>
-          On Air
-        </a>
-        <a className="shell-more" href={hrefFor({ name: 'more' })}>
-          More
-        </a>
-      </header>
-      <View route={route} />
-    </div>
+    <>
+      {route.name === 'bench' ? (
+        <Suspense fallback={<p className="shell-loading">Loading the bench...</p>}>
+          <Bench id={route.id} />
+        </Suspense>
+      ) : (
+        <Page route={route} />
+      )}
+      <ToastHost />
+    </>
   );
 }

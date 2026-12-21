@@ -1,0 +1,176 @@
+/* Only for the theme's bench page: a few compositions that show how the parts sit together. */
+.demo-tray {
+  padding: 14px 8px 30px;
+}
+
+.demo-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 7px;
+}
+
+.demo-station {
+  width: 100%;
+  height: 106px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px 6px;
+  font: 400 18px / 1 var(--font-label);
+  text-align: left;
+}
+
+.demo-station-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  font: 400 15px / 0.95 var(--font-name);
+}
+
+.demo-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--st-deep);
+  font: 400 9px / 1 var(--font-name);
+}
+
+.demo-station-city {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.demo-song {
+  display: flex;
+  flex-direction: column;
+  height: 47px;
+  margin-top: auto;
+}
+
+.demo-song > span:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.demo-song > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.demo-row > .key {
+  flex: 1 1 80px;
+}
+
+.demo-bottom {
+  display: flex;
+  gap: 7px;
+  height: 62px;
+  padding: 0 2px;
+}
+
+.demo-bottom > .key {
+  flex: 1;
+  height: 46px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.demo-bottom > .key:first-child {
+  flex: 1.25;
+}
+
+.demo-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demo-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.demo-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.demo-swatch > i {
+  display: block;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.demo-screen {
+  /* the frame draws its own padding, so cancel the bench frame's */
+  height: 560px;
+  margin: -10px -12px -18px;
+}
+
+.demo-sheet-room {
+  height: 360px;
+}
+
+.demo-row-hand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 53px;
+}
+
+.demo-hand-time {
+  flex: none;
+  width: 34px;
+  color: var(--hand-red);
+  font: 600 17px / 1 var(--font-hand);
+}
+
+.demo-hand-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-hand-text > :first-child {
+  font: 700 20px / 1 var(--font-hand);
+}
+
+.demo-hand-text > :last-child {
+  font: 600 16px / 1 var(--font-hand);
+}
+
+.demo-hand-row > .demo-row-hand > .key {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  margin-bottom: 5px;
+}
+
+.demo-sample-note {
+  padding: 6px 12px 10px;
+  font-size: 16px;
+  text-transform: uppercase;
+}

@@ -1,0 +1,93 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduce motion has to beat every rule on the page */
+/*
+ * Motion, in one place.
+ *
+ * "Playing things move": at rest only what is live animates, and under "reduce motion" nothing
+ * loops, slides or fades. This file is the only CSS that knows about the setting. Every
+ * animation and transition in the page inherits it, so a feature never writes its own
+ * `prefers-reduced-motion` rule. (In script, ask useReducedMotion() from motion.ts.)
+ *
+ * The setting is read two ways, so that it works before the script has run and can be forced:
+ *   - the browser's own setting (the media query), and
+ *   - <html data-motion="reduce">, which the shell keeps in step with the setting (useMotionAttribute).
+ *
+ * Animations are cut to a single instant, not removed, so a keyframe that ends on its resting
+ * look still lands on it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* The shared keyframes. A feature's own keyframes live in its own folder. */
+
+/* A screen opens: grows out of a slit near the top. */
+@keyframes grow {
+  from {
+    clip-path: inset(14% 8% 66% 8% round 16px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* A sheet unfolds upwards from its bottom edge. */
+@keyframes unfold {
+  from {
+    transform: translateY(40px) scaleY(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Rows arrive on a sheet one after another (delay each by hand). */
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A live lamp that blinks (a streamer that is coming up, a stream that is connecting). */
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
