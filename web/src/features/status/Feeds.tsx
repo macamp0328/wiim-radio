@@ -1,0 +1,97 @@
+import { useId, useState } from 'react';
+import type { Feed, StatusAnswer } from '../../api';
+import { Led, type LedTone, Panel } from '../../theme';
+import { feedAge, feedDetails, feedSaid, feedsSummary } from './words';
+
+function lamp(f: Feed): LedTone {
+  if (f.state === 'ok') return 'green';
+  return f.state === 'waiting' ? 'off' : 'red';
+}
+
+function Row({
+  feed,
+  now,
+  open,
+  onToggle,
+}: {
+  feed: Feed;
+  now: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const details = useId();
+  const trouble = feed.state === 'stale' || feed.state === 'failing';
+  return (
+    <li className="status-feed">
+      <button
+        type="button"
+        className="status-feed-row"
+        aria-expanded={open}
+        aria-controls={open ? details : undefined}
+        onClick={onToggle}
+      >
+        <Led tone={lamp(feed)} />
+        <span className="status-feed-name">{feed.name}</span>
+        <span className="status-feed-said">{feedSaid(feed)}</span>
+        <span className="status-feed-age">{feedAge(feed, now)}</span>
+        <span className="status-chevron" aria-hidden="true">
+          &gt;
+        </span>
+      </button>
+      {open ? (
+        <div
+          id={details}
+          className="status-box status-detail"
+          data-tone={trouble ? 'bad' : 'plain'}
+        >
+          {feedDetails(feed, now).map((line, i) => (
+            // The lines are rebuilt whole on every answer; two notes may read the same.
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list with no state of its own
+            <p key={i} className={line.tone === 'bad' ? 'status-bad' : undefined}>
+              {line.text}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** Every station in lineup order, always all of them. A row opens, and stays open as data comes. */
+export function Feeds({
+  status,
+  initialOpen = [],
+}: {
+  status: StatusAnswer;
+  initialOpen?: readonly number[];
+}) {
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(initialOpen));
+  const heading = useId();
+  const summary = feedsSummary(status.feeds);
+  const toggle = (slot: number) =>
+    setOpen((was) => {
+      const next = new Set(was);
+      if (!next.delete(slot)) next.add(slot);
+      return next;
+    });
+  return (
+    <Panel className="status-panel" aria-labelledby={heading}>
+      <div className="status-head">
+        <h3 id={heading}>Station feeds</h3>
+        <span className={summary.tone === 'bad' ? 'status-bad' : undefined}>{summary.text}</span>
+      </div>
+      <p>In lineup order. Tap one for its details.</p>
+      <ul className="status-list">
+        {status.feeds.map((feed) => (
+          <Row
+            key={feed.slot}
+            feed={feed}
+            now={status.now}
+            open={open.has(feed.slot)}
+            onToggle={() => toggle(feed.slot)}
+          />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
