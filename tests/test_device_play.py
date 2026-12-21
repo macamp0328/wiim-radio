@@ -57,5 +57,21 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             self.assertEqual(row["note"], "Feed unavailable")
 
 
+    def test_every_station_row_carries_its_look(self):
+        # One `look` key per row, so the page needs no second request for colour, pulse and place.
+        for st, row in zip(STATIONS, self.cache.snapshot()["stations"]):
+            self.assertIn("look", row, st.name)
+            self.assertEqual(row["look"], st.look(), st.name)
+            self.assertIsNotNone(row["look"], st.name)
+        first = self.cache.snapshot()["stations"][0]["look"]
+        self.assertEqual(first, {"hue": 28, "lightness": 0.74, "pulse": {"kind": "breathe", "period": 3.2},
+                                 "lat": 30.27, "lon": -97.74, "zone": "America/Chicago"})
+
+    def test_the_look_stays_when_the_feed_fails(self):
+        with mock.patch.object(dashboard.nowplaying, "now_playing", side_effect=OSError("down")):
+            rows = dashboard.NowPlayingCache(STATIONS[:2]).snapshot()["stations"]
+        self.assertEqual([row["look"] for row in rows], [st.look() for st in STATIONS[:2]])
+
+
 if __name__ == "__main__":
     unittest.main()

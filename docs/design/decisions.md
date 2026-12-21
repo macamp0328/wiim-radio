@@ -146,9 +146,12 @@ Not decided. Do not settle these in code; each is raised in the issue named.
 - How many idle minutes before the screensaver comes on by itself (#82).
 - Whether a saved song can be removed from the list (#79).
 - Real station logos, and whether copies live in the repo (#70).
-- A rule for placing map chips and faces when a station is added. In the sketches they are placed
-  by hand (#64).
 - Whether listener counts ever become real, and what the page shows until then (#71).
 - Today's page has genre filter chips and lets any station's last songs be opened from its card.
   The design has neither. Miles has not yet been asked to confirm they can go (#70, #74).
 - How the built page reaches the Mac (#68).
+
+Settled since the rounds: crowded cities on the map (New York has two stations, Newark and Jersey
+City sit beside it). On 21 Dec 2026 Miles chose **"Automatic spreading"**: the page spreads chips
+and faces that collide by rule (#77). Stations carry their real latitude and longitude only, with
+no nudge and no picture coordinates (#64).
