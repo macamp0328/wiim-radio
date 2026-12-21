@@ -325,6 +325,31 @@ class WebFolderTests(unittest.TestCase):
                 label, problems = dev.web_checks(root)
             self.assertIn("`npm ci` failed", label)
             self.assertEqual(problems, ["offline"])                         # a failed install is a failure
+
+            def hanging_install(cmd, **kwargs):
+                raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"), \
+                    mock.patch.object(dev.subprocess, "run", hanging_install), \
+                    mock.patch.object(dev, "_node_too_old", return_value=""):
+                label, problems = dev.web_checks(root)
+            self.assertIn("`npm ci` failed", label)
+            self.assertIn("did not finish", problems[0])                    # a hung install ends, as a failure
+
+            (root / ".node-version").write_text("26.15.1\n", encoding="utf-8")
+
+            def node_version(text):
+                return lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, text, "")
+            with mock.patch.object(dev.subprocess, "run", node_version("v24.5.0\n")):
+                self.assertIn("older than the pinned 26.15.1", dev._node_too_old(root))
+            with mock.patch.object(dev.subprocess, "run", node_version("v26.15.1\n")):
+                self.assertEqual(dev._node_too_old(root), "")
+            with mock.patch.object(dev.subprocess, "run", node_version("v27.0.0\n")):
+                self.assertEqual(dev._node_too_old(root), "")
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"), \
+                    mock.patch.object(dev.subprocess, "run", node_version("v24.5.0\n")):
+                label, problems = dev.web_checks(root)                      # too old: stops with a clear sentence
+            self.assertIn("Node is too old", label)
+            self.assertIn("brew upgrade node", problems[0])
             with mock.patch.object(dev.shutil, "which", return_value=None):
                 label, problems = dev.web_checks(root)                      # a bare copy with no Node on the path
             self.assertIn("Node not found", label)

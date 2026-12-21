@@ -36,6 +36,8 @@ STDLIB_PYTHON_DIRS = ("onair", "house", "tools", "tests", ".github/scripts")
 WEB_DIR = "web"
 WEB_UNSCANNED = ("web/node_modules", "web/dist", "web/.shots")
 WEB_SCREEN_SUFFIXES = (".ts", ".tsx", ".css", ".html")
+WEB_INSTALL_SECONDS = 240      # `npm ci` that hangs on a dead network must not hang dev.py check or a commit
+WEB_CHECK_SECONDS = 300
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
 
@@ -435,16 +437,47 @@ def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]
     npm = shutil.which("npm")
     if not shutil.which("node") or not npm:
         return f"skipped {label}: Node not found", []
+    old = _node_too_old(root)
+    if old:
+        return f"{label}: Node is too old", [old]
     if not (web / "node_modules").is_dir():
-        install = subprocess.run([npm, "ci"], cwd=web, capture_output=True, text=True)
+        try:
+            install = subprocess.run([npm, "ci"], cwd=web, capture_output=True, text=True,
+                                     timeout=WEB_INSTALL_SECONDS)
+        except subprocess.TimeoutExpired:
+            return f"{label}: `npm ci` failed", [f"`npm ci` did not finish in {WEB_INSTALL_SECONDS} seconds (network?)"]
         if install.returncode != 0:
             tail = (install.stdout + install.stderr).strip().splitlines()[-20:]
             return f"{label}: `npm ci` failed", tail
-    proc = subprocess.run([npm, "run", "check"], cwd=web, capture_output=True, text=True)
+    try:
+        proc = subprocess.run([npm, "run", "check"], cwd=web, capture_output=True, text=True,
+                              timeout=WEB_CHECK_SECONDS)
+    except subprocess.TimeoutExpired:
+        return label, [f"`npm run check` did not finish in {WEB_CHECK_SECONDS} seconds"]
     if proc.returncode == 0:
         return label, []
     tail = (proc.stdout + proc.stderr).strip().splitlines()[-40:]
     return label, tail
+
+
+def _node_too_old(root: Path = HERE) -> str:
+    """A sentence when the Node on the path is older than `.node-version`, else "" (also "" when
+    either version cannot be read: that is not a reason to stop)."""
+    pin = root / ".node-version"
+    if not pin.is_file():
+        return ""
+    wanted = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", pin.read_text(encoding="utf-8").strip())
+    try:
+        have_text = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    have = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", have_text)
+    if not wanted or not have:
+        return ""
+    if tuple(map(int, have.groups())) < tuple(map(int, wanted.groups())):
+        return (f"Node {have_text.lstrip('v')} is older than the pinned {'.'.join(wanted.groups())} "
+                f"(.node-version): upgrade it (on a Mac with Homebrew: brew upgrade node)")
+    return ""
 
 
 def _preferred_python(choice: str = "auto") -> str:
