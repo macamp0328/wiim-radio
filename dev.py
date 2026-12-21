@@ -114,7 +114,7 @@ DOC_PATHS = (
     "AGENTS.md",
     "dashboard.html",
 )
-DOC_PREFIXES = ("docs/", ".claude/commands/", ".github/")
+DOC_PREFIXES = ("docs/", ".claude/commands/", ".github/", "changelog.d/")
 
 
 def _git(*args: str, cwd: Path = HERE, check: bool = False) -> subprocess.CompletedProcess:
@@ -390,8 +390,11 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
     node_note = "node --check" if shutil.which("node") else "skipped (node not found)"
     report(f"dashboard.html inline JS ({node_note})", js_problems)
 
-    changelog_problems = release.problems((HERE / "CHANGELOG.md").read_text(encoding="utf-8"))
-    report("CHANGELOG.md format", changelog_problems)
+    changelog_problems = release.all_problems(
+        (HERE / "CHANGELOG.md").read_text(encoding="utf-8"),
+        HERE / "changelog.d",
+    )
+    report("CHANGELOG.md & changelog.d/ format", changelog_problems)
 
     dash_problems = check_em_dashes(files, HERE)
     report("Docs & UI em-dash check", dash_problems)
@@ -432,8 +435,26 @@ def run_pre_commit() -> int:
 
     if "dashboard.html" in files:
         problems.extend(check_dashboard_js(HERE / "dashboard.html"))
-    if "CHANGELOG.md" in files and (HERE / "CHANGELOG.md").exists():
-        problems.extend(f"CHANGELOG.md: {p}" for p in release.problems((HERE / "CHANGELOG.md").read_text(encoding="utf-8")))
+    if "CHANGELOG.md" in files:
+        blob = _git("show", ":CHANGELOG.md", cwd=HERE)
+        if blob.returncode == 0:
+            problems.extend(f"CHANGELOG.md: {p}" for p in release.problems(blob.stdout))
+    for rel in files:
+        norm = rel.replace("\\", "/")
+        if not norm.startswith("changelog.d/"):
+            continue
+        name = norm.split("/", 1)[1]
+        if "/" in name:
+            problems.append(f"{norm}: unexpected subdirectory; place .md fragments directly in changelog.d/")
+            continue
+        if release._is_ignored_fragment_name(name):
+            continue
+        if not name.endswith(".md"):
+            problems.append(f"{norm}: fragments must end in .md")
+            continue
+        blob = _git("show", f":{norm}", cwd=HERE)
+        if blob.returncode == 0:
+            problems.extend(f"changelog.d/{p}" for p in release.fragment_problems(blob.stdout, name))
     problems.extend(check_em_dashes(files, HERE))
 
     if problems:

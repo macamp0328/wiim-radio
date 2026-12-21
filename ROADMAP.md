@@ -366,6 +366,12 @@ shows and DJs in the grid.
     for a past day is sometimes incomplete, which leaves blank hours.
   - Four schedules and two feeds are read from web pages. When a site is redesigned that row
     says there is no schedule, and the status page says why.
+- **On the deployed dashboard (21 Dec 2026, v21):** the Mac took it by itself five minutes
+  after the merge. All 12 schedules were read within 35 seconds of the restart; the cards, the
+  guide and the status page were right at 390px with the house playing, and tapping a
+  station's name in the guide opened its card without touching playback. The daily feed health
+  job, run once by hand, read every schedule from GitHub's servers. The Current's row had a
+  blank Tuesday morning because the station's page for the Tuesday before was incomplete.
 - **Still owed:** the guide on the phone itself, and the readers over a week (see T1).
 
 ### L9. Auto switch when a station goes to a break
@@ -708,7 +714,7 @@ dropdown naming the station whose feed has stopped answering.
 
 ### ✅ S4. More than twelve stations
 
-**Done on 20 Dec 2026** (v22 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (see `CHANGELOG.md`).
 
 *Miles's idea.* Extra stations beyond the twelve. They are not presets, so the Pro's front Preset
 button still cycles only the twelve presets, but they can be started from the page just like any
@@ -840,7 +846,7 @@ Three things follow from that:
 
 ### ✅ S7. Add Dave FM
 
-**Done on 20 Dec 2026** (v22 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (see `CHANGELOG.md`).
 
 *Miles's idea (19 Dec 2026).* Add 104.5 Dave FM from Helena, Montana ("Helena's hits and variety",
 KIMO-HD2 / K283BP) as the first extra station beyond the twelve presets.
@@ -1598,8 +1604,9 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The programme guide (L8) on the phone itself: scrolling it with a finger, whether the names
   stay pinned in Chrome on Android, and tapping a show. It was checked in a browser at phone,
   tablet and laptop widths on a trial copy.
-- The schedule readers over a week (L8). All twelve were read live on 20 Dec 2026, a Sunday.
-  Nobody has yet seen a weekday, a daylight-saving change, or what WFUV's and The Current's
+- The schedule readers over a week (L8). All twelve were read live on 20 Dec 2026, a Sunday,
+  and on 21 Dec, a Monday, on the deployed dashboard at half past nine in the morning. Nobody
+  has yet seen the other weekdays, a daylight-saving change, or what WFUV's and The Current's
   rows look like first thing in the morning.
 - L12 with fingers on two real phones, and the hold of v13 seen on a phone.
 - L11 on the Android phone: playback, lock-screen controls and how the pie timing feels. Nobody

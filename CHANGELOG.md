@@ -3,25 +3,27 @@
 What changed in On Air, newest first. It is written for the person using it: what you would
 notice, not a list of commits.
 
-Each entry is one version that was merged to main, which is also what the Mac runs. The same
-entries are on the repository's Releases page on GitHub, each with a tag (`v1`, `v2` and so on)
-marking the exact code. `python3 release.py` checks this file and publishes it there.
+Each entry is one version that was merged to main, which is also what the Mac runs. Open pull
+requests add a small unnumbered fragment file in `changelog.d/` instead of editing this file
+directly; on merge to `main`, GitHub Actions (`Auto Release`) assigns the next version number
+(`v1`, `v2` and so on), prepends the entry here, removes the fragment, and publishes the matching
+GitHub Release. `python3 release.py` checks both and manages releases.
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v22 (21 Dec 2026): More than twelve stations, and 104.5 Dave FM
+## v22 (21 Dec 2026): Dynamic version assignment on merge with changelog.d/ fragments
 
-- New: extra stations beyond the twelve WiiM presets. Stations after slot 12 stay off the
-  streamers' preset tables (so the Pro's front Preset button still cycles the twelve presets only,
-  and preset upkeep checks only those twelve), and pressing Play hands the stream address straight
-  to BeatBaton over UPnP with the same whole-house grouping, switch hold, already-playing check,
-  Stop, last-10 log, Save/Share, and This device playback. On the page they appear in the same
-  flat list right after preset 12, with no preset number. (Roadmap S4.)
-- New: 104.5 Dave FM (Helena, Montana) added as the first extra station, with live now-playing
-  from its SecureNet Systems XML feed (including commercial break detection and rough song lengths
-  for the pie), a "One programme around the clock" row in the programme guide, and a new
-  **Variety** filter chip on the page. Its only published stream is 64k AAC (HE-AAC v2 stereo,
-  measured at 64 kbps). (Roadmap S7.)
+- Changed: pull requests no longer edit `CHANGELOG.md` or pick a version number in advance.
+  Instead, a PR adds a small unnumbered `.md` fragment in `changelog.d/`, eliminating merge
+  conflicts and version collisions across parallel PRs and agent sessions.
+- Changed: on merge to `main`, GitHub Actions (`Auto Release`) runs `python3 release.py auto` to
+  assign the next sequential version (`vN`), stamp today's date, prepend the entry to
+  `CHANGELOG.md`, delete the fragment, push the release commit, and publish the GitHub Release.
+- Changed: `ROADMAP.md` finished-item checks now accept `(see CHANGELOG.md)` so roadmap updates in
+  PRs never need to guess a version number either.
+- New: `python3 release.py check`, `python3 dev.py check`, and the pre-commit hook validate
+  `changelog.d/` fragments offline (heading format, no hardcoded version numbers, no `##`
+  subheadings, and no em dashes).
 
 ## v21 (20 Dec 2026): The programme guide
 

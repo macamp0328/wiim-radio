@@ -39,7 +39,7 @@ Focus ONLY on things that genuinely matter:
 2. Python compatibility (pinned in .python-version) and the stdlib-only rule (no third-party imports).
 3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
 4. Sound quality first (no audio re-encoding; honest measured bitrates).
-5. Project rules in CLAUDE.md (docs/CHANGELOG.md/ROADMAP.md kept current when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
+5. Project rules in CLAUDE.md (docs/ROADMAP.md kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
 
 Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
 Do NOT claim that newer GitHub Action versions (such as @v7) or LLM model IDs do not exist based on older training data.
