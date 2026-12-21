@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v37 (21 Dec 2026): The signal map knows which city you are in
+
+- New: the Mac now works out which city you are listening from, going by its internet address, so the redesigned page's signal map (#77, still to come) can draw the route to you (#106).
+- Changed: one new outside request. At start and then once a day the dashboard asks ipwho.is where the house's public address is. Only the city and its position to about 11 km are kept, in memory, and the address is never stored or shown. Anyone who can open the dashboard can see the city.
+- New: `"listener_place"` in `config.json` turns it off (`"off"`) or sets the place by hand.
+
 ## v36 (21 Dec 2026): Merging main into a pull request no longer trips the built-page guard
 
 - Fixed: the pre-commit hook refused any commit that staged files in `house/static/next/`, and that included a merge of `main`, which brings the release job's own build with it. A merge may now bring in exactly what the other branch holds; a built file added or changed by hand is still refused.
