@@ -1,6 +1,7 @@
 import { useId } from 'react';
-import { type StationRow, useOnAir } from '../../api';
+import type { StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
+import { useTunedOnAir } from '../tuning';
 import './keys.css';
 import { StationKey } from './StationKey';
 
@@ -17,11 +18,14 @@ function openLast10(st: StationRow) {
  * shows that station's last songs.
  */
 export default function Keys() {
-  const { stations, mode, switching, actions } = useOnAir();
+  const { onAir, tuning } = useTunedOnAir();
+  const { stations, mode, switching, actions } = onAir;
+  // The tuning-in show (#81) on the one key it is about. Nothing under "reduce motion".
+  const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
 
-  const tune = (st: StationRow) => {
+  const tuneTo = (st: StationRow) => {
     // One switch at a time: the server answers 409 busy, and the page says so without asking.
     if (mode === 'house' && switching) {
       if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
@@ -52,7 +56,14 @@ export default function Keys() {
       >
         {stations.map((st) => (
           <li key={st.slot} className="keys-cell">
-            <StationKey station={st} onTune={tune} onLast10={openLast10} hintId={hintId} />
+            <StationKey
+              station={st}
+              onTune={tuneTo}
+              onLast10={openLast10}
+              hintId={hintId}
+              tune={st.slot === tuning.slot ? tune : undefined}
+              waiting={mode === 'house' && switching !== null}
+            />
           </li>
         ))}
       </ul>

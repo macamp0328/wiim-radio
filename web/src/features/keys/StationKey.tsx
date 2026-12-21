@@ -23,6 +23,10 @@ export interface StationKeyProps {
   onLast10: (station: StationRow) => void;
   /** The id of the one hidden sentence that says the key has this second action. */
   hintId?: string;
+  /** The tuning-in motion on this key (#81): `tuning`, `waiting` or `locking`. */
+  tune?: string;
+  /** The house is switching station: this key waits its turn, and looks as it always does. */
+  waiting?: boolean;
 }
 
 /** The logo square: the station's own logo once it has loaded, else its drawn mark. */
@@ -63,7 +67,8 @@ function Logo({ logo, name }: { logo: string; name: string }) {
  *   .stkey-lamp[data-lamp="off|on|tuning"]             the lamp (a ring ::after is free to use)
  * A key that is being tuned stays latched (it drops at once); the lamp turns amber.
  */
-export function StationKey({ station: st, onTune, onLast10, hintId }: StationKeyProps) {
+export function StationKey(props: StationKeyProps) {
+  const { station: st, onTune, onLast10, hintId, tune, waiting } = props;
   const box = songBox(st);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -122,7 +127,7 @@ export function StationKey({ station: st, onTune, onLast10, hintId }: StationKey
   const lamp = st.tuning ? 'tuning' : st.playing ? 'on' : 'off';
   // Washed out only when it truly cannot play (a switched-off streamer, no stream address). While
   // another switch is underway the key looks normal and a tap says why it waits.
-  const unplayable = !st.canPlay && !st.playing && !st.tuning;
+  const unplayable = !st.canPlay && !st.playing && !st.tuning && !waiting;
 
   return (
     <Key
@@ -139,6 +144,7 @@ export function StationKey({ station: st, onTune, onLast10, hintId }: StationKey
       data-playing={String(st.playing)}
       data-tuning={String(st.tuning)}
       data-stale={String(st.stale)}
+      data-tune={tune}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={cancel}
