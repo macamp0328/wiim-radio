@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "changelog.d/**"
       - "CHANGELOG.md"
   workflow_dispatch:
 
@@ -16,18 +17,23 @@ permissions:
 
 jobs:
   publish:
-    name: Publish latest CHANGELOG entry
+    name: Stamp changelog.d/ and publish GitHub Release
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ".python-version"
-      - name: Check CHANGELOG.md
+      - name: Check CHANGELOG.md and changelog.d/
         run: python3 release.py check
-      - name: Publish or update GitHub Release
+      - name: Configure git for release commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Stamp pending fragments and publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 release.py publish
+        run: python3 release.py auto

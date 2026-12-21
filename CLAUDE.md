@@ -29,8 +29,10 @@ what is deployed after the merge).
     python3 service.py restart             # deploy by hand; normally the git hook does it
     python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it; no tests, lifts a hold
     python3 service.py back                # go back to the version that ran before main last moved, and hold there
-    python3 release.py                     # the change log's versions, and which are on GitHub's Releases page
-    python3 release.py publish             # publish manually (GitHub Actions Auto Release also does this on push to main)
+    python3 release.py                     # the change log's versions, pending changelog.d/ fragments, and GitHub release status
+    python3 release.py check               # validate CHANGELOG.md and changelog.d/ fragments offline
+    python3 release.py stamp               # locally stamp pending changelog.d/ fragments into CHANGELOG.md (no git/gh)
+    python3 release.py publish             # publish manually (GitHub Actions Auto Release stamps and publishes on push to main)
     python3 dashboard.py                   # run a dashboard in the foreground (fails while the real one has the ports)
     python3 youtube.py status              # YouTube Music connection and pending saved songs
     python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
@@ -79,9 +81,11 @@ what is deployed after the merge).
   LAN IP ranges) + 365-day `onair.local` leaf cert in `certs/` via `openssl`, or loads supplied
   `--tls-cert`/`--tls-key` (or `config.json` `"tls"`). Private keys are `0600` and never
   printed or served.
-- `CHANGELOG.md` + `release.py`: the change log, and the tool that checks it and publishes each
-  entry as a GitHub release with a tag (`v1`, `v2`, ...). `release.py` is the only thing here that
-  needs the `gh` command line tool; the dashboard never does.
+- `CHANGELOG.md` + `changelog.d/` + `release.py`: `CHANGELOG.md` is the versioned record; open PRs
+  add unnumbered `.md` fragments in `changelog.d/` instead of editing `CHANGELOG.md` directly.
+  `release.py` checks both, stamps pending fragments with the next sequential version (`v1`, `v2`,
+  ...) on merge to `main`, and publishes each entry as a GitHub release with a matching tag.
+  `release.py` is the only thing here that needs the `gh` command line tool; the dashboard never does.
 - `dev.py`: developer and agent guardrails (`check`, `secrets`, `pre-commit`, `worktrees`,
   `hooks`). Stdlib only, Python 3.14.3 (pinned in `.python-version`).
 - `.python-version` / `.node-version`: single source of truth for the pinned Python (`3.14.3`)
@@ -94,11 +98,12 @@ what is deployed after the merge).
   `scripts/pr_review.py` (`Gemini PR Review`: posts a fresh review comment per push against
   `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` fallback), `claude-review.yml`
   (`Claude PR Review`: posts a matching fresh review comment per push powered by a Claude Pro/Max
-  membership via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (auto-publishes new `CHANGELOG.md`
-  entries on push to `main`), `feed-health.yml` (daily live check of every station feed and programme
-  schedule that opens/closes a `feed-health` issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub
-  Actions updates), and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and
-  secret-scan configs.
+  membership via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (stamps pending `changelog.d/` fragments
+  into `CHANGELOG.md` with the next version number and auto-publishes GitHub Releases on push to
+  `main`), `feed-health.yml` (daily live check of every station feed and programme schedule that
+  opens/closes a `feed-health` issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly
+  grouped GitHub Actions updates), and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint
+  and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, with fallback to `sys.executable` if
@@ -146,17 +151,20 @@ what is deployed after the merge).
 ## Shipping: a pull request, and main is what is running
 
 Miles's rules. Everything is built in a branch and merged through a pull request; nothing is
-pushed straight to main (19 Dec 2026). What is on main is what runs on this Mac, and he does not
-want to do the deploy or think about it (18 Dec 2026).
+pushed straight to main (19 Dec 2026), with the single exception of the `Auto Release` workflow's
+`Release vN` commit that stamps `changelog.d/` into `CHANGELOG.md` right after a PR merges
+(which requires `main` not to block `GITHUB_TOKEN` pushes). What is on main is what runs on this
+Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
 
 - Build in a git worktree, on a branch. Never edit in the main checkout: the dashboard runs
   from it, and nothing will update it while it has uncommitted changes or is not on main.
-- Open a pull request against main when the code, its tests, the docs and the change log entry
-  are all in the branch (see "Keep the docs current" and "The change log"). Say in it what was
-  tested and what could not be. Miles merges it, unless he says otherwise for that pull request.
+- Open a pull request against main when the code, its tests, the docs and any `changelog.d/`
+  fragment are all in the branch (see "Keep the docs current" and "The change log"). Say in it what
+  was tested and what could not be. Miles merges it, unless he says otherwise for that pull request.
   Never push to main, and never switch on auto-merge unless he asks.
-- If main moves before the merge, rebase the branch, run the tests again, and check that the
-  change log entry still has the next free version number.
+- If main moves before the merge, rebase the branch and run the tests again. Because release notes
+  live in their own `changelog.d/<slug>.md` file with no version number or date, parallel PRs never
+  collide on `CHANGELOG.md`.
 - The dashboard that people use is hosted by the Hammerspoon menu bar item: it starts
   `service.py run` (the main checkout's `dashboard.py`) and starts it again whenever it exits. To
   try changes inside an agent session or worktree in parallel without colliding with ports 80 and
@@ -195,8 +203,9 @@ want to do the deploy or think about it (18 Dec 2026).
   Do not report the work as shipped until `service.py status` says the running commit is the
   latest. If the status page says the version was refused, its tests failed on the Mac: that is
   a bug to fix in a new pull request, not something to force through. GitHub Actions `Auto Release`
-  publishes the newest `CHANGELOG.md` entry automatically on merge to main (or run
-  `python3 release.py publish` by hand).
+  stamps any `changelog.d/` fragment into `CHANGELOG.md` with the next version number, pushes the
+  release commit, and publishes the GitHub Release automatically on merge to main (wait for it to
+  finish before running `service.py update` by hand).
 - Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
   once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
   addresses that changed, the live page at phone width, its log, and anything it writes to disk.
@@ -227,7 +236,8 @@ until the docs are true again. Docs go to main in the same pull request as the c
   - `README.md`: how the thing is used and what it does today, the files table, the common jobs.
   - `ROADMAP.md`: "Where things stand", the table and sections of ideas with the finished ones
     marked done, and T1, the list of what has not been tested on the real house.
-  - `CHANGELOG.md`: one entry per shipped version. See "The change log" below.
+  - `CHANGELOG.md` + `changelog.d/`: `CHANGELOG.md` holds shipped versions; PRs add a fragment in
+    `changelog.d/` instead of editing `CHANGELOG.md` directly. See "The change log" below.
   - `CLAUDE.md`: commands, layout, and the rules. A new rule from Miles is written here.
   - `docs/HANDOFF.md`: what has and has not been tested on real hardware, and the loose ends.
   - `.claude/commands/*.md`, `config.example.json`, and the comments at the top of `stations.py`.
@@ -235,7 +245,8 @@ until the docs are true again. Docs go to main in the same pull request as the c
   detailed list (18 Dec 2026), so a finished idea is never removed:
   - its row in "All ideas at a glance" gets the Status `✅ Done 18 Dec 2026` (that form exactly);
   - its section heading gets the tick, `### ✅ L3. The last 10 songs played`, and its first line
-    becomes ``**Done on 18 Dec 2026** (v4 in `CHANGELOG.md`).``;
+    becomes ``**Done on 18 Dec 2026** (see `CHANGELOG.md`).`` (historical entries may still name a
+    specific version like `(v4 in CHANGELOG.md)`);
   - the section is rewritten to say what was built, what Miles decided, where it differs from
     the idea, and what is still owed;
   - "Where things stand" is brought up to date, and every other idea that leaned on it is
@@ -253,25 +264,31 @@ until the docs are true again. Docs go to main in the same pull request as the c
 
 ## The change log
 
-Miles's rule (18 Dec 2026): keep a change log, maintained by whoever ships, and do not use the
-roadmap for it. `CHANGELOG.md` is the record; GitHub's Releases page shows the same entries.
+Miles's rule (18 Dec 2026, updated 20 Dec 2026): keep a change log, mirrored to GitHub's Releases
+page, and do not use the roadmap for it. Version numbers are assigned dynamically on merge to `main`,
+never hardcoded in a pull request, so parallel PRs and agent sessions never conflict or race over the
+next version number.
 
 - Every pull request that changes what the project does, how it is run, or the rules for working
-  on it gets a new entry at the top of `CHANGELOG.md`, in that pull request: the next version
-  number, the date and a short title, in the form `## v8 (19 Dec 2026): Title`. One that only
-  tidies wording gets none.
-- Write it for Miles, not for a programmer: what he would notice, in plain words, each line
-  starting `New:`, `Changed:` or `Fixed:`. Name the roadmap item when one was completed. It is
-  not a list of commits.
-- One pull request, one version. Several things shipped together share an entry. Two pull
-  requests open at once will both claim the next number; the second to merge takes the one after.
-- After `service.py status` shows the new commit running, run `python3 release.py publish`. It
-  tags that commit `v8` on GitHub and creates the release from the entry. It refuses if the
-  entry has not been pushed. `python3 release.py` lists what is and is not on GitHub.
-- To correct an entry later, edit `CHANGELOG.md`, push, and run `python3 release.py publish v8`.
-  That rewrites the release's text and leaves its tag alone. Never move or delete a tag.
-- `python3 release.py check` and `tests/test_release.py` fail on a malformed change log: a
-  heading in the wrong form, a missing or repeated version, an empty entry.
+  on it adds one small `.md` fragment in `changelog.d/` (for example `changelog.d/station-badges.md`)
+  instead of editing `CHANGELOG.md`. One that only tidies wording gets none.
+- Fragment format (see `changelog.d/README.md`): first line `# Short plain-English title` (no version
+  number, no date), followed by `- New:`, `- Changed:` or `- Fixed:` lines written for Miles in plain
+  words (name the roadmap item when one was completed; not a list of commits). No `##` subheadings
+  and no em dashes.
+- Never add a new `## vN (...)` heading to `CHANGELOG.md` inside a pull request.
+- When the pull request merges to `main`, GitHub Actions (`Auto Release`) runs
+  `python3 release.py auto`: it assigns the next sequential version (`v1`, `v2`, ...), stamps
+  today's date, prepends `## vN (DD Mon YYYY): Title` to `CHANGELOG.md`, deletes the fragment file,
+  pushes the release commit to `main`, tags that commit `vN`, and creates the GitHub Release. If
+  multiple PRs merge back to back, each fragment gets its own sequential version in arrival order.
+- To correct an already-shipped entry later, edit that entry in `CHANGELOG.md` via a PR (no
+  `changelog.d/` fragment needed), and after merge run `python3 release.py publish v8` (or let
+  `Auto Release` sync the newest entry). That rewrites the release's text and leaves its tag alone.
+  Never move or delete a tag.
+- `python3 release.py check`, `python3 dev.py check`, and `tests/test_release.py` fail on a malformed
+  change log or fragment: wrong heading format, hardcoded version in a fragment, missing/repeated
+  version in `CHANGELOG.md`, empty entry, or em dashes.
 - The roadmap says what could be built and what has been; the change log says when it changed.
   Do not put a history of changes in ROADMAP.md.
 

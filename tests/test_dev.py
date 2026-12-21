@@ -100,12 +100,15 @@ class EmDashTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "README.md").write_text("Good line\nBad \u2014 line\n", encoding="utf-8")
+            (root / "changelog.d").mkdir()
+            (root / "changelog.d" / "note.md").write_text("# Title\n\n- New: bad \u2014 note\n", encoding="utf-8")
             (root / "dashboard.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
             (root / "code.py").write_text("x = '\u2014'\n", encoding="utf-8")
 
-            found = dev.check_em_dashes(["README.md", "dashboard.html", "code.py"], root)
-            self.assertEqual(len(found), 2)
+            found = dev.check_em_dashes(["README.md", "changelog.d/note.md", "dashboard.html", "code.py"], root)
+            self.assertEqual(len(found), 3)
             self.assertTrue(any("README.md:2" in f for f in found))
+            self.assertTrue(any("changelog.d/note.md:3" in f for f in found))
             self.assertTrue(any("dashboard.html:1" in f for f in found))
 
 
