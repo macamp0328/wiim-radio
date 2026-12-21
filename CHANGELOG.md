@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v32 (21 Dec 2026): The tools for the new page are on their latest versions
+
+- Changed: the pinned Node is now 26.15.1 (was 24.5.0) and the test browser stand-in (jsdom) is on its latest version. If `node --version` on the Mac is older, `brew upgrade node` brings it up to date; the dashboard itself does not use Node.
+- Changed: `python3 dev.py check` now installs the new page's packages itself when they are missing and then tests it, instead of skipping those checks. It still skips them when Node is not installed.
+
 ## v31 (21 Dec 2026): The new page has a place to be built (web/)
 
 - New: `web/` holds the start of the redesigned On Air page, built with Vite, React and TypeScript. It shows a labelled stub for every piece of the design, each in its own folder, with a bench page that shows each piece in each of its states. Nothing you see on the Mac changes yet: today's page is still the one served (#63, part of #61).

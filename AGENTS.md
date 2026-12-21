@@ -69,7 +69,7 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 - **A feature's bench page and tests live inside its own folder:** `index.tsx` (the default export the shell mounts at that fixed path), `bench.tsx` (default-exports `defineBench({ title, states })`, one state per look of the piece) and `*.test.tsx`. The bench finds every `bench.tsx` by itself (`import.meta.glob`), and the shell already mounts every feature and declares every hash route (`#/`, `#/more`, `#/status`, `#/saved`, `#/youtube`, `#/map`, `#/guide`, `#/screensaver`, `#/last10` and `#/last10/<slot>`). So no feature ever edits a registry or `web/src/shell`.
 - **Shared folders:** `web/src/shell/`, `web/src/theme/` (tokens, fonts, shared parts; built in #66) and `web/src/api/` (types, client, store, sample data; built in #67) are shared by every session. Change one only when your piece needs it, keep the change small, and name it at the top of the pull request, because other sessions build on it at the same moment.
 - **Data:** a feature reads `useOnAir()` from `web/src/api` and never fetches by itself. Bench states and tests wrap the piece in `<OnAirSample set="stopped">` (sample sets named in `web/README.md`); `npm run dev` takes `?sample=<set>`. Sample data is clearly sample: listener counts come from `sampleListeners()` until #98.
-- **Commands** (run in `web/`): `npm ci` (install), `npm run dev` (sample data, no server needed), `npm run dev:trial` (sends `/api` to a trial dashboard named in `ONAIR_TRIAL_URL`; never the live dashboard), `npm run check` (types, lint, unit tests, build; about 3 seconds), `npm run format`. `python3 dev.py check` runs `npm run check` when `web/node_modules` exists and says it skipped the `web/` checks when Node or `node_modules` is missing.
+- **Commands** (run in `web/`): `npm ci` (install), `npm run dev` (sample data, no server needed), `npm run dev:trial` (sends `/api` to a trial dashboard named in `ONAIR_TRIAL_URL`; never the live dashboard), `npm run check` (types, lint, unit tests, build; about 3 seconds), `npm run format`. `python3 dev.py check` runs `npm ci` first when `web/node_modules` is missing, then `npm run check`, and says it skipped the `web/` checks only when there is no Node.
 - **Dependencies** are exact versions and the list stays short. A new one needs a reason in the pull request.
 - **Words on screen** have no em dashes (`dev.py check` scans `web/src` and `web/index.html`). Tap targets are 40 px or more at 390 px wide, motion stops under "reduce motion", and nothing animates at rest unless it is live.
 - **Screenshots** for review go in `web/.shots/` (git-ignored, like `web/node_modules/` and `web/dist/`, and left out of every scan).
@@ -94,7 +94,7 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast (~15s) offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, web/ (when its node_modules exist), tests
+python3 dev.py check                     # fast (~15s) offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, web/ (installs its packages first if needed), tests
 (cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
