@@ -1,0 +1,338 @@
+/*
+ * The ON AIR light. Values: docs/design/tokens.md ("The sign"), sketch source
+ * docs/design/source/phone.dc.html (the sign, and the keyframes breathe, swell, beat, swing and
+ * shimmer). Colours come from the station's look as custom properties (stationStyle).
+ *
+ * Nothing here knows about "reduce motion": motion.css cuts every animation under it, and
+ * [data-still] (set from useReducedMotion, or by hand) turns them off outright, so the sign
+ * rests as lit, half-warm or dark.
+ */
+.light {
+  --light-ink-on: #fffef2;
+  --light-ink-warm: #a8929c;
+  --light-ink-off: #6b5661;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 134px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--ink);
+  box-shadow:
+    0 4px 0 rgba(42, 26, 46, 0.3),
+    0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.light-sign {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 126px;
+  height: 44px;
+  border-radius: 9px;
+  background: var(--sign-unlit);
+  box-shadow:
+    inset 0 0 0 2px var(--sign-rim),
+    inset 0 3px 8px rgba(0, 0, 0, 0.6);
+  font: 400 27px / 1 var(--font-name);
+  letter-spacing: 0.05em;
+}
+
+/* The tube: the station's neon, with its glow and halo. Off until lit. */
+.light-tube {
+  --g: var(--st-glow);
+  --h: var(--st-halo);
+  --rim: var(--st-rim);
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--st-sign);
+  box-shadow:
+    inset 0 0 0 2px var(--rim),
+    inset 0 0 14px rgba(255, 255, 255, 0.5),
+    0 0 9px 1px var(--g),
+    0 0 26px 6px var(--h);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.light-letters {
+  position: relative;
+  display: flex;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink),
+    1.5px 1.5px var(--ink),
+    -1.5px 1.5px var(--ink),
+    1.5px -1.5px var(--ink),
+    -1.5px -1.5px var(--ink),
+    0 4px 0 var(--ink);
+}
+
+.light-letters > span {
+  color: var(--light-ink-off);
+  transition: color 0.35s;
+}
+
+.light-letters > .light-gap {
+  width: 0.32em;
+}
+
+/* ---- lit ---- */
+.light[data-state="lit"] .light-tube {
+  opacity: 1;
+}
+
+.light[data-state="lit"] .light-letters > span {
+  color: var(--light-ink-on);
+}
+
+/* The pulse is the only thing on the deck that moves at rest. `steady` has none. */
+.light[data-state="lit"] .light-tube[data-pulse] {
+  animation-duration: var(--light-period);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.light-tube[data-pulse="breathe"] {
+  animation-name: light-breathe;
+}
+
+.light-tube[data-pulse="swell"] {
+  animation-name: light-swell;
+}
+
+.light[data-state="lit"] .light-tube[data-pulse="beat"] {
+  animation-name: light-beat;
+  animation-timing-function: ease-out;
+}
+
+.light[data-state="lit"] .light-tube[data-pulse="swing"] {
+  animation-name: light-swing;
+  animation-timing-function: ease-out;
+}
+
+.light-tube[data-pulse="shimmer"] {
+  animation-name: light-shimmer;
+}
+
+/* ---- warming: half-lit at rest, flickering while it is live ---- */
+.light[data-state="warming"] .light-tube {
+  opacity: 0.55;
+  animation: light-flicker 2.2s linear infinite;
+}
+
+.light[data-state="warming"] .light-letters > span {
+  color: var(--light-ink-warm);
+  animation: light-flicker-ink 2.2s linear infinite;
+}
+
+.light[data-state="warming"] .light-letters > span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.light[data-state="warming"] .light-letters > span:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.light[data-state="warming"] .light-letters > span:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+.light[data-state="warming"] .light-letters > span:nth-child(6) {
+  animation-delay: 0.8s;
+}
+
+/* ---- still: the same looks, nothing moving ---- */
+.light[data-still="true"][data-state] .light-tube,
+.light[data-still="true"][data-state] .light-letters > span:nth-child(n) {
+  animation: none;
+  transition: none;
+}
+
+@keyframes light-breathe {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 9px 1px var(--g),
+      0 0 26px 6px var(--h);
+  }
+  50% {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 11px 2px var(--g),
+      0 0 32px 9px var(--h);
+  }
+}
+
+@keyframes light-swell {
+  0%,
+  100% {
+    filter: brightness(0.97);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 8px 1px var(--g),
+      0 0 22px 4px var(--h);
+  }
+  50% {
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 12px 2px var(--g),
+      0 0 36px 11px var(--h);
+  }
+}
+
+@keyframes light-beat {
+  0%,
+  34%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 9px 1px var(--g),
+      0 0 26px 6px var(--h);
+  }
+  12% {
+    filter: brightness(1.07);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 11px 2px var(--g),
+      0 0 32px 9px var(--h);
+  }
+}
+
+@keyframes light-swing {
+  0%,
+  24%,
+  54%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 9px 1px var(--g),
+      0 0 26px 6px var(--h);
+  }
+  10% {
+    filter: brightness(1.07);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 11px 2px var(--g),
+      0 0 32px 9px var(--h);
+  }
+  38% {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 10px 1px var(--g),
+      0 0 29px 7px var(--h);
+  }
+}
+
+@keyframes light-shimmer {
+  0%,
+  100% {
+    filter: hue-rotate(-10deg) brightness(1);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 9px 1px var(--g),
+      0 0 26px 6px var(--h);
+  }
+  50% {
+    filter: hue-rotate(10deg) brightness(1.04);
+    box-shadow:
+      inset 0 0 0 2px var(--rim),
+      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 10px 1px var(--g),
+      0 0 29px 7px var(--h);
+  }
+}
+
+/* The simple warm-up: a tube that stutters toward lit. The full show is #81's. */
+@keyframes light-flicker {
+  0% {
+    opacity: 0.1;
+    animation-timing-function: step-end;
+  }
+  8% {
+    opacity: 0.9;
+    filter: brightness(1.1);
+    animation-timing-function: step-end;
+  }
+  12% {
+    opacity: 0.15;
+    filter: none;
+    animation-timing-function: step-end;
+  }
+  24% {
+    opacity: 0.7;
+    animation-timing-function: step-end;
+  }
+  28% {
+    opacity: 0.2;
+    animation-timing-function: step-end;
+  }
+  45% {
+    opacity: 0.45;
+    animation-timing-function: step-end;
+  }
+  48% {
+    opacity: 0.95;
+    filter: brightness(1.1);
+    animation-timing-function: step-end;
+  }
+  56% {
+    opacity: 0.35;
+    filter: none;
+    animation-timing-function: step-end;
+  }
+  74% {
+    opacity: 0.8;
+    animation-timing-function: step-end;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0.1;
+  }
+}
+
+@keyframes light-flicker-ink {
+  0%,
+  10%,
+  28%,
+  50%,
+  70%,
+  100% {
+    color: var(--light-ink-off);
+  }
+  14%,
+  34%,
+  56%,
+  80% {
+    color: var(--light-ink-on);
+  }
+  20%,
+  60% {
+    color: var(--light-ink-warm);
+  }
+}
