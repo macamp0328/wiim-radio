@@ -1,6 +1,8 @@
 """Offline tests for the dashboard's now-playing cache (dashboard.NowPlayingCache).
 Run from the project folder:  python3 -m unittest discover tests
 """
+import contextlib
+import io
 import os
 import sys
 import threading
@@ -211,13 +213,23 @@ class CacheAndGuideTests(unittest.TestCase):
         health = cache.health()[0]
         self.assertEqual((health["state"], health["heard"], health["said"]), ("ok", None, dashboard.nowplaying.NOTHING))
 
-    def test_a_guide_that_blows_up_costs_only_that_answer(self):
+    def test_a_guide_that_blows_up_costs_the_show_and_nothing_else(self):
         class Broken(Schedule):
             def on_now(self, station, when=None):
                 raise RuntimeError("boom")
-        cache = dashboard.NowPlayingCache(STATIONS[:1], guide=Broken())
-        cache.refresh()                     # must not raise
-        self.assertEqual(cache.health()[0]["state"], "failing")
+        seen, said = [], io.StringIO()
+        self.log.note = lambda station, info, at: seen.append(info)
+        cache = dashboard.NowPlayingCache(STATIONS[:1], self.log, guide=Broken())
+        with contextlib.redirect_stdout(said):
+            cache.refresh()                 # must not raise
+            row = cache.snapshot()["stations"][0]
+            cache.refresh()
+            cache.snapshot()
+        self.assertEqual((row["title"], row["artist"], row["stale"]), ("Song", "Artist", False))
+        self.assertFalse({"show", "on_now", "up_next"} & set(row))
+        self.assertEqual(seen[0], self.answer, "the song log still gets the play")
+        self.assertEqual(cache.health()[0]["state"], "ok", "the feed answered; the fault is the guide's")
+        self.assertEqual(said.getvalue().count("boom"), 1, "said once in the log, not once a look")
 
 
 class HistoryEndpointTests(unittest.TestCase):

@@ -103,6 +103,7 @@ class NowPlayingCache:
         self._refreshing = False
         self._updated = 0.0
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
+        self._guide_said = ""                  # the guide's last fault as logged, so it is said once
 
     def _fetch(self, st: Station) -> None:
         info: dict = {}
@@ -114,9 +115,7 @@ class NowPlayingCache:
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
             at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
-            on = self.guide.on_now(st, at) if self.guide else None
-            if on and not on.get("always"):     # one programme all day is the station, not a show
-                info = nowplaying.with_show(info, schedule.label(on))
+            info = self._with_show(st, info, at)
             if self.history:
                 self.history.note(st, info, at)
         except Exception as e:
@@ -192,15 +191,38 @@ class NowPlayingCache:
             except Exception:
                 pass                    # a bad round must not end the log
 
+    def _with_show(self, st: Station, info: dict, at: float) -> dict:
+        """The feed's answer with the guide's show on air added. A fault in the guide costs the
+        show and nothing else: the card and the song log still get what the feed said."""
+        try:
+            on = self.guide.on_now(st, at) if self.guide else None
+            if on and not on.get("always"):     # one programme all day is the station, not a show
+                return nowplaying.with_show(info, schedule.label(on))
+        except Exception as e:
+            self._guide_fault(e)
+        return info
+
     def _guide_now(self, st: Station) -> dict:
         """What the programme guide has on now and next, for the card's "Until 5:00 PM, then ..."
-        line. Nothing at all for a station whose schedule is unknown or is one programme all day."""
+        line. Nothing at all for a station whose schedule is unknown or is one programme all day,
+        or when the guide itself goes wrong."""
         if not self.guide:
             return {}
-        on, coming = self.guide.now_and_next(st, time.time())
+        try:
+            on, coming = self.guide.now_and_next(st, time.time())
+        except Exception as e:
+            self._guide_fault(e)
+            return {}
         if on and on.get("always"):
             return {}
         return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
+
+    def _guide_fault(self, e: Exception) -> None:
+        """Say in the log that the guide went wrong, once for each kind of fault and not once a look."""
+        said = f"{type(e).__name__}: {e}"
+        if said != self._guide_said:
+            self._guide_said = said
+            print(f"{time.strftime('%H:%M')}  The programme guide went wrong, so cards go without its show: {said}", flush=True)
 
     def snapshot(self) -> dict:
         with self._lock:
