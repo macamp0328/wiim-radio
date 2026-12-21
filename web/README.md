@@ -21,10 +21,11 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | The dev server on **sample data**. Nothing else needs to run. |
+| `npm run dev` | The dev server on **sample data**. Nothing else needs to run. Pick a set with `?sample=stopped` (see "The data layer"). |
 | `npm run dev:trial` | The dev server with `/api` sent to a trial dashboard (never the live one): start `python3 dashboard.py --trial`, then `ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial` with the port it prints. Anything but a loopback address with a port is refused. |
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
+| `npm run check:overflow` | With `npm run dev` running: opens every route in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome; not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
 
@@ -36,8 +37,8 @@ em dash anywhere in `web/src`.
 
 ```text
 src/shell/       the frame: header, screen stack, wide-layout slots; mounts every feature
-src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66 (done)
-src/api/         types, client, store, sample data                                   -> #67
+src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66
+src/api/         types, client, store, sample data (see "The data layer")            -> #67
 src/features/    one folder per piece (below)
 src/bench/       a page that shows one piece at a time, in each of its states
 ```
@@ -104,7 +105,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/youtube`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` unfold over the deck, on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window `#/map` opens here, not over the deck |
-| Toast | one place under the header | none: call `useToast()` from `../../theme` |
+| Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
@@ -126,9 +127,9 @@ Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page
 | `ScreenFrame` | `title`, `aside`, `backHref`, `backLabel`, `bare` | The shell draws it; features rarely need it |
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
 | `Sheet` | `label`, `onClose` | The shell draws it round Last 10 |
-| `ToastProvider`, `useToast()`, `Toast` | `toast('Link copied')`, `toast(msg, 'error')` | The shell mounts the provider; `useToast()` is a no-op without one |
+| `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
 | `HeartIcon`, `ShareIcon` | `filled`, `size` | The two pictures the deck and lists share |
-| `stationStyle(look)` / `stationColours(look)` | `{hue, lightness}` | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |
+| `stationStyle(look)` / `stationColours(look)` | a station's `look` as it comes (the data layer's `Look`), or `null` for neutral cream | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |
 | `useReducedMotion()`, `useMediaQuery(q)` | | For script-driven motion; CSS needs nothing |
 
 **Fonts** are vendored, not fetched: the latin subset of Bagel Fat One, VT323 and Caveat (600, 700)
@@ -139,8 +140,80 @@ repository. Nothing asks an outside host for anything at run time (a test guards
 
 **Motion** honours "reduce motion" in one place: `src/theme/motion.css` cuts every animation and
 transition when the device asks, and the shell keeps `<html data-motion="reduce|full">` in step.
+**One toast.** The page has exactly one, and it lives in the data layer: raise it with
+`const { actions } = useOnAir(); actions.toast('Link copied', 'ok')` (kinds `ok`, `warn`, `error`;
+the store clears it after a few seconds). The shell's `ToastHost` (a polite live region under the
+header) draws it with the theme's `Toast` plate. The theme has no toast provider or hook of its
+own: it was removed so there is one way, not two.
+
+**No sideways scroll.** Nothing a slot holds may widen the page: the shell's boxes can all shrink
+(`min-width: 0`) and the frame clips what still does not fit (`overflow-x: clip`). A unit test
+guards those rules; `npm run check:overflow` measures the real page in Chrome at 390 px on every
+route. Take review screenshots with it (`node scripts/overflow-check.mjs <url> 390 shot.png`), not
+with headless Chrome's own `--screenshot --window-size`, which cannot go under about 500 px wide
+and crops the page instead.
+
 A feature writes no `prefers-reduced-motion` rule of its own; if it moves things from script, it
 asks `useReducedMotion()`.
+
+## The data layer (`src/api`)
+
+One typed client and one store for today's API. A feature reads the store and never fetches by
+itself:
+
+```tsx
+import { useOnAir } from '../../api';
+
+const { stations, playing, mode, inHouse, actions } = useOnAir();
+```
+
+`useOnAir()` needs nothing mounted above it. It returns the stations (each with `playing`,
+`tuning`, `canPlay`, `listeners`, `songSaved` and its `look`), what is playing, the mode (House or
+This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
+and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
+`loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`, `saveYouTubeConfig`). The page is "in the
+house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. Measure song
+progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.
+`src/api/index.ts` lists everything exported.
+
+**Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
+scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
+`npm run dev:trial` and a production build send the same calls to same-origin `/api`. Pick the set
+in dev with a query parameter, no code change: `http://localhost:5173/?sample=stopped`.
+
+| `?sample=` | The house is |
+| --- | --- |
+| `house` (default) | Playing The Current on every streamer |
+| `phone` | Playing KEXP on this phone, the house stopped |
+| `stopped` | Nothing playing |
+| `switching` | Changing to WYEP (the tuning-in state) |
+| `stale` | Two feeds failed lately and show their last good answer |
+| `down` | One feed says "Feed unavailable" |
+| `mini-off` | One Mini switched off at its outlet |
+| `needs-look` | One streamer with presets behind, one with a changed firmware |
+| `no-youtube` | YouTube Music not connected |
+| `padded` | Eighteen stations, so the tray scrolls |
+| `hosted` | A hosted server: no streamers, only This phone |
+
+**In a bench state or a test**, wrap the piece in `<OnAirSample set="...">`. Actions act on the
+sample (a key latches, Save fills the list) and never touch the network:
+
+```tsx
+// bench.tsx: one state per look of the piece
+{ name: 'Stopped', render: () => <OnAirSample set="stopped"><Keys /></OnAirSample> }
+
+// a test
+render(<OnAirSample set="padded"><Keys /></OnAirSample>);
+```
+
+A test that wants to look at what the sample server was asked, or the pretend speaker, makes the
+store itself: `const s = createSampleStore({ set: 'hosted' })` (it has `s.store`, `s.server.calls`
+and `s.audio.log`) and mounts it with `<OnAirProvider store={s.store}>`.
+
+Listener counts are **sample numbers** (`sampleListeners(slot)`) until the real feature exists
+(#98); `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
+`python3 dashboard.py --trial`, then scrubbed (streamer names and addresses invented, no playlist
+links); they pass `python3 dev.py secrets`.
 
 ## The bench
 
@@ -150,22 +223,22 @@ states: [{ name, render }] })`, one state per look of the piece ("Playing", "Sto
 Each state is drawn in a frame as wide as it will really be: 390 px by default, or
 `width: 'wide'` (1180) or `'fit'`. States sit side by side, so `#/bench/all` shows many at once.
 
-A piece that reads the shared data is shown against a named sample set:
+A piece that reads the shared data (`useOnAir()`) is shown against a named sample set. Give a
+state a `sample` (one of `SAMPLE_SET_NAMES`: `house`, `stopped`, `padded`, ...) and the bench wraps
+it in the data layer's `<OnAirSample set=...>` for you; a state that names none reads `house`:
 
 ```tsx
 defineBench({
   title: 'strip',
-  // the provider the data layer (#67) exports; written once per page
-  provide: (children, sample) => <OnAirProvider sample={sample}>{children}</OnAirProvider>,
   states: [
-    { name: 'Playing', sample: 'playing', render: () => <Strip /> },
+    { name: 'Playing', render: () => <Strip /> },
     { name: 'Stopped', sample: 'stopped', render: () => <Strip /> },
   ],
 });
 ```
 
-A state may also wrap itself, since `render` returns any node. `src/bench/provide.tsx` is the one
-seam for a default provider over every page; today it adds nothing.
+A page can pass its own `provide(children, sample)` to wrap differently, and a state can wrap
+itself, since `render` returns any node. The default lives in `src/bench/provide.tsx`.
 
 The bench builds with the page (in its own chunk), so a preview can show every state.
 

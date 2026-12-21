@@ -1,7 +1,12 @@
 /* The frame. Phone first: one column, 100% of the window high, nothing scrolls but the tray. */
 .shell {
   position: relative;
+  /* Nothing a slot holds may widen the page: every box on the way down can shrink (min-width: 0),
+     and what still does not fit is cut at the frame, not left to push the page sideways. */
+  width: 100%;
+  min-width: 0;
   max-width: 560px;
+  overflow-x: clip;
   height: 100dvh;
   margin: 0 auto;
 }
@@ -16,6 +21,7 @@
 }
 
 .shell-header {
+  min-width: 0;
   display: flex;
   flex: none;
   align-items: center;
@@ -25,13 +31,18 @@
 
 .shell-slot {
   min-width: 0;
+  max-width: 100%;
+}
+
+.shell-deck-col,
+.shell-deck {
+  min-width: 0;
 }
 
 .shell-light {
   display: flex;
-  flex: none;
+  flex: 0 1 134px;
   align-items: center;
-  min-width: 134px;
   height: 56px;
 }
 
@@ -40,7 +51,7 @@
 }
 
 .shell-switch {
-  flex: none;
+  flex: 0 1 auto;
 }
 
 .shell-deck {
@@ -130,4 +141,19 @@
 .shell-side > .screen {
   flex: 1;
   height: auto;
+}
+
+/* Where the page's one toast appears. */
+.toast-host {
+  position: fixed;
+  top: calc(66px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(366px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
 }

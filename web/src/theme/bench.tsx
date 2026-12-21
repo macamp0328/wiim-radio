@@ -1,3 +1,4 @@
+import { useOnAir } from '../api';
 import { defineBench } from '../bench/types';
 import './bench.css';
 import { HeartIcon, ShareIcon } from './icons';
@@ -154,6 +155,30 @@ function Tray({ latch }: { latch?: string }) {
   );
 }
 
+// The join with the data layer: real stations from a sample set, their `look` passed straight in.
+// The bench wraps this in the sample the state names, so a key latches when its station plays.
+function SampleTray() {
+  const { stations, playing } = useOnAir();
+  return (
+    <Panel tone="tray" className="demo-tray" aria-label="Stations from the sample set">
+      <div className="demo-tray-grid">
+        {stations.slice(0, 6).map((st) => (
+          <div key={st.slot}>
+            <Key station={st.look} depth="deep" latched={st.playing} className="demo-station" flush>
+              <span className="demo-station-name">{st.name}</span>
+              <span className="demo-station-city">
+                {st.city}
+                <Led size={10} tone={st.playing ? 'red' : 'off'} />
+              </span>
+            </Key>
+          </div>
+        ))}
+      </div>
+      <p className="demo-sample-note">{playing ? `Playing: ${playing.name}` : 'Nothing playing'}</p>
+    </Panel>
+  );
+}
+
 function BottomKeys({ stopped }: { stopped?: boolean }) {
   return (
     <div className="demo-bottom">
@@ -189,6 +214,25 @@ export default defineBench({
     {
       name: 'Station keys in the tray, one latched (screen A)',
       render: () => <Tray latch="The Current" />,
+    },
+    {
+      name: 'Real stations, house playing (the default sample)',
+      render: () => <SampleTray />,
+    },
+    {
+      name: 'Real stations, nothing playing',
+      sample: 'stopped',
+      render: () => <SampleTray />,
+    },
+    {
+      name: 'A station with no look is cream',
+      render: () => (
+        <div className="demo-row">
+          <Key station={null} depth="deep" style={{ height: 60 }}>
+            No look
+          </Key>
+        </div>
+      ),
     },
     {
       name: 'Tall key: raised, held down, latched, disabled',
@@ -352,6 +396,7 @@ export default defineBench({
       render: () => (
         <div className="demo-stack" style={{ alignItems: 'center' }}>
           <Toast message="Link copied, ready to paste" />
+          <Toast message="Saved locally. No YouTube Music match found." tone="warn" />
           <Toast message="Could not save: no YouTube Music" tone="error" />
         </div>
       ),

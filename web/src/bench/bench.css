@@ -1,6 +1,8 @@
 /* The bench: every piece in each of its states, each in a frame as wide as it will really be. */
 .bench {
+  max-width: 100%;
   padding: 12px 0 32px;
+  overflow-x: clip;
 }
 
 .bench h1,

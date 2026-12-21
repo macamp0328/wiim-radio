@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stationColours, stationStyle } from './station';
+import { NEUTRAL_COLOURS, stationColours, stationStyle } from './station';
 
 describe('station colours', () => {
   it('follow docs/design/tokens.md, from hue and lightness alone', () => {
@@ -32,6 +32,12 @@ describe('station colours', () => {
     expect(stationColours({ hue: Number.NaN, lightness: Number.NaN }).neon).toBe(
       'oklch(0.75 0.26 0)',
     );
+  });
+
+  it('are a neutral cream when the station has no look', () => {
+    expect(stationColours(null)).toBe(NEUTRAL_COLOURS);
+    expect(stationColours(undefined)).toBe(NEUTRAL_COLOURS);
+    expect((stationStyle(null) as Record<string, string>)['--st-face']).toBe('var(--key-cream)');
   });
 
   it('become custom properties for a style prop', () => {

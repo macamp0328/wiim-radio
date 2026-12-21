@@ -10,8 +10,9 @@ export interface BenchState {
   /** Default 'phone'. */
   width?: BenchWidth;
   /**
-   * The name of the sample set this state shows its piece against ("playing", "stopped"). The
-   * bench says it under the state's name and hands it to the page's `provide`.
+   * The name of the sample set this state shows its piece against (one of `SAMPLE_SET_NAMES`:
+   * "house", "stopped", "padded"...). The bench says it under the state's name and hands it to
+   * the page's `provide`, which by default is the data layer's `OnAirSample`.
    */
   sample?: string;
 }
@@ -21,13 +22,11 @@ export interface BenchPage {
   title: string;
   states: BenchState[];
   /**
-   * Wraps one state's piece, for a piece that reads the shared data (`useOnAir()`). Give it the
-   * provider the data layer exports, and pass it the state's `sample`:
+   * Wraps one state's piece in something other than the default sample provider.
    *
-   *   provide: (children, sample) => <OnAirProvider sample={sample}>{children}</OnAirProvider>
-   *
-   * Without it, the bench uses `provideSample` (./provide.tsx), the one place a default for every
-   * page can be set. A state can also wrap itself: `render` returns any node.
+   * Without it, the bench uses `provideSample` (./provide.tsx): the data layer's `OnAirSample`, with
+   * the state's `sample` (or `house`). So most pages need no `provide` at all, only a `sample` on
+   * the states that want one. A state can also wrap itself: `render` returns any node.
    */
   provide?: (children: ReactNode, sample?: string) => ReactNode;
 }

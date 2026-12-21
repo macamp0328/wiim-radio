@@ -1,3 +1,4 @@
+import { isSampleSetName } from '../api';
 import { SCREEN_NAMES } from '../shell/routes';
 import { benchPages, type FoundBench } from './discover';
 import { provideSample } from './provide';
@@ -10,7 +11,13 @@ function State({ page, state }: { page: FoundBench; state: BenchState }) {
     <figure className="bench-state" data-width={state.width ?? 'phone'}>
       <figcaption>
         {state.name}
-        {state.sample ? <span className="bench-sample"> on sample: {state.sample}</span> : null}
+        {state.sample ? (
+          <span className="bench-sample">
+            {' '}
+            on sample: {state.sample}
+            {isSampleSetName(state.sample) ? '' : ' (not a sample set, showing house)'}
+          </span>
+        ) : null}
       </figcaption>
       <div className="bench-frame">{provide(state.render(), state.sample)}</div>
     </figure>

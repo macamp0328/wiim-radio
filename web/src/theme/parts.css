@@ -367,20 +367,6 @@
 }
 
 /* ---- Toast ------------------------------------------------------------------------------ */
-.toast-host {
-  position: fixed;
-  top: calc(66px + env(safe-area-inset-top));
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: min(366px, calc(100vw - 24px));
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
 .toast {
   max-width: 100%;
   padding: 8px 14px;
@@ -395,6 +381,11 @@
   text-align: center;
   text-transform: uppercase;
   animation: toastIn var(--dur-toast) var(--ease-out) both;
+}
+
+.toast[data-tone="warn"] {
+  background: var(--amber);
+  color: var(--ink);
 }
 
 .toast[data-tone="error"] {
@@ -455,6 +446,9 @@
 
 /* ---- Stub: a labelled box where a piece is not built yet -------------------------------- */
 .stub {
+  /* a stub never widens its slot: its words are cut with an ellipsis instead */
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -464,6 +458,13 @@
   border-radius: 8px;
   background: rgb(255 255 255 / 0.45);
   font: 400 16px / 1 var(--font-label);
+}
+
+.stub strong,
+.stub span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stub strong {

@@ -1,0 +1,762 @@
+// The one store every feature reads. It polls `/api/now` the way today's page does (every 30
+// seconds, a quick second look when the answer is old, paused while the page is hidden), measures
+// song progress by the server's clock, remembers House or This phone on the device, and owns every
+// action. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
+import type { AudioEvent, PhoneAudio } from './audio';
+import type { ApiError, Client, Result } from './client';
+import { isSong, leaderOf, songKey } from './helpers';
+import { sampleListeners } from './listeners';
+import type { StoreSeed } from './sample';
+import { buildSharePayload, copyText, nativeShare } from './share';
+import type {
+  ApplyResult,
+  Device,
+  GuideAnswer,
+  HistoryAnswer,
+  Mode,
+  NowAnswer,
+  PhoneState,
+  SavedAnswer,
+  SaveResult,
+  ShareResult,
+  Station,
+  StatusAnswer,
+  Switching,
+  SyncResult,
+  VersionAnswer,
+  YouTubeConfigBody,
+  YouTubeConfigResult,
+  YouTubeStatus,
+} from './types';
+
+// ---- timing, the same as today's page ----
+
+/** Ask for `/api/now` this often while the page is visible. */
+export const REFRESH_MS = 30_000;
+/** An answer older than this (seconds) means the page was away: ask again shortly. */
+export const OLD_AFTER_S = 45;
+/** How soon to ask again for the answer the server is fetching. */
+export const CATCH_UP_MS = 2500;
+export const CATCH_UP_TRIES = 6;
+/** How long a toast stays. */
+export const TOAST_MS = 4000;
+/** The key the device remembers House or This phone under. Shared with today's page. */
+export const MODE_KEY = 'mode';
+
+// ---- what the store shows ----
+
+export interface Toast {
+  id: number;
+  message: string;
+  kind: 'ok' | 'warn' | 'error';
+}
+
+/** A thing fetched on request (the Guide, the Status...): what we have, and how the last ask went. */
+export interface Resource<T> {
+  data: T | null;
+  loading: boolean;
+  /** Plain words about why the last ask failed, or null. The last good `data` is kept. */
+  error: string | null;
+  /** When it last arrived, by the server's clock. */
+  at: number | null;
+}
+
+/** A station as the keys need it: the server's row plus what the page knows about it. */
+export interface StationRow extends Station {
+  /** Latched: playing in the current mode (a phone stream that is still loading counts). */
+  playing: boolean;
+  /** Being tuned: the house is switching to it, or this phone's stream is loading. */
+  tuning: boolean;
+  /** The key may be pressed: the leader is on and no switch is underway (house), or it has a stream (phone). */
+  canPlay: boolean;
+  /** Listeners now. The server's own number when it sends one, else a sample (see `listenersAreSample`). */
+  listeners: number;
+  listenersAreSample: boolean;
+  /** The song on now is already in the saved list. */
+  songSaved: boolean;
+  /** A save of the song on now is being sent. */
+  songSaving: boolean;
+}
+
+export type Connection = 'loading' | 'ok' | 'down';
+
+export interface Actions {
+  /** Play a station in the current mode: the whole house, or this phone. */
+  play(slot: number): Promise<void>;
+  /** Stop whatever the current mode is playing. */
+  stop(): Promise<void>;
+  /** Choose House or This phone. Ignored when the page is not in the house. It is remembered. */
+  setMode(mode: Mode): void;
+  /** Ask `/api/now` again now. */
+  refresh(): Promise<void>;
+  loadSaved(): Promise<void>;
+  loadGuide(): Promise<void>;
+  loadStatus(): Promise<void>;
+  loadVersion(): Promise<void>;
+  /** The last songs of any station, not only the playing one. */
+  loadHistory(slot: number): Promise<void>;
+  /** Save a song. Shows its own toast. Resolves to what the server said, or null if it could not be reached. */
+  save(song: {
+    station: string;
+    title: string;
+    artist?: string;
+    album?: string;
+  }): Promise<SaveResult | null>;
+  /**
+   * Share a song: makes the link, then tries the phone's share sheet, then the clipboard. Shows its
+   * own toast. When nothing worked it resolves to `copy-dialog` with the text for the person to copy.
+   */
+  share(song: { station: string; title: string; artist?: string }): Promise<ShareDone>;
+  syncSaved(): Promise<SyncResult | null>;
+  /** Write the lineup to one streamer (Status's "Bring up to date"). */
+  applyPresets(ip: string): Promise<Result<ApplyResult>>;
+  saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>>;
+  toast(message: string, kind?: Toast['kind']): void;
+  dismissToast(): void;
+}
+
+export type ShareDone =
+  | { kind: 'shared' | 'cancelled' | 'copied' }
+  /** Nothing could share or copy: show this text in a box to copy by hand. */
+  | { kind: 'copy-dialog'; text: string }
+  | { kind: 'failed'; message: string };
+
+export interface OnAir {
+  /** The first answer has arrived (or the server could not be reached). */
+  ready: boolean;
+  connection: Connection;
+  /** The server has streamers (`/api/now` has `devices`). A hosted server has none. Never read the address bar. */
+  inHouse: boolean;
+  /** House or This phone. Always `phone` when the page is not in the house. */
+  mode: Mode;
+  /** Every station in the lineup, in order, with what the page knows about each. */
+  stations: StationRow[];
+  /** The station playing in the current mode, or null. */
+  playing: StationRow | null;
+  playingSlot: number | null;
+  /** A station switch underway (this page's own tap, or one the server reports). */
+  switching: Switching | null;
+  /** The leader is loading a stream. */
+  starting: boolean;
+  /** The leader streamer is on and playing. */
+  houseLive: boolean;
+  /** This phone is playing or loading a stream. */
+  phoneLive: boolean;
+  phone: PhoneState;
+  /** Stop would do something. */
+  canStop: boolean;
+  /** A Stop is being sent. */
+  stopping: boolean;
+  devices: Device[];
+  leader: Device | null;
+  savedCount: number;
+  youtube: YouTubeStatus | null;
+  /** When the server last asked the stations, by its clock; null before the first answer. */
+  updated: number | null;
+  /** Seconds old that answer was when it came. */
+  age: number;
+  /** The answer was old, so a fresh one is on its way. */
+  refreshing: boolean;
+  toast: Toast | null;
+  saved: Resource<SavedAnswer>;
+  guide: Resource<GuideAnswer>;
+  status: Resource<StatusAnswer>;
+  version: Resource<VersionAnswer>;
+  /** What each station played before, by slot, for the slots asked for with `loadHistory`. */
+  history: Readonly<Record<number, Resource<HistoryAnswer> | undefined>>;
+  /** Is this song already saved? Matches by `songKey`, so spelling and "feat." do not matter. */
+  isSaved(title: unknown, artist: unknown): boolean;
+  /** Is a save of this song being sent? */
+  isSaving(title: unknown, artist: unknown): boolean;
+  /** The server's clock now: the phone's clock plus how far it differs. Measure song progress with this. */
+  serverNow(): number;
+  actions: Actions;
+}
+
+// ---- the store ----
+
+export interface StoreOptions {
+  client: Client;
+  audio: PhoneAudio;
+  /** Where the mode is remembered. `null` remembers nothing. Default: the device's local storage. */
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+  /** Ask the server by itself every 30 seconds while visible. Default true. */
+  poll?: boolean;
+  /** Seconds by the local clock. Default the real one. */
+  clock?: () => number;
+  /** Start from these answers instead of waiting for the server (the sample provider does). */
+  seed?: StoreSeed;
+  /** Where the page starts, when it should not be what the device remembers. */
+  initial?: { mode?: Mode; phone?: PhoneState };
+}
+
+export interface Store {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): OnAir;
+  /** Stop every timer and listener. For tests and for a page that is going away. */
+  destroy(): void;
+}
+
+interface State {
+  now: NowAnswer | null;
+  connection: Connection;
+  failures: number;
+  skew: number;
+  mode: Mode;
+  phone: PhoneState;
+  localSwitching: Switching | null;
+  stopping: boolean;
+  savedKeys: ReadonlySet<string>;
+  savingKeys: ReadonlySet<string>;
+  savedCount: number;
+  saved: Resource<SavedAnswer>;
+  guide: Resource<GuideAnswer>;
+  status: Resource<StatusAnswer>;
+  version: Resource<VersionAnswer>;
+  history: Record<number, Resource<HistoryAnswer>>;
+  toast: Toast | null;
+}
+
+const empty = <T>(): Resource<T> => ({ data: null, loading: false, error: null, at: null });
+const loaded = <T>(data: T, at: number | null): Resource<T> => ({
+  data,
+  loading: false,
+  error: null,
+  at,
+});
+
+function defaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // some browsers refuse storage (private mode, blocked cookies)
+  }
+}
+
+export function createStore(options: StoreOptions): Store {
+  const { client, audio } = options;
+  const clock = options.clock ?? (() => Date.now() / 1000);
+  const storage = options.storage === undefined ? defaultStorage() : options.storage;
+  const polling = options.poll ?? true;
+
+  const remember = (key: string, value?: string): string | null => {
+    try {
+      if (value === undefined) return storage?.getItem(key) ?? null;
+      storage?.setItem(key, value);
+    } catch {
+      // storage that will not answer is the same as none
+    }
+    return null;
+  };
+
+  // Today's page stores "device" for This phone. Keep that, so both pages agree on one phone.
+  const rememberedMode = (): Mode => (remember(MODE_KEY) === 'device' ? 'phone' : 'house');
+
+  const seed = options.seed;
+  let state: State = {
+    now: seed?.now ?? null,
+    connection: seed ? 'ok' : 'loading',
+    failures: 0,
+    skew: seed ? seed.now.now - clock() : 0,
+    mode: options.initial?.mode ?? rememberedMode(),
+    phone: options.initial?.phone ?? { slot: null, status: 'stopped' },
+    localSwitching: null,
+    stopping: false,
+    savedKeys: new Set(seed?.saved?.items.map((i) => songKey(i.title, i.artist)) ?? []),
+    savingKeys: new Set(),
+    savedCount: seed?.saved?.items.length ?? seed?.now.saved_count ?? 0,
+    saved: seed?.saved ? loaded(seed.saved, seed.now.now) : empty(),
+    guide: seed?.guide ? loaded(seed.guide, seed.now.now) : empty(),
+    status: seed?.status ? loaded(seed.status, seed.now.now) : empty(),
+    version: empty(),
+    history: Object.fromEntries(
+      Object.entries(seed?.history ?? {}).map(([slot, h]) => [
+        Number(slot),
+        loaded(h, seed?.now.now ?? null),
+      ]),
+    ),
+    toast: null,
+  };
+
+  const listeners = new Set<() => void>();
+  const serverNow = () => clock() + state.skew;
+
+  // ---- derived view ----
+
+  function derive(s: State): Omit<OnAir, 'actions'> {
+    const now = s.now;
+    const devices = now?.devices ?? [];
+    const inHouse = Boolean(now?.devices);
+    const mode: Mode = inHouse ? s.mode : 'phone';
+    const leader = leaderOf(devices);
+    const switching = s.localSwitching ?? now?.switching ?? null;
+    const leaderOn = Boolean(leader?.ok);
+    const houseLive = leaderOn && leader?.state === 'play';
+    const starting = leaderOn && (leader?.state === 'load' || leader?.state === 'loading');
+    const phoneLive =
+      s.phone.slot !== null && (s.phone.status === 'playing' || s.phone.status === 'loading');
+
+    const stations: StationRow[] = (now?.stations ?? []).map((st) => {
+      const switchingHere = mode === 'house' && switching?.slot === st.slot;
+      const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
+      const phoneLoading = phoneHere && s.phone.status === 'loading';
+      const playing =
+        mode === 'house'
+          ? !switchingHere && houseLive && leader?.slot === st.slot
+          : phoneHere && (s.phone.status === 'playing' || s.phone.status === 'loading');
+      const key = songKey(st.title, st.artist);
+      const song = isSong(st);
+      return {
+        ...st,
+        playing,
+        tuning: switchingHere || phoneLoading,
+        canPlay: mode === 'house' ? leaderOn && !switching : Boolean(st.url),
+        listeners: st.listeners ?? sampleListeners(st.slot),
+        listenersAreSample: st.listeners === undefined,
+        songSaved: song && s.savedKeys.has(key),
+        songSaving: song && s.savingKeys.has(key),
+      };
+    });
+    const playing = stations.find((r) => r.playing) ?? null;
+    const canStop =
+      mode === 'house'
+        ? leaderOn && (leader?.state === 'play' || starting || Boolean(switching))
+        : s.phone.slot !== null;
+    const age = now?.age ?? 0;
+    return {
+      ready: s.connection !== 'loading',
+      connection: s.connection,
+      inHouse,
+      mode,
+      stations,
+      playing,
+      playingSlot: playing?.slot ?? null,
+      switching,
+      starting,
+      houseLive,
+      phoneLive,
+      phone: s.phone,
+      canStop,
+      stopping: s.stopping,
+      devices,
+      leader,
+      savedCount: s.savedCount,
+      youtube: now?.youtube ?? null,
+      updated: now?.updated || null,
+      age,
+      refreshing: age > OLD_AFTER_S,
+      toast: s.toast,
+      saved: s.saved,
+      guide: s.guide,
+      status: s.status,
+      version: s.version,
+      history: s.history,
+      isSaved: (title, artist) => s.savedKeys.has(songKey(title, artist)),
+      isSaving: (title, artist) => s.savingKeys.has(songKey(title, artist)),
+      serverNow,
+    };
+  }
+
+  let snapshot: OnAir;
+  function set(patch: Partial<State> | ((s: State) => Partial<State>)): void {
+    state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+    snapshot = { ...derive(state), actions };
+    for (const l of [...listeners]) l();
+  }
+
+  // ---- toasts ----
+
+  let toastId = 0;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  function toast(message: string, kind: Toast['kind'] = 'error'): void {
+    clearTimeout(toastTimer);
+    const id = ++toastId;
+    set({ toast: { id, message, kind } });
+    toastTimer = setTimeout(() => {
+      if (state.toast?.id === id) set({ toast: null });
+    }, TOAST_MS);
+  }
+  const fail = (e: ApiError): void => toast(e.message);
+
+  // ---- the poll of /api/now ----
+
+  let loadSeq = 0;
+  let catchUps = 0;
+  let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
+  const extraLooks = new Set<ReturnType<typeof setTimeout>>();
+
+  /** Ask again after a while, and forget the timer when it has run. */
+  function later(ms: number, then: () => void): ReturnType<typeof setTimeout> {
+    const t = setTimeout(() => {
+      extraLooks.delete(t);
+      then();
+    }, ms);
+    extraLooks.add(t);
+    return t;
+  }
+
+  // The server answers at once with what it has and fetches fresh data in the background. After the
+  // page has been away (phone locked, another tab) that answer is old, so ask again in a moment.
+  function catchUp(answer: NowAnswer): void {
+    clearTimeout(catchUpTimer);
+    if (answer.switching) {
+      catchUpTimer = setTimeout(() => void refresh(), CATCH_UP_MS);
+      return;
+    }
+    if (!(answer.age > OLD_AFTER_S)) catchUps = 0;
+    else if (catchUps < CATCH_UP_TRIES) {
+      catchUps++;
+      catchUpTimer = setTimeout(() => void refresh(), CATCH_UP_MS);
+    }
+  }
+
+  async function refresh(): Promise<void> {
+    const seq = ++loadSeq;
+    const result = await client.now();
+    if (seq !== loadSeq) return; // a newer ask is on its way
+    if (!result.ok) {
+      const failures = state.failures + 1;
+      // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
+      set({ failures, connection: failures >= 2 || !state.now ? 'down' : state.connection });
+      return;
+    }
+    const answer = result.data;
+    const previousCount = state.savedCount;
+    set({
+      now: answer,
+      failures: 0,
+      connection: 'ok',
+      skew: answer.now ? answer.now - clock() : state.skew, // phone clocks drift; use the server's
+      savedCount: typeof answer.saved_count === 'number' ? answer.saved_count : state.savedCount,
+    });
+    catchUp(answer);
+    // Know which songs are saved from the start, and again whenever the count moves.
+    const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
+    if (!state.saved.loading && (state.saved.at === null || moved)) void loadSaved();
+  }
+
+  // ---- things fetched on request ----
+
+  async function fetchInto<K extends 'saved' | 'guide' | 'status' | 'version', T>(
+    key: K,
+    get: () => Promise<Result<T>>,
+    onData?: (data: T) => Partial<State>,
+  ): Promise<void> {
+    const had = state[key] as Resource<T>;
+    set({ [key]: { ...had, loading: true } } as Partial<State>);
+    const result = await get();
+    const mine = state[key] as Resource<T>;
+    if (result.ok) {
+      set({
+        [key]: loaded(result.data, serverNow()),
+        ...(onData?.(result.data) ?? {}),
+      } as Partial<State>);
+    } else {
+      set({ [key]: { ...mine, loading: false, error: result.error.message } } as Partial<State>);
+    }
+  }
+
+  const loadSaved = () =>
+    fetchInto('saved', client.saved, (data) => ({
+      savedKeys: new Set(data.items.map((i) => songKey(i.title, i.artist))),
+      savedCount: data.items.length,
+    }));
+  const loadGuide = () => fetchInto('guide', client.guide);
+  const loadStatus = () => fetchInto('status', client.status);
+  const loadVersion = () => fetchInto('version', client.version);
+
+  async function loadHistory(slot: number): Promise<void> {
+    const had = state.history[slot] ?? empty<HistoryAnswer>();
+    set({ history: { ...state.history, [slot]: { ...had, loading: true } } });
+    const result = await client.history(slot);
+    const now = state.history[slot] ?? had;
+    set({
+      history: {
+        ...state.history,
+        [slot]: result.ok
+          ? loaded(result.data, serverNow())
+          : { ...now, loading: false, error: result.error.message },
+      },
+    });
+  }
+
+  // ---- playing ----
+
+  // After a play or a stop: look now (so the state is true when the action resolves), then again
+  // shortly, then once more for the followers, which take a few seconds to join the group.
+  const followUps = async (): Promise<void> => {
+    later(2500, () => void refresh());
+    later(9000, () => void refresh());
+    await refresh();
+  };
+
+  let switchSeq = 0;
+
+  async function playHouse(slot: number): Promise<void> {
+    const sw = state.localSwitching ?? state.now?.switching;
+    if (sw) return;
+    const station = state.now?.stations.find((s) => s.slot === slot);
+    if (!station) return;
+    const seq = ++switchSeq;
+    set({ localSwitching: { slot, name: station.name } });
+    const result = await client.play(slot);
+    if (switchSeq === seq) set({ localSwitching: null });
+    if (!result.ok) {
+      const e = result.error;
+      if (e.kind === 'busy' && e.switching && state.now) {
+        set({ now: { ...state.now, switching: e.switching } });
+      }
+      toast(e.message);
+    } else if (!result.data.noop && result.data.warnings?.length) {
+      toast(`Playing, but: ${result.data.warnings.join('; ')}`);
+    }
+    await followUps();
+  }
+
+  function stopPhone(): void {
+    set({ phone: { slot: null, status: 'stopped' } });
+    audio.stop();
+  }
+
+  async function playPhone(slot: number): Promise<void> {
+    const station = state.now?.stations.find((s) => s.slot === slot);
+    if (!station) return;
+    if (
+      state.phone.slot === slot &&
+      (state.phone.status === 'playing' || state.phone.status === 'loading')
+    )
+      return;
+    if (!station.url) {
+      toast(`No stream URL available for ${station.name}`);
+      return;
+    }
+    set({ phone: { slot, status: 'loading' } });
+    try {
+      await audio.play(station.url);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return; // another play replaced this one
+      if (state.phone.slot === slot && state.phone.status !== 'error') {
+        set({ phone: { slot, status: 'error' } });
+        toast(`Could not start ${station.name} on this device`);
+      }
+    }
+  }
+
+  const unlisten = audio.subscribe((event: AudioEvent) => {
+    const { slot, status } = state.phone;
+    if (slot === null) return;
+    if (event === 'playing') set({ phone: { slot, status: 'playing' } });
+    else if (event === 'waiting') set({ phone: { slot, status: 'loading' } });
+    else if (event === 'error') {
+      set({ phone: { slot, status: 'error' } });
+      if (status !== 'error') toast('Could not play stream on this device');
+    } else if (event === 'paused') {
+      if (status === 'playing' || status === 'loading') stopPhone();
+    } else if (event === 'ended') stopPhone();
+  });
+
+  async function stopHouse(): Promise<void> {
+    switchSeq++;
+    set((s) => ({
+      localSwitching: null,
+      stopping: true,
+      now: s.now ? { ...s.now, switching: null } : s.now,
+    }));
+    const result = await client.stop();
+    set({ stopping: false });
+    if (!result.ok) fail(result.error);
+    later(2500, () => void refresh());
+    await refresh();
+  }
+
+  // ---- saving and sharing ----
+
+  async function save(song: { station: string; title: string; artist?: string; album?: string }) {
+    const key = songKey(song.title, song.artist);
+    if (state.savingKeys.has(key)) return null;
+    set({ savingKeys: new Set(state.savingKeys).add(key) });
+    let outcome: SaveResult | null = null;
+    try {
+      const result = await client.save(song);
+      if (result.ok && result.data.ok) {
+        outcome = result.data;
+        const body = result.data;
+        const isNew = !state.savedKeys.has(key);
+        const keys = new Set(state.savedKeys).add(key);
+        let count = state.savedCount;
+        if (typeof body.saved_count === 'number') count = body.saved_count;
+        else if (isNew && ['added', 'saved_locally', 'no_match'].includes(body.status)) {
+          count = Math.max(count + 1, keys.size);
+        }
+        set({ savedKeys: keys, savedCount: count });
+        if (body.warning) toast(body.message || body.warning, 'warn');
+        else if (body.needs_setup)
+          toast(body.message || 'Saved locally. Open Saved to connect YouTube Music.', 'warn');
+        else if (body.status === 'no_match')
+          toast(body.message || 'Saved locally. No YouTube Music match found.', 'warn');
+        else
+          toast(
+            body.message ||
+              (body.status === 'already_saved' ? 'Already saved' : 'Saved to YouTube Music'),
+            'ok',
+          );
+        if (state.saved.data) void loadSaved();
+      } else if (result.ok) {
+        toast('Could not save this song');
+      } else {
+        fail(result.error);
+      }
+    } finally {
+      const next = new Set(state.savingKeys);
+      next.delete(key);
+      set({ savingKeys: next });
+    }
+    return outcome;
+  }
+
+  async function share(song: {
+    station: string;
+    title: string;
+    artist?: string;
+  }): Promise<ShareDone> {
+    const result = await client.share(song);
+    if (!result.ok) {
+      fail(result.error);
+      return { kind: 'failed', message: result.error.message };
+    }
+    const body: ShareResult = result.data;
+    if (!body.ok) {
+      const message = body.error || 'Could not share this song';
+      toast(message);
+      return { kind: 'failed', message };
+    }
+    const link = body.link || body.music_link || '';
+    const text = body.message || link;
+    if (!text) {
+      toast('No share link returned');
+      return { kind: 'failed', message: 'No share link returned' };
+    }
+    const shared = await nativeShare(
+      buildSharePayload(song.title, song.artist ?? '', body.message || '', link),
+    );
+    if (shared === 'shared' || shared === 'cancelled') return { kind: shared };
+    if (await copyText(text)) {
+      toast('Link copied to clipboard', 'ok');
+      return { kind: 'copied' };
+    }
+    return { kind: 'copy-dialog', text };
+  }
+
+  async function syncSaved(): Promise<SyncResult | null> {
+    const result = await client.syncSaved();
+    if (!result.ok) {
+      fail(result.error);
+      return null;
+    }
+    const body = result.data;
+    if (!body.ok) {
+      toast(body.error || 'Sync did not work');
+      return body;
+    }
+    const synced = Number(body.synced || 0);
+    const rest = Number(body.remaining || 0);
+    const message =
+      synced > 0
+        ? `Synced ${synced} ${synced === 1 ? 'song' : 'songs'}${rest > 0 ? ` (${rest} remaining)` : ''}`
+        : rest > 0
+          ? `Nothing new synced (${rest} remaining)`
+          : 'Everything is synced';
+    toast(message, synced > 0 || rest === 0 ? 'ok' : 'warn');
+    void loadSaved();
+    return body;
+  }
+
+  async function applyPresets(ip: string): Promise<Result<ApplyResult>> {
+    const result = await client.applyPresets(ip);
+    void loadStatus();
+    void refresh();
+    return result;
+  }
+
+  async function saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>> {
+    const result = await client.youtubeConfig(body);
+    if (result.ok) void refresh();
+    return result;
+  }
+
+  // ---- actions ----
+
+  const actions: Actions = {
+    play: (slot) => (derive(state).mode === 'house' ? playHouse(slot) : playPhone(slot)),
+    stop: async () => {
+      if (derive(state).mode === 'house') await stopHouse();
+      else stopPhone();
+    },
+    setMode(mode) {
+      if (!state.now?.devices) return; // a hosted page has only This phone
+      if (mode !== 'house' && mode !== 'phone') return;
+      remember(MODE_KEY, mode === 'phone' ? 'device' : 'house');
+      set({ mode });
+    },
+    refresh,
+    loadSaved,
+    loadGuide,
+    loadStatus,
+    loadVersion,
+    loadHistory,
+    save,
+    share,
+    syncSaved,
+    applyPresets,
+    saveYouTubeConfig,
+    toast,
+    dismissToast: () => {
+      clearTimeout(toastTimer);
+      set({ toast: null });
+    },
+  };
+
+  snapshot = { ...derive(state), actions };
+
+  // ---- starting and stopping the timers ----
+
+  let interval: ReturnType<typeof setInterval> | undefined;
+  const onVisible = () => {
+    if (!document.hidden) void refresh();
+  };
+
+  function start(): void {
+    if (!state.now) void refresh();
+    if (!polling) return;
+    interval = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, REFRESH_MS);
+    document.addEventListener('visibilitychange', onVisible);
+  }
+
+  function stopTimers(): void {
+    clearInterval(interval);
+    clearTimeout(catchUpTimer);
+    clearTimeout(toastTimer);
+    for (const t of extraLooks) clearTimeout(t);
+    extraLooks.clear();
+    document.removeEventListener('visibilitychange', onVisible);
+  }
+
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      if (listeners.size === 1) start();
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) stopTimers();
+      };
+    },
+    getSnapshot: () => snapshot,
+    destroy() {
+      stopTimers();
+      unlisten();
+      listeners.clear();
+    },
+  };
+}

@@ -56,6 +56,26 @@ describe('Key', () => {
     expect(key.style.getPropertyValue('--st-lip')).toBe('oklch(0.68 0.15 195)');
   });
 
+  it('wears neutral cream for a station that has no look, and takes a whole look as it comes', () => {
+    const { rerender } = render(<Key station={null}>No look</Key>);
+    const key = screen.getByRole('button');
+    expect(key).toHaveAttribute('data-tone', 'station');
+    expect(key.style.getPropertyValue('--st-face')).toBe('var(--key-cream)');
+    // a whole look from the data layer (pulse, lat, lon, zone and all) goes straight in
+    const look = {
+      hue: 28,
+      lightness: 0.74,
+      pulse: { kind: 'breathe', period: 3.2 },
+      lat: 30.27,
+      lon: -97.74,
+      zone: 'America/Chicago',
+    };
+    rerender(<Key station={look}>KUTX</Key>);
+    expect(screen.getByRole('button').style.getPropertyValue('--st-side')).toBe(
+      'oklch(0.56 0.15 28)',
+    );
+  });
+
   it('lets a caller drop the room under the key, and add its own class and style', () => {
     render(
       <Key flush className="mine" style={{ height: 46 }}>

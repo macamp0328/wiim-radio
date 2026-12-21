@@ -1,14 +1,15 @@
 import type { CSSProperties } from 'react';
+import type { Look } from '../api';
 
 /**
  * What a station says about its own look: the `hue` (0 to 360) and `lightness` (0 to 1) that
  * `/api/now` sends in each row's `look`. Every colour of a station is made from these two
  * numbers (docs/design/tokens.md, "Colours made from a station's hue"), never from its name.
+ *
+ * A station's whole `look` (the data layer's `Look`) goes straight in: `stationStyle(station.look)`.
+ * A station with no look (`null`) gets a neutral cream, so a key is never colourless or broken.
  */
-export interface StationLook {
-  hue: number;
-  lightness: number;
-}
+export type StationLook = Pick<Look, 'hue' | 'lightness'>;
 
 export interface StationColours {
   /** The key's face: a gradient from pale to full. */
@@ -39,8 +40,23 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const hueOf = (h: number) => (Number.isFinite(h) ? round(((h % 360) + 360) % 360, 2) : 0);
 const lightOf = (l: number) => (Number.isFinite(l) ? clamp(l, 0.3, 0.95) : 0.75);
 
-/** The colours of one station, as CSS colour strings (oklch). */
-export function stationColours(look: StationLook): StationColours {
+/** What a station with no look wears: cream plastic and an unlit sign. */
+export const NEUTRAL_COLOURS: StationColours = {
+  face: 'var(--key-cream)',
+  lip: 'var(--key-cream)',
+  side: 'var(--key-cream-side)',
+  deep: 'var(--ink)',
+  neon: 'var(--led-off)',
+  glow: 'transparent',
+  halo: 'transparent',
+  rim: 'var(--sign-rim)',
+  sign: 'var(--sign-unlit)',
+  wash: 'var(--panel)',
+};
+
+/** The colours of one station, as CSS colour strings (oklch). `null` is the neutral cream. */
+export function stationColours(look: StationLook | null | undefined): StationColours {
+  if (!look) return NEUTRAL_COLOURS;
   const h = hueOf(look.hue);
   const L = lightOf(look.lightness);
   const neon = `oklch(${L} 0.26 ${h})`;
@@ -64,7 +80,7 @@ export function stationColours(look: StationLook): StationColours {
  *
  *   <div style={stationStyle(station.look)}>...</div>
  */
-export function stationStyle(look: StationLook): CSSProperties {
+export function stationStyle(look: StationLook | null | undefined): CSSProperties {
   const c = stationColours(look);
   return {
     '--st-face': c.face,

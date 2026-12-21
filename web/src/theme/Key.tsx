@@ -16,8 +16,11 @@ export type KeyDepth = 'deep' | 'tall' | 'low' | 'flat';
 interface KeyLook {
   /** Colour of the plastic. Ignored when `station` is given. */
   tone?: KeyTone;
-  /** A station's look: the key takes that station's colours (hue and lightness only). */
-  station?: StationLook;
+  /**
+   * A station's look (`station.look` as it comes, or null for none): the key takes that station's
+   * colours, or neutral cream when it has no look. Leave it out for a plain key.
+   */
+  station?: StationLook | null;
   depth?: KeyDepth;
   /**
    * Latched: the key stays down (a playing station, a stopped Stop, a saved Save). Passing a
@@ -46,14 +49,14 @@ function keyProps({
   style,
 }: KeyLook & { className?: string; style?: CSSProperties }) {
   const merged: CSSProperties = {
-    ...(station ? stationStyle(station) : null),
+    ...(station !== undefined ? stationStyle(station) : null),
     ...(flush ? { margin: 0 } : null),
     ...style,
   };
   return {
     className: className ? `key ${className}` : 'key',
     style: Object.keys(merged).length ? merged : undefined,
-    'data-tone': station ? 'station' : (tone ?? 'cream'),
+    'data-tone': station !== undefined ? 'station' : (tone ?? 'cream'),
     'data-depth': depth,
     'data-latched': latched === undefined ? undefined : String(latched),
     'data-stack': stack ? 'true' : undefined,

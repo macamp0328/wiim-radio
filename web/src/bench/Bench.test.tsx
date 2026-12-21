@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { createContext, useContext } from 'react';
 import { describe, expect, it } from 'vitest';
+import { useOnAir } from '../api';
 import Bench, { Piece } from './Bench';
 import { benchId, benchPages, type FoundBench } from './discover';
-import { defineBench } from './types';
+import { type BenchState, defineBench } from './types';
 
 describe('bench discovery', () => {
   it('turns a file path into an id', () => {
@@ -106,5 +107,37 @@ describe('bench states', () => {
     const { container } = render(<Bench id="all" />);
     const states = container.querySelectorAll('figure.bench-state');
     expect(states.length).toBeGreaterThan(benchPages.length);
+  });
+});
+
+function Playing() {
+  const { playing } = useOnAir();
+  return <p>playing: {playing ? playing.name : 'nothing'}</p>;
+}
+
+describe('bench default provider', () => {
+  const page = (states: BenchState[]): FoundBench => ({
+    ...defineBench({ title: 'Sample sets', states }),
+    id: 'sets',
+    path: '../x/bench.tsx',
+  });
+
+  it('shows a state against the sample set it names, and the house when it names none', () => {
+    render(
+      <Piece
+        page={page([
+          { name: 'No sample', render: () => <Playing /> },
+          { name: 'Stopped', sample: 'stopped', render: () => <Playing /> },
+          { name: 'Phone', sample: 'phone', render: () => <Playing /> },
+          { name: 'Typo', sample: 'nope', render: () => <Playing /> },
+        ])}
+      />,
+    );
+    const lines = screen.getAllByText(/^playing:/).map((p) => p.textContent);
+    expect(lines[0]).toMatch(/^playing: (?!nothing)/);
+    expect(lines[1]).toBe('playing: nothing');
+    expect(lines[2]).toMatch(/^playing: (?!nothing)/);
+    expect(lines[3]).toBe(lines[0]);
+    expect(screen.getByText('Typo').textContent).toContain('not a sample set');
   });
 });

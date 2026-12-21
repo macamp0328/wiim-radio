@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { OnAirSample, useOnAir } from '../api';
 import { REDUCED_MOTION_QUERY } from '../theme';
 import { stubMedia, unstubMedia } from '../theme/testMedia';
 import { SCREEN_NAMES } from './routes';
@@ -130,5 +131,31 @@ describe('shell, reduce motion', () => {
     expect(document.documentElement.dataset.motion).toBe('reduce');
     act(() => media.set(REDUCED_MOTION_QUERY, false));
     expect(document.documentElement.dataset.motion).toBe('full');
+  });
+});
+
+function RaiseToast({ message, kind }: { message: string; kind: 'ok' | 'warn' | 'error' }) {
+  const { actions } = useOnAir();
+  return (
+    <button type="button" onClick={() => actions.toast(message, kind)}>
+      raise
+    </button>
+  );
+}
+
+describe('shell, the one toast', () => {
+  it("draws the data layer's toast with the theme's Toast, and has no second way", () => {
+    window.location.hash = '#/';
+    render(
+      <OnAirSample set="house">
+        <RaiseToast message="Link copied" kind="warn" />
+        <Shell />
+      </OnAirSample>,
+    );
+    const host = screen.getByRole('status');
+    expect(host).toBeEmptyDOMElement();
+    act(() => screen.getByRole('button', { name: 'raise' }).click());
+    expect(within(host).getByText('Link copied')).toHaveAttribute('data-tone', 'warn');
+    expect(host.querySelectorAll('.toast')).toHaveLength(1);
   });
 });

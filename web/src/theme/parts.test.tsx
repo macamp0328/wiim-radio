@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { HeartIcon } from './icons';
 import { Led } from './Led';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
 import { LinkRow, ScreenFrame } from './Screen';
 import { Sheet } from './Sheet';
-import { TOAST_MS, ToastProvider, useToast } from './Toast';
+import { Toast } from './Toast';
 
 describe('Led', () => {
   it('is decoration unless it is given a label', () => {
@@ -120,36 +120,17 @@ describe('Sheet', () => {
   });
 });
 
-function Raise({ message }: { message: string }) {
-  const toast = useToast();
-  return (
-    <button type="button" onClick={() => toast(message)}>
-      raise
-    </button>
-  );
-}
 describe('Toast', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  it('is announced politely, then goes by itself', () => {
+  it('is a plate with a tone: ok, warn or error', () => {
     render(
-      <ToastProvider>
-        <Raise message="Link copied" />
-      </ToastProvider>,
+      <>
+        <Toast message="Link copied" />
+        <Toast message="Saved locally" tone="warn" />
+        <Toast message="Could not save" tone="error" />
+      </>,
     );
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    fireEvent.click(screen.getByRole('button', { name: 'raise' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Link copied');
-    act(() => {
-      vi.advanceTimersByTime(TOAST_MS + 10);
-    });
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
-  });
-
-  it('does nothing, and does not throw, where no provider is mounted', () => {
-    render(<Raise message="nobody hears" />);
-    fireEvent.click(screen.getByRole('button', { name: 'raise' }));
-    expect(screen.queryByText('nobody hears')).toBeNull();
+    expect(screen.getByText('Link copied')).toHaveAttribute('data-tone', 'ok');
+    expect(screen.getByText('Saved locally')).toHaveAttribute('data-tone', 'warn');
+    expect(screen.getByText('Could not save')).toHaveAttribute('data-tone', 'error');
   });
 });

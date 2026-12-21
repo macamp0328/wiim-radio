@@ -1,8 +1,9 @@
 import { lazy, type ReactNode, Suspense } from 'react';
-import { ScreenFrame, Sheet, ToastProvider, useMediaQuery, useMotionAttribute } from '../theme';
+import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
 import { features, slots } from './features';
 import { hrefFor, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
+import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
 
 const Bench = lazy(() => import('../bench/Bench'));
@@ -126,13 +127,14 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
  *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the side
  *               panel when the window is wide
  *   sheet       Last 10, which unfolds over the deck
- *   toasts      one place under the header, raised with useToast()
+ *   toast       the one toast of the data layer, drawn under the header (ToastHost). Raise it
+ *               with useOnAir().actions.toast(message, kind); there is no second way
  */
 export function Shell() {
   useMotionAttribute();
   const route = useHashRoute();
   return (
-    <ToastProvider>
+    <>
       {route.name === 'bench' ? (
         <Suspense fallback={<p className="shell-loading">Loading the bench...</p>}>
           <Bench id={route.id} />
@@ -140,6 +142,7 @@ export function Shell() {
       ) : (
         <Page route={route} />
       )}
-    </ToastProvider>
+      <ToastHost />
+    </>
   );
 }
