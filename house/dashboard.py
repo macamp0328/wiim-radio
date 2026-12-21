@@ -33,7 +33,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import service, tls, upkeep, webbuild, wiim
-from onair import history, icon, nowplaying, saved, schedule, traits, youtube
+from onair import history, icon, nowplaying, place, saved, schedule, traits, youtube
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 from tools import release
 
@@ -806,6 +806,20 @@ GUIDE = schedule.Guide(STATIONS)      # asks no station anything until main() st
 CACHE = NowPlayingCache(STATIONS, guide=GUIDE)
 DEVICES = Devices()
 UPDATER = Updater()
+
+
+def listener_setting():
+    """config.json's "listener_place", "auto" when it is not there. None when the file is there and
+    cannot be read: it may have said "off", so nobody outside is asked."""
+    try:
+        return json.loads(CONFIG.read_text(encoding="utf-8")).get("listener_place", "auto")
+    except FileNotFoundError:
+        return "auto"
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+LISTENER = place.Listener(listener_setting)   # the listener's city for the map; asks nobody until main() starts it
 # Presets and firmware (upkeep.py). The paths are asked for each time: --trial moves them.
 UPKEEP = upkeep.Upkeep(lambda: list(DEVICES.items.values()), PRESETS, lambda: CONFIG, lambda: BACKUPS,
                        lambda: DEVICES.switching)
@@ -1568,6 +1582,7 @@ class Handler(BaseHTTPRequestHandler):
                 **CACHE.snapshot(),
                 "devices": streamer_rows(),
                 "switching": DEVICES.switching,
+                "listener": LISTENER.place(),     # from memory: the lookup is never made inside a request
                 "saved_count": store.count() if store else 0,
                 "youtube": _youtube_status(),
             })
@@ -2154,6 +2169,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
         GUIDE.start()                                           # the programme guide: reads public pages, writes nothing
+        LISTENER.start(None if args.trial else place.fetch_place)   # a trial asks nobody where this computer is
         threading.Thread(target=UPKEEP.watch, daemon=True).start()   # in a trial too: looking only reads
         if not args.trial:
             if os.environ.get(service.HOSTED):                  # only a copy that a host keeps running

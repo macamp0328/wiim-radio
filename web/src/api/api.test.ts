@@ -20,6 +20,7 @@ describe('the public surface of web/src/api', () => {
       'formatWhen',
       'sampleListeners',
       'SAMPLE_SET_NAMES',
+      'SAMPLE_PLACE',
     ] as const) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();
     }
@@ -38,6 +39,7 @@ describe('the public surface of web/src/api', () => {
       'no-youtube',
       'padded',
       'hosted',
+      'no-place',
     ]);
   });
 });

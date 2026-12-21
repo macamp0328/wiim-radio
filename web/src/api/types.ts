@@ -128,6 +128,16 @@ export interface YouTubeStatus {
   playlist_url: string;
 }
 
+/**
+ * A city and where it is, to one decimal place (about 11 km): where the listener is, going by the
+ * network address. The signal map draws its route there.
+ */
+export interface Place {
+  lat: number;
+  lon: number;
+  city: string;
+}
+
 /** `GET /api/now`. `devices` is left out by a hosted server: then the page is not "in the house". */
 export interface NowAnswer {
   updated: number;
@@ -138,6 +148,8 @@ export interface NowAnswer {
   stations: Station[];
   devices?: Device[];
   switching?: Switching | null;
+  /** Where the listener is, or `null` when it is not known or switched off. */
+  listener?: Place | null;
   saved_count?: number;
   youtube?: YouTubeStatus;
 }

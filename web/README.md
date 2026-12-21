@@ -196,6 +196,14 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `no-youtube` | YouTube Music not connected |
 | `padded` | Eighteen stations, so the tray scrolls |
 | `hosted` | A hosted server: no streamers, only This phone |
+| `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
+
+**Where the listener is** (`useOnAir().listener`, a `Place | null`) is the city the Mac's public
+address resolves to, to one decimal place (#106), or `null` when it is not known or switched off.
+Every set but `no-place` has `SAMPLE_PLACE`, a made-up city where the sketches draw the house
+(screen G), which is off the coast: a real one is a city, so it can sit on top of a station's pin.
+A trial dashboard never looks it up, so under `dev:trial` it is `null` unless the trial's
+`--data-dir` holds a `config.json` with a place written by hand (see the root README).
 
 **In a bench state or a test**, wrap the piece in `<OnAirSample set="...">`. Actions act on the
 sample (a key latches, Save fills the list) and never touch the network:

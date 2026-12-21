@@ -16,6 +16,7 @@ import type {
   Mode,
   NowAnswer,
   PhoneState,
+  Place,
   SavedAnswer,
   SaveResult,
   ShareResult,
@@ -151,6 +152,8 @@ export interface OnAir {
   leader: Device | null;
   savedCount: number;
   youtube: YouTubeStatus | null;
+  /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
+  listener: Place | null;
   /** When the server last asked the stations, by its clock; null before the first answer. */
   updated: number | null;
   /** Seconds old that answer was when it came. */
@@ -342,6 +345,7 @@ export function createStore(options: StoreOptions): Store {
       leader,
       savedCount: s.savedCount,
       youtube: now?.youtube ?? null,
+      listener: now?.listener ?? null,
       updated: now?.updated || null,
       age,
       refreshing: age > OLD_AFTER_S,

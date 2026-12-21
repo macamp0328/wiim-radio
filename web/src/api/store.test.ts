@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio } from './audio';
 import type { Client, Result } from './client';
-import { BASE_NOW, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
+import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
 import { needsLook } from './helpers';
 import { createSampleStore, type SampleStoreOptions } from './react';
 import { sampleListeners } from './sample';
@@ -43,6 +43,7 @@ describe.each(SAMPLE_SET_NAMES)('sample set %s', (name: SampleSetName) => {
     expect(v.connection).toBe('ok');
     expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
     expect(v.inHouse).toBe(name !== 'hosted');
+    expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
     expect(v.saved.data?.items).toHaveLength(3);
     expect(v.guide.data?.stations).toHaveLength(v.stations.length);
     expect(v.status.data?.feeds).toHaveLength(v.stations.length);
@@ -70,6 +71,7 @@ describe.each(SAMPLE_SET_NAMES)('sample set %s', (name: SampleSetName) => {
     const v = view(s);
     expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
     expect(v.inHouse).toBe(name !== 'hosted');
+    expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
     expect(v.mode).toBe(
       sample(name).server.state.mode === 'phone' || name === 'hosted' ? 'phone' : 'house',
     );
@@ -631,6 +633,20 @@ describe('polling', () => {
     });
     return { client, count: () => n };
   }
+
+  it("passes on the server's listener, and null for a server that sends none", async () => {
+    const austin = { lat: 30.3, lon: -97.7, city: 'Austin' };
+    const answers: Partial<NowAnswer>[] = [{ listener: austin }, { listener: undefined }];
+    const client = fakeClient({
+      now: async () => ({ ok: true, data: { ...fixedNow(), ...answers.shift() } }),
+    });
+    const store = createStoreOn(client);
+    expect(store.getSnapshot().listener).toBeNull(); // nothing has answered yet
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().listener).toEqual(austin);
+    await store.getSnapshot().actions.refresh();
+    expect(store.getSnapshot().listener).toBeNull();
+  });
 
   it('asks at once, then every 30 seconds while the page is visible', async () => {
     const { client, count } = counting(() => 1);
