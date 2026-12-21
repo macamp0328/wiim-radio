@@ -1,6 +1,7 @@
 """Offline tests for dev.py guardrails and dashboard.py --trial / CLI flags.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import ast
 import json
 import os
 import re
@@ -210,6 +211,16 @@ class VersionPinTests(unittest.TestCase):
         self.assertTrue(service.PYTHON.endswith(f"python{major}.{minor}"), service.PYTHON)
         ruff_cfg = (dev.HERE / ".ruff.toml").read_text(encoding="utf-8")
         self.assertIn(f'target-version = "py{major}{minor}"', ruff_cfg)
+
+    def test_auto_release_runs_on_the_runners_own_python(self):
+        # The Mac waits for Auto Release's commit before it updates itself, and downloading the pinned
+        # Python was more than half of that job. So release.py has to run on the runner's Python 3.12.
+        # This catches newer syntax; the CI workflow runs the release tests on that Python for the rest.
+        workflows = dev.HERE / ".github" / "workflows"
+        self.assertNotIn("actions/setup-python", (workflows / "release.yml").read_text(encoding="utf-8"))
+        self.assertIn("/usr/bin/python3 -m unittest discover -s tests -p test_release.py",
+                      (workflows / "ci.yml").read_text(encoding="utf-8"))
+        ast.parse((dev.HERE / "release.py").read_text(encoding="utf-8"), feature_version=(3, 12))
 
     def test_workflows_pin_actions_runners_and_tools(self):
         workflows = sorted((dev.HERE / ".github" / "workflows").glob("*.yml"))

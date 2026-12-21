@@ -19,7 +19,13 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 from xml.sax.saxutils import escape
 
-from onair.config import CONFIG_LOCK, _read_config_unlocked, data_dir, read_config, update_config
+from onair.config import (
+    CONFIG_LOCK as CONFIG_LOCK,
+    _read_config_unlocked as _read_config_unlocked,
+    data_dir as data_dir,
+    read_config as read_config,
+    update_config as update_config,
+)
 from onair.stations import Station
 
 _DEVICE_TLS = ssl._create_unverified_context()   # the streamers use a self-signed certificate
@@ -495,6 +501,19 @@ def sweep(subnets: Iterable[str], skip: Iterable[str] = ()) -> List["WiiM"]:
         return [d for d in pool.map(_probe, [ip for ip in ips if ip not in skip]) if d]
 
 
+def remembered(config_path) -> List["WiiM"]:
+    """The streamers the config file remembers, as they were last seen, without asking any of them.
+
+    Each is marked .offline, which here only means "not heard from yet". This is what the
+    dashboard starts with, so that it can serve at once: `load_devices` waits up to 8 seconds on
+    a streamer that is switched off, and one of them usually is.
+    """
+    raw_saved = read_config(config_path).get("devices")
+    devices = [WiiM(d["ip"], d.get("name", ""), d.get("model", "")) for d in (raw_saved if isinstance(raw_saved, list) else [])
+               if isinstance(d, dict) and d.get("ip")]
+    for d in devices:
+        d.offline = True
+    return devices
 def load_devices(config_path, scan: str = "if-missing") -> List["WiiM"]:
     """Streamers to work with: those answering now, plus remembered ones that are not
     (marked .offline so callers can show them greyed out).

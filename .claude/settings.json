@@ -3,6 +3,8 @@
     "allow": [
       "Bash(python3 -m unittest:*)",
       "Bash(/opt/homebrew/bin/python3.14 -m unittest:*)",
+      "Bash(python3 runtests.py:*)",
+      "Bash(python3 runtests.py)",
       "Bash(python3 dev.py check:*)",
       "Bash(/opt/homebrew/bin/python3.14 dev.py check:*)",
       "Bash(python3 dev.py secrets:*)",
@@ -12,6 +14,7 @@
       "Bash(python3 release.py)",
       "Bash(python3 release.py check)",
       "Bash(python3 service.py status:*)",
+      "Bash(python3 service.py wait)",
       "Bash(python3 -m onair.traits)",
       "Bash(python3 -m onair.youtube status)",
       "Bash(python3 -m house.tls status)",

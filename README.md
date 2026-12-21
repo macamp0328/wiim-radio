@@ -41,10 +41,19 @@ Restart, Update and Go back never touch playback.
 
 ### Updates by themselves, and going back
 
-New versions reach `main` on GitHub through pull requests. The dashboard looks there every five
-minutes. When there is something newer it first runs the new code's own tests in a separate
-copy; only if they pass does it move this folder forward and restart onto it. The page blinks
-for a couple of seconds and the music carries on. A phone playing on This device keeps playing.
+New versions reach `main` on GitHub through pull requests. The dashboard asks GitHub where its
+`main` is every 15 seconds. When there is something newer it first runs the new code's own tests
+in a separate copy (about ten seconds); only if they pass does it move this folder forward and
+restart onto it. A merged pull request is running here about half a minute later. The page
+blinks for a couple of seconds and the music carries on. A phone playing on This device keeps
+playing.
+
+- A merge is followed a few seconds later by a second commit that stamps the version into the
+  change log. The dashboard waits for that one, for up to a minute, and takes the two together:
+  one test run and one restart per merge.
+- `python3 service.py wait` is for right after a merge: it asks the dashboard to look at once,
+  says what happens and how many seconds in, and returns when the new version is running or was
+  refused.
 
 - A version whose tests fail on the Mac is left alone, and the status page names it and says
   why. The next version that arrives is tried afresh.
@@ -60,7 +69,7 @@ for a couple of seconds and the music carries on. A phone playing on This device
   half way through testing a new version wins: the dashboard drops that test and looks again
   later. If two of them really do collide, the second says so and changes nothing; click again.
 - To switch updating off, add `"auto_update": false` to `config.json`. It takes effect within
-  five minutes, with no restart.
+  15 seconds, with no restart.
 - A version from before v11 does not know how to update itself. After going back that far, the
   Mac stays put until Update to latest main is clicked.
 - A Google sign-in that is half way through at `/youtube/setup` when an update lands has to be
@@ -230,8 +239,9 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
 | `changelog.d/` | Pending release-note fragments added by open pull requests (unnumbered, so parallel PRs never collide on version numbers). |
+| `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), matching `Gemini PR Review` (`pr-review.yml`) and `Claude PR Review` (`claude-review.yml`) workflows, automatic version stamping and GitHub Releases from `changelog.d/`, daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/`, daily feed/schedule health checks, Dependabot, and issue/PR templates. |
 | `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs
@@ -244,6 +254,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 wiim_presets.py accept BeatBaton     # its firmware changed and you have read its presets: trust it again
     python3 service.py status                    # is the dashboard running, and on the latest code?
     python3 service.py restart                   # the menu's Restart
+    python3 service.py wait                      # after a merge: wait until the dashboard is running it
     python3 service.py update                    # the menu's Update to latest main
     python3 service.py back                      # the menu's Go back one version
     python3 -m onair.traits                      # how the stations differ, as a grid
@@ -256,7 +267,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
-    python3 -m unittest discover tests           # offline tests
+    python3 runtests.py                          # offline tests, in about 10 seconds
     python3 release.py                           # versions in the change log, and which are on GitHub
     gh issue list                                # planned features, bugs, and real-hardware testing checklists
 

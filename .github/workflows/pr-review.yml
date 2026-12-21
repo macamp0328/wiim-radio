@@ -1,9 +1,11 @@
 name: Gemini PR Review
 
+# Started by the CI workflow (ci.yml) for a push to a pull request that brings new code, after the
+# checks pass; never by a push itself. Ask for one by hand at any time:
+#   gh workflow run "Gemini PR Review" -f pr_number=<number>
+
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_call:
   workflow_dispatch:
     inputs:
       pr_number:

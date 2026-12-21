@@ -135,6 +135,11 @@ class History:
             return [dict(entry) for entry in reversed(songs or programmes)]
 
     # ---- writing ----------------------------------------------------------------
+    def hold(self, wait: float = 2.0) -> bool:
+        """The dashboard is about to end its process without waiting for anything: let a line that is
+        being written finish, and let no other start. Returns whether the log was had in time."""
+        return self._lock.acquire(timeout=wait)
+
     def note(self, station, info: dict, at: Optional[float] = None) -> Optional[dict]:
         """Log this answer if it is a play not seen before. Returns the new entry, else None.
         Never raises: the dashboard's cards must not depend on the log."""

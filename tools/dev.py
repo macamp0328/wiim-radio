@@ -428,15 +428,16 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
         py = _preferred_python(python_choice)
         ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"],
                              capture_output=True, text=True).stdout.strip()
-        proc = subprocess.run([py, "-m", "unittest", "discover", "tests"], cwd=HERE, capture_output=True, text=True)
+        # runtests.py: the same tests as `unittest discover tests`, one process per test file.
+        proc = subprocess.run([py, str(HERE / "runtests.py")], cwd=HERE, capture_output=True, text=True)
         if proc.returncode == 0:
-            summary = [line for line in (proc.stderr or proc.stdout).splitlines() if line.startswith("Ran ")]
+            summary = [line for line in (proc.stdout or proc.stderr).splitlines() if line.startswith("Ran ")]
             detail = summary[-1] if summary else "passed"
             print(f"[ OK ] Offline tests on Python {ver} ({detail})")
         else:
             failures += 1
             print(f"[FAIL] Offline tests on Python {ver}")
-            tail = (proc.stderr or proc.stdout).strip().splitlines()[-25:]
+            tail = (proc.stdout or proc.stderr).strip().splitlines()[-40:]
             for line in tail:
                 print(f"       {line}")
 

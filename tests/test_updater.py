@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -25,11 +27,15 @@ class UpdaterTestCase(unittest.TestCase):
         self.config = {}
         self.found = {"moved": False, "problem": False, "result": "up to date"}
         self.looks = 0
+        self.busy_with = ""                       # what a look says it is doing before it answers
 
-        def look():
+        def look(doing=None):
             self.looks += 1
             if isinstance(self.found, Exception):
                 raise self.found
+            if self.busy_with and doing:
+                doing(self.busy_with)
+                self.seen_while_busy = self.updater.status()["doing"]
             return dict(self.found)
 
         for patch in (mock.patch.dict(os.environ, {service.HOSTED: "1"}),
@@ -101,6 +107,13 @@ class CheckTests(UpdaterTestCase):
         self.assertFalse(moved)
         self.assertEqual((status["problem"], status["result"]), (True, "the check failed (RuntimeError: boom)"))
 
+    def test_what_a_look_is_busy_with_shows_while_it_is_and_goes_in_the_log(self):
+        self.busy_with = "testing v23 (ab12cd3)"
+        self.found = {"moved": True, "problem": False, "result": "updated from v22 (aaaaaaa) to v23 (ab12cd3)"}
+        _, text = self.check()
+        self.assertEqual((self.seen_while_busy, self.updater.status()["doing"]), ("testing v23 (ab12cd3)", ""))
+        self.assertRegex(text, r"\d\d:\d\d:\d\d  Update check: testing v23 \(ab12cd3\)\n\d\d:\d\d:\d\d  Update check: updated from")
+
     def test_status_carries_what_is_held_refused_and_where_back_goes(self):
         state = {"held": "aaaaaaaaaa", "refused": "bbbbbbbbbb", "refused_why": "FAILED (failures=1)"}
         with mock.patch.object(service, "in_force", lambda: state), mock.patch.object(service, "back_target", lambda: "cccccccccc"):
@@ -117,25 +130,31 @@ class WatchTests(UpdaterTestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def watch_until(self, looks):
-        """Run the watch until it returns by itself, or stop it after this many sleeps."""
+    def watch_until(self, looks, nudge_at=()):
+        """Run the watch until it returns by itself, or stop it after this many waits. A wait named
+        in `nudge_at` (counting from 0) is one the watch is nudged out of, so it takes no time."""
         naps = []
 
-        def nap(seconds):
+        def wait(seconds):
+            if len(naps) in nudge_at:
+                self.updater.nudge()
+                seconds = 0
             naps.append(seconds)
             if len(naps) > looks:
                 raise StopIteration
+            return self.updater._nudged.is_set()
 
-        with mock.patch.object(dashboard.time, "sleep", nap), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(self.updater._nudged, "wait", wait), contextlib.redirect_stdout(io.StringIO()):
             try:
-                self.updater.watch(first=60, every=300)
+                self.updater.watch()
             except StopIteration:
                 pass
         return naps
 
-    def test_it_waits_first_then_keeps_looking(self):
+    def test_it_waits_first_then_keeps_looking_every_few_seconds(self):
         naps = self.watch_until(3)
-        self.assertEqual((naps[:3], self.looks, self.made_way), ([60, 300, 300], 3, 0))
+        self.assertEqual((naps[:3], self.looks, self.made_way), ([15, 15, 15], 3, 0))
+        self.assertEqual((dashboard.UPDATE_FIRST, dashboard.UPDATE_SECONDS), (15, 15))
 
     def test_when_main_moved_it_makes_way_once_and_stops_looking(self):
         self.found = {"moved": True, "problem": False, "result": "updated from a to b"}
@@ -153,6 +172,32 @@ class WatchTests(UpdaterTestCase):
         self.config = {}
         self.watch_until(2)
         self.assertGreater(self.looks, 0)
+
+    def test_a_look_that_cannot_be_answered_slows_the_looking_down(self):
+        # The Mac off the network, or a version that was refused: once a minute is plenty.
+        self.found = {"moved": False, "problem": True, "result": "could not reach GitHub (x)"}
+        naps = self.watch_until(3)
+        self.assertEqual(naps[:3], [15, dashboard.UPDATE_SLOW, dashboard.UPDATE_SLOW])
+
+    def test_it_looks_again_sooner_while_a_release_commit_is_on_its_way(self):
+        self.found = {"moved": False, "problem": False, "result": "waiting for the release commit that follows v22 (a)",
+                      "again": 5}
+        naps = self.watch_until(2)
+        self.assertEqual(naps[:2], [15, 5])
+        self.found = {"moved": False, "problem": False, "result": "up to date"}
+        self.assertEqual(self.watch_until(2)[:2], [15, 15])       # and goes back to the usual once it has it
+
+    def test_a_nudge_makes_the_next_look_happen_now(self):
+        naps = self.watch_until(3, nudge_at=(1,))
+        self.assertEqual((naps[:3], self.looks), ([15, 0, 15], 3))
+        self.assertFalse(self.updater._nudged.is_set(), "one nudge, one look")
+
+    def test_a_nudge_really_ends_the_wait(self):
+        # Unpatched: the real wait, against the clock.
+        began = time.monotonic()
+        threading.Timer(0.05, self.updater.nudge).start()
+        self.updater._pause(30)
+        self.assertLess(time.monotonic() - began, 5)
 
 
 class MakeWayTests(UpdaterTestCase):
@@ -197,6 +242,13 @@ class StartTests(unittest.TestCase):
         source = (ROOT / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"finally:\n\s+try:\n\s+local_name\.stop\(\)\n\s+finally:\n\s+service\.stop_preflight\(\)")
 
+    def test_the_signal_that_means_look_now_is_heard_and_said_to_be(self):
+        # `service.py wait` only sends it to a dashboard that says it understands: to one that
+        # does not, the same signal means stop.
+        source = (ROOT / "house" / "dashboard.py").read_text(encoding="utf-8")
+        self.assertRegex(source, r"signal\.signal\(getattr\(signal, service\.NUDGE\), lambda \*_: UPDATER\.nudge\(\)\)")
+        self.assertIs(dashboard.running_version()["nudge"], True)
+
     def test_the_menu_hosted_run_marks_itself_hosted(self):
         source = (ROOT / "house" / "service.py").read_text(encoding="utf-8")
         self.assertIn('os.environ[HOSTED] = "1"', source)
@@ -219,9 +271,11 @@ class BareCopyTests(unittest.TestCase):
                 if source.is_file():                       # a file deleted but not yet committed is listed too
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(str(source), str(target))
-            ran = subprocess.run([sys.executable, "-m", "unittest", "discover", "tests"], cwd=copy, env=env,
+            # Run as the gate runs it: the copy's own runner, one process per test file.
+            ran = subprocess.run([sys.executable, service.RUNNER], cwd=copy, env=env,
                                  capture_output=True, text=True, timeout=300)
-        self.assertEqual(ran.returncode, 0, "\n".join(ran.stderr.splitlines()[-40:]))
+        self.assertEqual(ran.returncode, 0, "\n".join((ran.stdout + ran.stderr).splitlines()[-40:]))
+        self.assertRegex(ran.stdout, r"Ran \d{3,} tests in ", "the runner found the suite")
 
 
 if __name__ == "__main__":

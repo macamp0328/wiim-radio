@@ -5,6 +5,7 @@
     python3 service.py status --json    the same as data, for the menu bar item
     python3 service.py restart          load the code now in the main folder (this is "deploying")
     python3 service.py update           pull the latest main from GitHub, then restart onto it
+    python3 service.py wait             after a merge: wait until the dashboard runs GitHub's main
     python3 service.py back             go back to the version that ran before the last update
     python3 service.py install --menu   the menu bar item runs the dashboard; add the git hooks only
     python3 service.py install          launchd runs the dashboard (at login, and again if it exits)
@@ -22,11 +23,12 @@ Either way the dashboard always runs from the main checkout, never from a worktr
 running is what is on the main branch in that folder. The git hooks make main changing there (a
 merge, a pull, a commit) restart it. Nothing here touches the streamers or playback.
 
-The dashboard also updates itself: every few minutes it calls `auto_update` here, which looks at
-GitHub's main, runs the new code's offline tests in a copy, and only then moves the main folder
-forward. `back` undoes the last move and holds there until GitHub has something newer. What the
-two need to remember between runs is in `deploy.json` in the main folder (see `deploy_state`).
-`update` is the override: it asks no tests and lifts a hold.
+The dashboard also updates itself: every few seconds it calls `auto_update` here, which asks
+GitHub where its main is, and when that has moved runs the new code's offline tests in a copy and
+only then moves the main folder forward. `wait` asks it to look at once and reports until the new
+code is running. `back` undoes the last move and holds there until GitHub has something newer.
+What these need to remember between runs is in `deploy.json` in the main folder (see
+`deploy_state`). `update` is the override: it asks no tests and lifts a hold.
 """
 import contextlib
 import fcntl
@@ -45,7 +47,7 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from house import wiim
 
@@ -60,11 +62,19 @@ HOOKS = ("post-merge", "post-commit", "post-rewrite")   # the ways main moves in
 HOOK_MARK = "# On Air dashboard: installed by service.py"
 START_WAIT = 45                      # seconds to wait for a restarted dashboard to answer
 NOW_URL = "http://localhost:8377/api/now"
+STATUS_URL = "http://localhost:8377/api/status"
 SITE = "http://onair.local"
 FETCH_WAIT = 60                      # seconds to wait for GitHub before giving up on an update
+LOOK_WAIT = 10                       # seconds one look at where GitHub's main is may take (`git ls-remote`)
+FRAGMENTS = "changelog.d"            # a `.md` file here on GitHub's main means its `Release vN` commit is still to come
+RELEASE_WAIT = 60                    # longest the dashboard waits for that commit before taking main as it is
+RELEASE_LOOK = 5                     # how soon it looks again while waiting for it
+WAIT_LIMIT = 180                     # seconds `wait` gives the dashboard to be running GitHub's main
+NUDGE = "SIGUSR1"                    # what `wait` sends a dashboard that says it understands it: look at GitHub now
 HOSTED_ELSEWHERE = 3                 # exit code of `run` when launchd already has the job
 HOSTED = "ONAIR_HOSTED"              # set for a dashboard that a host keeps running; only that one updates itself
 PREFLIGHT_WAIT = 120                 # seconds the new code's offline tests may take before an update is refused
+RUNNER = "runtests.py"               # what runs those tests when the new code has it: one process per test file
 GIT_WAIT = 20                        # seconds any git command but the fetch may take; none should come near it
 LOCK_WAIT = 30                       # seconds `update` and `back` wait for whatever else is moving main to finish
 BUSY = "something else is updating or going back at this moment. Try again in a few seconds."
@@ -527,7 +537,7 @@ def _not_ready() -> str:
     """Why main cannot be moved in the main folder just now, or "" when it can."""
     if _git("symbolic-ref", "--short", "-q", "HEAD") != "main":
         return f"{ROOT} is not on the main branch."
-    if _git("status", "--porcelain", "--untracked-files=no"):
+    if _git_run("--no-optional-locks", "status", "--porcelain", "--untracked-files=no").stdout.strip():
         return f"{ROOT} has changes that are not committed."
     return ""
 
@@ -542,6 +552,55 @@ def _fetch() -> Tuple[str, str]:
         lines = (fetched.stderr.strip() or "no reason given").splitlines()
         return "", f"could not reach GitHub ({lines[-1]})."
     return _git("rev-parse", "FETCH_HEAD"), ""
+
+
+def _peek() -> Tuple[str, str]:
+    """Ask GitHub where its main is, fetching nothing. Returns (commit, "") or ("", why not).
+
+    This is the look the dashboard takes every few seconds: one small request that changes
+    nothing in the main folder. Only when the answer is news does anything get fetched.
+    """
+    try:
+        asked = _git_run("ls-remote", "origin", "refs/heads/main", timeout=LOOK_WAIT)
+    except subprocess.TimeoutExpired:
+        return "", "GitHub did not answer in time."
+    if asked.returncode != 0:
+        lines = (asked.stderr.strip() or "no reason given").splitlines()
+        return "", f"could not reach GitHub ({lines[-1]})."
+    commit = (asked.stdout.split() or [""])[0]
+    if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+        return "", "could not reach GitHub (it named no main branch)."
+    return commit, ""
+
+
+def _release_pending(commit: str) -> bool:
+    """Does `commit` still carry a change log fragment? Then it is a merge that GitHub's Auto
+    Release is about to follow with a `Release vN` commit, which stamps the fragment into
+    CHANGELOG.md and removes it. (False too when the folder is not there or git cannot say.)"""
+    names = _git_run("ls-tree", "--name-only", commit, FRAGMENTS + "/").stdout.splitlines()
+    return any(name.endswith(".md") and not name.rsplit("/", 1)[-1].startswith(".")
+               and name.rsplit("/", 1)[-1].lower() != "readme.md" for name in names)
+
+
+_pending_since: Optional[float] = None      # when a main still waiting for its release commit was first seen
+
+
+def _wait_for_release(there: str) -> bool:
+    """Should the dashboard leave `there` alone for now, because its release commit is on the way?
+
+    A merge moves GitHub's main twice, seconds apart: the merge, then `Release vN`. Taking both
+    as they come means testing and restarting twice. So a main that still carries a fragment is
+    left for up to RELEASE_WAIT seconds, counted from the first one seen; after that, or when
+    no fragment is pending, main is taken as it is. Nothing is skipped: whatever is taken has
+    been through the test gate.
+    """
+    global _pending_since
+    if not _release_pending(there):
+        _pending_since = None
+        return False
+    if _pending_since is None:
+        _pending_since = time.time()
+    return time.time() - _pending_since < RELEASE_WAIT
 
 
 def _forward(here: str, there: str) -> str:
@@ -650,19 +709,27 @@ def preflight(commit: str) -> Tuple[bool, str]:
     late = False
     _GATE_IDLE.clear()
     try:
-        with tempfile.TemporaryDirectory(prefix="onair-preflight-") as folder:
+        with tempfile.TemporaryDirectory(prefix="onair-preflight-") as held:
+            # The copy and the tests' own temporary files sit side by side in one folder, so both
+            # go together even when the run is cut short. Not one inside the other: the test files
+            # run side by side, and one of them scans the whole copy for secrets while another is
+            # writing throwaway certificate keys to the temporary folder.
+            folder, scratch = os.path.join(held, "copy"), os.path.join(held, "tmp")
+            os.mkdir(folder)
+            os.mkdir(scratch)
             with tarfile.open(fileobj=io.BytesIO(packed.stdout)) as tar:
                 try:
                     tar.extractall(folder, filter="data")
                 except TypeError:                # a Python from before the filter existed
                     tar.extractall(folder)
-            scratch = os.path.join(folder, ".tmp")   # the tests' own temporary files go with the copy,
-            os.mkdir(scratch)                        # even when the run is cut short
             env["TMPDIR"] = scratch
             with _GATE_LOCK:
                 if _stopping:
                     return False, STOPPED
-                _gate = ran = subprocess.Popen([_python(), "-m", "unittest", "discover", "tests"], cwd=folder, env=env,
+                # The copy's own runner runs its test files side by side (about 10 seconds, not 40).
+                # A version from before it existed is tested the plain way: the same tests, one by one.
+                how = [RUNNER] if os.path.isfile(os.path.join(folder, RUNNER)) else ["-m", "unittest", "discover", "tests"]
+                _gate = ran = subprocess.Popen([_python(), *how], cwd=folder, env=env,
                                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                                start_new_session=True)
             try:
@@ -689,20 +756,38 @@ def preflight(commit: str) -> Tuple[bool, str]:
     return False, lines[-1][:160]
 
 
-def auto_update() -> dict:
+def auto_update(doing: Optional[Callable[[str], None]] = None) -> dict:
     """One look at GitHub on the dashboard's behalf. Moves main forward only when the new code passes
     its offline tests here; it restarts nothing, which is the caller's job when "moved" is true.
 
+    The look itself is one small question (`_peek`), cheap enough to ask every few seconds.
+    Nothing is fetched or tested unless GitHub's main is somewhere this Mac has not dealt with.
+
     Returns {"moved": bool, "problem": bool, "result": words for the status page}. A problem is
-    something that stops it updating until someone acts; "up to date" and a hold are not.
+    something that stops it updating until someone acts; "up to date" and a hold are not. While
+    it waits for a release commit the answer also has "again": seconds until it wants another
+    look. `doing`, when given, is told in words what is under way before anything slow starts.
     """
+    global _pending_since
+
     def answer(result: str, moved: bool = False, problem: bool = False) -> dict:
         return {"moved": moved, "problem": problem, "result": result}
+
+    def settled(here: str, there: str) -> Optional[dict]:
+        """The answer when `there` is nothing new to this Mac, else None."""
+        state = in_force(here)
+        if here == there:
+            return answer("up to date")
+        if there == state.get("held"):
+            return answer("holding one version back")
+        if there == state.get("refused"):
+            return answer("the newest version failed its tests here", problem=True)
+        return None
 
     problem = _not_ready()
     if problem:
         return answer("cannot update while " + problem.rstrip("."), problem=True)
-    there, problem = _fetch()
+    there, problem = _peek()
     if problem:
         return answer(problem.rstrip("."), problem=True)
     here = _git("rev-parse", "HEAD")
@@ -711,18 +796,28 @@ def auto_update() -> dict:
     with _deploy_lock(0) as mine:                # main moved by hand onto a held or refused version: forget it
         if mine:
             _settle(here)
-    state = in_force(here)
-    if here == there:
-        return answer("up to date")
-    if there == state.get("held"):
-        return answer("holding one version back")
-    if there == state.get("refused"):
-        return answer("the newest version failed its tests here", problem=True)
+    found = settled(here, there)
+    if found:
+        _pending_since = None
+        return found
+    there, problem = _fetch()                    # news: now get it. GitHub may have moved again since the look
+    if problem:
+        return answer(problem.rstrip("."), problem=True)
+    found = settled(here, there)
+    if found:
+        return found
     if _is_behind(there, here):
         return answer("this Mac's main is ahead of GitHub")
     if not _is_behind(here, there):
         return answer("this Mac's main and GitHub's main have gone separate ways", problem=True)
-    passed, why = preflight(there)                   # about 20 seconds, and not under the lock
+    if _wait_for_release(there):
+        return dict(answer(f"waiting for the release commit that follows {label(there)}"), again=RELEASE_LOOK)
+    if doing:
+        # Still carrying a fragment here means the wait for its release commit ran out. Say so, in
+        # the log and on the status page, or a version name that is one behind looks like a fault.
+        late = f" as it is: no release commit came in {RELEASE_WAIT} seconds" if _pending_since is not None else ""
+        doing(f"testing {label(there)}{late}")
+    passed, why = preflight(there)                   # about 10 seconds, and not under the lock
     if why == STOPPED:
         return answer("stopped while testing the newest version")
     with _deploy_lock() as mine:
@@ -737,7 +832,93 @@ def auto_update() -> dict:
         if problem:
             return answer(problem, problem=True)
         _remember(held=None, refused=None, refused_why=None)
+    _pending_since = None
     return answer(f"updated from {label(here)} to {label(there)}", moved=True)
+
+
+def _updates() -> Optional[dict]:
+    """What the running dashboard says about updating itself (the status page's data), or None."""
+    try:
+        with urllib.request.urlopen(STATUS_URL, timeout=5) as r:
+            found = json.load(r).get("updates")
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def _nudge(now: Optional[dict]) -> bool:
+    """Ask the running dashboard to look at GitHub now, not at its next turn. The look is the
+    usual one, test gate and all. Only a dashboard that says it understands is asked: to an older
+    one the same signal would be a request to stop."""
+    if not ours(now) or not now.get("nudge") or not hasattr(signal, NUDGE):
+        return False
+    try:
+        os.kill(int(now["pid"]), getattr(signal, NUDGE))
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def wait(limit: Optional[float] = None) -> int:
+    """After a merge: wait until the dashboard on this Mac is running GitHub's main, saying what
+    happens on the way and how many seconds in. 0 when it is.
+
+    It changes nothing itself. It asks the dashboard to look at once, and the dashboard does what
+    it always does: waits for the release commit, tests the new code, moves main forward and
+    restarts. It gives up, with 1, when the new version is refused or held, when the dashboard
+    does not update itself, or after WAIT_LIMIT seconds.
+    """
+    began = time.time()
+    limit = WAIT_LIMIT if limit is None else limit
+
+    def say(text: str) -> None:
+        print(f"{time.time() - began:4.0f} s  {text}", flush=True)
+
+    now = running()
+    if not ours(now):
+        return report(now)
+    updates = _updates() or {}
+    if updates.get("on") is False:
+        print(f"The dashboard is not updating itself: {updates.get('why') or 'no reason given'} "
+              "python3 service.py update moves it by hand.")
+        return 1
+    there = asked = said = ""
+    looked = 0.0
+    while True:
+        if time.time() - looked >= 3:            # GitHub's main moves again when the release commit lands
+            looked = time.time()
+            found, problem = _peek()
+            if found and found != there:
+                there = found
+                say(f"GitHub's main is at {there[:7]}.")
+            elif problem and not there:
+                say(problem)
+        now = running() or now
+        if there and now.get("commit") and there.startswith(now["commit"]):
+            say("The dashboard is running it.")
+            return report(now)
+        if there and there != asked and _nudge(now):
+            asked = there
+            say("Asked the dashboard to look now.")
+        updates = _updates()
+        if updates:
+            text = updates.get("doing") or updates.get("result") or ""
+            if text and text != said:
+                said = text
+                say(f"Dashboard: {text}.")
+            if there and there[:7] in (updates.get("refused") or ""):
+                print(f"It did not take {updates['refused']}: its tests failed on this Mac "
+                      f"({updates.get('refused_why') or 'no reason kept'}). That needs a fix in a new pull request.")
+                return 1
+            if there and there[:7] in (updates.get("held") or ""):
+                print(f"It is holding one version back from {updates['held']}, as python3 service.py back left it. "
+                      "It moves on when GitHub has something newer, or with python3 service.py update.")
+                return 1
+        if time.time() - began >= limit:
+            print(f"Gave up after {limit:.0f} seconds: the dashboard is still on {now.get('commit') or 'an unknown commit'} "
+                  f"and GitHub's main is at {there[:7] or 'an unknown commit'}. Log: {LOG}")
+            return 1
+        time.sleep(1)
 
 
 def back() -> int:
@@ -793,7 +974,7 @@ def uninstall() -> int:
 
 def main(argv: List[str]) -> int:
     commands = {"install": install_for_menu if "--menu" in argv else install,
-                "uninstall": uninstall, "update": update, "back": back, "run": run, "stop": stop,
+                "uninstall": uninstall, "update": update, "back": back, "run": run, "stop": stop, "wait": wait,
                 "status": lambda: status("--json" in argv),
                 "restart": lambda: restart("--if-installed" in argv)}
     if len(argv) < 2 or argv[1] not in commands:

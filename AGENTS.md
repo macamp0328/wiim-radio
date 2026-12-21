@@ -41,7 +41,8 @@ service.py              Thin root CLI shim -> house.service (must stay Python 3.
 wiim_presets.py         Thin root CLI shim -> house.presets
 dev.py                  Thin root CLI shim -> tools.dev
 release.py              Thin root CLI shim -> tools.release
-tests/                  Offline unittest suite (must pass in a bare copy with no .git folder)
+runtests.py             Parallel test runner (one process per test file, ~10s)
+tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
 ```
 
@@ -71,14 +72,15 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, tests
+python3 dev.py check                     # fast (~15s) offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, tests
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
-python3 -m unittest discover tests       # full offline test suite
+python3 runtests.py                      # full offline test suite in parallel (~10s)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?
+python3 service.py wait                  # after a merge: nudge dashboard and wait until latest commit is running
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
@@ -98,6 +100,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 1. **Always isolate work in a git worktree on a branch.** Never edit in the main checkout: Hammerspoon runs the live dashboard directly from `main`, and auto-update refuses a dirty or non-`main` checkout.
 2. **Never collide with the live dashboard.** Test UI or API changes with `python3 dashboard.py --trial` (ephemeral port, no Bonjour, no auto-join/auto-update, temp data dir cleaned on exit, non-secret device list only). Stop trial servers before finishing.
 3. **Runtime state is shared from the main checkout** via `onair.config.data_dir()`: `config.json`, `certs/`, `backups/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, and `deploy.lock`. A trial dashboard isolates everything except `backups/`, which always stays in the main checkout so real preset backups outlive worktrees.
+4. **Run `python3 dev.py check`** (~15s via `runtests.py`) before committing, and clean up merged worktrees periodically with `python3 dev.py worktrees --prune`.
 
 ## Secret and hardware safety
 
@@ -113,16 +116,25 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 - **Station traits model:** differences between stations belong in `onair/traits.py` and are declared per station in `onair/stations.py`. Code asks `st.trait(...)`, never checks station names. Observed traits use `Seen(value, on=..., how=...)`; never write `0` for an unmeasured `delay` (leave it `unknown`).
 - **Feed and schedule parsers:** each source has a pure `parse_*` (unit tested) and thin `fetch_*`. Scraped parsers (`The Current`, `WFUV`, scraped schedules) must return `{}` or `[]` on layout changes and never raise. Non-song items carry `"kind": nowplaying.PROGRAMME` so the song log skips them. Do not use TuneIn for show names (out of date) and do not re-tune the iTunes length matcher on a hunch (first exact-title match won a 254-play evaluation).
 - **Streamers come and go:** both WiiM Minis (`old funk`, `newnewnew`) are on switched Wi-Fi outlets, while `BeatBaton` (WiiM Pro) is the group leader. Offline streamers are normal, never an error. Never wait long on silent devices (`STATE_WAIT`, `JOIN_PATIENCE`), never auto-write presets without a tap/command, and keep `auto_join` gentle (once per power-on, never hijacking a grouped or playing room). Note: WiiM Minis reject `reboot` with `unknown command`.
+- **Safe fast exits (`house.dashboard._leave`):** restarts leave the page unanswered for ~2s because `_leave` exits without waiting on read requests in flight (it does wait up to `LEAVE_PATIENCE` for in-flight preset writes, station switches, and song-log writes). Any new disk write in the dashboard must either use atomic temp-file + rename (`saved.jsonl`/`config.json` pattern) or wait in `_leave`.
 - **UI and HTTPS:** mobile-first (verify at 390px width, tap targets >= 40px). Never send HSTS on `onair.local` so LAN guests can keep using plain HTTP. Service worker (`/sw.js`) is network-first navigation fallback only (never cache `/api/*`, OAuth, or streams).
 - **Status page:** `house/static/status.html` is read-only except for the Bring up to date button (`/api/presets/apply`, enforced by `tests/test_status.py`). Do not add other mutating actions without asking Miles.
 - **No em dashes** (`\u2014`) in docs, changelog fragments, or user-facing HTML/UI (enforced by `dev.py check`).
-- **Python 3.9 compatibility for `service.py`:** keep root `service.py`, `house/service.py`, `house/wiim.py`, and `onair/config.py` parseable by macOS `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes `/opt/homebrew/bin/python3.14` directly.
+- **Python compatibility:** keep root `service.py`, `house/service.py`, `house/wiim.py`, and `onair/config.py` parseable by macOS `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes `/opt/homebrew/bin/python3.14` directly. Keep `release.py` (`tools/release.py`) compatible with Ubuntu's runner Python (3.12) because `Auto Release` skips downloading Python 3.14 for speed.
 - **Hammerspoon menu bar:** lives in Miles's separate `helpers` repo (`~/my_files/dev/helpers/hammerspoon/onair.lua`). Ask before editing it, use a branch and PR there, and keep `service.py status --json` backwards compatible. Always put a timeout on `hs` CLI calls.
+
+## Fast and cheap CI, tests, and rollout
+
+Keep CI, CD, and tests fast and low-cost (private GitHub repos bill per job, rounded up to a whole minute):
+
+- **Parallel-safe, fast tests:** `runtests.py` runs `tests/test_*.py` side by side (~10s total). Every test file must use its own ephemeral port (`0`) and temp directory, with nothing shared on disk. Serve test HTTP servers with `serve_forever(poll_interval=0.01)` so `shutdown()` is instant. Split a test file if it grows past a few seconds. Never trade away the bare-copy preflight gate, deploy lock, or secret scan for speed.
+- **Single-job CI (`ci.yml`):** keep checks (gitleaks, ruff, `release.py`, `dev.py check`) as steps in one job (`if: ${{ !cancelled() }}` on subsequent steps) rather than adding separate billed jobs.
+- **Code-only AI reviews:** `ci.yml` triggers `Claude PR Review` after checks pass only when `.github/scripts/review_needed.py` sees new non-doc code changes (doc-only pushes and merges from `main` are skipped). `Gemini PR Review` is gated off behind repository variable `GEMINI_REVIEW=on`. Run a manual review anytime with `gh workflow run "Claude PR Review" -f pr_number=<n>`.
 
 ## Shipping and auto-deploy
 
 1. **Everything merges via PR to `main`** (never push directly to `main`, never enable auto-merge unless asked). Miles merges unless he says otherwise.
 2. **Keep docs current in the same PR:** update `README.md`, `AGENTS.md`, `config.example.json`, and `.agents/skills/` whenever behavior, layout, or rules change.
 3. **Changelog fragments:** for any PR changing behavior, operations, or rules, add one unnumbered `.md` file in `changelog.d/` (see `changelog.d/README.md`). Never edit `CHANGELOG.md` directly or pick a version number in a PR.
-4. **Verify before pushing:** run `python3 dev.py check`. All tests must stay offline, fast (preflight timeout is 120s), and runnable in a bare copy with no `.git` folder (`tests/test_updater.py` enforces this).
-5. **Post-merge deploy:** GitHub Actions `Auto Release` stamps the fragment into `CHANGELOG.md` as `vN`, pushes the release commit, and creates the GitHub Release. The Mac dashboard checks GitHub every 5 minutes, runs `service.preflight` in a bare copy, fast-forwards `main`, and restarts under Hammerspoon without interrupting playback. Wait for `Auto Release`, then let auto-update land (or run `python3 service.py update`) and confirm with `python3 service.py status` plus a read-only smoke test of the live dashboard before reporting work as shipped.
+4. **Verify before pushing:** run `python3 dev.py check`. All tests must stay offline, fast, parallel-safe, and runnable in a bare copy with no `.git` folder (`tests/test_updater.py` enforces this).
+5. **Post-merge deploy:** GitHub Actions `Auto Release` stamps the fragment into `CHANGELOG.md` as `vN`, pushes the release commit, and creates the GitHub Release. The Mac dashboard checks GitHub every 15 seconds, waits up to a minute for the release commit so merge + release deploy in one restart, runs `service.preflight` in a bare copy (~11s), fast-forwards `main`, and restarts under Hammerspoon without interrupting playback. Run `python3 service.py wait` (do not poll `service.py status` in a loop); it nudges the dashboard via `SIGUSR1` and exits 0 once the latest commit is running (or 1 if refused/held; never force a refused version through). Then smoke-test the live dashboard read-only before reporting work as shipped.
