@@ -1,6 +1,0 @@
-# Package layout, GitHub Issues backlog, and unified Antigravity + Claude setup
-
-- Changed: reorganized the Python codebase into `onair/` (shared internet-radio core with zero local WiiM or Mac dependencies), `house/` (local Mac server, WiiM streamer control, TLS, service, and `static/` HTML), and `tools/` (`dev.py` and `release.py`), while keeping thin root CLI entrypoints (`dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py`) so Hammerspoon and existing commands continue to work unchanged.
-- Changed: migrated all 22 open roadmap items and the real-hardware verification checklist from `ROADMAP.md` into GitHub Issues (`#33` to `#54`) with area, size, and priority labels, added GitHub Issue templates, and removed obsolete files (`ROADMAP.md`, `tests/test_roadmap.py`, `docs/HANDOFF.md`, `Start Dashboard.command`).
-- Changed: unified agent documentation and workflows for both Antigravity and Claude Code (`AGENTS.md` as the single source of truth, thin `CLAUDE.md` importing `@AGENTS.md`, shared runbooks in `.agents/skills/` wrapped by `.claude/commands/`, and updated PR review workflows).
-- Changed: scoped `dev.py`'s stdlib-only check to `onair/`, `house/`, `tools/`, `tests/`, and root scripts so future hosted internet radio apps (Issue `#33`) can use a modern web stack inside this monorepo.
