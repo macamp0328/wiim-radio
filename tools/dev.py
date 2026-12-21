@@ -226,6 +226,22 @@ def _staged_text(rel_path: str, root: Path = HERE) -> Optional[str]:
         return None
 
 
+def _merged_in_unchanged(rel_path: str, root: Path = HERE) -> bool:
+    """True when a merge is underway and the staged copy of this file is exactly the copy on the
+    branch being merged in. Merging main into a pull request brings main's built page with it; that
+    is main's own content, not a build committed by hand, and refusing it stopped every merge of
+    main at the pre-commit hook (seen 21 Dec 2026, four pull requests at once)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def blob(spec: str) -> str:
+        done = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", spec],
+                              capture_output=True, text=True, env=env)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    theirs = blob(f"MERGE_HEAD:{rel_path}")
+    return bool(theirs) and theirs == blob(f":{rel_path}")
+
+
 def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
     """Scan staged or repository (non-ignored) files for forbidden paths and secret values."""
     findings: List[str] = []
@@ -236,6 +252,8 @@ def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
             findings.append(bad_path)
             continue
         if staged and rel.replace("\\", "/").startswith(BUILT_DIR + "/") and rel not in BUILT_KEEP:
+            if _merged_in_unchanged(rel, root):
+                continue
             findings.append(f"{rel}: built files are written by the release job, never committed by hand or in a pull request")
             continue
         if is_web_unscanned(rel):
