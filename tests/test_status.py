@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import dashboard                           # noqa: E402
 import traits                              # noqa: E402
-from stations import BY_SLOT, STATIONS     # noqa: E402
+from stations import BY_SLOT, STATIONS, Station     # noqa: E402
 
 
 class FeedHealthTests(unittest.TestCase):
@@ -148,6 +148,80 @@ class FeedWordsTests(unittest.TestCase):
         self.assertEqual(dashboard._day("soon"), "soon")
 
 
+class ScheduleWordsTests(unittest.TestCase):
+    """What the status page and `--check` say about a station's programme schedule."""
+
+    def setUp(self):
+        self.now = 1797800000.0
+        self.answers = {}
+
+        def fetch(st, now):
+            answer = self.answers.get(st.slot, [])
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        readers = {"plain": dashboard.schedule.Reader(fetch, "A stand-in"),
+                   "page": dashboard.schedule.Reader(fetch, "A page", scraped=True, limit="It reaches a day ahead.")}
+        patcher = mock.patch.dict(dashboard.schedule.GUIDES, readers)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.stations = [Station(slot, name, "City", "tag", "128k MP3", f"https://example.org/{slot}", "icy",
+                                 traits={"guide": guide, "feed_zone": "America/New_York"})
+                         for slot, name, guide in ((1, "One", "plain"), (2, "Two", "page"), (3, "Three", ""))]
+        self.guide = dashboard.schedule.Guide(self.stations, clock=lambda: self.now)
+
+    def shows(self, *titles, usual=False):
+        rows = [{"start": self.now + (i - 1) * 3600, "end": self.now + i * 3600, "title": t} for i, t in enumerate(titles)]
+        if usual:
+            rows[-1]["usual"] = True
+        return rows
+
+    def test_notes(self):
+        rows = self.guide.health()
+        self.assertEqual(dashboard.guide_notes(rows[0]), [])
+        self.assertEqual(dashboard.guide_notes(rows[1]),
+                         ["The schedule is read from a web page, so it stops working when the site is redesigned.", "It reaches a day ahead."])
+        self.assertEqual(dashboard.guide_notes(rows[2]), ["It has no programme schedule to read."])
+
+    def test_every_real_reader_says_plainly_what_it_cannot_show(self):
+        for name, reader in dashboard.schedule.GUIDES.items():
+            for text in (reader.source, reader.limit):
+                self.assertNotIn("\u2014", text, name)
+            if reader.limit:
+                self.assertTrue(reader.limit.endswith("."), name)
+
+    def test_check_lines(self):
+        self.answers = {1: self.shows("On Now", "After"), 2: self.shows("Here", "A Guess", usual=True)}
+        self.guide.refresh(everything=True)
+        lines = dashboard.schedule_lines(self.guide, self.now - 60)
+        self.assertEqual([ok for line, ok in lines], [True, True, True])
+        self.assertEqual(lines[0][0], "ok   1 One              schedule: 2 shows   on now: On Now   then: After")
+        self.assertTrue(lines[1][0].endswith("on now: Here   then: usually A Guess"))
+        self.assertTrue(lines[2][0].endswith("schedule: no schedule to read"))
+
+    def test_a_schedule_that_gave_nothing_fails_the_check(self):
+        self.answers = {1: OSError("the site is down"), 2: []}
+        self.guide.refresh(everything=True)
+        lines = dashboard.schedule_lines(self.guide, self.now)
+        self.assertEqual([ok for line, ok in lines], [False, False, True])
+        self.assertTrue(lines[0][0].startswith("ERR  1 One"))
+        self.assertIn("the site is down", lines[0][0])
+        self.assertTrue(lines[1][0].startswith("ERR  2 Two"))
+
+    def test_check_counts_a_broken_schedule_as_a_failure(self):
+        self.answers = {1: self.shows("On Now", "After"), 2: []}
+        cache = dashboard.NowPlayingCache(self.stations[:1])
+        with mock.patch.object(dashboard, "GUIDE", self.guide), mock.patch.object(dashboard, "CACHE", cache), \
+                mock.patch.object(dashboard.nowplaying, "now_playing", lambda st: {"artist": "A", "title": "T"}), \
+                mock.patch("builtins.print") as said:
+            self.assertEqual(dashboard.check(), 1)
+            self.answers[2] = self.shows("Back")
+            self.assertEqual(dashboard.check(), 0)
+        printed = "\n".join(str(call.args[0]) for call in said.call_args_list if call.args)
+        self.assertIn("ERR  2 Two", printed)
+
+
 class VersionTests(unittest.TestCase):
     def test_the_release_is_the_newest_entry_in_the_change_log(self):
         import release
@@ -231,6 +305,37 @@ class StatusEndpointTests(unittest.TestCase):
         self.assertFalse(feeds[1]["scraped"])
         self.assertEqual(feeds[6]["notes"], dashboard.feed_notes(BY_SLOT[6]))
 
+    def test_feeds_carry_their_programme_schedule(self):
+        guide = {f["slot"]: f["guide"] for f in self.status()["feeds"]}
+        self.assertEqual(set(guide), {st.slot for st in STATIONS})
+        self.assertEqual({g["state"] for g in guide.values()}, {"waiting"})      # nothing reads a schedule in a test
+        self.assertEqual(set(guide[1]), {"state", "source", "scraped", "shows", "good", "error", "notes"})
+        self.assertTrue(guide[4]["scraped"])
+        self.assertFalse(guide[1]["scraped"])
+
+    def test_the_guide_answers_from_what_it_holds(self):
+        code, kind, body = self.get("/api/guide")
+        d = json.loads(body)
+        self.assertEqual((code, kind), (200, "application/json; charset=utf-8"))
+        self.assertFalse(d["ready"])
+        self.assertAlmostEqual(d["now"], time.time(), delta=5)
+        self.assertEqual([(row["slot"], row["name"], row["shows"]) for row in d["stations"]],
+                         [(st.slot, st.name, []) for st in STATIONS])
+
+    def test_the_guide_gives_the_shows_of_the_next_two_days(self):
+        now = time.time()
+        shows = [{"start": now - 7 * 3600, "end": now - 2 * 3600, "title": "Long over"},
+                 {"start": now - 2 * 3600, "end": now + 3600, "title": "On now", "host": "A Host"},
+                 {"start": now + 3600, "end": now + 2 * 3600, "title": "Next", "usual": True},
+                 {"start": now + 60 * 3600, "end": now + 61 * 3600, "title": "Too far off"}]
+        guide = dashboard.schedule.Guide(STATIONS[:1])
+        guide._shows[STATIONS[0].slot] = shows
+        with mock.patch.object(dashboard, "GUIDE", guide):
+            d = json.loads(self.get("/api/guide")[2])
+        self.assertEqual([s["title"] for s in d["stations"][0]["shows"]], ["On now", "Next"])
+        self.assertEqual(d["stations"][0]["shows"][0]["host"], "A Host")
+        self.assertTrue(d["stations"][0]["shows"][1]["usual"])
+
     def test_no_keys_or_tokens_leave_the_dashboard(self):
         body = self.get("/api/status")[2].decode()
         for secret in ("must never be shown", "client_secret", "refresh_token", "PLsecretish", "playlist_url"):
@@ -253,14 +358,26 @@ class StatusEndpointTests(unittest.TestCase):
 
 
 class PageTests(unittest.TestCase):
-    def test_status_page_is_one_plain_file_that_only_reads(self):
+    def test_status_page_is_one_plain_file_that_changes_one_thing_only(self):
         page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
         self.assertIn('fetch("/api/status"', page)
         self.assertIn('href="/"', page)                      # the way back to On Air
-        self.assertNotIn("POST", page)                       # it changes nothing
+        # It read and nothing else until 20 Dec 2026. Bring up to date is the one thing it does,
+        # and only on a second tap. Anything more wants thinking about, so it is counted here.
+        self.assertEqual(page.count("fetch("), 2)
+        self.assertEqual(page.count("POST"), 1)
+        self.assertIn('fetch("/api/presets/apply", { method: "POST"', page)
         self.assertNotIn("\u2014", page)
         for outside in ("<script src", "<link rel=\"stylesheet\"", "https://", "http://"):
             self.assertNotIn(outside, page)
+
+    def test_the_guide_says_it_is_reading_until_the_schedules_are_in(self):
+        # After a restart the guide holds nothing for about 20 seconds. The page must say so,
+        # row by row and under the grid, and ask again soon, not draw an empty grid in silence.
+        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('row.state === "waiting" ? "Reading the schedule"', page)
+        self.assertIn('ready ? "Tap a show for more" : "Reading the schedules"', page)
+        self.assertIn("if (!fresh.ready) wait = GUIDE_WAIT_MS;", page)
 
     def test_a_streamer_that_is_paused_or_loading_is_not_called_stopped(self):
         page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")

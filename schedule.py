@@ -1,0 +1,675 @@
+"""Programme schedules: what each station has on now and what is coming up.
+
+Shaped like nowplaying.py. Each source is a pure `parse_*` function (unit tested in tests/) and a
+thin `fetch_*` that does the network call. A reader returns a list of shows:
+
+    {"start": 1797786000, "end": 1797804000, "title": "The Roadhouse", "host": "Greg Vandy"}
+
+`start` and `end` are seconds since 1970, so the page can show them in the phone's own time zone.
+`host` is there only when the source names one. `usual` marks a guess: the station publishes
+nothing ahead, so this is what it had on at the same time last week. `open` marks an end nobody
+gave. `always` marks a station that is one programme around the clock.
+
+Every station publishes its schedule its own way (README, "Where the programme guide comes
+from"). Which reader a station uses is its `guide` trait. Whether a schedule is read from a web
+page, and how often it is read, are facts about the reader and live in `GUIDES` here.
+
+A reader that scrapes a page returns [] for a page it does not recognise; it never raises on a
+change of layout. `Guide` treats an empty answer as a failed read and keeps the last good one.
+"""
+import html
+import json
+import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
+
+import nowplaying
+from stations import Station
+
+Show = Dict[str, Any]
+Slot = Dict[str, Any]          # one line of a weekly pattern: day (Monday is 0), start and end in minutes
+
+BACK = 2 * 3600                # how far behind now a schedule is kept: the grid opens at the hour before now
+AHEAD = 48 * 3600              # and how far ahead the page may ask: the end of tomorrow, wherever the phone is
+GAP = 120                      # a gap this short between two shows is how the source writes "then"
+GUIDE_SECONDS = 1800           # how often a schedule given day by day is read again
+GUIDE_SLOW_SECONDS = 6 * 3600  # and one given as a weekly pattern, which hardly ever changes
+RETRY_SECONDS = 300            # how soon a failed read is tried again
+LOOK_SECONDS = 60              # how often the guide looks for a schedule that is due
+PAGE_WAIT = 15                 # seconds allowed for a large page
+
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+# ---- times -------------------------------------------------------------------
+def clock_minutes(text, end: bool = False) -> Optional[int]:
+    """Minutes past midnight from "07:00", "07:00:00", "0700", "2400", "7:00 PM" or "12:30am".
+    An end written one minute short ("23:59", "00:59") is rounded up to the hour it means."""
+    text = str(text or "").strip().lower().replace(".", "")
+    m = re.fullmatch(r"(\d{1,2}):(\d\d)(?::\d\d)?\s*([ap]m)?", text) or re.fullmatch(r"(\d\d)(\d\d)()", text)
+    if not m:
+        return None
+    hours, minutes, half = int(m.group(1)), int(m.group(2)), m.group(3)
+    if half:
+        if not 1 <= hours <= 12:
+            return None
+        hours = hours % 12 + (12 if half == "pm" else 0)
+    total = hours * 60 + minutes + (1 if end and minutes == 59 else 0)
+    return total if minutes < 60 and 0 <= total <= 1440 else None
+
+
+def span(now: float, wait: float = GUIDE_SECONDS) -> Tuple[float, float]:
+    """The stretch of time a schedule is read for. It reaches past `AHEAD` by `wait`, the time
+    until the schedule is read again, so the far end of the guide is not blank in between."""
+    return now - BACK, now + AHEAD + wait
+
+
+def local_days(zone: str, start: float, end: float) -> List[date]:
+    """Every calendar day, in the station's zone, that the stretch touches."""
+    tz = ZoneInfo(zone)
+    day, last = datetime.fromtimestamp(start, tz).date(), datetime.fromtimestamp(end, tz).date()
+    days = []
+    while day <= last:
+        days.append(day)
+        day += timedelta(days=1)
+    return days
+
+
+def at(day: date, minutes: int, zone: str) -> int:
+    """A station's clock time on one of its days, as seconds since 1970. 1440 is the next midnight."""
+    tz = ZoneInfo(zone)
+    when, skipped = datetime(day.year, day.month, day.day, tzinfo=tz) + timedelta(minutes=minutes), 0
+    # On the night the clocks go forward an hour of clock times never happens. Every time in it
+    # is the moment of the jump, so a show listed inside it gets no length and one that ends in
+    # it ends at the jump.
+    while datetime.fromtimestamp(when.timestamp(), tz).replace(tzinfo=None) != when.replace(tzinfo=None):
+        when, skipped = when - timedelta(minutes=1), 60
+    return round(when.timestamp()) + skipped
+
+
+def weekly(slots: List[Slot], zone: str, start: float, end: float) -> List[Show]:
+    """A weekly pattern as dated shows, for the stretch between `start` and `end`.
+    An end at or before its start means the show runs past midnight. A slot may carry `from`
+    and `to`, the first and last day (as "2026-12-21") it applies to."""
+    shows: List[Show] = []
+    for day in [local_days(zone, start, start)[0] - timedelta(days=1)] + local_days(zone, start, end):
+        for slot in slots:
+            if slot["day"] != day.weekday():
+                continue
+            if (slot.get("from") or "") > day.isoformat() or day.isoformat() > (slot.get("to") or "9"):
+                continue                        # a slot that has not begun, or has ended, by that day
+            first, last = slot["start"], slot["end"]
+            if last <= first:
+                last += 1440
+            begin, finish = at(day, first, zone), at(day, last, zone)
+            if finish > begin and finish > start and begin < end:
+                shows.append(_show(begin, finish, slot.get("title"), slot.get("host")))
+    return shows
+
+
+def _show(start, end, title, host=None, **extra) -> Show:
+    show: Show = {"start": start, "end": end, "title": " ".join(html.unescape(str(title or "")).split())}
+    host = " ".join(html.unescape(str(host or "")).split())
+    if host:
+        show["host"] = host
+    show.update({k: v for k, v in extra.items() if v})
+    return show
+
+
+def tidy(shows: List[Show], now: float = 0) -> List[Show]:
+    """One station's shows in order, as the grid wants them.
+
+    Where two overlap, the one that starts later wins and the earlier is cut short. A gap of a
+    minute or two is closed. A show with no end runs to the next one; the last such is marked
+    `open` and gets an hour past the last time it was listed, or past `now` if it is still on.
+    Neighbours that are the same show become one, as does the same show listed twice over the
+    same hours. A show with no length is dropped. A host already named in the title is not
+    repeated."""
+    out: List[Show] = []
+    reaches = 0
+    usable = (dict(s) for s in shows if s.get("title") and s.get("start") and (s.get("end") is None or s["end"] > s["start"]))
+    for show in sorted(usable, key=lambda s: s["start"]):
+        if show.get("host") and show["host"].lower() in show["title"].lower():
+            del show["host"]
+        joined = False
+        while out and not joined:
+            before = out[-1]
+            touching = before.get("end") is None or show["start"] - before["end"] <= GAP
+            if touching and _same(before, show):
+                ends = [e for e in (before.get("end"), show.get("end")) if e is not None and e > show["start"]]
+                before["end"] = max(ends) if ends else None
+                joined = True
+                break
+            if touching:
+                before["end"] = show["start"]
+            if before["end"] > before["start"]:
+                break
+            out.pop()                           # two with one start: the later listed replaces it
+        if not joined:
+            out.append(show)
+        reaches = show["start"]
+    if out and out[-1].get("end") is None:
+        out[-1].update(end=int(max(reaches, now)) + 3600, open=True)
+    return [s for s in out if s["end"] > s["start"]]
+
+
+def _same(a: Show, b: Show) -> bool:
+    keys = ("title", "host", "usual", "always")
+    return all(a.get(k) == b.get(k) for k in keys)
+
+
+def label(show: Optional[Show]) -> str:
+    """ "The Roadhouse with Greg Vandy": a show in a few words, for a card."""
+    if not show:
+        return ""
+    return show["title"] + (f" with {show['host']}" if show.get("host") else "")
+
+
+def _text(markup: str) -> str:
+    """The words of a piece of a web page."""
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup or ""))).strip()
+
+
+# A station's answer is whatever its site sends that day. These three take a piece of one and
+# give back something safe to read, so a parser skips what it does not recognise and never raises.
+def _dict(thing) -> dict:
+    return thing if isinstance(thing, dict) else {}
+
+
+def _list(thing) -> list:
+    return thing if isinstance(thing, list) else []
+
+
+def _words(thing) -> str:
+    return thing.strip() if isinstance(thing, str) else ""
+
+
+# ---- NPR station sites: Composer (KUTX) and Cadence (WYEP, WBGO, WUNC) -------------
+def parse_composer_day(data: dict, zone: str) -> List[Show]:
+    """One day of a Composer station. Its `start_utc` is not UTC, so the local clock times are read."""
+    shows = []
+    for event in map(_dict, _list(_dict(data).get("onToday"))):
+        try:
+            day = date.fromisoformat(str(event.get("date")))
+        except ValueError:
+            continue
+        first, last = clock_minutes(event.get("start_time")), clock_minutes(event.get("end_time"), end=True)
+        programme = _dict(event.get("program"))
+        name = _words(programme.get("name"))
+        if first is None or last is None or not name:
+            continue
+        if last <= first:
+            last += 1440
+        hosts = [_words(h) or _words(_dict(h).get("name")) for h in _list(programme.get("hosts"))]
+        shows.append(_show(at(day, first, zone), at(day, last, zone), name, ", ".join(filter(None, hosts))))
+    return shows
+
+
+def fetch_composer(st: Station, now: float) -> List[Show]:
+    zone, shows = st.trait("feed_zone"), []
+    for day in local_days(zone, *span(now)):
+        shows += parse_composer_day(nowplaying.http_json(
+            f"https://api.composer.nprstations.org/v1/widget/{st.feed_arg}/day?date={day.isoformat()}&format=json",
+            PAGE_WAIT), zone)
+    return shows
+
+
+def parse_cadence_day(data: dict) -> List[Show]:
+    shows = []
+    for item in _list(_dict(data).get("episodes")):
+        episode = _dict(_dict(item).get("episode"))
+        start = nowplaying.to_epoch(_words(_dict(episode.get("start")).get("utc")))
+        end = nowplaying.to_epoch(_words(_dict(episode.get("end")).get("utc")))
+        if start and end and _words(episode.get("programName")):
+            shows.append(_show(round(start), round(end), _words(episode["programName"])))
+    return shows
+
+
+def fetch_cadence(st: Station, now: float) -> List[Show]:
+    shows: List[Show] = []
+    for day in local_days(st.trait("feed_zone") or "America/New_York", *span(now)):
+        shows += parse_cadence_day(nowplaying.http_json(
+            f"https://cadence.nprstations.org/api/cadence/widget/{st.feed_arg}/day?date={day.isoformat()}", PAGE_WAIT))
+    return shows
+
+
+# ---- Stations that publish a weekly pattern ----------------------------------------
+def parse_kexp_slots(data: dict) -> List[Slot]:
+    """KEXP's time slots: weekday 1 is Monday, times are Seattle's. A slot that is about to end,
+    or has not begun, says which days it applies to, and `weekly` keeps it to those."""
+    slots = []
+    for row in map(_dict, _list(_dict(data).get("results"))):
+        first, last = clock_minutes(row.get("start_time")), clock_minutes(row.get("end_time"), end=True)
+        weekday = row.get("weekday")
+        if first is None or last is None or isinstance(weekday, bool) or not isinstance(weekday, int) or not 1 <= weekday <= 7:
+            continue
+        if _words(row.get("program_name")):
+            slot = {"day": weekday - 1, "start": first, "end": last, "title": _words(row["program_name"]),
+                    "host": ", ".join(filter(None, map(_words, _list(row.get("host_names")))))}
+            for key, field in (("from", "start_date"), ("to", "end_date")):
+                if isinstance(row.get(field), str) and row[field]:
+                    slot[key] = row[field][:10]
+            slots.append(slot)
+    return slots
+
+
+def fetch_kexp(st: Station, now: float) -> List[Show]:
+    return weekly(parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT)),
+                  st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wxpn_programs(rows) -> List[Slot]:
+    """WXPN lists its programmes, each with the days and times it airs, in Philadelphia's time."""
+    slots = []
+    for row in map(_dict, _list(rows)):
+        fields = _dict(row.get("acf"))
+        title = _words(_dict(row.get("title")).get("rendered"))
+        hosts = [_words(_dict(h).get("post_title")) for h in _list(fields.get("host"))]
+        for airing in map(_dict, _list(fields.get("schedule"))):
+            first, last = clock_minutes(airing.get("start")), clock_minutes(airing.get("end"), end=True)
+            for name in _list(airing.get("day_of_the_week")):
+                if title and first is not None and last is not None and str(name).lower() in DAYS:
+                    slots.append({"day": DAYS.index(str(name).lower()), "start": first, "end": last, "title": title,
+                                  "host": ", ".join(filter(None, hosts))})
+    return slots
+
+
+def fetch_wxpn(st: Station, now: float) -> List[Show]:
+    rows = nowplaying.http_json("https://xpn.org/wp-json/wp/v2/program?per_page=100&_fields=title,acf", PAGE_WAIT)
+    return weekly(parse_wxpn_programs(rows), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wncu(data: dict) -> Tuple[List[Slot], str]:
+    """WNCU's week and the zone it is written in. Its day 0 is Sunday."""
+    slots = []
+    for show in map(_dict, _list(_dict(data).get("shows"))):
+        if show.get("hidden") or not _words(show.get("title")):
+            continue
+        for slot in map(_dict, _list(show.get("slots"))):
+            first, last = clock_minutes(slot.get("start")), clock_minutes(slot.get("end"), end=True)
+            day = slot.get("day")
+            if first is not None and last is not None and isinstance(day, int) and not isinstance(day, bool) and 0 <= day <= 6:
+                slots.append({"day": (day - 1) % 7, "start": first, "end": last, "title": _words(show["title"])})
+    return slots, _words(_dict(data).get("tz"))
+
+
+def fetch_wncu(st: Station, now: float) -> List[Show]:
+    slots, zone = parse_wncu(nowplaying.http_json("https://www.wncu.org/wp-json/onair/v1/schedule", PAGE_WAIT))
+    try:
+        ZoneInfo(zone)
+    except Exception:                           # no zone given, or one this Mac does not know
+        zone = st.trait("feed_zone") or "America/New_York"
+    return weekly(slots, zone, *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wwoz(page: str) -> List[Slot]:
+    """WWOZ's week is one table on its site: a row per half hour, a column per day, and a show's
+    cell stretched down over the rows it lasts. Anything that does not add up to whole days is
+    treated as a page that has changed."""
+    start = page.find("<table")
+    table = page[start:page.find("</table>", start)] if start >= 0 else ""
+    head, body = table[table.find("<thead"):table.find("</thead>")], table[table.find("<tbody"):]
+    columns = [_text(cell).lower() for cell in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", head, re.S)][1:]
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S)
+    if not rows or 1440 % len(rows) or not columns or any(name not in DAYS for name in columns):
+        return []
+    step, busy, slots = 1440 // len(rows), [0] * len(columns), []
+    for row in rows:
+        cells = re.findall(r"<td([^>]*)>(.*?)</td>", row, re.S)
+        first = clock_minutes(_text(cells[0][1])) if cells else None
+        rest = cells[1:]
+        if first is None:
+            return []
+        for column, name in enumerate(columns):
+            if busy[column]:
+                busy[column] -= 1
+                continue
+            if not rest:
+                return []
+            attributes, inner = rest.pop(0)
+            rowspan = re.search(r'rowspan="(\d+)"', attributes)
+            length = int(rowspan.group(1)) if rowspan else 1
+            busy[column] = length - 1
+            if _text(inner):
+                slots.append({"day": DAYS.index(name), "start": first, "end": min(first + length * step, 1440),
+                              "title": _text(inner)})
+        if rest:
+            return []
+    filled = {day: sum(s["end"] - s["start"] for s in slots if s["day"] == day) for day in range(7)}
+    return slots if all(0 < minutes <= 1440 for minutes in filled.values()) and len(columns) == 7 else []
+
+
+def fetch_wwoz(st: Station, now: float) -> List[Show]:
+    return weekly(parse_wwoz(nowplaying.http_get("https://www.wwoz.org/schedule", PAGE_WAIT)), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+
+
+# ---- Stations read from a web page, day by day ---------------------------------------
+def parse_wqxr_day(page: str, day: date, zone: str) -> List[Show]:
+    """WQXR's page for one day gives each show's start. A show ends when the next begins, and the
+    last one at midnight."""
+    found = []
+    for event in re.split(r'<div class="event"', page)[1:]:
+        when = re.search(r'<div class="time">(.*?)</div>', event, re.S)
+        name = re.search(r'<div class="program">(.*?)</div>', event, re.S)
+        first = clock_minutes(_text(when.group(1))) if when else None
+        if first is None or not name or not _text(name.group(1)):
+            continue
+        hosts = [_text(h) for h in re.findall(r'<li>\s*<a href="/people/[^"]*">(.*?)</a>\s*</li>', event, re.S)]
+        found.append((first, _text(name.group(1)), ", ".join(filter(None, hosts))))
+    found.sort()
+    return [_show(at(day, first, zone), at(day, found[i + 1][0] if i + 1 < len(found) else 1440, zone), title, host)
+            for i, (first, title, host) in enumerate(found)]
+
+
+def fetch_wqxr(st: Station, now: float) -> List[Show]:
+    zone, shows = st.trait("feed_zone"), []
+    for day in local_days(zone, *span(now)):
+        address = (f"https://wqxr-legacy.prod.nypr.digital/schedule/{day.year}/{MONTHS[day.month - 1]}/{day.day:02d}/"
+                   "?scheduleStation=wqxr")
+        shows += parse_wqxr_day(nowplaying.http_get(address, PAGE_WAIT), day, zone)
+    return shows
+
+
+def parse_wfuv(page: str, now: float, zone: str) -> List[Show]:
+    """WFUV's home page lists the show on air and the next few: "Starting Dec 20 at 04:00 PM".
+    No year is given, so it is the one that puts the date nearest to now. The show on air comes
+    back with no start; `fetch_wfuv` fills that in."""
+    start = page.find("on-air-carousel")
+    shows: List[Show] = []
+    here = datetime.fromtimestamp(now, ZoneInfo(zone))
+    for item in re.split(r'<div class="carousel-item', page[start:])[1:] if start >= 0 else []:
+        name = re.search(r'<p class="text">(.*?)</p>', item, re.S)
+        if not name or not _text(name.group(1)):
+            continue
+        when = re.search(r"Starting\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\s+at\s+(\d{1,2}:\d\d\s*[AaPp][Mm])", _text(item))
+        if when and when.group(1).lower() in MONTHS:
+            month, day, minutes = MONTHS.index(when.group(1).lower()) + 1, int(when.group(2)), clock_minutes(when.group(3))
+            times = []
+            for year in (here.year - 1, here.year, here.year + 1):
+                try:
+                    times.append(at(date(year, month, day), minutes or 0, zone))
+                except ValueError:
+                    pass                        # 29 Feb in a year without one
+            if minutes is not None and times:
+                shows.append(_show(min(times, key=lambda t: abs(t - now)), None, _text(name.group(1))))
+        elif "On air now" in item and not shows:
+            shows.append(_show(None, None, _text(name.group(1))))
+    return shows
+
+
+# What two readers remember between reads. Each station has its own, and `_REMEMBERED` is held
+# while one is changed, so a second station on the same reader, or two reads at once, is safe.
+_REMEMBERED = threading.Lock()
+_WFUV_STARTS: Dict[int, Dict[str, List[int]]] = {}   # station slot -> show -> the starts the site gave while they were still to come
+
+
+def fetch_wfuv(st: Station, now: float) -> List[Show]:
+    shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
+    with _REMEMBERED:
+        known = _WFUV_STARTS.setdefault(st.slot, {})
+        for title in list(known):
+            known[title] = [start for start in known[title] if start >= now - 24 * 3600]
+            if not known[title]:
+                del known[title]
+        for show in shows:
+            if show["start"] and show["start"] not in known.setdefault(show["title"], []):
+                known[show["title"]].append(show["start"])
+        if shows and not shows[0]["start"]:
+            # The show on air began at the latest start it was given that has passed. The same show
+            # is often listed again further on ("FUV Music"), and that later start is not this one's.
+            starts = known.setdefault(shows[0]["title"], [])
+            begun = [start for start in starts if start <= now]
+            if not begun:
+                # Not seen while it was coming up (the dashboard has only just started): the top of
+                # this hour, remembered so it does not move on an hour with every read.
+                begun = [int(now // 3600 * 3600)]
+                starts.append(begun[0])
+            shows[0]["start"] = max(begun)
+    return shows
+
+
+_CURRENT_SHOW = re.compile(r'"hostName":"((?:[^"\\]|\\.)*)","showName":"((?:[^"\\]|\\.)*)","id":\d+,'
+                           r'"startTime":"([^"]*)","endTime":"([^"]*)"')
+
+
+def parse_current_schedule(page: str) -> List[Show]:
+    """The Current's schedule page for one day, which holds its shows as data inside the page.
+    Today's page has only what has aired and the show on air."""
+    shows = []
+    for host, title, start, end in _CURRENT_SHOW.findall(page.replace('\\"', '"')):
+        first, last = nowplaying.to_epoch(start), nowplaying.to_epoch(end)
+        if first and last and title:
+            host = _unescaped(host)
+            shows.append(_show(round(first), round(last), _unescaped(title),
+                               "" if host.lower().startswith("more ") else host))   # "more at carbonsound.fm" is not a host
+    return shows
+
+
+def _unescaped(text: str) -> str:
+    try:
+        return json.loads('"' + text.replace("\\\\", "\\") + '"')
+    except ValueError:
+        return text
+
+
+def usual_after(real: List[Show], last_week: List[Show], until: float, zone: str) -> List[Show]:
+    """Last week's shows moved a week on, for the hours the station has said nothing about yet:
+    from the end of the last real show. They are marked `usual`. A week on is the same time on
+    the station's clock, which is not 168 hours later in a week when the clocks change."""
+    known = max((s["end"] for s in real), default=0)
+    tz = ZoneInfo(zone)
+    week_on = lambda when: round((datetime.fromtimestamp(when, tz) + timedelta(days=7)).timestamp())
+    guesses = []
+    for show in last_week:
+        start, end = week_on(show["start"]), week_on(show["end"])
+        if end > known and start < until:
+            guesses.append({**show, "start": max(start, known), "end": end, "usual": True})
+    return guesses
+
+
+# station slot -> day -> (its shows, when it was asked for). A day that is over never changes, so it is read once.
+_CURRENT_PAST: Dict[int, Dict[str, Tuple[List[Show], float]]] = {}
+EMPTY_AGAIN_SECONDS = 3600     # but a past day's page that gave nothing is asked for again after this long
+
+
+def fetch_current(st: Station, now: float) -> List[Show]:
+    zone, address = st.trait("feed_zone"), "https://www.thecurrent.org/schedule/the-current"
+    real = parse_current_schedule(nowplaying.http_get(address, PAGE_WAIT))
+    if not real:
+        return []
+    last_week: List[Show] = []
+    for day in local_days(zone, now, span(now)[1]):
+        key = (day - timedelta(days=7)).isoformat()
+        with _REMEMBERED:
+            past, asked = _CURRENT_PAST.setdefault(st.slot, {}).get(key, ([], 0))
+        if not past and now - asked >= EMPTY_AGAIN_SECONDS:
+            try:
+                past = parse_current_schedule(nowplaying.http_get(f"{address}/{key}", PAGE_WAIT))
+            except Exception:
+                continue                        # the real shows are still worth having
+            with _REMEMBERED:
+                _CURRENT_PAST[st.slot][key] = (past, now)
+        last_week += past
+    with _REMEMBERED:
+        days = _CURRENT_PAST.setdefault(st.slot, {})
+        for key in sorted(days)[:-8]:
+            del days[key]
+    return real + usual_after(real, last_week, span(now)[1], zone)
+
+
+# ---- A station that is one programme around the clock --------------------------------
+def fetch_one_programme(st: Station, now: float) -> List[Show]:
+    start, end = span(now, GUIDE_SLOW_SECONDS)
+    return [_show(int(start // 3600 * 3600), int(end), st.name, always=True)]
+
+
+@dataclass(frozen=True)
+class Reader:
+    fetch: Callable[[Station, float], List[Show]]
+    source: str                      # where the schedule comes from, in plain words
+    scraped: bool = False            # read from a web page, so it breaks when the site is redesigned
+    every: int = GUIDE_SECONDS       # how often it is read again
+    limit: str = ""                  # what this schedule cannot show, one plain sentence
+
+
+REGULAR_WEEK = "It is the station's regular week, so a guest host or a special is not shown."
+
+GUIDES: Dict[str, Reader] = {
+    "composer": Reader(fetch_composer, "NPR Composer, day by day"),
+    "cadence": Reader(fetch_cadence, "NPR Cadence, day by day"),
+    "kexp": Reader(fetch_kexp, "The station's weekly time slots", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK),
+    "wxpn": Reader(fetch_wxpn, "The station's list of programmes, a weekly pattern", every=GUIDE_SLOW_SECONDS,
+                   limit=REGULAR_WEEK),
+    "wncu": Reader(fetch_wncu, "The station's weekly schedule", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK),
+    "wwoz": Reader(fetch_wwoz, "The weekly table on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
+                   limit=REGULAR_WEEK),
+    "wqxr": Reader(fetch_wqxr, "The station's schedule page for each day", scraped=True),
+    "wfuv": Reader(fetch_wfuv, "The next few shows on the station's home page", scraped=True,
+                   limit="The station lists only its next few shows, about ten hours ahead."),
+    "current": Reader(fetch_current, "The station's schedule page", scraped=True,
+                      limit="The station publishes nothing ahead, so its later hours are what it had on a week before, marked usually."),
+    "one_programme": Reader(fetch_one_programme, "One programme around the clock", every=GUIDE_SLOW_SECONDS),
+}
+
+
+# ---- the store ---------------------------------------------------------------------
+class Guide:
+    """Every station's schedule, kept in memory and read again in the background.
+
+    Nothing here is written to disk, and nothing is read until `start` or `refresh` is called, so
+    importing the dashboard or running its tests asks no station anything. A read that fails, or
+    that finds no shows, keeps the schedule read before it and is tried again sooner."""
+
+    def __init__(self, stations: List[Station], clock: Callable[[], float] = time.time):
+        self.stations = list(stations)
+        self._clock = clock
+        self._shows: Dict[int, List[Show]] = {}
+        self._health: Dict[int, dict] = {}       # per station: tried, good, error
+        self._lock = threading.Lock()
+        self._started = False
+
+    @staticmethod
+    def reader(st: Station) -> Optional[Reader]:
+        return GUIDES.get(st.trait("guide"))
+
+    def read(self, st: Station) -> bool:
+        """Read one station's schedule now. True if it gave any shows. Never raises."""
+        reader, now = self.reader(st), self._clock()
+        if not reader:
+            return False
+        try:
+            start, end = span(now, reader.every)
+            shows = [s for s in tidy(reader.fetch(st, now), now) if s["end"] > start and s["start"] < end]
+            error = "" if shows else "no shows found"
+        except Exception as e:
+            shows, error = [], " ".join(f"{type(e).__name__}: {e}".split())[:160]
+        with self._lock:
+            health = self._health.setdefault(st.slot, {"tried": None, "good": None, "error": ""})
+            health.update(tried=now, error=error)
+            if shows:
+                health["good"] = now
+                self._shows[st.slot] = shows
+        return bool(shows)
+
+    def _due(self, st: Station, now: float) -> bool:
+        reader = self.reader(st)
+        with self._lock:
+            health = self._health.get(st.slot)
+        if not reader:
+            return False
+        if not health or not health["tried"]:
+            return True
+        return now - health["tried"] >= (RETRY_SECONDS if health["error"] else reader.every)
+
+    def refresh(self, everything: bool = False) -> None:
+        """Read every schedule that is due, a few at a time. `everything` reads them all."""
+        now = self._clock()
+        due = [st for st in self.stations if self.reader(st) and (everything or self._due(st, now))]
+        if due:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(self.read, due))
+
+    def start(self) -> None:
+        """Keep the schedules fresh for as long as the dashboard is up."""
+        with self._lock:
+            if self._started:
+                return
+            self._started = True
+        threading.Thread(target=self._keep_fresh, daemon=True).start()
+
+    def _keep_fresh(self) -> None:
+        while True:
+            try:
+                self.refresh()
+            except Exception:
+                pass                            # a bad round must not end the guide
+            time.sleep(LOOK_SECONDS)
+
+    # ---- asking ------------------------------------------------------------------
+    def shows(self, st: Station) -> List[Show]:
+        with self._lock:
+            return [dict(s) for s in self._shows.get(st.slot, [])]
+
+    def now_and_next(self, st: Station, when: Optional[float] = None) -> Tuple[Optional[Show], Optional[Show]]:
+        """The show on air and the one after it, from one look at the station's shows. The one
+        after is the first to start from now on, but not across a gap of more than a few minutes
+        after the show on air, where nobody knows what fills it."""
+        when = self._clock() if when is None else when
+        on = coming = None
+        for show in self.shows(st):                 # in order of start
+            if show["start"] <= when < show["end"]:
+                on = show
+            elif show["start"] > when:
+                coming = show
+                break
+        if coming and on and coming["start"] - on["end"] > GAP:
+            coming = None
+        return on, coming
+
+    def on_now(self, st: Station, when: Optional[float] = None) -> Optional[Show]:
+        return self.now_and_next(st, when)[0]
+
+    def up_next(self, st: Station, when: Optional[float] = None) -> Optional[Show]:
+        return self.now_and_next(st, when)[1]
+
+    @property
+    def ready(self) -> bool:
+        """Has every station with a schedule been tried at least once?"""
+        with self._lock:
+            return all(self._health.get(st.slot, {}).get("tried") for st in self.stations if self.reader(st))
+
+    def health(self) -> List[dict]:
+        """How each station's schedule is doing, for the status page and the grid. `state` is "ok",
+        "failing" (the last read gave nothing; older shows may still be showing), "waiting" (not
+        read yet) or "none" (the station has no schedule to read)."""
+        rows = []
+        with self._lock:
+            for st in self.stations:
+                reader, health = self.reader(st), self._health.get(st.slot)
+                if not reader:
+                    state = "none"
+                elif not health or not health["tried"]:
+                    state = "waiting"
+                else:
+                    state = "failing" if health["error"] else "ok"
+                rows.append({"slot": st.slot, "name": st.name, "state": state,
+                             "source": reader.source if reader else "", "scraped": bool(reader and reader.scraped),
+                             "limit": reader.limit if reader else "",
+                             "shows": len(self._shows.get(st.slot, [])),
+                             "good": (health or {}).get("good"), "error": (health or {}).get("error", "")})
+        return rows
+
+    def window(self, start: float, end: float) -> List[dict]:
+        """Every station's row for the grid: its shows that touch the stretch, and how it is doing."""
+        rows = []
+        for st, health in zip(self.stations, self.health()):
+            shows = [s for s in self.shows(st) if s["end"] > start and s["start"] < end]
+            rows.append({"slot": st.slot, "name": st.name, "state": health["state"], "scraped": health["scraped"],
+                         "shows": shows})
+        return rows

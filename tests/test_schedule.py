@@ -1,0 +1,955 @@
+"""Offline tests for the programme guide (schedule.py): each source's parser, the helpers that
+turn a station's clock times into moments, and the store that keeps the schedules.
+Run from the project folder:  python3 -m unittest discover tests
+
+The samples are cut down from what each station really sent on 20 Dec 2026.
+"""
+import json
+import os
+import random
+import socket
+import sys
+import unittest
+from datetime import date, datetime, timezone
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import schedule                      # noqa: E402
+from stations import Station         # noqa: E402
+
+HOUR = 3600
+
+
+def utc(text: str) -> int:
+    """ "2026-12-20 20:00" in UTC, as seconds since 1970."""
+    return int(datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp())
+
+
+NOW = utc("2026-12-20 20:00")        # a Sunday: 3 PM in New York, 2 PM in Chicago, noon in Seattle
+
+
+def station(guide: str = "", zone: str = "America/New_York", slot: int = 99, name: str = "Test FM", feed_arg: str = "") -> Station:
+    return Station(slot, name, "City", "tag", "128k MP3", f"https://example.org/{slot}", "icy", feed_arg,
+                   traits={"guide": guide, "feed_zone": zone})
+
+
+def brief(shows):
+    """(start, end, title) of each show, with the times as UTC clock text."""
+    text = lambda when: datetime.fromtimestamp(when, timezone.utc).strftime("%d %H:%M")
+    return [(text(s["start"]), text(s["end"]), s["title"]) for s in shows]
+
+
+class ClockTests(unittest.TestCase):
+    def test_the_ways_stations_write_a_time(self):
+        for text, minutes in (("07:00", 420), ("07:00:00", 420), ("0700", 420), ("7:00 PM", 1140), ("04:00 PM", 960),
+                              ("12:00am", 0), ("12:30pm", 750), ("12:00 AM", 0), ("2400", 1440), ("00:00", 0)):
+            self.assertEqual(schedule.clock_minutes(text), minutes, text)
+
+    def test_an_end_written_a_minute_short_means_the_hour(self):
+        self.assertEqual(schedule.clock_minutes("23:59", end=True), 1440)
+        self.assertEqual(schedule.clock_minutes("00:59", end=True), 60)
+        self.assertEqual(schedule.clock_minutes("23:59"), 1439)          # a start is taken as written
+
+    def test_what_is_not_a_time(self):
+        for text in ("", None, "noon", "25:00", "7:75", "13:00 PM", "7 PM", "700"):
+            self.assertIsNone(schedule.clock_minutes(text), text)
+
+
+class SpanTests(unittest.TestCase):
+    def test_a_schedule_is_read_past_the_guide_s_edge_by_the_wait_until_the_next_read(self):
+        # Otherwise the last hours of tomorrow evening would be blank just before a weekly
+        # pattern is read again.
+        self.assertEqual(schedule.span(NOW), (NOW - schedule.BACK, NOW + schedule.AHEAD + schedule.GUIDE_SECONDS))
+        self.assertEqual(schedule.span(NOW, schedule.GUIDE_SLOW_SECONDS)[1], NOW + schedule.AHEAD + schedule.GUIDE_SLOW_SECONDS)
+
+    def test_a_weekly_reader_still_covers_the_guide_just_before_its_next_read(self):
+        every_day = [{"day": d, "start": 0, "end": 1440, "title": f"Day {d}"} for d in range(7)]
+        seen = {}
+
+        def fetch(st, now):
+            return schedule.weekly(every_day, "America/New_York", *schedule.span(now, schedule.GUIDE_SLOW_SECONDS))
+
+        with mock.patch.dict(schedule.GUIDES, {"week": schedule.Reader(fetch, "A week", every=schedule.GUIDE_SLOW_SECONDS)}):
+            clock = [NOW]
+            guide = schedule.Guide([station("week")], clock=lambda: clock[0])
+            guide.refresh()
+            clock[0] = NOW + schedule.GUIDE_SLOW_SECONDS - 60          # a minute before it is read again
+            seen = guide.window(clock[0] - schedule.BACK, clock[0] + schedule.AHEAD)[0]["shows"]
+        self.assertGreaterEqual(max(s["end"] for s in seen), clock[0] + schedule.AHEAD)
+
+
+class ClockChangeTests(unittest.TestCase):
+    """The night the clocks go forward, 14 Mar 2027: 2 AM to 3 AM never happens in New York."""
+
+    DAY, ZONE = date(2027, 3, 14), "America/New_York"
+
+    def test_a_time_the_clocks_jump_over_is_the_moment_of_the_jump(self):
+        jump = utc("2027-03-14 07:00")                      # 2 AM standard time, which is 3 AM daylight time
+        self.assertEqual([schedule.at(self.DAY, m, self.ZONE) for m in (120, 150, 179, 180)], [jump] * 4)
+        self.assertEqual(schedule.at(self.DAY, 119, self.ZONE), jump - 60)
+        self.assertEqual(schedule.at(self.DAY, 240, self.ZONE), jump + HOUR)
+
+    def test_a_show_listed_in_the_missing_hour_does_not_eat_the_one_after_it(self):
+        slots = [{"day": 6, "start": 0, "end": 120, "title": "Overnight"}, {"day": 6, "start": 180, "end": 360, "title": "Sleepy Hollow"},
+                 {"day": 6, "start": 120, "end": 180, "title": "Night Hour"}, {"day": 6, "start": 360, "end": 600, "title": "Morning"}]
+        start = utc("2027-03-14 05:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual(brief(shows), [("14 05:00", "14 07:00", "Overnight"), ("14 07:00", "14 10:00", "Sleepy Hollow"),
+                                        ("14 10:00", "14 14:00", "Morning")])
+
+    def test_half_hour_rows_through_the_missing_hour(self):
+        slots = [{"day": 6, "start": a, "end": b, "title": t} for a, b, t in
+                 ((0, 120, "One"), (120, 150, "Two"), (150, 180, "Two and a half"), (180, 300, "Three"), (300, 420, "Five"))]
+        start = utc("2027-03-14 05:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual([s["title"] for s in shows], ["One", "Three", "Five"])
+        self.assertEqual(brief(shows)[1], ("14 07:00", "14 09:00", "Three"))
+
+    def test_the_night_the_clocks_go_back_has_no_holes(self):
+        slots = [{"day": 6, "start": 0, "end": 120, "title": "One"}, {"day": 6, "start": 120, "end": 300, "title": "Two"}]
+        start = utc("2026-11-01 03:00")
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, start, start + 12 * HOUR))
+        self.assertEqual(shows[0]["end"], shows[1]["start"])
+        self.assertEqual(brief(shows)[1][1], "01 10:00")                # 5 AM standard time
+
+
+    def test_a_weekly_show_keeps_its_time_on_the_station_s_clock_across_both_changes(self):
+        # A regular week is read on the station's wall clock, so a 9 AM show stays at 9 AM there
+        # and moves an hour in UTC. Each of the three time zones the weekly readers use, on the
+        # Saturday before, the Sunday of, and the Monday after each change.
+        for zone, winter, summer in (("America/New_York", 14, 13), ("America/Chicago", 15, 14), ("America/Los_Angeles", 17, 16)):
+            for day, march, november in ((5, "13", "31"), (6, "14", "01"), (0, "15", "02")):
+                slots = [{"day": day, "start": 540, "end": 660, "title": "Nine"}]
+                spring = brief(schedule.weekly(slots, zone, utc("2027-03-13 00:00"), utc("2027-03-16 00:00")))
+                autumn = brief(schedule.weekly(slots, zone, utc("2026-10-31 00:00"), utc("2026-11-03 00:00")))
+                hour = winter if day == 5 else summer           # in March only the Saturday is still on winter time
+                self.assertEqual(spring, [("%s %02d:00" % (march, hour), "%s %02d:00" % (march, hour + 2), "Nine")], zone)
+                hour = summer if day == 5 else winter           # in November only the Saturday is still on summer time
+                self.assertEqual(autumn, [("%s %02d:00" % (november, hour), "%s %02d:00" % (november, hour + 2), "Nine")], zone)
+
+    def test_a_show_across_midnight_on_the_night_the_clocks_go_forward_ends_at_the_right_time(self):
+        slots = [{"day": 5, "start": 22 * 60, "end": 4 * 60, "title": "Late"}, {"day": 6, "start": 4 * 60, "end": 6 * 60, "title": "Early"}]
+        shows = schedule.tidy(schedule.weekly(slots, self.ZONE, utc("2027-03-14 00:00"), utc("2027-03-14 12:00")))
+        # 10 PM standard time is 03:00 UTC; 4 AM daylight time is 08:00 UTC: five hours on air, not six.
+        self.assertEqual(brief(shows), [("14 03:00", "14 08:00", "Late"), ("14 08:00", "14 10:00", "Early")])
+
+
+class WeeklyTests(unittest.TestCase):
+    def test_a_slot_becomes_a_moment_in_the_station_s_zone(self):
+        # Noon on Sunday in Seattle is 20:00 UTC in winter.
+        slots = [{"day": 6, "start": 720, "end": 900, "title": "Variety Mix", "host": "DJ Miss Ashley"}]
+        shows = schedule.weekly(slots, "America/Los_Angeles", NOW - HOUR, NOW + 2 * HOUR)
+        self.assertEqual(shows, [{"start": NOW, "end": NOW + 3 * HOUR, "title": "Variety Mix", "host": "DJ Miss Ashley"}])
+
+    def test_a_show_that_ends_at_or_before_its_start_runs_past_midnight(self):
+        slots = [{"day": 6, "start": 22 * 60, "end": 60, "title": "Late"}]            # Sunday 10 PM to 1 AM
+        shows = schedule.weekly(slots, "America/New_York", NOW, NOW + 24 * HOUR)
+        self.assertEqual(brief(shows), [("21 03:00", "21 06:00", "Late")])
+
+    def test_a_show_that_began_yesterday_and_is_still_on_is_kept(self):
+        slots = [{"day": 5, "start": 23 * 60, "end": 23 * 60, "title": "All night and all day"}]   # Saturday 11 PM, for 24 hours
+        shows = schedule.weekly(slots, "America/New_York", NOW, NOW + HOUR)
+        self.assertEqual(brief(shows), [("20 04:00", "21 04:00", "All night and all day")])
+
+    def test_the_week_wraps_from_sunday_to_monday(self):
+        slots = [{"day": 6, "start": 0, "end": 1440, "title": "Sunday"}, {"day": 0, "start": 0, "end": 1440, "title": "Monday"}]
+        shows = schedule.weekly(slots, "America/New_York", NOW, NOW + 24 * HOUR)
+        self.assertEqual([s["title"] for s in sorted(shows, key=lambda s: s["start"])], ["Sunday", "Monday"])
+
+    def test_only_shows_that_touch_the_stretch(self):
+        slots = [{"day": 6, "start": 6 * 60, "end": 7 * 60, "title": "Over already"}]
+        self.assertEqual(schedule.weekly(slots, "America/New_York", NOW, NOW + HOUR), [])
+
+    def test_the_days_a_stretch_touches_are_the_station_s_own(self):
+        # 20:00 UTC on the 20th plus 48 hours touches three days in New York.
+        days = schedule.local_days("America/New_York", *schedule.span(NOW))
+        self.assertEqual([d.isoformat() for d in days], ["2026-12-20", "2026-12-21", "2026-12-22"])
+
+
+class TidyTests(unittest.TestCase):
+    def show(self, start, end, title, **extra):
+        return {"start": NOW + start * HOUR, "end": None if end is None else NOW + end * HOUR, "title": title, **extra}
+
+    def hours(self, shows):
+        return [((s["start"] - NOW) / HOUR, (s["end"] - NOW) / HOUR, s["title"]) for s in shows]
+
+    def test_shows_come_back_in_order(self):
+        tidy = schedule.tidy([self.show(2, 3, "B"), self.show(0, 2, "A")])
+        self.assertEqual(self.hours(tidy), [(0, 2, "A"), (2, 3, "B")])
+
+    def test_where_two_overlap_the_later_start_wins(self):
+        tidy = schedule.tidy([self.show(0, 6, "Overnight"), self.show(2, 3, "Special")])
+        self.assertEqual(self.hours(tidy), [(0, 2, "Overnight"), (2, 3, "Special")])
+
+    def test_a_gap_of_a_minute_is_closed_and_a_real_gap_is_left(self):
+        a_minute = 1 / 60
+        tidy = schedule.tidy([self.show(0, 1 - a_minute, "A"), self.show(1, 2, "B"), self.show(5, 6, "C")])
+        self.assertEqual(self.hours(tidy), [(0, 1, "A"), (1, 2, "B"), (5, 6, "C")])
+
+    def test_a_show_with_no_end_runs_to_the_next(self):
+        tidy = schedule.tidy([self.show(0, None, "A"), self.show(3, 4, "B")])
+        self.assertEqual(self.hours(tidy), [(0, 3, "A"), (3, 4, "B")])
+        self.assertNotIn("open", tidy[0])
+
+    def test_the_last_show_with_no_end_gets_an_hour_and_says_so(self):
+        tidy = schedule.tidy([self.show(0, None, "A")])
+        self.assertEqual(self.hours(tidy), [(0, 1, "A")])
+        self.assertTrue(tidy[0]["open"])
+
+    def test_an_open_end_is_an_hour_past_the_last_time_it_was_listed(self):
+        # WFUV lists "FUV Music" at midnight and again at 2 AM: it runs until 3 at least.
+        tidy = schedule.tidy([self.show(0, None, "FUV Music"), self.show(2, None, "FUV Music")])
+        self.assertEqual(self.hours(tidy), [(0, 3, "FUV Music")])
+
+    def test_neighbours_that_are_the_same_show_become_one(self):
+        tidy = schedule.tidy([self.show(0, 3, "Music Mix"), self.show(3, 6, "Music Mix"), self.show(6, 7, "News")])
+        self.assertEqual(self.hours(tidy), [(0, 6, "Music Mix"), (6, 7, "News")])
+
+    def test_the_same_title_with_another_host_stays_apart(self):
+        tidy = schedule.tidy([self.show(0, 3, "Variety Mix", host="Sean"), self.show(3, 6, "Variety Mix", host="Abbie")])
+        self.assertEqual(len(tidy), 2)
+
+    def test_a_guess_is_not_joined_to_the_real_thing(self):
+        tidy = schedule.tidy([self.show(0, 3, "Music"), self.show(3, 6, "Music", usual=True)])
+        self.assertEqual(len(tidy), 2)
+
+    def test_a_host_already_in_the_title_is_not_said_twice(self):
+        tidy = schedule.tidy([self.show(0, 1, "Weekend Mornings with Lauren Rico", host="Lauren Rico"),
+                              self.show(1, 2, "Performance Today", host="Valerie Kahler")])
+        self.assertNotIn("host", tidy[0])
+        self.assertEqual(tidy[1]["host"], "Valerie Kahler")
+
+    def test_two_shows_with_one_start_leave_the_later_listed(self):
+        tidy = schedule.tidy([self.show(0, 1, "First"), self.show(0, 2, "Second")])
+        self.assertEqual(self.hours(tidy), [(0, 2, "Second")])
+
+    def test_a_show_with_no_length_is_dropped_and_harms_nothing(self):
+        tidy = schedule.tidy([self.show(3, 5, "Real"), self.show(3, 3, "Ghost"), self.show(5, 4, "Backwards"), self.show(5, 6, "Next")])
+        self.assertEqual(self.hours(tidy), [(3, 5, "Real"), (5, 6, "Next")])
+
+    def test_the_same_show_listed_again_inside_itself_keeps_its_end(self):
+        tidy = schedule.tidy([self.show(0, 6, "Mix"), self.show(2, 3, "Mix"), self.show(6, 7, "Next")])
+        self.assertEqual(self.hours(tidy), [(0, 6, "Mix"), (6, 7, "Next")])
+
+    def test_a_show_that_is_replaced_does_not_split_the_one_around_it(self):
+        tidy = schedule.tidy([self.show(0, 1, "X"), self.show(1, 2, "Y"), self.show(1, 3, "X")])
+        self.assertEqual(self.hours(tidy), [(0, 3, "X")])
+
+    def test_the_last_show_with_no_end_is_still_on_when_it_is_on_air_now(self):
+        # WFUV's page lists only the show on air, which began two and a half hours ago.
+        tidy = schedule.tidy([self.show(0, None, "Long Show")], NOW + 2.5 * HOUR)
+        self.assertEqual((tidy[0]["end"], tidy[0]["open"]), (NOW + 3.5 * HOUR, True))
+
+    def test_shows_with_no_name_or_no_start_are_dropped(self):
+        self.assertEqual(schedule.tidy([{"start": NOW, "end": NOW + 1, "title": ""}, {"start": None, "end": NOW, "title": "A"}]), [])
+
+    def test_the_caller_s_shows_are_left_alone(self):
+        given = [self.show(0, None, "A"), self.show(3, 4, "B")]
+        schedule.tidy(given)
+        self.assertIsNone(given[0]["end"])
+
+    def test_a_label_is_the_show_and_its_host(self):
+        self.assertEqual(schedule.label({"title": "The Roadhouse", "host": "Greg Vandy"}), "The Roadhouse with Greg Vandy")
+        self.assertEqual(schedule.label({"title": "Mountain Stage"}), "Mountain Stage")
+        self.assertEqual(schedule.label(None), "")
+
+
+class NprTests(unittest.TestCase):
+    COMPOSER = {"onToday": [
+        {"date": "2026-12-20", "start_utc": "Sun Dec 20 2026 00:00:00 GMT-0500 (EST)", "start_time": "00:00", "end_time": "00:59",
+         "program": {"name": "The Breaks with Confucius and Fresh", "hosts": []}},
+        {"date": "2026-12-20", "start_time": "14:00", "end_time": "18:00", "program": {"name": "Riley Carrier", "hosts": []}},
+        {"date": "2026-12-20", "start_time": "23:00", "end_time": "23:59", "program": {"name": "KUTX Music Mix"}},
+        {"date": "2026-12-20", "start_time": "soon", "end_time": "18:00", "program": {"name": "Unreadable"}},
+        {"date": "2026-12-20", "start_time": "19:00", "end_time": "20:00", "program": {}},
+    ]}
+
+    def test_composer_reads_the_local_clock_times_in_the_station_s_zone(self):
+        # Its `start_utc` says GMT-0500 for a station in Chicago, so it is not what it claims.
+        shows = schedule.parse_composer_day(self.COMPOSER, "America/Chicago")
+        self.assertEqual(brief(shows), [("20 06:00", "20 07:00", "The Breaks with Confucius and Fresh"),
+                                        ("20 20:00", "21 00:00", "Riley Carrier"),
+                                        ("21 05:00", "21 06:00", "KUTX Music Mix")])
+
+    def test_composer_with_nothing_to_read(self):
+        self.assertEqual(schedule.parse_composer_day({}, "America/Chicago"), [])
+        self.assertEqual(schedule.parse_composer_day({"onToday": [{"date": "soon"}]}, "America/Chicago"), [])
+
+    def test_composer_asks_for_each_day_of_the_stretch(self):
+        asked = []
+        with mock.patch.object(schedule.nowplaying, "http_json", side_effect=lambda url, wait: asked.append(url) or self.COMPOSER):
+            shows = schedule.fetch_composer(station("composer", "America/Chicago", feed_arg="abc"), NOW)
+        self.assertEqual([url.split("date=")[1][:10] for url in asked], ["2026-12-20", "2026-12-21", "2026-12-22"])
+        self.assertIn("/widget/abc/day", asked[0])
+        self.assertEqual(len(shows), 9)
+
+    CADENCE = {"total": 2, "episodes": [
+        {"episode": {"programName": "Barb Steinberg", "songs": [{"title": "I Got You"}],
+                     "start": {"utc": "2026-12-20T19:00:00Z", "local": "2026-12-20T14:00:00-05:00"},
+                     "end": {"utc": "2026-12-20T22:00:00Z"}}, "programLink": "https://wyep.org/host/barb-steinberg/"},
+        {"episode": {"programName": "Roots & Rhythm", "start": {"utc": "2026-12-20T22:00:00Z"}, "end": {"utc": "2026-12-21T01:00:00Z"}}},
+        {"episode": {"programName": "No times"}},
+        {"episode": {"start": {"utc": "2026-12-21T01:00:00Z"}, "end": {"utc": "2026-12-21T02:00:00Z"}}},
+    ]}
+
+    def test_cadence_day(self):
+        self.assertEqual(brief(schedule.parse_cadence_day(self.CADENCE)),
+                         [("20 19:00", "20 22:00", "Barb Steinberg"), ("20 22:00", "21 01:00", "Roots & Rhythm")])
+        self.assertEqual(schedule.parse_cadence_day({}), [])
+
+
+class WeeklySourceTests(unittest.TestCase):
+    KEXP = {"count": 4, "results": [
+        {"program_name": "The Roadhouse", "host_names": ["Greg Vandy"], "weekday": 7, "start_date": "2023-09-13",
+         "end_date": None, "start_time": "09:00:00", "end_time": "12:00:00"},
+        {"program_name": "Variety Mix", "host_names": ["Sean"], "weekday": 1, "start_date": "2020-08-20",
+         "end_date": None, "start_time": "22:00:00", "end_time": "01:00:00"},
+        {"program_name": "Gone", "host_names": [], "weekday": 7, "start_date": "2020-08-20", "end_date": "2026-01-01",
+         "start_time": "09:00:00", "end_time": "12:00:00"},
+        {"program_name": "Not yet", "host_names": [], "weekday": 7, "start_date": "2027-01-01", "end_date": None,
+         "start_time": "09:00:00", "end_time": "12:00:00"},
+    ]}
+
+    def test_kexp_weekday_one_is_monday(self):
+        slots = schedule.parse_kexp_slots(self.KEXP)
+        self.assertEqual(slots[:2], [
+            {"day": 6, "start": 540, "end": 720, "title": "The Roadhouse", "host": "Greg Vandy", "from": "2023-09-13"},
+            {"day": 0, "start": 1320, "end": 60, "title": "Variety Mix", "host": "Sean", "from": "2020-08-20"}])
+        self.assertEqual(schedule.parse_kexp_slots({}), [])
+
+    def test_kexp_slots_that_are_over_or_not_begun_are_left_out(self):
+        self.assertEqual([(s["title"], s.get("from"), s.get("to")) for s in schedule.parse_kexp_slots(self.KEXP)[2:]],
+                         [("Gone", "2020-08-20", "2026-01-01"), ("Not yet", "2027-01-01", None)])
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.KEXP):
+            shows = schedule.fetch_kexp(station("kexp", "America/Los_Angeles"), utc("2026-12-20 18:00"))
+        self.assertEqual({s["title"] for s in shows}, {"The Roadhouse", "Variety Mix"})
+
+    def test_a_slot_changes_hands_on_its_own_day_not_on_the_day_it_is_read(self):
+        # Read on Sunday 20 Dec: Monday's show changes on the 21st, and Monday must show the new one.
+        slots = [{"day": 0, "start": 360, "end": 600, "title": "Old Monday Show", "to": "2026-12-20"},
+                 {"day": 0, "start": 360, "end": 600, "title": "New Monday Show", "from": "2026-12-21"}]
+        shows = schedule.weekly(slots, "America/Los_Angeles", NOW, NOW + 48 * HOUR)
+        self.assertEqual([s["title"] for s in shows], ["New Monday Show"])
+
+    def test_kexp_on_a_sunday_morning_in_seattle(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.KEXP):
+            shows = schedule.fetch_kexp(station("kexp", "America/Los_Angeles"), utc("2026-12-20 18:00"))
+        self.assertEqual(brief(shows)[0], ("20 17:00", "20 20:00", "The Roadhouse"))
+
+    WXPN = [
+        {"title": {"rendered": "Dave&#8217;s World"}, "acf": {"host": [{"ID": 1, "post_title": "David Dye"}],
+         "schedule": [{"day_of_the_week": ["Sunday"], "start": "10:00:00", "end": "12:00:00"}]}},
+        {"title": {"rendered": "World Cafe"}, "acf": {"host": [{"post_title": "Raina Douris"}, {"post_title": "Stephen Kallao"}],
+         "schedule": [{"day_of_the_week": ["Monday", "Tuesday"], "start": "14:00:00", "end": "16:00:00"}]}},
+        {"title": {"rendered": "OUTsounds"}, "acf": {"host": False,
+         "schedule": [{"day_of_the_week": ["Sunday"], "start": "23:30:00", "end": "23:59:00"}]}},
+        {"title": {"rendered": "Latin Roots"}, "acf": {"host": [], "schedule": False}},
+        {"title": {"rendered": "No fields"}},
+    ]
+
+    def test_wxpn_programmes_with_their_days(self):
+        slots = schedule.parse_wxpn_programs(self.WXPN)
+        self.assertEqual(slots, [
+            {"day": 6, "start": 600, "end": 720, "title": "Dave&#8217;s World", "host": "David Dye"},
+            {"day": 0, "start": 840, "end": 960, "title": "World Cafe", "host": "Raina Douris, Stephen Kallao"},
+            {"day": 1, "start": 840, "end": 960, "title": "World Cafe", "host": "Raina Douris, Stephen Kallao"},
+            {"day": 6, "start": 1410, "end": 1440, "title": "OUTsounds", "host": ""}])
+        self.assertEqual(schedule.parse_wxpn_programs({"code": "rest_error"}), [])
+
+    def test_wxpn_titles_lose_their_web_page_spelling(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.WXPN):
+            shows = schedule.fetch_wxpn(station("wxpn"), utc("2026-12-20 16:00"))
+        self.assertEqual(shows[0]["title"], "Dave\u2019s World")
+        self.assertNotIn("host", next(s for s in shows if s["title"] == "OUTsounds"))
+
+    WNCU = {"tz": "America/New_York", "fillShow": None, "overrides": [], "shows": [
+        {"title": "Reggae Scene", "hidden": False, "slots": [{"day": 0, "start": "1400", "end": "1800"}]},
+        {"title": "Morning Jazz", "hidden": False, "slots": [{"day": 1, "start": "0700", "end": "1100"}, {"day": 5, "start": "0700", "end": "1100"}]},
+        {"title": "Jazz After Hours", "hidden": False, "slots": [{"day": 0, "start": "2300", "end": "2400"}]},
+        {"title": "Hidden", "hidden": True, "slots": [{"day": 0, "start": "0000", "end": "0600"}]},
+        {"title": "Odd", "hidden": False, "slots": [{"day": 9, "start": "0000", "end": "0600"}, {"day": 2, "start": "x", "end": "0600"}]},
+    ]}
+
+    def test_wncu_day_nought_is_sunday(self):
+        slots, zone = schedule.parse_wncu(self.WNCU)
+        self.assertEqual(zone, "America/New_York")
+        self.assertEqual(slots, [
+            {"day": 6, "start": 840, "end": 1080, "title": "Reggae Scene"},
+            {"day": 0, "start": 420, "end": 660, "title": "Morning Jazz"},
+            {"day": 4, "start": 420, "end": 660, "title": "Morning Jazz"},
+            {"day": 6, "start": 1380, "end": 1440, "title": "Jazz After Hours"}])
+        self.assertEqual(schedule.parse_wncu({}), ([], ""))
+
+    def test_wncu_uses_the_zone_the_station_gives(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.WNCU):
+            shows = schedule.fetch_wncu(station("wncu", zone=""), NOW)
+        self.assertEqual(brief(shows)[0], ("20 19:00", "20 23:00", "Reggae Scene"))
+
+
+def wwoz_page(rows: int = 48, short_row: bool = False, days=("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")) -> str:
+    """A week shaped like WWOZ's table: every day is two shows, each half the day long."""
+    half = rows // 2
+    head = "<thead><tr><td> Time </td>" + "".join(f"<td>\n {d} </td>" for d in days) + "</tr></thead>"
+    body = []
+    for row in range(rows):
+        minutes = row * (1440 // rows)
+        hour, half_day = minutes // 60 % 12 or 12, "am" if minutes < 720 else "pm"
+        cells = f"<td>\n {hour}:{minutes % 60:02d}{half_day} </td>"
+        if row in (0, half) and not (short_row and row == half):
+            part = "Morning" if row == 0 else "Evening"
+            cells += "".join(f'<td rowspan="{half}"><a href="/programs/x">\n {part} with {d} &amp; friends\n</a></td>' for d in days)
+        body.append(f"<tr>{cells}</tr>")
+    return f'<html><table class="table hidden-xs">{head}<tbody>{"".join(body)}</tbody></table></html>'
+
+
+class WwozTests(unittest.TestCase):
+    def test_the_table_becomes_a_week_of_slots(self):
+        slots = schedule.parse_wwoz(wwoz_page())
+        self.assertEqual(len(slots), 14)
+        self.assertEqual(slots[0], {"day": 0, "start": 0, "end": 720, "title": "Morning with Monday & friends"})
+        self.assertEqual(slots[-1], {"day": 6, "start": 720, "end": 1440, "title": "Evening with Sunday & friends"})
+
+    def test_a_page_that_has_changed_gives_nothing(self):
+        self.assertEqual(schedule.parse_wwoz("<html><body>We have a new website!</body></html>"), [])
+        self.assertEqual(schedule.parse_wwoz(""), [])
+        self.assertEqual(schedule.parse_wwoz(wwoz_page(short_row=True)), [])           # a row with too few cells
+        self.assertEqual(schedule.parse_wwoz(wwoz_page(rows=47)), [])                  # rows that do not divide a day
+        self.assertEqual(schedule.parse_wwoz(wwoz_page(days=("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))), [])
+        self.assertEqual(schedule.parse_wwoz(wwoz_page(days=("Monday", "Tuesday"))), [])   # not a whole week
+
+    def test_new_orleans_time(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=wwoz_page()):
+            shows = schedule.fetch_wwoz(station("wwoz", "America/Chicago"), NOW)
+        self.assertEqual(brief(shows)[0], ("20 18:00", "21 06:00", "Evening with Sunday & friends"))
+
+
+class ScrapedDayTests(unittest.TestCase):
+    WQXR = """<ul><div class="event" id="event_1200AM">
+      <li class="odd head clearfix"><div class="time">12:00 AM</div>
+      <div class="program"><a href="https://www.wqxr.org/shows/overnight">New York At Night</a></div></li></div>
+    <div class="event" id="event_0800AM">
+      <li class="even head clearfix"><div class="time">08:00 AM</div>
+      <div class="program"><a href="https://www.wqxr.org/shows/x">Weekend Mornings with Lauren Rico</a></div></li>
+      <li class="even details clearfix"><ul class="hosts"><li>Host: </li>
+
+<li><a href="/people/lauren-rico/">Lauren Rico</a></li>
+
+      </ul></li></div>
+    <div class="event" id="event_0700AM">
+      <li class="odd head clearfix current"><div class="time">07:00 AM</div>
+      <div class="program"><a href="https://www.wqxr.org/shows/pt">Performance Today</a></div></li>
+      <li><ul class="hosts"><li>Host: </li><li><a href="/people/valerie-kahler/">Valerie Kahler</a></li></ul></li></div>
+    <div class="event" id="event_bad"><div class="time">later</div><div class="program">Unreadable</div></div></ul>"""
+
+    def test_wqxr_shows_end_when_the_next_begins_and_the_last_at_midnight(self):
+        shows = schedule.parse_wqxr_day(self.WQXR, date(2026, 12, 20), "America/New_York")
+        self.assertEqual(brief(shows), [("20 05:00", "20 12:00", "New York At Night"),
+                                        ("20 12:00", "20 13:00", "Performance Today"),
+                                        ("20 13:00", "21 05:00", "Weekend Mornings with Lauren Rico")])
+        self.assertEqual([s.get("host") for s in shows], [None, "Valerie Kahler", "Lauren Rico"])
+
+    def test_wqxr_page_that_has_changed(self):
+        self.assertEqual(schedule.parse_wqxr_day("<html>Schedule</html>", date(2026, 12, 20), "America/New_York"), [])
+
+    def test_wqxr_asks_for_each_day_by_its_month_name(self):
+        asked = []
+        with mock.patch.object(schedule.nowplaying, "http_get", side_effect=lambda url, wait: asked.append(url) or self.WQXR):
+            schedule.fetch_wqxr(station("wqxr"), utc("2027-01-01 02:00"))        # still 31 Dec in New York
+        self.assertEqual([url.split("/schedule/")[1].split("/?")[0] for url in asked], ["2026/dec/31", "2027/jan/01", "2027/jan/02"])
+
+    WFUV = """<div class="block block-wfuv-npr block-wfuv-block-wfuv-on-air-carousel"><div class="carousel-inner">
+      <div class="carousel-item active"><div class="col-4"><button class="date state on-air badge">
+        <span class="default"> On air now </span><span class="play" aria-hidden="true">On air now</span></button>
+        <img alt="Ceol na nGael"><p class="text">Ceol na nGael</p></div></div>
+      <div class="carousel-item"><div class="col-4"><span class="date">
+        Starting Dec 20 at 04:00 PM
+        </span><p class="text">Cavalcade with Paul Cavalconte</p></div></div>
+      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21 at 12:00 AM </span>
+        <p class="text">FUV Music</p></div></div>
+      <div class="carousel-item"><div class="col-4"><p class="text"> </p></div></div></div></div>"""
+
+    def test_wfuv_show_on_air_and_those_to_come(self):
+        shows = schedule.parse_wfuv(self.WFUV, NOW, "America/New_York")
+        self.assertEqual([(s["start"], s["title"]) for s in shows],
+                         [(None, "Ceol na nGael"), (utc("2026-12-20 21:00"), "Cavalcade with Paul Cavalconte"),
+                          (utc("2026-12-21 05:00"), "FUV Music")])
+
+    def test_wfuv_year_is_the_one_nearest_to_now(self):
+        page = self.WFUV.replace("Dec 21 at 12:00 AM", "Jan 1 at 12:00 AM")
+        late_december = utc("2026-12-31 20:00")
+        self.assertEqual(schedule.parse_wfuv(page, late_december, "America/New_York")[-1]["start"], utc("2027-01-01 05:00"))
+        early_january = utc("2027-01-01 01:00")                                   # and a show already begun
+        page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 31 at 07:00 PM")
+        self.assertEqual(schedule.parse_wfuv(page, early_january, "America/New_York")[1]["start"], utc("2027-01-01 00:00"))
+
+    def test_wfuv_dates_are_new_york_s_on_either_side_of_midnight(self):
+        page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 21 at 12:00 AM").replace("Dec 21 at 12:00 AM </span>", "Dec 21 at 01:00 AM </span>")
+        want = [utc("2026-12-21 05:00"), utc("2026-12-21 06:00")]
+        for now in (utc("2026-12-20 23:55"),        # five to seven in the evening there: UTC is about to turn
+                    utc("2026-12-21 00:05"),        # and has turned
+                    utc("2026-12-21 04:55"),        # five to midnight in New York
+                    utc("2026-12-21 05:05")):       # five past: the dates on the page are now today's
+            self.assertEqual([s["start"] for s in schedule.parse_wfuv(page, now, "America/New_York")[1:]], want, now)
+
+    def test_wfuv_show_on_air_that_is_listed_again_later_keeps_the_start_that_has_passed(self):
+        # "FUV Music" is on now and is on again after midnight; the later start is not this one's.
+        st = station("wfuv")
+        coming = self.WFUV.replace("Cavalcade with Paul Cavalconte", "FUV Music")           # at 4 PM, and again at midnight
+        on_air = coming.replace(">Ceol na nGael<", ">FUV Music<").replace("Starting Dec 20 at 04:00 PM", "Starting Dec 20 at 09:00 PM").replace(
+            '<p class="text">FUV Music</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21',
+            '<p class="text">The Whole Wide World</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21')
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=coming):
+                schedule.fetch_wfuv(st, NOW + 20 * 60)
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=on_air):
+                shows = schedule.fetch_wfuv(st, NOW + 80 * 60)                  # 4:20 PM
+        self.assertEqual([(s["title"], s["start"]) for s in shows],
+                         [("FUV Music", utc("2026-12-20 21:00")), ("The Whole Wide World", utc("2026-12-21 02:00")),
+                          ("FUV Music", utc("2026-12-21 05:00"))])
+
+    def test_wfuv_start_that_was_never_seen_coming_stays_where_it_was_first_put(self):
+        st = station("wfuv")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+            first = schedule.fetch_wfuv(st, NOW + 50 * 60)[0]["start"]
+            second = schedule.fetch_wfuv(st, NOW + 80 * 60)[0]["start"]          # the next hour has begun
+        self.assertEqual((first, second), (NOW, NOW))
+
+    def test_wfuv_show_that_began_before_midnight_keeps_its_start_after_it(self):
+        st = station("wfuv")
+        before = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 20 at 11:00 PM")
+        after = before.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
+            "Starting Dec 20 at 11:00 PM", "Starting Dec 21 at 02:00 AM")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=before):
+                schedule.fetch_wfuv(st, utc("2026-12-21 03:30"))                # 10:30 PM: Cavalcade is still to come
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=after):
+                shows = schedule.fetch_wfuv(st, utc("2026-12-21 05:20"))        # 12:20 AM, the next day there
+        self.assertEqual((shows[0]["title"], shows[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-21 04:00")))
+
+    def test_two_stations_on_one_reader_do_not_share_what_they_remember(self):
+        one, two = station("wfuv", slot=6), station("wfuv", slot=13)
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+            schedule.fetch_wfuv(one, NOW + 20 * 60)
+            self.assertEqual(schedule.fetch_wfuv(two, NOW + 80 * 60)[0]["start"], NOW + HOUR)    # its own top of the hour
+            self.assertEqual(schedule.fetch_wfuv(one, NOW + 80 * 60)[0]["start"], NOW)           # and the first keeps its own
+            self.assertEqual(sorted(schedule._WFUV_STARTS), [6, 13])
+
+    def test_wfuv_page_that_has_changed(self):
+        self.assertEqual(schedule.parse_wfuv("<html>New site</html>", NOW, "America/New_York"), [])
+        self.assertEqual(schedule.parse_wfuv("", NOW, "America/New_York"), [])
+
+    def test_wfuv_strip_with_pieces_missing_gives_what_it_can_and_never_raises(self):
+        zone = "America/New_York"
+        item = '<div class="carousel-item">'
+        for page in ("on-air-carousel",                                                     # the strip's name and nothing else
+                     "on-air-carousel" + item,                                              # an item cut off at its start
+                     "on-air-carousel" + item + '<p class="text">',                         # a name that never closes
+                     "on-air-carousel" + item + "On air now",                               # on air, but no name
+                     "on-air-carousel" + item + 'Starting Dec 20 at 04:00 PM',              # a time, but no name
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20',    # a date with no time
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Foo 20 at 04:00 PM',
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM',
+                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20 at 44:00 PM',
+                     self.WFUV[:len(self.WFUV) // 2], self.WFUV[:len(self.WFUV) // 3]):     # the real page, cut short
+            shows = schedule.parse_wfuv(page, NOW, zone)
+            self.assertTrue(all(s["title"] for s in shows), page)
+        self.assertEqual(schedule.parse_wfuv("on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM', NOW, zone), [])
+        st = station("wfuv")
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=""):
+            self.assertEqual(schedule.fetch_wfuv(st, NOW), [])                             # an empty answer from the site
+
+    def test_wfuv_remembers_when_the_show_on_air_was_due_to_start(self):
+        st = station("wfuv")
+        later = self.WFUV.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
+            "Starting Dec 20 at 04:00 PM", "Starting Dec 20 at 07:00 PM").replace(
+            '<p class="text">Cavalcade with Paul Cavalconte</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21',
+            '<p class="text">UKNY with Kara Manning</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21')
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+                first = schedule.fetch_wfuv(st, NOW + 20 * 60)                  # 3:20 PM: nobody saw this one coming
+            self.assertEqual(first[0]["start"], NOW)                            # so, the top of this hour
+            with mock.patch.object(schedule.nowplaying, "http_get", return_value=later):
+                second = schedule.fetch_wfuv(st, NOW + 80 * 60)                 # 4:20 PM: Cavalcade is on
+            self.assertEqual((second[0]["title"], second[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-20 21:00")))
+
+
+def current_page(*shows) -> str:
+    """Shows as The Current's schedule page carries them: data inside the page, quotes escaped."""
+    items = ",".join('{"hostName":"%s","showName":"%s","id":907907,"startTime":"%s","endTime":"%s","songs":[{"song_id":1,"title":"A \\"Song\\""}]}'
+                     % show for show in shows)
+    return '<script>self.__next_f.push([1,"20:[\\"$\\",\\"$L2b\\",null,{\\"data\\":{\\"hosts\\":[' + items.replace('"', '\\"') + ']}}]"])</script>'
+
+
+class CurrentTests(unittest.TestCase):
+    TODAY = current_page(("Bill DeVille", "The Current Music", "2026-12-20T10:00:00-06:00", "2026-12-20T15:00:00-06:00"),
+                         ("more info on The Current playlist", "Uncharted Emerging Country", "2026-12-20T06:00:00-06:00", "2026-12-20T07:00:00-06:00"),
+                         ("", "The Current's In The Studio", "2026-12-20T05:00:00-06:00", "2026-12-20T06:00:00-06:00"))
+    LAST_SUNDAY = current_page(("Barb Abney", "The Current Music", "2026-12-13T21:00:00-06:00", "2026-12-14T00:00:00-06:00"),
+                               ("Diane", "The Local Show", "2026-12-13T19:00:00-06:00", "2026-12-13T21:00:00-06:00"),
+                               ("Gannon", "The Current Music", "2026-12-13T14:00:00-06:00", "2026-12-13T19:00:00-06:00"),
+                               ("Bill DeVille", "The Current Music", "2026-12-13T10:00:00-06:00", "2026-12-13T14:00:00-06:00"))
+
+    def test_shows_are_read_out_of_the_page(self):
+        shows = schedule.parse_current_schedule(self.TODAY)
+        self.assertEqual(brief(shows), [("20 16:00", "20 21:00", "The Current Music"),
+                                        ("20 12:00", "20 13:00", "Uncharted Emerging Country"),
+                                        ("20 11:00", "20 12:00", "The Current's In The Studio")])
+        self.assertEqual([s.get("host") for s in shows], ["Bill DeVille", None, None])     # "more info on ..." is not a host
+
+    def test_page_that_has_changed(self):
+        self.assertEqual(schedule.parse_current_schedule("<html>Schedule</html>"), [])
+
+    def test_last_week_fills_the_hours_the_station_has_not_published(self):
+        real = schedule.parse_current_schedule(self.TODAY)
+        guesses = schedule.usual_after(real, schedule.parse_current_schedule(self.LAST_SUNDAY), NOW + 48 * HOUR, "America/Chicago")
+        # Today's real show ends at 3 PM in Minneapolis. Last week Gannon began at 2: his guess starts at 3.
+        self.assertEqual(brief(sorted(guesses, key=lambda s: s["start"])),
+                         [("20 21:00", "21 01:00", "The Current Music"), ("21 01:00", "21 03:00", "The Local Show"),
+                          ("21 03:00", "21 06:00", "The Current Music")])
+        self.assertTrue(all(s["usual"] for s in guesses))
+        self.assertEqual(guesses[-1]["host"], "Gannon")
+
+    def test_a_week_on_is_the_same_time_on_the_station_s_clock_when_the_clocks_change(self):
+        # 2 PM to 7 PM on Sunday 25 Oct 2026 in Minneapolis, daylight time. The clocks go back on 1 Nov.
+        last_week = [{"start": utc("2026-10-25 19:00"), "end": utc("2026-10-26 00:00"), "title": "The Current Music"}]
+        guess = schedule.usual_after([], last_week, utc("2026-11-03 00:00"), "America/Chicago")[0]
+        self.assertEqual(brief([guess]), [("01 20:00", "02 01:00", "The Current Music")])     # still 2 PM to 7 PM there
+        # And forward on 14 Mar 2027.
+        last_week = [{"start": utc("2027-03-07 20:00"), "end": utc("2027-03-08 01:00"), "title": "The Current Music"}]
+        guess = schedule.usual_after([], last_week, utc("2027-03-16 00:00"), "America/Chicago")[0]
+        self.assertEqual(brief([guess]), [("14 19:00", "15 00:00", "The Current Music")])
+
+    def test_a_past_day_that_gave_nothing_is_asked_for_again_after_an_hour(self):
+        answers = {"12-13": ["<html>503 try later</html>", self.LAST_SUNDAY]}
+        asked = []
+
+        def page(url, wait):
+            asked.append(url.rsplit("/", 1)[1])
+            if url.endswith("the-current"):
+                return self.TODAY
+            waiting = answers.get(url[-5:])
+            return waiting.pop(0) if waiting else "<html></html>"
+
+        st = station("current", "America/Chicago")
+        with mock.patch.dict(schedule._CURRENT_PAST, clear=True), mock.patch.object(schedule.nowplaying, "http_get", side_effect=page):
+            first = schedule.fetch_current(st, NOW)
+            soon = schedule.fetch_current(st, NOW + 1800)
+            later = schedule.fetch_current(st, NOW + 3700)
+        self.assertFalse(any(s.get("usual") for s in first + soon))
+        self.assertEqual(asked.count("2026-12-13"), 2)                 # not asked again within the hour
+        self.assertTrue(any(s.get("usual") for s in later))
+
+    def test_a_day_that_is_over_is_read_once(self):
+        asked = []
+
+        def page(url, wait):
+            asked.append(url.rsplit("/", 1)[1])
+            return self.TODAY if url.endswith("the-current") else self.LAST_SUNDAY if url.endswith("12-13") else "<html></html>"
+
+        st = station("current", "America/Chicago")
+        with mock.patch.dict(schedule._CURRENT_PAST, clear=True), mock.patch.object(schedule.nowplaying, "http_get", side_effect=page):
+            shows = schedule.tidy(schedule.fetch_current(st, NOW))
+            schedule.fetch_current(st, NOW + 1800)
+        self.assertEqual(asked, ["the-current", "2026-12-13", "2026-12-14", "2026-12-15", "the-current"])
+        self.assertEqual([(s["title"], s.get("host"), bool(s.get("usual"))) for s in shows if s["end"] > NOW],
+                         [("The Current Music", "Bill DeVille", False), ("The Current Music", "Gannon", True),
+                          ("The Local Show", "Diane", True), ("The Current Music", "Barb Abney", True)])
+
+    def test_nothing_real_means_nothing_at_all(self):
+        # If today's page cannot be read, last week's alone would be a guess passed off as a schedule.
+        with mock.patch.dict(schedule._CURRENT_PAST, clear=True), \
+                mock.patch.object(schedule.nowplaying, "http_get", return_value="<html></html>"):
+            self.assertEqual(schedule.fetch_current(station("current", "America/Chicago"), NOW), [])
+
+    def test_last_week_failing_keeps_today(self):
+        def page(url, wait):
+            if url.endswith("the-current"):
+                return self.TODAY
+            raise OSError("down")
+
+        with mock.patch.dict(schedule._CURRENT_PAST, clear=True), mock.patch.object(schedule.nowplaying, "http_get", side_effect=page):
+            shows = schedule.fetch_current(station("current", "America/Chicago"), NOW)
+        self.assertEqual(len(shows), 3)
+
+
+class DamagedAnswerTests(unittest.TestCase):
+    """Whatever a station's site sends, a parser gives back what it can and never raises. Each
+    sample is damaged thousands of ways: every piece of a JSON answer swapped for something of
+    the wrong kind or taken out, and every page cut short and scribbled on."""
+
+    JUNK = (None, "", "x", 0, -1, 99, 1e99, [], {}, [None], {"a": 1}, "25:99", "9999", True,
+            "2026-13-45T99:99:99Z", ["x", None, 3])
+    SCRIBBLES = ("99", ":", "<td", "</tr>", "PM", "25:61", '"', "{", "}", "null", "-", "T", "Z",
+                 'rowspan="0"', 'rowspan="999"', 'rowspan="x"')
+
+    def damaged_answers(self, answer):
+        yield from self.JUNK
+        places = []
+
+        def walk(thing, place):
+            if place:
+                places.append(place)
+            for key in (thing if isinstance(thing, dict) else range(len(thing)) if isinstance(thing, list) else ()):
+                walk(thing[key], place + [key])
+
+        walk(answer, [])
+        for place in places:
+            for junk in self.JUNK + (KeyError,):            # KeyError stands for "taken out"
+                copy = json.loads(json.dumps(answer))
+                inside = copy
+                for key in place[:-1]:
+                    inside = inside[key]
+                if junk is not KeyError:
+                    inside[place[-1]] = junk
+                elif isinstance(inside, dict):
+                    del inside[place[-1]]
+                yield copy
+
+    def damaged_pages(self, page, scribbled=250):
+        chance = random.Random(len(page))                   # the same damage every run
+        yield from (page[:cut] for cut in range(0, len(page), max(1, len(page) // 120)))
+        for _ in range(scribbled):
+            letters = list(page)
+            for _ in range(chance.randint(1, 6)):
+                spot, kind = chance.randrange(len(letters)), chance.random()
+                if kind < 0.3:
+                    letters[spot] = chance.choice("0123456789:<>\"'/ apmAPM-")
+                elif kind < 0.6:
+                    del letters[spot:spot + chance.randint(1, 40)]
+                else:
+                    letters.insert(spot, chance.choice(self.SCRIBBLES))
+                if not letters:
+                    break
+            yield "".join(letters)
+
+    def survives(self, parse, damaged, zone="America/New_York"):
+        tried = 0
+        for sample in damaged:
+            tried += 1
+            try:
+                found = parse(sample)
+                found = found[0] if isinstance(found, tuple) else found
+                if found and "day" in found[0]:             # a weekly pattern: lay it out too
+                    found = schedule.weekly(found, zone, NOW - 24 * HOUR, NOW + 72 * HOUR)
+                for show in schedule.tidy(found, NOW):
+                    self.assertTrue(show["title"] and isinstance(show["title"], str) and show["end"] > show["start"])
+            except Exception as wrong:
+                self.fail(f"{type(wrong).__name__}: {wrong} on {sample!r:.300}")
+        self.assertGreater(tried, 100)
+
+    def test_json_answers(self):
+        self.survives(lambda d: schedule.parse_composer_day(d, "America/Chicago"), self.damaged_answers(NprTests.COMPOSER))
+        self.survives(schedule.parse_cadence_day, self.damaged_answers(NprTests.CADENCE))
+        self.survives(schedule.parse_kexp_slots, self.damaged_answers(WeeklySourceTests.KEXP))
+        self.survives(schedule.parse_wxpn_programs, self.damaged_answers(WeeklySourceTests.WXPN))
+        self.survives(schedule.parse_wncu, self.damaged_answers(WeeklySourceTests.WNCU))
+
+    def test_web_pages(self):
+        day = date(2026, 12, 20)
+        self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(rows=8), scribbled=400))
+        self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(), scribbled=60))
+        self.survives(lambda p: schedule.parse_wqxr_day(p, day, "America/New_York"), self.damaged_pages(ScrapedDayTests.WQXR))
+        self.survives(lambda p: schedule.parse_wfuv(p, NOW, "America/New_York"), self.damaged_pages(ScrapedDayTests.WFUV))
+        self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.TODAY))
+        self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.LAST_SUNDAY))
+
+    def test_wncu_naming_a_zone_nobody_knows_falls_back_to_the_station_s(self):
+        answer = dict(WeeklySourceTests.WNCU, tz="Mars/Olympus_Mons")
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=answer):
+            shows = schedule.fetch_wncu(station("wncu"), NOW)
+        self.assertTrue(shows)
+
+
+class OneProgrammeTests(unittest.TestCase):
+    def test_one_block_for_the_whole_stretch(self):
+        shows = schedule.fetch_one_programme(station("one_programme", name="KCRW Eclectic24"), NOW + 600)
+        self.assertEqual(len(shows), 1)
+        self.assertEqual((shows[0]["title"], shows[0]["always"]), ("KCRW Eclectic24", True))
+        self.assertLessEqual(shows[0]["start"], NOW + 600 - schedule.BACK)
+        self.assertEqual(shows[0]["end"], NOW + 600 + schedule.AHEAD + schedule.GUIDE_SLOW_SECONDS)
+
+
+class GuideTests(unittest.TestCase):
+    """The store, with stand-in readers so nothing touches the network."""
+
+    def setUp(self):
+        self.now = NOW
+        self.answers = {}            # station slot -> shows, or an exception to raise
+        self.asked = []
+
+        def fetch(st, now):
+            self.asked.append(st.slot)
+            answer = self.answers.get(st.slot, [])
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        readers = {"quick": schedule.Reader(fetch, "A stand-in"),
+                   "slow": schedule.Reader(fetch, "A weekly stand-in", scraped=True, every=schedule.GUIDE_SLOW_SECONDS)}
+        patcher = mock.patch.dict(schedule.GUIDES, readers)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.a, self.b, self.none = station("quick", slot=1, name="A"), station("slow", slot=2, name="B"), station("", slot=3, name="C")
+        self.guide = schedule.Guide([self.a, self.b, self.none], clock=lambda: self.now)
+
+    def shows(self, *spans):
+        return [{"start": NOW + start * HOUR, "end": None if end is None else NOW + end * HOUR, "title": title}
+                for start, end, title in spans]
+
+    def test_nothing_is_asked_until_told_to(self):
+        self.assertEqual(self.asked, [])
+        self.assertFalse(self.guide.ready)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["waiting", "waiting", "none"])
+        self.assertIsNone(self.guide.on_now(self.a))
+
+    def test_a_round_reads_every_station_that_has_a_schedule(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next")), 2: self.shows((0, 5, "Long"))}
+        self.guide.refresh()
+        self.assertEqual(sorted(self.asked), [1, 2])
+        self.assertTrue(self.guide.ready)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["ok", "ok", "none"])
+        self.assertEqual([row["shows"] for row in self.guide.health()], [2, 1, 0])
+        self.assertEqual([row["scraped"] for row in self.guide.health()], [False, True, False])
+
+    def test_now_and_next_come_from_one_look(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"), (2, 3, "Later"))}
+        self.guide.refresh()
+        with mock.patch.object(self.guide, "shows", wraps=self.guide.shows) as looked:
+            on, coming = self.guide.now_and_next(self.a)
+        self.assertEqual((on["title"], coming["title"], looked.call_count), ("Now", "Next", 1))
+        self.assertEqual(self.guide.now_and_next(self.none), (None, None))
+
+    def test_on_now_and_up_next(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"), (2, 3, "Later"))}
+        self.guide.refresh()
+        self.assertEqual(self.guide.on_now(self.a)["title"], "Now")
+        self.assertEqual(self.guide.up_next(self.a)["title"], "Next")
+        self.assertEqual(self.guide.on_now(self.a, NOW + HOUR)["title"], "Next")        # a show starts on its minute
+        self.assertEqual(self.guide.up_next(self.a, NOW + HOUR)["title"], "Later")
+        self.assertIsNone(self.guide.up_next(self.a, NOW + 2 * HOUR))                   # nothing after the last
+        self.assertIsNone(self.guide.on_now(self.a, NOW + 3 * HOUR))                    # and it ends on its minute
+
+    def test_nothing_is_called_next_across_hours_nobody_listed(self):
+        # WNCU lists nothing from midnight to 3 AM on a Monday. The show at 3 is not "next" at 11 PM.
+        self.answers = {1: self.shows((-1, 1, "Jazz After Hours"), (4, 8, "Jazz Network Overnight"))}
+        self.guide.refresh()
+        self.assertIsNone(self.guide.up_next(self.a))
+        self.assertEqual(self.guide.up_next(self.a, NOW + 2 * HOUR)["title"], "Jazz Network Overnight")   # with nothing on, it is what comes
+
+    def test_a_failed_read_keeps_the_last_good_schedule(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"))}
+        self.guide.refresh()
+        self.now += schedule.GUIDE_SECONDS
+        self.answers = {1: OSError("the site is down")}
+        self.guide.refresh()
+        row = self.guide.health()[0]
+        self.assertEqual((row["state"], row["shows"], row["good"]), ("failing", 2, NOW))
+        self.assertIn("the site is down", row["error"])
+        self.assertEqual(self.guide.on_now(self.a)["title"], "Now")
+
+    def test_one_round_survives_a_time_out_and_a_reader_gone_wrong(self):
+        # Whatever a reader does, the round ends, the other stations are read, and nothing
+        # reaches the thread that keeps the guide fresh.
+        self.answers = {1: socket.timeout("timed out"), 2: [{"title": "No times at all"}, "not a show", None]}
+        self.guide.refresh(everything=True)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["failing", "failing", "none"])
+        self.assertIn("timed out", self.guide.health()[0]["error"])
+        self.assertTrue(self.guide.health()[1]["error"])
+        self.assertTrue(self.guide.ready)
+        self.answers = {1: self.shows((-1, 1, "Now")), 2: RecursionError("a pattern ran away")}
+        self.guide.refresh(everything=True)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["ok", "failing", "none"])
+
+    def test_every_request_a_reader_makes_has_a_time_limit(self):
+        # A request with no limit could hold one of the guide's four readers for ever.
+        import stations
+        asked = []
+
+        def refuse(request, timeout=None, **more):
+            asked.append((request.full_url, timeout))
+            raise OSError("no network in tests")
+
+        with mock.patch.object(schedule.nowplaying.urllib.request, "urlopen", refuse), \
+                mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.dict(schedule._CURRENT_PAST, clear=True):
+            for st in stations.STATIONS:
+                reader = schedule.Guide.reader(st)
+                try:
+                    reader.fetch(st, NOW)
+                except OSError:
+                    pass
+        self.assertGreaterEqual(len({address.split("/")[2] for address, _ in asked}), 8)     # every source that is asked
+        for address, limit in asked:
+            self.assertTrue(limit and 0 < limit <= 30, address)
+
+    def test_a_page_that_gives_no_shows_counts_as_a_failure(self):
+        self.answers = {1: self.shows((-1, 1, "Now"))}
+        self.guide.refresh()
+        self.now += schedule.GUIDE_SECONDS
+        self.answers = {1: []}
+        self.assertFalse(self.guide.read(self.a))
+        row = self.guide.health()[0]
+        self.assertEqual((row["state"], row["error"], row["shows"]), ("failing", "no shows found", 1))
+
+    def test_each_reader_is_read_again_on_its_own_interval_and_sooner_after_a_failure(self):
+        self.answers = {1: self.shows((0, 99, "A")), 2: OSError("down")}
+        self.guide.refresh()
+        self.asked.clear()
+        self.now += schedule.RETRY_SECONDS - 1
+        self.guide.refresh()
+        self.assertEqual(self.asked, [])
+        self.now += 1
+        self.guide.refresh()
+        self.assertEqual(self.asked, [2])                   # the one that failed, already
+        self.answers[2] = self.shows((0, 99, "B"))
+        self.now += schedule.GUIDE_SECONDS
+        self.asked.clear()
+        self.guide.refresh()
+        self.assertEqual(sorted(self.asked), [1, 2])        # the quick one is due; the slow one failed last time
+        self.now += schedule.GUIDE_SECONDS
+        self.asked.clear()
+        self.guide.refresh()
+        self.assertEqual(self.asked, [1])                   # the slow one read well, so it waits its six hours
+
+    def test_everything_reads_them_all_whatever_is_due(self):
+        self.answers = {1: self.shows((0, 1, "A")), 2: self.shows((0, 1, "B"))}
+        self.guide.refresh()
+        self.asked.clear()
+        self.guide.refresh(everything=True)
+        self.assertEqual(sorted(self.asked), [1, 2])
+
+    def test_shows_outside_the_stretch_are_dropped_and_the_rest_tidied(self):
+        self.answers = {1: self.shows((-9, -2, "Long over"), (-2, 1, "On"), (1, None, "Open"), (60, 61, "Too far ahead"))}
+        self.guide.refresh()
+        self.assertEqual([(s["title"], s.get("open", False)) for s in self.guide.shows(self.a)], [("On", False), ("Open", False)])
+
+    def test_the_grid_gets_a_row_per_station(self):
+        self.answers = {1: self.shows((-1, 1, "Now"), (1, 2, "Next"), (30, 31, "Tomorrow"))}
+        self.guide.refresh()
+        rows = self.guide.window(NOW, NOW + 3 * HOUR)
+        self.assertEqual([(row["slot"], row["name"], row["state"]) for row in rows], [(1, "A", "ok"), (2, "B", "failing"), (3, "C", "none")])
+        self.assertEqual([s["title"] for s in rows[0]["shows"]], ["Now", "Next"])
+        self.assertEqual(rows[1]["shows"], [])
+
+    def test_what_it_hands_out_cannot_change_what_it_holds(self):
+        self.answers = {1: self.shows((-1, 1, "Now"))}
+        self.guide.refresh()
+        self.guide.on_now(self.a)["title"] = "Scribbled on"
+        self.assertEqual(self.guide.on_now(self.a)["title"], "Now")
+
+
+
+class ReaderListTests(unittest.TestCase):
+    def test_every_reader_says_where_its_schedule_comes_from(self):
+        for name, reader in schedule.GUIDES.items():
+            self.assertGreater(len(reader.source), 10, name)
+            self.assertNotIn("\u2014", reader.source, name)
+            self.assertIn(reader.every, (schedule.GUIDE_SECONDS, schedule.GUIDE_SLOW_SECONDS), name)
+
+    def test_the_readers_that_scrape_are_the_ones_that_read_web_pages(self):
+        self.assertEqual(sorted(name for name, reader in schedule.GUIDES.items() if reader.scraped),
+                         ["current", "wfuv", "wqxr", "wwoz"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,6 +4,9 @@ Each feed is split into a pure `parse_*` function (unit tested in tests/) and a 
 fetcher that does the network call. A fetcher returns a dict with any of:
 title, artist, album, show, art, note, started, duration, kind. Fetchers may raise; the cache handles that.
 
+`show` is the programme on air where the feed itself names it. For the feeds that do not, the
+dashboard adds it from the programme guide (schedule.py) with `with_show`.
+
 `kind` is "programme" when the title is a show, a DJ or a talk segment and not a song. The card
 looks the same either way; the song log (history.py) uses it to keep such entries out of a
 station's list of songs.
@@ -49,6 +52,7 @@ def check_tls() -> None:
         pass
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
 PROGRAMME = "programme"                # the `kind` of an answer that names a show, not a song
+NOTHING = "Nothing reported right now"  # the note when a feed answers and names neither a song nor a show
 
 
 def http_get(url: str, timeout: float = 6, headers: Optional[Dict[str, str]] = None) -> str:
@@ -140,17 +144,6 @@ def fetch_icy(st: Station) -> Info:
     return parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
 
 
-# ---- TuneIn (show names only; used to enrich feeds that lack them) ---------
-def tunein_show(guide_id: str) -> Optional[str]:
-    if not guide_id:
-        return None
-    try:
-        data = http_json(f"https://feed.tunein.com/profiles/{guide_id}/nowPlaying", timeout=4)
-        return (data.get("Header") or {}).get("Subtitle")
-    except Exception:
-        return None
-
-
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
 def _cadence_show(data: dict) -> str:
     on = data.get("onNow") or {}
@@ -171,17 +164,12 @@ def parse_cadence_song(data: dict) -> Info:
 
 
 def parse_cadence_program(data: dict) -> Info:
-    """The programme on air and what follows it: the best available for talk stations."""
-    on, nxt = data.get("onNow") or {}, data.get("upNext") or {}
+    """The programme on air: the best available for talk stations. When it ends and what follows
+    come from the programme guide (schedule.py), which gives them in the phone's own time."""
+    on = data.get("onNow") or {}
     if not on.get("programName"):
         return {}
-    end, next_name = on.get("endTime"), nxt.get("programName")
-    if end:
-        upcoming = f"Until {end}" + (f", then {next_name}" if next_name else "")
-    else:
-        upcoming = f"Next: {next_name}" if next_name else ""
-    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "show": upcoming,
-            "kind": PROGRAMME}
+    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "kind": PROGRAMME}
 
 
 def fetch_cadence(st: Station) -> Info:
@@ -281,7 +269,6 @@ def fetch_current(st: Station) -> Info:
     if not info.get("title"):   # fall back to the MP3 mount, which carries a "Title-Artist" string
         text = read_icy_title("https://current.stream.publicradio.org/current.mp3")
         info = {"title": text} if text else {}
-    info["show"] = tunein_show(st.feed_arg)
     return info
 
 
@@ -319,7 +306,6 @@ def fetch_wxpn(st: Station) -> Info:
             break
     if not fetched and last_error is not None:
         raise last_error
-    info["show"] = tunein_show(st.feed_arg)
     return info
 
 
@@ -340,9 +326,7 @@ def parse_wfuv(page: str) -> Info:
 
 
 def fetch_wfuv(st: Station) -> Info:
-    info = parse_wfuv(http_get("https://wfuv.org/playlist", timeout=8))
-    info["show"] = tunein_show(st.feed_arg)
-    return info
+    return parse_wfuv(http_get("https://wfuv.org/playlist", timeout=8))
 
 
 # ---- Song length from a public catalogue ------------------------------------
@@ -409,14 +393,31 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
 }
 
 
+def _between_songs(show: str) -> Info:
+    return {"title": show, "album": "Between songs", "kind": PROGRAMME}
+
+
+def with_show(info: Info, show: str) -> Info:
+    """An answer from `now_playing` with the programme guide's show on air added, for a feed that
+    names none. The feed's own show always stands. A feed with nothing to report becomes the
+    programme, as it would had the feed named the show itself."""
+    if not show or info.get("show"):
+        return info
+    if info.get("note") == NOTHING:
+        return _between_songs(show)
+    if "".join(words(info.get("title") or "")) == "".join(words(show)):
+        return info                 # the answer already is the programme: do not say it twice
+    return {**info, "show": show}
+
+
 def now_playing(st: Station) -> Info:
     """Look up one station and normalise the result. Raises if the feed is unreachable."""
     info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
-            info = {"title": info["show"], "album": "Between songs", "kind": PROGRAMME}
+            info = _between_songs(info["show"])
         else:
-            info = {"note": "Nothing reported right now"}
+            info = {"note": NOTHING}
     if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
             and info.get("kind") != PROGRAMME):
         try:
