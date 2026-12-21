@@ -1112,7 +1112,10 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
   one before it, so the page read "It did not take v20" on a Mac that was running v20; the
   commit in brackets is what tells them apart. And the reason kept is the last line of the
   test run, which counts the failures but does not name the test.
-- **Still owed:** the refusal clearing by itself when a good version follows (see T1).
+- **The refusal clearing by itself (21 Dec 2026).** The version that removed the failing test
+  was merged at 09:12. At 09:16 the dashboard tested it, moved onto it and restarted, and the
+  status page and `python3 service.py status` no longer mentioned a refusal. Nothing was
+  clicked. Nothing is owed on this idea.
 
 ### R8. A hosted version, for listening anywhere
 
@@ -1503,7 +1506,8 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The last 10 songs across midnight (see L3).
 - L11 in a Mac browser, muted (see L11).
 - A hold lifting by itself when GitHub's main has something newer (see R2).
-- An update that fails its tests on the real Mac, seen on 21 Dec 2026 (see R7).
+- An update that fails its tests on the real Mac, and the refusal clearing by itself when a
+  good version followed, both seen on 21 Dec 2026 (see R7).
 - v20 itself on the deployed dashboard (see H1).
 
 **Still owed:**
@@ -1539,9 +1543,6 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
   one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
   2026; the menu item itself has not been clicked.
-- A refusal clearing by itself when a good version follows the refused one (R7). The refusal
-  itself was seen on 21 Dec 2026; the version after it is the one that removed the failing
-  test.
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
   browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
