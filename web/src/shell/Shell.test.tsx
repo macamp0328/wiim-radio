@@ -30,7 +30,7 @@ describe('shell, on a phone', () => {
     // deck: tray of keys, strip, bottom keys (by slot, so a built piece replacing its stub still passes)
     const deck = screen.getByRole('main', { name: 'Deck' });
     expect(
-      [...deck.querySelectorAll('[data-slot]')].map((el) => el.getAttribute('data-slot')),
+      [...deck.querySelectorAll(':scope > [data-slot]')].map((el) => el.getAttribute('data-slot')),
     ).toEqual(['keys', 'strip', 'bottom-keys']);
     // a layer over the deck holds the player and the tuning-in show
     expect(

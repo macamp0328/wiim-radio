@@ -27,6 +27,16 @@ export default function Keys() {
       if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
       return;
     }
+    if (!st.canPlay) {
+      // Nothing to ask the server: say why the key is washed out.
+      actions.toast(
+        mode === 'house'
+          ? 'The speakers are off or not answering'
+          : `No stream to play for ${st.name} on this phone`,
+        'warn',
+      );
+      return;
+    }
     void actions.play(st.slot);
   };
 

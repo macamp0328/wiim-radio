@@ -6,6 +6,7 @@ import {
   OnAirSample,
   type SampleSetName,
   type StationRow,
+  sampleSet,
   useOnAir,
 } from '../../api';
 import Keys, { last10Hash } from './index';
@@ -38,7 +39,7 @@ function withStore(set: SampleSetName, switchMs?: number) {
 
 const keys = () => screen.getAllByRole('button');
 const keyOf = (slot: number) => {
-  const el = document.querySelector<HTMLButtonElement>(`.stkey[data-slot="${slot}"]`);
+  const el = document.querySelector<HTMLButtonElement>(`.stkey[data-station="${slot}"]`);
   if (!el) throw new Error(`no key for slot ${slot}`);
   return el;
 };
@@ -130,6 +131,27 @@ describe('tapping a key', () => {
     await waitFor(() => expect(target).toHaveAttribute('aria-pressed', 'true'));
     expect(keyOf(2)).toBe(target);
     expect(target).toHaveFocus();
+  });
+});
+
+describe('a key that cannot play', () => {
+  it('is washed out and says why, without asking the server', async () => {
+    const set = sampleSet('house');
+    for (const d of set.now.devices ?? []) d.ok = false;
+    const s = createSampleStore({ set });
+    render(
+      <OnAirProvider store={s.store}>
+        <Keys />
+        <Toasts />
+      </OnAirProvider>,
+    );
+    const key = keyOf(2);
+    expect(key).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(key);
+    await waitFor(() =>
+      expect(screen.getByTestId('toast')).toHaveTextContent(/speakers are off or not answering/),
+    );
+    expect(plays(s)).toHaveLength(0);
   });
 });
 
@@ -240,6 +262,17 @@ describe('the long press', () => {
     const key = keyOf(3);
     press(key, 10, 10);
     fireEvent.pointerMove(key, { pointerType: 'touch', clientX: 10, clientY: 40 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 500);
+    });
+    expect(window.location.hash).toBe('');
+  });
+
+  it('does not open Last 10 if the key goes away mid-press', () => {
+    vi.useFakeTimers();
+    const { unmount } = sample('house');
+    press(keyOf(3));
+    unmount();
     act(() => {
       vi.advanceTimersByTime(LONG_PRESS_MS + 500);
     });

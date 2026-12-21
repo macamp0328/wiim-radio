@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, Well } from '../../theme';
 import { markOf, shortName, songBox, spokenName } from './what';
@@ -52,7 +59,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
  * One station: a deep key with its logo, name, city, lamp, listener bubble and song box.
  *
  * Hooks for the tuning-in show (#81), all on the key's own element:
- *   data-slot, data-playing, data-tuning, data-stale   "true" or "false"
+ *   data-station (the slot number), data-playing, data-tuning, data-stale   "true" or "false"
  *   .stkey-lamp[data-lamp="off|on|tuning"]             the lamp (a ring ::after is free to use)
  * A key that is being tuned stays latched (it drops at once); the lamp turns amber.
  */
@@ -68,6 +75,10 @@ export function StationKey({ station: st, onTune, onLast10, hintId }: StationKey
     timer.current = null;
     start.current = null;
   };
+
+  // A key that goes away mid-press must not open Last 10 afterwards.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cancel only touches refs
+  useEffect(() => cancel, []);
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -124,7 +135,7 @@ export function StationKey({ station: st, onTune, onLast10, hintId }: StationKey
       aria-keyshortcuts="Shift+Enter"
       aria-disabled={unplayable ? true : undefined}
       aria-busy={st.tuning ? true : undefined}
-      data-slot={st.slot}
+      data-station={st.slot}
       data-playing={String(st.playing)}
       data-tuning={String(st.tuning)}
       data-stale={String(st.stale)}
