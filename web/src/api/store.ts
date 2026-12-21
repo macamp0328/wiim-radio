@@ -440,13 +440,17 @@ export function createStore(options: StoreOptions): Store {
   // Each thing asked for on request keeps its own count of asks, so a slow earlier answer can
   // never land on top of a newer one (the same guard `refresh` has with `loadSeq`).
   const askSeq: Record<string, number> = {};
+  const nextAsk = (id: string): number => {
+    askSeq[id] = (askSeq[id] ?? 0) + 1;
+    return askSeq[id];
+  };
 
   async function fetchInto<K extends 'saved' | 'guide' | 'status' | 'version', T>(
     key: K,
     get: () => Promise<Result<T>>,
     onData?: (data: T) => Partial<State>,
   ): Promise<void> {
-    const seq = (askSeq[key] = (askSeq[key] ?? 0) + 1);
+    const seq = nextAsk(key);
     const had = state[key] as Resource<T>;
     set({ [key]: { ...had, loading: true } } as Partial<State>);
     const result = await get();
@@ -473,7 +477,7 @@ export function createStore(options: StoreOptions): Store {
 
   async function loadHistory(slot: number): Promise<void> {
     const id = `history:${slot}`;
-    const seq = (askSeq[id] = (askSeq[id] ?? 0) + 1);
+    const seq = nextAsk(id);
     const had = state.history[slot] ?? empty<HistoryAnswer>();
     set({ history: { ...state.history, [slot]: { ...had, loading: true } } });
     const result = await client.history(slot);
