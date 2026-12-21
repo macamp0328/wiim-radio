@@ -11,8 +11,9 @@ Follow the shipping checklist in `CLAUDE.md` and `AGENTS.md`:
    push straight to `main`).
 4. Once merged, GitHub Actions `Auto Release` stamps the `changelog.d/` fragment into
    `CHANGELOG.md` with the next version number, pushes the release commit, and publishes the GitHub
-   Release automatically. Wait for the Mac's auto-updater (or run `python3 service.py update` once
-   `Auto Release` finishes) and confirm `python3 service.py status` shows the latest commit running.
+   Release automatically. Run `python3 service.py wait`: it asks the dashboard to look at once
+   and returns when the Mac is running the latest commit, about half a minute after the merge
+   (exit code 1 means the version was refused or held; do not force it through).
 5. Smoke-test the deployed dashboard (read-only towards streamers unless playback testing was
    agreed) and report what was verified.
 6. Run `python3 dev.py worktrees` to see if any merged worktrees are ready to prune.

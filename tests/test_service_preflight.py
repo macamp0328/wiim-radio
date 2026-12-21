@@ -48,10 +48,10 @@ class PreflightTests(unittest.TestCase):
     def test_new_code_with_the_parallel_runner_is_tested_by_it(self):
         # What the real project has: runtests.py at the top, one process per test file.
         runner = (Path(service.__file__).resolve().parent / "runtests.py").read_text(encoding="utf-8")
-        (self.repo / "runtests.py").write_text(runner + "\nopen('.tmp/ran-by-runner', 'w').close()\n", encoding="utf-8")
+        (self.repo / "runtests.py").write_text(runner, encoding="utf-8")
         (self.repo / "tests" / "test_other.py").write_text(
             "import os\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n"
-            "        self.assertTrue(os.path.exists('.tmp'))\n")
+            "        self.assertTrue(os.path.exists('runtests.py'))\n")
         git(self.repo, "add", "runtests.py", "tests/test_other.py")
         self.assertEqual(service.preflight(self.commit("self.assertTrue(True)")), (True, ""))
         self.assertEqual(service.preflight(self.commit("self.fail('no')")), (False, "FAILED in tests/test_it.py"))
@@ -71,9 +71,19 @@ class PreflightTests(unittest.TestCase):
     def test_the_copy_is_bare_and_not_marked_as_hosted(self):
         body = "self.assertFalse(os.path.exists('.git')); self.assertNotIn('ONAIR_HOSTED', os.environ); " \
                "self.assertFalse([k for k in os.environ if k.startswith('GIT_')]); import tempfile; " \
-               "self.assertEqual(os.path.realpath(tempfile.gettempdir()), os.path.realpath('.tmp'))"   # cleared with the copy
+               "self.assertEqual(os.path.realpath(tempfile.gettempdir()), os.path.realpath('../tmp')); " \
+               "self.assertEqual(sorted(os.listdir('..')), ['copy', 'tmp'])"      # beside the copy, and cleared with it
         with mock.patch.dict(os.environ, {"ONAIR_HOSTED": "1", "GIT_DIR": str(self.repo / ".git")}):
             self.assertEqual(service.preflight(self.commit(body)), (True, ""))
+
+    def test_the_tests_temporary_files_are_not_inside_the_copy(self):
+        # The test files run side by side. One scans the whole copy for secrets and forbidden
+        # files (tests/test_dev.py) while others write throwaway certificate keys to the temporary
+        # folder: with that folder inside the copy, a good version was refused (21 Dec 2026).
+        body = "import tempfile; open(os.path.join(tempfile.gettempdir(), 'server.key'), 'w').close(); " \
+               "found = [os.path.join(d, f) for d, _, fs in os.walk('.') for f in fs if f.endswith('.key')]; " \
+               "self.assertEqual(found, [])"
+        self.assertEqual(service.preflight(self.commit(body)), (True, ""))
 
     def test_tests_that_never_finish_are_refused(self):
         commit = self.commit("import time; time.sleep(30)")

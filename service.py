@@ -709,14 +709,19 @@ def preflight(commit: str) -> Tuple[bool, str]:
     late = False
     _GATE_IDLE.clear()
     try:
-        with tempfile.TemporaryDirectory(prefix="onair-preflight-") as folder:
+        with tempfile.TemporaryDirectory(prefix="onair-preflight-") as held:
+            # The copy and the tests' own temporary files sit side by side in one folder, so both
+            # go together even when the run is cut short. Not one inside the other: the test files
+            # run side by side, and one of them scans the whole copy for secrets while another is
+            # writing throwaway certificate keys to the temporary folder.
+            folder, scratch = os.path.join(held, "copy"), os.path.join(held, "tmp")
+            os.mkdir(folder)
+            os.mkdir(scratch)
             with tarfile.open(fileobj=io.BytesIO(packed.stdout)) as tar:
                 try:
                     tar.extractall(folder, filter="data")
                 except TypeError:                # a Python from before the filter existed
                     tar.extractall(folder)
-            scratch = os.path.join(folder, ".tmp")   # the tests' own temporary files go with the copy,
-            os.mkdir(scratch)                        # even when the run is cut short
             env["TMPDIR"] = scratch
             with _GATE_LOCK:
                 if _stopping:
