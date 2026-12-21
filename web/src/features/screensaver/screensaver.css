@@ -1,0 +1,773 @@
+/*
+ * The screensaver (issue #82). Values are from screens H and O, docs/design/source/phone.dc.html
+ * and wide.dc.html. It covers the whole window and lays itself out from the window's shape: one
+ * column on a phone, map beside the words when the window is wider than it is tall.
+ */
+.saver {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  container: saver / size;
+  background:
+    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
+  color: var(--ink);
+  font: 400 17px / 1.1 var(--font-label);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: grow var(--dur-grow) var(--ease-out) backwards;
+}
+
+.saver p {
+  margin: 0;
+}
+
+/* It covers the window, so what is underneath must not leave a scrollbar beside it. */
+:root:has(.saver[data-covering]) {
+  overflow: hidden;
+}
+
+/* Everything sits in here, and the whole of it drifts a few pixels against burn-in. */
+.saver-drift {
+  display: grid;
+  height: 100%;
+  padding: calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  gap: 8px;
+  grid-template:
+    "light clock" auto
+    "map map" auto
+    "words words" minmax(0, 1fr)
+    "ticker ticker" auto
+    "back back" auto
+    / auto minmax(0, 1fr);
+  transition: translate 3s ease-in-out;
+}
+
+/* Above the sunburst, which spreads out from the map behind everything else. */
+.saver-light,
+.saver-clock,
+.saver-words,
+.saver-ticker,
+.key.saver-back {
+  position: relative;
+  z-index: 1;
+}
+
+.saver-light {
+  grid-area: light;
+  align-self: center;
+  width: 134px;
+}
+
+.saver-clock {
+  display: flex;
+  flex-direction: column;
+  grid-area: clock;
+  gap: 2px;
+  align-self: center;
+  justify-self: end;
+  text-align: right;
+}
+
+.saver-clock time {
+  font: 400 30px / 1 var(--font-name);
+}
+
+.saver-clock span {
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+/* ---- the map ---------------------------------------------------------------------------- */
+.saver-stage {
+  position: relative;
+  z-index: 0;
+  grid-area: map;
+  justify-self: center;
+  width: min(100%, calc(var(--saver-ratio) * 36cqh));
+  aspect-ratio: var(--saver-ratio);
+  container-type: inline-size;
+}
+
+.saver-sun {
+  position: absolute;
+  z-index: -1;
+  width: 250vmax;
+  height: 250vmax;
+  background: repeating-conic-gradient(var(--faceplate) 0 10deg, var(--saver-tint) 10deg 20deg);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.saver-sun[data-live="true"] {
+  animation: saver-spin 120s linear infinite;
+}
+
+.saver-drawing,
+.saver-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.saver-land {
+  fill: #f3e2b4;
+}
+
+/* Bands of the station's colours pouring out of its city, kept inside the coast. */
+.saver-rings {
+  --u: calc(100cqw / 344);
+  background: repeating-radial-gradient(
+    circle at var(--saver-x) var(--saver-y),
+    var(--saver-c0) calc((var(--saver-p) - 96) * var(--u)) calc((var(--saver-p) - 72) * var(--u)),
+    var(--saver-c1) calc((var(--saver-p) - 72) * var(--u)) calc((var(--saver-p) - 48) * var(--u)),
+    var(--saver-c2) calc((var(--saver-p) - 48) * var(--u)) calc((var(--saver-p) - 24) * var(--u)),
+    var(--saver-c3) calc((var(--saver-p) - 24) * var(--u)) calc(var(--saver-p) * var(--u))
+  );
+  animation: saver-rings 3.2s linear infinite;
+}
+
+.saver-coast {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.saver-lake {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.saver-leader {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.saver-pin {
+  fill: var(--ink);
+}
+
+.saver-route path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.saver-route-casing {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.saver-route-signal {
+  stroke: var(--red-hot);
+  stroke-width: 2.5;
+  stroke-dasharray: 10 8;
+}
+
+.saver-route[data-state="playing"] .saver-route-signal {
+  animation: saver-flow 1.1s linear infinite;
+}
+
+/* While tuning the route draws itself from the city to the house; the signal comes on at lock. */
+.saver-route[data-state="tuning"] .saver-route-casing {
+  stroke-dasharray: 100 100;
+  animation: saver-draw 1.8s ease-in-out backwards;
+}
+
+.saver-route[data-state="tuning"] .saver-route-signal {
+  opacity: 0;
+}
+
+.saver-house {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.saver-home text {
+  fill: var(--ink);
+  stroke: var(--panel);
+  stroke-width: 3;
+  paint-order: stroke;
+  font: 400 15px var(--font-label);
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+/* A station: a 40 px tap box (more on a big map) round a little face. */
+.saver-spot {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: max(40px, 11.6cqw);
+  height: max(40px, 11.6cqw);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  translate: -50% -50%;
+}
+
+.saver-spot[data-state="playing"],
+.saver-spot[data-state="tuning"] {
+  z-index: 3;
+}
+
+.saver-face {
+  display: block;
+  width: max(20px, 6.4cqw);
+  aspect-ratio: 1;
+  border: 2.5px solid var(--ink);
+  border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
+  background: var(--st-face);
+  box-shadow: 0 3px 0 rgb(42 26 46 / 0.35);
+  transition: width 0.25s;
+}
+
+.saver-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+}
+
+.saver-spot[data-state="playing"] .saver-face,
+.saver-spot[data-state="tuning"] .saver-face {
+  width: max(36px, 11.6cqw);
+  box-shadow:
+    0 0 0 3px var(--well-white),
+    0 0 0 5px var(--ink);
+}
+
+.saver-spot[data-state="playing"] .saver-face {
+  animation: saver-bob 0.5s ease-in-out infinite;
+}
+
+.saver-spot[data-state="tuning"] .saver-face {
+  animation: saver-hunt 0.8s ease-out infinite;
+}
+
+.saver-spot[aria-disabled="true"] .saver-face {
+  opacity: 0.6;
+}
+
+/* A note leaves from beside the face that is singing: its left edge, never its middle. */
+.saver-note {
+  translate: 0 0;
+  margin: calc(-1 * max(18px, 5.8cqw) - 12px) 0 0 calc(max(18px, 5.8cqw) - 8px);
+  position: absolute;
+  z-index: 4;
+  color: var(--ink);
+  font: 700 28px / 1 system-ui;
+  opacity: 0;
+  pointer-events: none;
+  animation: saver-note 2.4s ease-out infinite;
+}
+
+.saver-note + .saver-note {
+  font-size: 22px;
+  animation-delay: -1.2s;
+}
+
+/* ---- the words -------------------------------------------------------------------------- */
+/*
+ * A column that wraps: when a line does not fit, it goes whole into a second column, out of
+ * sight, instead of being cut through the middle. So the order is the order of what matters.
+ */
+.saver-words {
+  --saver-gap: 11px;
+
+  display: flex;
+  flex-flow: column wrap;
+  grid-area: words;
+  gap: var(--saver-gap) 100px;
+  align-content: flex-start;
+  align-items: center;
+  /* Centred, but when it is all too tall it starts at the top, so the station is never cut. */
+  justify-content: safe center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.saver-words > * {
+  flex: none;
+  width: 100%;
+}
+
+.saver-words > .saver-pill {
+  width: auto;
+  max-width: 100%;
+}
+
+.saver-pill {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 4px 11px 4px 4px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--st-face);
+  box-shadow: 0 4px 0 rgb(42 26 46 / 0.3);
+  white-space: nowrap;
+}
+
+.well.saver-logo {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  color: var(--st-deep);
+  font: 400 11px / 1 var(--font-name);
+}
+
+.saver-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.saver-name {
+  min-width: 0;
+  overflow: hidden;
+  font: 400 19px / 1.1 var(--font-name);
+  text-overflow: ellipsis;
+}
+
+.saver-city {
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.saver-words .saver-title {
+  display: -webkit-box;
+  /* room for the two shadows, which the clamp would otherwise cut off */
+  margin: 0 -8px -8px;
+  padding: 0 8px 8px;
+  overflow: hidden;
+  font: 400 clamp(32px, 6.4cqh, 54px) / 0.98 var(--font-name);
+  overflow-wrap: anywhere;
+  text-shadow:
+    3px 3px 0 var(--saver-c0),
+    6px 6px 0 var(--saver-c2);
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.saver-words .saver-title[data-size="long"] {
+  font-size: clamp(28px, 5cqh, 42px);
+}
+
+.saver-words .saver-title[data-size="longer"] {
+  font-size: clamp(24px, 4cqh, 32px);
+}
+
+.saver-words .saver-hand {
+  display: -webkit-box;
+  padding: 0 4px 3px;
+  overflow: hidden;
+  font: 700 38px / 1 var(--font-hand);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.saver-lines {
+  display: contents;
+  text-transform: uppercase;
+}
+
+.saver-lines > p {
+  flex: none;
+  width: 100%;
+}
+
+/* The lines sit closer to each other than to the song above them. */
+.saver-lines > p + p {
+  margin-top: calc(3px - var(--saver-gap));
+}
+
+/* A show with two long names keeps to two lines. */
+.saver .saver-show {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- the ticker and the way back -------------------------------------------------------- */
+.saver-ticker {
+  display: flex;
+  grid-area: ticker;
+  align-items: center;
+  height: 36px;
+  min-width: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--well-dark);
+  color: var(--readout-green);
+  box-shadow: inset 0 5px 7px rgb(0 0 0 / 0.7);
+  font-size: 18px;
+}
+
+.saver-also {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  padding: 0 9px;
+  border-right: 3px solid var(--ink);
+  background: var(--amber);
+  color: var(--ink);
+  font: 400 13px / 1 var(--font-name);
+  white-space: nowrap;
+}
+
+.saver-crawl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.saver-crawl b {
+  color: var(--amber);
+  font-weight: 400;
+}
+
+.saver-run {
+  display: inline-flex;
+  animation: saver-crawl linear infinite;
+}
+
+.saver-run ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saver-run li {
+  padding: 0 13px;
+}
+
+.saver .saver-step {
+  overflow: hidden;
+  padding: 0 12px;
+  text-overflow: ellipsis;
+}
+
+.key.saver-back {
+  grid-area: back;
+  height: 52px;
+  font-size: 17px;
+}
+
+/* A short phone: everything a little tighter. */
+@container saver (max-height: 780px) and (max-aspect-ratio: 5 / 4) {
+  .saver-drift {
+    gap: 6px;
+  }
+
+  .saver-stage {
+    width: min(100%, calc(var(--saver-ratio) * 30cqh));
+  }
+
+  .saver-words {
+    --saver-gap: 6px;
+  }
+
+  .saver-words .saver-hand {
+    font-size: 30px;
+  }
+
+  .saver-lines > p {
+    font-size: 15px;
+  }
+}
+
+/* ---- wide (screen O): the map on the left, the sign, words and clock down the right ------ */
+@container saver (min-aspect-ratio: 5 / 4) {
+  .saver-drift {
+    padding: 24px 28px;
+    gap: 14px 24px;
+    grid-template:
+      "map light" auto
+      "map words" minmax(0, 1fr)
+      "map clock" auto
+      "ticker back" auto
+      / minmax(0, 1fr) clamp(280px, 33cqw, 640px);
+  }
+
+  .saver-light {
+    justify-self: start;
+    zoom: 1.5;
+  }
+
+  .saver-clock {
+    flex-direction: row;
+    gap: 14px;
+    align-items: baseline;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .saver-clock time {
+    font-size: clamp(30px, 5.2cqw, 112px);
+  }
+
+  .saver-clock span {
+    font-size: clamp(16px, 1.6cqw, 32px);
+  }
+
+  .saver-stage {
+    align-self: center;
+    width: min(100%, calc(var(--saver-ratio) * 74cqh));
+  }
+
+  .saver-words {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .saver-words .saver-title {
+    font-size: clamp(32px, min(5.1cqw, 9cqh), 112px);
+  }
+
+  .saver-words .saver-title[data-size="long"] {
+    font-size: clamp(28px, min(3.9cqw, 7cqh), 86px);
+  }
+
+  .saver-words .saver-title[data-size="longer"] {
+    font-size: clamp(24px, min(3cqw, 5.4cqh), 64px);
+  }
+
+  .saver-words .saver-hand {
+    font-size: clamp(30px, 3.9cqw, 80px);
+  }
+
+  .saver-lines > p {
+    font-size: clamp(16px, 1.6cqw, 30px);
+  }
+
+  .saver-ticker {
+    align-self: center;
+    height: 52px;
+    font-size: clamp(18px, 1.9cqw, 34px);
+  }
+
+  .saver-also {
+    padding: 0 14px;
+    font-size: clamp(14px, 1.4cqw, 24px);
+  }
+
+  .key.saver-back {
+    justify-self: stretch;
+    align-self: start;
+  }
+}
+
+/* A wall screen or a television: the sign grows too. */
+@container saver (min-aspect-ratio: 5 / 4) and (min-width: 1600px) {
+  .saver-light {
+    zoom: 2.3;
+  }
+}
+
+/* A low wide window (a small laptop, a tablet): a smaller sign and clock leave the words room. */
+@container saver (min-aspect-ratio: 5 / 4) and (max-height: 650px) {
+  .saver-drift {
+    padding: 16px 20px;
+    gap: 8px 18px;
+  }
+
+  .saver-light {
+    zoom: 1.1;
+  }
+
+  .saver-clock time {
+    font-size: 40px;
+  }
+}
+
+/* A phone on its side: the sign and the clock share the top, so the words get the middle. */
+@container saver (min-aspect-ratio: 5 / 4) and (max-height: 500px) {
+  .saver-drift {
+    padding: 8px 14px 12px;
+    gap: 6px 14px;
+    grid-template:
+      "map light clock" auto
+      "map words words" minmax(0, 1fr)
+      "ticker back back" auto
+      / minmax(0, 1fr) 134px clamp(132px, 20cqw, 240px);
+  }
+
+  .saver-light {
+    zoom: 1;
+  }
+
+  .saver-clock {
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-end;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .saver-clock time {
+    font-size: 28px;
+  }
+
+  .saver-clock span {
+    font-size: 15px;
+  }
+
+  .saver-stage {
+    width: min(100%, calc(var(--saver-ratio) * 66cqh));
+  }
+
+  .saver-words {
+    --saver-gap: 4px;
+  }
+
+  .saver-pill {
+    margin-bottom: 0;
+    padding-block: 2px;
+  }
+
+  .well.saver-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .saver-words .saver-title,
+  .saver-words .saver-title[data-size="long"] {
+    font-size: clamp(22px, 8cqh, 40px);
+  }
+
+  .saver-words .saver-title[data-size="longer"] {
+    font-size: clamp(20px, 6cqh, 30px);
+  }
+
+  .saver-words .saver-hand {
+    font-size: 24px;
+  }
+
+  .saver-lines > p {
+    font-size: 14px;
+  }
+
+  .saver-ticker {
+    height: 36px;
+  }
+
+  .key.saver-back {
+    height: 44px;
+  }
+}
+
+/* "Hold still" without the device's setting (the bench); with the setting, motion.css does it. */
+.saver[data-still="true"],
+.saver[data-still="true"] .saver-drift,
+.saver[data-still="true"] .saver-sun,
+.saver[data-still="true"] .saver-face,
+.saver[data-still="true"] .saver-route path {
+  animation: none;
+  transition: none;
+}
+
+@property --saver-p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes saver-rings {
+  to {
+    --saver-p: 96;
+  }
+}
+
+@keyframes saver-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes saver-bob {
+  50% {
+    translate: 0 -12%;
+    scale: 1.1;
+  }
+}
+
+@keyframes saver-hunt {
+  0% {
+    box-shadow:
+      0 0 0 3px var(--amber),
+      0 0 0 5px var(--ink),
+      0 0 0 5px var(--amber);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px var(--amber),
+      0 0 0 5px var(--ink),
+      0 0 0 20px transparent;
+  }
+}
+
+@keyframes saver-note {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+    translate: 0 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    rotate: 18deg;
+    scale: 1.1;
+    translate: 26px -60px;
+  }
+}
+
+@keyframes saver-flow {
+  to {
+    stroke-dashoffset: -108;
+  }
+}
+
+@keyframes saver-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes saver-crawl {
+  to {
+    translate: -50% 0;
+  }
+}

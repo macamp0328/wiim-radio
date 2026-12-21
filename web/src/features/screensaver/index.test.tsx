@@ -1,10 +1,413 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import Screensaver from './index';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSampleStore, OnAirProvider, type SampleSet, type SampleSetName } from '../../api';
+import { Shell } from '../../shell/Shell';
+import { REDUCED_MOTION_QUERY } from '../../theme';
+import { stubMedia, unstubMedia } from '../../theme/testMedia';
+import { FAR_OFF, listenerAt, ON_A_PIN } from '../map/samples';
+import Screensaver, { backLabel } from './index';
+import { STEP_MS } from './Ticker';
+import { DRIFT, DRIFT_MS } from './timers';
 
-describe('screensaver', () => {
-  it('draws its stub', () => {
-    render(<Screensaver />);
-    expect(screen.getByText('screensaver')).toBeInTheDocument();
+const MINUTE = 60_000;
+let visibility: DocumentVisibilityState = 'visible';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 21, 18, 17, 30));
+  visibility = 'visible';
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => visibility,
+  });
+  window.history.replaceState(null, '', '/');
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  unstubMedia();
+  Reflect.deleteProperty(document, 'visibilityState');
+  Reflect.deleteProperty(navigator, 'wakeLock');
+});
+
+function show(set: SampleSetName | SampleSet = 'house', ui = <Screensaver />) {
+  const made = createSampleStore({ set });
+  const view = render(<OnAirProvider store={made.store}>{ui}</OnAirProvider>);
+  return { ...made, view };
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const saver = () => document.querySelector('.saver') as HTMLElement;
+const one = (selector: string) => document.querySelector(selector);
+const face = (name: RegExp) => within(saver()).getByRole('button', { name });
+const sent = (calls: string[]) => calls.filter((c) => c.startsWith('POST'));
+
+describe('screensaver, what it shows', () => {
+  it('shows the song large with its station, show, route and time, and the sign lit', () => {
+    show();
+    expect(saver()).toHaveAttribute('data-state', 'playing');
+    expect(one('.saver-title')).toHaveTextContent('1994 - Boom Bap feat. Rapsody');
+    expect(one('.saver-hand')).toHaveTextContent('Wyclef Jean');
+    expect(one('.saver-pill')).toHaveTextContent('The Current');
+    expect(one('.saver-show')).toHaveTextContent(/Until .+, then/);
+    expect(screen.getByText('Minneapolis to your house, over the internet.')).toBeInTheDocument();
+    expect(screen.getByText(/^It's .+ there, .+ you\.$/)).toBeInTheDocument();
+    expect(screen.getByText('On air: The Current')).toBeInTheDocument();
+  });
+
+  it("has a face for every station, with rings out of the playing one's city", () => {
+    const { store } = show('padded');
+    const stations = store.getSnapshot().stations;
+    expect(stations).toHaveLength(18);
+    expect(saver().querySelectorAll('[data-face]')).toHaveLength(18);
+    expect(one('.saver-rings')).toHaveAttribute('data-rings', '4');
+    expect(face(/Tune The Current/)).toHaveAttribute('data-state', 'playing');
+    expect(face(/Tune KEXP/)).toHaveAttribute('data-state', 'idle');
+    expect(saver().querySelectorAll('.saver-note')).toHaveLength(2);
+  });
+
+  it('draws the house and the route from the playing city to it', () => {
+    show();
+    expect(one('.saver-house')).toBeInTheDocument();
+    expect(one('.saver-route')).toHaveAttribute('data-to', '4');
+    expect(screen.getByText('Your house')).toBeInTheDocument();
+  });
+
+  it('has no house and no route with no place known for the listener', () => {
+    show('no-place');
+    expect(one('.saver-house')).toBeNull();
+    expect(one('.saver-route')).toBeNull();
+    expect(screen.getByText('The Current, from Minneapolis.')).toBeInTheDocument();
+    expect(one('.saver-rings')).toBeInTheDocument();
+  });
+
+  it("copes with a listener on a station's own pin", () => {
+    show(listenerAt(ON_A_PIN, 1));
+    expect(one('.saver-house')).toBeInTheDocument();
+    expect(one('.saver-route')).toHaveAttribute('data-to', '1');
+  });
+
+  it('says where a listener off the map is put, and draws the house at the edge', () => {
+    show(listenerAt(FAR_OFF));
+    expect(one('.saver-home')).toHaveAttribute('data-off', 'true');
+    expect(screen.getByText('Far off')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your network puts you near Farville, off this map\./),
+    ).toBeInTheDocument();
+  });
+
+  it('rests when stopped: the clock stays and the words say nothing is on', () => {
+    show('stopped');
+    expect(saver()).toHaveAttribute('data-state', 'stopped');
+    expect(one('.saver-title')).toHaveTextContent('Nothing on air');
+    expect(one('.saver-hand')).toHaveTextContent('tap a face to bring a station in');
+    expect(one('.saver-rings')).toBeNull();
+    expect(one('.saver-route')).toBeNull();
+    expect(one('.saver-pill')).toBeNull();
+    expect(one('.saver-note')).toBeNull();
+    expect(one('.saver-sun')).not.toHaveAttribute('data-live');
+    expect(one('.saver-clock time')).toHaveTextContent('6:17 PM');
+  });
+
+  it('shows a switch underway as tuning, with no rings and no faded faces', () => {
+    show('switching');
+    expect(saver()).toHaveAttribute('data-state', 'tuning');
+    expect(one('.saver-title')).toHaveTextContent('Tuning in');
+    expect(one('.saver-pill')).toHaveTextContent('WYEP');
+    expect(one('.saver-rings')).toBeNull();
+    expect(face(/Tune WYEP/)).toHaveAttribute('data-state', 'tuning');
+    expect(one('[data-face][aria-disabled]')).toBeNull();
+  });
+
+  it('lists what the other stations play in the ticker, not the one that is on', () => {
+    show();
+    const ticker = screen.getByRole('region', { name: 'What the other stations are playing' });
+    const list = within(ticker).getByRole('list');
+    expect(within(list).getByText('KEXP')).toBeInTheDocument();
+    expect(within(list).queryByText('The Current')).toBeNull();
+    // The second copy, for a crawl with no seam, is not read out.
+    expect(ticker.querySelectorAll('ul')).toHaveLength(2);
+  });
+
+  it('under "reduce motion" has no rings or notes, and the ticker steps', async () => {
+    stubMedia({ [REDUCED_MOTION_QUERY]: true });
+    show();
+    expect(one('.saver-rings')).toBeNull();
+    expect(one('.saver-note')).toBeNull();
+    expect(one('.saver-run')).toBeNull();
+    const first = one('.saver-step')?.textContent;
+    await wait(STEP_MS - 1);
+    expect(one('.saver-step')?.textContent).toBe(first);
+    await wait(1);
+    expect(one('.saver-step')?.textContent).not.toBe(first);
+  });
+
+  it("tells the device's own time and date, and turns with the minute", async () => {
+    show();
+    expect(one('.saver-clock time')).toHaveTextContent('6:17 PM');
+    expect(one('.saver-clock span')).toHaveTextContent('Mon, Dec 21');
+    await wait(29_000);
+    expect(one('.saver-clock time')).toHaveTextContent('6:17 PM');
+    await wait(1100);
+    expect(one('.saver-clock time')).toHaveTextContent('6:18 PM');
+    await wait(10 * MINUTE);
+    expect(one('.saver-clock time')).toHaveTextContent('6:28 PM');
+  });
+
+  it('drifts the whole picture a few pixels every two minutes, round a loop', async () => {
+    show();
+    const where = () => (one('.saver-drift') as HTMLElement).style.translate;
+    const home = where();
+    expect(DRIFT_MS).toBe(2 * MINUTE);
+    await wait(DRIFT_MS - 1);
+    expect(where()).toBe(home);
+    await wait(1);
+    const seen = [home, where()];
+    for (let i = 2; i < DRIFT.length; i++) {
+      await wait(DRIFT_MS);
+      seen.push(where());
+    }
+    expect(new Set(seen).size).toBe(DRIFT.length);
+    await wait(DRIFT_MS);
+    expect(where()).toBe(home);
+    for (const [x, y] of DRIFT) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(8);
+    // Every step moves something.
+    DRIFT.forEach(([x, y], i) => {
+      const [nx, ny] = DRIFT[(i + 1) % DRIFT.length] ?? [x, y];
+      expect(Math.hypot(nx - x, ny - y)).toBeGreaterThanOrEqual(4);
+    });
+  });
+});
+
+describe('screensaver, tapping a face', () => {
+  it('tunes to that station and stays', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { server } = show();
+    fireEvent.pointerDown(face(/Tune KEXP/), { clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(face(/Tune KEXP/), { clientX: 10, clientY: 10 });
+    fireEvent.click(face(/Tune KEXP/));
+    await wait(100);
+    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+    expect(back).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+
+  it('brings a station in from stopped', async () => {
+    const { server } = show('stopped');
+    fireEvent.click(face(/Tune KUTX/));
+    await wait(100);
+    expect(sent(server.calls)).toEqual(['POST /api/play/1']);
+  });
+
+  it('waits its turn during another switch, and says so', () => {
+    const { server, store } = show('switching');
+    fireEvent.click(face(/Tune KEXP/));
+    expect(sent(server.calls)).toEqual([]);
+    expect(store.getSnapshot().toast?.message).toMatch(/^Switching to WYEP/);
+  });
+});
+
+/** The page itself: the deck underneath, the screensaver over it. */
+function page(hash: string) {
+  const made = createSampleStore({ set: 'house' });
+  window.location.hash = hash;
+  render(
+    <OnAirProvider store={made.store}>
+      <Shell />
+    </OnAirProvider>,
+  );
+  return made;
+}
+
+/** Follow a link or the address bar. */
+function go(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+describe('screensaver, coming back', () => {
+  it('goes back to the map when opened from its key, on a touch that does nothing else', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { server } = page('#/map');
+    go('#/screensaver');
+    expect(within(saver()).getByRole('button', { name: 'Back to the map' })).toBeInTheDocument();
+    fireEvent.click(one('.saver-title') as Element);
+    fireEvent.click(one('.saver-title') as Element);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(sent(server.calls)).toEqual([]);
+    expect(window.location.hash).toBe('#/screensaver');
+  });
+
+  it('comes on by itself over the deck and goes back to it', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/');
+    await wait(5 * MINUTE);
+    go('#/screensaver');
+    expect(within(saver()).getByRole('button', { name: 'Back to the deck' })).toBeInTheDocument();
+    fireEvent.click(within(saver()).getByRole('button', { name: 'Back to the deck' }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes to the map when the page started on the screensaver', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/screensaver');
+    fireEvent.click(saver());
+    expect(window.location.hash).toBe('#/map');
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('takes the keys, so none reaches what is underneath', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    expect(saver()).toHaveFocus();
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    act(() => {
+      saver().dispatchEvent(enter);
+    });
+    expect(enter.defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', heard);
+  });
+
+  it("leaves the browser's own shortcuts alone", () => {
+    vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    show();
+    const reload = new KeyboardEvent('keydown', { key: 'r', metaKey: true, cancelable: true });
+    window.dispatchEvent(reload);
+    expect(reload.defaultPrevented).toBe(false);
+  });
+
+  it.each([
+    ['a swipe', { clientX: 200, clientY: 40 }, 0],
+    ['a long press', { clientX: 10, clientY: 10 }, 900],
+  ])('goes back on %s, which makes no click', async (_what, up, held) => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    fireEvent.pointerDown(saver(), { clientX: 10, clientY: 10 });
+    await wait(held);
+    fireEvent.pointerUp(saver(), up);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the click of a plain tap, so nothing of it lands underneath', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    fireEvent.pointerDown(saver(), { clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(saver(), { clientX: 12, clientY: 11 });
+    expect(back).not.toHaveBeenCalled();
+    fireEvent.click(saver());
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes nothing over on the bench', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const request = vi.fn();
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    show('house', <Screensaver preview />);
+    fireEvent.click(saver());
+    const key = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+    window.dispatchEvent(key);
+    expect(key.defaultPrevented).toBe(false);
+    expect(back).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+    expect(request).not.toHaveBeenCalled();
+    expect(saver()).not.toHaveFocus();
+    // The bench must still scroll: only the real one takes the page's scrollbar away.
+    expect(saver()).not.toHaveAttribute('data-covering');
+  });
+
+  it('says it covers the window, so the page under it keeps no scrollbar', () => {
+    show('house', <Screensaver />);
+    expect(saver()).toHaveAttribute('data-covering', 'true');
+  });
+
+  it('names the back key after where it goes', () => {
+    expect(backLabel(null)).toBe('Back to the map');
+    expect(backLabel('#/map')).toBe('Back to the map');
+    expect(backLabel('#/')).toBe('Back to the deck');
+    expect(backLabel('#/guide')).toBe('Back');
+  });
+});
+
+/** A Screen Wake Lock that says what was asked of it. */
+function fakeWakeLock(refuse = false) {
+  const locks: { released: boolean; release: ReturnType<typeof vi.fn> }[] = [];
+  const request = vi.fn(async (_type: string) => {
+    if (refuse) throw new DOMException('no', 'NotAllowedError');
+    const lock = {
+      released: false,
+      release: vi.fn(async () => {
+        lock.released = true;
+      }),
+    };
+    locks.push(lock);
+    return lock;
+  });
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+  return { locks, request };
+}
+
+const seen = (state: DocumentVisibilityState) =>
+  act(async () => {
+    visibility = state;
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+describe('screensaver, the screen stays awake', () => {
+  it('asks while it shows and lets go when it closes', async () => {
+    const { locks, request } = fakeWakeLock();
+    const { view } = show();
+    await wait(0);
+    expect(request).toHaveBeenCalledExactlyOnceWith('screen');
+    view.unmount();
+    expect(locks[0]?.release).toHaveBeenCalled();
+    await seen('visible');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when the page comes back, the browser having let go', async () => {
+    const { locks, request } = fakeWakeLock();
+    show();
+    await wait(0);
+    await seen('visible'); // still held: nothing to ask
+    expect(request).toHaveBeenCalledTimes(1);
+    if (locks[0]) locks[0].released = true;
+    await seen('hidden');
+    expect(request).toHaveBeenCalledTimes(1);
+    await seen('visible');
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets go of a lock that only arrives after it closed', async () => {
+    const { locks } = fakeWakeLock();
+    const { view } = show();
+    view.unmount();
+    await wait(0);
+    expect(locks[0]?.release).toHaveBeenCalled();
+  });
+
+  it('carries on quietly when the browser says no', async () => {
+    const { request } = fakeWakeLock(true);
+    const { store } = show();
+    await wait(0);
+    expect(request).toHaveBeenCalled();
+    expect(store.getSnapshot().toast).toBeNull();
+    expect(saver()).toBeInTheDocument();
+  });
+
+  it('carries on quietly where the browser has no such thing', async () => {
+    const { store, view } = show();
+    await seen('visible');
+    expect(store.getSnapshot().toast).toBeNull();
+    view.unmount();
   });
 });
