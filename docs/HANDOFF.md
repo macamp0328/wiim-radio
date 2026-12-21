@@ -368,7 +368,6 @@ Tested:
   Chromecast session (`vendor: CAST`, empty `current_uri`), which could not be resumed via the WiiM
   API after Stop. `wiim_presets.py check all` confirmed BeatBaton and newnewnew stayed up to date
   on the 12 presets with station 13 left off the preset tables.
-
 - **v23 deployed on the real streamers and browser (21 Dec 2026, muted, old funk off, Miles's go-ahead):**
   - *Through the deployed dashboard (`http://onair.local`, commit `f0f44b8`):* `POST /api/play/13`
     (104.5 Dave FM) answered 200 in 3.22 s with BeatBaton reading `play` on slot 13 (`current_uri()`
