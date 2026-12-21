@@ -1,6 +1,248 @@
-import { Stub } from '../../theme';
+// The screensaver (screens H and O, issue #82): the signal map filling the window, the song large,
+// a clock and what else is on. It opens from its key on the map, and by itself when idle
+// (`ScreensaverWatch`, which the shell mounts). It fills whatever window it is in, phone or wide.
+//
+// Any touch or key goes back to where the listener was, and that first touch does nothing else.
+// A tap on a station's face is the one exception: it tunes that station and the screensaver stays.
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { dayLabel, isSong, type StationRow, safeHref, useServerClock } from '../../api';
+import { Key, stationStyle, useReducedMotion, Well } from '../../theme';
+import Light from '../light';
+import { onTheMap, project } from '../map/geo';
+import { routeLine, timeIn, timeLine } from '../map/words';
+import { markOf, showLine } from '../strip/words';
+import { useTunedOnAir } from '../tuning';
+import { returnAddress } from './idle';
+import './screensaver.css';
+import { Stage } from './Stage';
+import { Ticker } from './Ticker';
+import { useDeviceClock, useDrift, useWakeLock } from './timers';
+import { ringStyle, tickerItems, titleSize } from './words';
 
-// Stub from #63. The session that builds this piece (#82) replaces the files in this folder.
-export default function Screensaver() {
-  return <Stub name="screensaver" issue="#82" />;
+export { IDLE_MS, ScreensaverWatch } from './idle';
+
+/** A finger that travels this far, or rests this long, will not be followed by a click. */
+const SWIPE_PX = 10;
+const HOLD_MS = 600;
+
+export interface ScreensaverProps {
+  /** Only draw it (the bench): no keys or taps taken over, no wake lock, no way back. */
+  preview?: boolean;
+  /** Hold everything that moves. Default: follow "reduce motion". */
+  still?: boolean;
+}
+
+/** Where the back key says it goes. */
+export function backLabel(address: string | null): string {
+  if (address === null || address.startsWith('#/map')) return 'Back to the map';
+  return address === '#/' || address === '#' ? 'Back to the deck' : 'Back';
+}
+
+/** Back to where the listener was, with no leftover screensaver in the Back button's way. */
+function goBack(): void {
+  if (returnAddress() !== null) window.history.back();
+  else window.location.replace('#/map'); // the page started here: the map is where its key is
+}
+
+/** Takes over touches and keys for as long as the screensaver shows. */
+function useLeaving(preview: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  const down = useRef<{ x: number; y: number; at: number } | null>(null);
+  const left = useRef(false);
+
+  const leave = useCallback(() => {
+    if (preview || left.current) return;
+    left.current = true;
+    goBack();
+  }, [preview]);
+
+  useEffect(() => {
+    if (preview) return;
+    left.current = false;
+    // Focus comes here, so that no key reaches whatever had it underneath.
+    root.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      // Keys with Ctrl, Alt or Command are the browser's own: they still do their job.
+      if (!(event.ctrlKey || event.altKey || event.metaKey)) event.preventDefault();
+      event.stopPropagation();
+      leave();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [preview, leave]);
+
+  const onFace = (target: EventTarget) => (target as Element).closest('[data-face]') !== null;
+
+  return {
+    ref: root,
+    // It goes on the click, not on the touch going down: then nothing is left of the tap to land
+    // on whatever is underneath.
+    onClick: (event: MouseEvent) => {
+      if (preview || onFace(event.target)) return;
+      event.preventDefault();
+      leave();
+    },
+    onPointerDown: (event: PointerEvent) => {
+      down.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+    },
+    // A swipe or a long press makes no click.
+    onPointerUp: (event: PointerEvent) => {
+      const from = down.current;
+      down.current = null;
+      if (!from || onFace(event.target)) return;
+      const moved = Math.hypot(event.clientX - from.x, event.clientY - from.y) > SWIPE_PX;
+      if (moved || Date.now() - from.at > HOLD_MS) leave();
+    },
+  };
+}
+
+function Pill({ row }: { row: StationRow }) {
+  const href = safeHref(row.logo);
+  const [broken, setBroken] = useState('');
+  return (
+    <div className="saver-pill" style={stationStyle(row.look)}>
+      <Well tone="white" className="saver-logo" aria-hidden="true">
+        {href && href !== broken ? (
+          <img src={href} alt="" onError={() => setBroken(href)} />
+        ) : (
+          markOf(row.name)
+        )}
+      </Well>
+      <span className="saver-name">{row.name}</span>
+      <span className="saver-city">{row.city}</span>
+    </div>
+  );
+}
+
+export default function Screensaver({ preview = false, still }: ScreensaverProps) {
+  const reduced = useReducedMotion();
+  const held = still ?? reduced;
+  const { onAir, tuning: motion } = useTunedOnAir();
+  const { stations, playing, mode, switching, listener, ready, connection, actions } = onAir;
+  const now = useServerClock(5000);
+  const deviceNow = useDeviceClock();
+  const [x, y] = useDrift();
+  useWakeLock(!preview);
+  const leaving = useLeaving(preview);
+
+  const tuned = stations.find((s) => s.tuning) ?? null;
+  const focus = tuned ?? playing;
+  const onNow = tuned ? null : playing;
+  const to = mode === 'phone' ? 'phone' : 'house';
+
+  const tune = (st: StationRow) => {
+    // The same rules and words as the keys (#70): one switch at a time, and say why not.
+    if (mode === 'house' && switching) {
+      if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
+      return;
+    }
+    if (!st.canPlay) {
+      actions.toast(
+        mode === 'house'
+          ? 'The speakers are off or not answering'
+          : `No stream to play for ${st.name} on this phone`,
+        'warn',
+      );
+      return;
+    }
+    void actions.play(st.slot);
+  };
+
+  const zone = focus?.look ? timeIn(focus.look.zone, now) : null;
+  const here = -new Date(now * 1000).getTimezoneOffset();
+  const show = onNow ? showLine(onNow) : '';
+  // The map's own rule for a listener who is off the drawing (the house then stands at the edge).
+  const far = listener !== null && !onTheMap(project(listener.lat, listener.lon));
+  const title = tuned
+    ? 'Tuning in'
+    : onNow
+      ? (onNow.title ?? onNow.note ?? 'On air')
+      : stations.length
+        ? 'Nothing on air'
+        : ready && connection === 'down'
+          ? 'Dashboard server not reachable'
+          : 'Loading';
+  const hand = tuned
+    ? ''
+    : onNow
+      ? isSong(onNow)
+        ? (onNow.artist ?? '')
+        : ''
+      : stations.length
+        ? 'tap a face to bring a station in'
+        : '';
+
+  const clock = new Date(deviceNow);
+
+  return (
+    <div
+      className="saver"
+      tabIndex={-1}
+      data-state={tuned ? 'tuning' : onNow ? 'playing' : 'stopped'}
+      data-covering={preview ? undefined : 'true'}
+      data-still={held ? 'true' : undefined}
+      data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
+      style={ringStyle(focus?.look?.hue ?? null)}
+      {...leaving}
+    >
+      <div className="saver-drift" style={{ translate: `${x}px ${y}px` }}>
+        <div className="saver-light">
+          <Light still={held || undefined} />
+        </div>
+        <p className="saver-clock">
+          <time dateTime={clock.toISOString()}>
+            {clock.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+          </time>
+          <span>{dayLabel(deviceNow / 1000)}</span>
+        </p>
+
+        <Stage
+          stations={stations}
+          focus={focus}
+          tuning={tuned !== null}
+          listener={listener}
+          to={to}
+          still={held}
+          busy={mode === 'house' && switching !== null}
+          onTune={tune}
+        />
+
+        <div className="saver-words">
+          {focus ? <Pill row={focus} /> : null}
+          <p className="saver-title" data-size={titleSize(title)}>
+            {title}
+          </p>
+          {hand ? <p className="saver-hand">{hand}</p> : null}
+          {focus ? (
+            <div className="saver-lines">
+              {show ? <p className="saver-show">{show}</p> : null}
+              <p>
+                {routeLine({
+                  station: focus,
+                  tuning: tuned !== null,
+                  to,
+                  listener,
+                  off: far,
+                })}
+              </p>
+              {zone ? <p>{timeLine(zone, here)}</p> : null}
+            </div>
+          ) : null}
+        </div>
+
+        <Ticker items={tickerItems(stations, focus?.slot ?? null)} still={held} />
+
+        <Key tone="amber" className="saver-back">
+          {backLabel(preview ? null : returnAddress())}
+        </Key>
+      </div>
+    </div>
+  );
 }

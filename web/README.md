@@ -105,6 +105,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/youtube`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` unfold over the deck, on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window `#/map` opens here, not over the deck |
+| Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver` |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.

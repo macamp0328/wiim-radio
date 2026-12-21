@@ -11,7 +11,7 @@ import MapScreen from '../features/map';
 import More, { MoreKey } from '../features/more';
 import Player, { PlayerSwitch } from '../features/player';
 import Saved from '../features/saved';
-import Screensaver from '../features/screensaver';
+import Screensaver, { ScreensaverWatch } from '../features/screensaver';
 import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
@@ -42,4 +42,10 @@ export const slots = {
   moreKey: MoreKey,
   /** The House or This phone switch, right of the More key. Owned by #72 (player). */
   playerSwitch: PlayerSwitch,
+};
+
+/** Named exports that draw nothing and only watch: the shell mounts each once, beside the page. */
+export const watchers = {
+  /** Starts the screensaver when idle. Owned by #82 (screensaver). */
+  screensaver: ScreensaverWatch,
 };

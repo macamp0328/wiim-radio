@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
-import { features, slots } from './features';
+import { features, slots, watchers } from './features';
 import { hrefFor, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
@@ -125,6 +125,8 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
           </div>
         </Sheet>
       ) : null}
+      {/* Draws nothing: it starts the screensaver when the page is left alone. */}
+      <watchers.screensaver />
     </div>
   );
 }

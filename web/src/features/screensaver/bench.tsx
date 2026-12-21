@@ -1,7 +1,56 @@
+import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
+import { FAR_OFF, listenerAt, ON_A_PIN, WithSet } from '../map/samples';
 import Screensaver from './index';
+
+/** The screensaver fills its window, so here it fills a box the size of one. */
+function Room({
+  width,
+  height = 844,
+  still,
+}: {
+  width?: number;
+  height?: number;
+  still?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        width,
+        maxWidth: width ? undefined : '100%',
+        height,
+        // Holds the fixed picture inside this box, and takes back the bench frame's padding.
+        transform: 'translateZ(0)',
+        margin: '-10px -12px -18px',
+      }}
+    >
+      {/* preview: the bench keeps its own keys, taps and screen timeout */}
+      <Screensaver preview still={still} />
+    </div>
+  );
+}
+
+const phone: ReactNode = <Room />;
 
 export default defineBench({
   title: 'screensaver',
-  states: [{ name: 'Stub', render: () => <Screensaver /> }],
+  states: [
+    { name: 'Playing', sample: 'house', render: () => phone },
+    { name: 'Eighteen stations', sample: 'padded', render: () => phone },
+    { name: 'Stopped', sample: 'stopped', render: () => phone },
+    { name: 'Tuning in', sample: 'switching', render: () => phone },
+    { name: 'This phone', sample: 'phone', render: () => phone },
+    { name: 'No place for the listener', sample: 'no-place', render: () => phone },
+    {
+      name: "The listener on a station's pin",
+      render: () => <WithSet make={() => listenerAt(ON_A_PIN, 1)}>{phone}</WithSet>,
+    },
+    {
+      name: 'The listener off the map (a VPN)',
+      render: () => <WithSet make={() => listenerAt(FAR_OFF)}>{phone}</WithSet>,
+    },
+    { name: 'Reduce motion', sample: 'house', render: () => <Room still /> },
+    { name: 'A short phone', sample: 'padded', render: () => <Room height={640} /> },
+    { name: 'Wide', sample: 'padded', width: 'wide', render: () => <Room height={820} /> },
+  ],
 });
