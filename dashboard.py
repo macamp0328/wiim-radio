@@ -1467,7 +1467,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
-        past = re.fullmatch(r"/api/history/(\d+)", path)
+        past = re.fullmatch(r"/api/history/(\d{1,3})", path)
         if path == "/":
             self._send(200, (HERE / "dashboard.html").read_bytes(), "text/html")
         elif path == "/api/now":
@@ -1559,7 +1559,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(403, {"ok": False, "error": "Cross-origin request rejected"})
             return
         path = urlparse(self.path).path
-        play = re.fullmatch(r"/api/play/(\d+)", path)
+        play = re.fullmatch(r"/api/play/(\d{1,3})", path)
         try:
             if play and int(play.group(1)) in BY_SLOT:
                 self._send(200, DEVICES.switch_to(int(play.group(1))))

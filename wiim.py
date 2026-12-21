@@ -69,16 +69,22 @@ class WiiM:
             {"Content-Type": 'text/xml; charset="utf-8"', "SOAPACTION": f'"{service}#{action}"'})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read().decode("utf-8", "replace")
+                reply = r.read().decode("utf-8", "replace")
         except (OSError, http.client.HTTPException) as e:
             raise WiiMError(f"{self.name} rejected {action}: {e}") from e
+        if "<Fault" in reply or ":Fault" in reply:
+            raise WiiMError(f"{self.name} rejected {action}")
+        return reply
 
     # ---- playback -----------------------------------------------------------
     def play_preset(self, slot: int) -> None:
         self.api(f"MCUKeyShortClick:{int(slot)}")
 
     def play_url(self, url: str, title: str = "", art: str = "") -> None:
-        """Start a direct stream URL on this streamer without needing a saved preset."""
+        """Start a direct stream URL on this streamer without needing a saved preset.
+        Raises WiiMError if the streamer is unreachable or rejects SetAVTransportURI/Play;
+        callers confirm playback via status() and current_uri() (verified on BeatBaton on
+        20 Dec 2026: GetPositionInfo returns the passed stream URL verbatim)."""
         meta = _didl_xml(title, art) if (title or art) else ""
         args = (f"<InstanceID>0</InstanceID>"
                 f"<CurrentURI>{escape(url)}</CurrentURI>"

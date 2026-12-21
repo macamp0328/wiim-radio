@@ -934,6 +934,32 @@ class DirectPlayTests(unittest.TestCase):
         self.assertEqual(calls[1], ("/upnp/control/rendertransport1", wiim.AVTRANSPORT, "Play",
                                     "<InstanceID>0</InstanceID><Speed>1</Speed>"))
 
+    def test_soap_fault_or_offline_leader_fails_loudly_on_play_url(self):
+        dev = wiim.WiiM("10.0.0.1", "BeatBaton")
+        fault = "<s:Envelope><s:Body><s:Fault><faultstring>UPnPError</faultstring></s:Fault></s:Body></s:Envelope>"
+
+        class FakeResp:
+            def read(self):
+                return fault.encode()
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with mock.patch.object(wiim.urllib.request, "urlopen", return_value=FakeResp()):
+            with self.assertRaises(wiim.WiiMError):
+                dev.play_url("https://example.org/stream", title="Dave FM")
+
+        extra = next(s for s in STATIONS if not s.is_preset)
+        pro = FakeStreamer(PRO, "BeatBaton", "WiiM_Pro")
+        pro.on = False
+        devices = dashboard.Devices()
+        devices.items = {PRO: pro}
+        with mock.patch.object(wiim, "read_config", lambda path: {}):
+            with self.assertRaises(wiim.WiiMError):
+                devices.switch_to(extra.slot)
+        self.assertIsNone(devices.switching)
+
     def test_switch_to_extra_station_uses_play_url_and_supports_noop_and_stop(self):
         extra = next(s for s in STATIONS if not s.is_preset)
         pro = FakeStreamer(PRO, "BeatBaton", "WiiM_Pro")
