@@ -413,8 +413,10 @@ Tested:
     14, Node 11, gitleaks 4, ruff 1, `release.py` on the runner's Python 2, `dev.py check`
     27). The Claude review started when the checks had passed and took 58 s. The Gemini review
     was skipped by its switch. Ruff, which is not installed on the Mac, passed first time.
-    At 71 s the job is 11 s over one billed minute: without the pinned Python download or the
-    Node set-up it would be under, which Miles has not chosen.
+    The second push, which changed code again, took 60 s and was reviewed in 59 s. So a push
+    with new code costs about 3 billed minutes where it cost 7 to 11, and the checks job sits
+    right on the edge of one billed minute: without the pinned Python download or the Node
+    set-up it would be well under, which Miles has not chosen.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
