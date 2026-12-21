@@ -148,6 +148,7 @@ STATIONS: List[Station] = [
                     "delay": Seen(NOT_APPLICABLE, LOOKED, how="it plays programmes, and gives no song start times"),
                     "opens_with_advert": _advert(2, 35)}),
     # Extra stations beyond the 12 presets (played by direct stream URL, not written to WiiM presets).
+    # 64k HE-AAC v2 stereo (measured 64,056 bps via afinfo): the only direct stream 104.5 Dave FM offers.
     Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
             "https://ice6.securenetsystems.net/KIMOHD2", "securenetsystems", "streamdb4web/KIMOHD2",
             "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",

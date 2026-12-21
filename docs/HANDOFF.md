@@ -220,7 +220,8 @@ Tested:
 
 Not tested:
 - S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a phone,
-  and whether direct connections to Dave FM ever open with an audio advert.
+  whether direct connections to Dave FM ever open with an audio advert, and `play_url` run directly
+  on a Mini (only BeatBaton as leader was tested; newnewnew followed in the group).
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
