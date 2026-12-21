@@ -4,9 +4,11 @@ Run from the project folder:  python3 -m unittest discover tests
 
 The samples are cut down from what each station really sent on 20 Dec 2026.
 """
+import json
 import os
-import sys
+import random
 import socket
+import sys
 import unittest
 from datetime import date, datetime, timezone
 from unittest import mock
@@ -669,6 +671,94 @@ class CurrentTests(unittest.TestCase):
         with mock.patch.dict(schedule._CURRENT_PAST, clear=True), mock.patch.object(schedule.nowplaying, "http_get", side_effect=page):
             shows = schedule.fetch_current(station("current", "America/Chicago"), NOW)
         self.assertEqual(len(shows), 3)
+
+
+class DamagedAnswerTests(unittest.TestCase):
+    """Whatever a station's site sends, a parser gives back what it can and never raises. Each
+    sample is damaged thousands of ways: every piece of a JSON answer swapped for something of
+    the wrong kind or taken out, and every page cut short and scribbled on."""
+
+    JUNK = (None, "", "x", 0, -1, 99, 1e99, [], {}, [None], {"a": 1}, "25:99", "9999", True,
+            "2026-13-45T99:99:99Z", ["x", None, 3])
+    SCRIBBLES = ("99", ":", "<td", "</tr>", "PM", "25:61", '"', "{", "}", "null", "-", "T", "Z",
+                 'rowspan="0"', 'rowspan="999"', 'rowspan="x"')
+
+    def damaged_answers(self, answer):
+        yield from self.JUNK
+        places = []
+
+        def walk(thing, place):
+            if place:
+                places.append(place)
+            for key in (thing if isinstance(thing, dict) else range(len(thing)) if isinstance(thing, list) else ()):
+                walk(thing[key], place + [key])
+
+        walk(answer, [])
+        for place in places:
+            for junk in self.JUNK + (KeyError,):            # KeyError stands for "taken out"
+                copy = json.loads(json.dumps(answer))
+                inside = copy
+                for key in place[:-1]:
+                    inside = inside[key]
+                if junk is not KeyError:
+                    inside[place[-1]] = junk
+                elif isinstance(inside, dict):
+                    del inside[place[-1]]
+                yield copy
+
+    def damaged_pages(self, page, scribbled=250):
+        chance = random.Random(len(page))                   # the same damage every run
+        yield from (page[:cut] for cut in range(0, len(page), max(1, len(page) // 120)))
+        for _ in range(scribbled):
+            letters = list(page)
+            for _ in range(chance.randint(1, 6)):
+                spot, kind = chance.randrange(len(letters)), chance.random()
+                if kind < 0.3:
+                    letters[spot] = chance.choice("0123456789:<>\"'/ apmAPM-")
+                elif kind < 0.6:
+                    del letters[spot:spot + chance.randint(1, 40)]
+                else:
+                    letters.insert(spot, chance.choice(self.SCRIBBLES))
+                if not letters:
+                    break
+            yield "".join(letters)
+
+    def survives(self, parse, damaged, zone="America/New_York"):
+        tried = 0
+        for sample in damaged:
+            tried += 1
+            try:
+                found = parse(sample)
+                found = found[0] if isinstance(found, tuple) else found
+                if found and "day" in found[0]:             # a weekly pattern: lay it out too
+                    found = schedule.weekly(found, zone, NOW - 24 * HOUR, NOW + 72 * HOUR)
+                for show in schedule.tidy(found, NOW):
+                    self.assertTrue(show["title"] and isinstance(show["title"], str) and show["end"] > show["start"])
+            except Exception as wrong:
+                self.fail(f"{type(wrong).__name__}: {wrong} on {sample!r:.300}")
+        self.assertGreater(tried, 100)
+
+    def test_json_answers(self):
+        self.survives(lambda d: schedule.parse_composer_day(d, "America/Chicago"), self.damaged_answers(NprTests.COMPOSER))
+        self.survives(schedule.parse_cadence_day, self.damaged_answers(NprTests.CADENCE))
+        self.survives(schedule.parse_kexp_slots, self.damaged_answers(WeeklySourceTests.KEXP))
+        self.survives(schedule.parse_wxpn_programs, self.damaged_answers(WeeklySourceTests.WXPN))
+        self.survives(schedule.parse_wncu, self.damaged_answers(WeeklySourceTests.WNCU))
+
+    def test_web_pages(self):
+        day = date(2026, 12, 20)
+        self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(rows=8), scribbled=400))
+        self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(), scribbled=60))
+        self.survives(lambda p: schedule.parse_wqxr_day(p, day, "America/New_York"), self.damaged_pages(ScrapedDayTests.WQXR))
+        self.survives(lambda p: schedule.parse_wfuv(p, NOW, "America/New_York"), self.damaged_pages(ScrapedDayTests.WFUV))
+        self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.TODAY))
+        self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.LAST_SUNDAY))
+
+    def test_wncu_naming_a_zone_nobody_knows_falls_back_to_the_station_s(self):
+        answer = dict(WeeklySourceTests.WNCU, tz="Mars/Olympus_Mons")
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=answer):
+            shows = schedule.fetch_wncu(station("wncu"), NOW)
+        self.assertTrue(shows)
 
 
 class OneProgrammeTests(unittest.TestCase):

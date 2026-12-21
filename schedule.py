@@ -176,23 +176,38 @@ def _text(markup: str) -> str:
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup or ""))).strip()
 
 
+# A station's answer is whatever its site sends that day. These three take a piece of one and
+# give back something safe to read, so a parser skips what it does not recognise and never raises.
+def _dict(thing) -> dict:
+    return thing if isinstance(thing, dict) else {}
+
+
+def _list(thing) -> list:
+    return thing if isinstance(thing, list) else []
+
+
+def _words(thing) -> str:
+    return thing.strip() if isinstance(thing, str) else ""
+
+
 # ---- NPR station sites: Composer (KUTX) and Cadence (WYEP, WBGO, WUNC) -------------
 def parse_composer_day(data: dict, zone: str) -> List[Show]:
     """One day of a Composer station. Its `start_utc` is not UTC, so the local clock times are read."""
     shows = []
-    for event in (data or {}).get("onToday") or []:
+    for event in map(_dict, _list(_dict(data).get("onToday"))):
         try:
             day = date.fromisoformat(str(event.get("date")))
         except ValueError:
             continue
         first, last = clock_minutes(event.get("start_time")), clock_minutes(event.get("end_time"), end=True)
-        programme = event.get("program") or {}
-        if first is None or last is None or not programme.get("name"):
+        programme = _dict(event.get("program"))
+        name = _words(programme.get("name"))
+        if first is None or last is None or not name:
             continue
         if last <= first:
             last += 1440
-        hosts = [h if isinstance(h, str) else (h or {}).get("name") for h in programme.get("hosts") or []]
-        shows.append(_show(at(day, first, zone), at(day, last, zone), programme["name"], ", ".join(filter(None, hosts))))
+        hosts = [_words(h) or _words(_dict(h).get("name")) for h in _list(programme.get("hosts"))]
+        shows.append(_show(at(day, first, zone), at(day, last, zone), name, ", ".join(filter(None, hosts))))
     return shows
 
 
@@ -207,12 +222,12 @@ def fetch_composer(st: Station, now: float) -> List[Show]:
 
 def parse_cadence_day(data: dict) -> List[Show]:
     shows = []
-    for item in (data or {}).get("episodes") or []:
-        episode = (item or {}).get("episode") or {}
-        start = nowplaying.to_epoch((episode.get("start") or {}).get("utc"))
-        end = nowplaying.to_epoch((episode.get("end") or {}).get("utc"))
-        if start and end and episode.get("programName"):
-            shows.append(_show(round(start), round(end), episode["programName"]))
+    for item in _list(_dict(data).get("episodes")):
+        episode = _dict(_dict(item).get("episode"))
+        start = nowplaying.to_epoch(_words(_dict(episode.get("start")).get("utc")))
+        end = nowplaying.to_epoch(_words(_dict(episode.get("end")).get("utc")))
+        if start and end and _words(episode.get("programName")):
+            shows.append(_show(round(start), round(end), _words(episode["programName"])))
     return shows
 
 
@@ -229,14 +244,14 @@ def parse_kexp_slots(data: dict) -> List[Slot]:
     """KEXP's time slots: weekday 1 is Monday, times are Seattle's. A slot that is about to end,
     or has not begun, says which days it applies to, and `weekly` keeps it to those."""
     slots = []
-    for row in (data or {}).get("results") or []:
+    for row in map(_dict, _list(_dict(data).get("results"))):
         first, last = clock_minutes(row.get("start_time")), clock_minutes(row.get("end_time"), end=True)
         weekday = row.get("weekday")
-        if first is None or last is None or not isinstance(weekday, int) or not 1 <= weekday <= 7:
+        if first is None or last is None or isinstance(weekday, bool) or not isinstance(weekday, int) or not 1 <= weekday <= 7:
             continue
-        if row.get("program_name"):
-            slot = {"day": weekday - 1, "start": first, "end": last, "title": row["program_name"],
-                    "host": ", ".join(row.get("host_names") or [])}
+        if _words(row.get("program_name")):
+            slot = {"day": weekday - 1, "start": first, "end": last, "title": _words(row["program_name"]),
+                    "host": ", ".join(filter(None, map(_words, _list(row.get("host_names")))))}
             for key, field in (("from", "start_date"), ("to", "end_date")):
                 if isinstance(row.get(field), str) and row[field]:
                     slot[key] = row[field][:10]
@@ -252,15 +267,13 @@ def fetch_kexp(st: Station, now: float) -> List[Show]:
 def parse_wxpn_programs(rows) -> List[Slot]:
     """WXPN lists its programmes, each with the days and times it airs, in Philadelphia's time."""
     slots = []
-    for row in rows if isinstance(rows, list) else []:
-        fields = (row or {}).get("acf") or {}
-        title = ((row or {}).get("title") or {}).get("rendered")
-        hosts = [h.get("post_title") for h in fields.get("host") or [] if isinstance(h, dict)]
-        for airing in fields.get("schedule") or []:
-            if not isinstance(airing, dict):
-                continue
+    for row in map(_dict, _list(rows)):
+        fields = _dict(row.get("acf"))
+        title = _words(_dict(row.get("title")).get("rendered"))
+        hosts = [_words(_dict(h).get("post_title")) for h in _list(fields.get("host"))]
+        for airing in map(_dict, _list(fields.get("schedule"))):
             first, last = clock_minutes(airing.get("start")), clock_minutes(airing.get("end"), end=True)
-            for name in airing.get("day_of_the_week") or []:
+            for name in _list(airing.get("day_of_the_week")):
                 if title and first is not None and last is not None and str(name).lower() in DAYS:
                     slots.append({"day": DAYS.index(str(name).lower()), "start": first, "end": last, "title": title,
                                   "host": ", ".join(filter(None, hosts))})
@@ -275,20 +288,24 @@ def fetch_wxpn(st: Station, now: float) -> List[Show]:
 def parse_wncu(data: dict) -> Tuple[List[Slot], str]:
     """WNCU's week and the zone it is written in. Its day 0 is Sunday."""
     slots = []
-    for show in (data or {}).get("shows") or []:
-        if not isinstance(show, dict) or show.get("hidden") or not show.get("title"):
+    for show in map(_dict, _list(_dict(data).get("shows"))):
+        if show.get("hidden") or not _words(show.get("title")):
             continue
-        for slot in show.get("slots") or []:
+        for slot in map(_dict, _list(show.get("slots"))):
             first, last = clock_minutes(slot.get("start")), clock_minutes(slot.get("end"), end=True)
             day = slot.get("day")
-            if first is not None and last is not None and isinstance(day, int) and 0 <= day <= 6:
-                slots.append({"day": (day - 1) % 7, "start": first, "end": last, "title": show["title"]})
-    return slots, str((data or {}).get("tz") or "")
+            if first is not None and last is not None and isinstance(day, int) and not isinstance(day, bool) and 0 <= day <= 6:
+                slots.append({"day": (day - 1) % 7, "start": first, "end": last, "title": _words(show["title"])})
+    return slots, _words(_dict(data).get("tz"))
 
 
 def fetch_wncu(st: Station, now: float) -> List[Show]:
     slots, zone = parse_wncu(nowplaying.http_json("https://www.wncu.org/wp-json/onair/v1/schedule", PAGE_WAIT))
-    return weekly(slots, zone or st.trait("feed_zone") or "America/New_York", *span(now, GUIDE_SLOW_SECONDS))
+    try:
+        ZoneInfo(zone)
+    except Exception:                           # no zone given, or one this Mac does not know
+        zone = st.trait("feed_zone") or "America/New_York"
+    return weekly(slots, zone, *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wwoz(page: str) -> List[Slot]:
