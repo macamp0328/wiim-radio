@@ -1,7 +1,40 @@
+import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
+import { ScreenFrame } from '../../theme';
 import MapScreen from './index';
+import { FAR_OFF, listenerAt, ON_A_PIN, WithSet } from './samples';
+
+/** The map as the shell frames it at #/map, in a room of a set size. */
+function Framed({ width }: { width?: number }) {
+  return (
+    <div style={{ height: 790, width, maxWidth: '100%' }}>
+      <ScreenFrame title="Signal map" aside="Tap a station to tune">
+        <MapScreen />
+      </ScreenFrame>
+    </div>
+  );
+}
+
+const map: ReactNode = <Framed />;
 
 export default defineBench({
   title: 'map',
-  states: [{ name: 'Stub', render: () => <MapScreen /> }],
+  states: [
+    { name: 'Playing', sample: 'house', render: () => map },
+    { name: 'Eighteen stations', sample: 'padded', render: () => map },
+    { name: 'Stopped', sample: 'stopped', render: () => map },
+    { name: 'Tuning: the route draws', sample: 'switching', render: () => map },
+    { name: 'This phone', sample: 'phone', render: () => map },
+    { name: 'No place for the listener', sample: 'no-place', render: () => map },
+    {
+      name: "The listener on a station's pin",
+      render: () => <WithSet make={() => listenerAt(ON_A_PIN, 1)}>{map}</WithSet>,
+    },
+    {
+      name: 'The listener off the map (a VPN)',
+      render: () => <WithSet make={() => listenerAt(FAR_OFF)}>{map}</WithSet>,
+    },
+    { name: 'A small phone', sample: 'padded', render: () => <Framed width={320} /> },
+    { name: 'A wide side panel', sample: 'padded', width: 'fit', render: () => <Framed /> },
+  ],
 });
