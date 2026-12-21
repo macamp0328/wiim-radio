@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import type { GuideStation, Show } from '../../api';
+import {
+  dayWord,
+  describeShow,
+  guideSpan,
+  moveCursor,
+  nowAndNext,
+  openAt,
+  PX_PER_HOUR,
+  placeShow,
+  shortClock,
+  xOf,
+} from './scale';
+
+/** A time on 21 Dec 2026 by this machine's own clock, so the tests hold in any zone. */
+const at = (hours: number, minutes = 0, day = 21) =>
+  new Date(2026, 11, day, hours, minutes).getTime() / 1000;
+
+const NOW = at(15, 40);
+
+describe('the span and the scale', () => {
+  it('runs from the hour before now to the end of tomorrow', () => {
+    expect(guideSpan(NOW)).toEqual([at(14), at(0, 0, 23)]);
+  });
+
+  it('puts a show where its hours are', () => {
+    const [from, to] = guideSpan(NOW);
+    const show = { start: at(15), end: at(17, 30), title: 'Drive Time' };
+    expect(placeShow(show, from, to)).toEqual({ left: PX_PER_HOUR, width: 2.5 * PX_PER_HOUR });
+  });
+
+  it('cuts a show at both ends of the span, and leaves out one outside it', () => {
+    const [from, to] = guideSpan(NOW);
+    expect(placeShow({ start: at(9), end: at(15), title: 'Morning' }, from, to)).toEqual({
+      left: 0,
+      width: PX_PER_HOUR,
+    });
+    expect(placeShow({ start: to - 3600, end: to + 3600, title: 'Late' }, from, to)).toEqual({
+      left: xOf(to, from) - PX_PER_HOUR,
+      width: PX_PER_HOUR,
+    });
+    expect(placeShow({ start: at(9), end: at(14), title: 'Over' }, from, to)).toBeNull();
+    expect(placeShow({ start: to, end: to + 3600, title: 'Later' }, from, to)).toBeNull();
+  });
+});
+
+describe('now', () => {
+  it('opens at the start of the hour, with the now line in view', () => {
+    const [from] = guideSpan(NOW);
+    expect(openAt(NOW, from)).toBe(xOf(at(15), from));
+    expect(xOf(NOW, from) - openAt(NOW, from)).toBeCloseTo((40 / 60) * PX_PER_HOUR, 0);
+  });
+
+  it('keeps the line clear of the names when the hour has only begun', () => {
+    const [from] = guideSpan(at(15));
+    expect(xOf(at(15), from) - openAt(at(15), from)).toBe(8);
+  });
+
+  it('gives the corner a time with no AM or PM', () => {
+    expect(shortClock(NOW)).toMatch(/^(3|15):40$/);
+  });
+
+  it('names the day at the left edge only when it is not today', () => {
+    expect(dayWord(at(23, 0), NOW)).toBe('');
+    expect(dayWord(at(0, 0, 22), NOW)).toBe('Tomorrow');
+    expect(dayWord(at(23, 0, 20), NOW)).toBe('Yesterday');
+  });
+});
+
+describe('what a show says', () => {
+  const when = (s: Partial<Show>) =>
+    describeShow('KEXP', { start: at(15), end: at(18), title: 'Drive Time', ...s }, NOW);
+
+  it('says what it is and when', () => {
+    const [head, text] = when({ host: 'DJ Riz' });
+    expect(head).toBe('KEXP: Drive Time with DJ Riz');
+    expect(text).toMatch(/^(3:00\sPM|15:00) to (6:00\sPM|18:00)$/);
+  });
+
+  it('says a guess is a guess, an end it was not given, and a station that is one programme', () => {
+    expect(when({ usual: true })[1]).toContain('Usually. KEXP has not published this yet');
+    expect(when({ open: true })[1]).toMatch(/to an end the station has not given$/);
+    expect(when({ always: true })[1]).toBe('One programme around the clock.');
+  });
+});
+
+describe('now and next, in words', () => {
+  const row = (shows: Show[], state = 'ok'): GuideStation => ({
+    slot: 2,
+    name: 'KEXP',
+    state,
+    scraped: false,
+    shows,
+  });
+
+  it('says what is on, until when, and what follows', () => {
+    const said = nowAndNext(
+      row([
+        { start: at(15), end: at(16), title: 'Afternoon', host: 'Larry' },
+        { start: at(16), end: at(18), title: 'Drive Time' },
+      ]),
+      NOW,
+    );
+    expect(said).toMatch(
+      /^Now Afternoon with Larry, until (4:00\sPM|16:00); next at (4:00\sPM|16:00), Drive Time$/,
+    );
+  });
+
+  it('says it is being read, and nothing for a station with no guide', () => {
+    expect(nowAndNext(row([], 'waiting'), NOW)).toBe('Reading the schedule');
+    expect(nowAndNext(row([], 'none'), NOW)).toBe('');
+    expect(nowAndNext(row([], 'failing'), NOW)).toBe('');
+  });
+});
+
+describe('the arrow keys', () => {
+  const show = (from: number, to: number): Show => ({ start: from, end: to, title: 'x' });
+  const rows: Show[][] = [
+    [show(at(14), at(16)), show(at(16), at(18))],
+    [],
+    [show(at(14), at(15)), show(at(15), at(17)), show(at(17), at(20))],
+  ];
+  const edge = at(15);
+
+  it('walks along a row and stops at its ends', () => {
+    expect(moveCursor(rows, 2, 0, 'ArrowRight', edge)).toEqual([2, 1]);
+    expect(moveCursor(rows, 2, 0, 'ArrowLeft', edge)).toBeNull();
+    expect(moveCursor(rows, 2, 0, 'End', edge)).toEqual([2, 2]);
+    expect(moveCursor(rows, 2, 2, 'Home', edge)).toEqual([2, 0]);
+  });
+
+  it('goes down to what is on at the moment in view, past a row with nothing', () => {
+    expect(moveCursor(rows, 0, 0, 'ArrowDown', edge)).toEqual([2, 1]);
+    expect(moveCursor(rows, 2, 2, 'ArrowUp', edge)).toEqual([0, 1]);
+    expect(moveCursor(rows, 0, 0, 'ArrowUp', edge)).toBeNull();
+    expect(moveCursor(rows, 2, 0, 'ArrowDown', edge)).toBeNull();
+  });
+});
