@@ -152,6 +152,13 @@ describe('Sheet and Key rules (CSS)', () => {
     expect(rule('.sheet-close')).toMatch(/height:\s*44px/);
   });
 
+  it('leaves room for the close key beside the heading only, with or without the shell wrapper', () => {
+    expect(css).toMatch(
+      /\.sheet-body > :first-child:not\(\[data-slot\]\),\s*\.sheet-body > \[data-slot\] > :first-child \{[^}]*padding-right:\s*44px/,
+    );
+    expect(css).not.toMatch(/\.sheet-body > :first-child \{/);
+  });
+
   it('keeps a flat key at least a tap target wide, whatever is inside', () => {
     expect(rule('.key[data-depth="flat"]')).toMatch(/min-width:\s*var\(--tap-min\)/);
   });

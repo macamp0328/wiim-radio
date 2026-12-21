@@ -24,6 +24,12 @@ const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 
 // The routes come from the page's own source, so a new screen or bench page is checked without
 // anyone remembering to add it here. (Node strips the types from routes.ts, which has no imports.)
+if (!process.features.typescript) {
+  console.error(
+    'This script reads src/shell/routes.ts, so it needs the Node in .node-version (type stripping).',
+  );
+  process.exit(2);
+}
 const { SCREEN_NAMES } = await import('../src/shell/routes.ts');
 const root = new URL('../src/', import.meta.url);
 const benchIds = [

@@ -427,7 +427,10 @@
 }
 
 /* The shell's close key sits at the top right; the feature's heading leaves room for it. */
-.sheet-body > :first-child {
+.sheet-body > :first-child:not([data-slot]),
+.sheet-body > [data-slot] > :first-child {
+  /* the heading only: the shell wraps the feature in a [data-slot] box, which must not narrow
+     the whole list */
   padding-right: 44px;
 }
 
