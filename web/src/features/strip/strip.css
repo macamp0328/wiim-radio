@@ -1,0 +1,231 @@
+/*
+ * The now-playing strip (issue #71). Values are from docs/design/source/phone.dc.html and
+ * docs/design/tokens.md. Station colours come from stationStyle(look) set on the strip itself.
+ */
+.panel.strip[data-tone="strip"] {
+  --strip-open: 108px;
+  --strip-shut: 34px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--strip-open);
+  padding: 7px 12px 6px;
+  overflow: hidden;
+  color: var(--ink);
+  font: 400 16px / 1 var(--font-label);
+  /* Opening is quick and eases out; folding away is a little slower (tokens.md, "On a tap"). */
+  transition:
+    height 0.3s ease-out,
+    padding 0.3s ease-out;
+}
+
+.panel.strip[data-tone="strip"][data-state="stopped"] {
+  height: var(--strip-shut);
+  padding: 0 12px;
+  transition:
+    height 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
+    padding 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+/* The whole strip opens Last 10: a link stretched over it, under nothing else that takes taps. */
+.strip-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 11px;
+}
+
+.strip-open:focus-visible {
+  outline-offset: -6px;
+}
+
+.strip-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.strip-logo.well {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  overflow: hidden;
+  color: var(--st-deep, var(--ink));
+  font: 400 18px / 1 var(--font-name);
+}
+
+.strip-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.strip-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.strip-id {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.strip-name {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font: 400 17px / 1 var(--font-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip-city {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip-plate {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  font: 400 13px / 1 var(--font-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.strip-song {
+  overflow: hidden;
+  font: 400 18px / 1 var(--font-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip-title {
+  font: 400 16px / 1 var(--font-name);
+}
+
+.strip-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 17px;
+}
+
+.strip-bar {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background: #ece2c4;
+}
+
+.strip-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--st-deep, var(--ink));
+}
+
+.strip-time {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.strip-late {
+  color: var(--ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.strip-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* Where the sound goes: the amber of the chosen side of the header's switch. */
+.strip-where {
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--amber);
+  font: 400 13px / 1 var(--font-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.strip-listeners {
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--pink);
+  font: 400 13px / 1 var(--font-label);
+  white-space: nowrap;
+}
+
+.strip-foot {
+  overflow: hidden;
+  padding-top: 5px;
+  border-top: 2px dotted rgb(42 26 46 / 0.4);
+  color: var(--ink-soft);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Folded away: one line, "Nothing playing" and what played last. */
+.strip-idle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.strip-idle > :nth-child(3) {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+/* The slot the dial sweep (#81) draws into: over the strip's content, out of the way of taps. */
+.strip-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.strip-sweep:empty {
+  display: none;
+}
