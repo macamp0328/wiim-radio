@@ -50,6 +50,7 @@ Where a picture and this page disagree, this page wins.
 - Today's genre filter chips are not in the design, and they go.
 - Another station's last songs stay reachable ("Keep other stations' songs"), by "Long press on a
   key": press and hold a key to open that station's Last 10 without tuning to it.
+- The listener bubble on a key is a bare number (see section 4).
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -60,6 +61,8 @@ Where a picture and this page disagree, this page wins.
   of users who are listening".
 - Until a real count exists: "show sample numbers, and make sure we have an issue open to add this
   feature for real". The real feature is #98.
+- How the sample numbers are labelled: "Bare numbers everywhere". The sketch's "(sample)" is not
+  printed, in the strip or on the keys.
 - Stopped: "collapse it, turn the on air light off."
 
 ## 5. Tuning in (B, #81)
@@ -79,6 +82,8 @@ Where a picture and this page disagree, this page wins.
 - Last 10 is a handwritten sheet: "For the last 10, every song needs a save and a share button".
 - The Last 10 key opens the playing station's list. A long press on any station key opens that
   station's list (see section 3).
+- The hint for that long press: "A line in the Last 10 sheet". A small handwritten line at the
+  foot of the sheet, "Hold any station key to see its last 10."
 
 ## 7. The Guide (E, N, #75)
 
@@ -96,7 +101,11 @@ Where a picture and this page disagree, this page wins.
 ## 9. Signal map (G, M, #77)
 
 - "The map is pretty neat, I very much like the geographic nature of the radio stations."
-- Every station pinned at its city, the route to the house, and the time there.
+- Every station pinned at its city, the route to the listener, and the time there.
+- Where the listener's end of the route is: "I want it to be located based of internet signals we
+  are getting from the users". So it is the listener's own city as the network sees it, at city
+  level only, and somewhere else on a VPN. Finding it is #106; with no place known the map draws
+  no house pin and no route.
 - The small station chips: "Fine as drawn". The keys are the main way to tune.
 - Stations whose cities are close (two in New York, Newark next door): "Automatic spreading". The
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
@@ -157,3 +166,5 @@ done in fresh sessions. Chunk it up by components and pages."
 
 Nothing. The seven questions that stood here were put to Miles on 21 Dec 2026, and his answers
 are in the sections above (3, 4, 6, 9, 10, 12 and "How it is being built") and on each issue.
+Three more were asked the same day, before the deck pieces started (sample count labels, the
+listener's place on the map, the long-press hint); those answers are in sections 3, 4, 6 and 9.

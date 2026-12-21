@@ -99,6 +99,11 @@
   pointer-events: none;
 }
 
+/* the wrappers exist so the shell can name each piece; they take no room of their own */
+.shell-engine-slot {
+  display: contents;
+}
+
 .shell-engine .stub {
   display: none;
 }

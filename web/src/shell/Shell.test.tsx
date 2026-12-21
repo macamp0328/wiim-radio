@@ -21,28 +21,26 @@ afterEach(() => {
 describe('shell, on a phone', () => {
   it('puts every piece of the deck in its slot at #/', () => {
     openAt('#/');
-    const header = screen.getByRole('banner');
+    // Each container is read by its direct children's data-slot, never by [data-stub] or by a
+    // feature's own markup, so a built piece passes exactly where its stub did.
+    const slotsIn = (container: Element | null) =>
+      [...(container?.querySelectorAll(':scope > [data-slot]') ?? [])].map((el) =>
+        el.getAttribute('data-slot'),
+      );
     // header: light on the left, then the More key, then the House or This phone switch
-    const inHeader = [...header.querySelectorAll('[data-stub]')].map((el) =>
-      el.getAttribute('data-stub'),
-    );
-    expect(inHeader).toEqual(['light', 'more-key', 'player-switch']);
+    expect(slotsIn(screen.getByRole('banner'))).toEqual(['light', 'more-key', 'player-switch']);
     // deck: tray of keys, strip, bottom keys
-    const deck = screen.getByRole('main', { name: 'Deck' });
-    expect(
-      [...deck.querySelectorAll('[data-stub]')].map((el) => el.getAttribute('data-stub')),
-    ).toEqual(['keys', 'strip', 'bottom-keys']);
+    expect(slotsIn(screen.getByRole('main', { name: 'Deck' }))).toEqual([
+      'keys',
+      'strip',
+      'bottom-keys',
+    ]);
     // a layer over the deck holds the player and the tuning-in show
-    expect(
-      [...(slot('engine')?.querySelectorAll('[data-stub]') ?? [])].map((el) =>
-        el.getAttribute('data-stub'),
-      ),
-    ).toEqual(['player', 'tuning']);
+    expect(slotsIn(slot('engine'))).toEqual(['player', 'tuning']);
   });
 
   it('does not mount the wide side panel', () => {
     openAt('#/');
-    expect(document.querySelector('[data-stub="wide"]')).toBeNull();
     expect(slot('wide')).toBeNull();
   });
 
@@ -51,7 +49,8 @@ describe('shell, on a phone', () => {
       const { unmount } = openAt(`#/${name}`);
       const overlay = slot('screen');
       expect(overlay, name).not.toBeNull();
-      expect(overlay?.querySelector(`[data-stub^="${name}"]`), name).not.toBeNull();
+      // framed by the shell: a section named by the screen's heading, whatever the feature draws
+      expect(overlay?.querySelector('section.screen'), name).not.toBeNull();
       expect(within(overlay as HTMLElement).getByRole('link', { name: /^Back to/ })).toBeVisible();
       // the deck stays mounted underneath, out of reach while the screen covers it
       expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
@@ -70,7 +69,7 @@ describe('shell, on a phone', () => {
   it('slides Last 10 over the deck as a sheet, and hands it the slot of #/last10/<slot>', () => {
     openAt('#/last10/7');
     const sheet = screen.getByRole('dialog', { name: 'Last 10' });
-    expect(sheet.querySelector('[data-stub="last10 (slot 7)"]')).not.toBeNull();
+    expect(sheet.querySelector('[data-slot="last10"]')).toHaveAttribute('data-of', '7');
     // the deck is still there, just not reachable
     expect(slot('keys')).not.toBeNull();
     expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
@@ -108,7 +107,7 @@ describe('shell, wide', () => {
     openAt('#/');
     expect(document.querySelector('.shell')).toHaveAttribute('data-wide', 'true');
     const side = screen.getByRole('complementary', { name: 'Side panel' });
-    expect(side.querySelector('[data-stub="wide"]')).not.toBeNull();
+    expect(side).toHaveAttribute('data-slot', 'wide');
     expect(slot('keys')).not.toBeNull();
     expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
   });
@@ -119,8 +118,23 @@ describe('shell, wide', () => {
     expect(slot('screen')).toBeNull();
     const side = screen.getByRole('complementary', { name: 'Side panel' });
     expect(within(side).getByRole('region', { name: 'Signal map' })).toBeInTheDocument();
-    expect(side.querySelector('[data-stub^="map"]')).not.toBeNull();
     expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+  });
+});
+
+describe('shell, wide, with a sheet open', () => {
+  it('keeps focus in the sheet: the side panel is as unreachable as the deck', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/last10/7');
+    expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
+    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+    expect(document.querySelector('.shell-side')).toHaveAttribute('inert');
+  });
+
+  it('leaves the side panel reachable when there is no sheet', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/map');
+    expect(document.querySelector('.shell-side')).not.toHaveAttribute('inert');
   });
 });
 
