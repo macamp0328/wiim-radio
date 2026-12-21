@@ -1,6 +1,7 @@
 """Offline tests for streamers that are switched off, which is the normal state for some of them.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import ast
 import contextlib
 import dataclasses
 import io
@@ -245,8 +246,18 @@ class LeaveTests(unittest.TestCase):
         gone.assert_called_once_with(0)
 
     def test_it_is_how_the_dashboard_ends(self):
-        source = Path(dashboard.__file__).read_text(encoding="utf-8")
-        self.assertTrue(source.rstrip().endswith('if __name__ == "__main__":\n    _leave(main())'))
+        # What the menu bar item runs is the script at the top of the folder (`service.run`), not
+        # the module it imports. v26 moved the code into `house/` and left that script ending with
+        # sys.exit(main()), so the hosted dashboard waited for reads in flight again (2.5 s seen on
+        # the Mac, up to 10 on a trial copy) while this test still passed on the module.
+        top = Path(dashboard.__file__).resolve().parent.parent / "dashboard.py"
+        self.assertIn('ROOT / "dashboard.py"', Path(dashboard.service.__file__).read_text(encoding="utf-8"),
+                      "the script the host starts; if that moves, check its ending here")
+        for script in (top, Path(dashboard.__file__)):
+            tree = ast.parse(script.read_text(encoding="utf-8"))
+            guard = [n for n in tree.body if isinstance(n, ast.If) and "__main__" in ast.unparse(n.test)]
+            self.assertEqual([ast.unparse(n) for n in guard[-1].body], ["_leave(main())"], script.name)
+            self.assertNotIn("sys.exit", ast.unparse(guard[-1]), script.name)
 
 
 class DashboardStateTests(unittest.TestCase):
