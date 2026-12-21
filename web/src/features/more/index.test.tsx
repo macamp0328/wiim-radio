@@ -9,6 +9,7 @@ import {
 } from '../../api';
 import { Shell } from '../../shell/Shell';
 import More, { MoreKey } from './index';
+import { savedLine } from './words';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -102,6 +103,13 @@ describe('the More screen in the house', () => {
       </OnAirSample>,
     );
     expect(link(/^Saved songs/)).toHaveTextContent('Nothing saved yet');
+  });
+
+  it('says only the count while the saved list is behind it, just after a save', () => {
+    const { saved, now } = sampleSet('house');
+    const all = saved.items.map((song) => ({ ...song, playlist_status: 'added' }));
+    const stale = { ...saved, items: all, pending: 0 };
+    expect(savedLine(all.length + 1, stale, now.youtube ?? null)).toBe('4 saved');
   });
 
   it('says YouTube Music is not connected', () => {

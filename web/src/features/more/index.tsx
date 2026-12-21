@@ -1,41 +1,12 @@
 import { useId } from 'react';
-import { type Device, type SavedAnswer, safeHref, useOnAir, type YouTubeStatus } from '../../api';
+import { type Device, safeHref, useOnAir } from '../../api';
 import { KeyLink, Led, LinkRow, Panel } from '../../theme';
 import './more.css';
+import { savedLine, streamersLine, youtubeLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
 // Nothing here calls for attention: a streamer that needs a look is said inside Status.
-
-/** What the Saved songs row says, from the count and (once it has loaded) the saved list. */
-function savedLine(
-  count: number,
-  saved: SavedAnswer | null,
-  youtube: YouTubeStatus | null,
-): string {
-  if (count === 0) return 'Nothing saved yet';
-  const base = `${count} saved`;
-  if (!saved?.items.length) return base;
-  const added = saved.items.filter((song) => song.playlist_status === 'added').length;
-  if (added === saved.items.length) {
-    return `${base}. ${count === 1 ? 'It is' : 'They are'} in YouTube Music too`;
-  }
-  if (saved.pending > 0 && youtube?.connected) return `${base}. ${saved.pending} waiting to sync`;
-  return added === 0 ? `${base}. Not in YouTube Music yet` : `${base}. ${added} in YouTube Music`;
-}
-
-function youtubeLine(youtube: YouTubeStatus | null): string {
-  if (!youtube) return 'Saved songs as a playlist';
-  if (youtube.auth_expired) return 'Sign-in expired. Connect it again';
-  if (!youtube.connected) return 'Not connected. Set it up to get a playlist';
-  return `Connected. Saved songs go to your ${youtube.playlist_name || 'On Air'} playlist`;
-}
-
-function streamersLine(devices: readonly Device[]): string {
-  if (devices.length === 0) return 'No streamers found';
-  const on = devices.filter((d) => d.ok).length;
-  return `${on} of ${devices.length} ${devices.length === 1 ? 'streamer is' : 'streamers are'} on`;
-}
 
 /** The way into Status, drawn as in F: who is there, then the key. Plain words, no warnings. */
 function Streamers({ devices }: { devices: readonly Device[] }) {
