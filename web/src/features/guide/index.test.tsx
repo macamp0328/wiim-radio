@@ -35,7 +35,7 @@ const twoShows = () =>
 const blocks = (root: ParentNode, slot: number) =>
   Array.from(root.querySelectorAll<HTMLElement>(`[data-slot-row="${slot}"] .guide-show`));
 
-const plate = () => screen.getByRole('status');
+const plate = () => document.querySelector('.guide-plate') as HTMLElement;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -93,6 +93,18 @@ describe('tapping', () => {
     // It only shows: nothing was asked to play, here or in the house.
     expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
     expect(audio.log).toEqual([]);
+  });
+
+  it('announces politely, and leaves the status role to the toast', () => {
+    show();
+    expect(plate()).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('wraps a name before its number, not inside it', () => {
+    const { container } = show();
+    const name = container.querySelector('[data-slot-row="3"] .guide-name > span');
+    expect(name?.innerHTML).toBe('KCRW Eclectic<wbr>24');
   });
 
   it('has no button on a station name', () => {

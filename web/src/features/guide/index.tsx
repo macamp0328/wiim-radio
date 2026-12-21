@@ -56,8 +56,10 @@ function useAskForGuide(guide: Resource<GuideAnswer>, load: () => Promise<void>)
 
 /** A station's name, allowed to wrap before a number: "Eclectic / 24", not "Eclectic2 / 4". */
 function breakable(name: string): ReactNode[] {
+  // No lookbehind: iOS before 16.4 cannot read one, and would not load the page at all.
   return name
-    .split(/(?<=[A-Za-z])(?=\d)/)
+    .replace(/([A-Za-z])(?=\d)/g, '$1\n')
+    .split('\n')
     .flatMap((part, i) => (i ? [<wbr key={part} />, part] : [part]));
 }
 
@@ -291,7 +293,8 @@ export default function Guide() {
           <i className="guide-now" style={{ left: nowLeft }} aria-hidden="true" />
         </div>
       </div>
-      <div className="guide-plate" role="status">
+      {/* Not role="status": the shell's one toast owns that. */}
+      <div className="guide-plate" aria-live="polite" aria-atomic="true">
         <span className="guide-plate-head">{head}</span>
         <span className="guide-plate-text">{text}</span>
       </div>
