@@ -27,6 +27,14 @@ Read it once, then treat CLAUDE.md as the standing guide.
    one pull request, a window from about an hour ago to the end of tomorrow, one
    sideways-scrolling grid on every screen, and last week's same day marked "usually" for The
    Current, which publishes nothing ahead.
+9. On 21 Dec: of the wait between merging and the Mac running it, "far too long. It should be
+   much snappier", and "Our goal is for all CI and CD jobs to be super fast, as that allows us
+   to iterate faster, and it costs less money." From the plan he was shown he chose all four
+   rollout changes (a look every 15 seconds and a wait command, the test gate run side by
+   side, a quicker restart, one restart per merge), AI reviews only for pushes that bring new
+   code, one CI job where there were three, and of the Gemini reviewer, which was failing most
+   runs: "Lets just have a system that toggles gemini action off until it provides value
+   again". He did not choose to drop the CI run on main or to skip the pinned Python download.
 
 On 20 Dec he picked H1, H2 and T1 from the roadmap. He chose "tell me, one tap fixes" for H1,
 with the button on the status page, which ended that page's "changes nothing". For T1 he
@@ -64,10 +72,35 @@ His stated preference: Claude does the work end to end; he plugs things in and c
   (`Auto Release` via `release.py auto`) stamps the next sequential `vN` entry into `CHANGELOG.md`,
   deletes the fragment, pushes the release commit, and publishes the GitHub Release on merge.
 - **Merging is the deploy** (19 Dec, roadmap R7 and R2). The hosted dashboard looks at GitHub
-  every five minutes, tests new code in a bare copy before taking it, and restarts itself.
-  Miles wanted "Go back one version" in place before the Mac updated itself, and wanted new code
-  tested first. Chosen while building and his to change: five minutes; the looking is done by
-  the dashboard, not the menu; the menu's Update is not gated.
+  every 15 seconds (every five minutes until 21 Dec), tests new code in a bare copy before
+  taking it, and restarts itself. Miles wanted "Go back one version" in place before the Mac
+  updated itself, and wanted new code tested first. Chosen while building and his to change:
+  the looking is done by the dashboard, not the menu; the menu's Update is not gated.
+- **Fast and cheap** (Miles, 21 Dec; the rules are in CLAUDE.md). What he chose is item 9
+  above. Decided while building, and his to change:
+  - The reviewers start only after the checks pass, because they are now jobs of the CI
+    workflow that need the checks job. A push whose checks fail is not reviewed.
+  - Auto Release runs on the runner's own Python (3.12), not the pinned one. The Mac waits for
+    its commit, and downloading Python 3.14.3 was 12 of its 21 seconds. The CI job runs
+    `tests/test_release.py` on that Python so `release.py` stays able to.
+  - The Gemini switch is a repository variable, `GEMINI_REVIEW`. Unset or anything but `on`
+    means off. A run started by hand (`gh workflow run "Gemini PR Review" -f pr_number=<n>`)
+    ignores the switch.
+  - The first look is 15 seconds after the dashboard starts (it was a minute), and a look
+    that hit a problem is followed by the next a minute later. At 15 seconds the Mac asks
+    GitHub about 5,800 times a day, one small `git ls-remote` each.
+  - Asked to exit, the dashboard ends its process without waiting for reads in flight. It
+    does wait, up to 20 seconds (`LEAVE_PATIENCE`), for a preset write or a station switch
+    that is half way through, and for a line of the song log. The automatic reviewer on pull
+    request 55 pointed out that a restart by hand during Bring up to date would otherwise
+    have cut the write off. Its second review asked for two more things, both done: when the
+    wait for a release commit runs out, the log and the status page say "testing ... as it
+    is: no release commit came in 60 seconds"; and CLAUDE.md now says that anything new the
+    dashboard writes to disk must be atomic or be waited for in `_leave`.
+  - The gate's temporary folder sits beside the copy it tests, not inside it. With the test
+    files running side by side, the secret scan of the copy (`tests/test_dev.py`) was finding
+    the throwaway certificate keys another test was writing, and refused a good version one
+    run in three until this was changed.
 - **Traits, not families** (Miles's idea, 19 Dec, roadmap C1). Each way the stations differ is a
   named trait in `traits.py`, and a station states only where it differs. Miles chose to record
   the advert trait without changing the main page for it.
@@ -347,6 +380,46 @@ Tested:
     read all 12 feeds and all 12 schedules with no errors, so its runners reach every schedule
     host, the three that were new to it included.
   - *The log* had nothing from the guide, which is right: it only speaks when a read fails.
+- **21 Dec, the quicker rollout, before it was merged** (offline tests and a trial copy; the
+  streamers were only read). Measured before anything was changed, then again on the branch:
+
+  | What | Before | After |
+  |---|---|---|
+  | Merge to running, pull requests 25 and 31 | 5 min 5 s and 3 min 53 s | not yet seen: expected about half a minute |
+  | The Mac noticing a merge | 0 to 300 s, 150 on average | 0 to 15 s |
+  | Auto Release's commit after the merge | 21 s (12 s of it downloading Python) | expected about 10 s |
+  | The test gate (`service.preflight`) | 37 to 39 s | 11.5 s, eight runs |
+  | The old copy leaving | up to 10.75 s | 0.01 s |
+  | The new copy serving, a Mini off | 4.2 to 8.2 s | 0.2 s |
+  | Its first `/api/now` | 9.9 s | 1 to 2 s |
+  | `python3 dev.py check` | 71 s (the suite twice, one test at a time) | 13 to 15 s |
+  | The suite, one test at a time | 34 to 39 s | the same; side by side 13 s, with the bare copy run inside it |
+
+  - *Where the test time was.* `tests/test_service.py` took 20 s alone, so it was split into
+    six files that run side by side. Twenty tests each waited half a second for a test web
+    server to stop (`serve_forever` polls every 0.5 s unless told otherwise).
+  - *The trial copy* was started, asked for `/api/now` and stopped five times with old funk
+    off; none was left running.
+  - *A flaky refusal, found and fixed.* Run by hand on the branch, the gate refused a good
+    commit one time in three ("FAILED in tests/test_dev.py"), and five times in six in a copy
+    made by hand. The cause and the fix are under "Fast and cheap" above. Afterwards the gate
+    passed eight runs in eight.
+  - *GitHub Actions, before:* three CI jobs on every push to a pull request, 4 billed minutes
+    (Verify 76 to 85 s, Lint 20 s, Secret scan 6 to 12 s; each job is rounded up to a whole
+    minute and the repository is private), then the Claude review (about 52 s, 1 to 2
+    minutes) and the Gemini review (80 s to 8 min, 2 to 5 minutes). Gemini failed 13 of its
+    16 runs that day: its free quota is 20 requests a day. Eight of that day's 13 pushes to
+    pull requests brought no new code (five merged main in, three changed only docs) and were
+    reviewed all the same.
+  - *GitHub Actions, after,* from pull request 55's own first push: the one checks job took
+    71 s, 2 billed minutes where the three took 4 (set up 3 s, checkout 4, the pinned Python
+    14, Node 11, gitleaks 4, ruff 1, `release.py` on the runner's Python 2, `dev.py check`
+    27). The Claude review started when the checks had passed and took 58 s. The Gemini review
+    was skipped by its switch. Ruff, which is not installed on the Mac, passed first time.
+    The second push, which changed code again, took 60 s and was reviewed in 59 s. So a push
+    with new code costs about 3 billed minutes where it cost 7 to 11, and the checks job sits
+    right on the edge of one billed minute: without the pinned Python download or the Node
+    set-up it would be well under, which Miles has not chosen.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -390,6 +463,12 @@ Tested:
     restored and read back twice.
 
 Not tested:
+- The quicker rollout on the real Mac: a merge timed to running, `python3 service.py wait`
+  against the hosted dashboard, the hosted dashboard taking the signal that asks it to look
+  (`SIGUSR1`; it is covered by offline tests), the wait for Auto Release's commit on the real
+  GitHub, and the two-second restart under Hammerspoon. None of it can be seen before the
+  merge, and the update that brings it is done by the old code, the slow way.
+- Auto Release on the runner's own Python, which only runs on a push to main.
 - S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a real
   phone, and whether direct connections to Dave FM ever open with an audio advert.
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
@@ -437,9 +516,14 @@ Not tested:
 - A refused version can carry the same name as the one running. A merge with no change log
   entry is still "v20", so the status page said "It did not take v20 (661a09a)" on a Mac
   running v20 (66344e5). The commit is what tells them apart.
-- The reason kept for a refusal is the last line of the test run ("FAILED (failures=1,
-  skipped=3)"). It does not name the test; for that, run the suite in a bare copy, or
-  `service.preflight` by hand.
+- The reason kept for a refusal is the last line of the test run. Since 21 Dec that names the
+  test file ("FAILED in tests/test_dev.py"), not the test; for that, run `python3 runtests.py`
+  in a bare copy, or `service.preflight` by hand.
+- The menu's restart still waits one second before starting the next copy, and its "Update to
+  latest main" is not gated. Both live in `helpers/hammerspoon/onair.lua`, which the quicker
+  rollout did not touch.
+- CI still runs on every push to main, the merge and the `Release vN` commit both. Miles did
+  not choose to drop it (21 Dec).
 - Preset tests leave backups behind. `backups/` gained `newnewnew-20261220-153211.xml` (taken
   before the 20 Dec tests) and `newnewnew-20261220-153737.xml` (taken by the button; it holds
   the table from before the 18 Dec lineup change, not something worth restoring).
@@ -504,7 +588,8 @@ Not tested:
 - The update gate runs the offline tests with `/opt/homebrew/bin/python3.14` (pinned in
   `.python-version`) before taking a new version. A test that is slow, needs the internet or needs
   a git checkout would stop every update. The gate gives up after two minutes; the suite takes
-  about a minute there, so mind that before adding a slow test.
+  about 11 seconds there since 21 Dec (`runtests.py`, the test files side by side), so mind the
+  slowest file before adding a slow test.
 - `~/my_files/dev/helpers/hammerspoon/onair.lua` (in Miles's separate `helpers` repo) may still
   invoke `service.py` with `/usr/bin/python3`; `service.py run` immediately `os.execv`s into
   `/opt/homebrew/bin/python3.14`, so the dashboard itself runs on 3.14.3 either way, and updating

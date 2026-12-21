@@ -73,9 +73,11 @@ JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer b
 PLAYING_WAIT = 8.0       # longest a switch stays held, after regrouping, for the leader to say it is playing
 PLAYING_POLL = 0.3       # how often it is asked meanwhile
 AUTO_JOIN_SECONDS = 10   # how often to look for a streamer that has just been switched on
-UPDATE_FIRST = 60        # seconds after start before the first look at GitHub for newer code
-UPDATE_SECONDS = 300     # how often to look after that
+UPDATE_FIRST = 15        # seconds after start before the first look at GitHub for newer code
+UPDATE_SECONDS = 15      # how often to look after that: one small question each time (service._peek)
+UPDATE_SLOW = 60         # how often instead while a look cannot be answered or needs a person
 SWITCH_PATIENCE = 300    # longest an update waits for a station switch to end before restarting anyway
+LEAVE_PATIENCE = 20      # longest the dashboard, asked to exit, waits for a preset write or a station switch
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
@@ -320,17 +322,26 @@ class Devices:
             time.sleep(PLAYING_POLL)
 
     def load(self, rescan: bool = True) -> None:
-        """Start with the remembered streamers straight away, then look for new or moved ones."""
-        self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="never")}
-        if rescan:
-            threading.Thread(target=self._rescan, daemon=True).start()
+        """Start with the remembered streamers straight away, asking none of them, so the dashboard
+        serves at once. Asking takes up to 8 seconds when one is switched off, which is most days,
+        and every restart used to wait for it with the page not answering. Nothing needs the
+        answer first: the pages, auto-join and the presets watch each ask the streamers themselves.
+        Behind that, hear from them (names and moved addresses are kept current in the config
+        file), then look for new or moved ones."""
+        self.items = {d.ip: d for d in wiim.remembered(CONFIG)}
+        threading.Thread(target=self._refresh, args=(rescan,), daemon=True).start()
 
-    def _rescan(self) -> None:
-        time.sleep(RESCAN_DELAY)   # let the first page load finish before sweeping the network
+    def _refresh(self, rescan: bool) -> None:
+        self._reload("never")
+        if rescan:
+            time.sleep(RESCAN_DELAY)   # let the first page load finish before sweeping the network
+            self._reload("always")
+
+    def _reload(self, scan: str) -> None:
         try:
-            self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan="always")}
+            self.items = {d.ip: d for d in wiim.load_devices(CONFIG, scan=scan)}
         except Exception:
-            pass   # keep what we have; a failed sweep must not take the dashboard down
+            pass   # keep what we have; a failed probe or sweep must not take the dashboard down
 
     @property
     def leader(self) -> Optional[wiim.WiiM]:
@@ -593,7 +604,8 @@ def running_version() -> dict:
                                 capture_output=True, text=True, timeout=5).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         commit = ""
-    return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid()}
+    return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid(),
+            "nudge": hasattr(signal, service.NUDGE)}     # it looks at GitHub when sent that signal (see main)
 
 
 def manifest() -> dict:
@@ -667,9 +679,10 @@ class ThreadingHTTPSServer(ThreadingHTTPServer):
 class Updater:
     """Keeps a hosted dashboard on GitHub's main without anyone pressing anything (roadmap R7).
 
-    Every UPDATE_SECONDS it has `service.auto_update` look at GitHub. When that has moved the main
-    folder forward (the new code passed its offline tests first), this dashboard exits and its
-    host starts the new code, as with any restart. Playback is not touched.
+    Every UPDATE_SECONDS it has `service.auto_update` ask GitHub where its main is. When that has
+    moved the main folder forward (the new code passed its offline tests first), this dashboard
+    exits and its host starts the new code, as with any restart. Playback is not touched.
+    `nudge` (what `python3 service.py wait` sends) makes the next look happen now.
 
     A copy started by hand, a copy running from a worktree and a trial copy update nothing.
     `"auto_update": false` in config.json switches it off, and is read on every round.
@@ -677,9 +690,12 @@ class Updater:
 
     def __init__(self):
         self._lock = threading.Lock()
+        self._nudged = threading.Event()        # set to look now, not at the next turn
         self.checked: Optional[float] = None    # when GitHub was last looked at
         self.result = ""                        # what that look found, in words for the status page
         self.problem = False                    # whether it is something that needs a person
+        self.doing = ""                         # what a look in flight is busy with ("testing v23 (ab12cd3)")
+        self.again: Optional[float] = None      # seconds until the next look, when the last one asked for one sooner
 
     def why_off(self) -> str:
         """Why this copy does not update itself, or "" when it does."""
@@ -695,31 +711,59 @@ class Updater:
         """For the status page: is it on, the last look, and anything being held or refused."""
         state, why = service.in_force(), self.why_off()
         with self._lock:
-            out = {"on": not why, "why": why, "checked": self.checked, "result": self.result, "problem": self.problem}
+            out = {"on": not why, "why": why, "checked": self.checked, "result": self.result, "problem": self.problem,
+                   "doing": self.doing}
         out.update(held=service.label(state.get("held")), refused=service.label(state.get("refused")),
                    refused_why=state.get("refused_why", ""), back=service.label(service.back_target()))
         return out
 
+    def _say(self, doing: str) -> None:
+        """A look is about to do something slow: note it for the status page and the log."""
+        with self._lock:
+            self.doing = doing
+        print(f"{time.strftime('%H:%M:%S')}  Update check: {doing}", flush=True)
+
     def check(self) -> bool:
         """Look once. True when the main folder moved and this dashboard should make way for the new code."""
         try:
-            found = service.auto_update()
+            found = service.auto_update(doing=self._say)
         except Exception as e:      # a look that blows up must not end the looking
             found = {"moved": False, "problem": True, "result": f"the check failed ({type(e).__name__}: {e})"[:160]}
         with self._lock:
             changed = found["result"] != self.result
             self.checked, self.result, self.problem = time.time(), found["result"], found["problem"]
-        if changed:                 # one line when the answer changes, not one every five minutes
-            print(f"{time.strftime('%H:%M')}  Update check: {found['result']}", flush=True)
+            self.doing, self.again = "", found.get("again")
+        if changed:                 # one line when the answer changes, not one every look
+            print(f"{time.strftime('%H:%M:%S')}  Update check: {found['result']}", flush=True)
         return found["moved"]
 
+    def nudge(self) -> None:
+        """Look now. Safe to call from a signal handler: it only sets a flag."""
+        self._nudged.set()
+
+    def _pause(self, seconds: float) -> None:
+        """Wait for the next turn, or less if nudged meanwhile."""
+        self._nudged.wait(seconds)
+        self._nudged.clear()
+
+    def pause_after_look(self, every: float = UPDATE_SECONDS) -> float:
+        """How long to wait after the last look: sooner when it asked to be (a release commit is on
+        its way), slower when it could not be answered or needs a person, else the usual."""
+        with self._lock:
+            if self.again is not None:
+                return self.again
+            return max(every, UPDATE_SLOW) if self.problem else every
+
     def watch(self, first: float = UPDATE_FIRST, every: float = UPDATE_SECONDS) -> None:
-        time.sleep(first)
+        self._pause(first)
         while True:
-            if not self.why_off() and self.check():
-                self.make_way()
-                return
-            time.sleep(every)
+            pause = every
+            if not self.why_off():
+                if self.check():
+                    self.make_way()
+                    return
+                pause = self.pause_after_look(every)
+            self._pause(pause)
 
     def make_way(self) -> None:
         """Exit so the host starts the new code, but not in the middle of a station switch or of
@@ -727,7 +771,7 @@ class Updater:
         deadline = time.time() + SWITCH_PATIENCE
         while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:
             time.sleep(1)
-        print(f"{time.strftime('%H:%M')}  Restarting onto the new version", flush=True)
+        print(f"{time.strftime('%H:%M:%S')}  Restarting onto the new version", flush=True)
         os.kill(os.getpid(), signal.SIGTERM)    # the same tidy exit as `service.py restart` asks for
 
 
@@ -2035,6 +2079,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     for sig in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, sig):
             signal.signal(getattr(signal, sig), _interrupt)
+    if hasattr(signal, service.NUDGE):          # `python3 service.py wait`: look at GitHub now, not at the next turn
+        signal.signal(getattr(signal, service.NUDGE), lambda *_: UPDATER.nudge())
     local_name = LocalName(LOCAL_NAME, port)
     tls_stop = threading.Event()
     web_serving = False
@@ -2103,5 +2149,27 @@ def _lan_address() -> str:
         return "localhost"
 
 
+def _leave(code: int) -> None:
+    """End this process now. Left to itself Python first waits for every station, schedule and
+    streamer read still in flight (up to about 10 seconds), and whoever restarts the dashboard
+    only starts the next copy once this one is gone. By now the ports are closed, the name is
+    withdrawn and a test run of newer code has been ended, so all that is left is those reads.
+
+    What must not be cut short is waited for first. A streamer's presets being written, or the
+    house being switched to a station: commands to real streamers, half way through. The ports
+    are closed by now, so no new one can start, and almost always there is none. And a line being
+    added to the song log: that is written under the log's lock, so the lock is taken and never
+    given back.
+    """
+    deadline = time.time() + LEAVE_PATIENCE
+    while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:
+        time.sleep(0.05)
+    if CACHE.history is not None:
+        CACHE.history.hold()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    _leave(main())

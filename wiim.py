@@ -567,6 +567,21 @@ def update_config(config_path, updater: Callable[[dict], Optional[dict]]) -> dic
         return cfg
 
 
+def remembered(config_path) -> List["WiiM"]:
+    """The streamers the config file remembers, as they were last seen, without asking any of them.
+
+    Each is marked .offline, which here only means "not heard from yet". This is what the
+    dashboard starts with, so that it can serve at once: `load_devices` waits up to 8 seconds on
+    a streamer that is switched off, and one of them usually is.
+    """
+    raw_saved = read_config(config_path).get("devices")
+    devices = [WiiM(d["ip"], d.get("name", ""), d.get("model", "")) for d in (raw_saved if isinstance(raw_saved, list) else [])
+               if isinstance(d, dict) and d.get("ip")]
+    for d in devices:
+        d.offline = True
+    return devices
+
+
 def load_devices(config_path, scan: str = "if-missing") -> List["WiiM"]:
     """Streamers to work with: those answering now, plus remembered ones that are not
     (marked .offline so callers can show them greyed out).

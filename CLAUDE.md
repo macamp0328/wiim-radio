@@ -18,15 +18,17 @@ what is deployed after the merge).
 
 ## Commands
 
-    python3 dev.py check                   # fast offline guardrails: pinned Python syntax, stdlib check, tests, JS, docs, secrets
+    python3 dev.py check                   # fast offline guardrails: pinned Python syntax, stdlib check, tests, JS, docs, secrets (about 15 s)
     python3 dev.py secrets --staged        # scan staged changes for secrets or forbidden local files
     python3 dev.py worktrees               # list git worktrees with clean/dirty and merged status (--prune cleans merged)
     python3 dev.py hooks                   # install pre-commit secret/syntax hook (leaves service.py hooks alone)
-    python3 -m unittest discover tests     # offline tests; run after any change to parsers or preset XML
+    python3 runtests.py                    # offline tests, one process per test file (about 10 s); run after any change to parsers or preset XML
+    python3 -m unittest discover tests     # the same tests one by one (about 35 s); for a plain unittest report
     python3 dashboard.py --check           # live check of all station feeds and schedules (needs internet)
     python3 dashboard.py --trial           # isolated trial dashboard on localhost with a free port (safe in parallel)
     python3 service.py status              # the running dashboard: up? on the commit main is at? sees streamers?
     python3 service.py restart             # deploy by hand; normally the git hook does it
+    python3 service.py wait                # after a merge: ask the dashboard to look now, and report until it runs GitHub's main
     python3 service.py update              # pull main from GitHub (fast-forward only), then restart onto it; no tests, lifts a hold
     python3 service.py back                # go back to the version that ran before main last moved, and hold there
     python3 release.py                     # the change log's versions, pending changelog.d/ fragments, and GitHub release status
@@ -95,22 +97,30 @@ what is deployed after the merge).
   and CI.
 - `AGENTS.md`: quick-start guide for parallel multi-agent sessions (worktrees, `--trial`,
   `dev.py check`, secret safety), pointing here for the full standing rules.
-- `.github/`: GitHub Actions CI (`ci.yml` on pinned Python `3.14.3` and Node `24.5.0`, pinned
-  `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `pr-review.yml` +
-  `scripts/pr_review.py` (`Gemini PR Review`: posts a fresh review comment per push against
-  `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` fallback), `claude-review.yml`
-  (`Claude PR Review`: posts a matching fresh review comment per push powered by a Claude Pro/Max
-  membership via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (stamps pending `changelog.d/` fragments
-  into `CHANGELOG.md` with the next version number and auto-publishes GitHub Releases on push to
-  `main`), `feed-health.yml` (daily live check of every station feed and programme schedule that
+- `runtests.py`: runs the offline tests one process per test file, several at a time. The same
+  tests as `unittest discover tests`, sooner. `dev.py check`, the bare-copy test and the Mac's
+  test gate all run the suite through it.
+- `tests/service_repos.py`: not a test file. The throwaway git repositories that the tests of
+  `service.py` share; those tests are spread over `tests/test_service*.py` so they run side by side.
+- `.github/`: GitHub Actions CI (`ci.yml`: one job on pinned Python `3.14.3` and Node `24.5.0`
+  that runs the `gitleaks` secret scan, pinned `ruff` and `dev.py check` as steps, on
+  `ubuntu-24.04` runners with SHA-pinned Actions, and then starts the reviewers),
+  `scripts/review_needed.py` (says whether a push brings new code for the reviewers),
+  `claude-review.yml` (`Claude PR Review`: posts a review comment against `CLAUDE.md`, powered by
+  a Claude Pro/Max membership via `CLAUDE_CODE_OAUTH_TOKEN`), `pr-review.yml` +
+  `scripts/pr_review.py` (`Gemini PR Review`: the same from a free `GEMINI_API_KEY` or
+  `ANTHROPIC_API_KEY` fallback; off unless the repository variable `GEMINI_REVIEW` is `on`),
+  `release.yml` (stamps pending `changelog.d/` fragments into `CHANGELOG.md` with the next version
+  number and auto-publishes GitHub Releases on push to `main`; runs on the runner's own Python),
+  `feed-health.yml` (daily live check of every station feed and programme schedule that
   opens/closes a `feed-health` issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly
   grouped GitHub Actions updates), and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint
   and secret-scan configs.
 - `wiim_presets.py`: CLI over `wiim.py`.
 - `service.py`: everything about keeping the dashboard running from the main checkout with
   `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, with fallback to `sys.executable` if
-  absent): `run`, `stop`, `restart`, `update`, `back`, `status [--json]`, and the git hooks. Also
-  `auto_update` and `preflight`, which the dashboard calls to update itself. Keep `service.py`
+  absent): `run`, `stop`, `restart`, `update`, `wait`, `back`, `status [--json]`, and the git hooks.
+  Also `auto_update` and `preflight`, which the dashboard calls to update itself. Keep `service.py`
   parseable by `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes
   `/opt/homebrew/bin/python3.14` directly. Log: `~/Library/Logs/onair-dashboard.log`.
 - The menu bar item is not in this repository. It is `~/my_files/dev/helpers/hammerspoon/onair.lua`,
@@ -173,17 +183,24 @@ Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
   8377, run `python3 dashboard.py --trial` (and stop it before finishing).
 - Run `python3 dev.py check` before opening a pull request; GitHub Actions CI runs the same checks
   plus `ruff` and `gitleaks` on every push and pull request.
-- Merging is the deploy. The hosted dashboard looks at GitHub's main every five minutes
-  (`UPDATE_SECONDS`). When there is something newer it runs that code's offline tests in a bare
+- Merging is the deploy, and it takes well under a minute. The hosted dashboard asks GitHub where
+  its main is every 15 seconds (`UPDATE_SECONDS`; one `git ls-remote`, nothing fetched until the
+  answer is news). When there is something newer it runs that code's offline tests in a bare
   copy (`service.preflight`); if they pass it fast-forwards the main checkout and exits, and
   Hammerspoon starts the new code. `"auto_update": false` in config.json switches this off.
+- A merge moves GitHub's main twice: the merge, then Auto Release's `Release vN` commit a few
+  seconds later. A main that still carries a `changelog.d/` fragment is therefore left alone for
+  up to a minute (`service.RELEASE_WAIT`), so the two are taken together: one test run, one
+  restart, and the right version name from the start. If no release commit comes, main is taken
+  as it is. Nothing is skipped: whatever is taken has passed the gate.
 - `python3 service.py update` (the menu's "Update to latest main") does the same at once and
   without the tests. It is the override: it also lifts a hold and forgets a refused version.
 - The gate runs the tests with `/opt/homebrew/bin/python3.14` (matching `.python-version`) in a copy
   that has no `.git` folder. A test that needs the internet, another Python or a git checkout would
   make the Mac refuse every update. `tests/test_updater.py` runs the whole suite in such a copy to
-  catch that. The gate gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about a minute
-  there.
+  catch that. The gate gives up after two minutes (`PREFLIGHT_WAIT`); the suite takes about ten
+  seconds there, because the gate runs it with the new code's own `runtests.py`, one process per
+  test file.
 - The dashboard, `service.py update` and `service.py back` are separate programs that can run at
   the same moment. Anything that moves main in the main folder or writes `deploy.json` does it
   inside `service._deploy_lock`, and checks under the lock that main is still where it read it.
@@ -200,21 +217,32 @@ Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
   `service.py install --menu`) still restart the dashboard when main moves there by hand:
   `service.py restart` asks the running dashboard to exit and Hammerspoon starts the next one
   within a couple of seconds. They print one line saying which commit is now running.
-- After the merge, wait for the Mac to take it: the status page (http://onair.local/status) and
-  `python3 service.py status` both say which commit is running. `service.py update` hurries it.
-  Do not report the work as shipped until `service.py status` says the running commit is the
-  latest. If the status page says the version was refused, its tests failed on the Mac: that is
-  a bug to fix in a new pull request, not something to force through. GitHub Actions `Auto Release`
-  stamps any `changelog.d/` fragment into `CHANGELOG.md` with the next version number, pushes the
-  release commit, and publishes the GitHub Release automatically on merge to main (wait for it to
-  finish before running `service.py update` by hand).
+- After the merge, run `python3 service.py wait`. It asks the dashboard to look at once (the
+  usual look, test gate and all), says what happens and how many seconds in, and returns when the
+  Mac is running GitHub's main: exit code 0, about half a minute. It returns 1 when the version
+  was refused or is being held, or after three minutes. Never poll `service.py status` in a loop
+  for this. The status page (http://onair.local/status) and `python3 service.py status` say
+  which commit is running at any time.
+  Do not report the work as shipped until the running commit is the latest. If the version was
+  refused, its tests failed on the Mac: that is a bug to fix in a new pull request, not something
+  to force through. GitHub Actions `Auto Release` stamps any `changelog.d/` fragment into
+  `CHANGELOG.md` with the next version number, pushes the release commit, and publishes the GitHub
+  Release automatically on merge to main (wait for it to finish before running
+  `service.py update` by hand; `service.py wait` and the dashboard already do).
 - Then test what was deployed. Miles's rule (18 Dec 2026): "be sure to test the best you can
   once deployed". A trial copy passing is not enough. Use the running dashboard itself: the
   addresses that changed, the live page at phone width, its log, and anything it writes to disk.
   Stay read-only towards the streamers unless a playback test was agreed, and say in the report
   what was tested on the deployed copy and what could not be. What that finds goes into the docs
   through a small follow-up pull request.
-- Restarting the dashboard never touches playback. The streamers keep playing.
+- Restarting the dashboard never touches playback. The streamers keep playing. A restart leaves
+  the page unanswered for about two seconds: the old copy ends its process without waiting for
+  reads in flight (`dashboard._leave`), and the new one serves before it has heard from the
+  streamers (`Devices.load` starts from what `config.json` remembers). `_leave` does wait, up
+  to `LEAVE_PATIENCE`, for a preset write or a station switch that is half way through, and
+  for a line being added to the song log. Nothing else is waited for, so anything new the
+  dashboard writes to disk must be written the way `saved.jsonl` and `config.json` are (a
+  temporary file, then a rename), or be given a wait in `_leave`.
 - Why Hammerspoon and not launchd: macOS decides per app whether a program may reach devices on
   the local network. Started by launchd the dashboard counts as "Python", which is switched off on
   this Mac and which Miles does not want to allow wholesale. Started by Hammerspoon it counts as
@@ -227,6 +255,41 @@ Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
 - `dashboard.py` runs on `/opt/homebrew/bin/python3.14` (pinned in `.python-version`, `3.14.3`).
 - Hammerspoon's `hs` command line tool sometimes hangs when called from a session, mostly right
   after a reload. Always give it a time limit and retry; never wait on it unbounded.
+
+## Fast and cheap: the tests, the rollout and CI
+
+Miles's rule (21 Dec 2026): "Our goal is for all CI and CD jobs to be super fast, as that allows
+us to iterate faster, and it costs less money." And of the wait after a merge: "far too long. It
+should be much snappier". The repository is private, so GitHub bills every job, rounded up to a
+whole minute.
+
+- Mind the clock when adding a test. The whole suite runs in about ten seconds because
+  `runtests.py` runs the test files side by side, so what counts is the slowest file. Keep a
+  test that builds git repositories or waits on a timeout short, and when a file grows past a
+  few seconds, split it. A web server started in a test is served with
+  `serve_forever(poll_interval=0.01)`: the default makes every `shutdown()` wait half a second.
+- Tests must be able to run side by side and in any order across files: a port of their own
+  (port 0), a temporary folder of their own, nothing shared on disk. The gate keeps the tests'
+  temporary files beside the copy it tests, not inside it, because `tests/test_dev.py` scans
+  the whole copy for secrets while other files are writing throwaway keys.
+- What must not be traded for speed without asking Miles: the Mac refusing a version whose tests
+  fail, the deploy lock, the secret scan, and the suite passing offline in a bare copy.
+- CI is one job (`ci.yml`, "Checks"). Do not add a second job for something a step can do: each
+  job is at least one billed minute. A step that should still report after an earlier one failed
+  says `if: ${{ !cancelled() }}`.
+- The AI reviewers are started by that workflow, after the checks pass, and only for a push that
+  brings new code (Miles's choice, 21 Dec 2026). `.github/scripts/review_needed.py` decides: a
+  push that only merges main in, rebases, or changes only `.md` files and `changelog.d/` is not
+  reviewed. To have a pull request reviewed anyway:
+  `gh workflow run "Claude PR Review" -f pr_number=<number>`.
+- The Gemini reviewer is behind a switch and is off (Miles, 21 Dec 2026: off "until it provides
+  value again"; its free quota of 20 requests a day kept running out and turned the check red).
+  `gh variable set GEMINI_REVIEW --body on` switches it on, `--body off` off again.
+- `release.py` must keep running on the CI runner's own Python (3.12 today): Auto Release does
+  not set up the pinned one, because the Mac waits for its commit. The CI job runs
+  `tests/test_release.py` on that Python.
+- Numbers from the day this was built are in `docs/HANDOFF.md`. Measure again before and after a
+  change that claims to be faster.
 
 ## Keep the docs current
 

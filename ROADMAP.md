@@ -70,7 +70,9 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   what On Air writes before any are written again.
 - The 📻 menu bar item: is it serving, Restart, Update to latest main, Go back one version.
 - Updates by themselves. Work reaches main through a pull request. Once one is merged the Mac
-  notices within five minutes, runs the new code's tests, and restarts onto it. If a version
+  notices within 15 seconds, runs the new code's tests (about ten seconds), and restarts onto
+  it: well under a minute from the merge, where it used to be about five (made quicker on
+  21 Dec 2026, see R7). `python3 service.py wait` reports it as it happens. If a version
   turns out bad, Go back one version returns to the one before and holds there.
 
 ## Miles's five (added 18 Dec 2026)
@@ -1048,8 +1050,8 @@ Switch BeatBaton to its line in or optical input from the page, and have the Min
 The menu checks GitHub now and then and says "2 updates waiting" beside Update to latest main.
 
 - **Why:** when this was written the menu could not tell you whether Update would do anything.
-- **Mostly overtaken by R7 (19 Dec 2026).** The dashboard now looks at GitHub every five minutes
-  and takes what it finds, so there is normally nothing waiting. Two cases remain where
+- **Mostly overtaken by R7 (19 Dec 2026).** The dashboard now looks at GitHub every 15 seconds
+  (every five minutes until 21 Dec 2026) and takes what it finds, so there is normally nothing waiting. Two cases remain where
   something is: the Mac was sent back one version and is holding there, or the newest version
   failed its tests on the Mac. The status page says both, and `service.py status --json` carries
   the hold (`held`), which the menu shows as a line. The refused case is not in the menu yet.
@@ -1164,8 +1166,8 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
 - **Why:** merging from anywhere deploys. It is also what makes "everything goes through a pull
   request" comfortable: nobody has to be at the Mac to finish the job.
 - **What was built:**
-  - The dashboard that the menu bar item hosts looks at GitHub's main one minute after it
-    starts and every five minutes after that.
+  - The dashboard that the menu bar item hosts looks at GitHub's main every 15 seconds (one
+    minute after it started and every five minutes after that, until 21 Dec 2026).
   - When there is something newer it first runs that code's offline tests in a separate copy,
     with the same Python that runs the dashboard. Only if they pass does it move the main folder
     forward and exit, and its host starts the new code as with any restart.
@@ -1181,8 +1183,9 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
   - **Update to latest main** in the menu stays the plain override: it runs no tests, and it
     lifts a hold or a refusal.
 - **Decided by Miles:** build R2 alongside it, and test new code before taking it (18 Dec 2026).
-- **Decided while building, say if any should change:** every five minutes; the looking is done
-  by the dashboard itself and not by the menu; Update to latest main is not gated.
+- **Decided while building, say if any should change:** the looking is done by the dashboard
+  itself and not by the menu; Update to latest main is not gated. It first looked every five
+  minutes; Miles changed that on 21 Dec 2026 (below).
 - **Where it differs from the idea:** it was not built on top of R1, which does not exist. The
   test gate was not in the idea.
 - **Mind:** a restart never touches what the house is playing, and a phone playing on This
@@ -1206,7 +1209,27 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
 - **The refusal clearing by itself (21 Dec 2026).** The version that removed the failing test
   was merged at 09:12. At 09:16 the dashboard tested it, moved onto it and restarted, and the
   status page and `python3 service.py status` no longer mentioned a refusal. Nothing was
-  clicked. Nothing is owed on this idea.
+  clicked.
+- **Made quicker (21 Dec 2026).** Miles: the wait after a merge "is far too long. It should be
+  much snappier". Measured that day, a merge took 3 min 53 s and 5 min 5 s to be running. He
+  chose all four of the changes offered:
+  - *A look every 15 seconds*, and a cheap one: it asks GitHub where main is and fetches
+    nothing until the answer is news. After a look that hit a problem the next is a minute
+    later. `python3 service.py wait` asks the dashboard to look at once and reports each step
+    until the Mac runs GitHub's main, so nobody polls.
+  - *The test gate runs the test files side by side* (`runtests.py`): about 11 seconds where
+    it took 38. The same tests, and a version that fails them is refused as before. The reason
+    kept for a refusal now names the test file.
+  - *A quicker restart.* The old copy leaves without waiting for reads in flight (it took up
+    to 10 seconds; it still waits for a preset write or a station switch that is half way) and the new one serves before it has heard from the streamers (it took 4 to
+    8 seconds with a Mini off). The page is unanswered for about two seconds.
+  - *One restart per merge.* A merge moves GitHub's main twice, because Auto Release adds its
+    `Release vN` commit a few seconds later. A main that still carries a `changelog.d/`
+    fragment is left alone for up to a minute so both are taken together, with one test run.
+  What was not weakened: the refusal of a version whose tests fail, the deploy lock, the
+  secret scan, and the tests passing offline in a bare copy.
+- **Still owed:** the quicker rollout seen on the real Mac. Everything above was measured on a
+  trial copy and in offline tests before it was merged (see T1 and `docs/HANDOFF.md`).
 
 ### R8. A hosted version, for listening anywhere
 
@@ -1638,6 +1661,9 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
   connections to Dave FM ever open with an audio advert.
 - Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
   first day that can drop out does so on 18 Jan 2027.
+- The quicker rollout of 21 Dec 2026 on the real Mac (see R7): how long a merge takes to be
+  running, `python3 service.py wait` against the hosted dashboard, the hosted dashboard acting
+  on being asked to look, and the wait for Auto Release's commit on the real GitHub.
 - Play with BeatBaton as the one that is off.
 - Auto-join acting on a Mini that starts up outside the group. Tried on 20 Dec 2026: the Mini
   was released from the group and sent the LinkPlay restart command, which it does not accept

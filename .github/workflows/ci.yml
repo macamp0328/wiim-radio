@@ -1,10 +1,17 @@
 name: CI
 
+# One job runs every check, because this private repository is billed per job, rounded up to a
+# whole minute: tests, lint and the secret scan as three jobs cost 4 minutes a push, as one job 2.
+# The AI reviewers are started from here too, after the checks pass and only for a push that
+# brings new code (see .github/scripts/review_needed.py), so they are not paid for on a push that
+# merged main in or changed only docs.
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 concurrency:
@@ -16,40 +23,68 @@ permissions:
   pull-requests: read
 
 jobs:
-  verify:
-    name: Verify (Python 3.14.3)
+  checks:
+    name: Checks (tests, ruff, gitleaks)
     runs-on: ubuntu-24.04
+    outputs:
+      review: ${{ steps.review.outputs.review }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ".python-version"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
-      - name: Run offline checks and test suite
-        run: python3 dev.py check --python current
-
-  lint:
-    name: Lint (ruff)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: ".python-version"
-      - name: Check Python bugs with ruff
+      - name: Does this push bring new code for the AI reviewers?
+        id: review
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python3 .github/scripts/review_needed.py --base "origin/${{ github.base_ref }}" --head "$HEAD_SHA" --before "$BEFORE_SHA"
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lint (ruff)
+        if: ${{ !cancelled() }}
         run: |
           python3 -m pip install --quiet ruff==0.17.8
           ruff check .
+      - name: Release tool on the runner's own Python (what Auto Release runs it with)
+        if: ${{ !cancelled() }}
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 release.py check
+          /usr/bin/python3 -m unittest discover -s tests -p test_release.py
+      - name: Offline checks and test suite
+        if: ${{ !cancelled() }}
+        run: python3 dev.py check --python current
 
-  secrets:
-    name: Secret scan (gitleaks)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  claude-review:
+    name: Claude review
+    needs: checks
+    if: needs.checks.outputs.review == 'true' && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    uses: ./.github/workflows/claude-review.yml
+    secrets: inherit
+
+  gemini-review:
+    name: Gemini review
+    needs: checks
+    # Off unless the repository variable GEMINI_REVIEW is "on" (Miles, 21 Dec 2026: off until it
+    # provides value again; its free quota of 20 requests a day kept running out).
+    #   gh variable set GEMINI_REVIEW --body on      gh variable set GEMINI_REVIEW --body off
+    if: needs.checks.outputs.review == 'true' && vars.GEMINI_REVIEW == 'on' && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/pr-review.yml
+    secrets: inherit

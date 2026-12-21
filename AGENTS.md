@@ -26,8 +26,8 @@ Multiple agents and sessions often run at the same time on this repo:
    ```sh
    python3 dev.py check
    ```
-   This verifies Python 3.14.3 syntax, stdlib-only imports, all offline tests on the pinned
-   Python (`/opt/homebrew/bin/python3.14`), `dashboard.html` inline JS syntax, `CHANGELOG.md`,
+   It takes about 15 seconds. This verifies Python 3.14.3 syntax, stdlib-only imports, all offline
+   tests on the pinned Python (`/opt/homebrew/bin/python3.14`, run side by side by `runtests.py`), `dashboard.html` inline JS syntax, `CHANGELOG.md`,
    `changelog.d/` fragments, and `ROADMAP.md` rules, zero em dashes, and the secret/forbidden-file
    scanner.
 4. **Clean up merged worktrees periodically:**
@@ -55,7 +55,9 @@ Multiple agents and sessions often run at the same time on this repo:
 3. Push the branch and open a pull request against `main` (never push straight to `main`). Once
    merged, GitHub Actions (`Auto Release`) stamps the `changelog.d/` fragment into `CHANGELOG.md`
    with the next sequential version (`v1`, `v2`, ...), pushes the release commit, and publishes
-   the GitHub Release automatically. The Mac's auto-updater runs the tests and restarts onto the
-   new version automatically (or `python3 service.py update` hurries it once `Auto Release` finishes).
-4. Confirm with `python3 service.py status` and test the live deployed dashboard before reporting
-   the work as shipped.
+   the GitHub Release automatically. The Mac's auto-updater notices within 15 seconds, waits for
+   that release commit, runs the tests and restarts onto the new version, about half a minute
+   after the merge.
+4. Run `python3 service.py wait`: it asks the dashboard to look at once and returns when the new
+   version is running (exit code 0) or was refused (1). Do not poll `service.py status` in a loop.
+   Then test the live deployed dashboard before reporting the work as shipped.
