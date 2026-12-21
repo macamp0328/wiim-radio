@@ -364,7 +364,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       now: '4.6.000009',
       was: '4.6.000002',
       since: 'Sat 19 Dec',
-      problems: ['The preset table no longer reads the way it is written'],
+      problems: ['slot 3: holds KCRW Eclectic24 Los Angeles, but not the way this code writes it'],
     };
     return build({
       about: 'One streamer has presets behind, one a changed firmware',

@@ -199,7 +199,9 @@ describe('streamers', () => {
     const bedroom = streamer('Bedroom');
     expect(bedroom.getByText(/Presets will not be written to it until/)).toBeInTheDocument();
     expect(
-      bedroom.getByText('The preset table no longer reads the way it is written'),
+      bedroom.getByText(
+        'slot 3: holds KCRW Eclectic24 Los Angeles, but not the way this code writes it',
+      ),
     ).toBeInTheDocument();
     expect(bedroom.getByText('3 of 12 presets are behind the lineup.')).toBeInTheDocument();
     expect(bedroom.queryByRole('button')).toBeNull();
