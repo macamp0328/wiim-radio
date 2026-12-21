@@ -1,0 +1,156 @@
+# On Air redesign: the values
+
+The colours, type, shapes and timings the sketches use, gathered from
+[`source/phone.dc.html`](source/phone.dc.html). Where this page is silent, the source has the
+exact number. Line numbers below are in that file.
+
+## Colours
+
+| Name | Value | Where |
+| --- | --- | --- |
+| Faceplate | `#efe2c4` with a speckle: `radial-gradient(#dccba3 1px, transparent 1.2px) 0 0 / 9px 9px` | The whole page |
+| Ink | `#2a1a2e` | Every outline and all type on cream |
+| Tray | `#d9c79f` | The well the station keys sit in |
+| Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |
+| Paper | `#fbf4dc` | The handwritten Last 10 sheet |
+| Cream key | `#fff8e6`, pressed side `#b9a77f` | Plain keys (More, Last 10, Share) |
+| White well | `#fffdf6` | Logo squares |
+| Dark well | `#11150f` | Song boxes and readouts |
+| Readout green | `#b6ff4a` | Song titles in a dark well |
+| Readout teal | `#7fe0d4` | Artists in a dark well |
+| Pink | `#ff7be9` | Saved, the listener bubble, the Screensaver key |
+| Amber | `#ffb347` | The chosen side of House or This phone, tuning rings |
+| Teal | `#8fe3d6`, deep `#3f9c90` | The Guide key |
+| Red | `#ff6a4d`, deep `#b3321c`, hot `#ff3b1f` | Stop, the lamp of the playing key |
+| Sign, unlit | `#3d2c36`, rim `#56424d` | The ON AIR light when dark |
+| LED | green `#35d46a`, amber `#ffb347`, red `#ff3b1f`, off `#6a5560` | Status lamps |
+
+### Colours made from a station's hue
+
+Every station has one hue, `h`, and a lightness for its neon, `L` (see the table below). The
+rest is computed, never listed per station (line 706 on):
+
+| Use | Value |
+| --- | --- |
+| Key face | `linear-gradient(oklch(0.91 0.09 h), oklch(0.85 0.13 h) 45%, oklch(0.79 0.14 h))` |
+| Key lip (the bright edge under the face) | `oklch(0.68 0.15 h)` |
+| Key side (the depth) | `oklch(0.56 0.15 h)` |
+| Deep (type on a white well) | `oklch(0.45 0.17 h)` |
+| Neon (the light, the map rings) | `oklch(L 0.26 h)` |
+| Glow | `oklch(L+0.04 0.27 h / .95)` |
+| Halo | `oklch(L 0.25 h / .5)` |
+| Rim | `oklch(0.96 0.07 h / .9)` |
+
+## Type
+
+| Face | Used for | Sizes in the sketch |
+| --- | --- | --- |
+| Bagel Fat One | Station names, keys, the sign, headings | 27 px the sign, 17 px names in the strip, 15 px names on keys and key labels |
+| VT323 | Labels, readouts, everything small | 18 px base, 15 px in song boxes, 14 px cities |
+| Caveat (600, 700) | Handwriting on the paper sheets | Last 10 lines |
+
+All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
+no outside host for anything.
+
+## Shapes
+
+| Piece | Shape |
+| --- | --- |
+| Phone screen | 390 by 844, padding 10 px 12 px, 14 px between rows |
+| Header | 56 px high: the sign (126 by 44, radius 9), the More key (42 px high), the switch |
+| Station key | 106 px high, border 3 px ink, radius 14; three columns with gaps of 20 px down and 7 px across |
+| Key at rest | `box-shadow: 0 8px 0 -3px lip, 0 17px 0 -3px side, 0 17px 0 0 ink, 0 27px 12px rgba(42,26,46,.38), inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(42,26,46,.1)` |
+| Key latched (playing) | `transform: translateY(13px)`; `box-shadow: 0 6px 0 -3px side, 0 6px 0 0 ink, inset 0 7px 0 rgba(42,26,46,.26)` |
+| Key while pressed | `translateY(12px)`, in 0.07 s |
+| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines |
+| Logo square | 24 px on a key, 50 px in the strip; border 2 px, radius 7 |
+| Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
+| Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner |
+| Plain keys | Border 3 px, radius 12. The More key has a 9 px side (`0 9px 0 -3px`) and presses 4 px; the bottom keys have a 13 px side and a soft shadow under them |
+| Tray | Border 3 px, radius 18; scrolls with no scrollbar; a soft shadow at its top edge |
+| Bottom keys | 46 px high, five across |
+| Tap targets | 40 px or more everywhere, 44 px for Bring up to date |
+
+The single even outline: neighbouring keys never share or double a border. Each key draws its
+own 3 px outline and the gap between keys is tray, not ink.
+
+## Per-station values
+
+What the sketches use. `h` is the hue, `L` the neon lightness, the pulse is the light's own
+gentle motion while that station plays (period in seconds). Latitude and longitude are the
+city's. The last five stations are not in the lineup: they are padding, to draw eighteen.
+
+| Station | City | h | L | Pulse | Period | Lat | Lon | In the lineup |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| KUTX | Austin | 28 | 0.74 | breathe | 3.2 | 30.27 | -97.74 | yes |
+| KEXP | Seattle | 58 | 0.78 | beat | 1.4 | 47.61 | -122.33 | yes |
+| KCRW | Los Angeles | 88 | 0.85 | shimmer | 5 | 34.05 | -118.24 | yes |
+| The Current | Minneapolis | 128 | 0.8 | breathe | 2.6 | 44.98 | -93.27 | yes |
+| WXPN | Philadelphia | 165 | 0.78 | breathe | 3.8 | 39.95 | -75.17 | yes |
+| WFUV | New York | 195 | 0.78 | shimmer | 4.2 | 40.86 | -73.89 | yes |
+| WYEP | Pittsburgh | 225 | 0.7 | beat | 1.9 | 40.44 | -80.00 | yes |
+| WWOZ | New Orleans | 262 | 0.64 | swing | 1.7 | 29.95 | -90.07 | yes |
+| WBGO | Newark | 295 | 0.64 | swing | 2.3 | 40.74 | -74.17 | yes |
+| WNCU | Durham | 325 | 0.68 | swing | 2.9 | 35.99 | -78.90 | yes |
+| WQXR | New York | 350 | 0.68 | swell | 7 | 40.71 | -74.00 | yes |
+| WUNC | Chapel Hill | 12 | 0.59 | steady | none | 35.91 | -79.06 | yes |
+| 104.5 Dave FM | Helena | 43 | 0.78 | beat | 1.6 | 46.59 | -112.04 | yes |
+| KALX | Berkeley | 108 | 0.84 | shimmer | 3.6 | 37.87 | -122.27 | padding |
+| KMHD | Portland | 146 | 0.8 | swing | 2.1 | 45.52 | -122.68 | padding |
+| KUVO | Denver | 210 | 0.74 | swing | 2.6 | 39.74 | -104.99 | padding |
+| WMOT | Nashville | 244 | 0.66 | breathe | 3.0 | 36.16 | -86.78 | padding |
+| WFMU | Jersey City | 310 | 0.66 | shimmer | 6 | 40.72 | -74.06 | padding |
+
+The pulse follows the music: a slow `breathe` for the indie and roots stations, a quicker `beat`
+for the livelier ones, `swing` for jazz, a long `swell` for classical, `shimmer` for the eclectic
+ones, and `steady` (no pulse) for news.
+
+On the map the sketches place each chip and face by hand so that close cities do not cover each
+other (New York has two stations and Newark and Jersey City sit beside it). A rule for that is
+still open: see `decisions.md`.
+
+## Motion
+
+"Playing things move": at rest, only what is live animates. Under "reduce motion" nothing loops.
+
+### At rest, while a station plays
+
+| What | Keyframes | Timing |
+| --- | --- | --- |
+| The light's pulse | `breathe`, `swell`, `beat`, `swing`, `shimmer` (lines 24 to 28) | The station's period, `ease-in-out` (`ease-out` for `beat` and `swing`), forever |
+| The playing key's lamp | `ping` | 1.6 s, `ease-out`, forever |
+| The map's route | `flow` | 4 s, linear, forever |
+| The screensaver's rings | `srings` | 3.2 s, linear, forever |
+| The screensaver's sunburst | `sspin` | 120 s a turn |
+| The playing face | `sbob`, with notes rising on `snote` | 0.5 s; 2.4 s |
+| The "Also on air" ticker | `stick` | 80 s a pass |
+
+### Tuning in
+
+One sequence of 2.6 seconds in the sketch (line 692, `T`). The real one lasts as long as the
+real switch. Each piece has its keyframes in the source under the name given, with an `A` and a
+`B` copy so that it can be started again, and an `L` copy for the looping screen B (5.4 s).
+
+| Piece | Keyframes | What happens |
+| --- | --- | --- |
+| The light | `warm`, `ltr0` to `ltr4`, `pop0` to `pop4`, `spill`, `rays`, `jolt` | The old colour dies, the tubes warm letter by letter, each letter pops, the glow spills and rays burst at lock |
+| The strip | `dial`, `needle`, `nlean`, `pip`, `hop`, `shake`, `wash`, `cin`, `fill` | The dial appears, the needle leans, sweeps past, overshoots and locks on the station's pip; the strip washes in the station's colour and the song slides in |
+| The key | `lamp`, `aring`, `ring`, `kwob` | The lamp throws amber rings while tuning, the key shivers, then two red rings and a squash at lock |
+| The map | `draw`, `hotIn` | The route draws itself from the city to the house |
+
+The frames in [`screens/b-tuning-in-frames.jpg`](screens/b-tuning-in-frames.jpg) are six moments
+about a third of a second apart.
+
+### On a tap
+
+| What | Keyframes | Timing |
+| --- | --- | --- |
+| Stop: the light goes out | `off`, then `loff` per letter | 0.7 s, 0.5 s |
+| Stop: the strip folds away | `fold` | 0.45 s |
+| Play from stopped: the strip rises | `rise` | 0.3 s |
+| Save: the heart | `heart`, `puff` | 0.5 s |
+| Share: the arrow flies | `fly` | 0.55 s |
+| A sheet opens | `unfold` | 0.35 s, `ease-out` |
+| Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
+| Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
+| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can | No clock |

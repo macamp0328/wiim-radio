@@ -1,0 +1,154 @@
+# On Air redesign: what Miles decided
+
+Every line in quotation marks is Miles's own answer or message from the design rounds of 19 to
+21 Dec 2026. The rest is the plain reading of the sketch he chose. The letters point at the
+screens in [`README.md`](README.md); the issue numbers are the pieces of epic
+[#61](https://github.com/macamp0328/wiim-radio/issues/61).
+
+Where a picture and this page disagree, this page wins.
+
+## 1. The look (all screens, #66)
+
+- A boombox or hi-fi faceplate in "warm cream plastic", with deep 3D keys. Of the three early
+  takes: "I like boombox the best."
+- "I like the 3d style buttons, would like to exaggerate it a bit more. Thinking tape cassette
+  and old hifi level depths to buttons and toggles".
+- "Colors and roundess is fun".
+- No cassette and no level bars. "I don't think it makes a ton of sense, since its radio and not
+  a tape player. It also consumes a lot of space without adding value." And: "We also wouldn't be
+  able to get accurate "sound bar" displays, so its all a bit fake."
+- "Playing things move." At rest only live things animate. A tap gets the showy motion.
+- Three typefaces: a fat round one for names and keys, a terminal one for labels, handwriting
+  for the paper sheets.
+- The idea behind it: "using those traditional 90s computer styles and designs ... but merging
+  that with all of the recent modern bleeding edge CSS and graphic animations possible today."
+
+## 2. The ON AIR light (A, B, C, #69)
+
+- "Lets move the on air light concept, and use that in the top left. So its animated and glows
+  when a station is playing. Lets make the glow and color all a little unique based on what is
+  playing."
+- Colour: "Hotter and more neon".
+- Each station has its own pulse: "Keep, but subtler".
+- Dark when nothing is playing.
+
+## 3. Station keys and the tray (A, #70)
+
+- Three columns of deep keys ("I like the three column one the best."), each with the logo, name,
+  city, artist and song. "We need to be able to put more information into each channel button."
+  "I also want to add the stations logos into the design".
+- The song boxes are all the same height: "I also want to block boxes to stay the same height
+  across all the buttons".
+- One even outline where keys meet: "I don't love the double wide stroke currently."
+- Preset numbers: "Leave them off".
+- "We no longer have a hard limit of 12 stations. Lets assume the upper limit may be closer to
+  15-20. We will need to be able to scroll the stations."
+- "Scroll, but no rail". The row that peeks in at the bottom is the hint.
+- Stations beyond the twelve presets are not marked: "No, all keys alike".
+
+## 4. The now-playing strip (A, C, #71)
+
+- "And then lets keep the slim strip idea. tahts the cleanest".
+- It carries: logo, name, city, song, artist, song progress, stream quality.
+- The show line sits at the "Foot of the strip".
+- Listener counts: "Keep as a concept", with sample numbers. "I like the idea of sharing counts
+  of users who are listening".
+- Stopped: "collapse it, turn the on air light off."
+
+## 5. Tuning in (B, #81)
+
+- Light warm-up or dial sweep: "Both".
+- After the first motion round: "Go further". After the second: "This is it".
+- What that is: the light warms up letter by letter and spills its glow, the dial needle sweeps
+  and wobbles across a pip for every station, and the key's lamp throws rings.
+
+## 6. The keys along the bottom (A, D, #73, #74)
+
+- Last 10, Save, Share, Guide, Stop.
+- Save and Share act on the song playing now: "And we need the share and save buttons for the
+  currently playing song too".
+- "We need the save button for the save action. We don't need a button to see the saved songs,
+  since they should be in youtube music already."
+- Last 10 is a handwritten sheet: "For the last 10, every song needs a save and a share button".
+
+## 7. The Guide (E, N, #75)
+
+- What is on across every station, in this style. It scrolls both ways.
+- It only shows. Nothing in it starts playback.
+
+## 8. More, round the back (F, #76)
+
+- "I don't think the streamer status needs to always be visible. Once they are on, they are
+  stable. I think we could add an extra "settings" or "more" button and screen. This is
+  where we can tuck all the extra stuff that distracts from the UX."
+- The map goes there too: "Move Map in there too".
+- An attention dot on the More key: "No dot at all".
+
+## 9. Signal map (G, M, #77)
+
+- "The map is pretty neat, I very much like the geographic nature of the radio stations."
+- Every station pinned at its city, the route to the house, and the time there.
+- The small station chips: "Fine as drawn". The keys are the main way to tune.
+
+## 10. Screensaver (H, O, #82)
+
+- Rings pour out of the playing city in that station's colours, and every station is a face.
+- How it comes on: "Both" (its key on the map, and by itself when idle).
+- What it keeps: "The clock,The ticker" (the "Also on air" ticker).
+
+## 11. Status (I, #78)
+
+- Order: "Streamers first".
+- Feeds: "Always list every feed". Each row opens for its details.
+- Then version, YouTube Music, and HTTPS.
+- One button on the screen changes anything: Bring up to date, which asks twice. That rule is
+  older than the redesign and stays (`AGENTS.md`, "Status page").
+
+## 12. Saved songs and YouTube Music (J, K, #79, #80)
+
+- The Save key stays on the deck. The list of saved songs lives in More.
+- The set-up screen keeps today's wording and steps.
+
+## 13. Full screen and HTTPS (L)
+
+- Drawn as today's five Android steps, as a list to tick off.
+- **Not being built.** On 21 Dec 2026 Miles said of today's `/https` page: "this whole page is
+  likely not needed, since we are going to start working on" the hosted site (#33). More links to
+  today's page as it is.
+
+## 14. Wide screens (M, N, O, #83)
+
+- "Lets make it a toggle to switch between the map and the guide. Default to the map".
+- Five keys across. The tucked-away screens open in the side panel.
+
+## How it is being built
+
+Miles's answers on 21 Dec 2026, when asked how to plan the build:
+
+| Question | His choice |
+| --- | --- |
+| Where the new page is built | "As the hosted site's front end" |
+| Stack | "Vite + React + TypeScript" |
+| How far it reaches into #33 | "Front end only, on today's API" |
+| Does the Mac get it too | "Yes, the Mac serves it too" |
+| How it replaces today's page | "Side by side, then swap" |
+| One file or many | "Split into small files" |
+| How the issues carry the designs | "Add them to the repo first" |
+| Previews of each pull request | "Decide hosting first" (#65) |
+
+And on how to work: "I want to build with multiple agents at the same time. All work will be
+done in fresh sessions. Chunk it up by components and pages."
+
+## Still open
+
+Not decided. Do not settle these in code; each is raised in the issue named.
+
+- How many idle minutes before the screensaver comes on by itself (#82).
+- Whether a saved song can be removed from the list (#79).
+- Real station logos, and whether copies live in the repo (#70).
+- A rule for placing map chips and faces when a station is added. In the sketches they are placed
+  by hand (#64).
+- Whether listener counts ever become real, and what the page shows until then (#71).
+- Today's page has genre filter chips and lets any station's last songs be opened from its card.
+  The design has neither. Miles has not yet been asked to confirm they can go (#70, #74).
+- How the built page reaches the Mac (#68), and which host serves the hosted site (#65).
