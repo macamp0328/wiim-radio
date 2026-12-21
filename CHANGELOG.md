@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v33 (21 Dec 2026): The new page has one place that talks to the dashboard (web/)
+
+- New: the new On Air page in `web/` now has one typed client and store for the dashboard's
+  existing addresses, with recorded sample data so it can be built and tried with no server (#67).
+- Changed: nothing you will see yet. Today's page is untouched.
+
 ## v32 (21 Dec 2026): The tools for the new page are on their latest versions
 
 - Changed: the pinned Node is now 26.15.1 (was 24.5.0) and the test browser stand-in (jsdom) is on its latest version. If `node --version` on the Mac is older, `brew upgrade node` brings it up to date; the dashboard itself does not use Node.
