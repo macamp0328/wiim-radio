@@ -19,7 +19,7 @@ const toMore = { href: '#/more', label: 'Back to More' };
 // Last 10 is not here: it is a sheet over the deck, not a stacked screen.
 export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   more: { title: 'More', aside: 'Round the back' },
-  map: { title: 'Signal map' },
+  map: { title: 'Signal map', aside: 'Tap a station to tune' },
   guide: { title: 'Guide', aside: 'Today, in your own time' },
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
