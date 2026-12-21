@@ -281,17 +281,21 @@ describe('Share', () => {
     expect(said(store)).toBe('Link copied to clipboard');
   });
 
-  it('closes the box with Close, and Escape stays in it', async () => {
+  it('closes the box with Close, and keeps Escape from the sheet under it', async () => {
     browser({ secure: false });
     mount();
     await tap(button(/^Share /));
-    const escapes = vi.fn();
-    document.addEventListener('keydown', escapes);
+    // What the Sheet does: listen on the document.
+    const sheet = vi.fn();
+    document.addEventListener('keydown', sheet);
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Share message' }), { key: 'Escape' });
-    document.removeEventListener('keydown', escapes);
-    expect(escapes).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' }); // the focus has left the box
+    expect(sheet).not.toHaveBeenCalled();
     await tap(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(sheet).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', sheet);
   });
 
   it('says so, and shares nothing, when the match is uncertain', async () => {
@@ -316,6 +320,19 @@ describe('Share', () => {
     await tap(button(/^Share /));
     expect(share).not.toHaveBeenCalled();
     expect(said(store)).toBe(SHARE_SET_UP_POINTER);
+  });
+
+  it('keeps the words of any other failure, set up or not', async () => {
+    const { store } = mountAnswering(
+      '/api/share',
+      () => json({ error: 'Disk full' }, 500),
+      <ShareButton song={{ station: 'KUTX 98.9', title: 'So What' }} />,
+    );
+    // as on a house with no YouTube Music search
+    const youtube = store.getSnapshot().youtube;
+    if (youtube) youtube.has_search = false;
+    await tap(button(/^Share /));
+    expect(said(store)).toBe('Disk full');
   });
 
   it('sends one request however often it is tapped', async () => {

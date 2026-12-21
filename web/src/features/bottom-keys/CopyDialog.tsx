@@ -31,7 +31,14 @@ export function CopyDialog({ text, onClose }: { text: string; onClose: () => voi
     selectAll(area.current);
     const closed = () => done.current();
     box.addEventListener('close', closed);
+    // Escape is this box's alone: the Last 10 sheet under it listens on `document`. Caught on the
+    // way down, wherever the focus is; the browser still closes the box.
+    const keep = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') event.stopPropagation();
+    };
+    window.addEventListener('keydown', keep, true);
     return () => {
+      window.removeEventListener('keydown', keep, true);
       box.removeEventListener('close', closed);
       previous?.focus?.({ preventScroll: true });
     };
@@ -45,15 +52,13 @@ export function CopyDialog({ text, onClose }: { text: string; onClose: () => voi
   };
 
   return createPortal(
-    // Keys and taps stay here: Escape closes this box, not the sheet under it.
+    // Taps stay here: in React they would otherwise reach the row the Share key sits in.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: not a control, it only ends the bubble
     <dialog
       ref={dialog}
       className="bk-copy"
       aria-label="Share link"
       onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') event.stopPropagation();
-      }}
     >
       <h2>Share link</h2>
       <textarea ref={area} readOnly aria-label="Share message" value={text} />

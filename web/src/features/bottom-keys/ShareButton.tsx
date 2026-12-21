@@ -40,7 +40,8 @@ export function ShareButton({ song, station, size = 'deck', className }: SongBut
       if (done.kind === 'copied') setCopied(picked.id);
       else if (done.kind === 'copy-dialog') setByHand(done.text);
       else if (done.kind === 'failed' && youtube && !youtube.has_search) {
-        actions.toast(SHARE_SET_UP_POINTER, 'warn');
+        // Only for the server's "connect YouTube Music first": any other failure keeps its words.
+        if (done.message.includes('YouTube')) actions.toast(SHARE_SET_UP_POINTER, 'warn');
       }
     } finally {
       inFlight.current.delete(picked.id);
