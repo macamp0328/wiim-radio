@@ -1,0 +1,103 @@
+// The last three blocks of the screen: what is running, YouTube Music, and HTTPS. All read only:
+// the rows here are links to other screens.
+import { useId } from 'react';
+import { formatWhen, type StatusAnswer } from '../../api';
+import { KeyLink, Panel } from '../../theme';
+import {
+  certificateDay,
+  httpsAddress,
+  httpsHead,
+  type Line,
+  savedLine,
+  span,
+  updateLines,
+  youtubeHead,
+} from './words';
+
+function Words({ line }: { line: Line }) {
+  return <p className={line.tone === 'plain' ? undefined : `status-${line.tone}`}>{line.text}</p>;
+}
+
+function Row({ href, title, aside }: { href: string; title: string; aside?: string }) {
+  return (
+    <KeyLink className="status-link" depth="low" href={href}>
+      <span className="status-link-title">{title}</span>
+      {aside ? <span className="status-link-aside">{aside}</span> : null}
+      <span aria-hidden="true">&gt;</span>
+    </KeyLink>
+  );
+}
+
+export function Version({ status }: { status: StatusAnswer }) {
+  const heading = useId();
+  const v = status.version;
+  const released = [v.date && `Released ${v.date}`, v.commit && `commit ${v.commit}`]
+    .filter(Boolean)
+    .join(' \u00b7 ');
+  return (
+    <Panel className="status-panel" aria-labelledby={heading}>
+      <div className="status-head">
+        <h3 id={heading}>Version</h3>
+        {v.name ? <span>{v.name}</span> : null}
+      </div>
+      <p className="status-title">{v.name ? v.title : 'Version not known'}</p>
+      {released ? <p>{released}</p> : null}
+      {v.started ? (
+        <p>
+          Running since {formatWhen(v.started)} (for {span(status.now - v.started)})
+        </p>
+      ) : null}
+      {updateLines(status).map((line) => (
+        <Words key={line.text} line={line} />
+      ))}
+    </Panel>
+  );
+}
+
+export function YouTubeMusic({ status }: { status: StatusAnswer }) {
+  const heading = useId();
+  const y = status.youtube;
+  return (
+    <Panel className="status-panel" aria-labelledby={heading}>
+      <div className="status-head">
+        <h3 id={heading}>YouTube Music</h3>
+        <span>{youtubeHead(y)}</span>
+      </div>
+      <Words line={savedLine(y)} />
+      {y.connected && y.playlist_name ? <p>Playlist: {y.playlist_name}</p> : null}
+      <Row href="#/saved" title="Saved songs" aside={`${y.saved} saved`} />
+      <Row
+        href="#/youtube"
+        title={y.connected ? 'Set-up and sign-in' : 'Connect YouTube Music'}
+        aside="Google"
+      />
+    </Panel>
+  );
+}
+
+export function Https({ status }: { status: StatusAnswer }) {
+  const heading = useId();
+  const h = status.https;
+  const address = httpsAddress(h.url);
+  return (
+    <Panel className="status-panel" aria-labelledby={heading}>
+      <div className="status-head">
+        <h3 id={heading}>HTTPS and full screen</h3>
+        <span>{httpsHead(h)}</span>
+      </div>
+      {address ? (
+        <p className="status-address">
+          Address: <a href={address}>{address}</a>
+        </p>
+      ) : null}
+      {h.expires ? <p>Certificate valid through {certificateDay(h.expires)}.</p> : null}
+      {h.error ? <p className="status-bad">{h.error}</p> : null}
+      {/* Today's page on the Mac, as it is: the redesign does not build screen L. */}
+      <Row
+        href="/https"
+        title={h.mode === 'local_ca' ? 'Phone setup for full screen' : 'Full-screen app setup'}
+        aside={h.mode === 'local_ca' ? 'Android' : undefined}
+      />
+    </Panel>
+  );
+}
