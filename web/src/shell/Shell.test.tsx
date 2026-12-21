@@ -1,36 +1,93 @@
-import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { REDUCED_MOTION_QUERY } from '../theme';
+import { stubMedia, unstubMedia } from '../theme/testMedia';
 import { SCREEN_NAMES } from './routes';
-import { Shell } from './Shell';
+import { Shell, WIDE_QUERY } from './Shell';
 
 function openAt(hash: string) {
   window.location.hash = hash;
   return render(<Shell />);
 }
 
-describe('shell', () => {
-  it('shows the deck pieces and the light in the header at #/', () => {
+const slot = (name: string) => document.querySelector(`[data-slot="${name}"]`);
+
+afterEach(() => {
+  unstubMedia();
+  delete document.documentElement.dataset.motion;
+});
+
+describe('shell, on a phone', () => {
+  it('puts every piece of the deck in its slot at #/', () => {
     openAt('#/');
-    for (const name of ['light', 'keys', 'strip', 'player', 'bottom-keys', 'tuning', 'wide']) {
-      expect(document.querySelector(`[data-stub="${name}"]`), name).not.toBeNull();
-    }
+    const header = screen.getByRole('banner');
+    // header: light on the left, then the More key, then the House or This phone switch
+    const inHeader = [...header.querySelectorAll('[data-stub]')].map((el) =>
+      el.getAttribute('data-stub'),
+    );
+    expect(inHeader).toEqual(['light', 'more-key', 'player-switch']);
+    // deck: tray of keys, strip, bottom keys
+    const deck = screen.getByRole('main', { name: 'Deck' });
+    expect(
+      [...deck.querySelectorAll('[data-stub]')].map((el) => el.getAttribute('data-stub')),
+    ).toEqual(['keys', 'strip', 'bottom-keys']);
+    // a layer over the deck holds the player and the tuning-in show
+    expect(
+      [...(slot('engine')?.querySelectorAll('[data-stub]') ?? [])].map((el) =>
+        el.getAttribute('data-stub'),
+      ),
+    ).toEqual(['player', 'tuning']);
   });
 
-  it('mounts the feature of every declared screen', () => {
-    for (const name of SCREEN_NAMES) {
+  it('does not mount the wide side panel', () => {
+    openAt('#/');
+    expect(document.querySelector('[data-stub="wide"]')).toBeNull();
+    expect(slot('wide')).toBeNull();
+  });
+
+  it('stacks every declared screen over the deck, with a back crumb', () => {
+    for (const name of SCREEN_NAMES.filter((n) => n !== 'last10')) {
       const { unmount } = openAt(`#/${name}`);
-      expect(document.querySelector(`[data-stub^="${name}"]`), name).not.toBeNull();
+      const overlay = slot('screen');
+      expect(overlay, name).not.toBeNull();
+      expect(overlay?.querySelector(`[data-stub^="${name}"]`), name).not.toBeNull();
+      expect(within(overlay as HTMLElement).getByRole('link', { name: /^Back to/ })).toBeVisible();
+      // the deck stays mounted underneath, out of reach while the screen covers it
+      expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
       unmount();
     }
   });
 
-  it('hands the slot of #/last10/<slot> to Last 10', () => {
+  it('sends the sub-screens back to More, and the others to the deck', () => {
+    openAt('#/status');
+    expect(screen.getByRole('link', { name: 'Back to More' })).toHaveAttribute('href', '#/more');
+    document.body.innerHTML = '';
+    openAt('#/map');
+    expect(screen.getByRole('link', { name: 'Back to the deck' })).toHaveAttribute('href', '#/');
+  });
+
+  it('slides Last 10 over the deck as a sheet, and hands it the slot of #/last10/<slot>', () => {
     openAt('#/last10/7');
-    expect(document.querySelector('[data-stub="last10 (slot 7)"]')).not.toBeNull();
+    const sheet = screen.getByRole('dialog', { name: 'Last 10' });
+    expect(sheet.querySelector('[data-stub="last10 (slot 7)"]')).not.toBeNull();
+    // the deck is still there, just not reachable
+    expect(slot('keys')).not.toBeNull();
+    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+  });
+
+  it('closes the sheet back to the deck', () => {
+    openAt('#/last10');
+    act(() => {
+      screen.getByRole('button', { name: 'Close' }).click();
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(window.location.hash).toBe('#/');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('follows the address bar and Back button', () => {
     openAt('#/');
+    expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
     act(() => {
       window.location.hash = '#/more';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -41,5 +98,37 @@ describe('shell', () => {
   it('opens the bench', async () => {
     openAt('#/bench/all');
     expect(await screen.findByRole('heading', { name: /every piece/ })).toBeInTheDocument();
+  });
+});
+
+describe('shell, wide', () => {
+  it('keeps the deck on the left and mounts the side panel', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/');
+    expect(document.querySelector('.shell')).toHaveAttribute('data-wide', 'true');
+    const side = screen.getByRole('complementary', { name: 'Side panel' });
+    expect(side.querySelector('[data-stub="wide"]')).not.toBeNull();
+    expect(slot('keys')).not.toBeNull();
+    expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+  });
+
+  it('opens a screen in the side panel, not over the deck', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/map');
+    expect(slot('screen')).toBeNull();
+    const side = screen.getByRole('complementary', { name: 'Side panel' });
+    expect(within(side).getByRole('region', { name: 'Signal map' })).toBeInTheDocument();
+    expect(side.querySelector('[data-stub^="map"]')).not.toBeNull();
+    expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+  });
+});
+
+describe('shell, reduce motion', () => {
+  it('tells the page, so the CSS and the script agree', () => {
+    const media = stubMedia({ [REDUCED_MOTION_QUERY]: true });
+    openAt('#/');
+    expect(document.documentElement.dataset.motion).toBe('reduce');
+    act(() => media.set(REDUCED_MOTION_QUERY, false));
+    expect(document.documentElement.dataset.motion).toBe('full');
   });
 });

@@ -1,0 +1,69 @@
+/*
+ * The values of the boombox look, as CSS custom properties. Names follow docs/design/tokens.md.
+ * Only the per-station colours are computed, and they come from the station's look (hue and
+ * lightness) through stationStyle() in station.ts, never from a list of names.
+ */
+:root {
+  /* Colours */
+  --faceplate: #efe2c4;
+  --faceplate-speckle: #dccba3;
+  --ink: #2a1a2e;
+  --ink-soft: #4a3a2e; /* small type that is not quite ink: the show line, hints */
+  --tray: #d9c79f;
+  --panel: #f7f0df;
+  --paper: #fbf4dc;
+  --key-cream: #fff8e6;
+  --key-cream-side: #b9a77f;
+  --well-white: #fffdf6;
+  --well-dark: #11150f;
+  --readout-green: #b6ff4a;
+  --readout-teal: #7fe0d4;
+  --pink: #ff7be9;
+  --amber: #ffb347;
+  --amber-deep: #c77f1e; /* the side of an amber key (read from the sketch, not named in tokens.md) */
+  --teal: #8fe3d6;
+  --teal-deep: #3f9c90;
+  --red: #ff6a4d;
+  --red-deep: #b3321c;
+  --red-hot: #ff3b1f;
+  --sign-unlit: #3d2c36;
+  --sign-rim: #56424d;
+  --led-green: #35d46a;
+  --led-amber: #ffb347;
+  --led-red: #ff3b1f;
+  --led-off: #6a5560;
+
+  /* Used by the sketches but not named in tokens.md */
+  --saved-pink: #ffc2dc; /* a latched Save key */
+  --saved-pink-side: #c96a94;
+  --heart: #ff3b6b;
+  --hand-red: #8a2b1e; /* the handwritten times on paper */
+  --rule-blue: rgb(60 90 160 / 0.3); /* the ruled lines on paper */
+  --ok-green: #c9efcf;
+  --focus: #1f5fff; /* the keyboard focus ring (new: the sketches do not draw one) */
+
+  /* Type */
+  --font-name: "Bagel Fat One", system-ui, sans-serif;
+  --font-label: "VT323", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+
+  /* Shapes */
+  --border: 3px;
+  --radius-key: 12px;
+  --radius-station: 14px;
+  --radius-panel: 16px;
+  --radius-tray: 18px;
+  --radius-paper: 6px;
+  --tap: 44px; /* the biggest tap target; nothing is smaller than --tap-min */
+  --tap-min: 40px;
+  --hilite: rgb(255 255 255 / 0.7); /* the pale edge under a panel or a key's top light */
+  --drop: rgb(42 26 46 / 0.3);
+
+  /* Timing (docs/design/tokens.md, "Motion"). Reduce motion shortens all of them in motion.css. */
+  --dur-press: 0.07s;
+  --dur-sheet: 0.35s;
+  --dur-grow: 0.45s;
+  --dur-row: 0.3s;
+  --dur-toast: 0.3s;
+  --ease-out: ease-out;
+}

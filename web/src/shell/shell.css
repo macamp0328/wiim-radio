@@ -1,38 +1,133 @@
+/* The frame. Phone first: one column, 100% of the window high, nothing scrolls but the tray. */
 .shell {
-  max-width: 1180px;
+  position: relative;
+  max-width: 560px;
+  height: 100dvh;
   margin: 0 auto;
-  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+.shell-deck-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
 }
 
 .shell-header {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: 8px;
+  height: 56px;
 }
 
-.shell-title {
+.shell-slot {
+  min-width: 0;
+}
+
+.shell-light {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 134px;
+  height: 56px;
+}
+
+.shell-more {
+  margin-left: auto;
+}
+
+.shell-switch {
+  flex: none;
+}
+
+.shell-deck {
+  display: flex;
   flex: 1;
-  font-weight: 700;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
 }
 
-.shell a {
-  display: inline-flex;
+.shell-tray {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-tray > .stub {
+  flex: 1;
+}
+
+.shell-strip,
+.shell-bottom {
+  flex: none;
+}
+
+/* A stub in a small slot is a one-line chip. */
+.shell-header .stub,
+.stub[data-compact="true"] {
+  flex-direction: row;
   align-items: center;
-  min-height: var(--tap);
-  color: inherit;
+  min-height: var(--tap-min);
+  padding: 2px 8px;
 }
 
-.shell-deck,
-.shell-screen {
+.shell-header .stub span,
+.stub[data-compact="true"] span {
+  display: none;
+}
+
+.shell-engine {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.shell-engine .stub {
+  display: none;
+}
+
+/* A screen stacks over the deck and covers it. */
+.shell-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.shell-loading {
+  padding: 16px;
+}
+
+/* The wide layout: the deck on the left, a side panel on the right (screens M, N, O). */
+.shell[data-wide="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1180px;
+  padding: 16px;
+}
+
+.shell[data-wide="true"] .shell-deck-col {
+  padding: 0;
+}
+
+.shell-side {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.shell-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
+/* A screen shown in the side panel takes what the side panel's own piece leaves. */
+.shell-side > .screen {
+  flex: 1;
+  height: auto;
 }

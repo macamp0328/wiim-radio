@@ -1,0 +1,39 @@
+/*
+ * The three typefaces, served by the page itself (latin subset, SIL Open Font License; each
+ * licence file sits beside its font in ./fonts/). Nothing here asks an outside host for anything.
+ *
+ *   Bagel Fat One   names, keys, the sign, headings
+ *   VT323           labels and readouts
+ *   Caveat 600, 700 the handwriting on paper
+ */
+@font-face {
+  font-family: "Bagel Fat One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/vt323-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/caveat-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/caveat-latin-700-normal.woff2") format("woff2");
+}

@@ -1,0 +1,33 @@
+import type { ScreenName } from './routes';
+
+/** How the shell frames a screen: its heading, and where the back crumb at the bottom goes. */
+export interface ScreenSpec {
+  title: string;
+  /** Small text at the right of the heading. */
+  aside?: string;
+  /** Where the back crumb goes, and what it says. Default: the deck. */
+  back?: { href: string; label: string };
+  /** Full bleed: no heading, the feature draws the whole screen. */
+  bare?: boolean;
+}
+
+/** A screen that stacks over the deck (every screen but Last 10). */
+export type StackedScreen = Exclude<ScreenName, 'last10'>;
+
+const toMore = { href: '#/more', label: 'Back to More' };
+
+// Last 10 is not here: it is a sheet over the deck, not a stacked screen.
+export const SCREENS: Record<StackedScreen, ScreenSpec> = {
+  more: { title: 'More', aside: 'Round the back' },
+  map: { title: 'Signal map' },
+  guide: { title: 'Guide' },
+  screensaver: { title: 'Screensaver', bare: true },
+  status: { title: 'Status', back: toMore },
+  saved: { title: 'Saved songs', back: toMore },
+  youtube: { title: 'YouTube Music', back: toMore },
+};
+
+/** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */
+export function stackedScreen(route: { name: string }): StackedScreen | null {
+  return route.name in SCREENS ? (route.name as StackedScreen) : null;
+}

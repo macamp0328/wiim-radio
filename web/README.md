@@ -36,7 +36,7 @@ em dash anywhere in `web/src`.
 
 ```text
 src/shell/       the frame: header, screen stack, wide-layout slots; mounts every feature
-src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66
+src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66 (done)
 src/api/         types, client, store, sample data                                   -> #67
 src/features/    one folder per piece (below)
 src/bench/       a page that shows one piece at a time, in each of its states
@@ -87,11 +87,86 @@ all of them now; a feature never edits `src/shell`.
 
 An address nobody declared shows the deck. The list lives in `src/shell/routes.ts`.
 
+## The slots: what the shell mounts, and from where
+
+The shell owns the frame and mounts every piece by a fixed export. A feature keeps its export
+names and draws only what goes inside its slot; it never edits `src/shell`.
+
+| Slot | Where | Export it mounts |
+| --- | --- | --- |
+| Light | header, left | `features/light` default |
+| More key | header, right | `features/more` **named `MoreKey`** (a `<KeyLink depth="low" href="#/more">`) |
+| House or This phone switch | header, right of More | `features/player` **named `PlayerSwitch`** |
+| Tray of station keys | deck, fills the height and scrolls inside | `features/keys` default (draws its own `<Panel tone="tray">`) |
+| Strip | deck, under the tray | `features/strip` default |
+| Bottom keys | deck, last row | `features/bottom-keys` default |
+| Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
+| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/youtube`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
+| Sheet | `#/last10`, `#/last10/<slot>` unfold over the deck, on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
+| Side panel | wide layout only (900 px and up): `<aside>` right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window `#/map` opens here, not over the deck |
+| Toast | one place under the header | none: call `useToast()` from `../../theme` |
+
+How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
+table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
+songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
+
+## The look: `src/theme/`
+
+Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page
+`#/bench/theme` shows every part in every state, and is the reference.
+
+| Part | Props | Notes |
+| --- | --- | --- |
+| `Key` | `tone` (`cream` `teal` `red` `amber` `pink`), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (13 px for `deep`, 9 px for `tall`), washed out when `disabled`. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
+| `KeyLink` | the same without `latched`, and `href` | The same key as an `<a>` |
+| `Panel` | `tone` (`panel` `strip` `tray`), `as` | The inset panel |
+| `Well`, `Readout` | `tone` (`dark` `white`), (`green` `teal`) | The black readout box and its two kinds of type; the white logo square |
+| `Led` | `tone` (`green` `amber` `red` `off`), `size`, `blink`, `label` | Pair a lamp with text; give `label` only when it is the sole word |
+| `Paper`, `PaperRow` | `title` | The handwritten sheet and a ruled line |
+| `ScreenFrame` | `title`, `aside`, `backHref`, `backLabel`, `bare` | The shell draws it; features rarely need it |
+| `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
+| `Sheet` | `label`, `onClose` | The shell draws it round Last 10 |
+| `ToastProvider`, `useToast()`, `Toast` | `toast('Link copied')`, `toast(msg, 'error')` | The shell mounts the provider; `useToast()` is a no-op without one |
+| `HeartIcon`, `ShareIcon` | `filled`, `size` | The two pictures the deck and lists share |
+| `stationStyle(look)` / `stationColours(look)` | `{hue, lightness}` | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |
+| `useReducedMotion()`, `useMediaQuery(q)` | | For script-driven motion; CSS needs nothing |
+
+**Fonts** are vendored, not fetched: the latin subset of Bagel Fat One, VT323 and Caveat (600, 700)
+as `.woff2` files in `src/theme/fonts/`, each beside its SIL Open Font License text (copied from
+the `@fontsource` packages, version 5.3.1). They are vendored rather than added as three
+dependencies so that `package.json` stays short and the files and licences are visible in the
+repository. Nothing asks an outside host for anything at run time (a test guards this).
+
+**Motion** honours "reduce motion" in one place: `src/theme/motion.css` cuts every animation and
+transition when the device asks, and the shell keeps `<html data-motion="reduce|full">` in step.
+A feature writes no `prefers-reduced-motion` rule of its own; if it moves things from script, it
+asks `useReducedMotion()`.
+
 ## The bench
 
 `src/bench/` finds pages by itself with `import.meta.glob`, over `src/features/*/bench.tsx` and
 `src/theme/**/bench.tsx`. There is no list to edit. A page default-exports `defineBench({ title,
 states: [{ name, render }] })`, one state per look of the piece ("Playing", "Stopped", "Tuning in").
+Each state is drawn in a frame as wide as it will really be: 390 px by default, or
+`width: 'wide'` (1180) or `'fit'`. States sit side by side, so `#/bench/all` shows many at once.
+
+A piece that reads the shared data is shown against a named sample set:
+
+```tsx
+defineBench({
+  title: 'strip',
+  // the provider the data layer (#67) exports; written once per page
+  provide: (children, sample) => <OnAirProvider sample={sample}>{children}</OnAirProvider>,
+  states: [
+    { name: 'Playing', sample: 'playing', render: () => <Strip /> },
+    { name: 'Stopped', sample: 'stopped', render: () => <Strip /> },
+  ],
+});
+```
+
+A state may also wrap itself, since `render` returns any node. `src/bench/provide.tsx` is the one
+seam for a default provider over every page; today it adds nothing.
+
 The bench builds with the page (in its own chunk), so a preview can show every state.
 
 ## Rules that hold here
