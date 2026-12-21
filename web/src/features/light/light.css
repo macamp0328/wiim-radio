@@ -107,12 +107,12 @@
   animation-name: light-swell;
 }
 
-.light-tube[data-pulse="beat"] {
+.light[data-state="lit"] .light-tube[data-pulse="beat"] {
   animation-name: light-beat;
   animation-timing-function: ease-out;
 }
 
-.light-tube[data-pulse="swing"] {
+.light[data-state="lit"] .light-tube[data-pulse="swing"] {
   animation-name: light-swing;
   animation-timing-function: ease-out;
 }
