@@ -1228,8 +1228,14 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
     fragment is left alone for up to a minute so both are taken together, with one test run.
   What was not weakened: the refusal of a version whose tests fail, the deploy lock, the
   secret scan, and the tests passing offline in a bare copy.
-- **Still owed:** the quicker rollout seen on the real Mac. Everything above was measured on a
-  trial copy and in offline tests before it was merged (see T1 and `docs/HANDOFF.md`).
+- **On the deployed dashboard (21 Dec 2026, v24).** The looks were 15.6 seconds apart. Asked
+  to look at once, it did within half a second. A restart left the page unanswered for 2.0
+  seconds, one of them Hammerspoon's own pause, and the first answer after it already had the
+  streamers' real state. Auto Release's commit was on main 8 seconds after the merge, where it
+  took 21. Found there and changed since: the web and HTTPS ports took about half a second to
+  close.
+- **Still owed:** a merge timed from GitHub to running with the quicker code. v24 itself was
+  taken by the old code, 4 min 3 s after the merge (see T1 and `docs/HANDOFF.md`).
 
 ### R8. A hosted version, for listening anywhere
 
@@ -1661,9 +1667,10 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
   connections to Dave FM ever open with an audio advert.
 - Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
   first day that can drop out does so on 18 Jan 2027.
-- The quicker rollout of 21 Dec 2026 on the real Mac (see R7): how long a merge takes to be
-  running, `python3 service.py wait` against the hosted dashboard, the hosted dashboard acting
-  on being asked to look, and the wait for Auto Release's commit on the real GitHub.
+- The quicker rollout of 21 Dec 2026 (see R7): how long a merge takes to be running now, and
+  the wait for Auto Release's commit on the real GitHub. The 15-second looks, being asked to
+  look, `python3 service.py wait` and the two-second restart were seen on the deployed
+  dashboard that day.
 - Play with BeatBaton as the one that is off.
 - Auto-join acting on a Mini that starts up outside the group. Tried on 20 Dec 2026: the Mini
   was released from the group and sent the LinkPlay restart command, which it does not accept
