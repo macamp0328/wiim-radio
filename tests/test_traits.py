@@ -212,5 +212,90 @@ class GridTests(unittest.TestCase):
         self.assertNotIn("\u2014", text)
 
 
+class LookTests(unittest.TestCase):
+    """Every station has its colour, pulse and place as traits, for the page's keys, light and map."""
+
+    def test_every_station_has_a_complete_look(self):
+        for st in STATIONS:
+            for name in traits.LOOK:
+                self.assertNotEqual(st.trait(name), UNKNOWN, f"{st.name} has no {name}")
+            self.assertEqual(traits.problems(st.traits, st.bundles), [], st.name)
+            look = st.look()
+            self.assertEqual(sorted(look), ["hue", "lat", "lightness", "lon", "pulse", "zone"], st.name)
+            self.assertEqual(sorted(look["pulse"]), ["kind", "period"], st.name)
+
+    def test_a_station_without_its_look_has_none_and_is_not_guessed_at(self):
+        self.assertIsNone(station().look())
+        partial = station(traits={"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5, "latitude": 40.0})
+        self.assertIsNone(partial.look())
+
+    def test_the_look_is_the_traits_as_the_page_reads_them(self):
+        st = station(traits={"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
+                             "latitude": 40.5, "longitude": -74.25, "time_zone": "America/New_York"})
+        self.assertEqual(st.look(), {"hue": 40, "lightness": 0.7, "pulse": {"kind": "beat", "period": 1.5},
+                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York"})
+
+    def test_a_steady_light_has_no_period(self):
+        steady = [st for st in STATIONS if st.trait("pulse") == "steady"]
+        self.assertEqual([st.name.split()[0] for st in steady], ["WUNC"])
+        for st in STATIONS:
+            has_period = st.trait("pulse_period") != traits.NOT_APPLICABLE
+            self.assertEqual(has_period, st.trait("pulse") != "steady", st.name)
+            self.assertIs(st.look()["pulse"]["period"] is not None, has_period, st.name)
+
+    def test_hues_are_far_enough_apart_to_tell_stations_apart(self):
+        # A hue is an angle, so 350 and 12 are 22 apart. Twenty stations still fit at 15 degrees.
+        hues = sorted((st.trait("hue"), st.name) for st in STATIONS)
+        gaps = [(b[0] - a[0], a[1], b[1]) for a, b in zip(hues, hues[1:])] + [(360 - hues[-1][0] + hues[0][0], hues[-1][1], hues[0][1])]
+        for gap, one, other in gaps:
+            self.assertGreaterEqual(gap, 15, f"{one} and {other} are only {gap} degrees apart")
+
+    def test_neighbours_on_the_tray_are_further_apart_still(self):
+        # The tray has three columns, so a key sits beside the next slot and above the one three on.
+        by_slot = {st.slot: st.trait("hue") for st in STATIONS}
+        for slot, hue in by_slot.items():
+            for near in (slot + 1, slot + 3):
+                if near in by_slot:
+                    gap = abs(hue - by_slot[near])
+                    self.assertGreaterEqual(min(gap, 360 - gap), 20, f"slots {slot} and {near}")
+
+    def test_places_are_real_latitudes_and_longitudes_in_the_united_states(self):
+        for st in STATIONS:
+            self.assertTrue(24 <= st.trait("latitude") <= 50, st.name)
+            self.assertTrue(-125 <= st.trait("longitude") <= -66, st.name)
+
+    def test_two_stations_in_one_city_share_a_place_and_a_nudge_is_not_a_trait(self):
+        # Close cities are spread by the page by rule (issue #77), so no station carries a nudge or picture coordinates.
+        self.assertEqual({n for n in traits.TRAITS} & {"nudge", "map_x", "map_y", "pin_x", "pin_y"}, set())
+        new_york = [st for st in STATIONS if st.city == "New York"]
+        self.assertEqual(len(new_york), 2)
+
+    def test_the_time_zone_agrees_with_the_feed_zone_where_both_are_stated(self):
+        for st in STATIONS:
+            if st.trait("feed_zone"):
+                self.assertEqual(st.trait("time_zone"), st.trait("feed_zone"), st.name)
+
+    def test_every_time_zone_exists(self):
+        from zoneinfo import ZoneInfo
+        for st in STATIONS:
+            self.assertTrue(ZoneInfo(st.trait("time_zone")), st.name)
+
+    def test_the_grid_has_a_column_for_every_part_of_the_look(self):
+        head = traits.grid(STATIONS).splitlines()[0].split()
+        for name in traits.LOOK:
+            self.assertIn(traits.TRAITS[name].heading, head, name)
+
+    def test_nonsense_values_are_named(self):
+        for given, expected in [({"hue": 360}, "hue cannot be 360"), ({"hue": "red"}, "hue cannot be 'red'"),
+                                ({"lightness": 1.5}, "lightness cannot be 1.5"), ({"latitude": 95}, "latitude cannot be 95"),
+                                ({"longitude": -200}, "longitude cannot be -200"), ({"pulse": "wobble"}, "pulse cannot be 'wobble'"),
+                                ({"pulse_period": 0}, "pulse_period cannot be 0"), ({"time_zone": "Mars/Olympus"}, "time_zone cannot be 'Mars/Olympus'")]:
+            wrong = traits.problems(given)
+            self.assertEqual(len(wrong), 1, given)
+            self.assertIn(expected, wrong[0])
+        self.assertEqual(traits.problems({"pulse": "steady", "pulse_period": traits.NOT_APPLICABLE, "hue": 0, "lightness": 1,
+                                          "latitude": -90, "longitude": 180, "time_zone": "America/Denver"}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
