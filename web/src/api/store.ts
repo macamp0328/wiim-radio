@@ -513,7 +513,7 @@ export function createStore(options: StoreOptions): Store {
     await followUps();
   }
 
-  // True from the moment a new stream replaces a live one until the new one reports in. Setting a
+  // True from the moment a new stream replaces a live one until the new one plays (or fails). Setting a
   // new `src` on a playing audio element can raise `pause` for the old stream after the new one is
   // set; that is the old stream letting go, not someone pausing, so it must not stop the new one.
   let swapping = false;
@@ -557,7 +557,7 @@ export function createStore(options: StoreOptions): Store {
       swapping = false;
       set({ phone: { slot, status: 'playing' } });
     } else if (event === 'waiting') {
-      swapping = false;
+      // Not the end of a swap: the old stream's trailing `pause` can still come after this.
       set({ phone: { slot, status: 'loading' } });
     } else if (event === 'error') {
       swapping = false;

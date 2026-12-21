@@ -72,10 +72,10 @@
   background: var(--led-red);
 }
 
-/* The way to try again: under the page's one toast, taking taps while the rest of the layer does not. */
+/* The way to try again: under the page's one toast (which draws above it), taking taps while the rest of the layer does not. */
 .player-retry {
   position: absolute;
-  top: calc(116px + env(safe-area-inset-top));
+  top: calc(136px + env(safe-area-inset-top)); /* clears a toast of two lines */
   left: 50%;
   z-index: 41;
   transform: translateX(-50%);

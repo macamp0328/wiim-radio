@@ -33,6 +33,18 @@ describe('switching station on This phone', () => {
     expect(view().phone).toEqual({ slot: 6, status: 'playing' });
   });
 
+  it('also ignores a pause that arrives after the new stream starts buffering', async () => {
+    const { audio, view } = hosted();
+    await view().actions.play(5);
+    audio.emit('playing');
+    await view().actions.play(6);
+    audio.emit('waiting');
+    audio.emit('paused');
+    expect(view().phone).toEqual({ slot: 6, status: 'loading' });
+    audio.emit('playing');
+    expect(view().phone.status).toBe('playing');
+  });
+
   it('still stops when a real pause comes after the new stream plays', async () => {
     const { audio, view } = hosted();
     await view().actions.play(5);
