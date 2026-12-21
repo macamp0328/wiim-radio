@@ -52,6 +52,7 @@
 }
 
 .strip-logo.well {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -65,10 +66,17 @@
 }
 
 .strip-logo img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  opacity: 0;
+}
+
+.strip-logo img[data-loaded="true"] {
+  opacity: 1;
 }
 
 .strip-body {

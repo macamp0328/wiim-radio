@@ -22,14 +22,22 @@ export interface StripProps {
 
 function Logo({ row }: { row: StationRow }) {
   const href = safeHref(row.logo);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The drawn mark stays until the picture has really loaded, so a slow logo is never a blank box.
+  const [state, setState] = useState<{ href: string; ok: boolean } | null>(null);
+  const loaded = state?.href === href && state.ok;
+  const failed = state?.href === href && !state.ok;
   return (
     <Well tone="white" className="strip-logo" aria-hidden="true">
-      {href && failed !== href ? (
-        <img src={href} alt="" onError={() => setFailed(href)} />
-      ) : (
-        markOf(row.name)
-      )}
+      {loaded ? null : markOf(row.name)}
+      {href && !failed ? (
+        <img
+          src={href}
+          alt=""
+          data-loaded={loaded ? 'true' : undefined}
+          onLoad={() => setState({ href, ok: true })}
+          onError={() => setState({ href, ok: false })}
+        />
+      ) : null}
     </Well>
   );
 }
@@ -40,19 +48,22 @@ function Logo({ row }: { row: StationRow }) {
  */
 export default function Strip({ sweep }: StripProps) {
   const { stations, playing, inHouse, mode } = useOnAir();
-  // Progress is measured by the server's clock, never the phone's.
-  const now = useServerClock(1000);
-
   const tuning = stations.find((s) => s.tuning) ?? null;
   const row = tuning ?? playing;
   const state: StripState = tuning ? 'tuning' : playing ? 'playing' : 'stopped';
 
+  // Progress is measured by the server's clock, never the phone's.
+  // It only needs to tick while a song plays: a folded strip has no bar to move.
+  const ticking = Boolean(playing || tuning);
+  const now = useServerClock(ticking ? 1000 : 60_000);
+
   // What played last, to say so when it is folded away. Nothing on a fresh page.
   const lastName = useRef<string | null>(null);
-  const last = row?.name ?? lastName.current;
+  // Only a station that really played counts: a switch that is cancelled while tuning is not it.
+  const last = playing?.name ?? lastName.current;
   useEffect(() => {
-    if (row) lastName.current = row.name;
-  }, [row]);
+    if (playing) lastName.current = playing.name;
+  }, [playing]);
 
   const says = announcement(state, row);
 
@@ -151,7 +162,7 @@ function Filled({
                 </span>
               </>
             ) : row.stale && playing ? (
-              <span className="strip-late">Feed is behind</span>
+              <span className="strip-late">Feed is late</span>
             ) : null}
             {playing ? (
               <span className="strip-right">

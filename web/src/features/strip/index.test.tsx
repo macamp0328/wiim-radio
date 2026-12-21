@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -146,7 +146,7 @@ describe('strip: no timing', () => {
       </OnAirSample>,
     );
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(region()).toHaveTextContent('Feed is behind');
+    expect(region()).toHaveTextContent('Feed is late');
   });
 });
 
@@ -225,6 +225,29 @@ describe('strip: announced once per song', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('strip: logo', () => {
+  it('keeps the drawn mark until the picture has loaded, and after it fails', () => {
+    strip('house');
+    const logo = region().querySelector('.strip-logo');
+    const img = logo?.querySelector('img');
+    if (!logo || !img) throw new Error('no logo');
+    expect(logo).toHaveTextContent('TC');
+    fireEvent.load(img);
+    expect(logo).not.toHaveTextContent('TC');
+    expect(img).toHaveAttribute('data-loaded', 'true');
+  });
+
+  it('falls back to the mark when the picture will not load', () => {
+    strip('house');
+    const logo = region().querySelector('.strip-logo');
+    const img = logo?.querySelector('img');
+    if (!logo || !img) throw new Error('no logo');
+    fireEvent.error(img);
+    expect(logo.querySelector('img')).toBeNull();
+    expect(logo).toHaveTextContent('TC');
   });
 });
 
