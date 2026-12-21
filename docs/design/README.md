@@ -37,7 +37,7 @@ for history only: do not build from them.
   the real feature (#98) exists.
 - **Five of the eighteen stations are not in the lineup** (KALX, KMHD, KUVO, WMOT, WFMU). They pad the real
   lineup of thirteen to show that the tray scrolls, since the lineup may grow to 15 or 20.
-- **Station marks are lettered squares.** Real logos are still an open question.
+- **Station marks are lettered squares.** The built page shows the station's own remote logo, fetched through the safe-address check, with the drawn lettered mark as the fallback (settled 21 Dec 2026).
 - **Streamer addresses, firmware numbers, the commit and the certificate fingerprint are invented.**
 
 ## The screens
