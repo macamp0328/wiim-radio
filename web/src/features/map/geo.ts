@@ -13,8 +13,10 @@ export interface Point {
 /** The size of the drawing, in its own units (CSS pixels on a 390 px phone). */
 export const MAP_WIDTH = 344;
 export const MAP_HEIGHT = 240;
-/** The drawing with the strip under it where "your house" is written. */
+/** The drawing with the strip under it where a house off the south coast and its words go. */
 export const STAGE_HEIGHT = 262;
+/** The drawing without that strip, for when the house is on the country or there is none. */
+export const STAGE_SHORT = 222;
 
 /** Degrees of longitude and latitude to map units, plate carree around 100 W, 30 N. */
 const ORIGIN = { x: 148.2, y: 148.7, lon: -100, lat: 30 };

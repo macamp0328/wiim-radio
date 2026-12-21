@@ -14,15 +14,7 @@ import {
 import { KeyLink, Panel, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import Strip from '../strip';
-import {
-  LAKE,
-  MAP_HEIGHT,
-  MAP_WIDTH,
-  MERIDIANS,
-  OUTLINE_PATH,
-  PARALLELS,
-  STAGE_HEIGHT,
-} from './geo';
+import { LAKE, MAP_HEIGHT, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { type Layout, layOut, routePath, type Site } from './spread';
 import { chipMark, routeLine, timeIn, timeLine, zoneKey, zonePills } from './words';
@@ -77,7 +69,7 @@ export default function MapScreen() {
     ),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);
-  const { house, spots } = useMemo(() => pictureFor(places), [places]);
+  const { house, spots, height } = useMemo(() => pictureFor(places), [places]);
 
   const placed = stations.flatMap((st) => {
     const spot = spots.get(String(st.slot));
@@ -135,7 +127,7 @@ export default function MapScreen() {
         <div className="map-stage">
           <svg
             className="map-drawing"
-            viewBox={`0 0 ${MAP_WIDTH} ${STAGE_HEIGHT}`}
+            viewBox={`0 0 ${MAP_WIDTH} ${height}`}
             role="img"
             aria-label="Map of the United States with every station pinned at its city"
           >
@@ -217,7 +209,11 @@ export default function MapScreen() {
                   d="M-11 2L0 -9L11 2V12H-11Z"
                 />
                 <rect className="map-door" x={house.x - 3} y={house.y + 6} width={6} height={8} />
-                <text className="map-label" x={house.labelX} y={house.y + 27}>
+                <text
+                  className="map-label"
+                  x={house.labelX}
+                  y={house.above ? house.y - 14 : house.y + 27}
+                >
                   {homeWords}
                 </text>
               </g>
@@ -232,7 +228,7 @@ export default function MapScreen() {
               style={{
                 ...stationStyle(st.look),
                 left: percent(spot.chip.x, MAP_WIDTH),
-                top: percent(spot.chip.y, STAGE_HEIGHT),
+                top: percent(spot.chip.y, height),
               }}
               data-chip={st.slot}
               data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}

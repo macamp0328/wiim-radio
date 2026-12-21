@@ -14,8 +14,20 @@
 //      and crosses no leader line. Then chips look again, and trade places where that is better.
 //   3. The house stands at the listener's city, moved aside when it would cover a pin, and put at
 //      the edge of the map when the city is off it (a VPN).
+//
+// The stage (the drawing and what sits on it) is one of two heights, decided by the listener's place
+// alone: tall, with room under the country, only when the house is south of it or off the map.
 
-import { MAP_HEIGHT, MAP_WIDTH, onTheMap, type Point, project, STAGE_HEIGHT, toEdge } from './geo';
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  onTheMap,
+  type Point,
+  project,
+  STAGE_HEIGHT,
+  STAGE_SHORT,
+  toEdge,
+} from './geo';
 
 /** A chip's tap box, and the face drawn inside it. */
 export const CHIP = 40;
@@ -48,6 +60,55 @@ export const KEY_CORNER: Rect = {
   bottom: STAGE_HEIGHT,
 };
 
+/** The height of the stage, and where things may go on it. */
+export interface Frame {
+  height: number;
+  chipArea: Rect;
+  houseArea: Rect;
+  keyCorner: Rect;
+}
+
+export const TALL: Frame = {
+  height: STAGE_HEIGHT,
+  chipArea: CHIP_AREA,
+  houseArea: HOUSE_AREA,
+  keyCorner: KEY_CORNER,
+};
+
+/**
+ * The Screensaver key itself on a 320 px phone, in map units. It keeps its size in CSS pixels while
+ * the map shrinks, so this is the most of the stage it ever takes.
+ */
+export const KEY_AT_320 = { width: 127, height: 64 };
+
+export const SHORT: Frame = {
+  height: STAGE_SHORT,
+  chipArea: { ...CHIP_AREA, bottom: STAGE_SHORT - 32 },
+  houseArea: { ...HOUSE_AREA, bottom: STAGE_SHORT - 32 },
+  // Here the key is up beside the country, so chips keep clear of it at its biggest.
+  keyCorner: {
+    left: 0,
+    top: STAGE_SHORT - KEY_AT_320.height - 6,
+    right: KEY_AT_320.width + 7,
+    bottom: STAGE_SHORT,
+  },
+};
+
+type Place = { lat: number; lon: number } | null;
+
+const known = (place: Place): place is { lat: number; lon: number } =>
+  place !== null && Number.isFinite(place.lat) && Number.isFinite(place.lon);
+
+/**
+ * Which stage to draw. The strip under the country is kept only for a house that needs it: one off
+ * the map, or too far south for the short stage (off the coast, as the sketch draws it).
+ */
+export function frameFor(listener: Place): Frame {
+  if (!known(listener)) return SHORT;
+  const real = project(listener.lat, listener.lon);
+  return onTheMap(real) && real.y <= SHORT.houseArea.bottom ? SHORT : TALL;
+}
+
 export interface Site {
   id: string;
   lat: number;
@@ -68,14 +129,18 @@ export interface Spot {
 export interface House extends Point {
   /** The listener's city is not on the drawing: the house stands at the edge, towards it. */
   off: boolean;
-  /** The middle of the words under the house, kept inside the drawing. */
+  /** The middle of the words by the house, kept inside the drawing. */
   labelX: number;
+  /** The words are over the house: under it they would meet the Screensaver key. */
+  above: boolean;
 }
 
 export interface Layout {
   spots: Map<string, Spot>;
   /** Null when no place is known for the listener: no house, no route. */
   house: House | null;
+  /** The stage's height in map units. */
+  height: number;
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -92,10 +157,10 @@ interface Pinned {
 }
 
 /** Step 1: the pins, with knots fanned apart. Returned in the fixed order. */
-export function fanPins(sites: readonly Site[]): Pinned[] {
+export function fanPins(sites: readonly Site[], area: Rect = CHIP_AREA): Pinned[] {
   const pinned: Pinned[] = sites
     .map((s) => {
-      const city = toEdge(project(s.lat, s.lon), CHIP_AREA);
+      const city = toEdge(project(s.lat, s.lon), area);
       return { id: s.id, city, pin: city, knot: -1 };
     })
     .sort(byPlace);
@@ -187,6 +252,7 @@ interface Candidate {
 
 interface Field {
   all: readonly Pinned[];
+  area: Rect;
   blocked: readonly Rect[];
   chips: Map<string, Point>;
   /** For each station, the way out of the crowd round its pin (a unit vector, or zero). */
@@ -199,8 +265,8 @@ interface Field {
 
 /** May this chip stand here at all, whatever the other chips do? */
 function open(item: Pinned, at: Point, field: Field): boolean {
-  if (at.x < CHIP_AREA.left || at.x > CHIP_AREA.right) return false;
-  if (at.y < CHIP_AREA.top || at.y > CHIP_AREA.bottom) return false;
+  if (at.x < field.area.left || at.x > field.area.right) return false;
+  if (at.y < field.area.top || at.y > field.area.bottom) return false;
   if (field.blocked.some((r) => boxHits(at, CHIP / 2, r))) return false;
   return field.all.every((other) => {
     const clear = other.id === item.id ? OWN_CLEAR : PIN_CLEAR;
@@ -305,8 +371,8 @@ function best(item: Pinned, field: Field, anywhere = false): { at: Point; cost: 
   }
   if (!found && anywhere) {
     // A very crowded corner: nothing near the pin is left, so look over the whole map.
-    for (let y = CHIP_AREA.top; y <= CHIP_AREA.bottom; y += 8) {
-      for (let x = CHIP_AREA.left; x <= CHIP_AREA.right; x += 8) {
+    for (let y = field.area.top; y <= field.area.bottom; y += 8) {
+      for (let x = field.area.left; x <= field.area.right; x += 8) {
         const at = { x, y };
         if (!free(item, at, field)) continue;
         const full = cost(item, at, field);
@@ -428,9 +494,14 @@ function improve(order: readonly Pinned[], field: Field): void {
 }
 
 /** Step 2: a chip for every pin. */
-function placeChips(all: readonly Pinned[], blocked: readonly Rect[]): Map<string, Point> {
+function placeChips(
+  all: readonly Pinned[],
+  area: Rect,
+  blocked: readonly Rect[],
+): Map<string, Point> {
   const shared: Field = {
     all,
+    area,
     blocked,
     chips: new Map(),
     out: new Map(all.map((item) => [item.id, outward(item, all)])),
@@ -457,7 +528,7 @@ function placeChips(all: readonly Pinned[], blocked: readonly Rect[]): Map<strin
     const order = [...all].sort(by);
     for (const item of order) {
       // With more stations than the map has room for, the chip stays on its pin's side of the box.
-      field.chips.set(item.id, best(item, field, true)?.at ?? toEdge(item.pin, CHIP_AREA));
+      field.chips.set(item.id, best(item, field, true)?.at ?? toEdge(item.pin, area));
     }
     improve(order, field);
     const sum = total(field);
@@ -472,22 +543,35 @@ function placeChips(all: readonly Pinned[], blocked: readonly Rect[]): Map<strin
 export const HOUSE_CLEAR = 17;
 /** Half the width of the words under the house, roughly, so they stay on the drawing. */
 const LABEL_HALF = { on: 46, off: 30 };
+/** Half the width of "Your house" as it is drawn, for telling whether it meets the key. */
+export const WORDS_HALF = 32;
+
+/** The room the words take, `half` to each side of their middle. */
+export function wordsRect(house: House, half: number): Rect {
+  const top = house.above ? house.y - 27 : house.y + 14;
+  return { left: house.labelX - half, top, right: house.labelX + half, bottom: top + 16 };
+}
+
+const meetsKey = (r: Rect, height: number) =>
+  r.left < KEY_AT_320.width && r.bottom > height - KEY_AT_320.height;
 
 export function placeHouse(
-  listener: { lat: number; lon: number } | null,
+  listener: Place,
   pins: readonly Point[],
+  frame: Frame = TALL,
 ): House | null {
-  if (!listener || !Number.isFinite(listener.lat) || !Number.isFinite(listener.lon)) return null;
+  if (!known(listener)) return null;
   const real = project(listener.lat, listener.lon);
   const off = !onTheMap(real);
+  const area = frame.houseArea;
   const open = (p: Point) =>
-    p.x >= HOUSE_AREA.left &&
-    p.x <= HOUSE_AREA.right &&
-    p.y >= HOUSE_AREA.top &&
-    p.y <= HOUSE_AREA.bottom &&
-    !boxHits(p, 14, KEY_CORNER) &&
+    p.x >= area.left &&
+    p.x <= area.right &&
+    p.y >= area.top &&
+    p.y <= area.bottom &&
+    !boxHits(p, 14, frame.keyCorner) &&
     pins.every((pin) => distance(pin, p) >= HOUSE_CLEAR);
-  let at = toEdge(real, HOUSE_AREA);
+  let at = toEdge(real, area);
   if (!open(at)) {
     // The nearest open spot, trying below first: a house hangs under its city.
     const turns = [90, 60, 120, 30, 150, 0, 180, -30, 210, -60, 240, -90];
@@ -505,7 +589,22 @@ export function placeHouse(
     }
   }
   const half = off ? LABEL_HALF.off : LABEL_HALF.on;
-  return { x: at.x, y: at.y, off, labelX: Math.max(half, Math.min(MAP_WIDTH - half, at.x)) };
+  const house = {
+    x: at.x,
+    y: at.y,
+    off,
+    labelX: Math.max(half, Math.min(MAP_WIDTH - half, at.x)),
+    above: false,
+  };
+  // On the tall stage the words have the strip to themselves. On the short one the key is beside
+  // the country, so near it they go over the house, or failing that a little to the right.
+  if (frame.height === SHORT.height && meetsKey(wordsRect(house, WORDS_HALF), frame.height)) {
+    house.above = true;
+    if (meetsKey(wordsRect(house, WORDS_HALF), frame.height)) {
+      house.labelX = KEY_AT_320.width + WORDS_HALF;
+    }
+  }
+  return house;
 }
 
 /** The room the house and its words take, so chips keep clear of them. */
@@ -513,12 +612,7 @@ function houseRects(house: House): Rect[] {
   const half = house.off ? LABEL_HALF.off : LABEL_HALF.on;
   return [
     { left: house.x - 15, top: house.y - 11, right: house.x + 15, bottom: house.y + 14 },
-    {
-      left: house.labelX - half,
-      top: house.y + 14,
-      right: house.labelX + half,
-      bottom: house.y + 30,
-    },
+    wordsRect(house, half),
   ];
 }
 
@@ -527,13 +621,15 @@ export function layOut(
   sites: readonly Site[],
   listener: { lat: number; lon: number } | null,
 ): Layout {
-  const pinned = fanPins(sites);
+  const frame = frameFor(listener);
+  const pinned = fanPins(sites, frame.chipArea);
   const house = placeHouse(
     listener,
     pinned.map((p) => p.pin),
+    frame,
   );
-  const blocked = house ? [KEY_CORNER, ...houseRects(house)] : [KEY_CORNER];
-  const chips = placeChips(pinned, blocked);
+  const blocked = house ? [frame.keyCorner, ...houseRects(house)] : [frame.keyCorner];
+  const chips = placeChips(pinned, frame.chipArea, blocked);
   return {
     spots: new Map(
       pinned.map((p) => [
@@ -542,6 +638,7 @@ export function layOut(
       ]),
     ),
     house,
+    height: frame.height,
   };
 }
 
