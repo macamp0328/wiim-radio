@@ -1,14 +1,14 @@
 import { useId } from 'react';
-import { type Device, safeHref, useOnAir } from '../../api';
+import { type Device, needsLook, safeHref, useOnAir } from '../../api';
 import { KeyLink, Led, LinkRow, Panel } from '../../theme';
 import './more.css';
 import { savedLine, streamersLine, youtubeLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
-// Nothing here calls for attention: a streamer that needs a look is said inside Status.
+// A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
 
-/** The way into Status, drawn as in F: who is there, then the key. Plain words, no warnings. */
+/** The way into Status, drawn as in F: who is there (amber for one that needs a look), then the key. */
 function Streamers({ devices }: { devices: readonly Device[] }) {
   const title = useId();
   return (
@@ -17,15 +17,18 @@ function Streamers({ devices }: { devices: readonly Device[] }) {
         Streamers
       </h3>
       <ul className="more-streamer-list">
-        {devices.map((d) => (
-          <li className="more-streamer" key={d.ip}>
-            <Led tone={d.ok ? 'green' : 'off'} />
-            <span className="more-streamer-name">{d.name}</span>
-            <span className="more-streamer-state">
-              {!d.ok ? 'off' : d.state === 'play' ? 'playing' : 'ready'}
-            </span>
-          </li>
-        ))}
+        {devices.map((d) => {
+          const look = needsLook(d);
+          return (
+            <li className="more-streamer" key={d.ip}>
+              <Led tone={!d.ok ? 'off' : look ? 'amber' : 'green'} />
+              <span className="more-streamer-name">{d.name}</span>
+              <span className="more-streamer-state" data-look={look ? 'true' : undefined}>
+                {!d.ok ? 'off' : look || (d.state === 'play' ? 'playing' : 'ready')}
+              </span>
+            </li>
+          );
+        })}
       </ul>
       <KeyLink className="more-status-key" href="#/status">
         Open the status page
@@ -62,7 +65,7 @@ export default function More() {
 
 // The More key in the header, between the light and the House or This phone switch (slot
 // "more-key"). The shell mounts it by this fixed name. It reads nothing from the store on
-// purpose: it has no dot and no badge, whatever the state.
+// purpose: it has no dot and no badge, whatever the state, even when a streamer needs a look.
 export function MoreKey() {
   return (
     <KeyLink

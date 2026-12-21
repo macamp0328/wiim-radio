@@ -97,6 +97,8 @@ Where a picture and this page disagree, this page wins.
   where we can tuck all the extra stuff that distracts from the UX."
 - The map goes there too: "Move Map in there too".
 - An attention dot on the More key: "No dot at all".
+- On the More screen itself, a streamer that needs a look is flagged as screen F draws it (amber
+  lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
 
 ## 9. Signal map (G, M, #77)
 
