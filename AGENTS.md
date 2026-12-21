@@ -44,6 +44,7 @@ release.py              Thin root CLI shim -> tools.release
 runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources (epic #61; not shipped code)
 ```
 
 ### Monorepo rules (local vs hosted)
