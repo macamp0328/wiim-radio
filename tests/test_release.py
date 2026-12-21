@@ -251,6 +251,46 @@ class AutoReleaseGitTests(unittest.TestCase):
             self.assertEqual([e.tag for e in release.parse((work / "CHANGELOG.md").read_text(encoding="utf-8"))],
                              ["v4", "v3", "v2", "v1"])
 
+    def test_orders_fragments_by_merge_order_not_branch_author_date(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, work = _init_repo_with_origin(Path(tmp))
+
+            # Old branch authored first, merged second.
+            _git(work, "checkout", "-b", "old-branch")
+            (work / "changelog.d" / "old-branch.md").write_text("# Old branch\n\n- New: old.\n", encoding="utf-8")
+            _git(work, "add", "changelog.d/old-branch.md")
+            _git(work, "commit", "-m", "Author old branch", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-19T10:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-19T10:00:00Z",
+            })
+
+            # New branch authored later, merged first.
+            _git(work, "checkout", "main")
+            _git(work, "checkout", "-b", "new-branch")
+            (work / "changelog.d" / "new-branch.md").write_text("# New branch\n\n- New: new.\n", encoding="utf-8")
+            _git(work, "add", "changelog.d/new-branch.md")
+            _git(work, "commit", "-m", "Author new branch", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-20T09:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-20T09:00:00Z",
+            })
+
+            _git(work, "checkout", "main")
+            _git(work, "merge", "--no-ff", "new-branch", "-m", "Merge new-branch first", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-20T12:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-20T12:00:00Z",
+            })
+            _git(work, "merge", "--no-ff", "old-branch", "-m", "Merge old-branch second", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-20T12:05:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-20T12:05:00Z",
+            })
+            _git(work, "push", "origin", "main")
+
+            created = release.stamp_and_push(root=work, day=date(2026, 12, 20))
+            self.assertEqual([(e.tag, e.title) for e, _ in created], [
+                ("v3", "New branch"),
+                ("v4", "Old branch"),
+            ])
+
     def test_retries_cleanly_when_another_pr_merges_before_push(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

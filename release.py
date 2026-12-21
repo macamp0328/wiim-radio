@@ -246,14 +246,14 @@ def _git_tags(root: Path = HERE) -> List[str]:
 
 
 def _order_fragments(paths: List[Path], root: Path = HERE) -> List[Path]:
-    """Order pending fragments by when git first added them (oldest first), breaking ties by filename."""
+    """Order pending fragments by when they landed on main (oldest first), breaking ties by filename."""
     def sort_key(path: Path) -> Tuple[int, str]:
         try:
             rel = path.relative_to(root).as_posix()
         except ValueError:
             rel = path.name
         done = subprocess.run(
-            ["git", "log", "--diff-filter=A", "--format=%ct", "-n", "1", "--", rel],
+            ["git", "log", "--first-parent", "-m", "--diff-filter=A", "--format=%ct", "-n", "1", "--", rel],
             cwd=root, capture_output=True, text=True,
         )
         raw = done.stdout.strip()

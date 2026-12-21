@@ -151,8 +151,10 @@ what is deployed after the merge).
 ## Shipping: a pull request, and main is what is running
 
 Miles's rules. Everything is built in a branch and merged through a pull request; nothing is
-pushed straight to main (19 Dec 2026). What is on main is what runs on this Mac, and he does not
-want to do the deploy or think about it (18 Dec 2026).
+pushed straight to main (19 Dec 2026), with the single exception of the `Auto Release` workflow's
+`Release vN` commit that stamps `changelog.d/` into `CHANGELOG.md` right after a PR merges
+(which requires `main` not to block `GITHUB_TOKEN` pushes). What is on main is what runs on this
+Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
 
 - Build in a git worktree, on a branch. Never edit in the main checkout: the dashboard runs
   from it, and nothing will update it while it has uncommitted changes or is not on main.
