@@ -315,6 +315,33 @@ Tested:
   edge cases, all fixed with tests before the pull request: clock-change days, the same show
   listed twice, a KEXP slot changing hands, and a schedule's show hiding a silent feed on the
   status page.
+- **21 Dec, v21 on the deployed dashboard** (L8; a Monday; read-only towards the streamers,
+  and the house was playing WFUV throughout). Miles merged it at 09:29 and the Mac took it by
+  itself: the log has "updated from v20 (2059b6f) to v21 (d5908fd)" at 09:34, after its tests
+  passed in the gate, and `service.py status` named d5908fd. GitHub's Auto Release published
+  v21 and tagged that commit.
+  - *The data.* 35 seconds after the restart `/api/guide` said it was ready with all 12
+    stations, 1 to 28 shows each, reaching 48 hours ahead (WFUV 15). `/api/now` carried a show
+    on air and one after it for the 11 stations with shows. The guide's address also answered
+    over `https://onair.local`, checked against the certificate authority, and on port 8377.
+  - *The song log.* KEXP's and WNCU's feeds name no show, and none of their plays had one the
+    day before. Their first plays after the restart were logged with the schedule's: "Early
+    with Eva Walker" and "Morning Jazz". WWOZ had not logged a new play yet.
+  - *The pages at 390px* (the built-in browser). Twelve cards, eleven with an "Until ..., then
+    ..." line; The Current's said "then usually ...". The Guide opened at now with WFUV's row
+    lit, a tapped show filled the strip at the bottom, the corner read Tomorrow further along,
+    and tapping WYEP's name closed the guide and opened its card while the house went on
+    playing WFUV. Neither page scrolled sideways and neither had an error in its console. The
+    status page named v21 and listed a schedule line for every station.
+  - *The Current's row* had real shows for the morning, guesses to 1 AM, then nothing until
+    11 AM on Tuesday: the station's own page for the Tuesday before holds only three shows,
+    from 10 AM its time. The reader took everything that page has. Its morning show also
+    changes hosts at 9:15 its time, so the card read "then usually The Current Morning Show
+    with Jill Riley and Zach McCormick" while that show was on. Both are the station's data.
+  - *From GitHub's servers.* The Station Feed Health job, run once by hand on main (d5908fd),
+    read all 12 feeds and all 12 schedules with no errors, so its runners reach every schedule
+    host, the three that were new to it included.
+  - *The log* had nothing from the guide, which is right: it only speaks when a read fails.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -329,11 +356,9 @@ Tested:
 Not tested:
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
   hours pinned. A browser at phone width stood in.
-- The schedule readers on any day but a Sunday, and across a daylight-saving change. The
-  weekday and time zone handling, including both clock-change nights, is covered by offline
-  tests only.
-- Whether GitHub's servers can reach every schedule. The daily feed health job now reads them
-  too, and three hosts are new to it (`xpn.org`, `wncu.org`, WQXR's schedule host).
+- The schedule readers on any day but a Sunday and a Monday, and across a daylight-saving
+  change. The weekday and time zone handling, including both clock-change nights, is covered
+  by offline tests only.
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
