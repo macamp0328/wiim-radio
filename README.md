@@ -1,7 +1,8 @@
 # WiiM radio presets and On Air dashboard
 
-Twelve public and independent radio stations, loaded as presets on the WiiM streamers,
-plus a phone-friendly page showing what each one is playing right now.
+Twelve public and independent radio stations, loaded as presets on the WiiM streamers, plus extra
+dashboard-only stations beyond the twelve (starting with 104.5 Dave FM in Helena, Montana), and a
+phone-friendly page showing what each one is playing right now.
 
 **Sound quality comes first.** This plays over the hi-fi, so wherever there is a choice the
 project takes the option that sounds best: each station's highest quality stream, lossless over
@@ -103,8 +104,10 @@ The name `onair.local` exists only while the dashboard is running, and it follow
 router gives it a new address. If a device cannot find the name (Android before version 12, some
 work laptops), use the numeric address the dashboard prints next to "also at".
 
-Pressing play on a station starts that preset on the leader streamer (BeatBaton) and pulls
-every other WiiM into its group, so the whole house plays in sync. This takes over from
+Pressing play on a station starts it on the leader streamer (BeatBaton) and pulls every other WiiM
+into its group, so the whole house plays in sync. The twelve presets start by preset slot; extra
+stations beyond slot 12 start by handing their stream address directly to BeatBaton over UPnP (so
+the Pro's front Preset button still cycles the twelve presets only). This takes over from
 whatever was playing and breaks up any other groups. While a switch is running, the page shows
 "Switching to ..." and holds every Play button across all open phones until the leader says the
 station is playing (or 8 seconds have passed with no stream); taps during a switch are ignored
@@ -145,7 +148,8 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 The small pie next to a song shows roughly how far through it is. It turns red for the last
 stretch, and disappears once a song is well past its length (the station has usually moved on
 and not said so yet). It is an estimate. On the eight stations timed against their audio it is
-usually within 20 seconds (WFUV within 30); on KCRW and WWOZ it may run about a minute early.
+usually within 20 seconds (WFUV within 30); on KCRW, WWOZ and 104.5 Dave FM it may run about a
+minute early.
 
 ### The last 10 songs
 
@@ -213,7 +217,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | File | What it is |
 | --- | --- |
-| `stations.py` | The lineup. Slot order is the front-button order on the Pro. Edit here. Each station also states the traits where it differs from the others. |
+| `stations.py` | The lineup: slots 1 to 12 are WiiM presets (front-button order on the Pro), and slots 13+ are extra dashboard-only stations played by direct stream URL. Each station also states the traits where it differs from the others. |
 | `traits.py` | The list of station traits: every way the stations differ, what each means, and what reads it. `python3 traits.py` prints the grid. |
 | `wiim_presets.py` | Command-line tool: find streamers, show, check, back up, apply, restore presets, and accept a changed firmware. |
 | `dashboard.py` / `dashboard.html` | The web server and the page it serves. The server also keeps itself up to date from GitHub. |
@@ -270,10 +274,12 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m unittest discover tests           # offline tests
     python3 release.py                           # versions in the change log, and which are on GitHub
 
-To change a station: edit its line in `stations.py`, then `apply all`. Use the best stream the
-station offers, and record its real bitrate and codec on that line. Measure the bitrate from the
-audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send 128k.
-Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
+To change a station: edit its line in `stations.py`. If you changed one of the twelve presets
+(slots 1 to 12), run `python3 wiim_presets.py apply all` to write the updated preset table to the
+streamers; extra stations (slot 13+) are played directly by URL and need no `apply`. Use the best
+stream the station offers, and record its real bitrate and codec on that line. Measure the bitrate
+from the audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send
+128k. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
 traits, the ways it differs from the others; `traits.py` lists them and what each means.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
@@ -309,14 +315,15 @@ until its presets have been read by hand (`show`, `backup`) and
 | NPR Cadence (`cadence.nprstations.org`) | WYEP, WBGO, WUNC | What the stations' own web players call. Needs the channel id from the station site. |
 | NPR Composer | KUTX | Older NPR service. |
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
+| SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
 | Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV | These feeds give a start time but no length. No match means no pie. |
+| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no pie. |
 
 Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
 time and the length. WNCU publishes neither, so it never shows a pie.
 
-For KEXP, KCRW, WXPN and WFUV the length is looked up by artist and title, and that is the
+For KEXP, KCRW, WXPN, WFUV and 104.5 Dave FM the length is looked up by artist and title, and that is the
 roughest part of the pie. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
 played, comparing the looked-up length with how long each song was really on air:
 
@@ -359,9 +366,9 @@ player stays that far behind). Their figures include those 10 seconds. The Curre
 both ways, came out at 70 and 67 seconds.
 
 WFUV's feed gives start times to the minute only, so its pie can be half a minute out either way
-whatever the delay. KCRW and WWOZ send no titles in their streams; their delay is recorded as
-unknown and nothing is shifted, so their pies probably fill early. They would have to be timed
-by ear.
+whatever the delay. KCRW, WWOZ and 104.5 Dave FM send no titles in their streams; their delay is
+recorded as unknown and nothing is shifted, so their pies probably fill early. They would have to
+be timed by ear.
 
 The delay is one of the station traits. `python3 traits.py` prints all of them as a grid, with
 what each observation rests on: which streams were seen to open with an advert on 18 Dec 2026
@@ -385,7 +392,7 @@ and where a station's now-playing feed names its show the two agreed.
 | WQXR | Its schedule page for each day, read from the web page | |
 | WFUV | The "on air" strip on its home page, read from the web page | Only its next few shows, about ten hours ahead. |
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
-| KCRW Eclectic24 | Nothing to read | It is one programme around the clock. |
+| KCRW Eclectic24, 104.5 Dave FM | Nothing to read | One programme around the clock. |
 
 The four read from web pages are fragile in the same way as the scraped now-playing feeds: when
 a site is redesigned that station's row in the guide says there is no schedule, its card loses
@@ -406,9 +413,9 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
   firmware update could change it. Backups are taken automatically before every write.
 - The dashboard has no login. Keep it on the home network. The status page shows no keys or
   tokens, but it does show the streamers' addresses.
-- It asks all twelve stations what they are playing once a minute, round the clock, for the song
-  log (every 20 seconds while the page is open), and reads each station's programme schedule
-  every 30 minutes or every 6 hours.
+- It asks every station what it is playing once a minute, round the clock, for the song log
+  (every 20 seconds while the page is open), and reads each station's programme schedule every
+  30 minutes or every 6 hours.
 - Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install.
 - Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
   is in `CHANGELOG.md`.

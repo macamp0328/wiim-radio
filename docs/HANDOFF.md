@@ -357,8 +357,22 @@ Tested:
   the HTTPS port and clean `_close_ports` ordering. Reverse-proxy mode (`--trust-proxy`) tested
   for hosted R8 scheme, same-origin, and OAuth redirect URI handling. Port 443 confirmed
   bindable without root on this Mac. Not yet tried on a real Android phone.
+- **S4 and S7 on the real streamers** (20 Dec 2026, muted, old funk off, Miles's go-ahead):
+  `WiiM.play_url` (UPnP `AVTransport#SetAVTransportURI` with DIDL-Lite title/art + `Play`) started
+  104.5 Dave FM (`https://ice6.securenetsystems.net/KIMOHD2`, 64k AAC measured via `afinfo`) on
+  BeatBaton in 2.68 s (`load` at 0.92 s, `play` at 2.68 s), with `title='104.5 Dave FM'` and
+  `current_uri()` matching Dave FM's stream URL while newnewnew stayed grouped under BeatBaton.
+  `Devices.switch_to(13)` while already playing answered as a no-op in 0.84 s; switching to preset
+  2 (KEXP, 3.68 s) and back to direct-URL Dave FM (3.32 s) worked cleanly, as did Stop. No mute
+  flag came undone; volumes, mutes and group were restored and read back. BeatBaton had been on a
+  Chromecast session (`vendor: CAST`, empty `current_uri`), which could not be resumed via the WiiM
+  API after Stop. `wiim_presets.py check all` confirmed BeatBaton and newnewnew stayed up to date
+  on the 12 presets with station 13 left off the preset tables.
 
 Not tested:
+- S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a phone,
+  whether direct connections to Dave FM ever open with an audio advert, and `play_url` run directly
+  on a Mini (only BeatBaton as leader was tested; newnewnew followed in the group).
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
   hours pinned. A browser at phone width stood in.
 - The schedule readers on any day but a Sunday and a Monday, and across a daylight-saving

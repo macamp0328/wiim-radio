@@ -25,8 +25,13 @@ Sizes are about scope, not time:
 
 What exists today, in brief. For how it got here, see `CHANGELOG.md`.
 
-- Twelve station presets on all three streamers, written from `stations.py`. Every stream is
+- Twelve station presets on all three streamers, written from `stations.py`. Every preset stream is
   128k or better, and every preset has square logo art.
+- Extra dashboard-only stations beyond the twelve presets (starting with 104.5 Dave FM in Helena,
+  Montana, at 64k AAC, the only stream it offers). They stay off the WiiM preset tables and play on
+  the whole house by handing their stream address directly to BeatBaton over UPnP, with the same
+  grouping, switch hold, song log, Save/Share, and This device support. On the page they sit in the
+  same flat list after the twelve presets, without a preset number.
 - The On Air page at http://onair.local: what every station is playing, a small pie showing how
   far through each song is, each station's last 10 songs (tap its card), Play on the whole
   house or on **This device** (with lock-screen controls), Stop, and which streamers are on.
@@ -40,7 +45,7 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
 - Pies that follow the sound, not the website. The sound reaches the house 40 to 75 seconds after
   a station's website says a song started. Eight stations were timed on 18 Dec 2026 and each
   carries its own measured `delay` in `stations.py`, which shifts its pie and the times in its
-  last 10. KCRW and WWOZ could not be timed that way (see T1), and WNCU and WUNC give no start
+  last 10. KCRW, WWOZ and 104.5 Dave FM could not be timed that way (see T1), and WNCU and WUNC give no start
   times.
 - The programme on air on every card, with when it ends and what follows ("Until 5:00 PM, then
   Roots & Rhythm"), and a **Guide** in the header: stations down the side, hours across the top,
@@ -77,7 +82,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 |---|---|
 | See the last 10 songs played | L3, ✅ done 18 Dec 2026 |
 | Auto switch when a station goes to a break, to a song that has just started | L9 |
-| More than twelve stations: not presets, but still playable | S4 |
+| More than twelve stations: not presets, but still playable | S4, ✅ done 20 Dec 2026 |
 | Track what gets played most, and perhaps sort the stations by it | L10 |
 | A TV guide of DJs and programmes across the stations | L8, ✅ done 20 Dec 2026 |
 
@@ -86,10 +91,11 @@ They lean on each other, which suggests an order:
 1. **L3, the last 10 songs. ✅ Done on 18 Dec 2026.** With it came a log of what every station
    plays, kept for one month. That log is the foundation for the next two.
 2. **L10, listening stats.** The same log, plus a note of which station the house was on.
-3. **S4, more than twelve stations.** Independent of the log. It needs one new ability, playing
-   a stream address directly, and then stats and history cover the extra stations for free.
+3. **S4, more than twelve stations. ✅ Done on 20 Dec 2026.** Direct stream playback over UPnP now
+   works on the WiiMs, so extra stations get stats, history, Save/Share and whole-house play for
+   free.
 4. **L8, the programme guide. ✅ Done on 20 Dec 2026**, all three stages at once, ahead of L10
-   and S4 because Miles picked it.
+   because Miles picked it.
 5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
    watching before it should be trusted to change what the house is playing.
 
@@ -110,15 +116,16 @@ per-station special cases. Miles picked it as its own piece of work, ahead of th
 the song log that came with L3, so nothing else has to be built first.
 
 **Four more, added 19 Dec 2026: R8, H4, S7 and S8.** R8, a hosted version, is the big one and
-changes what the project is. S8, the local NPR station, mostly makes sense once R8 exists, and
-both it and S7, Dave FM, are a thirteenth station, so they lean on S4. H4, Chromecast, stands
-apart from the rest; it needs the code to stop assuming that "the house" means the WiiM group.
+changes what the project is. S7, Dave FM, was built on 20 Dec 2026 right after S4. S8, the local
+NPR station, mostly makes sense once R8 exists, and can now build on S4's direct playback. H4,
+Chromecast, stands apart from the rest; it needs the code to stop assuming that "the house" means
+the WiiM group.
 
 **S6, the stream analyzer** (added later the same day) sits underneath several of these. Its
 first two stages are cheap and would make the song log more accurate and L9 far more realistic, so they
 belong between steps 1 and 5, not after them.
 
-The Grateful Dead pair is its own track: S4, then B1, then B2 on top.
+The Grateful Dead pair is its own track: S4 (✅ done 20 Dec 2026), then B1, then B2 on top.
 
 ## Small extras worth slipping in
 
@@ -155,10 +162,10 @@ below says what was built.
 | S1 | Better streams for WYEP and WUNC | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S2 | Logo art for WBGO and WNCU | Stations | Small | | ✅ Done 18 Dec 2026 |
 | S3 | Feed health in the menu bar | Stations | Small | | |
-| S4 | More than twelve stations | Stations | Medium | yes | |
+| S4 | More than twelve stations | Stations | Medium | yes | ✅ Done 20 Dec 2026 |
 | S5 | Work out the WWOZ repeats | Stations | Small | | |
 | S6 | Stream analyzer: listen to the streams themselves | Stations | Large, in stages | yes | |
-| S7 | Add Dave FM | Stations | Small, after S4 | yes | |
+| S7 | Add Dave FM | Stations | Small, after S4 | yes | ✅ Done 20 Dec 2026 |
 | S8 | Your local NPR station, wherever the device is | Stations | Medium | yes | |
 | B1 | Today in Grateful Dead history | Beyond radio | Large | yes | |
 | B2 | Show intro: a one-minute spoken segment before the show | Beyond radio | Large, in stages | yes | |
@@ -705,26 +712,41 @@ dropdown naming the station whose feed has stopped answering.
 - **Decide:** how long a feed must be silent before it counts as broken (overnight automation on
   some stations sends nothing for hours and that is normal).
 
-### S4. More than twelve stations
+### ✅ S4. More than twelve stations
 
-*Miles's idea.* Extra stations beyond the twelve. They would not be presets, but could still be
-started from the page.
+**Done on 20 Dec 2026** (see `CHANGELOG.md`).
 
-- **Why:** twelve is the app's limit, not yours. WFMU was dropped to fit WNCU, and Jazz24 and
-  KCSM were runners-up for jazz.
-- **What it needs:** a way to play a stream address directly instead of a preset number, which
-  the project does not have yet. Grouping the house behind it works as Play does today. The same
-  piece is the first step towards B1.
-- **What stays the same:** the Pro's front button still cycles the twelve presets only.
-- **Size:** Medium. The direct play has to be tried on the real streamers. Each added station
-  also needs a now-playing source; many streams carry their own song titles, which costs nothing.
-  Since C1 a new station is its addresses plus the traits where it differs, so the lineup side
-  of this is a few lines per station.
-- **First station waiting for it:** Dave FM from Helena (S7). Miles decided on 19 Dec 2026 that
-  S4 is built before Dave FM is added.
-- **Decide:** which stations to add, and whether the page shows everything as one list or the
-  twelve presets first with the rest under "more". With L10, the most played could simply rise
-  to the top wherever they come from.
+*Miles's idea.* Extra stations beyond the twelve. They are not presets, so the Pro's front Preset
+button still cycles only the twelve presets, but they can be started from the page just like any
+preset.
+
+- **What was built:**
+  - `stations.py` separates the 12 presets (`PRESET_SLOTS = 12`, `PRESETS`, `Station.is_preset`)
+    from extra stations (`slot > 12`). `wiim_presets.py` and `wiim.write_presets` /
+    `wiim.preset_differences` touch only the 12 presets and leave slots 13+ untouched.
+  - `WiiM.play_url` starts any direct HTTPS stream address on the leader using UPnP
+    `AVTransport#SetAVTransportURI` (passing station name and logo in DIDL-Lite metadata) followed
+    by `AVTransport#Play`.
+  - `Devices.switch_to` and `Devices.play_everywhere` call `play_preset` for slots 1 to 12 and
+    `play_url` for extra stations, keeping whole-house grouping, the switch hold until the leader
+    reports `play`, already-playing no-op detection (matched via `current_uri()`), Stop preemption,
+    the last-10 song log, Save/Share, status page health, and This device playback working
+    identically.
+  - On `dashboard.html`, extra stations sit in the same flat list right after the 12 presets, with
+    no preset number badge. `python3 traits.py` marks non-preset rows with `-`.
+- **Decided by Miles (20 Dec 2026):** one flat list (12 presets numbered `01` to `12`, then extra
+  stations with no preset number), rather than a separate "More stations" heading.
+- **Tried on the real streamers (20 Dec 2026):** BeatBaton and newnewnew, muted (old funk off),
+  judged by status:
+  - Direct UPnP `play_url` for 104.5 Dave FM went from `load` (0.9 s) to `play` (2.7 s) with
+    `title='104.5 Dave FM'` and `current_uri()` matching Dave FM's stream URL; newnewnew stayed
+    grouped under BeatBaton.
+  - `Devices.switch_to(13)` while already playing Dave FM answered as a no-op in 0.84 s without
+    restarting the stream.
+  - Switching from Dave FM to preset 2 (KEXP, 3.68 s) and back to direct-URL Dave FM (3.32 s)
+    worked cleanly, as did Stop, with no mute flag flipping.
+- **Still owed:** hearing direct-URL playback unmuted on the house and tapping Play on a phone
+  (see T1).
 
 ### S5. Work out the WWOZ repeats
 
@@ -822,28 +844,38 @@ Three things follow from that:
   install. One note: Python 3.14 no longer includes the old `audioop` module, so loudness
   measurement would read the converted PCM samples in pure Python (or via macOS tools) instead.
 
-### S7. Add Dave FM
+### ✅ S7. Add Dave FM
 
-*Miles's idea (19 Dec 2026).* Add Dave FM, which is another station.
+**Done on 20 Dec 2026** (see `CHANGELOG.md`).
 
-- **Which Dave FM:** the one from Helena, Montana (Miles, 19 Dec 2026). A search the same day
-  lists it as 104.5 Dave FM, "Helena's hits and variety". The name is also used on 107.7 in
-  Butte (call sign KMTZ), which is not the one meant, though the two may carry the same
-  programme. None of this was confirmed against the station's own site, and no stream was
-  tried.
-- **It is a different kind of station.** The twelve are public and independent stations. Dave
-  FM is a commercial one, so expect advert breaks, probably an advert on connecting (the trait
-  in C1), and a stream whose quality has to be measured, not assumed.
-- **What adding a station takes:** its best stream (the highest quality the station offers,
-  with the real bitrate recorded), a source for what is playing, square logo art, and the
-  traits where it differs. The `/add-station` command walks through it.
-- **Decided by Miles (19 Dec 2026): it comes after S4.** Dave FM is a thirteenth station, not
-  a preset, and none of the twelve gives way for it. S4, more than twelve stations, is built
-  first, and Dave FM is then added through it.
-- **Size:** Small once S4 exists: a few lines in the lineup, plus finding its stream and a
-  source for what is playing.
-- **Nothing left to decide** beyond what S4 itself leaves open, such as where the extra
-  stations sit on the page.
+*Miles's idea (19 Dec 2026).* Add 104.5 Dave FM from Helena, Montana ("Helena's hits and variety",
+KIMO-HD2 / K283BP) as the first extra station beyond the twelve presets.
+
+- **What was built:**
+  - Added as station 13 (`104.5 Dave FM`, Helena, `Hits / variety`) in `stations.py`, outside the
+    12 presets, using its official SecureNet Systems Icecast stream
+    (`https://ice6.securenetsystems.net/KIMOHD2`) and square 360x360 PNG logo from its SecureNet
+    assets.
+  - **Stream quality:** measured at `64056` bps (`64k AAC`, stereo 48 kHz HE-AAC v2 / `aacp`) via
+    `afinfo`. No higher-bitrate stream is published by the station or directories, so 64k AAC is
+    the best available stream.
+  - **Now-playing feed:** new `securenetsystems` fetcher (`parse_securenetsystems` /
+    `fetch_securenetsystems`) reading SecureNet's XML status endpoint (`KIMOHD2.xml`). It reports
+    song title, artist, album art (skipping generic default art), UTC start time (with Apple
+    catalogue length lookup for the pie, since live XML reports duration 0), and turns `ADV`/`PRL`
+    or `adBlockPos` entries into "Commercial break" so adverts stay out of the song log.
+  - **Traits:** `platform="SecureNet Systems"`, `timing="start_only"`, `stream_text="empty"`
+    (observed on two looks, 20 Dec 2026). `delay` and `opens_with_advert` stay `unknown` because
+    the Icecast stream carries empty ICY titles.
+  - **Filter chip:** added a **Variety** chip in `dashboard.html` alongside Indie, Jazz, Classical
+    and News.
+- **Decided by Miles:** Helena's 104.5 Dave FM, added as a thirteenth non-preset station after S4
+  (19 Dec 2026), with a **Variety** filter chip (20 Dec 2026).
+- **Tried on the real streamers (20 Dec 2026):** played muted on BeatBaton with newnewnew synced
+  (see S4 above), and its live XML feed verified via `dashboard.py --check`.
+- **Still owed:** listening to 104.5 Dave FM unmuted on the house and on This device, checking
+  whether direct connections ever open with an audio advert, and timing its pie delay by ear
+  (see T1).
 
 ### S8. Your local NPR station, wherever the device is
 
@@ -866,7 +898,8 @@ NPR station based on the device's location.
 - **Sound quality.** The finder lists a stream per station, which may not be the station's
   best. For WUNC it listed an MP3 stream, while the lineup uses a 128k AAC stream found by
   hand. A station found this way should say so, not pose as hand-picked.
-- **It is a thirteenth station,** and one whose identity changes, so it leans on S4.
+- **It is a dynamic extra station,** whose identity changes with location, building on S4 (now
+  built).
 - **Decided by Miles (19 Dec 2026): one local NPR station,** not a list to choose from.
 - **Size:** Medium.
 - **Decide:**
@@ -892,10 +925,10 @@ and let me pick one to start streaming on the WiiMs.
 - Open questions for when this gets picked up: how to choose a default recording per show,
   how to queue a whole show (many tracks) on a WiiM rather than a single stream, and where
   it lives in the dashboard (a second tab next to the station list seems natural).
-- **Size:** Large. It needs direct playback of a stream address (shared with S4) and then a
+- **Size:** Large. Direct playback of a stream address is now in place from S4; what remains is a
   queue of tracks, which is a different kind of playback from a radio stream.
-- **A way in:** build S4 first. Once the page can play any address, a single-track test from
-  the archive shows how the streamers behave before the queue is designed.
+- **A way in:** S4 is now built, so a single-track test from the archive can show how the
+  streamers behave before the queue is designed.
 
 **Gapless playback** (added by Miles, 18 Dec 2026). When a show plays, one track should run into
 the next with no gap. Dead shows are full of songs that flow straight into each other, and a
@@ -1587,9 +1620,14 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The logo art in the WiiM app, nine presets of which changed on 18 Dec 2026. Several images have
   transparent backgrounds and nobody has seen how the app draws those.
 - WUNC by ear on its AAC stream. It was started muted and read back as playing; nobody listened.
-- The pies on KCRW and WWOZ. Their streams carry no song titles, so their delay could not be
-  measured the way the other eight were; they would have to be timed by ear. Until then their
-  pies probably fill about a minute early.
+- The pies on KCRW, WWOZ and 104.5 Dave FM. Their streams carry no song titles, so their delay
+  could not be measured the way the other eight were; they would have to be timed by ear. Until
+  then their pies probably fill about a minute early.
+- S4 and S7 unmuted and on a phone: direct UPnP playback of 104.5 Dave FM (64k AAC) and switching
+  between presets and extra stations passed muted on BeatBaton and newnewnew on 20 Dec 2026,
+  judged by status; nobody has listened unmuted, checked whether direct connections to Dave FM
+  ever open with an audio advert, or run `play_url` directly on a Mini as leader (newnewnew
+  followed in the group).
 - Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
   first day that can drop out does so on 18 Jan 2027.
 - Play with BeatBaton as the one that is off.

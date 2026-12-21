@@ -33,6 +33,7 @@ class DevicePlaySnapshotTests(unittest.TestCase):
 
         for st, row in zip(STATIONS, rows):
             self.assertEqual(row["slot"], st.slot)
+            self.assertEqual(row["preset"], st.is_preset)
             self.assertEqual(row["name"], st.name)
             self.assertEqual(row["city"], st.city)
             self.assertEqual(row["tag"], st.tag)

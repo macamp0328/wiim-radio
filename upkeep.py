@@ -39,7 +39,7 @@ class Upkeep:
                  config_path: Callable[[], Path], backups: Callable[[], Path],
                  switching: Callable[[], object] = lambda: None,
                  say: Optional[Callable[[str], None]] = None):
-        self._streamers, self._stations = streamers, list(stations)
+        self._streamers, self._stations = streamers, [st for st in stations if st.is_preset]
         self._config, self._backups, self._switching = config_path, backups, switching
         self._say = say or (lambda line: print(f"{time.strftime('%H:%M')}  {line}", flush=True))
         self._lock = threading.Lock()         # guards _reports

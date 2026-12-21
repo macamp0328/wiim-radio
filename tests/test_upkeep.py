@@ -31,6 +31,8 @@ def table_for(stations) -> str:
     slots the app allocates, and every line ending CRLF (seen on both streamers, 20 Dec 2026)."""
     table = wiim._empty_keylist()
     for st in stations:
+        if not st.is_preset:
+            continue
         table = table.replace(f"<Key{st.slot}>\n<RoutineId>Empty</RoutineId>\n</Key{st.slot}>", wiim._key_xml(st))
     return table.replace("\n", "\r\n")
 
@@ -71,7 +73,7 @@ class Streamer:
     def presets(self):
         self._answer()
         return [{"number": st.slot, "url": st.url} for st in STATIONS
-                if wiim._slot_difference(self.table, st) == ""]
+                if st.is_preset and wiim._slot_difference(self.table, st) == ""]
 
 
 class TableCompareTests(unittest.TestCase):

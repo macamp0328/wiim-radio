@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import nowplaying as np                                    # noqa: E402
 import traits                                              # noqa: E402
-from stations import BY_SLOT, STATIONS, Station            # noqa: E402
+from stations import BY_SLOT, PRESETS, STATIONS, Station   # noqa: E402
 from traits import NOT_SEEN, SOMETIMES, UNKNOWN, YES, Seen  # noqa: E402
 
 
@@ -103,20 +103,21 @@ class LineupTraitTests(unittest.TestCase):
                     self.assertRegex(seen.on, r"^\d{4}-\d\d-\d\d$", f"{st.name} {name}")
 
     def test_the_grid_is_the_table_in_the_roadmap(self):
-        # ROADMAP.md, C1, as looked at on 18 Dec 2026. WBGO named songs later that day, while its
-        # delay was timed, so it is with the seven that did on the three looks.
+        # ROADMAP.md, C1 (the twelve presets, looked at on 18 Dec 2026) plus extra stations (S7: Dave FM).
         self.assertEqual(names("opens_with_advert", SOMETIMES), ["KEXP", "WXPN", "WFUV", "WUNC"])
         self.assertEqual(names("opens_with_advert", NOT_SEEN), ["KUTX", "KCRW", "The", "WYEP", "WWOZ", "WBGO", "WNCU", "WQXR"])
+        self.assertEqual(names("opens_with_advert", UNKNOWN), ["104.5"])
         self.assertEqual(names("marks_breaks", YES), ["KUTX"])
         self.assertEqual(names("stream_text", "song"), ["KUTX", "KEXP", "The", "WFUV", "WYEP", "WBGO", "WNCU", "WQXR"])
-        self.assertEqual(names("stream_text", "empty"), ["KCRW", "WWOZ"])
+        self.assertEqual(names("stream_text", "empty"), ["KCRW", "WWOZ", "104.5"])
         self.assertEqual(names("stream_text_order", "title-artist"), ["KUTX", "The", "WNCU"])
         self.assertEqual(names("timing", "start_and_length"), ["KUTX", "The", "WYEP", "WWOZ", "WBGO", "WQXR"])
-        self.assertEqual(names("timing", "start_only"), ["KEXP", "KCRW", "WXPN", "WFUV"])
+        self.assertEqual(names("timing", "start_only"), ["KEXP", "KCRW", "WXPN", "WFUV", "104.5"])
         self.assertEqual(names("timing", "none"), ["WNCU", "WUNC"])
         self.assertEqual(names("scraped", YES), ["The", "WFUV"])
         self.assertEqual(names("platform", "NPR Cadence"), ["WYEP", "WBGO", "WUNC"])
-        self.assertEqual(names("delay", UNKNOWN), ["KCRW", "WWOZ"])
+        self.assertEqual(names("platform", "SecureNet Systems"), ["104.5"])
+        self.assertEqual(names("delay", UNKNOWN), ["KCRW", "WWOZ", "104.5"])
         self.assertEqual(names("delay", traits.NOT_APPLICABLE), ["WNCU", "WUNC"])
 
     def test_the_delays_are_the_measured_ones(self):
@@ -133,14 +134,19 @@ class LineupTraitTests(unittest.TestCase):
 
     def test_every_station_names_its_programme_guide(self):
         self.assertEqual(names("guide", "cadence"), ["WYEP", "WBGO", "WUNC"])       # from their bundle
-        self.assertEqual(names("guide", "one_programme"), ["KCRW"])
+        self.assertEqual(names("guide", "one_programme"), ["KCRW", "104.5"])
         self.assertEqual(names("guide", ""), [])
 
     def test_adverts_rest_on_three_looks(self):
-        for st in STATIONS:
+        for st in PRESETS:
             seen = st.observation("opens_with_advert")
             self.assertEqual(seen.looks, 3, st.name)
             self.assertEqual(seen.value, SOMETIMES if seen.seen else NOT_SEEN, st.name)
+        for st in STATIONS:
+            seen = st.observation("opens_with_advert")
+            if seen is not None:
+                self.assertGreater(seen.looks, 0, st.name)
+                self.assertEqual(seen.value, SOMETIMES if seen.seen else NOT_SEEN, st.name)
 
 
 class RulesAskAboutTraitsTests(unittest.TestCase):
@@ -181,6 +187,8 @@ class GridTests(unittest.TestCase):
             self.assertIn(trait.heading, lines[0])
         for st, line in zip(STATIONS, lines[1:]):
             self.assertIn(st.name, line)
+            if not st.is_preset:
+                self.assertTrue(line.lstrip().startswith("- "), line)
 
     def test_cells_read_plainly(self):
         self.assertEqual(traits.cell(Seen(SOMETIMES, "2026-12-18", 2, 3)), "sometimes 2/3")

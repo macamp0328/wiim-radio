@@ -69,13 +69,28 @@ class WiiM:
             {"Content-Type": 'text/xml; charset="utf-8"', "SOAPACTION": f'"{service}#{action}"'})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read().decode("utf-8", "replace")
+                reply = r.read().decode("utf-8", "replace")
         except (OSError, http.client.HTTPException) as e:
             raise WiiMError(f"{self.name} rejected {action}: {e}") from e
+        if re.search(r"<(?:\w+:)?Fault[\s>]", reply):
+            raise WiiMError(f"{self.name} rejected {action}")
+        return reply
 
     # ---- playback -----------------------------------------------------------
     def play_preset(self, slot: int) -> None:
         self.api(f"MCUKeyShortClick:{int(slot)}")
+
+    def play_url(self, url: str, title: str = "", art: str = "") -> None:
+        """Start a direct stream URL on this streamer without needing a saved preset.
+        Raises WiiMError if the streamer is unreachable or rejects SetAVTransportURI/Play;
+        callers confirm playback via status() and current_uri() (verified on BeatBaton on
+        20 Dec 2026: GetPositionInfo returns the passed stream URL verbatim)."""
+        meta = _didl_xml(title, art) if (title or art) else ""
+        args = (f"<InstanceID>0</InstanceID>"
+                f"<CurrentURI>{escape(url)}</CurrentURI>"
+                f"<CurrentURIMetaData>{escape(meta)}</CurrentURIMetaData>")
+        self._soap("/upnp/control/rendertransport1", AVTRANSPORT, "SetAVTransportURI", args)
+        self._soap("/upnp/control/rendertransport1", AVTRANSPORT, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
 
     def stop(self) -> None:
         self.api("setPlayerCmd:stop")
@@ -147,11 +162,12 @@ class WiiM:
                    f"<QueueContext>{escape(keylist)}</QueueContext>")
 
     def write_presets(self, stations: Iterable[Station]) -> None:
-        """Replace the preset in each station's slot. Other slots are left untouched."""
+        """Replace the preset in each preset station's slot. Extra stations and other slots are untouched."""
+        presets = [st for st in stations if st.is_preset]
         keylist = self.get_keylist()
         if "<Key1>" not in keylist:   # a streamer that has never had a preset returns an empty table
             keylist = _empty_keylist()
-        for st in stations:
+        for st in presets:
             keylist, count = re.subn(rf"<Key{st.slot}>.*?</Key{st.slot}>", lambda _m, st=st: _key_xml(st),
                                      keylist, flags=re.S)
             if count != 1:
@@ -204,8 +220,8 @@ def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
     slot that is not what write_presets would put there. Empty means it is up to date.
 
     A streamer that was switched off when the lineup was last pushed keeps its old presets, so
-    this is how to tell who still needs an `apply`."""
-    found = ((st.slot, _slot_difference(keylist, st)) for st in stations)
+    this is how to tell who still needs an `apply`. Extra non-preset stations are ignored."""
+    found = ((st.slot, _slot_difference(keylist, st)) for st in stations if st.is_preset)
     return [f"slot {slot}: {difference}" for slot, difference in found if difference]
 
 
@@ -242,6 +258,8 @@ def table_problems(keylist: str, stations: Iterable[Station]) -> List[str]:
            if piece not in keylist]
     compared = set()
     for st in stations:
+        if not st.is_preset:
+            continue
         m = re.search(rf"<Key{st.slot}>.*?</Key{st.slot}>", keylist, re.S)
         if not m:
             out.append(f"slot {st.slot}: not in the table")
@@ -262,15 +280,20 @@ def table_problems(keylist: str, stations: Iterable[Station]) -> List[str]:
     return out
 
 
-def _key_xml(st: Station) -> str:
-    """One preset entry, in the shape the WiiM app writes for a direct stream URL."""
-    didl = ('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" '
+def _didl_xml(title: str, art: str = "") -> str:
+    """DIDL-Lite metadata block for a direct stream (used in presets and direct UPnP playback)."""
+    return ('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" '
             'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:song="www.wiimu.com/song/" '
             'xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"> '
             '<upnp:class>object.item.audioItem.musicTrack</upnp:class> <item> <song:bitrate></song:bitrate> '
             '<song:id>0</song:id><song:singerid>null</song:singerid><song:albumid>null</song:albumid>'
-            f'<dc:title>{escape(st.name)}</dc:title> <upnp:artist></upnp:artist> <upnp:creator></upnp:creator> '
-            f'<upnp:album></upnp:album> <upnp:albumArtURI>{escape(st.logo)}</upnp:albumArtURI> </item> </DIDL-Lite> ')
+            f'<dc:title>{escape(title)}</dc:title> <upnp:artist></upnp:artist> <upnp:creator></upnp:creator> '
+            f'<upnp:album></upnp:album> <upnp:albumArtURI>{escape(art)}</upnp:albumArtURI> </item> </DIDL-Lite> ')
+
+
+def _key_xml(st: Station) -> str:
+    """One preset entry, in the shape the WiiM app writes for a direct stream URL."""
+    didl = _didl_xml(st.name, st.logo)
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     return (f"<Key{st.slot}>\n<Name>{escape(preset_label(st))}_#~{stamp}</Name>\n<Url>{escape(st.url)}</Url>\n"
             f"<Metadata>{escape(didl, {chr(34): '&quot;'})}</Metadata>\n<Source>Linkplay Radio</Source>\n"
@@ -294,11 +317,11 @@ def preset_report(device: "WiiM", stations: Iterable[Station]) -> dict:
     """One read of a streamer: its firmware, how its presets differ from the lineup
     (`preset_differences`), and whether its table still compares (`table_problems`).
     Two requests, and it changes nothing. Raises WiiMError when the streamer does not answer."""
-    stations = list(stations)
+    presets = [st for st in stations if st.is_preset]
     device.firmware = str(device.info().get("firmware") or "")
     keylist = device.get_keylist()
-    return {"firmware": device.firmware, "differences": preset_differences(keylist, stations),
-            "problems": table_problems(keylist, stations)}
+    return {"firmware": device.firmware, "differences": preset_differences(keylist, presets),
+            "problems": table_problems(keylist, presets)}
 
 
 def _firmware_book(cfg: dict) -> dict:
@@ -373,19 +396,19 @@ def apply_presets(device: "WiiM", stations: Iterable[Station], folder, config_pa
     Returns the backup. Raises WiiMError if a preset did not save, and FirmwareChanged, before
     anything is touched, if its firmware changed and its table no longer compares
     (`config_path` is where the firmware is remembered; without one that is not checked)."""
-    stations = list(stations)
+    presets = [st for st in stations if st.is_preset]
     if config_path is not None:
-        verdict = settle_firmware(config_path, device.name, preset_report(device, stations))
+        verdict = settle_firmware(config_path, device.name, preset_report(device, presets))
         if verdict["state"] == "held":
             raise FirmwareChanged(
                 f"{device.name}'s firmware changed from {firmware_label(verdict['was'])} to "
                 f"{firmware_label(verdict['now'])} and its preset table no longer reads the way this "
                 f"code writes it ({verdict['problems'][0]}). Nothing was written.")
     saved = backup_presets(device, folder)
-    device.write_presets(stations)
+    device.write_presets(presets)
     time.sleep(1)
     written = {p["number"]: p.get("url") for p in device.presets()}
-    missing = [s.name for s in stations if written.get(s.slot) != s.url]
+    missing = [s.name for s in presets if written.get(s.slot) != s.url]
     if missing:
         raise WiiMError(f"these did not save: {', '.join(missing)}. Backup is at {saved}")
     return saved

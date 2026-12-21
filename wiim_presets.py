@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Callable, List, Tuple
 
 import wiim
-from stations import STATIONS
+from stations import PRESETS
 
 HERE = Path(__file__).resolve().parent
 DATA = wiim.data_dir(HERE)           # the main checkout, even when run from a git worktree
@@ -90,21 +90,21 @@ def show(device: wiim.WiiM) -> None:
 
 
 def check(device: wiim.WiiM) -> None:
-    report = wiim.preset_report(device, STATIONS)
+    report = wiim.preset_report(device, PRESETS)
     for line in firmware_lines(device, wiim.settle_firmware(CONFIG, device.name, report)):
         print(line)
     differences = report["differences"]
     if not differences:
         print(f"{device.name}: up to date")
         return
-    print(f"{device.name}: {len(differences)} of {len(STATIONS)} presets differ from the lineup")
+    print(f"{device.name}: {len(differences)} of {len(PRESETS)} presets differ from the lineup")
     for line in differences:
         print(f"  {line}")
 
 
 def apply(device: wiim.WiiM) -> None:
-    saved = wiim.apply_presets(device, STATIONS, BACKUPS, CONFIG)
-    print(f"{device.name}: {len(STATIONS)} presets written. Previous presets backed up to {saved.name}")
+    saved = wiim.apply_presets(device, PRESETS, BACKUPS, CONFIG)
+    print(f"{device.name}: {len(PRESETS)} presets written. Previous presets backed up to {saved.name}")
 
 
 def accept(device: wiim.WiiM) -> None:

@@ -11,13 +11,18 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import nowplaying                               # noqa: E402
 import schedule                                 # noqa: E402
 import traits                                   # noqa: E402
-from stations import BY_SLOT, BY_URL, STATIONS  # noqa: E402
+from stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
 
 
 class LineupTests(unittest.TestCase):
     def test_slots_and_streams_are_unique(self):
         self.assertEqual(len(BY_SLOT), len(STATIONS))
         self.assertEqual(len(BY_URL), len(STATIONS))
+        self.assertEqual([s.slot for s in PRESETS], list(range(1, PRESET_SLOTS + 1)))
+        extras = [s for s in STATIONS if not s.is_preset]
+        self.assertGreaterEqual(len(extras), 1)
+        for st in extras:
+            self.assertGreater(st.slot, PRESET_SLOTS, st.name)
 
     def test_every_feed_exists(self):
         for st in STATIONS:
