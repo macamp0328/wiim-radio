@@ -20,11 +20,11 @@ const toMore = { href: '#/more', label: 'Back to More' };
 export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   more: { title: 'More', aside: 'Round the back' },
   map: { title: 'Signal map', aside: 'Tap a station to tune' },
-  guide: { title: 'Guide' },
+  guide: { title: 'Guide', aside: 'Today, in your own time' },
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
   saved: { title: 'Saved songs', back: toMore },
-  youtube: { title: 'YouTube Music', back: toMore },
+  youtube: { title: 'YouTube Music', aside: 'Set-up', back: toMore },
 };
 
 /** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */

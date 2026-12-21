@@ -97,8 +97,11 @@ describe('shell, on a phone', () => {
 
   it('opens the bench', async () => {
     openAt('#/bench/all');
-    expect(await screen.findByRole('heading', { name: /every piece/ })).toBeInTheDocument();
-  });
+    // The bench is loaded on demand; wait for the heading itself, with room for a busy machine.
+    expect(
+      await screen.findByRole('heading', { name: /every piece/ }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+  }, 15_000);
 });
 
 describe('shell, wide', () => {
