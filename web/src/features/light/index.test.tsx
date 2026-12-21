@@ -1,10 +1,189 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { OnAir, StationRow } from '../../api';
+import { createSampleStore, OnAirProvider, OnAirSample } from '../../api';
+import { stubMedia } from '../../theme/testMedia';
 import Light from './index';
+import { pulseOf, readLight } from './state';
 
-describe('light', () => {
-  it('draws its stub', () => {
-    render(<Light />);
-    expect(screen.getByText('light')).toBeInTheDocument();
+const sign = () => {
+  const el = document.querySelector('.light');
+  if (!el) throw new Error('no sign drawn');
+  return el as HTMLElement;
+};
+const heard = () => sign().querySelector('.visually-hidden')?.textContent;
+
+function lightOn(set: Parameters<typeof OnAirSample>[0]['set'], props = {}) {
+  return render(
+    <OnAirSample set={set}>
+      <Light {...props} />
+    </OnAirSample>,
+  );
+}
+
+describe('which state each sample set shows', () => {
+  it('house: lit in The Current, with its own pulse', () => {
+    lightOn('house');
+    expect(sign()).toHaveAttribute('data-state', 'lit');
+    expect(heard()).toBe('On air: The Current');
+    const tube = sign().querySelector('.light-tube');
+    expect(tube).toHaveAttribute('data-pulse', 'breathe');
+    expect(sign().style.getPropertyValue('--light-period')).toBe('2.6s');
+    expect(sign().style.getPropertyValue('--st-neon')).toContain('128');
+  });
+
+  it('phone: lit in KEXP, because this phone plays it', () => {
+    lightOn('phone');
+    expect(sign()).toHaveAttribute('data-state', 'lit');
+    expect(heard()).toBe('On air: KEXP 90.3');
+    expect(sign().querySelector('.light-tube')).toHaveAttribute('data-pulse', 'beat');
+    expect(sign().style.getPropertyValue('--light-period')).toBe('1.4s');
+  });
+
+  it('stopped: dark, no pulse, no glow', () => {
+    lightOn('stopped');
+    expect(sign()).toHaveAttribute('data-state', 'dark');
+    expect(heard()).toBe('Off air');
+    expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
+    expect(sign().style.getPropertyValue('--st-glow')).toBe('transparent');
+  });
+
+  it('switching: warming, in the colour of the station being tuned', () => {
+    lightOn('switching');
+    expect(sign()).toHaveAttribute('data-state', 'warming');
+    expect(heard()).toBe('Tuning in: WYEP 91.3');
+    expect(sign().style.getPropertyValue('--st-neon')).toContain('225');
+    expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
+  });
+
+  it('is dark when the house plays but the page is pointed at This phone', async () => {
+    const s = createSampleStore({ set: 'house' });
+    s.store.getSnapshot().actions.setMode('phone');
+    render(
+      <OnAirProvider store={s.store}>
+        <Light />
+      </OnAirProvider>,
+    );
+    expect(sign()).toHaveAttribute('data-state', 'dark');
+    expect(heard()).toBe('Off air');
+  });
+
+  it('a steady station is lit with no pulse', async () => {
+    const s = createSampleStore({ set: 'house' });
+    render(
+      <OnAirProvider store={s.store}>
+        <Light />
+      </OnAirProvider>,
+    );
+    await act(() => s.store.getSnapshot().actions.play(12));
+    await waitFor(() => expect(heard()).toBe('On air: WUNC 91.5'));
+    expect(sign()).toHaveAttribute('data-state', 'lit');
+    expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
+  });
+});
+
+describe('the warming prop', () => {
+  it('true forces warming, false never warms', () => {
+    const { unmount } = lightOn('house', { warming: true });
+    expect(sign()).toHaveAttribute('data-state', 'warming');
+    unmount();
+    lightOn('switching', { warming: false });
+    expect(sign()).toHaveAttribute('data-state', 'lit');
+  });
+});
+
+describe('what a screen reader hears', () => {
+  it('is one polite live region, and the picture itself is hidden from it', () => {
+    lightOn('house');
+    expect(sign()).toHaveAttribute('aria-live', 'polite');
+    expect(sign().querySelector('.light-sign')).toHaveAttribute('aria-hidden', 'true');
+    expect(heard()).not.toContain('\u2014');
+  });
+
+  it('changes once per change, not on every poll', async () => {
+    const s = createSampleStore({ set: 'house' });
+    render(
+      <OnAirProvider store={s.store}>
+        <Light />
+      </OnAirProvider>,
+    );
+    const words = sign().querySelector('.visually-hidden') as HTMLElement;
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => seen.push(words.textContent ?? ''));
+    watch.observe(words, { childList: true, characterData: true, subtree: true });
+
+    for (let i = 0; i < 3; i++) await act(() => s.store.getSnapshot().actions.refresh());
+    expect(watch.takeRecords()).toHaveLength(0);
+    expect(seen).toEqual([]);
+
+    await act(() => s.store.getSnapshot().actions.play(2));
+    await waitFor(() => expect(words.textContent).toBe('On air: KEXP 90.3'));
+    await act(() => s.store.getSnapshot().actions.refresh());
+    await act(() => s.store.getSnapshot().actions.refresh());
+    watch.disconnect();
+    // one change to the new station (the switch itself may add a "Tuning in" step first)
+    expect(seen.at(-1)).toBe('On air: KEXP 90.3');
+    expect(seen.filter((w) => w === 'On air: KEXP 90.3')).toHaveLength(1);
+  });
+});
+
+describe('reduce motion', () => {
+  it('holds the sign still when the device asks', () => {
+    stubMedia({ '(prefers-reduced-motion: reduce)': true });
+    lightOn('house');
+    expect(sign()).toHaveAttribute('data-still', 'true');
+    expect(sign()).toHaveAttribute('data-state', 'lit');
+  });
+
+  it('moves otherwise, and the still prop wins', () => {
+    stubMedia({});
+    const { unmount } = lightOn('house');
+    expect(sign()).toHaveAttribute('data-still', 'false');
+    unmount();
+    lightOn('house', { still: true });
+    expect(sign()).toHaveAttribute('data-still', 'true');
+  });
+});
+
+describe('readLight and pulseOf, on hand-made answers', () => {
+  const row = (extra: Partial<StationRow>) =>
+    ({ slot: 5, name: 'X', playing: false, tuning: false, look: null, ...extra }) as StationRow;
+  const base: Pick<OnAir, 'switching' | 'starting' | 'mode' | 'leader' | 'stations' | 'playing'> = {
+    stations: [],
+    playing: null,
+    switching: null,
+    starting: false,
+    mode: 'house',
+    leader: null,
+  };
+
+  it('the leader loading a stream is warming', () => {
+    const r = readLight({
+      ...base,
+      starting: true,
+      leader: { ip: '', name: 'b', ok: true, leader: true, slot: 5 },
+      stations: [row({})],
+    });
+    expect(r.state).toBe('warming');
+    expect(r.say).toBe('Tuning in: X');
+  });
+
+  it('a switch is not warming on This phone', () => {
+    expect(readLight({ ...base, mode: 'phone', switching: { slot: 5, name: 'X' } }).state).toBe(
+      'dark',
+    );
+  });
+
+  it('a pulse with no period, or of an unknown kind, holds steady', () => {
+    const look = (kind: string, period: number | null) =>
+      row({
+        look: { hue: 1, lightness: 0.7, pulse: { kind, period }, lat: 0, lon: 0, zone: 'UTC' },
+      });
+    expect(pulseOf(look('beat', null))).toBeNull();
+    expect(pulseOf(look('beat', 0))).toBeNull();
+    expect(pulseOf(look('wobble', 2))).toBeNull();
+    expect(pulseOf(look('steady', null))).toBeNull();
+    expect(pulseOf(look('swing', 1.7))).toEqual({ kind: 'swing', period: 1.7 });
+    expect(pulseOf(null)).toBeNull();
   });
 });

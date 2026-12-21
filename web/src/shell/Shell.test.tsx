@@ -22,11 +22,12 @@ describe('shell, on a phone', () => {
   it('puts every piece of the deck in its slot at #/', () => {
     openAt('#/');
     const header = screen.getByRole('banner');
-    // header: light on the left, then the More key, then the House or This phone switch
+    // header: light on the left (built, #69), then the More key, then the House or This phone switch
+    expect(header.querySelector('[data-slot="light"] .light')).not.toBeNull();
     const inHeader = [...header.querySelectorAll('[data-stub]')].map((el) =>
       el.getAttribute('data-stub'),
     );
-    expect(inHeader).toEqual(['light', 'more-key', 'player-switch']);
+    expect(inHeader).toEqual(['more-key', 'player-switch']);
     // deck: tray of keys, strip, bottom keys
     const deck = screen.getByRole('main', { name: 'Deck' });
     expect(
