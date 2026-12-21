@@ -98,6 +98,56 @@ class SecretScannerTests(unittest.TestCase):
         self.assertEqual(len(findings), 1, findings)
         self.assertIn("notes.py:1: possible AWS access key", findings[0])
 
+    def test_staged_scan_lets_main_bring_its_built_page_in_a_merge_but_nothing_else(self):
+        # Merging main into a pull request stages main's built page (house/static/next/). The hook
+        # refused that as "committed by hand" and stopped four merges at once on 21 Dec 2026. What
+        # the other branch holds may come in as it is; a built file changed by hand may not.
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), *args], check=True, env=env, capture_output=True)
+
+            subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True, env=env, capture_output=True)
+            git("config", "user.name", "On Air tests")
+            git("config", "user.email", "tests@example.invalid")
+            built = root / dev.BUILT_DIR
+            (built / "assets").mkdir(parents=True)
+            (built / "index.html").write_text("<p>first build</p>\n", encoding="utf-8")
+            (root / "notes.md").write_text("Start.\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-q", "-m", "start")
+            git("switch", "-q", "-c", "feature")
+            (root / "feature.md").write_text("A feature.\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-q", "-m", "a feature")
+            git("switch", "-q", "main")
+            (built / "index.html").write_text("<p>second build</p>\n", encoding="utf-8")
+            (built / "assets" / "index-abc123.js").write_text("console.log(2)\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-q", "-m", "the release job builds the page")
+            git("switch", "-q", "feature")
+            git("merge", "-q", "--no-commit", "--no-ff", "main")
+
+            self.assertEqual(dev.scan_secrets(staged=True, root=root), [])
+
+            (built / "index.html").write_text("<p>built by hand</p>\n", encoding="utf-8")
+            (built / "extra.js").write_text("console.log('by hand')\n", encoding="utf-8")
+            git("add", ".")
+            by_hand = dev.scan_secrets(staged=True, root=root)
+            self.assertEqual(len(by_hand), 2, by_hand)
+            self.assertTrue(all("built files are written by the release job" in f for f in by_hand), by_hand)
+
+            # and with no merge underway, a built file is refused as before
+            git("merge", "--abort")
+            (built / "index.html").write_text("<p>built by hand</p>\n", encoding="utf-8")
+            git("add", ".")
+            alone = dev.scan_secrets(staged=True, root=root)
+            self.assertEqual(len(alone), 1, alone)
+
 
 class PythonCheckTests(unittest.TestCase):
     def test_accepts_stdlib_and_local_imports_and_flags_third_party(self):

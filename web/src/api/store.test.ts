@@ -14,7 +14,7 @@ import {
   REFRESH_MS,
   type Store,
 } from './store';
-import type { NowAnswer } from './types';
+import type { GuideAnswer, HistoryAnswer, NowAnswer } from './types';
 
 const clock = () => BASE_NOW;
 const made: Store[] = [];
@@ -744,6 +744,193 @@ describe('polling', () => {
     store.getSnapshot().actions.toast('Again');
     store.getSnapshot().actions.dismissToast();
     expect(store.getSnapshot().toast).toBeNull();
+  });
+});
+
+describe('only the latest answer lands', () => {
+  /** A promise a test settles by hand, so the first ask can finish last. */
+  function later<T>() {
+    let settle: (v: T) => void = () => {};
+    const promise = new Promise<T>((resolve) => {
+      settle = resolve;
+    });
+    return { promise, settle };
+  }
+
+  const guideOf = (name: string): Result<GuideAnswer> => ({
+    ok: true,
+    data: {
+      now: 1,
+      ready: true,
+      stations: [{ slot: 1, name, state: 'ok', scraped: false, shows: [] }],
+    },
+  });
+
+  it.each(['loadGuide', 'loadStatus', 'loadSaved', 'loadVersion'] as const)(
+    '%s: a slow earlier ask cannot overwrite a newer one',
+    async (load) => {
+      const slow = later<Result<unknown>>();
+      const fast = later<Result<unknown>>();
+      const queue = [slow, fast];
+      const next = () => (queue.shift() as ReturnType<typeof later<Result<unknown>>>).promise;
+      const key = load.slice(4).toLowerCase() as 'guide' | 'status' | 'saved' | 'version';
+      const client = fakeClient({ [key]: next } as Partial<Client>);
+      const store = createStoreOn(client, { poll: false });
+      await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
+      // The first look may itself have asked for the saved list: start the two asks under test fresh.
+      queue.length = 0;
+      queue.push(slow, fast);
+      const first = store.getSnapshot().actions[load]();
+      const second = store.getSnapshot().actions[load]();
+      const payload = (n: string) =>
+        ({
+          ok: true,
+          data: key === 'saved' ? { items: [], youtube: null, pending: 0, n } : { n },
+        }) as Result<unknown>;
+      fast.settle(payload('new'));
+      await second;
+      slow.settle(payload('old'));
+      await first;
+      expect((store.getSnapshot()[key].data as unknown as { n: string }).n).toBe('new');
+      expect(store.getSnapshot()[key].loading).toBe(false);
+    },
+  );
+
+  it('does not let a slow earlier failure replace a newer good answer with an error', async () => {
+    const slow = later<Result<GuideAnswer>>();
+    const queue = [slow.promise, Promise.resolve(guideOf('Fresh'))];
+    const store = createStoreOn(
+      fakeClient({ guide: () => queue.shift() as Promise<Result<GuideAnswer>> }),
+      { poll: false },
+    );
+    const first = store.getSnapshot().actions.loadGuide();
+    await store.getSnapshot().actions.loadGuide();
+    slow.settle(down());
+    await first;
+    expect(store.getSnapshot().guide.data?.stations[0]?.name).toBe('Fresh');
+    expect(store.getSnapshot().guide.error).toBeNull();
+  });
+
+  it("keeps each station's Last 10 to its latest answer, and slots apart", async () => {
+    const slow = later<Result<HistoryAnswer>>();
+    const answer = (name: string): Result<HistoryAnswer> => ({
+      ok: true,
+      data: { slot: 3, name, entries: [] },
+    });
+    const queue = [slow.promise, Promise.resolve(answer('new'))];
+    const store = createStoreOn(
+      fakeClient({
+        history: (slot: number) =>
+          slot === 3
+            ? (queue.shift() as Promise<Result<HistoryAnswer>>)
+            : Promise.resolve({
+                ok: true,
+                data: { slot, name: 'other', entries: [] },
+              } as Result<HistoryAnswer>),
+      }),
+      { poll: false },
+    );
+    const first = store.getSnapshot().actions.loadHistory(3);
+    await store.getSnapshot().actions.loadHistory(3);
+    // Another slot asked meanwhile is its own thing: it must not cancel slot 3's answer.
+    await store.getSnapshot().actions.loadHistory(5);
+    slow.settle(answer('old'));
+    await first;
+    expect(store.getSnapshot().history[3]?.data?.name).toBe('new');
+    expect(store.getSnapshot().history[5]?.data?.name).toBe('other');
+  });
+
+  it('lets the older of two overlapping asks for different slots both land', async () => {
+    const slow = later<Result<HistoryAnswer>>();
+    const store = createStoreOn(
+      fakeClient({
+        history: (slot: number) =>
+          slot === 3
+            ? slow.promise
+            : Promise.resolve({
+                ok: true,
+                data: { slot, name: 'five', entries: [] },
+              } as Result<HistoryAnswer>),
+      }),
+      { poll: false },
+    );
+    const three = store.getSnapshot().actions.loadHistory(3);
+    await store.getSnapshot().actions.loadHistory(5);
+    slow.settle({ ok: true, data: { slot: 3, name: 'three', entries: [] } });
+    await three;
+    expect(store.getSnapshot().history[3]?.data?.name).toBe('three');
+  });
+});
+
+describe('a cancelled house switch stays cancelled', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  function pressThenStop(playResult: Result<{ ok: boolean; noop?: boolean; warnings: string[] }>) {
+    let release: () => void = () => {};
+    let nowCalls = 0;
+    const client = fakeClient({
+      now: async () => {
+        nowCalls++;
+        return { ok: true, data: fixedNow() };
+      },
+      play: () =>
+        new Promise((resolve) => {
+          release = () => resolve(playResult);
+        }),
+      stop: async () => ({ ok: true, data: { ok: true } }),
+    });
+    const store = createStoreOn(client, { poll: false });
+    return { store, release: () => release(), nowCalls: () => nowCalls };
+  }
+
+  it('shows no error and schedules no extra looks when Stop arrives first', async () => {
+    const t = pressThenStop({
+      ok: false,
+      error: { kind: 'http', message: 'Cancelled by Stop', status: 502 },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const press = t.store.getSnapshot().actions.play(3);
+    await vi.advanceTimersByTimeAsync(0);
+    await t.store.getSnapshot().actions.stop();
+    const looksAfterStop = t.nowCalls();
+    t.release();
+    await press;
+    expect(t.store.getSnapshot().toast).toBeNull();
+    // Only Stop's own looks (now, then 2.5 s later): none from the press, not even at 9 s.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.nowCalls()).toBe(looksAfterStop + 1);
+  });
+
+  it('does not warn about streamers that would not join once it was cancelled', async () => {
+    const t = pressThenStop({
+      ok: true,
+      data: { ok: true, noop: false, warnings: ['Kitchen did not join'] },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const press = t.store.getSnapshot().actions.play(3);
+    await vi.advanceTimersByTimeAsync(0);
+    await t.store.getSnapshot().actions.stop();
+    t.release();
+    await press;
+    expect(t.store.getSnapshot().toast).toBeNull();
+  });
+
+  it('still follows up a switch nobody cancelled', async () => {
+    const t = pressThenStop({
+      ok: true,
+      data: { ok: true, noop: false, warnings: ['Kitchen did not join'] },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const before = t.nowCalls();
+    const press = t.store.getSnapshot().actions.play(3);
+    await vi.advanceTimersByTimeAsync(0);
+    t.release();
+    await press;
+    expect(t.store.getSnapshot().toast?.message).toBe('Playing, but: Kitchen did not join');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.nowCalls()).toBe(before + 3);
   });
 });
 

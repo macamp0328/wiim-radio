@@ -129,7 +129,16 @@
 }
 
 .demo-sheet-room {
+  /* a transform makes the room the containing block of the fixed scrim and sheet inside it */
+  position: relative;
   height: 360px;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.demo-sheet-room .sheet {
+  top: 8px;
+  max-height: 340px;
 }
 
 .demo-row-hand {
