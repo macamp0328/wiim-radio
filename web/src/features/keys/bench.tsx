@@ -33,7 +33,7 @@ export default defineBench({
     { name: 'Stale: two feeds are late', sample: 'stale', render: () => tray() },
     { name: 'Down: one feed unavailable', sample: 'down', render: () => tray() },
     {
-      name: 'Programme: a show name, not a song (WXPN, WUNC)',
+      name: 'Programme: a show name over the feed\u2019s own line (WXPN), or alone (WUNC)',
       sample: 'house',
       render: () => tray(400),
     },

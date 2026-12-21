@@ -5,7 +5,7 @@ import { isSong, type StationRow, showName } from '../../api';
 export interface SongBox {
   /**
    * song       a song: title, then artist
-   * programme  a programme, not a song: its name, then the word "programme"
+   * programme  a programme, not a song: its name, then the feed's own second line if it has one
    * down       the feed said nothing but a note ("Feed unavailable")
    * none       nothing heard yet
    */
@@ -26,7 +26,13 @@ export function songBox(st: StationRow): SongBox {
   }
   if (st.kind === 'programme' && (st.on_now || st.title)) {
     const name = st.on_now ? showName(st.on_now) : (st.title ?? '');
-    return { kind: 'programme', main: name, sub: 'programme', note: late };
+    // The feed's own second line: its artist, or its show when that says more than the name does.
+    const same = (a: string) => a.trim().toLowerCase() === name.trim().toLowerCase();
+    const sub =
+      [st.artist, st.show].find(
+        (t): t is string => typeof t === 'string' && t.trim() !== '' && !same(t),
+      ) ?? '';
+    return { kind: 'programme', main: name, sub, note: late };
   }
   if (st.note) return { kind: 'down', main: st.note, sub: '', note: '' };
   return { kind: 'none', main: 'No song info', sub: '', note: late };

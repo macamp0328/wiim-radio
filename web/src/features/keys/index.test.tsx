@@ -163,12 +163,37 @@ describe('what a key says', () => {
     expect(box.querySelector('.stkey-sub')?.textContent).toBeTruthy();
   });
 
-  it('shows the programme name, not a song, for a programme', () => {
+  it('shows the programme name, with the feed\u2019s own second line, never the word programme', () => {
     sample('house');
     const box = keyOf(5).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-kind', 'programme');
     expect(box.querySelector('.stkey-main')).toHaveTextContent('World Cafe with Raina Douris');
+    expect(box.querySelector('.stkey-sub')).toHaveTextContent(/^World Cafe$/);
+    expect(box).not.toHaveTextContent(/programme/i);
+    // the spoken name still says it is a programme
     expect(keyOf(5)).toHaveAccessibleName(/programme World Cafe/);
+  });
+
+  it('leaves the second line blank for a programme whose feed has none', () => {
+    sample('house');
+    const box = keyOf(12).querySelector('.stkey-song') as HTMLElement;
+    expect(box).toHaveAttribute('data-kind', 'programme');
+    expect(box.querySelector('.stkey-main')).toHaveTextContent('Here & Now');
+    expect(box.querySelector('.stkey-sub')).toBeNull();
+    expect(box).not.toHaveTextContent(/programme/i);
+  });
+
+  it('uses the show for the second line when that differs from the name, and skips a repeat', () => {
+    const row = (over: object) =>
+      songBox({
+        kind: 'programme',
+        on_now: { start: 0, title: 'Morning Show' },
+        stale: false,
+        ...over,
+      } as StationRow);
+    expect(row({ show: 'Morning Show with Pat' }).sub).toBe('Morning Show with Pat');
+    expect(row({ artist: 'Pat', show: 'Other' }).sub).toBe('Pat');
+    expect(row({ artist: 'morning show', show: '' }).sub).toBe('');
   });
 
   it('says quietly that a late feed is late, and keeps its last song', () => {
