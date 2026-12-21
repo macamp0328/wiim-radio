@@ -59,7 +59,7 @@ export function Connection({ youtube }: { youtube: YouTubeStatus }) {
           >
             Sync pending songs
           </Key>
-          <p role="status">
+          <p aria-live="polite">
             {syncing
               ? 'Syncing pending songs...'
               : uncounted

@@ -159,7 +159,7 @@ export function Credentials({ youtube, go, start }: CredentialsProps) {
       </form>
       <p
         className="yt-answer"
-        role="status"
+        aria-live="polite"
         data-failed={sending.kind === 'answer' && sending.failed ? 'true' : undefined}
       >
         {status}

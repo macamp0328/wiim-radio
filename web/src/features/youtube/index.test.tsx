@@ -71,6 +71,8 @@ function holding(set: SampleSetName = 'no-youtube') {
   return { store, sent, reply };
 }
 
+/** The line under the key: what became of the last press. */
+const said = () => document.querySelector('.yt-answer');
 const clientId = () => screen.getByLabelText<HTMLInputElement>('Client ID');
 const secret = () => screen.getByLabelText<HTMLInputElement>('Client Secret');
 const goKey = () =>
@@ -175,6 +177,14 @@ describe('the three cases', () => {
   });
 });
 
+describe('what is read aloud', () => {
+  it('uses live regions, leaving role="status" to the one toast', () => {
+    sample('house');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(2);
+  });
+});
+
 describe('the steps', () => {
   it('are each tickable, and counted', () => {
     sample('no-youtube');
@@ -229,7 +239,7 @@ describe('the fields are write-only', () => {
       client_secret: SECRET,
       playlist_name: 'On Air',
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Saving...');
+    expect(said()).toHaveTextContent('Saving...');
     expect(goKey()).toBeDisabled();
     expectGone(store);
     await reply(okAnswer('https://accounts.google.com/o/oauth2/v2/auth?state=made-up'));
@@ -242,8 +252,8 @@ describe('the fields are write-only', () => {
     show(store);
     fillAndSend();
     await reply({ ok: false, error: 'YouTube integration is not initialized' }, 503);
-    expect(screen.getByRole('status')).toHaveTextContent('YouTube integration is not initialized');
-    expect(screen.getByRole('status')).toHaveAttribute('data-failed', 'true');
+    expect(said()).toHaveTextContent('YouTube integration is not initialized');
+    expect(said()).toHaveAttribute('data-failed', 'true');
     expect(goKey()).toBeEnabled();
     expectGone(store);
   });
@@ -267,7 +277,7 @@ describe('going to Google', () => {
     expect(go).toHaveBeenCalledExactlyOnceWith(
       'https://accounts.google.com/o/oauth2/v2/auth?state=made-up',
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Redirecting to Google...');
+    expect(said()).toHaveTextContent('Redirecting to Google...');
     expect(goKey()).toBeDisabled();
   });
 
@@ -293,7 +303,7 @@ describe('going to Google', () => {
     fillAndSend();
     await reply(okAnswer(address));
     expect(go).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(NOT_HTTPS);
+    expect(said()).toHaveTextContent(NOT_HTTPS);
   });
 
   it('allows only https addresses', () => {
@@ -309,7 +319,7 @@ describe('going to Google', () => {
     fireEvent.click(goKey());
     await reply(okAnswer(''));
     expect(go).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(SAVED_NO_SIGN_IN);
+    expect(said()).toHaveTextContent(SAVED_NO_SIGN_IN);
   });
 
   it('does not carry off someone who has left the screen', async () => {
