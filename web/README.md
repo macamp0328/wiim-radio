@@ -25,7 +25,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run dev:trial` | The dev server with `/api` sent to a trial dashboard (never the live one): start `python3 dashboard.py --trial`, then `ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial` with the port it prints. Anything but a loopback address with a port is refused. |
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
-| `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome; not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
+| `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
 

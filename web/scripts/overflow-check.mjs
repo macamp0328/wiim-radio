@@ -100,11 +100,10 @@ try {
   // Wait for the page itself, not a guessed time: the app has drawn something (the shell or the
   // bench), the fonts are loaded and two frames have passed since the reload.
   const ready = async () => {
-    await new Promise((r) => setTimeout(r, 50)); // let a navigation or reload begin
     const until = Date.now() + 15000;
     while (Date.now() < until) {
       const done = await evaluate(
-        `document.readyState === 'complete' && !!document.querySelector('.shell, .bench')`,
+        `!window.__stale && document.readyState === 'complete' && !!document.querySelector('.shell, .bench')`,
       );
       if (done) break;
       await new Promise((r) => setTimeout(r, 50));
@@ -126,7 +125,8 @@ try {
     await send('Page.navigate', { url: `${base}${route}` });
     // The same page, reloaded, so a route that is only a hash change still gets a fresh layout.
     await ready();
-    await evaluate('location.reload()');
+    // A marker on the old document: the new one has none, so "ready" cannot be the old page.
+    await evaluate('window.__stale = true; location.reload()');
     await ready();
     const scrollWidth = await evaluate('document.documentElement.scrollWidth');
     const ok = scrollWidth === width;
