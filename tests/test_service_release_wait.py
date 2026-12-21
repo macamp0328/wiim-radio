@@ -53,6 +53,21 @@ class ReleaseCommitTests(DeployTestCase):
         self.assertTrue(found["moved"])
         self.assertEqual((self.full(self.mac), self.gate), (merge, [merge]), "taken as it is, and still tested first")
 
+    def test_giving_up_the_wait_is_said_in_the_log_and_on_the_status_page(self):
+        merge, said = self.merge_with_a_fragment(), []
+        service.auto_update(doing=said.append)
+        self.assertEqual(said, [], "nothing slow happens while it waits")
+        with mock.patch.object(service.time, "time", lambda now=time.time(): now + service.RELEASE_WAIT + 1):
+            service.auto_update(doing=said.append)
+        self.assertEqual(said, [f"testing {merge[:7]} as it is: no release commit came in {service.RELEASE_WAIT} seconds"])
+
+    def test_a_release_commit_that_came_in_time_is_tested_with_no_such_remark(self):
+        self.merge_with_a_fragment()
+        service.auto_update()
+        release, said = self.release(), []
+        service.auto_update(doing=said.append)
+        self.assertEqual(said, [f"testing v23 ({release[:7]})"])
+
     def test_what_it_ends_up_taking_untested_is_nothing(self):
         self.merge_with_a_fragment()
         service.auto_update()

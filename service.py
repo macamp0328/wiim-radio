@@ -813,7 +813,10 @@ def auto_update(doing: Optional[Callable[[str], None]] = None) -> dict:
     if _wait_for_release(there):
         return dict(answer(f"waiting for the release commit that follows {label(there)}"), again=RELEASE_LOOK)
     if doing:
-        doing(f"testing {label(there)}")
+        # Still carrying a fragment here means the wait for its release commit ran out. Say so, in
+        # the log and on the status page, or a version name that is one behind looks like a fault.
+        late = f" as it is: no release commit came in {RELEASE_WAIT} seconds" if _pending_since is not None else ""
+        doing(f"testing {label(there)}{late}")
     passed, why = preflight(there)                   # about 10 seconds, and not under the lock
     if why == STOPPED:
         return answer("stopped while testing the newest version")

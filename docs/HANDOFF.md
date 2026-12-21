@@ -93,7 +93,10 @@ His stated preference: Claude does the work end to end; he plugs things in and c
     does wait, up to 20 seconds (`LEAVE_PATIENCE`), for a preset write or a station switch
     that is half way through, and for a line of the song log. The automatic reviewer on pull
     request 55 pointed out that a restart by hand during Bring up to date would otherwise
-    have cut the write off.
+    have cut the write off. Its second review asked for two more things, both done: when the
+    wait for a release commit runs out, the log and the status page say "testing ... as it
+    is: no release commit came in 60 seconds"; and CLAUDE.md now says that anything new the
+    dashboard writes to disk must be atomic or be waited for in `_leave`.
   - The gate's temporary folder sits beside the copy it tests, not inside it. With the test
     files running side by side, the secret scan of the copy (`tests/test_dev.py`) was finding
     the throwaway certificate keys another test was writing, and refused a good version one
