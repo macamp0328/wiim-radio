@@ -87,6 +87,11 @@
   font-size: 15px;
 }
 
+/* Nothing said yet: take back the gap the empty box would add. */
+.status-said:empty {
+  margin-top: -4px;
+}
+
 .status-box {
   display: flex;
   flex-direction: column;

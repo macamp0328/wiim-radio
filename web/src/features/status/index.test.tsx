@@ -244,6 +244,8 @@ describe('Bring up to date', () => {
       'The old ones are saved on the Mac as presets-sample.json.',
     );
     expect(screen.queryByText(/behind the lineup/)).toBeNull();
+    expect(screen.getByText(/Done: 2 presets put right\./).closest('[aria-live]')).not.toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('button', { name: /bring up to date|tap again/i })).toBeNull();
   });
 
@@ -416,6 +418,8 @@ describe('nothing else on the screen changes anything', () => {
     }
     expect(posts(server.calls)).toEqual([]);
     for (const spy of changing) expect(spy).not.toHaveBeenCalled();
+    // The shell's toast is the page's one `status`; a second would be found instead of it.
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('asks the store for the status and the preset write, and nothing else', () => {
@@ -460,12 +464,12 @@ describe('reading', () => {
           : null,
       ),
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(screen.getByText('Loading')).toHaveAttribute('aria-live', 'polite');
     await act(async () => fail?.());
     await pass();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Dashboard server not reachable. Is it still running on the Mac?',
-    );
+    expect(
+      screen.getByText('Dashboard server not reachable. Is it still running on the Mac?'),
+    ).toHaveAttribute('aria-live', 'polite');
   });
 
   it('keeps what it last read when a later ask fails, and says when that was', async () => {

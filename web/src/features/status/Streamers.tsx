@@ -63,7 +63,7 @@ function Behind({ device, armed, writing, locked, onTap, onLeave }: FixProps) {
 
 function Outcome({ said }: { said: Said }) {
   return (
-    <p className="status-box" data-tone={said.ok ? 'ok' : 'hold'} role="status">
+    <p className="status-box" data-tone={said.ok ? 'ok' : 'hold'}>
       <span>
         {said.text}
         {said.backup ? (
@@ -135,7 +135,10 @@ export function Streamers({ status, held }: { status: StatusAnswer; held?: HeldK
                   onLeave={fix.disarm}
                 />
               ) : null}
-              {said ? <Outcome said={said} /> : null}
+              {/* There before there is anything to say, so that what arrives is read out. */}
+              <div className="status-said" aria-live="polite">
+                {said ? <Outcome said={said} /> : null}
+              </div>
             </li>
           );
         })}
