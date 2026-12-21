@@ -84,6 +84,7 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 - Use `gh issue list` and `gh issue view <n>` to inspect planned work, bugs, and open hardware tests.
 - Do not build unrequested issues on your own; features wait until Miles picks them.
 - Reference the relevant issue in PR descriptions (`Closes #N` or `Part of #N`).
+- **When in doubt, file an issue:** if you notice a follow-up task, deferred work, bug, cleanup, or future idea, file a GitHub issue (`gh issue create` with appropriate `area:*` and `size:*` labels) rather than trying to remember it or leaving it only in chat. Agents do not need permission to file issues.
 - When filing new bugs, station requests, or follow-up ideas, use `gh issue create` with appropriate `area:*` and `size:*` labels.
 
 ## Shared skills and commands
@@ -160,7 +161,7 @@ Keep CI, CD, and tests fast and low-cost (private GitHub repos bill per job, rou
 
 ## Shipping and auto-deploy
 
-1. **Everything merges via PR to `main`** (never push directly to `main`, never enable auto-merge unless asked). Miles merges unless he says otherwise.
+1. **Everything merges via PR to `main`:** Agents (Claude Code and Antigravity) do **not** need permission from Miles to stage files, commit, push to a feature/PR branch, merge `origin/main` into a PR branch, open or update a PR, or reply to PR review comments. Once `python3 dev.py check` passes, proceed directly without asking. Never push directly to `main`, never force-push, never bypass hooks (`--no-verify`), and never merge a PR or enable auto-merge unless Miles asks (Miles merges unless he says otherwise).
 2. **Keep docs current in the same PR:** update `README.md`, `AGENTS.md`, `config.example.json`, and `.agents/skills/` whenever behavior, layout, or rules change. Any `python3 ...` command named in the docs, the pages, a tool's own messages, or the GitHub workflows must exist as written (`python3 -m house.tls status`, not the pre-v26 `tls.py`); `tests/test_dev.py` checks every mention.
 3. **Changelog fragments:** for any PR changing behavior, operations, or rules, add one unnumbered `.md` file in `changelog.d/` (see `changelog.d/README.md`). Never edit `CHANGELOG.md` directly or pick a version number in a PR.
 4. **Verify before pushing:** run `python3 dev.py check`. All tests must stay offline, fast, parallel-safe, and runnable in a bare copy with no `.git` folder (`tests/test_updater.py` enforces this).
