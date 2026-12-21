@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v38 (21 Dec 2026): Let agents commit and push to pull requests without asking
+
+- Changed: Claude Code and Antigravity no longer pause to ask permission before committing, pushing to a feature or pull request branch, or opening and updating pull requests (direct pushes to `main`, force-pushes, and merges still stay blocked or require Miles).
+- Changed: Agents are now encouraged to file a GitHub issue whenever in doubt about follow-up work, bugs, or deferred tasks instead of relying on memory.
+
 ## v37 (21 Dec 2026): The signal map knows which city you are in
 
 - New: the Mac now works out which city you are listening from, going by its internet address, so the redesigned page's signal map (#77, still to come) can draw the route to you (#106).
