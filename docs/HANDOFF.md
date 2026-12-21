@@ -278,6 +278,22 @@ Tested:
     changes, and both firmware versions were already remembered.
   - Not seen on the deployed copy, because nothing was behind: the button writing, and the
     amber pill. Both were seen on the trial copy earlier the same day.
+- **21 Dec, an update refused on the real Mac (R7)**, on purpose and with Miles's go-ahead.
+  Pull request 28 added `tests/test_refused_on_purpose.py`, which failed only in a folder
+  named `onair-preflight-*` (where `service.preflight` tests new code) and only until 22 Dec.
+  GitHub's checks and `dev.py check` passed it; `service.preflight` run by hand on the commit
+  refused it in 31 s. Miles merged it (661a09a) and by 08:40, within a minute and a half, the
+  log had "Update check: the newest version failed its tests here".
+  - The dashboard did not restart: still 66344e5, running since 19:52 the evening before.
+  - The status page at 390px showed two amber lines under the version: "Updates itself from
+    GitHub. Looked 22 s ago: the newest version failed its tests here." and "It did not take
+    v20 (661a09a): its tests failed on this Mac (FAILED (failures=1, skipped=3))."
+  - `python3 service.py status` printed "It did not take v20 (661a09a): its tests failed here
+    (FAILED (failures=1, skipped=3))." and still exited 0. `status --json` has no word of a
+    refusal, which is why the menu cannot show one (roadmap R1).
+  - The next look repeated the line without running the tests again, and no
+    `onair-preflight-*` folder was left in the temporary folder.
+  - The file was removed by the pull request after it.
 - **The programme guide, L8** (20 Dec, a Sunday; nothing here touches the streamers). Every
   reader was first tried as a throwaway against the live sites, then through `schedule.Guide`:
   all 12 stations read in about 16 seconds, 1 to 28 shows each. `python3 dashboard.py --check`
@@ -344,13 +360,19 @@ Not tested:
   the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
-- An update that fails its tests, on the real Mac. Only rehearsed. Being tried on 20 Dec with
-  `tests/test_refused_on_purpose.py` (see T1); that file is temporary.
+- A refusal clearing by itself when a good version follows. The refusal was seen on 21 Dec;
+  the version after it removed the failing test.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
 - The status page on a phone.
 
 ## Loose ends
 
+- A refused version can carry the same name as the one running. A merge with no change log
+  entry is still "v20", so the status page said "It did not take v20 (661a09a)" on a Mac
+  running v20 (66344e5). The commit is what tells them apart.
+- The reason kept for a refusal is the last line of the test run ("FAILED (failures=1,
+  skipped=3)"). It does not name the test; for that, run the suite in a bare copy, or
+  `service.preflight` by hand.
 - Preset tests leave backups behind. `backups/` gained `newnewnew-20261220-153211.xml` (taken
   before the 20 Dec tests) and `newnewnew-20261220-153737.xml` (taken by the button; it holds
   the table from before the 18 Dec lineup change, not something worth restoring).
