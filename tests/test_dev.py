@@ -237,9 +237,11 @@ class VersionPinTests(unittest.TestCase):
         # This catches newer syntax; the CI workflow runs the release tests on that Python for the rest.
         workflows = dev.HERE / ".github" / "workflows"
         self.assertNotIn("actions/setup-python", (workflows / "release.yml").read_text(encoding="utf-8"))
-        self.assertIn("/usr/bin/python3 -m unittest discover -s tests -p test_release.py",
+        self.assertIn('/usr/bin/python3 -m unittest discover -s tests -p "test_release*.py"',
                       (workflows / "ci.yml").read_text(encoding="utf-8"))
-        ast.parse((dev.HERE / "release.py").read_text(encoding="utf-8"), feature_version=(3, 12))
+        # What Auto Release runs: the shim, the release tool, and house/webbuild.py (which builds web/ into the Mac's folder).
+        for name in ("release.py", "tools/release.py", "house/webbuild.py"):
+            ast.parse((dev.HERE / name).read_text(encoding="utf-8"), feature_version=(3, 12))
 
     def test_workflows_pin_actions_runners_and_tools(self):
         workflows = sorted((dev.HERE / ".github" / "workflows").glob("*.yml"))

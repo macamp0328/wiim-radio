@@ -72,11 +72,14 @@ class BuildWebTests(unittest.TestCase):
             tmp_path = Path(tmp)
             work = self.repo(tmp_path)
             log = tmp_path / "calls.txt"
-            npm = self.fake_npm(tmp_path, f'echo "$@" >> {log}\nif [ "$1" = run ]; then mkdir -p dist/assets; '
+            seen = tmp_path / "env.txt"
+            npm = self.fake_npm(tmp_path, f'echo "$@" >> {log}\nenv >> {seen}\nif [ "$1" = run ]; then mkdir -p dist/assets; '
                                           'echo "<!doctype html>" > dist/index.html; echo "x" > dist/assets/a-12345678.js; fi\n')
-            with mock.patch.object(release.shutil, "which", return_value=str(npm)):
+            with mock.patch.object(release.shutil, "which", return_value=str(npm)), \
+                 mock.patch.dict(release.os.environ, {"GH_TOKEN": "not-a-real-token", "GITHUB_TOKEN": "not-a-real-token"}):
                 self.assertIsNone(release.build_web(work))
             self.assertEqual(log.read_text().splitlines(), ["ci --no-audit --no-fund --ignore-scripts", "run build"])
+            self.assertNotIn("GH_TOKEN", seen.read_text(), "the build is not handed the release token")
             self.assertEqual(sorted(p.name for p in (work / webbuild.FOLDER).iterdir()), [".gitkeep", "assets", "build.json", "index.html"])
             self.assertTrue(release.commit_build(work))
             self.assertFalse(release.web_stale(work))

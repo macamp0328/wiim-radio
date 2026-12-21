@@ -61,7 +61,7 @@ jobs:
         run: |
           /usr/bin/python3 --version
           /usr/bin/python3 release.py check
-          /usr/bin/python3 -m unittest discover -s tests -p test_release.py
+          /usr/bin/python3 -m unittest discover -s tests -p "test_release*.py"
       - name: Did web/ change?
         id: web
         if: ${{ always() }}

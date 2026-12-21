@@ -32,6 +32,7 @@ leaves its tag where it is. Publishing needs the GitHub command line tool `gh`, 
 Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -390,10 +391,11 @@ def build_web(root: Path = HERE) -> Optional[str]:
     npm = shutil.which("npm")
     if not npm:
         return "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
+    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}   # the build does not need the token
     for label, command in (("npm ci", [npm, "ci", "--no-audit", "--no-fund", "--ignore-scripts"]),
                            ("npm run build", [npm, "run", "build"])):
         try:
-            done = subprocess.run(command, cwd=web, capture_output=True, text=True, timeout=BUILD_WAIT)
+            done = subprocess.run(command, cwd=web, capture_output=True, text=True, timeout=BUILD_WAIT, env=env)
         except (OSError, subprocess.SubprocessError) as err:
             return f"`{label}` could not run: {err}"
         if done.returncode:
