@@ -1221,7 +1221,7 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
     it took 38. The same tests, and a version that fails them is refused as before. The reason
     kept for a refusal now names the test file.
   - *A quicker restart.* The old copy leaves without waiting for reads in flight (it took up
-    to 10 seconds) and the new one serves before it has heard from the streamers (it took 4 to
+    to 10 seconds; it still waits for a preset write or a station switch that is half way) and the new one serves before it has heard from the streamers (it took 4 to
     8 seconds with a Mini off). The page is unanswered for about two seconds.
   - *One restart per merge.* A merge moves GitHub's main twice, because Auto Release adds its
     `Release vN` commit a few seconds later. A main that still carries a `changelog.d/`

@@ -89,6 +89,11 @@ His stated preference: Claude does the work end to end; he plugs things in and c
   - The first look is 15 seconds after the dashboard starts (it was a minute), and a look
     that hit a problem is followed by the next a minute later. At 15 seconds the Mac asks
     GitHub about 5,800 times a day, one small `git ls-remote` each.
+  - Asked to exit, the dashboard ends its process without waiting for reads in flight. It
+    does wait, up to 20 seconds (`LEAVE_PATIENCE`), for a preset write or a station switch
+    that is half way through, and for a line of the song log. The automatic reviewer on pull
+    request 55 pointed out that a restart by hand during Bring up to date would otherwise
+    have cut the write off.
   - The gate's temporary folder sits beside the copy it tests, not inside it. With the test
     files running side by side, the secret scan of the copy (`tests/test_dev.py`) was finding
     the throwaway certificate keys another test was writing, and refused a good version one
@@ -403,6 +408,13 @@ Tested:
     16 runs that day: its free quota is 20 requests a day. Eight of that day's 13 pushes to
     pull requests brought no new code (five merged main in, three changed only docs) and were
     reviewed all the same.
+  - *GitHub Actions, after,* from pull request 55's own first push: the one checks job took
+    71 s, 2 billed minutes where the three took 4 (set up 3 s, checkout 4, the pinned Python
+    14, Node 11, gitleaks 4, ruff 1, `release.py` on the runner's Python 2, `dev.py check`
+    27). The Claude review started when the checks had passed and took 58 s. The Gemini review
+    was skipped by its switch. Ruff, which is not installed on the Mac, passed first time.
+    At 71 s the job is 11 s over one billed minute: without the pinned Python download or the
+    Node set-up it would be under, which Miles has not chosen.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic

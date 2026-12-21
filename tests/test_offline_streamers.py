@@ -215,6 +215,35 @@ class LeaveTests(unittest.TestCase):
             dashboard._leave(0)
         gone.assert_called_once_with(0)
 
+    def test_it_waits_for_presets_being_written_and_for_a_station_switch(self):
+        # Asked to exit half way through commands to a real streamer, it lets them finish first.
+        for busy in ("writing", "switching"):
+            calls = []
+
+            def still(calls=calls):
+                calls.append(1)
+                return len(calls) < 4                 # busy for three looks, then done
+
+            upkeep_now = mock.Mock(writing=False)
+            devices_now = mock.Mock(switching=None)
+            setattr(type(upkeep_now if busy == "writing" else devices_now), busy, property(lambda self: still()))
+            with mock.patch.object(dashboard, "UPKEEP", upkeep_now), mock.patch.object(dashboard, "DEVICES", devices_now), \
+                    mock.patch.object(dashboard.CACHE, "history", None), mock.patch.object(dashboard.time, "sleep") as slept, \
+                    mock.patch.object(dashboard.os, "_exit") as gone:
+                dashboard._leave(0)
+            self.assertEqual(slept.call_count, 3, busy)
+            gone.assert_called_once_with(0)
+
+    def test_it_does_not_wait_for_ever_on_a_write_that_hangs(self):
+        clock = iter(range(0, 10000, 5))
+        with mock.patch.object(dashboard, "UPKEEP", mock.Mock(writing=True)), \
+                mock.patch.object(dashboard, "DEVICES", mock.Mock(switching=None)), \
+                mock.patch.object(dashboard.CACHE, "history", None), mock.patch.object(dashboard.time, "sleep"), \
+                mock.patch.object(dashboard.time, "time", lambda: next(clock)), \
+                mock.patch.object(dashboard.os, "_exit") as gone:
+            dashboard._leave(0)
+        gone.assert_called_once_with(0)
+
     def test_it_is_how_the_dashboard_ends(self):
         source = Path(dashboard.__file__).read_text(encoding="utf-8")
         self.assertTrue(source.rstrip().endswith('if __name__ == "__main__":\n    _leave(main())'))

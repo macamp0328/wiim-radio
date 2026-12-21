@@ -238,7 +238,9 @@ Mac, and he does not want to do the deploy or think about it (18 Dec 2026).
 - Restarting the dashboard never touches playback. The streamers keep playing. A restart leaves
   the page unanswered for about two seconds: the old copy ends its process without waiting for
   reads in flight (`dashboard._leave`), and the new one serves before it has heard from the
-  streamers (`Devices.load` starts from what `config.json` remembers).
+  streamers (`Devices.load` starts from what `config.json` remembers). `_leave` does wait, up
+  to `LEAVE_PATIENCE`, for a preset write or a station switch that is half way through, and
+  for a line being added to the song log.
 - Why Hammerspoon and not launchd: macOS decides per app whether a program may reach devices on
   the local network. Started by launchd the dashboard counts as "Python", which is switched off on
   this Mac and which Miles does not want to allow wholesale. Started by Hammerspoon it counts as

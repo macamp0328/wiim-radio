@@ -77,6 +77,7 @@ UPDATE_FIRST = 15        # seconds after start before the first look at GitHub f
 UPDATE_SECONDS = 15      # how often to look after that: one small question each time (service._peek)
 UPDATE_SLOW = 60         # how often instead while a look cannot be answered or needs a person
 SWITCH_PATIENCE = 300    # longest an update waits for a station switch to end before restarting anyway
+LEAVE_PATIENCE = 20      # longest the dashboard, asked to exit, waits for a preset write or a station switch
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
@@ -2154,9 +2155,15 @@ def _leave(code: int) -> None:
     only starts the next copy once this one is gone. By now the ports are closed, the name is
     withdrawn and a test run of newer code has been ended, so all that is left is those reads.
 
-    The one thing that must not be cut short is a line being added to the song log: that is
-    written under the log's lock, so the lock is taken first and never given back.
+    What must not be cut short is waited for first. A streamer's presets being written, or the
+    house being switched to a station: commands to real streamers, half way through. The ports
+    are closed by now, so no new one can start, and almost always there is none. And a line being
+    added to the song log: that is written under the log's lock, so the lock is taken and never
+    given back.
     """
+    deadline = time.time() + LEAVE_PATIENCE
+    while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:
+        time.sleep(0.05)
     if CACHE.history is not None:
         CACHE.history.hold()
     sys.stdout.flush()
