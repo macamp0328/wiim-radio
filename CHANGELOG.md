@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v30 (21 Dec 2026): Each station has its colour, pulse and place as station data
+
+- New: every station states its neon colour, the pulse of its light, and the real latitude, longitude and time zone of its city, as station traits. `python3 -m onair.traits` shows them as new columns.
+- New: every station in `/api/now` carries these as one `look` object, ready for the redesigned page's keys, ON AIR light and map. Today's page does not use it yet and looks the same.
+- Changed: the add-station runbook has a step to choose a new station's colour and place, and a test fails until a station has a complete look and a colour at least 15 degrees from every other.
+
 ## v29 (21 Dec 2026): The redesign's pictures and decisions are in the repo
 
 - New: `docs/design` holds the settled On Air redesign: a picture of every screen, A to O, what Miles decided in his own words, the colours, type and timings, and the sketch sources. Every issue of the redesign epic (#61) points there, so any agent or reviewer can see the design. Nothing on the page changes yet (#62).
