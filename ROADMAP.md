@@ -1101,8 +1101,18 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
   dashboard tested it, moved onto it and restarted, and v12 was answering five and a half
   minutes after the merge. The log has the line ("updated from v11 to v12"); the status page of
   the new copy shows the new version and when it started, not that line.
-- **Still owed:** a version that fails its tests on the real Mac (see T1). That has only been
-  rehearsed, with throwaway repositories standing in for GitHub and the main folder.
+- **A refusal, seen on the real Mac (21 Dec 2026).** A version was merged with one test that
+  failed only in the Mac's test copy, on purpose, with Miles's go-ahead. Within a minute and a
+  half the dashboard had tested it, refused it and carried on running v20 without restarting.
+  The status page said so in two amber lines: "the newest version failed its tests here" and
+  "It did not take v20 (661a09a): its tests failed on this Mac (FAILED (failures=1,
+  skipped=3))". `python3 service.py status` said the same. Later looks repeated the line
+  without testing it again, and no test copy was left behind.
+- **Found on the way.** A merge with no change log entry carries the same version name as the
+  one before it, so the page read "It did not take v20" on a Mac that was running v20; the
+  commit in brackets is what tells them apart. And the reason kept is the last line of the
+  test run, which counts the failures but does not name the test.
+- **Still owed:** the refusal clearing by itself when a good version follows (see T1).
 
 ### R8. A hosted version, for listening anywhere
 
@@ -1493,6 +1503,8 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The last 10 songs across midnight (see L3).
 - L11 in a Mac browser, muted (see L11).
 - A hold lifting by itself when GitHub's main has something newer (see R2).
+- An update that fails its tests on the real Mac, seen on 21 Dec 2026 (see R7).
+- v20 itself on the deployed dashboard (see H1).
 
 **Still owed:**
 
@@ -1527,11 +1539,9 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
   one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
   2026; the menu item itself has not been clicked.
-- An update that fails its tests on the real Mac (R7): the status page should name it and say
-  why. A good one arriving by itself has been seen (v12, 19 Dec 2026). Under way on 20 Dec
-  2026: `tests/test_refused_on_purpose.py` fails only in the Mac's update gate, and only until
-  22 Dec, so that this is seen once. The pull request after it removes the file and records
-  what the Mac did.
+- A refusal clearing by itself when a good version follows the refused one (R7). The refusal
+  itself was seen on 21 Dec 2026; the version after it is the one that removed the failing
+  test.
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
   browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
