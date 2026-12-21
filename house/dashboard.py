@@ -70,6 +70,8 @@ UPDATE_SECONDS = 15      # how often to look after that: one small question each
 UPDATE_SLOW = 60         # how often instead while a look cannot be answered or needs a person
 SWITCH_PATIENCE = 300    # longest an update waits for a station switch to end before restarting anyway
 LEAVE_PATIENCE = 20      # longest the dashboard, asked to exit, waits for a preset write or a station switch
+SERVE_POLL = 0.05        # how often a serving port checks whether it was asked to close; Python's own 0.5 s made
+                         # every restart wait up to half a second for each of the web and HTTPS ports
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
@@ -1849,6 +1851,11 @@ def _interrupt(signum, frame) -> None:
     raise KeyboardInterrupt   # closing the Terminal window or `kill` should tidy up like Ctrl+C does
 
 
+def _serve(extra) -> None:
+    """Answer on one of the extra ports (web, HTTPS) from a thread of its own. `_close_ports` ends it."""
+    threading.Thread(target=extra.serve_forever, kwargs={"poll_interval": SERVE_POLL}, daemon=True).start()
+
+
 def _close_ports(server, web, web_serving: bool, https=None, https_serving: bool = False) -> None:
     """Give all ports back now, the auxiliary web and HTTPS ports before the main one.
 
@@ -2097,7 +2104,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         named = local_name.start() if use_bonjour else False
         if https:
             TLS_STATE["url"] = url(LOCAL_NAME if named else display_host, https.server_address[1], scheme="https")
-            threading.Thread(target=https.serve_forever, daemon=True).start()
+            _serve(https)
             https_serving = True
             if TLS_STATE.get("mode") == "local_ca":
                 threading.Thread(
@@ -2106,7 +2113,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     daemon=True,
                 ).start()
         if web:
-            threading.Thread(target=web.serve_forever, daemon=True).start()
+            _serve(web)
             web_serving = True
         lines = startup_lines(streamers, display_host, port, LOCAL_NAME if named else None,
                               also_port=None if single_port else PORT,

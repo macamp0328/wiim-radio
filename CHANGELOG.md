@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v25 (21 Dec 2026): A restart is about half a second quicker
+
+- Changed: asked to exit, the dashboard closes its web and HTTPS ports at once. Each used to take up to half a second to notice, which was most of the 0.66 seconds the old copy took to leave on the real Mac.
+
 ## v24 (21 Dec 2026): A merge is running in well under a minute, and CI costs less
 
 - Changed: the Mac now notices a merge within 15 seconds, where it took up to five minutes. It asks GitHub where main is with one small request and fetches nothing until there is news.
