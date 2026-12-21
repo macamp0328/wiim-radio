@@ -105,8 +105,9 @@ function YouTubePanel({
           </KeyLink>
         )}
       </div>
-      {/* Always in the page, so a screen reader hears what a sync said. */}
-      <p className="saved-said" role="status">
+      {/* Always in the page, so a screen reader hears what a sync said. A live region without
+          role="status": the shell's one toast owns that role. */}
+      <p className="saved-said" aria-live="polite">
         {said}
       </p>
     </Panel>
@@ -141,7 +142,7 @@ export default function Saved() {
               </Key>
             </div>
           ) : (
-            <p className="saved-note" role="status">
+            <p className="saved-note" aria-live="polite">
               Loading saved songs...
             </p>
           )}

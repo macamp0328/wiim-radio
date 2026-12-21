@@ -81,6 +81,8 @@ const row = (title: string) => {
   return found;
 };
 const panel = () => screen.getByRole('region', { name: 'YouTube Music' });
+/** The panel's line about the sync, which a screen reader is told of. */
+const said = () => panel().querySelector('[aria-live="polite"]') as HTMLElement;
 const syncKey = () => within(panel()).getByRole('button', { name: /Sync|synced/i });
 
 afterEach(() => {
@@ -179,7 +181,7 @@ describe('saved: the Sync key', () => {
     fireEvent.click(syncKey());
     await waitFor(() => expect(syncKey()).toHaveTextContent('All synced'));
     expect(syncKey()).toHaveAttribute('aria-disabled', 'true');
-    expect(within(panel()).getByRole('status')).toHaveTextContent('Synced 1 song.');
+    expect(said()).toHaveTextContent('Synced 1 song.');
     expect(row('Night Bus to Marfa')).toHaveTextContent('In playlist');
     expect(server.calls.filter((c) => c === 'POST /api/saved/sync')).toHaveLength(1);
   });
@@ -197,7 +199,7 @@ describe('saved: the Sync key', () => {
     fireEvent.click(key);
     expect(key).toHaveTextContent('Syncing...');
     expect(key).toHaveAttribute('aria-disabled', 'true');
-    expect(within(panel()).getByRole('status')).toHaveTextContent('Syncing...');
+    expect(said()).toHaveTextContent('Syncing...');
     expect(sent).toEqual(['/api/saved/sync']);
   });
 
@@ -210,7 +212,7 @@ describe('saved: the Sync key', () => {
     await settle();
     fireEvent.click(syncKey());
     await waitFor(() =>
-      expect(within(panel()).getByRole('status')).toHaveTextContent(
+      expect(said()).toHaveTextContent(
         'Synced 2 songs. 1 with no YouTube match. 1 failed. 1 remaining.',
       ),
     );
@@ -223,9 +225,7 @@ describe('saved: the Sync key', () => {
     await settle();
     fireEvent.click(syncKey());
     await waitFor(() =>
-      expect(within(panel()).getByRole('status')).toHaveTextContent(
-        'Sync did not work: YouTube is over its limit',
-      ),
+      expect(said()).toHaveTextContent('Sync did not work: YouTube is over its limit'),
     );
     expect(syncKey()).toHaveAttribute('aria-disabled', 'false');
     expect(rows()).toHaveLength(3);
@@ -238,9 +238,7 @@ describe('saved: the Sync key', () => {
     await settle();
     fireEvent.click(syncKey());
     await waitFor(() =>
-      expect(within(panel()).getByRole('status')).toHaveTextContent(
-        'Sync did not work. Your songs are still here.',
-      ),
+      expect(said()).toHaveTextContent('Sync did not work. Your songs are still here.'),
     );
   });
 
@@ -257,11 +255,17 @@ describe('saved: the Sync key', () => {
     await settle();
     fireEvent.click(syncKey());
     await waitFor(() => expect(panel()).toHaveTextContent('YouTube Music is not connected'));
-    expect(within(panel()).getByRole('status')).toHaveTextContent('Connect YouTube Music first.');
+    expect(said()).toHaveTextContent('Connect YouTube Music first.');
     expect(within(panel()).getByRole('link', { name: 'Set up YouTube Music' })).toHaveAttribute(
       'href',
       '#/youtube',
     );
+  });
+
+  it('leaves role="status" to the one toast', async () => {
+    open();
+    await settle();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('goes to the settings', async () => {
@@ -320,7 +324,7 @@ describe('saved: empty, loading and failed', () => {
 
   it('says it is loading before the first answer', () => {
     openAnswering(() => new Promise<Response>(() => {}), { seeded: false });
-    expect(screen.getByRole('status')).toHaveTextContent('Loading saved songs...');
+    expect(screen.getByText('Loading saved songs...')).toHaveAttribute('aria-live', 'polite');
   });
 
   it('says it could not load, and tries again', async () => {
