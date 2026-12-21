@@ -3,6 +3,7 @@ Run from the project folder:  python3 -m unittest discover tests
 """
 import os
 import sys
+import time
 import unittest
 from unittest import mock
 
@@ -159,6 +160,22 @@ class ClosePortsTests(unittest.TestCase):
         self.assertEqual([listening(p) for p in ports], [False, False])
         loop.join(2)
         self.assertFalse(loop.is_alive())
+
+    def test_the_extra_ports_close_at_once(self):
+        # Python's own serving loop looks every half second for a request to stop, so a restart
+        # waited up to that long for each of the web and HTTPS ports (0.66 s seen, 21 Dec 2026).
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        main, web, https = (ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) for _ in range(3))
+        dashboard._serve(web)
+        dashboard._serve(https)
+        time.sleep(0.2)                       # both loops are in their wait
+        began = time.monotonic()
+        dashboard._close_ports(main, web, True, https, True)
+        self.assertLess(time.monotonic() - began, 0.4)
+        source = dashboard.Path(dashboard.__file__).read_text(encoding="utf-8")
+        self.assertIn("_serve(https)", source)
+        self.assertIn("_serve(web)", source)
+        self.assertEqual(source.count(".serve_forever"), 2, "the main port's loop, and the one in _serve")
 
     def test_https_and_web_ports_both_close_before_main(self):
         did = []

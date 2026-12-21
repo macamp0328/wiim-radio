@@ -385,7 +385,7 @@ Tested:
 
   | What | Before | After |
   |---|---|---|
-  | Merge to running, pull requests 25 and 31 | 5 min 5 s and 3 min 53 s | not yet seen: expected about half a minute |
+  | Merge to running, pull requests 25 and 31 | 5 min 5 s and 3 min 53 s | not yet seen: expected about half a minute (see the next entry) |
   | The Mac noticing a merge | 0 to 300 s, 150 on average | 0 to 15 s |
   | Auto Release's commit after the merge | 21 s (12 s of it downloading Python) | expected about 10 s |
   | The test gate (`service.preflight`) | 37 to 39 s | 11.5 s, eight runs |
@@ -420,6 +420,44 @@ Tested:
     with new code costs about 3 billed minutes where it cost 7 to 11, and the checks job sits
     right on the edge of one billed minute: without the pinned Python download or the Node
     set-up it would be well under, which Miles has not chosen.
+
+- **21 Dec, v24 on the deployed dashboard** (the quicker rollout; read-only towards the
+  streamers; old funk off, and the house playing WFUV throughout). Miles merged pull request
+  55 at 11:33:39.
+  - *Auto Release* ran on the runner's own Python for the first time: its `Release v24` commit
+    was on main 8 s after the merge (it was 21 s), the job took 12 s (it was 27 s), and the
+    v24 release and tag were published.
+  - *The update itself was the slow kind,* as expected: the old code was still running. Its
+    next five-minute look found both commits, and v24 was running at 11:37:42, 4 min 3 s
+    after the merge. `python3 service.py wait`, run from the branch with a longer limit, said
+    "219 s  The dashboard is running it." and exited 0. It could not ask the old copy to look.
+  - *The looks.* Five in a row were 15.6 s apart, and the log's update lines now carry
+    seconds ("11:37:58  Update check: up to date").
+  - *Asked to look now* (`SIGUSR1`, what `service.py wait` sends) 3.5 s and 3.2 s after a
+    look, the hosted dashboard looked again 0.48 s and 0.50 s later and went on running. With
+    nothing new, `python3 service.py wait` answered in 1 s and exited 0.
+  - *A restart, three times* (`python3 service.py restart` twice and the same signal sent by
+    hand once). Watching the processes: the old copy was gone 0.66 s after being asked, the
+    Bonjour announcer just before it; Hammerspoon started the next 0.97 s later; that became
+    the pinned Python 0.16 s on and answered 0.16 s after that. The page answered again 2.0 s
+    after the command and `/api/now` at 2.4 s, with BeatBaton already shown playing and old
+    funk off in its first answer. That answer named songs for 7 of the 13 stations, and all 13
+    had one by 3.9 s. BeatBaton read `play` before and after each restart. One `dns-sd -P`
+    process afterwards, and no `onair-preflight-*` folder.
+  - *Found:* most of the old copy's 0.66 s was the web and HTTPS ports each waiting up to half
+    a second to notice they were asked to close. They now look every 0.05 s
+    (`dashboard.SERVE_POLL`); a trial copy with HTTPS on leaves in 0.04 to 0.07 s. Not yet
+    seen on the hosted copy.
+  - *A measuring mistake worth knowing:* a poller that gives each request one second reads a
+    restart as five seconds, because the first `/api/now` answers from a fresh copy can take
+    longer than that while the stations are first asked.
+  - *The pages at 390px* (the built-in browser). The status page named v24 and said "Updates
+    itself from GitHub. Looked 5 s ago: up to date."; the main page had its 13 cards. Neither
+    scrolled sideways. The tab that had been open across the restarts had one console error,
+    "An unknown error occurred when fetching the script", most likely the page's service
+    worker asking for `/sw.js` while the dashboard was restarting; `/sw.js` answers.
+  - `python3 service.py status --json` has the same twelve keys as before, so the menu bar
+    item needs nothing.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -463,12 +501,10 @@ Tested:
     restored and read back twice.
 
 Not tested:
-- The quicker rollout on the real Mac: a merge timed to running, `python3 service.py wait`
-  against the hosted dashboard, the hosted dashboard taking the signal that asks it to look
-  (`SIGUSR1`; it is covered by offline tests), the wait for Auto Release's commit on the real
-  GitHub, and the two-second restart under Hammerspoon. None of it can be seen before the
-  merge, and the update that brings it is done by the old code, the slow way.
-- Auto Release on the runner's own Python, which only runs on a push to main.
+- A merge timed to running with the quicker code on the Mac, and with it the wait for Auto
+  Release's commit on the real GitHub and the status page's "Now testing ..." line during a
+  real test run. v24 itself was taken by the old code. Time the next merge that carries a
+  change log fragment with `python3 service.py wait`.
 - S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a real
   phone, and whether direct connections to Dave FM ever open with an audio advert.
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
@@ -522,8 +558,11 @@ Not tested:
 - The menu's restart still waits one second before starting the next copy, and its "Update to
   latest main" is not gated. Both live in `helpers/hammerspoon/onair.lua`, which the quicker
   rollout did not touch.
-- CI still runs on every push to main, the merge and the `Release vN` commit both. Miles did
-  not choose to drop it (21 Dec).
+- CI still runs on a merge to main (64 s for v24's). Miles did not choose to drop it (21 Dec).
+  The `Release vN` commit starts no run: GitHub starts no workflows for a push made with the
+  workflow's own token.
+- Hammerspoon's one-second pause is now half of the two seconds a restart takes (see 21 Dec,
+  v24 on the deployed dashboard). It is in `helpers/hammerspoon/onair.lua`.
 - Preset tests leave backups behind. `backups/` gained `newnewnew-20261220-153211.xml` (taken
   before the 20 Dec tests) and `newnewnew-20261220-153737.xml` (taken by the button; it holds
   the table from before the 18 Dec lineup change, not something worth restoring).
