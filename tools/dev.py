@@ -493,7 +493,7 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: b
 
     web_label, web_problems = web_checks(HERE, enabled=not skip_web)
     if web_label.startswith("skipped"):
-        print(f"[SKIP] {web_label}")
+        print(f"[SKIP] {web_label.removeprefix('skipped ')} (skipped)")
     else:
         report(web_label, web_problems)
 

@@ -306,9 +306,10 @@ class WebFolderTests(unittest.TestCase):
             self.assertIn("no web/ folder", label)
             (root / "web").mkdir()
             (root / "web" / "package.json").write_text("{}", encoding="utf-8")
-            label, problems = dev.web_checks(root)
-            self.assertIn("node_modules is missing", label)                 # Node is here, the packages are not
             from unittest import mock
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"):
+                label, problems = dev.web_checks(root)                      # Node is here, the packages are not
+            self.assertIn("node_modules is missing", label)
             with mock.patch.object(dev.shutil, "which", return_value=None):
                 label, problems = dev.web_checks(root)                      # a bare copy with no Node on the path
             self.assertIn("Node not found", label)
