@@ -10,7 +10,7 @@ Nothing here is shipped code. The build is tracked in the epic,
 
 | File | What it holds |
 | --- | --- |
-| [`decisions.md`](decisions.md) | What Miles chose, in his words, grouped by component and page, and what is still open |
+| [`decisions.md`](decisions.md) | What Miles chose, in his words, grouped by component and page |
 | [`tokens.md`](tokens.md) | Colours, type, key and panel shapes, each station's colour and place, and the timing of every motion |
 | [`screens/`](screens) | A picture of every settled screen, A to O |
 | [`source/`](source) | The sketch sources: the exact markup, CSS and keyframes behind the pictures |
@@ -33,7 +33,8 @@ for history only: do not build from them.
 ## What in the pictures is not real
 
 - **Songs, shows and listener counts are samples.** The pink bubbles and "3 in (sample)" are the
-  listener count, which Miles kept "as a concept" only.
+  listener count, which Miles kept "as a concept". The built page shows sample counts too, until
+  the real feature (#98) exists.
 - **Five of the eighteen stations are not in the lineup** (KALX, KMHD, KUVO, WMOT, WFMU). They pad the real
   lineup of thirteen to show that the tray scrolls, since the lineup may grow to 15 or 20.
 - **Station marks are lettered squares.** Real logos are still an open question.
