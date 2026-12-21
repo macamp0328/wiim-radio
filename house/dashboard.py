@@ -236,6 +236,7 @@ class NowPlayingCache:
                 entry = self._entries.get(st.slot, {"info": {}, "stale": False})
                 rows.append({"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
                              "quality": st.quality, "url": st.url, "logo": st.logo,
+                             "look": st.look(),
                              "stale": entry["stale"], **entry["info"], **self._guide_now(st)})
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.

@@ -27,8 +27,11 @@ recorded for a future feature.
 """
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 UNKNOWN = "unknown"
+PULSES = ("breathe", "beat", "swing", "swell", "shimmer", "steady")   # the light's gentle motion while a station plays
+LOOK = ("hue", "lightness", "pulse", "pulse_period", "latitude", "longitude", "time_zone")  # what makes up a station's look
 NOT_APPLICABLE = "n/a"       # the question does not arise: a delay for a feed that gives no start times
 YES, NO, SOMETIMES = "yes", "no", "sometimes"
 NOT_SEEN = "not_seen"        # looked for and not seen. Weaker than "no": see how many looks it rests on
@@ -87,6 +90,29 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("platform", "platform",
           "The information service the station's feed runs on, where it is one that others share.",
           None, "", read_by="the status page"),
+    Trait("time_zone", "tz",
+          "The time zone of the station's city, for the time shown there on the map. Always stated, unlike feed_zone, "
+          "which is stated only where a feed or schedule needs local clock times.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("hue", "hue",
+          "The station's colour as an OKLCH hue in degrees (0 to 360). Its key, ON AIR light and map rings are all made from it. "
+          "Neighbours on the tray must be at least 15 degrees apart.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("lightness", "L",
+          "How light the station's neon is, as an OKLCH lightness (0 to 1). Some hues need to be darker to glow.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("pulse", "pulse",
+          "The kind of gentle motion the station's light has while it plays: " + ", ".join(PULSES) + ". Steady is no motion.",
+          PULSES + (UNKNOWN,), UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("pulse_period", "secs",
+          "Seconds one pulse takes. Not applicable to a steady light.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("latitude", "lat",
+          "The latitude of the station's city in degrees, the real one: the page projects it onto its own map.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("longitude", "lon",
+          "The longitude of the station's city in degrees, the real one.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
 ]}
 
 BUNDLES: Dict[str, Dict[str, Any]] = {
@@ -133,9 +159,33 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
             out.append(f"{name} cannot be {plain!r}; it is one of {', '.join(trait.values)}")
         if name == "delay" and (isinstance(plain, bool) or not (isinstance(plain, (int, float)) or plain in (UNKNOWN, NOT_APPLICABLE))):
             out.append(f"delay cannot be {plain!r}; it is a number of seconds, {UNKNOWN!r} or {NOT_APPLICABLE!r}")
+        out += _look_problems(name, plain)
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
     return out
+
+
+# What each numeric trait of a look may be: lowest, highest, and whether the highest itself is allowed
+# (a hue of 360 is a hue of 0, so it is not).
+_RANGES = {"hue": (0, 360, False), "lightness": (0, 1, True), "latitude": (-90, 90, True), "longitude": (-180, 180, True)}
+
+
+def _look_problems(name: str, plain: Any) -> List[str]:
+    """What is wrong with one stated trait of a station's look. Empty for any other trait."""
+    is_number = isinstance(plain, (int, float)) and not isinstance(plain, bool)
+    if name in _RANGES:
+        low, high, inclusive = _RANGES[name]
+        if not is_number or not (low <= plain <= high if inclusive else low <= plain < high):
+            return [f"{name} cannot be {plain!r}; it is a number from {low} to {high}"]
+    elif name == "pulse_period":
+        if not (is_number and plain > 0) and plain != NOT_APPLICABLE:
+            return [f"pulse_period cannot be {plain!r}; it is a number of seconds or {NOT_APPLICABLE!r}"]
+    elif name == "time_zone":
+        try:
+            ZoneInfo(plain)
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            return [f"time_zone cannot be {plain!r}; it is a time zone name such as America/Chicago"]
+    return []
 
 
 # ---- the grid ----------------------------------------------------------------

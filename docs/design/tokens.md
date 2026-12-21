@@ -106,9 +106,13 @@ for the livelier ones, `swing` for jazz, a long `swell` for classical, `shimmer`
 ones, and `steady` (no pulse) for news.
 
 On the map the sketches place each chip and face by hand so that close cities do not cover each
-other (New York has two stations and Newark and Jersey City sit beside it). The built page does not:
-Miles chose "Automatic spreading", so stations carry real coordinates only and the map spreads
-chips that would collide, by rule (#77; see `decisions.md`, section 9).
+other (New York has two stations and Newark and Jersey City sit beside it). The built page does
+not: Miles chose "Automatic spreading" on 21 Dec 2026, so the page (#77) spreads colliding chips
+by rule and stations carry only their real latitude and longitude.
+
+These values are now station data: the traits `hue`, `lightness`, `pulse`, `pulse_period`,
+`latitude`, `longitude` and `time_zone` in `onair/stations.py` (issue #64), sent to the page as
+the `look` of each row in `/api/now`. This table stays as the design record.
 
 ## Motion
 
