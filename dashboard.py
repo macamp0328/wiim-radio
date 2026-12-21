@@ -41,6 +41,7 @@ import schedule
 import service
 import tls
 import traits
+import upkeep
 import wiim
 import youtube
 from stations import BY_SLOT, BY_URL, STATIONS, Station
@@ -60,6 +61,7 @@ CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when ru
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
 YOUTUBE_CACHE = wiim.data_dir(HERE) / "youtube_cache.json"  # cached song-to-video lookups
+BACKUPS = wiim.data_dir(HERE) / "backups"      # a streamer's presets as they were, saved before Bring up to date writes
 MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints (64 KB)
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -691,9 +693,10 @@ class Updater:
             time.sleep(every)
 
     def make_way(self) -> None:
-        """Exit so the host starts the new code, but not in the middle of a station switch."""
+        """Exit so the host starts the new code, but not in the middle of a station switch or of
+        writing a streamer's presets."""
         deadline = time.time() + SWITCH_PATIENCE
-        while DEVICES.switching and time.time() < deadline:
+        while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:
             time.sleep(1)
         print(f"{time.strftime('%H:%M')}  Restarting onto the new version", flush=True)
         os.kill(os.getpid(), signal.SIGTERM)    # the same tidy exit as `service.py restart` asks for
@@ -716,6 +719,9 @@ GUIDE = schedule.Guide(STATIONS)      # asks no station anything until main() st
 CACHE = NowPlayingCache(STATIONS, guide=GUIDE)
 DEVICES = Devices()
 UPDATER = Updater()
+# Presets and firmware (upkeep.py). The paths are asked for each time: --trial moves them.
+UPKEEP = upkeep.Upkeep(lambda: list(DEVICES.items.values()), STATIONS, lambda: CONFIG, lambda: BACKUPS,
+                       lambda: DEVICES.switching)
 SAVED: Optional["saved.SavedSongs"] = None
 YOUTUBE: Optional["youtube.YouTubeClient"] = None
 
@@ -821,6 +827,12 @@ def guide_payload() -> dict:
     return {"now": now, "ready": GUIDE.ready, "stations": GUIDE.window(now - schedule.BACK, now + schedule.AHEAD)}
 
 
+def streamer_rows() -> List[dict]:
+    """The streamers for the pages: how each is doing now, plus what upkeep last read of its
+    presets and firmware."""
+    return [{**row, **UPKEEP.row(row["ip"])} for row in DEVICES.states()]
+
+
 def https_status() -> dict:
     """Public HTTPS summary for /api/status and /https. Never exposes file paths or private keys."""
     if TLS_STATE.get("enabled"):
@@ -863,7 +875,7 @@ def status_payload() -> dict:
         "updates": UPDATER.status(),
         "https": https_status(),
         "feeds": feeds,
-        "streamers": DEVICES.states(),
+        "streamers": streamer_rows(),
         "switching": DEVICES.switching,
         "youtube": {"connected": bool(yt.get("connected")), "auth_expired": bool(yt.get("auth_expired")),
                     "playlist_name": str(yt.get("playlist_name") or ""),
@@ -1432,7 +1444,7 @@ class Handler(BaseHTTPRequestHandler):
             store = _saved()
             self._send(200, {
                 **CACHE.snapshot(),
-                "devices": DEVICES.states(),
+                "devices": streamer_rows(),
                 "switching": DEVICES.switching,
                 "saved_count": store.count() if store else 0,
                 "youtube": _youtube_status(),
@@ -1524,6 +1536,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/stop":
                 DEVICES.stop_everywhere()
                 self._send(200, {"ok": True})
+            elif path == "/api/presets/apply":      # the status page's Bring up to date button
+                try:
+                    self._send(200, UPKEEP.bring_up_to_date(str(self._read_json().get("ip") or "")))
+                except upkeep.Refused as e:
+                    self._send(409, {"ok": False, "error": str(e)})
             elif path == "/api/save":
                 body = self._read_json()
                 station = str(body.get("station") or "").strip()
@@ -1920,8 +1937,12 @@ def _prepare_trial_config(source: Path, dest: Path) -> None:
     wiim.update_config(dest, lambda _: safe)
 
 
-def _configure_paths(folder: Path) -> None:
-    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE
+def _configure_paths(folder: Path, backups: bool = True) -> None:
+    """Keep the data files in `folder`. A trial keeps `backups` where it was, in the main folder:
+    its own folder is thrown away, and a backup of a real streamer's presets must not go with it."""
+    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, BACKUPS
+    if backups:
+        BACKUPS = folder / "backups"
     CONFIG = folder / "config.json"
     HISTORY = folder / "history"
     SAVED_PATH = folder / "saved.jsonl"
@@ -1941,12 +1962,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         target_dir.mkdir(parents=True, exist_ok=True)
         if args.trial and not (target_dir / "config.json").exists():
             _prepare_trial_config(orig_config, target_dir / "config.json")
-        _configure_paths(target_dir)
+        _configure_paths(target_dir, backups=not args.trial)
     elif args.trial:
         trial_tmp = tempfile.TemporaryDirectory(prefix="onair-trial-")
         target_dir = Path(trial_tmp.name)
         _prepare_trial_config(orig_config, target_dir / "config.json")
-        _configure_paths(target_dir)
+        _configure_paths(target_dir, backups=False)
 
     host = args.host or ("127.0.0.1" if args.trial else "0.0.0.0")
     single_port = args.port is not None or args.trial
@@ -2000,6 +2021,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
         GUIDE.start()                                           # the programme guide: reads public pages, writes nothing
+        threading.Thread(target=UPKEEP.watch, daemon=True).start()   # in a trial too: looking only reads
         if not args.trial:
             if os.environ.get(service.HOSTED):                  # only a copy that a host keeps running
                 threading.Thread(target=UPDATER.watch, daemon=True).start()

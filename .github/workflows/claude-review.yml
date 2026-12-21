@@ -71,4 +71,6 @@ jobs:
 
             Post your review as a new concise comment on PR #${{ github.event.pull_request.number || github.event.inputs.pr_number }} using `gh pr comment` (so each push leaves a clear trail).
             Start the comment with `### Automatic Code Review: Claude` followed by a 1-line verdict (**Looks good to merge.** or **A few things to check before merging.**), a **Must fix** list with `file:line` references if there are real issues, and a short **Worth considering** section only if there is a clear, practical improvement. End with `---` and `*Reviewed commit \`<7-char PR head SHA>\` against \`CLAUDE.md\` rules.*`. Keep the review under 350 words unless there are multiple serious bugs.
-          claude_args: '--max-turns 8 --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Read,Glob,Grep"'
+          # 20 turns: at 8 the reviewer ran out on a large pull request (number 21, 20 Dec 2026)
+          # before it could post, and the check failed with nothing said.
+          claude_args: '--max-turns 20 --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Read,Glob,Grep"'

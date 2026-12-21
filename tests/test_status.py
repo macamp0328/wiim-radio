@@ -358,11 +358,15 @@ class StatusEndpointTests(unittest.TestCase):
 
 
 class PageTests(unittest.TestCase):
-    def test_status_page_is_one_plain_file_that_only_reads(self):
+    def test_status_page_is_one_plain_file_that_changes_one_thing_only(self):
         page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
         self.assertIn('fetch("/api/status"', page)
         self.assertIn('href="/"', page)                      # the way back to On Air
-        self.assertNotIn("POST", page)                       # it changes nothing
+        # It read and nothing else until 20 Dec 2026. Bring up to date is the one thing it does,
+        # and only on a second tap. Anything more wants thinking about, so it is counted here.
+        self.assertEqual(page.count("fetch("), 2)
+        self.assertEqual(page.count("POST"), 1)
+        self.assertIn('fetch("/api/presets/apply", { method: "POST"', page)
         self.assertNotIn("\u2014", page)
         for outside in ("<script src", "<link rel=\"stylesheet\"", "https://", "http://"):
             self.assertNotIn(outside, page)
