@@ -5,6 +5,7 @@ Run from the project folder:  python3 -m unittest discover tests
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -22,6 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard  # noqa: E402
 from house import tls        # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class CertGenerationTests(unittest.TestCase):
@@ -215,7 +218,14 @@ class HTTPSServerTests(unittest.TestCase):
         text = body.decode("utf-8")
         self.assertIn("Using HTTPS now", text)
         self.assertIn("/https/ca.crt", text)
-        self.assertIn("python3 tls.py status", text)
+        # Both mentions (the fingerprint line and step 2) name the command that exists: since the
+        # v26 package layout there is no tls.py in the project folder to run.
+        self.assertEqual(text.count("<code>python3 -m house.tls status</code>"), 2)
+        self.assertNotIn("python3 tls.py", text)
+        for module in re.findall(r"python3 -m ([\w.]+)", text):
+            self.assertTrue((ROOT / (module.replace(".", "/") + ".py")).is_file(), module)
+        for script in re.findall(r"python3 ([\w./]+\.py)", text):
+            self.assertTrue((ROOT / script).is_file(), script)
         self.assertIn(self.bundle["ca_info"]["fingerprint"], text)
         self.assertNotIn("\u2014", text)
 

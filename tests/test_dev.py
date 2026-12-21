@@ -238,5 +238,48 @@ class VersionPinTests(unittest.TestCase):
                 self.assertRegex(match.group(1), r"^==\d+\.\d+\.\d+$", f"{wf.name}: unpinned ruff")
 
 
+class CommandMentionTests(unittest.TestCase):
+    """A `python3 ...` command that the pages, the tools' own messages, the docs, or the GitHub
+    workflows name must be a script or module that exists. v26 moved tls.py, youtube.py and traits.py
+    into packages, and the /https page went on telling people to run `python3 tls.py status`."""
+
+    PACKAGES = ("onair", "house", "tools")
+    COMMAND = re.compile(r"python3(?:\.\d+)?\s+(-m\s+)?([\w./-]+)")
+
+    def _mentions(self):
+        root = dev.HERE
+        files = [root / name for name in ("README.md", "AGENTS.md", "CLAUDE.md", "changelog.d/README.md")]
+        files.extend(sorted(root.glob("*.py")))  # the root scripts' own usage lines and messages
+        # tests/ is left out: these tests have to name the old command to say it must not come back.
+        for folder, patterns in (("onair", ("*.py",)), ("house", ("*.py", "*.html")), ("tools", ("*.py",)),
+                                 (".agents/skills", ("*.md",)), (".claude/commands", ("*.md",)),
+                                 (".github", ("*.yml", "*.md", "*.py"))):
+            for pattern in patterns:
+                files.extend(sorted((root / folder).rglob(pattern)))
+        for path in files:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for as_module, target in self.COMMAND.findall(line):
+                    yield f"{path.relative_to(root).as_posix()}:{lineno}", bool(as_module), target.rstrip(".")
+
+    def test_every_mentioned_command_exists(self):
+        root = dev.HERE
+        seen = 0
+        for where, as_module, target in self._mentions():
+            if as_module:
+                if target.split(".")[0] not in self.PACKAGES:
+                    continue                     # python3 -m unittest and the like
+                found = (root / (target.replace(".", "/") + ".py")).is_file()
+            elif target.endswith(".py") and not target.startswith(("/", "~")):
+                found = (root / target).is_file()
+            else:
+                continue
+            seen += 1
+            self.assertTrue(found, f"{where}: `python3 {'-m ' if as_module else ''}{target}` names nothing that exists")
+        self.assertGreater(seen, 20)             # the scan itself still finds the commands
+
+
 if __name__ == "__main__":
     unittest.main()
