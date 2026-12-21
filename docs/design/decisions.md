@@ -134,7 +134,7 @@ Miles's answers on 21 Dec 2026, when asked how to plan the build:
 | How it replaces today's page | "Side by side, then swap" |
 | One file or many | "Split into small files" |
 | How the issues carry the designs | "Add them to the repo first" |
-| Previews of each pull request | "Decide hosting first" (#65) |
+| Previews of each pull request | "Decide hosting first". Decided the same day in #65: Cloudflare Pages, with previews limited to Miles (#88) |
 
 And on how to work: "I want to build with multiple agents at the same time. All work will be
 done in fresh sessions. Chunk it up by components and pages."
@@ -151,4 +151,4 @@ Not decided. Do not settle these in code; each is raised in the issue named.
 - Whether listener counts ever become real, and what the page shows until then (#71).
 - Today's page has genre filter chips and lets any station's last songs be opened from its card.
   The design has neither. Miles has not yet been asked to confirm they can go (#70, #74).
-- How the built page reaches the Mac (#68), and which host serves the hosted site (#65).
+- How the built page reaches the Mac (#68).
