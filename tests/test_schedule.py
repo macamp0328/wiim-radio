@@ -6,6 +6,7 @@ The samples are cut down from what each station really sent on 20 Dec 2026.
 """
 import os
 import sys
+import socket
 import unittest
 from datetime import date, datetime, timezone
 from unittest import mock
@@ -756,6 +757,40 @@ class GuideTests(unittest.TestCase):
         self.assertEqual((row["state"], row["shows"], row["good"]), ("failing", 2, NOW))
         self.assertIn("the site is down", row["error"])
         self.assertEqual(self.guide.on_now(self.a)["title"], "Now")
+
+    def test_one_round_survives_a_time_out_and_a_reader_gone_wrong(self):
+        # Whatever a reader does, the round ends, the other stations are read, and nothing
+        # reaches the thread that keeps the guide fresh.
+        self.answers = {1: socket.timeout("timed out"), 2: [{"title": "No times at all"}, "not a show", None]}
+        self.guide.refresh(everything=True)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["failing", "failing", "none"])
+        self.assertIn("timed out", self.guide.health()[0]["error"])
+        self.assertTrue(self.guide.health()[1]["error"])
+        self.assertTrue(self.guide.ready)
+        self.answers = {1: self.shows((-1, 1, "Now")), 2: RecursionError("a pattern ran away")}
+        self.guide.refresh(everything=True)
+        self.assertEqual([row["state"] for row in self.guide.health()], ["ok", "failing", "none"])
+
+    def test_every_request_a_reader_makes_has_a_time_limit(self):
+        # A request with no limit could hold one of the guide's four readers for ever.
+        import stations
+        asked = []
+
+        def refuse(request, timeout=None, **more):
+            asked.append((request.full_url, timeout))
+            raise OSError("no network in tests")
+
+        with mock.patch.object(schedule.nowplaying.urllib.request, "urlopen", refuse), \
+                mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.dict(schedule._CURRENT_PAST, clear=True):
+            for st in stations.STATIONS:
+                reader = schedule.Guide.reader(st)
+                try:
+                    reader.fetch(st, NOW)
+                except OSError:
+                    pass
+        self.assertGreaterEqual(len({address.split("/")[2] for address, _ in asked}), 8)     # every source that is asked
+        for address, limit in asked:
+            self.assertTrue(limit and 0 < limit <= 30, address)
 
     def test_a_page_that_gives_no_shows_counts_as_a_failure(self):
         self.answers = {1: self.shows((-1, 1, "Now"))}
