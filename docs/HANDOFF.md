@@ -254,6 +254,25 @@ Tested:
   "updated from v14 (16432bd) to v15 (6ab112c)", passed its tests, and restarted onto it at
   15:48:55 with no hold left. The streamers were stopped and stayed as they were. The hold
   was read from the status data, not looked at on the page: it lasted a minute and a half.
+- **20 Dec, v20 on the deployed dashboard** (H1 and H2; read-only towards the streamers, old
+  funk off, house stopped). Miles merged it and the Mac took it by itself: the log has
+  "updated from v19 (3f8cb6c) to v20 (66344e5)" at 19:52, after its tests passed in the gate,
+  and `service.py status` named 66344e5. GitHub's Auto Release published v20.
+  - *The rows.* `/api/status` and `/api/now` gave BeatBaton and newnewnew 0 of 12 presets
+    behind and firmware 4.8.833748 and 4.6.833047; old funk, off, had neither. `find` listed
+    the same firmware and `check all` agreed.
+  - *The button's address.* A request claiming to come from another site: turned away (403).
+    Old funk: "old funk is off, or not answering." An address nobody is at: "No streamer is
+    remembered at that address." newnewnew, which was up to date: answered with 0 written and
+    no backup, and `backups/` held 13 files before and after. The same refusal came back over
+    `https://onair.local`, checked against the certificate authority from `/https/ca.crt`.
+  - *The pages at 390px* (the built-in browser). The status page showed a firmware line under
+    each streamer that was on, no button since nothing was behind, and did not scroll
+    sideways. The main page's pills read as before. No errors in either page's console.
+  - *The log.* Nothing from the preset watch, which is right: it only speaks when something
+    changes, and both firmware versions were already remembered.
+  - Not seen on the deployed copy, because nothing was behind: the button writing, and the
+    amber pill. Both were seen on the trial copy earlier the same day.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -297,7 +316,8 @@ Not tested:
   the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
-- An update that fails its tests, on the real Mac. Only rehearsed.
+- An update that fails its tests, on the real Mac. Only rehearsed. Being tried on 20 Dec with
+  `tests/test_refused_on_purpose.py` (see T1); that file is temporary.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
 - The status page on a phone.
 

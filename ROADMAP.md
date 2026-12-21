@@ -1227,6 +1227,11 @@ When a Mini that was off during a lineup change is switched on, bring its preset
   stood still.
 - **Found on the way:** the first version read a streamer that stays on once an hour, and so
   did not see the restore. That became five minutes.
+- **On the deployed dashboard (20 Dec 2026, v20):** both streamers that were on showed 0 of 12
+  behind and their firmware on the status page; the button's address turned away another
+  site, a streamer that is off and an unknown address, and wrote nothing for one that was
+  already up to date (no backup was made). Nothing was behind, so the button and the amber
+  pill themselves were not seen there, only on the trial copy.
 - **Still owed** (see T1): the button tapped on a phone; a streamer that comes on behind by its
   outlet (the restart command that was to stand in for the outlet is not one the Mini accepts);
   and whether a write can be heard.
@@ -1523,7 +1528,10 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
   one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
   2026; the menu item itself has not been clicked.
 - An update that fails its tests on the real Mac (R7): the status page should name it and say
-  why. A good one arriving by itself has been seen (v12, 19 Dec 2026).
+  why. A good one arriving by itself has been seen (v12, 19 Dec 2026). Under way on 20 Dec
+  2026: `tests/test_refused_on_purpose.py` fails only in the Mac's update gate, and only until
+  22 Dec, so that this is seen once. The pull request after it removes the file and records
+  what the Mac did.
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
   browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.
