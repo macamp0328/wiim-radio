@@ -52,7 +52,7 @@ Phone screens are 390 by 844. Wide screens are 1180 by 820. Pictures are at twic
 | D | Last 10, with Save and Share on every song | [`d-last-10.jpg`](screens/d-last-10.jpg) | #74 |
 | E | The Guide | [`e-guide.jpg`](screens/e-guide.jpg) | #75 |
 | F | More, round the back | [`f-more.jpg`](screens/f-more.jpg) | #76 |
-| G | Signal map | [`g-signal-map.jpg`](screens/g-signal-map.jpg) | #77, with station data from #64 |
+| G | Signal map | [`g-signal-map.jpg`](screens/g-signal-map.jpg) | #77, with station data from #64 and the listener's place from #106 |
 | H | Screensaver | [`h-screensaver.jpg`](screens/h-screensaver.jpg) | #82 |
 | I | Status | [`i-status.jpg`](screens/i-status.jpg), scrolled out in full in [`i-status-all-feeds.jpg`](screens/i-status-all-feeds.jpg) | #78 |
 | J | Saved songs | [`j-saved-songs.jpg`](screens/j-saved-songs.jpg) | #79 |
