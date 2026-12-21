@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import { SAMPLE_PLACE, sampleSet } from '../../api';
+import { onTheMap, type Point, project } from './geo';
+import {
+  CHIP,
+  CHIP_AREA,
+  chipsCollide,
+  FACE,
+  HOUSE_AREA,
+  HOUSE_CLEAR,
+  KEY_CORNER,
+  type Layout,
+  layOut,
+  placeHouse,
+  routePath,
+  type Site,
+} from './spread';
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function sitesOf(set: 'house' | 'padded'): Site[] {
+  return sampleSet(set).now.stations.flatMap((s) =>
+    s.look ? [{ id: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
+  );
+}
+
+/** Two stations in New York and one in Newark: a single dot at this scale. */
+const NEW_YORK = ['WFUV 90.7', 'WQXR 105.9', 'WBGO 88.3'];
+const trio = () => sitesOf('house').filter((s) => NEW_YORK.includes(s.id));
+
+/** What must hold for any picture: chips apart and on the map, no dot or corner key covered. */
+function expectReadable({ spots }: Layout) {
+  const all = [...spots.entries()];
+  for (const [id, spot] of all) {
+    const { chip } = spot;
+    expect(chip.x, id).toBeGreaterThanOrEqual(CHIP_AREA.left);
+    expect(chip.x, id).toBeLessThanOrEqual(CHIP_AREA.right);
+    expect(chip.y, id).toBeGreaterThanOrEqual(CHIP_AREA.top);
+    expect(chip.y, id).toBeLessThanOrEqual(CHIP_AREA.bottom);
+    expect(
+      chip.x - CHIP / 2 >= KEY_CORNER.right || chip.y + CHIP / 2 <= KEY_CORNER.top,
+      `${id} is on the Screensaver key`,
+    ).toBe(true);
+    for (const [other, o] of all) {
+      expect(
+        Math.max(Math.abs(chip.x - o.pin.x), Math.abs(chip.y - o.pin.y)),
+        `${id} covers the dot of ${other}`,
+      ).toBeGreaterThanOrEqual(FACE / 2 + 3);
+      if (other !== id) expect(chipsCollide(chip, o.chip), `${id} on ${other}`).toBe(false);
+    }
+  }
+}
+
+/**
+ * A dot, or a chip, is nearer its own city than it is to any other station's. With `knotsAside`,
+ * the other stations of its own knot (all but the same place) are left out.
+ */
+function expectNearestOwn({ spots }: Layout, what: 'pin' | 'chip', knotsAside = false) {
+  for (const [id, spot] of spots) {
+    for (const [other, o] of spots) {
+      if (other === id || (knotsAside && o.knot === spot.knot)) continue;
+      expect(
+        distance(spot[what], spot.city),
+        `the ${what} of ${id} reads as ${other}`,
+      ).toBeLessThan(distance(spot[what], o.city));
+    }
+  }
+}
+
+describe('spreading New York and Newark', () => {
+  it('starts from real places that all but coincide', () => {
+    const at = trio().map((s) => project(s.lat, s.lon));
+    expect(at).toHaveLength(3);
+    for (const a of at) for (const b of at) expect(distance(a, b)).toBeLessThan(2);
+  });
+
+  it('by themselves, ends up apart, readable, each still nearest its own city', () => {
+    const picture = layOut(trio(), null);
+    const spots = [...picture.spots.values()];
+    for (const [i, a] of spots.entries()) {
+      for (const b of spots.slice(i + 1)) {
+        expect(distance(a.pin, b.pin)).toBeGreaterThanOrEqual(5.5);
+        expect(chipsCollide(a.chip, b.chip)).toBe(false);
+      }
+    }
+    expectReadable(picture);
+    expectNearestOwn(picture, 'pin');
+    expectNearestOwn(picture, 'chip');
+  });
+
+  it.each([
+    ['with no listener', null],
+    ['with the sample listener', SAMPLE_PLACE],
+  ])('in the whole lineup %s, no dot or chip reads as another city', (_, listener) => {
+    const picture = layOut(sitesOf('house'), listener);
+    expectReadable(picture);
+    expectNearestOwn(picture, 'pin');
+    // Cities a unit apart (New York and Newark, Durham and Chapel Hill) are one place to a chip.
+    expectNearestOwn(picture, 'chip', true);
+  });
+
+  it('moves a dot only a few units, and only in a knot', () => {
+    const { spots } = layOut(sitesOf('house'), null);
+    for (const [id, spot] of spots) {
+      const moved = distance(spot.pin, spot.city);
+      expect(moved, id).toBeLessThan(6);
+      const alone = [...spots.values()].filter((o) => o.knot === spot.knot).length === 1;
+      if (alone) expect(moved, id).toBe(0);
+    }
+  });
+});
+
+describe('spreading any lineup', () => {
+  // Jersey City, one of the sample's five extra stations, sits in the middle of three others: no
+  // dot can stand apart from them and still be nearest its own city, so knots are set aside here.
+  it('holds eighteen stations readable, every dot nearest its own knot', () => {
+    const picture = layOut(sitesOf('padded'), SAMPLE_PLACE);
+    expect(picture.spots.size).toBe(18);
+    expectReadable(picture);
+    expectNearestOwn(picture, 'pin', true);
+    // And the three from New York and Newark are still among their own.
+    for (const name of NEW_YORK) {
+      const spot = picture.spots.get(name);
+      if (!spot) throw new Error(`no ${name}`);
+      expect(distance(spot.pin, spot.city), name).toBeLessThan(6);
+    }
+  });
+
+  it('draws the same picture whatever order the stations come in', () => {
+    const sites = sitesOf('padded');
+    const sorted = (p: Layout) => [...p.spots.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const first = sorted(layOut(sites, SAMPLE_PLACE));
+    const backwards = [...sites].reverse();
+    const shuffled = [...sites.slice(7), ...sites.slice(0, 7)].sort(
+      (a, b) => a.lon - b.lon || a.lat - b.lat,
+    );
+    expect(sorted(layOut(backwards, SAMPLE_PLACE))).toEqual(first);
+    expect(sorted(layOut(shuffled, SAMPLE_PLACE))).toEqual(first);
+  });
+
+  it('parts two stations given the very same place', () => {
+    const picture = layOut(
+      [
+        { id: '1', lat: 40, lon: -90 },
+        { id: '2', lat: 40, lon: -90 },
+      ],
+      null,
+    );
+    const [a, b] = [...picture.spots.values()];
+    if (!a || !b) throw new Error('two spots');
+    expect(distance(a.pin, b.pin)).toBeGreaterThanOrEqual(5.5);
+    expectReadable(picture);
+  });
+
+  it('still gives every station a chip when there are too many for one corner', () => {
+    const crowd = Array.from({ length: 16 }, (_, i) => ({
+      id: String(i),
+      lat: 40.7 + (i % 4) * 0.1,
+      lon: -74 - Math.floor(i / 4) * 0.1,
+    }));
+    const picture = layOut(crowd, null);
+    expect(picture.spots.size).toBe(16);
+    expectReadable(picture);
+  });
+
+  it('shows a station that is off the drawing at its edge', () => {
+    const { spots } = layOut([{ id: 'London', lat: 51.5, lon: -0.1 }], null);
+    expect(spots.get('London')?.pin.x).toBe(CHIP_AREA.right);
+  });
+});
+
+describe('the house', () => {
+  const pins = () => [...layOut(sitesOf('padded'), null).spots.values()].map((s) => s.pin);
+
+  it('is not drawn when no place is known', () => {
+    expect(placeHouse(null, pins())).toBeNull();
+    expect(placeHouse({ lat: Number.NaN, lon: -95 }, pins())).toBeNull();
+    expect(layOut(sitesOf('house'), null).house).toBeNull();
+  });
+
+  it('stands where the sketch draws it for the sample place', () => {
+    const house = placeHouse(SAMPLE_PLACE, pins());
+    expect(house?.off).toBe(false);
+    expect(house?.x).toBeCloseTo(172, 0);
+    expect(house?.y).toBeCloseTo(222, 0);
+  });
+
+  it("moves aside when the city is a station's own", () => {
+    const all = pins();
+    const house = placeHouse({ lat: 30.3, lon: -97.7 }, all);
+    if (!house) throw new Error('a house');
+    expect(house.off).toBe(false);
+    for (const pin of all) expect(distance(pin, house)).toBeGreaterThanOrEqual(HOUSE_CLEAR);
+    // Still close by: it reads as the same city.
+    expect(distance(house, project(30.3, -97.7))).toBeLessThan(30);
+  });
+
+  it.each([
+    ['east of it', 50.1, 8.7, (x: number) => x > 250],
+    ['west of it', 35.7, 139.7, (x: number) => x < 100],
+    ['far to the south-west', -36.8, 174.7, (x: number) => x < 172],
+  ])('stands at the edge of the map for a place %s', (_, lat, lon, side) => {
+    expect(onTheMap(project(lat, lon))).toBe(false);
+    const house = placeHouse({ lat, lon }, pins());
+    if (!house) throw new Error('a house');
+    expect(house.off).toBe(true);
+    expect(side(house.x)).toBe(true);
+    expect(house.x).toBeGreaterThanOrEqual(HOUSE_AREA.left);
+    expect(house.x).toBeLessThanOrEqual(HOUSE_AREA.right);
+    expect(house.y).toBeGreaterThanOrEqual(HOUSE_AREA.top);
+    expect(house.y).toBeLessThanOrEqual(HOUSE_AREA.bottom);
+    // Never behind the Screensaver key.
+    expect(house.x > KEY_CORNER.right || house.y < KEY_CORNER.top - 10).toBe(true);
+  });
+
+  it.each([
+    SAMPLE_PLACE,
+    { lat: 30.3, lon: -97.7 },
+    { lat: 50.1, lon: 8.7 },
+    { lat: 44, lon: -100 },
+  ])('has no chip on it, at %o', (listener) => {
+    const picture = layOut(sitesOf('padded'), listener);
+    const { house } = picture;
+    if (!house) throw new Error('a house');
+    expectReadable(picture);
+    for (const [id, { chip }] of picture.spots) {
+      expect(
+        Math.abs(chip.x - house.x) >= CHIP / 2 + 11 || Math.abs(chip.y - house.y) >= CHIP / 2 + 11,
+        id,
+      ).toBe(true);
+    }
+  });
+
+  it('is reached by a route that starts at the dot and ends at the door', () => {
+    const d = routePath({ x: 10, y: 20 }, { x: 172, y: 222 });
+    expect(d.startsWith('M10 20C10 60 172 186 172 222')).toBe(true);
+    // Next door: an almost straight little line, not a loop.
+    expect(routePath({ x: 100, y: 100 }, { x: 100, y: 118 })).toBe(
+      'M100 100C100 106 100 112.6 100 118',
+    );
+  });
+});
