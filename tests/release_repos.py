@@ -28,6 +28,10 @@ def make_repo(tmp: Path):
     git(origin, "init", "--bare", "-b", "main")
     git(tmp, "clone", str(origin), str(work))
     git(work, "checkout", "-B", "main")
+    # release.py makes its own commits (`git commit` with no -c flags), so the repository needs an identity of its own:
+    # a runner has no global one.
+    git(work, "config", "user.name", "Test Bot")
+    git(work, "config", "user.email", "test@example.invalid")
     (work / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
     (work / "changelog.d").mkdir()
     (work / "changelog.d" / "README.md").write_text("# Fragments\n", encoding="utf-8")

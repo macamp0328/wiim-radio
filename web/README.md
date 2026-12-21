@@ -21,7 +21,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | The dev server on **sample data**. Nothing else needs to run. |
+| `npm run dev` | The dev server on **sample data**. Nothing else needs to run. Pick a set with `?sample=stopped` (see "The data layer"). |
 | `npm run dev:trial` | The dev server with `/api` sent to a trial dashboard (never the live one): start `python3 dashboard.py --trial`, then `ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial` with the port it prints. Anything but a loopback address with a port is refused. |
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
@@ -37,7 +37,7 @@ em dash anywhere in `web/src`.
 ```text
 src/shell/       the frame: header, screen stack, wide-layout slots; mounts every feature
 src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66
-src/api/         types, client, store, sample data                                   -> #67
+src/api/         types, client, store, sample data (see "The data layer")            -> #67
 src/features/    one folder per piece (below)
 src/bench/       a page that shows one piece at a time, in each of its states
 ```
@@ -86,6 +86,65 @@ all of them now; a feature never edits `src/shell`.
 | `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |
 
 An address nobody declared shows the deck. The list lives in `src/shell/routes.ts`.
+
+## The data layer (`src/api`)
+
+One typed client and one store for today's API. A feature reads the store and never fetches by
+itself:
+
+```tsx
+import { useOnAir } from '../../api';
+
+const { stations, playing, mode, inHouse, actions } = useOnAir();
+```
+
+`useOnAir()` needs nothing mounted above it. It returns the stations (each with `playing`,
+`tuning`, `canPlay`, `listeners`, `songSaved` and its `look`), what is playing, the mode (House or
+This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
+and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
+`loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`, `saveYouTubeConfig`). The page is "in the
+house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. Measure song
+progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.
+`src/api/index.ts` lists everything exported.
+
+**Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
+scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
+`npm run dev:trial` and a production build send the same calls to same-origin `/api`. Pick the set
+in dev with a query parameter, no code change: `http://localhost:5173/?sample=stopped`.
+
+| `?sample=` | The house is |
+| --- | --- |
+| `house` (default) | Playing The Current on every streamer |
+| `phone` | Playing KEXP on this phone, the house stopped |
+| `stopped` | Nothing playing |
+| `switching` | Changing to WYEP (the tuning-in state) |
+| `stale` | Two feeds failed lately and show their last good answer |
+| `down` | One feed says "Feed unavailable" |
+| `mini-off` | One Mini switched off at its outlet |
+| `needs-look` | One streamer with presets behind, one with a changed firmware |
+| `no-youtube` | YouTube Music not connected |
+| `padded` | Eighteen stations, so the tray scrolls |
+| `hosted` | A hosted server: no streamers, only This phone |
+
+**In a bench state or a test**, wrap the piece in `<OnAirSample set="...">`. Actions act on the
+sample (a key latches, Save fills the list) and never touch the network:
+
+```tsx
+// bench.tsx: one state per look of the piece
+{ name: 'Stopped', render: () => <OnAirSample set="stopped"><Keys /></OnAirSample> }
+
+// a test
+render(<OnAirSample set="padded"><Keys /></OnAirSample>);
+```
+
+A test that wants to look at what the sample server was asked, or the pretend speaker, makes the
+store itself: `const s = createSampleStore({ set: 'hosted' })` (it has `s.store`, `s.server.calls`
+and `s.audio.log`) and mounts it with `<OnAirProvider store={s.store}>`.
+
+Listener counts are **sample numbers** (`sampleListeners(slot)`) until the real feature exists
+(#98); `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
+`python3 dashboard.py --trial`, then scrubbed (streamer names and addresses invented, no playlist
+links); they pass `python3 dev.py secrets`.
 
 ## The bench
 

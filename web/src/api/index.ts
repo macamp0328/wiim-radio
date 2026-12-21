@@ -1,10 +1,72 @@
-// The data layer: types, client, store and sample data arrive with #67. Keep changes here small.
+// The data layer (issue #67): one typed client and store for today's API, with sample data.
+//
+//   import { useOnAir, OnAirSample, songKey } from '../../api';
+//
+// Features read `useOnAir()` and never fetch by themselves. `README` in web/ says how to pick a
+// sample set in `npm run dev` (`?sample=stopped`) and how a bench state or a test uses one.
 
 export type ApiMode = 'sample' | 'live';
 
-/**
- * `npm run dev` runs on sample data and needs no server. `npm run dev:trial` and a built page
- * talk to `/api` (a trial dashboard in the first case, the dashboard that serves the page in the
- * second).
- */
-export const apiMode: ApiMode = import.meta.env.MODE === 'development' ? 'sample' : 'live';
+/** `npm run dev` runs on sample data and needs no server. `dev:trial` and a build talk to `/api`. */
+export function apiModeFor(mode: string): ApiMode {
+  return mode === 'development' ? 'sample' : 'live';
+}
+
+export const apiMode: ApiMode = apiModeFor(import.meta.env.MODE);
+
+export type { AudioEvent, PhoneAudio, SampleAudio } from './audio';
+export { createBrowserAudio, createSampleAudio } from './audio';
+export type { ApiError, Client, ClientOptions, Fetch, Result } from './client';
+export { createClient, READ_TIMEOUT, WRITE_TIMEOUT } from './client';
+export type { SampleSet, SampleSetName } from './fixtures/sets';
+export { isSampleSetName, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
+export {
+  clock,
+  dayLabel,
+  describeDevice,
+  formatWhen,
+  hourLabel,
+  isSong,
+  leaderOf,
+  needsLook,
+  PIE_GRACE,
+  type Progress,
+  SONG_FILLER,
+  safeHref,
+  showName,
+  songKey,
+  songProgress,
+  songWords,
+  thenLine,
+} from './helpers';
+export type {
+  OnAirProviderProps,
+  OnAirSampleProps,
+  SampleStore,
+  SampleStoreOptions,
+} from './react';
+export {
+  createSampleStore,
+  OnAirProvider,
+  OnAirSample,
+  sampleFromAddress,
+  useOnAir,
+  useServerClock,
+} from './react';
+export type { SampleServer, SampleServerOptions } from './sample';
+export { createSampleServer, sampleHistory, sampleListeners } from './sample';
+export type { SharePayload } from './share';
+export { buildSharePayload, copyText, nativeShare } from './share';
+export type {
+  Actions,
+  Connection,
+  OnAir,
+  Resource,
+  ShareDone,
+  StationRow,
+  Store,
+  StoreOptions,
+  Toast,
+} from './store';
+export { createStore, MODE_KEY, OLD_AFTER_S, REFRESH_MS } from './store';
+export * from './types';
