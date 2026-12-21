@@ -165,7 +165,7 @@ function feedWhen(f, now) {
 
 function drawFeeds(d) {
   const box = $("feeds"), rows = [];
-  let bad = 0;
+  let bad = 0, guideBad = 0;
   for (const f of d.feeds) {
     if (f.state === "stale" || f.state === "failing") bad++;
     const det = el("details");
@@ -186,6 +186,16 @@ function drawFeeds(d) {
     if (f.state === "ok" && !f.heard) more.append(el("p", "bad", "Answering, but it has named nothing since the dashboard started."));
     more.append(el("p", "", "Source: " + f.source));
     for (const note of f.notes || []) more.append(el("p", "", note));
+    const g = f.guide;
+    if (g && g.state === "none") more.append(el("p", "", "Programme schedule: none to read."));
+    else if (g) {
+      if (g.state === "failing") guideBad++;
+      const read = g.good ? (g.shows === 1 ? "1 show" : g.shows + " shows") + ", read " + ago(d.now - g.good) : "not read yet";
+      more.append(el("p", g.state === "failing" ? "bad" : "", "Programme schedule: " + g.source + ". "
+        + (g.state === "failing" ? "The last read failed. " + (g.error || "") + (g.good ? " Still showing the " + read + "." : "")
+           : g.state === "waiting" ? "Not read yet." : read.charAt(0).toUpperCase() + read.slice(1) + ".")));
+      for (const note of g.notes || []) more.append(el("p", "", note));
+    }
     det.append(sum, more);
     rows.push(det);
   }
@@ -193,6 +203,7 @@ function drawFeeds(d) {
   const sum = $("feeds-sum");
   sum.className = bad ? "bad" : "";
   sum.textContent = bad ? bad + " of " + d.feeds.length + " not answering" : "all " + d.feeds.length + " answering";
+  if (guideBad) { sum.className = "bad"; sum.textContent += ", " + guideBad + (guideBad === 1 ? " schedule" : " schedules") + " not read"; }
   if (d.feeds.some(f => f.state === "waiting")) sum.textContent = "first answers coming";
 }
 

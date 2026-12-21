@@ -42,6 +42,10 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   carries its own measured `delay` in `stations.py`, which shifts its pie and the times in its
   last 10. KCRW and WWOZ could not be timed that way (see T1), and WNCU and WUNC give no start
   times.
+- The programme on air on every card, with when it ends and what follows ("Until 5:00 PM, then
+  Roots & Rhythm"), and a **Guide** in the header: stations down the side, hours across the top,
+  from an hour ago to the end of tomorrow, in the phone's own time. Each station's schedule is
+  read from the station itself (`schedule.py`).
 - Station traits. Every way the stations differ from each other (a delay, an advert on
   connecting, a feed read from a web page, and so on) is a named trait, and each station states
   only where it differs. `python3 traits.py` prints the whole grid.
@@ -52,8 +56,8 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   phone setup page, a network-first service worker (`/sw.js`), native Share sheet support over
   HTTPS, and `--tls-cert`/`--tls-key` plus `--trust-proxy` support ready for a hosted site (R8).
 - A status page at http://onair.local/status, linked from the main page: the version and how
-  long it has been running, how each feed is doing, which streamers are on, whether YouTube
-  Music is connected, and HTTPS status.
+  long it has been running, how each feed and each programme schedule is doing, which streamers
+  are on, whether YouTube Music is connected, and HTTPS status.
 - Presets and firmware looked after. The dashboard reads each streamer's presets when it comes
   on. One that is behind the lineup is named on the status page and on its pill on the main
   page, and **Bring up to date** on the status page puts it right after saving what it had.
@@ -75,7 +79,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 | Auto switch when a station goes to a break, to a song that has just started | L9 |
 | More than twelve stations: not presets, but still playable | S4 |
 | Track what gets played most, and perhaps sort the stations by it | L10 |
-| A TV guide of DJs and programmes across the stations | L8 |
+| A TV guide of DJs and programmes across the stations | L8, ✅ done 20 Dec 2026 |
 
 They lean on each other, which suggests an order:
 
@@ -84,7 +88,8 @@ They lean on each other, which suggests an order:
 2. **L10, listening stats.** The same log, plus a note of which station the house was on.
 3. **S4, more than twelve stations.** Independent of the log. It needs one new ability, playing
    a stream address directly, and then stats and history cover the extra stations for free.
-4. **L8, the programme guide.** Independent, and it can be built in stages.
+4. **L8, the programme guide. ✅ Done on 20 Dec 2026**, all three stages at once, ahead of L10
+   and S4 because Miles picked it.
 5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
    watching before it should be trusted to change what the house is playing.
 
@@ -120,8 +125,8 @@ The Grateful Dead pair is its own track: S4, then B1, then B2 on top.
 None of these were asked for. They are cheap and remove a daily annoyance each:
 
 - **Volume per room on the page** (L1). The one thing that still sends you to the WiiM app.
-- **Feed health in the menu bar** (S3). Two feeds are scraped and will break one day; this is
-  how you find out the same day instead of weeks later. The status page (R6) already shows it
+- **Feed health in the menu bar** (S3). Two feeds and four programme schedules are read from web
+  pages and will break one day; this is how you find out the same day instead of weeks later. The status page (R6) already shows it
   to anyone who looks.
 - **Update waiting indicator** (R1). Mostly overtaken by R7: updates now arrive by themselves.
   What is left is saying in the menu when one is being held back or was refused.
@@ -140,7 +145,7 @@ below says what was built.
 | L5 | Choose which rooms play | Listening | Medium | | |
 | L6 | Sleep timer | Listening | Small | | |
 | L7 | Wake-up and scheduled play | Listening | Medium | | |
-| L8 | Programme guide across the stations | Listening | Large, in stages | yes | |
+| L8 | Programme guide across the stations | Listening | Large, in stages | yes | ✅ Done 20 Dec 2026 |
 | L9 | Auto switch when a station goes to a break | Listening | Large | yes | |
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes | |
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
@@ -297,26 +302,64 @@ Start a station at a set time, for example a morning station on weekdays.
   already playing, and needs an obvious off switch. Volume at start matters more here than
   anywhere else.
 
-### L8. Programme guide across the stations
+### ✅ L8. Programme guide across the stations
+
+**Done on 20 Dec 2026** (v21 in `CHANGELOG.md`).
 
 *Miles's idea.* A TV guide for the lineup: stations down the side, hours across the top, the
 shows and DJs in the grid.
 
-- **Why:** on these stations the show is half the reason to tune in, and today there is no way
-  to see what is coming up anywhere.
-- **What is there to build on:** the cards already show the programme or DJ on air where the
-  feed gives one. A check on 18 Dec 2026 found a real show name for eight stations, the city in
-  its place for WXPN, and nothing for KEXP, WWOZ and WNCU. "What is next" is known for WUNC only.
-- **The hard part:** every station publishes its schedule its own way. That is up to twelve
-  separate sources to read, some of them web pages that will change, and some stations may
-  publish nothing usable. The stations are in four time zones, so every time has to be turned
-  into yours.
-- **Stages:** (1) fill in the show on air for the four stations that lack it; (2) "on now and
-  up next" for every station; (3) the full day as a grid.
-- **Size:** Large, but each stage is useful by itself.
-- **Decide:** how far ahead it needs to see (next show, tonight, the whole week), and which
-  stations matter most if some have to wait. A grid is a poor fit for a phone at 390px; the
-  phone may want a list per station, with the grid kept for wider screens.
+- **Why:** on these stations the show is half the reason to tune in, and there was no way to see
+  what was coming up anywhere.
+- **What was built**, all three stages in one go:
+  - **The show on air, on every card.** Where a station's now-playing feed names its show, that
+    still wins (WQXR's names the day's guest host). Where it names none, the schedule fills it
+    in: KEXP, WWOZ and WNCU now say who is on, and WXPN shows its programme and not its city.
+  - **What is next, on every card.** One more small line: "Until 5:00 PM, then Roots & Rhythm",
+    in the phone's own time. It is left out when the schedule does not know.
+  - **The Guide.** A button in the header beside Saved opens a grid over the page: station names
+    pinned down the left, hours pinned across the top, two and a half hours to a phone screen,
+    and it scrolls sideways from an hour ago to the end of tomorrow. A line marks now, the
+    corner says Today or Tomorrow, and a show's name stays in view while its block scrolls.
+    Tap a show for its host and times. Tap a station's name to close the guide and open that
+    station's card. Nothing in the guide starts playback.
+  - **A schedule reader per station** in the new `schedule.py`, shaped like `nowplaying.py`: a
+    pure parser and a thin fetcher per source, listed in `schedule.GUIDES`, with each station
+    naming its reader in the new `guide` trait. The dashboard reads them in the background
+    (every 30 minutes, or every 6 hours for a weekly pattern) and keeps them in memory only.
+  - **Health.** The status page shows each schedule under its station: where it comes from, how
+    many shows, when it was read, and what it cannot show. `python3 dashboard.py --check` reads
+    every schedule after the feeds, so the daily Station Feed Health job reports a broken one.
+- **Where each schedule comes from** is in the README ("Where the programme guide comes from").
+  In short: seven stations publish theirs as data (KUTX, WYEP, WBGO and WUNC day by day; KEXP,
+  WXPN and WNCU as a weekly pattern), four are read from web pages (WWOZ, WQXR, WFUV, The
+  Current), and KCRW Eclectic24 is one programme around the clock.
+- **Decided by Miles** (20 Dec 2026): all three stages in one pull request; the guide sees from
+  about an hour ago to the end of tomorrow; one sideways-scrolling grid on every screen, with
+  the station names pinned, and not a separate list for the phone; and The Current, which
+  publishes nothing ahead, shows what it had on the same weekday a week before, marked "usually".
+- **Decided while building, say if any should change.**
+  - TuneIn is no longer asked for show names. Its listings were out of date, and the stations'
+    own schedules name the host too. Every round of asking now makes three fewer requests.
+  - The guide is a layer over the main page and not a page of its own, because leaving the page
+    would stop This-device playback.
+  - A schedule that cannot be read counts as a failure in the daily health check, the same as a
+    feed.
+  - "Until 3:00 PM, then ..." used to be written into the show line of the three NPR Cadence
+    stations in the station's clock. The card's new line says it for every station in yours.
+- **Where it differs from the idea:** it is a grid on the phone too. The idea guessed the phone
+  would want a list; with the names and the hours pinned and the show names staying in view,
+  the grid reads well at 390px.
+- **What it cannot show:**
+  - KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host or a one-off special
+    is not shown. WNCU lists nothing between midnight and 3 AM on Mondays or before 6 AM on
+    Sundays, and those hours are blank.
+  - WFUV lists only its next few shows, about ten hours ahead. The rest of its row is blank.
+  - The Current's later hours are a guess from last week, drawn with a dashed outline. Its page
+    for a past day is sometimes incomplete, which leaves blank hours.
+  - Four schedules and two feeds are read from web pages. When a site is redesigned that row
+    says there is no schedule, and the status page says why.
+- **Still owed:** the guide on the phone itself, and the readers over a week (see T1).
 
 ### L9. Auto switch when a station goes to a break
 
@@ -515,8 +558,8 @@ should be a Christmas tree.
 
 - **What a badge is:** a small symbol on a station's card that says something true right now.
   The genre label on a card is fixed; a badge comes and goes. It is the passing counterpart to
-  the lasting traits in C1: a badge is a rule that reads recent songs, the show on air and a
-  station's traits, and answers yes or no.
+  the lasting traits in C1: a badge is a rule that reads recent songs, the show on air (known
+  for every station since L8) and a station's traits, and answers yes or no.
 - **Each badge needs:** a symbol, a plain name for screen readers, the rule that switches it on,
   and a reason shown on a tap ("7 of the last 10 songs were Christmas music"), so a badge that
   looks wrong can be understood.
@@ -644,13 +687,15 @@ The idea: both show no logo in the WiiM app.
 Check every station feed on a timer and show it: a warning on the 📻 icon and a line in the
 dropdown naming the station whose feed has stopped answering.
 
-- **Why:** The Current and WFUV are read from web pages and will break when those sites change.
-  Today the only sign is a greyed-out card that is easy to miss. (A daily GitHub Actions job now
-  checks all 12 feeds and opens an issue when one breaks; this idea adds a live warning right in
-  the Mac menu bar.)
+- **Why:** The Current and WFUV are read from web pages and will break when those sites change,
+  and since the programme guide (L8) so are four schedules: WWOZ, WQXR, WFUV and The Current.
+  Today the only sign is a greyed-out card that is easy to miss, or a blank row in the guide.
+  (A daily GitHub Actions job now checks all 12 feeds and all 12 schedules and opens an issue
+  when one breaks; this idea adds a live warning right in the Mac menu bar.)
 - **Size:** Small, and smaller since R6. The dashboard now keeps each feed's health (when it
   last answered, when it last named anything, since when it has been failing) and shows it on
-  the status page. What is left is passing that to the menu through `service.py status --json`.
+  the status page, and since L8 each programme schedule's too. What is left is passing that to
+  the menu through `service.py status --json`.
 - **Decide:** how long a feed must be silent before it counts as broken (overnight automation on
   some stations sends nothing for hours and that is normal).
 
@@ -1383,10 +1428,14 @@ expires an observation; the grid shows its date so an old one can be seen.
 
 - A station still has one information source (`feed`). The sketch below shows a list of them;
   that waits for a feature that needs a second source.
-- Three traits are recorded that no rule reads yet (what the stream text carries, whether the
+- Three traits were recorded that no rule read yet (what the stream text carries, whether the
   stream marks its breaks, whether the feed says what is next), because the table below was to
-  be recorded whole. The grid says "read by nothing yet" beside each, so they are easy to find
-  and to drop if L9 and S6 never use them.
+  be recorded whole. The grid says "read by nothing yet" beside the first two, so they are easy
+  to find and to drop if L9 and S6 never use them. The third was dropped on 20 Dec 2026: the
+  programme guide (L8) knows what is next for every station, and its `guide` trait took its
+  place.
+- The time zone trait, `feed_zone`, widened with L8 from "the zone of a feed's clock" to "the
+  station's own time zone", because schedules give local clock times too.
 - Two extra traits came out of the code: the time zone of a feed's clock, and the platform a
   feed runs on.
 
@@ -1513,6 +1562,12 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 **Still owed:**
 
 - Play and Stop tapped on a phone.
+- The programme guide (L8) on the phone itself: scrolling it with a finger, whether the names
+  stay pinned in Chrome on Android, and tapping a show. It was checked in a browser at phone,
+  tablet and laptop widths on a trial copy.
+- The schedule readers over a week (L8). All twelve were read live on 20 Dec 2026, a Sunday.
+  Nobody has yet seen a weekday, a daylight-saving change, or what WFUV's and The Current's
+  rows look like first thing in the morning.
 - L12 with fingers on two real phones, and the hold of v13 seen on a phone.
 - L11 on the Android phone: playback, lock-screen controls and how the pie timing feels. Nobody
   has listened to it on any device.

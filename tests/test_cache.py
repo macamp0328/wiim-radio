@@ -1,6 +1,8 @@
 """Offline tests for the dashboard's now-playing cache (dashboard.NowPlayingCache).
 Run from the project folder:  python3 -m unittest discover tests
 """
+import contextlib
+import io
 import os
 import sys
 import threading
@@ -139,6 +141,95 @@ class CacheAndSongLogTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.cache.refresh_if_older(60)
         self.assertFalse(self.cache._refreshing)
+
+
+class Schedule:
+    """Stands in for the programme guide: one show on now and one after it, for every station."""
+
+    def __init__(self, on=None, then=None):
+        self.on, self.then = on, then
+
+    def on_now(self, station, when=None):
+        return self.on
+
+    def up_next(self, station, when=None):
+        return self.then
+
+    def now_and_next(self, station, when=None):
+        return self.on_now(station, when), self.up_next(station, when)
+
+
+class CacheAndGuideTests(unittest.TestCase):
+    def setUp(self):
+        self.answer = {"artist": "Artist", "title": "Song"}
+        patcher = mock.patch.object(dashboard.nowplaying, "now_playing", lambda station: dict(self.answer))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.on = {"start": 1000.0, "end": 2000.0, "title": "The Roadhouse", "host": "Greg Vandy"}
+        self.then = {"start": 2000.0, "end": 3000.0, "title": "Swingin' Doors"}
+        self.log = Notebook()
+
+    def row(self, guide):
+        cache = dashboard.NowPlayingCache(STATIONS[:1], self.log, guide=guide)
+        cache.refresh()
+        return cache.snapshot()["stations"][0]
+
+    def test_the_guide_names_the_show_a_feed_left_out(self):
+        self.assertEqual(self.row(Schedule(self.on))["show"], "The Roadhouse with Greg Vandy")
+
+    def test_the_feeds_own_show_wins(self):
+        self.answer["show"] = "Tonight's guest host"
+        self.assertEqual(self.row(Schedule(self.on))["show"], "Tonight's guest host")
+
+    def test_a_card_carries_what_is_on_and_what_is_next(self):
+        row = self.row(Schedule(self.on, self.then))
+        self.assertEqual((row["on_now"], row["up_next"]), (self.on, self.then))
+
+    def test_a_station_the_guide_knows_nothing_about_says_nothing(self):
+        row = self.row(Schedule())
+        self.assertFalse({"show", "on_now", "up_next"} & set(row))
+
+    def test_one_programme_all_day_is_not_a_show(self):
+        row = self.row(Schedule({**self.on, "always": True}))
+        self.assertFalse({"show", "on_now", "up_next"} & set(row))
+
+    def test_without_a_guide_a_card_is_as_before(self):
+        row = self.row(None)
+        self.assertFalse({"show", "on_now", "up_next"} & set(row))
+
+    def test_the_song_log_is_offered_the_answer_with_its_show(self):
+        seen = []
+        self.log.note = lambda station, info, at: seen.append(info)
+        self.row(Schedule(self.on))
+        self.assertEqual(seen[0]["show"], "The Roadhouse with Greg Vandy")
+
+    def test_the_guide_s_show_does_not_pass_for_the_feed_naming_something(self):
+        # The status page calls out a feed that answers but names nothing. A show from the
+        # schedule must not hide that.
+        self.answer = {"note": dashboard.nowplaying.NOTHING}
+        cache = dashboard.NowPlayingCache(STATIONS[:1], guide=Schedule(self.on))
+        cache.refresh()
+        self.assertEqual(cache.snapshot()["stations"][0]["title"], "The Roadhouse with Greg Vandy")     # the card
+        health = cache.health()[0]
+        self.assertEqual((health["state"], health["heard"], health["said"]), ("ok", None, dashboard.nowplaying.NOTHING))
+
+    def test_a_guide_that_blows_up_costs_the_show_and_nothing_else(self):
+        class Broken(Schedule):
+            def on_now(self, station, when=None):
+                raise RuntimeError("boom")
+        seen, said = [], io.StringIO()
+        self.log.note = lambda station, info, at: seen.append(info)
+        cache = dashboard.NowPlayingCache(STATIONS[:1], self.log, guide=Broken())
+        with contextlib.redirect_stdout(said):
+            cache.refresh()                 # must not raise
+            row = cache.snapshot()["stations"][0]
+            cache.refresh()
+            cache.snapshot()
+        self.assertEqual((row["title"], row["artist"], row["stale"]), ("Song", "Artist", False))
+        self.assertFalse({"show", "on_now", "up_next"} & set(row))
+        self.assertEqual(seen[0], self.answer, "the song log still gets the play")
+        self.assertEqual(cache.health()[0]["state"], "ok", "the feed answered; the fault is the guide's")
+        self.assertEqual(said.getvalue().count("boom"), 1, "said once in the log, not once a look")
 
 
 class HistoryEndpointTests(unittest.TestCase):

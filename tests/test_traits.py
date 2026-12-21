@@ -114,7 +114,6 @@ class LineupTraitTests(unittest.TestCase):
         self.assertEqual(names("timing", "start_and_length"), ["KUTX", "The", "WYEP", "WWOZ", "WBGO", "WQXR"])
         self.assertEqual(names("timing", "start_only"), ["KEXP", "KCRW", "WXPN", "WFUV"])
         self.assertEqual(names("timing", "none"), ["WNCU", "WUNC"])
-        self.assertEqual(names("says_next", YES), ["WUNC"])
         self.assertEqual(names("scraped", YES), ["The", "WFUV"])
         self.assertEqual(names("platform", "NPR Cadence"), ["WYEP", "WBGO", "WUNC"])
         self.assertEqual(names("delay", UNKNOWN), ["KCRW", "WWOZ"])
@@ -124,9 +123,18 @@ class LineupTraitTests(unittest.TestCase):
         delays = {st.name.split()[0]: st.trait("delay") for st in STATIONS if isinstance(st.trait("delay"), int)}
         self.assertEqual(delays, {"KUTX": 63, "KEXP": 40, "The": 70, "WXPN": 40, "WFUV": 60, "WYEP": 75, "WBGO": 50, "WQXR": 50})
 
-    def test_a_zone_is_stated_where_a_feed_gives_local_time(self):
-        self.assertEqual({st.name: st.trait("feed_zone") for st in STATIONS if st.trait("feed_zone")},
-                         {"KUTX 98.9": "America/Chicago", "WXPN 88.5": "America/New_York"})
+    def test_a_zone_is_stated_where_a_feed_or_a_schedule_gives_local_time(self):
+        # KUTX and WXPN need it for their song start times. The rest need it for their schedules.
+        # KCRW Eclectic24 has no schedule and its feed gives an offset, so it states none.
+        zones = {st.name.split()[0]: st.trait("feed_zone").split("/")[1] for st in STATIONS if st.trait("feed_zone")}
+        self.assertEqual(zones, {"KUTX": "Chicago", "KEXP": "Los_Angeles", "The": "Chicago", "WXPN": "New_York",
+                                 "WFUV": "New_York", "WYEP": "New_York", "WWOZ": "Chicago", "WBGO": "New_York",
+                                 "WNCU": "New_York", "WQXR": "New_York", "WUNC": "New_York"})
+
+    def test_every_station_names_its_programme_guide(self):
+        self.assertEqual(names("guide", "cadence"), ["WYEP", "WBGO", "WUNC"])       # from their bundle
+        self.assertEqual(names("guide", "one_programme"), ["KCRW"])
+        self.assertEqual(names("guide", ""), [])
 
     def test_adverts_rest_on_three_looks(self):
         for st in STATIONS:
@@ -160,8 +168,7 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
 
     def test_wxpn_times_are_read_in_the_station_s_zone(self):
         rows = [{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}]
-        with mock.patch.object(np, "http_json", return_value=rows), \
-                mock.patch.object(np, "tunein_show", return_value=None):
+        with mock.patch.object(np, "http_json", return_value=rows):
             self.assertEqual(np.fetch_wxpn(BY_SLOT[5])["started"], 1797615954)
             self.assertNotIn("started", np.fetch_wxpn(station()))      # zone unknown: no guessing
 

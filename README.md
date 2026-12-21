@@ -77,7 +77,9 @@ for a couple of seconds and the music carries on. A phone playing on This device
   the error if there is one, and what is worth knowing about it (read from a web page, no song
   lengths, how far the sound runs behind, whether a connection can open with an advert). A feed
   that answers but has named nothing for half an hour is called out, which is how a web page
-  that changed its layout shows up.
+  that changed its layout shows up. The same place shows the station's programme schedule:
+  where it comes from, how many shows it holds, when it was last read, what it cannot show, and
+  the error if the last read failed.
 - **Streamers**: which are on, who leads, what is playing, volume and mute, and each one's
   firmware. A streamer whose presets are behind the lineup says so here, with what differs and
   a **Bring up to date** button (see "When a streamer was off for a change" below).
@@ -168,6 +170,27 @@ from how the stations report:
 - WNCU's song title is read from the audio stream itself, so the dashboard opens that stream for
   a moment about 1,400 times a day.
 
+### The programme guide
+
+Every card names the show or DJ on air, and under it when that ends and what follows: "Until
+5:00 PM, then Roots & Rhythm". The times are your phone's, wherever the station is.
+
+**Guide** in the header opens the whole lineup as a TV guide: stations down the side, hours
+across the top, from about an hour ago to the end of tomorrow. Scroll it sideways; the station
+names and the hours stay put, a line marks now, and the corner says whether you are looking at
+today or tomorrow.
+
+- Tap a show for its host and its times.
+- Tap a station's name to close the guide and open that station's card. Nothing in the guide
+  starts playback.
+- A show with a dashed outline that says "usually" is a guess: The Current does not publish
+  what is coming, so its later hours show what it had on the same day a week before.
+- A blank stretch means the station has not said. WFUV lists only its next few shows.
+- KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host or a special is not
+  shown there.
+
+Where each station's schedule comes from is in "Where the programme guide comes from" below.
+
 ### On the phone's home screen (full screen over HTTPS)
 
 The dashboard serves **https://onair.local** alongside plain **http://onair.local** using an
@@ -203,6 +226,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `tls.py` | Creates and renews the local HTTPS CA and server certificate (or loads supplied certificate files) for full-screen Android install and native Share. |
 | `service.py` | What the menu bar item runs: status, restart, update from GitHub, go back one version. Also the test gate the dashboard uses before it updates itself, and the git hooks that restart it when the code changes in this folder. |
 | `nowplaying.py` | One fetcher per kind of now-playing source. |
+| `schedule.py` | One reader per kind of programme schedule, and the store behind the cards' "then ..." line and the Guide. |
 | `wiim.py` | Talks to the streamers (playback, presets, groups, discovery). |
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
@@ -211,12 +235,12 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
-| `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
+| `tests/` | Offline tests: parsers, preset XML, the lineup and its traits, the song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, the icon, the programme schedules, the dashboard's cache and address, the status page, updating and going back, switched-off streamers, and that the change log and roadmap are well formed. |
 | `CHANGELOG.md` | What changed in each version, newest first. The same entries are on the repository's Releases page on GitHub. |
 | `release.py` | Checks the change log and publishes its entries as GitHub releases. |
 | `dev.py` | Developer and agent guardrails: one-command checks, secret scanner, worktree cleanup, and pre-commit hook. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), matching `Gemini PR Review` (`pr-review.yml`) and `Claude PR Review` (`claude-review.yml`) workflows that each post a fresh review comment per push, automatic GitHub Releases from `CHANGELOG.md`, daily station feed health check, and Dependabot. |
+| `.github/` | GitHub Actions CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, SHA-pinned Actions on `ubuntu-24.04`), matching `Gemini PR Review` (`pr-review.yml`) and `Claude PR Review` (`claude-review.yml`) workflows that each post a fresh review comment per push, automatic GitHub Releases from `CHANGELOG.md`, daily check of every station feed and programme schedule, and Dependabot. |
 | `ROADMAP.md` | Ideas for later, with the finished ones marked ✅. |
 | `CLAUDE.md` / `AGENTS.md` | Standing rules and parallel-session guide for working on this with AI coding agents. |
 
@@ -233,7 +257,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 service.py update                    # the menu's Update to latest main
     python3 service.py back                      # the menu's Go back one version
     python3 traits.py                            # how the stations differ, as a grid
-    python3 dashboard.py --check                 # test every station feed once
+    python3 dashboard.py --check                 # test every station feed and programme schedule once
     python3 youtube.py status                    # is YouTube Music connected, and how many saves are pending?
     python3 youtube.py setup                     # one-time Google OAuth setup (or open /youtube/setup)
     python3 youtube.py sync                      # backfill pending saved songs to the YouTube Music playlist
@@ -286,7 +310,6 @@ until its presets have been read by hand (`show`, `backup`) and
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
 | Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
-| TuneIn | show names for The Current, WXPN, WFUV | |
 | Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV | These feeds give a start time but no length. No match means no pie. |
 
 Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
@@ -344,6 +367,38 @@ what each observation rests on: which streams were seen to open with an advert o
 (KEXP and WFUV on one of three looks, WXPN and WUNC on two), which carry song titles, which
 feeds give a song's length, and so on. An answer nobody has checked shows as "?".
 
+## Where the programme guide comes from
+
+Each station publishes its schedule its own way, so `schedule.py` has a reader per kind, and
+each station names its reader in the `guide` trait. All twelve were read live on 20 Dec 2026,
+and where a station's now-playing feed names its show the two agreed.
+
+| Station | Where its schedule comes from | What it cannot show |
+| --- | --- | --- |
+| KUTX | NPR Composer, one day at a time | |
+| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | No hosts. |
+| KEXP | The station's weekly time slots | The regular week only: no guest hosts or specials. |
+| WXPN | The station's list of programmes, each with its weekly times | The regular week only. |
+| WNCU | The station's weekly schedule | The regular week only. Nothing is listed from midnight to 3 AM on Mondays or before 6 AM on Sundays. |
+| WWOZ | The weekly table on its site, read from the web page | The regular week only. |
+| WQXR | Its schedule page for each day, read from the web page | |
+| WFUV | The "on air" strip on its home page, read from the web page | Only its next few shows, about ten hours ahead. |
+| The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
+| KCRW Eclectic24 | Nothing to read | It is one programme around the clock. |
+
+The four read from web pages are fragile in the same way as the scraped now-playing feeds: when
+a site is redesigned that station's row in the guide says there is no schedule, its card loses
+the "then ..." line, and the status page says why. The cards and the guide keep the last good
+schedule in the meantime.
+
+A day-by-day schedule and the two that only know the near future (WFUV, The Current) are read
+again every 30 minutes; a weekly pattern every 6 hours; one that failed, five minutes later.
+Nothing is written to disk, so after a restart the guide says "Reading the schedules" for about
+20 seconds.
+
+On a card the station's own now-playing feed wins where it names the show, because it knows
+about today (WQXR's names a guest host). The schedule fills in where the feed names none.
+
 ## Things to know
 
 - Presets are written through an undocumented interface (the one the WiiM app uses). A
@@ -351,7 +406,8 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
 - The dashboard has no login. Keep it on the home network. The status page shows no keys or
   tokens, but it does show the streamers' addresses.
 - It asks all twelve stations what they are playing once a minute, round the clock, for the song
-  log (every 20 seconds while the page is open).
+  log (every 20 seconds while the page is open), and reads each station's programme schedule
+  every 30 minutes or every 6 hours.
 - Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install.
 - Ideas for later are in `ROADMAP.md`, where finished ones are marked ✅. What changed and when
   is in `CHANGELOG.md`.
