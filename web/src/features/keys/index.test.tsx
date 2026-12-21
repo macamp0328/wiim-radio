@@ -1,10 +1,383 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import Keys from './index';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  createSampleStore,
+  OnAirProvider,
+  OnAirSample,
+  type SampleSetName,
+  type StationRow,
+  useOnAir,
+} from '../../api';
+import Keys, { last10Hash } from './index';
+import { LONG_PRESS_MS, StationKey } from './StationKey';
+import { markOf, shortName, songBox, spokenName } from './what';
 
-describe('keys', () => {
-  it('draws its stub', () => {
-    render(<Keys />);
-    expect(screen.getByText('keys')).toBeInTheDocument();
+function Toasts() {
+  const { toast } = useOnAir();
+  return <output data-testid="toast">{toast?.message ?? ''}</output>;
+}
+
+function sample(set: SampleSetName) {
+  return render(
+    <OnAirSample set={set}>
+      <Keys />
+    </OnAirSample>,
+  );
+}
+
+function withStore(set: SampleSetName, switchMs?: number) {
+  const s = createSampleStore({ set, switchMs });
+  render(
+    <OnAirProvider store={s.store}>
+      <Keys />
+      <Toasts />
+    </OnAirProvider>,
+  );
+  return s;
+}
+
+const keys = () => screen.getAllByRole('button');
+const keyOf = (slot: number) => {
+  const el = document.querySelector<HTMLButtonElement>(`.stkey[data-slot="${slot}"]`);
+  if (!el) throw new Error(`no key for slot ${slot}`);
+  return el;
+};
+const plays = (s: { server: { calls: string[] } }) =>
+  s.server.calls.filter((c) => c.startsWith('POST /api/play/'));
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('the tray', () => {
+  it('has one key per station: 13 in the house, 18 padded', () => {
+    const { unmount } = sample('house');
+    expect(keys()).toHaveLength(13);
+    unmount();
+    sample('padded');
+    expect(keys()).toHaveLength(18);
+  });
+
+  it('latches the playing station and nothing else', () => {
+    sample('house');
+    const down = keys().filter((k) => k.getAttribute('aria-pressed') === 'true');
+    expect(down).toHaveLength(1);
+    expect(down[0]).toHaveAttribute('data-playing', 'true');
+    expect(down[0]).toHaveAttribute('data-latched', 'true');
+  });
+
+  it('latches nothing when stopped', () => {
+    sample('stopped');
+    expect(keys().filter((k) => k.getAttribute('aria-pressed') === 'true')).toHaveLength(0);
+  });
+
+  it('shows no preset numbers and marks no extra station differently', () => {
+    sample('padded');
+    expect(screen.queryByText(/^0?\d{1,2}$/, { selector: '.stkey-name' })).toBeNull();
+    const first = keyOf(1).className;
+    expect(keyOf(15).className).toBe(first);
+  });
+
+  it('draws the listener count as a bare number', () => {
+    sample('house');
+    const bubble = keyOf(1).querySelector('.stkey-count');
+    expect(bubble?.textContent).toMatch(/^\d+$/);
+  });
+
+  it('is one scrolling list inside a labelled tray, with no genre chips', () => {
+    sample('padded');
+    expect(screen.getByRole('region', { name: 'Stations' })).toBeInTheDocument();
+    expect(screen.queryByText(/jazz|news|filter/i, { selector: 'button' })).toBeNull();
+  });
+});
+
+describe('tapping a key', () => {
+  it('drops the key at once, and releases the last one when the switch lands', async () => {
+    const s = withStore('house');
+    const before = keys().find((k) => k.getAttribute('aria-pressed') === 'true');
+    expect(before).toBeDefined();
+    const target = keys().find((k) => k.getAttribute('aria-pressed') === 'false') as HTMLElement;
+    fireEvent.click(target);
+    await waitFor(() => expect(target).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(before).toHaveAttribute('aria-pressed', 'false'));
+    expect(plays(s)).toHaveLength(1);
+    expect(keys().filter((k) => k.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+  });
+
+  it('says so in the toast when a switch is underway, and starts no second one', async () => {
+    const s = withStore('switching');
+    const target = keyOf(1);
+    fireEvent.click(target);
+    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent(/Switching to WYEP/));
+    expect(plays(s)).toHaveLength(0);
+  });
+
+  it('shows the key being tuned as held down, with an amber lamp and aria-busy', () => {
+    sample('switching');
+    const tuning = keyOf(7);
+    expect(tuning).toHaveAttribute('data-tuning', 'true');
+    expect(tuning).toHaveAttribute('aria-pressed', 'true');
+    expect(tuning).toHaveAttribute('aria-busy', 'true');
+    expect(tuning.querySelector('.stkey-lamp')).toHaveAttribute('data-lamp', 'tuning');
+  });
+
+  it('keeps keyboard focus on the same key through a redraw', async () => {
+    withStore('house');
+    const target = keyOf(2);
+    target.focus();
+    expect(target).toHaveFocus();
+    fireEvent.click(target);
+    await waitFor(() => expect(target).toHaveAttribute('aria-pressed', 'true'));
+    expect(keyOf(2)).toBe(target);
+    expect(target).toHaveFocus();
+  });
+});
+
+describe('what a key says', () => {
+  it('shows the song and artist of a station playing a song', () => {
+    sample('house');
+    const box = keyOf(1).querySelector('.stkey-song') as HTMLElement;
+    expect(box.querySelector('.stkey-main')?.textContent).toBeTruthy();
+    expect(box.querySelector('.stkey-sub')?.textContent).toBeTruthy();
+  });
+
+  it('shows the programme name, not a song, for a programme', () => {
+    sample('house');
+    const box = keyOf(5).querySelector('.stkey-song') as HTMLElement;
+    expect(box).toHaveAttribute('data-kind', 'programme');
+    expect(box.querySelector('.stkey-main')).toHaveTextContent('World Cafe with Raina Douris');
+    expect(keyOf(5)).toHaveAccessibleName(/programme World Cafe/);
+  });
+
+  it('says quietly that a late feed is late, and keeps its last song', () => {
+    sample('stale');
+    const box = keyOf(6).querySelector('.stkey-song') as HTMLElement;
+    expect(box).toHaveAttribute('data-stale', 'true');
+    expect(within(box).getByText('Feed is late')).toBeInTheDocument();
+    expect(keyOf(6)).toHaveAccessibleName(/feed is late/i);
+  });
+
+  it('says a feed is unavailable inside the song box', () => {
+    sample('down');
+    const box = keyOf(10).querySelector('.stkey-song') as HTMLElement;
+    expect(box).toHaveAttribute('data-kind', 'down');
+    expect(within(box).getByText('Feed unavailable')).toBeInTheDocument();
+  });
+
+  it('gives every song box the same class whatever it holds', () => {
+    sample('stale');
+    const boxes = Array.from(document.querySelectorAll('.stkey-song'));
+    expect(boxes).toHaveLength(13);
+    for (const b of boxes) expect(b.className).toBe(boxes[0]?.className);
+  });
+
+  it('is one button with a full spoken name and says the second action exists', () => {
+    sample('house');
+    const playing = keys().find((k) => k.getAttribute('aria-pressed') === 'true') as HTMLElement;
+    expect(playing).toHaveAccessibleName(/^.+, .+\. Playing: .+ by .+\./);
+    const hint = playing.getAttribute('aria-describedby');
+    expect(hint).toBeTruthy();
+    expect(document.getElementById(hint as string)).toHaveTextContent(
+      /hold.*Shift and Enter.*last 10/i,
+    );
+    expect(playing).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter');
+    expect(keys().find((k) => k.getAttribute('aria-pressed') === 'false')).toHaveAccessibleName(
+      /On now:/,
+    );
+  });
+});
+
+describe('the long press', () => {
+  const press = (el: HTMLElement, x = 10, y = 10) =>
+    fireEvent.pointerDown(el, { button: 0, pointerType: 'touch', clientX: x, clientY: y });
+
+  it('opens that station\u2019s Last 10 once, without tuning, and eats the tap that follows', () => {
+    vi.useFakeTimers();
+    const s = withStore('house');
+    const key = keyOf(3);
+    press(key);
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS - 1);
+    });
+    expect(window.location.hash).toBe('');
+    act(() => {
+      vi.advanceTimersByTime(2);
+    });
+    expect(window.location.hash).toBe(last10Hash(3));
+    // the finger lifts: the browser sends the click, which must not tune
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    // and a long hold does not fire twice
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(plays(s)).toHaveLength(0);
+    // the next plain tap works again
+    fireEvent.click(key);
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('does not fire the tap when released early, and the tap still tunes', () => {
+    vi.useFakeTimers();
+    const s = withStore('house');
+    const key = keyOf(3);
+    press(key);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(window.location.hash).toBe('');
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('cancels when the finger moves (the tray is scrolling)', () => {
+    vi.useFakeTimers();
+    withStore('house');
+    const key = keyOf(3);
+    press(key, 10, 10);
+    fireEvent.pointerMove(key, { pointerType: 'touch', clientX: 10, clientY: 40 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 500);
+    });
+    expect(window.location.hash).toBe('');
+  });
+
+  it('cancels when the browser takes the touch for a scroll', () => {
+    vi.useFakeTimers();
+    withStore('house');
+    const key = keyOf(3);
+    press(key);
+    fireEvent.pointerCancel(key);
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 500);
+    });
+    expect(window.location.hash).toBe('');
+  });
+
+  it('forgives a finger that wobbles a little', () => {
+    vi.useFakeTimers();
+    withStore('house');
+    const key = keyOf(3);
+    press(key, 10, 10);
+    fireEvent.pointerMove(key, { pointerType: 'touch', clientX: 13, clientY: 12 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+    });
+    expect(window.location.hash).toBe(last10Hash(3));
+  });
+
+  it('keeps the phone\u2019s own menu away from a touch hold, but not a mouse click', () => {
+    withStore('house');
+    const key = keyOf(3);
+    press(key);
+    expect(fireEvent.contextMenu(key)).toBe(false); // prevented
+    fireEvent.pointerUp(key);
+    fireEvent.pointerDown(key, { button: 0, pointerType: 'mouse' });
+    expect(fireEvent.contextMenu(key)).toBe(true);
+  });
+});
+
+describe('Shift+Enter', () => {
+  it('opens Last 10 for the focused key and does not tune', () => {
+    const s = withStore('house');
+    const key = keyOf(4);
+    key.focus();
+    const free = fireEvent.keyDown(key, { key: 'Enter', shiftKey: true });
+    expect(free).toBe(false); // default prevented: no click follows
+    expect(window.location.hash).toBe(last10Hash(4));
+    expect(plays(s)).toHaveLength(0);
+  });
+
+  it('leaves plain Enter to the button, which clicks and tunes', () => {
+    const s = withStore('house');
+    const key = keyOf(4);
+    expect(fireEvent.keyDown(key, { key: 'Enter' })).toBe(true);
+    fireEvent.click(key);
+    expect(plays(s)).toHaveLength(1);
+    expect(window.location.hash).toBe('');
+  });
+});
+
+describe('the logo', () => {
+  const row = (over: Partial<StationRow> = {}): StationRow => ({
+    slot: 99,
+    preset: false,
+    name: 'The Current',
+    city: 'Minneapolis',
+    tag: '',
+    quality: '',
+    url: 'https://example.test/stream',
+    logo: 'https://example.test/logo.png',
+    look: {
+      hue: 128,
+      lightness: 0.8,
+      pulse: { kind: 'breathe', period: 2.6 },
+      lat: 0,
+      lon: 0,
+      zone: 'UTC',
+    },
+    stale: false,
+    title: 'Right Back to It',
+    artist: 'Waxahatchee',
+    playing: false,
+    tuning: false,
+    canPlay: true,
+    listeners: 0,
+    listenersAreSample: true,
+    songSaved: false,
+    songSaving: false,
+    ...over,
+  });
+  const draw = (st: StationRow) =>
+    render(<StationKey station={st} onTune={() => {}} onLast10={() => {}} />);
+
+  it('shows the drawn mark until the logo loads, then the logo', () => {
+    const { container } = draw(row());
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img).toHaveAttribute('src', 'https://example.test/logo.png');
+    expect(container.querySelector('[data-mark]')).toHaveTextContent('TC');
+    fireEvent.load(img);
+    expect(container.querySelector('[data-mark]')).toBeNull();
+    expect(container.querySelector('img')).toHaveAttribute('data-loaded', 'true');
+  });
+
+  it('keeps the drawn mark when the logo fails to load', () => {
+    const { container } = draw(row());
+    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-mark]')).toHaveTextContent('TC');
+  });
+
+  it('never loads a logo that is not a plain http or https address', () => {
+    const { container } = draw(row({ logo: 'javascript:alert(1)' }));
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-mark]')).toBeInTheDocument();
+  });
+
+  it('draws the mark when the station has no logo, and no bubble for no listeners', () => {
+    const { container } = draw(row({ logo: '' }));
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.stkey-count')).toBeNull();
+  });
+});
+
+describe('words', () => {
+  it('makes a mark from a name', () => {
+    expect(markOf('The Current')).toBe('TC');
+    expect(markOf('KEXP 90.3')).toBe('KEX');
+    expect(markOf('104.5 Dave FM')).toBe('DF');
+    expect(markOf('WNCU')).toBe('WNC');
+    expect(shortName('KEXP 90.3')).toBe('KEXP');
+    expect(shortName('104.5 Dave FM')).toBe('104.5 Dave FM');
+  });
+
+  it('has the same words for a station with nothing to say', () => {
+    const base = { stale: false, playing: false, tuning: false, listeners: 0 } as StationRow;
+    expect(songBox(base).kind).toBe('none');
+    expect(spokenName({ ...base, name: 'X', city: 'Y' })).toContain('no song information');
   });
 });
