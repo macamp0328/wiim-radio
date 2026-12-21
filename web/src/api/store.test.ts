@@ -1,0 +1,800 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSampleAudio } from './audio';
+import type { Client, Result } from './client';
+import { BASE_NOW, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
+import { needsLook } from './helpers';
+import { createSampleStore, type SampleStoreOptions } from './react';
+import { sampleListeners } from './sample';
+import {
+  CATCH_UP_MS,
+  CATCH_UP_TRIES,
+  createStore,
+  MODE_KEY,
+  type OnAir,
+  REFRESH_MS,
+  type Store,
+} from './store';
+import type { NowAnswer } from './types';
+
+const clock = () => BASE_NOW;
+const made: Store[] = [];
+
+function sample(
+  set: SampleStoreOptions['set'] = 'house',
+  more: Omit<SampleStoreOptions, 'set'> = {},
+) {
+  const s = createSampleStore({ set, clock, ...more });
+  made.push(s.store);
+  return s;
+}
+
+afterEach(() => {
+  for (const s of made.splice(0)) s.destroy();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const view = (s: { store: Store }): OnAir => s.store.getSnapshot();
+
+describe.each(SAMPLE_SET_NAMES)('sample set %s', (name: SampleSetName) => {
+  it('shows at once, already filled in', () => {
+    const v = view(sample(name));
+    expect(v.ready).toBe(true);
+    expect(v.connection).toBe('ok');
+    expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
+    expect(v.inHouse).toBe(name !== 'hosted');
+    expect(v.saved.data?.items).toHaveLength(3);
+    expect(v.guide.data?.stations).toHaveLength(v.stations.length);
+    expect(v.status.data?.feeds).toHaveLength(v.stations.length);
+    expect(Object.keys(v.history)).toHaveLength(v.stations.length);
+  });
+
+  it('gives every station a look and a listener count', () => {
+    for (const st of view(sample(name)).stations) {
+      expect(st.look, st.name).toBeTruthy();
+      expect(st.listeners).toBe(sampleListeners(st.slot));
+      expect(st.listenersAreSample).toBe(true);
+    }
+  });
+
+  it('latches at most one key', () => {
+    expect(view(sample(name)).stations.filter((s) => s.playing).length).toBeLessThanOrEqual(1);
+  });
+
+  it('reaches the same place when it asks the sample server, as a real page would', async () => {
+    const s = sample(name, { ask: true });
+    expect(view(s).ready).toBe(false);
+    const unsubscribe = s.store.subscribe(() => {});
+    await vi.waitFor(() => expect(view(s).ready).toBe(true));
+    await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
+    const v = view(s);
+    expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
+    expect(v.inHouse).toBe(name !== 'hosted');
+    expect(v.mode).toBe(
+      sample(name).server.state.mode === 'phone' || name === 'hosted' ? 'phone' : 'house',
+    );
+    unsubscribe();
+  });
+});
+
+describe('what is playing, where', () => {
+  it('house: The Current is latched on every streamer', () => {
+    const v = view(sample('house'));
+    expect(v.mode).toBe('house');
+    expect(v.playingSlot).toBe(4);
+    expect(v.playing?.name).toBe('The Current');
+    expect(v.houseLive).toBe(true);
+    expect(v.phoneLive).toBe(false);
+    expect(v.leader?.name).toBe('Living room');
+    expect(v.canStop).toBe(true);
+    expect(v.stations.every((s) => s.canPlay)).toBe(true);
+  });
+
+  it('phone: KEXP plays here and the house is quiet', () => {
+    const v = view(sample('phone'));
+    expect(v.mode).toBe('phone');
+    expect(v.playingSlot).toBe(2);
+    expect(v.phoneLive).toBe(true);
+    expect(v.houseLive).toBe(false);
+  });
+
+  it('stopped: nothing latched, nothing to stop', () => {
+    const v = view(sample('stopped'));
+    expect(v.playing).toBeNull();
+    expect(v.canStop).toBe(false);
+  });
+
+  it('switching: the target is being tuned and no key can be pressed', () => {
+    const v = view(sample('switching'));
+    expect(v.switching).toMatchObject({ slot: 7, name: 'WYEP 91.3' });
+    expect(v.stations.find((s) => s.slot === 7)?.tuning).toBe(true);
+    expect(v.stations.filter((s) => s.tuning)).toHaveLength(1);
+    expect(v.stations.some((s) => s.canPlay)).toBe(false);
+    expect(v.canStop).toBe(true);
+    // The old station stays latched until the leader says otherwise, as on today's page.
+    expect(v.playingSlot).toBe(4);
+  });
+
+  it('stale: shows the last good answer, marked', () => {
+    const v = view(sample('stale'));
+    expect(v.stations.filter((s) => s.stale).map((s) => s.slot)).toEqual([6, 9]);
+    expect(v.stations.find((s) => s.slot === 6)?.title).toBeTruthy();
+  });
+
+  it('down: a feed that never answered has a note and no song', () => {
+    const wnc = view(sample('down')).stations.find((s) => s.slot === 10);
+    expect(wnc?.note).toBe('Feed unavailable');
+    expect(wnc?.title).toBeUndefined();
+    expect(wnc?.songSaved).toBe(false);
+  });
+
+  it('mini-off: the house still plays, one streamer is offline', () => {
+    const v = view(sample('mini-off'));
+    expect(v.devices.map((d) => d.ok)).toEqual([true, true, false]);
+    expect(v.playingSlot).toBe(4);
+  });
+
+  it('needs-look: the Status words for each streamer', () => {
+    expect(view(sample('needs-look')).devices.map(needsLook)).toEqual([
+      '',
+      'presets behind',
+      'firmware changed',
+    ]);
+  });
+
+  it('no-youtube: not connected, songs are only saved here', () => {
+    const v = view(sample('no-youtube'));
+    expect(v.youtube?.connected).toBe(false);
+    expect(v.saved.data?.pending).toBe(3);
+  });
+
+  it('hosted: no house, so only This phone', () => {
+    const s = sample('hosted');
+    const v = view(s);
+    expect(v.inHouse).toBe(false);
+    expect(v.mode).toBe('phone');
+    expect(v.devices).toEqual([]);
+    expect(v.leader).toBeNull();
+    s.store.getSnapshot().actions.setMode('house');
+    expect(view(s).mode).toBe('phone');
+  });
+
+  it('puts a real listener count ahead of the sample one', () => {
+    const s = sample('house');
+    const set = s.server.state.now;
+    const st = set.stations[0];
+    if (!st) throw new Error('no station');
+    st.listeners = 41;
+    const real = sample(s.server.state);
+    const row = view(real).stations[0];
+    expect(row?.listeners).toBe(41);
+    expect(row?.listenersAreSample).toBe(false);
+  });
+});
+
+describe('playing in the house', () => {
+  it('latches the key that was pressed, on the sample, with no network', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const s = sample('stopped');
+    await view(s).actions.play(7);
+    expect(s.server.calls).toContain('POST /api/play/7');
+    expect(view(s).playingSlot).toBe(7);
+    expect(view(s).switching).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows the switch while it is underway, and ignores another key meanwhile', async () => {
+    vi.useFakeTimers();
+    const s = sample('stopped', { switchMs: 2000 });
+    const first = view(s).actions.play(3);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(view(s).switching).toMatchObject({ slot: 3 });
+    expect(view(s).stations.find((r) => r.slot === 3)?.tuning).toBe(true);
+    await view(s).actions.play(5); // ignored, like a disabled key
+    expect(s.server.calls.filter((c) => c.startsWith('POST /api/play'))).toEqual([
+      'POST /api/play/3',
+    ]);
+    await vi.advanceTimersByTimeAsync(2100);
+    await first;
+    expect(view(s).switching).toBeNull();
+    expect(view(s).playingSlot).toBe(3);
+  });
+
+  it('asks again a moment after, then again for the followers', async () => {
+    vi.useFakeTimers();
+    const s = sample('stopped');
+    await view(s).actions.play(3);
+    const asked = () => s.server.calls.filter((c) => c === 'GET /api/now').length;
+    await vi.advanceTimersByTimeAsync(0);
+    const first = asked();
+    expect(first).toBeGreaterThanOrEqual(1);
+    await vi.advanceTimersByTimeAsync(2600);
+    expect(asked()).toBe(first + 1);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(asked()).toBe(first + 2);
+  });
+
+  it('stops the house, and cancels a switch underway', async () => {
+    vi.useFakeTimers();
+    const s = sample('house', { switchMs: 3000 });
+    const press = view(s).actions.play(8);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(view(s).switching).toBeTruthy();
+    const stopped = view(s).actions.stop();
+    expect(view(s).switching).toBeNull();
+    await vi.advanceTimersByTimeAsync(3500);
+    await Promise.all([press, stopped]);
+    expect(view(s).playing).toBeNull();
+    expect(view(s).canStop).toBe(false);
+    expect(view(s).stopping).toBe(false);
+  });
+
+  it('says why when a switch is refused, and keeps the busy switch it was told about', async () => {
+    const switching = { slot: 9, name: 'WBGO 88.3', started: BASE_NOW };
+    // Someone else's tap got there first: this page did not know yet, and the server says so.
+    let taken = false;
+    const client = fakeClient({
+      play: async () => {
+        taken = true;
+        return {
+          ok: false,
+          error: { kind: 'busy', message: 'Switching to WBGO 88.3', status: 409, switching },
+        };
+      },
+      now: async () => ({ ok: true, data: { ...fixedNow(), switching: taken ? switching : null } }),
+    });
+    const s = createStoreOn(client);
+    await vi.waitFor(() => expect(s.getSnapshot().ready).toBe(true));
+    await s.getSnapshot().actions.play(2);
+    expect(s.getSnapshot().toast).toMatchObject({
+      message: 'Switching to WBGO 88.3',
+      kind: 'error',
+    });
+    expect(s.getSnapshot().switching).toMatchObject({ slot: 9 });
+  });
+
+  it('warns when the music plays but a streamer would not join', async () => {
+    const client = fakeClient({
+      play: async () => ({
+        ok: true,
+        data: { ok: true, noop: false, warnings: ['Kitchen did not join'] },
+      }),
+    });
+    const s = createStoreOn(client);
+    await vi.waitFor(() => expect(s.getSnapshot().ready).toBe(true));
+    await s.getSnapshot().actions.play(2);
+    expect(s.getSnapshot().toast?.message).toBe('Playing, but: Kitchen did not join');
+  });
+});
+
+describe('playing on this phone', () => {
+  it('goes loading, then playing, and the key latches', async () => {
+    const s = sample('hosted');
+    await view(s).actions.play(5);
+    expect(s.audio.log).toEqual([`play ${view(s).stations.find((r) => r.slot === 5)?.url}`]);
+    await vi.waitFor(() => expect(view(s).phone).toEqual({ slot: 5, status: 'playing' }));
+    expect(view(s).playingSlot).toBe(5);
+    expect(view(s).canStop).toBe(true);
+    expect(s.server.calls.some((c) => c.startsWith('POST'))).toBe(false);
+  });
+
+  it('shows loading as tuning, and counts it as playing', async () => {
+    const audio = createSampleAudio({ start: 'hold' });
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    const row = view(s).stations.find((r) => r.slot === 5);
+    expect(row).toMatchObject({ playing: true, tuning: true });
+    expect(view(s).phone.status).toBe('loading');
+    audio.emit('playing');
+    expect(view(s).phone.status).toBe('playing');
+    audio.emit('waiting');
+    expect(view(s).phone.status).toBe('loading');
+  });
+
+  it('says so when the speaker refuses', async () => {
+    const s = sample('hosted', { audio: createSampleAudio({ start: 'fail' }) });
+    await view(s).actions.play(5);
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error' });
+    expect(view(s).toast?.message).toBe('Could not start WXPN 88.5 on this device');
+    expect(view(s).playing).toBeNull();
+  });
+
+  it('says so once when the stream drops', async () => {
+    const audio = createSampleAudio();
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
+    audio.emit('error');
+    expect(view(s).phone.status).toBe('error');
+    expect(view(s).toast?.message).toBe('Could not play stream on this device');
+  });
+
+  it('stops by itself when the speaker is paused from outside, or the stream ends', async () => {
+    const audio = createSampleAudio();
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
+    audio.emit('paused');
+    expect(view(s).phone).toEqual({ slot: null, status: 'stopped' });
+    await view(s).actions.play(5);
+    audio.emit('ended');
+    expect(view(s).phone.slot).toBeNull();
+  });
+
+  it('does nothing about a key that is already playing here, and stops on Stop', async () => {
+    const s = sample('hosted');
+    await view(s).actions.play(5);
+    await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
+    await view(s).actions.play(5);
+    expect(s.audio.log).toHaveLength(1);
+    await view(s).actions.stop();
+    expect(s.audio.log.at(-1)).toBe('stop');
+    expect(view(s).phone).toEqual({ slot: null, status: 'stopped' });
+  });
+
+  it('will not play a station that has no stream', async () => {
+    const s = sample('hosted');
+    const set = s.server.state;
+    const st = set.now.stations[0];
+    if (st) st.url = '';
+    const t = sample(set);
+    await view(t).actions.play(1);
+    expect(view(t).toast?.message).toBe('No stream URL available for KUTX 98.9');
+    expect(view(t).phone.slot).toBeNull();
+  });
+});
+
+describe('remembering the mode on the device', () => {
+  const storage = () => {
+    const kept = new Map<string, string>();
+    return {
+      kept,
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+    };
+  };
+
+  it("keeps it under the key today's page uses, so both pages agree", async () => {
+    const disk = storage();
+    const store = createStoreOn(fakeClient(), { storage: disk });
+    await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
+    store.getSnapshot().actions.setMode('phone');
+    expect(MODE_KEY).toBe('mode');
+    expect(disk.kept.get('mode')).toBe('device');
+    store.getSnapshot().actions.setMode('house');
+    expect(disk.kept.get('mode')).toBe('house');
+  });
+
+  it('starts in the remembered mode', async () => {
+    const disk = storage();
+    disk.kept.set('mode', 'device');
+    const store = createStoreOn(fakeClient(), { storage: disk });
+    await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
+    expect(store.getSnapshot().mode).toBe('phone');
+  });
+
+  it('survives a device that will not store anything', async () => {
+    const store = createStoreOn(fakeClient(), {
+      storage: {
+        getItem: () => {
+          throw new Error('blocked');
+        },
+        setItem: () => {
+          throw new Error('blocked');
+        },
+      },
+    });
+    await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
+    store.getSnapshot().actions.setMode('phone');
+    expect(store.getSnapshot().mode).toBe('phone'); // it just is not remembered
+  });
+});
+
+describe('saving, sharing and the saved list', () => {
+  it('saves to YouTube Music when connected, and remembers the song is saved', async () => {
+    const s = sample('house');
+    const v = view(s);
+    const row = v.stations.find((r) => r.slot === 1);
+    if (!row?.title) throw new Error('no song');
+    expect(v.isSaved(row.title, row.artist)).toBe(false);
+    const result = await v.actions.save({
+      station: row.name,
+      title: row.title,
+      artist: row.artist,
+      album: row.album,
+    });
+    expect(result?.status).toBe('added');
+    expect(view(s).isSaved(row.title, row.artist)).toBe(true);
+    expect(view(s).isSaved(row.title.toUpperCase(), `${row.artist} feat. Someone`)).toBe(true);
+    expect(view(s).stations[0]?.songSaved).toBe(true);
+    expect(view(s).savedCount).toBe(4);
+    expect(view(s).toast).toMatchObject({
+      kind: 'ok',
+      message: 'Added to "On Air" on YouTube Music',
+    });
+    expect(view(s).isSaving(row.title, row.artist)).toBe(false);
+    await vi.waitFor(() => expect(view(s).saved.data?.items).toHaveLength(4));
+  });
+
+  it('keeps a song only here when YouTube Music is not connected', async () => {
+    const s = sample('no-youtube');
+    await view(s).actions.save({
+      station: 'KUTX 98.9',
+      title: 'Hot Blooded',
+      artist: 'New Constellations',
+    });
+    expect(view(s).toast).toMatchObject({
+      kind: 'warn',
+      message: 'Saved locally. Connect YouTube Music once to add it to your playlist.',
+    });
+    expect(view(s).isSaved('Hot Blooded', 'New Constellations')).toBe(true);
+  });
+
+  it('says so when the song is already in the playlist, and counts it once', async () => {
+    const s = sample('house');
+    const song = {
+      station: 'KEXP 90.3',
+      title: 'Hold the Light',
+      artist: 'The Velvet Cartographers',
+    };
+    const first = await view(s).actions.save(song);
+    expect(first?.status).toBe('already_saved');
+    expect(view(s).toast?.message).toBe('Already in "On Air"');
+    expect(view(s).savedCount).toBe(3);
+  });
+
+  it('shows a refusal in a toast', async () => {
+    const s = sample('house');
+    const result = await view(s).actions.save({ station: 'KEXP 90.3', title: '' });
+    expect(result).toBeNull();
+    expect(view(s).toast).toMatchObject({
+      kind: 'error',
+      message: 'Station and title are required',
+    });
+  });
+
+  it('does not save the same song twice at the same time', async () => {
+    const s = sample('house', { latencyMs: 0 });
+    const song = { station: 'KUTX 98.9', title: 'Brand New', artist: 'Someone' };
+    const a = view(s).actions.save(song);
+    const b = view(s).actions.save(song);
+    expect(await b).toBeNull();
+    expect((await a)?.status).toBe('added');
+    expect(s.server.calls.filter((c) => c === 'POST /api/save')).toHaveLength(1);
+  });
+
+  describe('share', () => {
+    const song = { station: 'KEXP 90.3', title: 'Aquemini', artist: 'Outkast' };
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share');
+      Reflect.deleteProperty(navigator, 'canShare');
+      Reflect.deleteProperty(navigator, 'clipboard');
+      Reflect.deleteProperty(window, 'isSecureContext');
+    });
+
+    const secure = () =>
+      Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+
+    it('asks to set up YouTube Music when there is no way to find the song', async () => {
+      const s = sample('no-youtube');
+      const done = await view(s).actions.share(song);
+      expect(done).toEqual({
+        kind: 'failed',
+        message: 'Connect YouTube Music first to share direct song links',
+      });
+      expect(view(s).toast?.kind).toBe('error');
+    });
+
+    it("hands the link to the phone's share sheet when it has one", async () => {
+      secure();
+      const share = vi.fn(async () => {});
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+      const s = sample('house');
+      expect(await view(s).actions.share(song)).toEqual({ kind: 'shared' });
+      expect(share).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Aquemini - Outkast',
+          url: expect.stringContaining('music.youtube.com'),
+        }),
+      );
+    });
+
+    it('treats a closed share sheet as done', async () => {
+      secure();
+      Object.defineProperty(navigator, 'share', {
+        value: async () => {
+          throw new DOMException('closed', 'AbortError');
+        },
+        configurable: true,
+      });
+      expect(await view(sample('house')).actions.share(song)).toEqual({ kind: 'cancelled' });
+    });
+
+    it('copies the message when there is no share sheet', async () => {
+      secure();
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const s = sample('house');
+      expect(await view(s).actions.share(song)).toEqual({ kind: 'copied' });
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining('Aquemini by Outkast on KEXP 90.3'),
+      );
+      expect(view(s).toast).toMatchObject({ kind: 'ok', message: 'Link copied to clipboard' });
+    });
+
+    it('offers the text to copy by hand when nothing else works', async () => {
+      document.execCommand = vi.fn(() => false);
+      const done = await view(sample('house')).actions.share(song);
+      expect(done.kind).toBe('copy-dialog');
+      if (done.kind === 'copy-dialog') expect(done.text).toContain('Aquemini');
+    });
+  });
+
+  it('syncs what is waiting and reloads the list', async () => {
+    const s = sample('house');
+    const done = await view(s).actions.syncSaved();
+    expect(done).toMatchObject({ ok: true, synced: 1, remaining: 0 });
+    expect(view(s).toast).toMatchObject({ kind: 'ok', message: 'Synced 1 song' });
+    await vi.waitFor(() => expect(view(s).saved.data?.pending).toBe(0));
+  });
+
+  it('says what is wrong when YouTube Music is not connected', async () => {
+    const s = sample('no-youtube');
+    await view(s).actions.syncSaved();
+    expect(view(s).toast).toMatchObject({ kind: 'error', message: 'Connect YouTube Music first' });
+  });
+});
+
+describe('what is read on request', () => {
+  it('reads the Last 10 of any station, not only the playing one', async () => {
+    const s = sample('house', { ask: true });
+    await view(s).actions.loadHistory(13);
+    const h = view(s).history[13];
+    expect(h?.data?.name).toBe('104.5 Dave FM');
+    expect(h?.data?.entries).toHaveLength(10);
+    expect(h?.error).toBeNull();
+    expect(s.server.calls).toContain('GET /api/history/13');
+  });
+
+  it('keeps the last good list when a read fails, and says why', async () => {
+    const calls: number[] = [];
+    const client = fakeClient({
+      history: async (slot) => {
+        calls.push(slot);
+        return calls.length === 1
+          ? { ok: true, data: { slot, name: 'x', entries: [] } }
+          : { ok: false, error: { kind: 'network', message: 'Dashboard server not reachable' } };
+      },
+    });
+    const store = createStoreOn(client);
+    await store.getSnapshot().actions.loadHistory(2);
+    await store.getSnapshot().actions.loadHistory(2);
+    const h = store.getSnapshot().history[2];
+    expect(h?.data).toEqual({ slot: 2, name: 'x', entries: [] });
+    expect(h?.error).toBe('Dashboard server not reachable');
+    expect(h?.loading).toBe(false);
+  });
+
+  it('loads the Guide, Status and version when asked', async () => {
+    const s = sample('house', { ask: true });
+    await Promise.all([
+      view(s).actions.loadGuide(),
+      view(s).actions.loadStatus(),
+      view(s).actions.loadVersion(),
+    ]);
+    expect(view(s).guide.data?.ready).toBe(true);
+    expect(view(s).status.data?.feeds.length).toBe(13);
+    expect(view(s).version.data?.commit).toBeTruthy();
+  });
+
+  it('writes presets to one streamer and reads Status again', async () => {
+    const s = sample('needs-look');
+    const kitchen = view(s).devices[1];
+    if (!kitchen) throw new Error('no streamer');
+    const result = await view(s).actions.applyPresets(kitchen.ip);
+    expect(result).toMatchObject({ ok: true, data: { written: 2 } });
+    await vi.waitFor(() => expect(view(s).devices[1]?.presets?.behind).toBe(0));
+  });
+
+  it('saves the YouTube keys and reads the answer again', async () => {
+    const s = sample('no-youtube');
+    const result = await view(s).actions.saveYouTubeConfig({ client_id: 'a', client_secret: 'b' });
+    expect(result.ok && result.data.status.has_client).toBe(true);
+    await vi.waitFor(() => expect(view(s).youtube?.has_client).toBe(true));
+  });
+});
+
+describe('the clock', () => {
+  it("measures by the server's clock, not the phone's", () => {
+    const seed = { ...sampleSeed(), now: { ...fixedNow(), now: 5000 } };
+    let local = 4000;
+    const store = createStoreOn(fakeClient(), { seed, clock: () => local, poll: false });
+    expect(store.getSnapshot().serverNow()).toBe(5000);
+    local += 60; // a minute later by the phone's clock
+    expect(store.getSnapshot().serverNow()).toBe(5060);
+  });
+});
+
+describe('polling', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  function counting(age: () => number, extra: Partial<NowAnswer> = {}) {
+    let n = 0;
+    const client = fakeClient({
+      now: async () => {
+        n++;
+        return { ok: true, data: { ...fixedNow(), age: age(), ...extra } };
+      },
+    });
+    return { client, count: () => n };
+  }
+
+  it('asks at once, then every 30 seconds while the page is visible', async () => {
+    const { client, count } = counting(() => 1);
+    const store = createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(count()).toBe(1);
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(count()).toBe(2);
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    expect(count()).toBe(4);
+    expect(store.getSnapshot().connection).toBe('ok');
+  });
+
+  it('does not ask while the page is hidden, and asks as it comes back', async () => {
+    const { client, count } = counting(() => 1);
+    createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    let hidden = true;
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 3);
+    expect(count()).toBe(1);
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(count()).toBe(2);
+  });
+
+  it('stops asking when nothing is looking any more', async () => {
+    const { client, count } = counting(() => 1);
+    const store = createStore({ client, audio: createSampleAudio(), storage: null });
+    made.push(store);
+    const off = store.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    off();
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 3);
+    expect(count()).toBe(1);
+  });
+
+  it('looks again soon when the answer is old, a few times and then stops', async () => {
+    const { client, count } = counting(() => 120);
+    const store = createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().refreshing).toBe(true);
+    expect(count()).toBe(1);
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS);
+    expect(count()).toBe(2);
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 10);
+    // The first look, six catch-ups, and no more until the next regular one.
+    expect(count()).toBe(1 + CATCH_UP_TRIES);
+  });
+
+  it('starts counting catch-ups again once an answer is fresh', async () => {
+    let age = 120;
+    const { client, count } = counting(() => age);
+    createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 2);
+    age = 3;
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 2);
+    const settled = count();
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 5);
+    expect(count()).toBe(settled);
+    age = 120;
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 20);
+    expect(count()).toBeGreaterThanOrEqual(settled + 1 + CATCH_UP_TRIES);
+  });
+
+  it('keeps asking quickly while a switch is underway', async () => {
+    const { client, count } = counting(() => 1, {
+      switching: { slot: 2, name: 'KEXP 90.3', started: 1 },
+    });
+    createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(CATCH_UP_MS * 4 + 10);
+    expect(count()).toBeGreaterThanOrEqual(5);
+  });
+
+  it('is "not reachable" at once when there never was an answer', async () => {
+    const store = createStoreOn(fakeClient({ now: async () => down() }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().connection).toBe('down');
+    expect(store.getSnapshot().ready).toBe(true);
+    expect(store.getSnapshot().stations).toEqual([]);
+  });
+
+  it('bears one missed answer, and gives up after two, keeping what it had', async () => {
+    let answer: 'ok' | 'down' = 'ok';
+    const client = fakeClient({
+      now: async () => (answer === 'ok' ? { ok: true, data: fixedNow() } : down()),
+    });
+    const store = createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    answer = 'down';
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(store.getSnapshot().connection).toBe('ok');
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(store.getSnapshot().connection).toBe('down');
+    expect(store.getSnapshot().stations.length).toBeGreaterThan(0);
+    answer = 'ok';
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(store.getSnapshot().connection).toBe('ok');
+  });
+
+  it('puts a toast away after a few seconds', async () => {
+    const store = createStoreOn(fakeClient());
+    store.getSnapshot().actions.toast('Hello', 'ok');
+    expect(store.getSnapshot().toast).toMatchObject({ message: 'Hello', kind: 'ok' });
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(store.getSnapshot().toast).toBeNull();
+    store.getSnapshot().actions.toast('Again');
+    store.getSnapshot().actions.dismissToast();
+    expect(store.getSnapshot().toast).toBeNull();
+  });
+});
+
+// ---- helpers for the tests above ----
+
+function down(): Result<never> {
+  return { ok: false, error: { kind: 'network', message: 'Dashboard server not reachable' } };
+}
+
+function fixedNow(): NowAnswer {
+  return createSampleStore({ set: 'house', clock }).server.seed().now;
+}
+
+/** A client whose every call answers "fine" with the house, unless a test says otherwise. */
+function fakeClient(over: Partial<Client> = {}): Client {
+  const sampleOf = createSampleStore({ set: 'house', clock });
+  const real = {
+    now: async () => ({ ok: true, data: sampleOf.server.seed().now }) as Result<NowAnswer>,
+    history: async () => down(),
+    guide: async () => down(),
+    saved: async () => ({ ok: true, data: sampleOf.server.seed().saved }) as Result<never>,
+    status: async () => down(),
+    version: async () => down(),
+    play: async () => down(),
+    stop: async () => down(),
+    save: async () => down(),
+    share: async () => down(),
+    syncSaved: async () => down(),
+    applyPresets: async () => down(),
+    youtubeConfig: async () => down(),
+  };
+  return { ...real, ...over } as unknown as Client;
+}
+
+function createStoreOn(
+  client: Client,
+  more: Partial<Parameters<typeof createStore>[0]> = {},
+): Store {
+  const store = createStore({
+    client,
+    audio: createSampleAudio(),
+    storage: null,
+    poll: true,
+    clock,
+    ...more,
+  });
+  made.push(store);
+  store.subscribe(() => {});
+  return store;
+}
+
+function sampleSeed() {
+  return createSampleStore({ set: 'house', clock }).server.seed();
+}

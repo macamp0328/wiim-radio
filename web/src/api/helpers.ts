@@ -1,0 +1,196 @@
+// Small pure helpers every feature shares. Each one is a port of what today's page does
+// (house/static/dashboard.html, v27), kept in one place so the pieces agree.
+import type { Device, Show, Station } from './types';
+
+// ---- songs: how a song is matched to the saved list ----
+
+/** Words left out when songs are compared. Pinned by `tests/test_switch_hold.py` and the unit test here. */
+export const SONG_FILLER: ReadonlySet<string> = new Set(['the', 'a', 'and']);
+
+/**
+ * The words of a title or an artist that count when comparing songs: no accents, no case, nothing
+ * in brackets, nothing after "feat", no filler. Same rules as `onair/saved.py` (`words`).
+ */
+export function songWords(text: unknown): string[] {
+  let s = String(text ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  s = s.replace(/[([].*?[)\]]/g, ' ');
+  s = s.split(/\b(?:feat|ft|featuring)\b/)[0] ?? '';
+  const found = s.match(/[\p{L}\p{N}_]+/gu) ?? [];
+  return found.filter((w) => !SONG_FILLER.has(w));
+}
+
+/**
+ * A key that is the same for the same song however it is spelled ("The Cure" and "Cure",
+ * "Song (Remastered)" and "Song"), to see whether it is already saved. Matches `normalize_song_key`
+ * on the server.
+ */
+export function songKey(title: unknown, artist: unknown): string {
+  const found = Array.from(new Set([...songWords(title), ...songWords(artist)])).sort();
+  return found.length
+    ? found.join(' ')
+    : String(title ?? '')
+        .trim()
+        .toLowerCase();
+}
+
+/** True for a row that is a song, not a programme name: it can be saved and shared. */
+export function isSong(row: { title?: string; kind?: string; note?: string }): boolean {
+  return Boolean(row.title) && !row.note && row.kind !== 'programme';
+}
+
+// ---- addresses ----
+
+/** The address if it is a plain http or https one, else null. Check every logo and cover with it. */
+export function safeHref(u: unknown): string | null {
+  return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null;
+}
+
+// ---- time ----
+
+/** Seconds a full pie stays up after a song should have ended. */
+export const PIE_GRACE = 120;
+
+export interface Progress {
+  /** Seconds since the song started (negative if the feed is early). */
+  elapsed: number;
+  /** Seconds left (negative once it should be over). */
+  left: number;
+  /** 0 to 1. */
+  part: number;
+  /** Past 85 percent: the pie turns to its late colour. */
+  late: boolean;
+  /** Far outside the song: draw no pie. */
+  hidden: boolean;
+  /** "About 2 minutes left", for the title and the screen reader. */
+  label: string;
+}
+
+/**
+ * How far through its song a station is, by the server's clock (`serverNow`, from the store).
+ * Feeds are rough (DJs log late, streams lag), so this is a hint and goes away once the song is
+ * well past its length. Null for a station with no song start or length (news, most scrapers).
+ */
+export function songProgress(
+  st: Pick<Station, 'started' | 'duration'>,
+  serverNow: number,
+): Progress | null {
+  if (!st.started || !st.duration) return null;
+  const elapsed = serverNow - st.started;
+  const left = st.duration - elapsed;
+  const part = Math.min(1, Math.max(0, elapsed / st.duration));
+  const label =
+    left <= 0
+      ? 'Song should be over'
+      : left < 30
+        ? 'Almost over'
+        : left < 90
+          ? 'About a minute left'
+          : `About ${Math.round(left / 60)} minutes left`;
+  return {
+    elapsed,
+    left,
+    part,
+    late: part >= 0.85,
+    hidden: elapsed < -PIE_GRACE || left < -PIE_GRACE,
+    label,
+  };
+}
+
+type When = { locale?: string; now?: Date };
+
+function time(d: Date, { locale }: When, hourOnly = false): string {
+  return d.toLocaleTimeString(
+    locale ?? [],
+    hourOnly ? { hour: 'numeric' } : { hour: 'numeric', minute: '2-digit' },
+  );
+}
+
+/** "3:41 PM", with the weekday in front when it was not today. */
+export function clock(seconds: number, opts: When = {}): string {
+  const d = new Date(seconds * 1000);
+  const now = opts.now ?? new Date();
+  const t = time(d, opts);
+  return d.toDateString() === now.toDateString()
+    ? t
+    : `${d.toLocaleDateString(opts.locale ?? [], { weekday: 'short' })} ${t}`;
+}
+
+/**
+ * When something happened, for a list row: "3:41 PM" today, "Sat 3:41 PM" within the last six
+ * days, else "Dec 5, 3:41 PM". Takes seconds, or a date string; anything else comes back as text.
+ */
+export function formatWhen(val: number | string | null | undefined, opts: When = {}): string {
+  if (!val) return '';
+  let seconds: number;
+  if (typeof val === 'number') {
+    seconds = val;
+  } else {
+    const ms = Date.parse(val);
+    if (Number.isNaN(ms)) return String(val);
+    seconds = ms / 1000;
+  }
+  const d = new Date(seconds * 1000);
+  const now = opts.now ?? new Date();
+  const t = time(d, opts);
+  if (d.toDateString() === now.toDateString()) return t;
+  const ageMs = now.getTime() - d.getTime();
+  if (ageMs >= 0 && ageMs < 6 * 24 * 60 * 60 * 1000) {
+    return `${d.toLocaleDateString(opts.locale ?? [], { weekday: 'short' })} ${t}`;
+  }
+  return `${d.toLocaleDateString(opts.locale ?? [], { month: 'short', day: 'numeric' })}, ${t}`;
+}
+
+/** "3 PM". */
+export function hourLabel(seconds: number, opts: When = {}): string {
+  return time(new Date(seconds * 1000), opts, true);
+}
+
+/** "Mon, 21 Dec". */
+export function dayLabel(seconds: number, opts: When = {}): string {
+  return new Date(seconds * 1000).toLocaleDateString(opts.locale ?? [], {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** A show's name, with its host when it has one: "The Roadhouse with Greg Vandy". */
+export function showName(show: Pick<Show, 'title' | 'host'>): string {
+  return show.title + (show.host ? ` with ${show.host}` : '');
+}
+
+/** Under a station's programme: "Until 5:00 PM, then Roots & Rhythm". Empty when the guide has nothing. */
+export function thenLine(st: Pick<Station, 'on_now' | 'up_next'>, opts: When = {}): string {
+  const { on_now: on, up_next: next } = st;
+  const coming = next ? (next.usual ? 'usually ' : '') + showName(next) : '';
+  if (on && !on.open && on.end !== undefined) {
+    return `${on.usual ? 'Usually until ' : 'Until '}${clock(on.end, opts)}${coming ? `, then ${coming}` : ''}`;
+  }
+  return next ? `At ${clock(next.start, opts)}: ${coming}` : '';
+}
+
+// ---- streamers ----
+
+/** The streamer that leads the group, if the house has one. */
+export function leaderOf(devices: readonly Device[] | undefined): Device | null {
+  return devices?.find((d) => d.leader) ?? null;
+}
+
+export type Lamp = 'synced' | '';
+
+/** One streamer's place in the group, for its pill: the lamp class and the word. */
+export function describeDevice(d: Device): [Lamp, string] {
+  if (!d.ok) return ['', 'offline'];
+  if (d.leader) return ['synced', 'leads'];
+  return d.synced ? ['synced', 'in sync'] : ['', 'not in group'];
+}
+
+/** What the Status screen has to say about a streamer that is on, if anything. */
+export function needsLook(d: Device): '' | 'firmware changed' | 'presets behind' {
+  if (!d.ok) return '';
+  if (d.firmware?.problems?.length) return 'firmware changed';
+  return d.presets?.behind ? 'presets behind' : '';
+}

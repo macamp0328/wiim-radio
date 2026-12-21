@@ -1,0 +1,392 @@
+// The sample sets: each one is the recorded lineup with one thing changed, so a piece can be shown
+// (and tested) in every state it has. Every station in every set carries its `look`.
+import type {
+  Device,
+  Feed,
+  GuideAnswer,
+  Mode,
+  NowAnswer,
+  PhoneState,
+  SavedAnswer,
+  SavedSong,
+  Station,
+  StatusAnswer,
+  YouTubeStatus,
+} from '../types';
+import { recordedGuide } from './guide';
+import { recordedNow } from './now';
+import { paddingStations } from './padding';
+import { recordedStatus } from './status';
+import { recordedVersion } from './version';
+
+/** The moment everything was recorded, in the server's clock. The sample server moves it to now. */
+export const BASE_NOW = recordedNow.now;
+
+export const SAMPLE_SET_NAMES = [
+  'house',
+  'phone',
+  'stopped',
+  'switching',
+  'stale',
+  'down',
+  'mini-off',
+  'needs-look',
+  'no-youtube',
+  'padded',
+  'hosted',
+] as const;
+
+export type SampleSetName = (typeof SAMPLE_SET_NAMES)[number];
+
+/** Everything the server would answer for one state of the house, plus what the page starts with. */
+export interface SampleSet {
+  /** In words, for the bench and the README. */
+  about: string;
+  now: NowAnswer;
+  saved: SavedAnswer;
+  status: StatusAnswer;
+  guide: GuideAnswer;
+  /** Where the page starts: the remembered mode and what this phone is playing. */
+  mode: Mode;
+  phone: PhoneState;
+}
+
+const clone = <T>(value: T): T => structuredClone(value);
+
+const CONNECTED: YouTubeStatus = {
+  connected: true,
+  auth_expired: false,
+  has_search: true,
+  has_client: true,
+  playlist_id: 'SAMPLEPLAYLIST',
+  playlist_name: 'On Air',
+  playlist_url: '',
+};
+
+const NOT_CONNECTED: YouTubeStatus = {
+  connected: false,
+  auth_expired: false,
+  has_search: false,
+  has_client: false,
+  playlist_id: '',
+  playlist_name: 'On Air',
+  playlist_url: '',
+};
+
+function savedSong(
+  n: number,
+  title: string,
+  artist: string,
+  station: string,
+  ago: number,
+  status: SavedSong['playlist_status'],
+): SavedSong {
+  const added = status === 'added';
+  return {
+    id: `sample${n}`,
+    saved_at: BASE_NOW - ago,
+    station,
+    title,
+    artist,
+    album: '',
+    video_id: added ? `SAMPLE${n}` : '',
+    url: added ? `https://www.youtube.com/watch?v=SAMPLE${n}` : '',
+    music_url: added ? `https://music.youtube.com/watch?v=SAMPLE${n}` : '',
+    playlist_status: status,
+    playlist_item_id: added ? `item${n}` : '',
+    error: '',
+  };
+}
+
+function savedFor(youtube: YouTubeStatus): SavedAnswer {
+  const connected = youtube.connected;
+  const items = [
+    savedSong(1, 'Night Bus to Marfa', 'Dolores Vance', 'KUTX 98.9', 3600, 'pending'),
+    savedSong(
+      2,
+      'Hold the Light',
+      'The Velvet Cartographers',
+      'KEXP 90.3',
+      86400 * 2,
+      connected ? 'added' : 'pending',
+    ),
+    savedSong(
+      3,
+      'Gold Hour',
+      'Teodoro Lim',
+      'WBGO 88.3',
+      86400 * 9,
+      connected ? 'added' : 'pending',
+    ),
+  ];
+  return { items, youtube, pending: items.filter((i) => i.playlist_status === 'pending').length };
+}
+
+/** The house at rest: a leader and two followers, all stopped, with the recorded presets and firmware. */
+function house(playingSlot: number | null): Device[] {
+  const devices: Device[] = clone(recordedNow.devices ?? []);
+  const song = recordedNow.stations.find((s) => s.slot === playingSlot);
+  return devices.map((d) => {
+    const playing = playingSlot !== null;
+    const base = { ...d, state: playing ? 'play' : 'stop', title: '', artist: '' };
+    if (!d.leader) return base;
+    return {
+      ...base,
+      slot: playingSlot,
+      title: song?.title ?? '',
+      artist: song?.artist ?? '',
+    };
+  });
+}
+
+function statusFor(now: NowAnswer, youtube: YouTubeStatus, saved: SavedAnswer): StatusAnswer {
+  const status = clone(recordedStatus);
+  status.now = now.now;
+  status.streamers = clone(now.devices ?? []);
+  status.switching = now.switching ?? null;
+  status.youtube = {
+    connected: youtube.connected,
+    auth_expired: youtube.auth_expired,
+    playlist_name: youtube.playlist_name,
+    saved: saved.items.length,
+    waiting: saved.pending,
+  };
+  return status;
+}
+
+interface Parts {
+  about: string;
+  now: NowAnswer;
+  youtube?: YouTubeStatus;
+  mode?: Mode;
+  phone?: PhoneState;
+  /** Change the status answer after it is built from the rest. */
+  status?: (s: StatusAnswer) => void;
+  guide?: (g: GuideAnswer) => void;
+}
+
+function build(parts: Parts): SampleSet {
+  const youtube = parts.youtube ?? CONNECTED;
+  const now = parts.now;
+  now.youtube = youtube;
+  const saved = savedFor(youtube);
+  now.saved_count = saved.items.length;
+  const status = statusFor(now, youtube, saved);
+  parts.status?.(status);
+  const guide = clone(recordedGuide);
+  guide.now = now.now;
+  parts.guide?.(guide);
+  return {
+    about: parts.about,
+    now,
+    saved,
+    status,
+    guide,
+    mode: parts.mode ?? 'house',
+    phone: parts.phone ?? { slot: null, status: 'stopped' },
+  };
+}
+
+function nowWith(
+  devices: Device[] | undefined,
+  switching: NowAnswer['switching'] = null,
+): NowAnswer {
+  const now = clone(recordedNow);
+  if (devices) now.devices = devices;
+  else delete now.devices;
+  now.switching = switching;
+  return now;
+}
+
+function setFeed(status: StatusAnswer, slot: number, patch: Partial<Feed>): void {
+  const feed = status.feeds.find((f) => f.slot === slot);
+  if (feed) Object.assign(feed, patch);
+}
+
+function stationOf(now: NowAnswer, slot: number): Station {
+  const st = now.stations.find((s) => s.slot === slot);
+  if (!st) throw new Error(`sample set has no station ${slot}`);
+  return st;
+}
+
+/** The slot playing in the recorded house: The Current. */
+const PLAYING = 4;
+
+function paddedSet(): SampleSet {
+  const set = build({
+    about: 'Eighteen stations, so the tray scrolls',
+    now: nowWith(house(PLAYING)),
+  });
+  const extra = paddingStations(BASE_NOW);
+  set.now.stations.push(...extra);
+  for (const st of extra) {
+    set.status.feeds.push({
+      slot: st.slot,
+      name: st.name,
+      state: 'ok',
+      said: `${st.artist} / ${st.title}`,
+      good: BASE_NOW - 12,
+      heard: BASE_NOW - 12,
+      failing_since: null,
+      error: '',
+      preset: false,
+      source: 'Sample feed',
+      scraped: false,
+      notes: [],
+    });
+    set.guide.stations.push({
+      slot: st.slot,
+      name: st.name,
+      state: 'ok',
+      scraped: false,
+      shows: [
+        { start: BASE_NOW - 5400, end: BASE_NOW + 5400, title: st.show ?? st.name },
+        {
+          start: BASE_NOW + 5400,
+          end: BASE_NOW + 12600,
+          title: 'The Evening Mix',
+          host: 'Sam Rivera',
+        },
+      ],
+    });
+  }
+  return set;
+}
+
+/** Builders, so a set is made fresh (and never shared) each time it is asked for. */
+const BUILDERS: Record<SampleSetName, () => SampleSet> = {
+  house: () =>
+    build({
+      about: 'Playing in the house: The Current on every streamer',
+      now: nowWith(house(PLAYING)),
+    }),
+
+  phone: () =>
+    build({
+      about: 'Playing on this phone: KEXP, with the house stopped',
+      now: nowWith(house(null)),
+      mode: 'phone',
+      phone: { slot: 2, status: 'playing' },
+    }),
+
+  stopped: () => build({ about: 'Nothing playing anywhere', now: nowWith(house(null)) }),
+
+  switching: () =>
+    build({
+      about: 'A switch underway: the house is changing to WYEP',
+      now: nowWith(house(PLAYING), { slot: 7, name: 'WYEP 91.3', started: BASE_NOW - 2 }),
+    }),
+
+  stale: () => {
+    const now = nowWith(house(PLAYING));
+    stationOf(now, 6).stale = true;
+    stationOf(now, 9).stale = true;
+    return build({
+      about: 'Two feeds failed lately and show their last good answer',
+      now,
+      status: (s) => {
+        for (const slot of [6, 9]) {
+          setFeed(s, slot, {
+            state: 'stale',
+            failing_since: BASE_NOW - 150,
+            error: 'URLError: timed out',
+          });
+        }
+      },
+    });
+  },
+
+  down: () => {
+    const now = nowWith(house(PLAYING));
+    const st = stationOf(now, 10);
+    // What the server sends for a feed that never answered: no song, a note, no time.
+    for (const key of [
+      'title',
+      'artist',
+      'album',
+      'show',
+      'started',
+      'duration',
+      'on_now',
+      'up_next',
+    ] as const) {
+      delete st[key];
+    }
+    st.note = 'Feed unavailable';
+    return build({
+      about: 'One feed is down: WNCU says "Feed unavailable"',
+      now,
+      status: (s) =>
+        setFeed(s, 10, {
+          state: 'failing',
+          said: '',
+          failing_since: BASE_NOW - 900,
+          error: 'URLError: [Errno 61] Connection refused',
+        }),
+    });
+  },
+
+  'mini-off': () => {
+    const devices = house(PLAYING);
+    const mini = devices[2];
+    if (!mini) throw new Error('sample house has no third streamer');
+    devices[2] = {
+      ip: mini.ip,
+      name: mini.name,
+      ok: false,
+      leader: false,
+      error: `${mini.name} did not answer: <urlopen error [Errno 64] Host is down>`,
+    };
+    return build({ about: 'One Mini is switched off at its outlet', now: nowWith(devices) });
+  },
+
+  'needs-look': () => {
+    const devices = house(PLAYING);
+    const kitchen = devices[1];
+    const bedroom = devices[2];
+    if (!kitchen || !bedroom) throw new Error('sample house is missing streamers');
+    kitchen.presets = {
+      behind: 2,
+      of: 12,
+      lines: ['Preset 3 plays KCRW Eclectic24; the lineup has it at 6', 'Preset 9 is empty'],
+      checked: BASE_NOW - 30,
+    };
+    bedroom.firmware = {
+      now: '4.6.000009',
+      was: '4.6.000002',
+      since: 'Sat 19 Dec',
+      problems: ['The preset table no longer reads the way it is written'],
+    };
+    return build({
+      about: 'One streamer has presets behind, one a changed firmware',
+      now: nowWith(devices),
+    });
+  },
+
+  'no-youtube': () =>
+    build({
+      about: 'YouTube Music is not connected: songs are saved on the Mac only',
+      now: nowWith(house(PLAYING)),
+      youtube: NOT_CONNECTED,
+    }),
+
+  padded: paddedSet,
+
+  hosted: () =>
+    build({
+      about: 'A hosted server: no streamers, so only This phone',
+      now: nowWith(undefined),
+      mode: 'phone',
+    }),
+};
+
+/** A fresh copy of a sample set. Change it freely. */
+export function sampleSet(name: SampleSetName): SampleSet {
+  return BUILDERS[name]();
+}
+
+export function isSampleSetName(value: unknown): value is SampleSetName {
+  return typeof value === 'string' && (SAMPLE_SET_NAMES as readonly string[]).includes(value);
+}
+
+export { recordedVersion };
