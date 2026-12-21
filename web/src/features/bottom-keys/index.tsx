@@ -1,6 +1,58 @@
-import { Stub } from '../../theme';
+// The keys along the bottom of the deck (screen A, issue #73): Last 10, Save, Share, Guide, Stop.
+//
+// The default export is the row the shell mounts. `SaveButton` and `ShareButton` are the very same
+// Save and Share keys, for the Last 10 sheet (#74) and the Saved songs screen:
+//
+//   import { SaveButton, ShareButton } from '../bottom-keys';
+//
+//   <SaveButton size="row" song={entry} />           // a history entry or a saved song
+//   <ShareButton size="row" song={entry} />
+//   <SaveButton song={playing} station={playing.name} />   // a station's row has no `station`
+//
+// Both take the same props (`SongButtonProps`):
+//
+//   song       { title?, artist?, album?, station?, kind?, note? } or null. With no song (null, a
+//              programme, a feed with a note or no title) the key is washed out, sends nothing, and
+//              its accessible name says why.
+//   station    The station's name, when `song` does not carry it. It wins over `song.station`.
+//   size       'deck' (default): 46 px high, icon over SAVE or SHARE, as wide as its parent gives.
+//              'row': a 44 by 40 px icon key for a list row, with 5 px of side below it.
+//   className  Added to the key, for a parent to place it.
+//
+// They read and write through `useOnAir()`, so every copy of a song's Save key shows the same
+// state (SAVING while it is sent, then SAVED), and every message is the store's one toast. Share
+// draws its own "copy it by hand" box when nothing else could share or copy.
+import './bottom-keys.css';
+import { useOnAir } from '../../api';
+import { Key, KeyLink } from '../../theme';
+import { SaveButton } from './SaveButton';
+import { ShareButton } from './ShareButton';
 
-// Stub from #63. The session that builds this piece (#73) replaces the files in this folder.
+export { SaveButton } from './SaveButton';
+export { ShareButton } from './ShareButton';
+export type { KeyedSong, SongButtonProps } from './song';
+
 export default function BottomKeys() {
-  return <Stub name="bottom-keys" issue="#73" />;
+  const { playing, canStop, stopping, actions } = useOnAir();
+  return (
+    <div className="bottom-keys">
+      <KeyLink className="bk-last10" href="#/last10">
+        Last 10
+      </KeyLink>
+      <SaveButton song={playing} station={playing?.name} />
+      <ShareButton song={playing} station={playing?.name} />
+      <KeyLink className="bk-guide" tone="teal" href="#/guide">
+        Guide
+      </KeyLink>
+      {/* Down when there is nothing to stop. It still sends: the page's news can be 30 s old. */}
+      <Key
+        className="bk-stop"
+        tone="red"
+        latched={!canStop || stopping}
+        onClick={() => void actions.stop()}
+      >
+        Stop
+      </Key>
+    </div>
+  );
 }

@@ -1,0 +1,156 @@
+/* The keys along the bottom. Sizes: docs/design/source/phone.dc.html; the plastic is theme's Key. */
+.bottom-keys {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  height: 62px; /* 46 px of key, 13 px of side, and room for the soft shadow */
+  padding: 0 2px;
+}
+
+.bottom-keys > .key {
+  flex: 1 1 0;
+  height: 46px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.bottom-keys > .bk-last10 {
+  flex-grow: 1.25;
+}
+
+.bottom-keys > .bk-stop {
+  flex-grow: 0.95;
+}
+
+/* Save and Share, wherever they sit. The doubled class beats the key's own sizes. */
+.key.bk-deck {
+  height: 46px;
+  padding: 0;
+}
+
+.key.bk-row {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+}
+
+.bk-icon {
+  display: flex;
+}
+
+/* A tap: the heart pops and three little ones drift off; the arrow flies out and comes back. */
+.bk-pop {
+  animation: bkHeart 0.5s linear both;
+}
+
+.bk-fly {
+  animation: bkFly 0.55s linear both;
+}
+
+.bk-puff {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  display: flex;
+  margin-left: -7px;
+  opacity: 0;
+  pointer-events: none;
+  animation: bkPuff 0.8s linear both;
+}
+
+@keyframes bkHeart {
+  0% {
+    transform: scale(0.5);
+  }
+  40% {
+    transform: scale(1.45);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bkPuff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  12.5% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.15), -10px) scale(0.9);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -58px) rotate(var(--turn)) scale(1.15);
+  }
+}
+
+@keyframes bkFly {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  40% {
+    opacity: 0;
+    transform: translateY(-16px);
+    animation-timing-function: step-end;
+  }
+  43.64% {
+    opacity: 0;
+    transform: translateY(12px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Share's last resort: the message in a box, to copy by hand. */
+.bk-copy {
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  color: var(--ink);
+  font: 400 18px / 1.2 var(--font-label);
+}
+
+.bk-copy::backdrop {
+  background: rgb(42 26 46 / 0.5);
+}
+
+.bk-copy h2 {
+  margin-bottom: 8px;
+  font: 400 20px / 1.1 var(--font-name);
+}
+
+.bk-copy textarea {
+  display: block;
+  width: 100%;
+  height: 110px;
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--well-white);
+  color: var(--ink);
+  font: 400 18px / 1.15 var(--font-label);
+  resize: none;
+}
+
+.bk-copy-keys {
+  display: flex;
+  gap: 10px;
+}
+
+.bk-copy-keys > .key {
+  flex: 1;
+}
