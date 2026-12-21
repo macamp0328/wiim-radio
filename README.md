@@ -19,6 +19,16 @@ nothing to start, stop or deploy by hand.
 To see how it is doing from the couch, tap **Status** beside "Updated" at the top of the page, or
 open **http://onair.local/status** (see "The status page" below).
 
+### The new page, side by side (preview)
+
+While the redesigned page (`web/`, epic #61) is being built, it is served at
+**http://onair.local/next/** (and `https://onair.local/next/`) next to today's page, which stays
+exactly as it is. The Mac never builds anything: when a merge changes `web/`, GitHub's release job
+builds it and commits the result in `house/static/next/` together with the release commit, and the
+dashboard takes the merge and its build in one restart. Until the first build there, `/next/` says
+"The new page is not built yet". Nobody edits or commits `house/static/next/` by hand. To try the
+page on your own copy before then, use `npm run dev` in `web/` (see `web/README.md`).
+
 ### The menu bar item
 
 The 📻 in the Mac's menu bar is the control for it. Click it for:
@@ -226,8 +236,8 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | Path | What it is |
 | --- | --- |
 | `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
-| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `static/` (`dashboard.html`, `status.html`). |
-| `tools/` | Developer and release tooling: `dev.py` (offline checks, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases). |
+| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the new page is made from, and the check that it is whole), and `static/` (`dashboard.html`, `status.html`, and `next/`, the built new page that the release commits, served at `/next/`). |
+| `tools/` | Developer and release tooling: `dev.py` (offline checks, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
 | `web/` | The new On Air page (redesign epic #61), built with Vite, React and TypeScript, which will also be the hosted site's front end (#33). It is built in small feature folders, with its own checks (`npm run check`). Start with `web/README.md`. The design it follows is in `docs/design/`. |
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
@@ -242,7 +252,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `changelog.d/` | Pending release-note fragments added by open pull requests (unnumbered, so parallel PRs never collide on version numbers). |
 | `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`24.5.0`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/`, daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `24.5.0`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
 | `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs

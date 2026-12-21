@@ -10,9 +10,10 @@ regex = '''"(client_secret|refresh_token|access_token)"\s*:\s*"[A-Za-z0-9._/\-]{
 keywords = ["client_secret", "refresh_token", "access_token"]
 
 [allowlist]
-description = "Allow synthetic test fixtures and pattern definitions"
+description = "Allow synthetic test fixtures and pattern definitions, and the built new page (minified, written by the release)"
 paths = [
   '''^tests/test_youtube\.py$''',
   '''^tests/test_dev\.py$''',
   '''^tools/dev\.py$''',
+  '''^house/static/next/''',
 ]

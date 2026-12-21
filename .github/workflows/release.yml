@@ -6,6 +6,11 @@ on:
     paths:
       - "changelog.d/**"
       - "CHANGELOG.md"
+      # The new page: a merge that changes it is built and committed here too, with or without a fragment,
+      # or /next/ on the Mac would stay on the old build. (This job's own pushes use GITHUB_TOKEN, which
+      # starts no workflow, so the build commit does not start another run.)
+      - "web/**"
+      - ".node-version"
   workflow_dispatch:
 
 concurrency:
@@ -29,11 +34,25 @@ jobs:
       # release.py runs on the runner's own Python 3.12; the CI workflow runs its tests on that too.
       - name: Check CHANGELOG.md and changelog.d/
         run: python3 release.py check
+      # Node is set up only when there is a build to make (the web/ source changed since the committed build):
+      # a release that only stamps a fragment pays one second for the question and nothing else.
+      - name: Does the new page need building?
+        id: web
+        run: python3 release.py web-stale >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.web.outputs.stale == 'true'
+        with:
+          node-version-file: ".node-version"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Configure git for release commits
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Stamp pending fragments and publish GitHub Release
+      # Also builds web/ into house/static/next/ when it changed, as one more commit in the same push. A failed
+      # build does not hold the release back: it is stamped and published, the old build stays, and this step
+      # (so the job) ends red.
+      - name: Stamp pending fragments, build the new page, publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 release.py auto
