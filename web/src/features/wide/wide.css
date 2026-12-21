@@ -1,0 +1,105 @@
+/*
+ * The side panel of a wide window (issue #83). Values are from screens M and N,
+ * docs/design/source/wide.dc.html. The map, the guide and the screens bring their own looks.
+ */
+.wide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Map or Guide: two latching keys in a dark housing, as House or This phone is. */
+.wide-switch {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 4px 7px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  box-shadow:
+    inset 0 3px 6px rgb(0 0 0 / 0.6),
+    0 2px 0 var(--hilite);
+}
+
+.wide-key {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--faceplate);
+  box-shadow:
+    0 6px 0 var(--key-cream-side),
+    inset 0 2px 0 var(--hilite);
+  color: var(--ink);
+  font: 400 15px / 1 var(--font-name);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-press),
+    box-shadow var(--dur-press);
+}
+
+/* The chosen view stays down, in amber. */
+.wide-key[aria-pressed="true"] {
+  background: var(--amber);
+  box-shadow: inset 0 5px 0 rgb(42 26 46 / 0.32);
+  transform: translateY(5px);
+}
+
+.wide-key:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/*
+ * What the switch chose. It scrolls when the window is short; the padding, taken back by the
+ * margin, keeps focus rings and the paper's shadow from being cut at its edges.
+ */
+.wide-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  margin: -3px -3px 0;
+  padding: 3px 3px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.wide-body::-webkit-scrollbar {
+  display: none;
+}
+
+.wide-map {
+  flex: none;
+  width: 100%;
+  max-width: 362px;
+  margin: 0 auto;
+}
+
+/* "Just played" takes what the map leaves. */
+.paper.wide-played {
+  flex: 1 0 auto;
+}
+
+.wide-played .paper-title {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* The screensaver is fixed to the window; this only lifts it above the deck's engine layer. */
+.wide-cover {
+  position: relative;
+  z-index: 6;
+}
