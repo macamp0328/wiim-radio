@@ -175,7 +175,8 @@ class ClosePortsTests(unittest.TestCase):
         source = dashboard.Path(dashboard.__file__).read_text(encoding="utf-8")
         self.assertIn("_serve(https)", source)
         self.assertIn("_serve(web)", source)
-        self.assertEqual(source.count(".serve_forever"), 2, "the main port's loop, and the one in _serve")
+        for plain in ("target=https.serve_forever", "target=web.serve_forever"):
+            self.assertNotIn(plain, source, "started without _serve, an extra port is slow to close again")
 
     def test_https_and_web_ports_both_close_before_main(self):
         did = []
