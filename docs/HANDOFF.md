@@ -293,7 +293,12 @@ Tested:
     refusal, which is why the menu cannot show one (roadmap R1).
   - The next look repeated the line without running the tests again, and no
     `onair-preflight-*` folder was left in the temporary folder.
-  - The file was removed by the pull request after it.
+  - The file was removed by the pull request after it (29), merged at 09:12. The dashboard's
+    next look, at 09:16, logged "updated from v20 (66344e5) to v20 (21f6caf)" and restarted
+    onto it. Afterwards the status data had no refusal and no reason, the status page had no
+    amber line, and `service.py status` said only which commit was running. So a refusal
+    clears by itself when a good version follows. BeatBaton was playing straight after the
+    restart, which had not been asked to do anything about that.
 - **The programme guide, L8** (20 Dec, a Sunday; nothing here touches the streamers). Every
   reader was first tried as a throwaway against the live sites, then through `schedule.Guide`:
   all 12 stations read in about 16 seconds, 1 to 28 shows each. `python3 dashboard.py --check`
@@ -360,8 +365,6 @@ Not tested:
   the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
-- A refusal clearing by itself when a good version follows. The refusal was seen on 21 Dec;
-  the version after it removed the failing test.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
 - The status page on a phone.
 
