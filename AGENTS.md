@@ -83,6 +83,7 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 - Use `gh issue list` and `gh issue view <n>` to inspect planned work, bugs, and open hardware tests.
 - Do not build unrequested issues on your own; features wait until Miles picks them.
 - Reference the relevant issue in PR descriptions (`Closes #N` or `Part of #N`).
+- **When in doubt, file an issue:** if you notice a follow-up task, deferred work, bug, cleanup, or future idea, file a GitHub issue (`gh issue create` with appropriate `area:*` and `size:*` labels) rather than trying to remember it or leaving it only in chat. Agents do not need permission to file issues.
 - When filing new bugs, station requests, or follow-up ideas, use `gh issue create` with appropriate `area:*` and `size:*` labels.
 
 ## Shared skills and commands
