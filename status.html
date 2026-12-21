@@ -58,6 +58,15 @@ details[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 .more p.said{color:var(--ink)}
 .srow{display:flex;align-items:center;gap:10px}
 .srow .who span{white-space:normal}
+.sline{margin:6px 0 0 20px;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.sline.hold{color:var(--amber)}
+.sline.bad{color:var(--warn)}
+.sline.said{color:var(--ink)}
+.fix{display:block;margin:10px 0 2px 20px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--acc);
+  background:transparent;color:var(--acc);font:inherit;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fix.armed{background:var(--acc);color:var(--bg)}
+.fix:disabled{opacity:.5;cursor:default}
+.fix:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -91,7 +100,10 @@ const REFRESH_MS = 30000;
 const QUIET_AFTER_S = 1800;     // a feed that answers but has named nothing for this long gets a line saying so
 const $ = id => document.getElementById(id);
 const open = new Set();         // feed rows the reader has opened, kept open across refreshes
-let failures = 0;
+const ARM_MS = 15000;           // how long Bring up to date waits for its second tap
+const CHANGE_DAYS = 7;          // how long a firmware change is pointed out
+const fix = { armed: "", until: 0, busy: "", said: {} };   // the one button on this page that changes anything
+let failures = 0, last = null;
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -153,7 +165,7 @@ function feedWhen(f, now) {
 
 function drawFeeds(d) {
   const box = $("feeds"), rows = [];
-  let bad = 0;
+  let bad = 0, guideBad = 0;
   for (const f of d.feeds) {
     if (f.state === "stale" || f.state === "failing") bad++;
     const det = el("details");
@@ -174,6 +186,16 @@ function drawFeeds(d) {
     if (f.state === "ok" && !f.heard) more.append(el("p", "bad", "Answering, but it has named nothing since the dashboard started."));
     more.append(el("p", "", "Source: " + f.source));
     for (const note of f.notes || []) more.append(el("p", "", note));
+    const g = f.guide;
+    if (g && g.state === "none") more.append(el("p", "", "Programme schedule: none to read."));
+    else if (g) {
+      if (g.state === "failing") guideBad++;
+      const read = g.good ? (g.shows === 1 ? "1 show" : g.shows + " shows") + ", read " + ago(d.now - g.good) : "not read yet";
+      more.append(el("p", g.state === "failing" ? "bad" : "", "Programme schedule: " + g.source + ". "
+        + (g.state === "failing" ? "The last read failed. " + (g.error || "") + (g.good ? " Still showing the " + read + "." : "")
+           : g.state === "waiting" ? "Not read yet." : read.charAt(0).toUpperCase() + read.slice(1) + ".")));
+      for (const note of g.notes || []) more.append(el("p", "", note));
+    }
     det.append(sum, more);
     rows.push(det);
   }
@@ -181,6 +203,7 @@ function drawFeeds(d) {
   const sum = $("feeds-sum");
   sum.className = bad ? "bad" : "";
   sum.textContent = bad ? bad + " of " + d.feeds.length + " not answering" : "all " + d.feeds.length + " answering";
+  if (guideBad) { sum.className = "bad"; sum.textContent += ", " + guideBad + (guideBad === 1 ? " schedule" : " schedules") + " not read"; }
   if (d.feeds.some(f => f.state === "waiting")) sum.textContent = "first answers coming";
 }
 
@@ -201,17 +224,82 @@ function streamerLine(s, feeds) {
   return bits.join(" \u00b7 ");
 }
 
+function shortDay(iso) {         // "2026-12-20" as "20 Dec"
+  const d = new Date(iso + "T12:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+function firmwareLines(s, now) {  // what to say of a streamer's firmware: [class, text] pairs
+  const f = s.firmware;
+  if (!f || !f.now) return [];
+  if (f.problems && f.problems.length) {
+    return [["bad", "Its firmware changed from " + f.was + " to " + f.now + ", and its preset table no longer reads the way On Air writes it. Presets will not be written to it until that has been looked at on the Mac."],
+            ...f.problems.map(p => ["", p])];
+  }
+  const changed = f.since ? new Date(f.since + "T12:00:00").getTime() / 1000 : NaN;
+  if (f.was && now - changed < CHANGE_DAYS * 86400) {
+    return [["hold", "Firmware changed on " + shortDay(f.since) + ", from " + f.was + " to " + f.now + ". Its preset table still reads the way On Air writes it, so presets are safe to write."]];
+  }
+  return [["", "Firmware " + f.now]];
+}
+
+async function bringUpToDate(s) {
+  const now = Date.now();
+  if (fix.busy) return;
+  if (fix.armed !== s.ip || now > fix.until) {          // first tap: say what the second will do
+    fix.armed = s.ip; fix.until = now + ARM_MS; delete fix.said[s.ip];
+    if (last) drawStreamers(last);
+    setTimeout(() => { if (fix.armed === s.ip && Date.now() >= fix.until) { fix.armed = ""; if (last) drawStreamers(last); } }, ARM_MS + 50);
+    return;
+  }
+  fix.armed = ""; fix.busy = s.ip;
+  if (last) drawStreamers(last);
+  let said;
+  try {
+    const r = await fetch("/api/presets/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip: s.ip }) });
+    const a = await r.json();
+    if (a.ok) said = a.written ? "Done: " + a.written + (a.written === 1 ? " preset" : " presets") + " put right. The old ones are saved on the Mac as " + a.backup + "." : "It was already up to date.";
+    else said = "Not written. " + (a.error || "No reason given.");
+  } catch (e) {
+    said = "Not written: the dashboard did not answer.";
+  }
+  fix.busy = ""; fix.said[s.ip] = said;
+  await refresh();
+}
+
+function presetLines(s, row) {
+  const p = s.presets;
+  if (!p) return;
+  if (fix.said[s.ip]) row.append(el("div", "sline said", fix.said[s.ip]));
+  if (!p.behind) return;
+  row.append(el("div", "sline hold", p.behind + " of " + p.of + (p.behind === 1 ? " presets is" : " presets are") + " behind the lineup."));
+  for (const line of p.lines || []) row.append(el("div", "sline", line));
+  if (s.firmware && s.firmware.problems && s.firmware.problems.length) return;    // nothing is written to this one
+  const armed = fix.armed === s.ip && Date.now() <= fix.until, busy = fix.busy === s.ip;
+  const b = el("button", "fix" + (armed ? " armed" : ""), busy ? "Writing presets to " + s.name + "..." : armed ? "Tap again to write " + p.of + " presets to " + s.name : "Bring up to date");
+  b.type = "button";
+  b.disabled = !!fix.busy;
+  b.addEventListener("click", () => bringUpToDate(s));
+  row.append(b);
+  if (armed) row.append(el("div", "sline", "Its presets as they are now are saved on the Mac first."));
+}
+
 function drawStreamers(d) {
   const box = $("streamers"), rows = [];
   let on = 0;
   for (const s of d.streamers) {
     if (s.ok) on++;
-    const row = el("div", "row srow");
+    const row = el("div", "row"), head = el("div", "srow");
     const dot = el("i", "dot " + (s.ok ? "ok" : ""));
     dot.setAttribute("aria-hidden", "true");
     const who = el("div", "who");
     who.append(el("b", "", s.name), el("span", "", streamerLine(s, d.feeds)));
-    row.append(dot, who, el("div", "when", s.ip || ""));
+    head.append(dot, who, el("div", "when", s.ip || ""));
+    row.append(head);
+    if (s.ok) {                  // what was read of it when it came on; nothing is known of one that is off
+      for (const [cls, text] of firmwareLines(s, d.now)) row.append(el("div", "sline " + cls, text));
+      presetLines(s, row);
+    }
     rows.push(row);
   }
   if (!rows.length) rows.push(el("div", "row dim", "No streamers are remembered yet."));
@@ -273,7 +361,7 @@ async function refresh() {
     const r = await fetch("/api/status", { cache: "no-store" });
     if (!r.ok) throw new Error("status " + r.status);
     const d = await r.json();
-    failures = 0;
+    failures = 0; last = d;
     drawVersion(d); drawFeeds(d); drawStreamers(d); drawYouTube(d); drawHttps(d);
     $("meta").className = "";
     $("meta").textContent = "As of " + clock(d.now) + " \u00b7 refreshes every 30 seconds";

@@ -15,6 +15,41 @@ import wiim                      # noqa: E402
 from stations import PRESETS, STATIONS, Station   # noqa: E402
 
 
+class WithShowTests(unittest.TestCase):
+    """The programme guide's show, added to an answer whose feed named none."""
+
+    def test_fills_in_a_show_the_feed_did_not_name(self):
+        self.assertEqual(np.with_show({"artist": "Dr. John", "title": "Such a Night"}, "The Morning Set with Gregg"),
+                         {"artist": "Dr. John", "title": "Such a Night", "show": "The Morning Set with Gregg"})
+
+    def test_the_feeds_own_show_wins(self):
+        info = {"artist": "A", "title": "T", "show": "Evening Music with a guest host"}
+        self.assertEqual(np.with_show(info, "Evening Music"), info)
+
+    def test_no_show_changes_nothing(self):
+        info = {"artist": "A", "title": "T"}
+        self.assertIs(np.with_show(info, ""), info)
+
+    def test_a_programme_that_is_already_the_title_is_not_said_twice(self):
+        info = {"title": "Morning Edition", "artist": None, "kind": np.PROGRAMME}
+        self.assertEqual(np.with_show(info, "Morning  edition"), info)
+
+    def test_nothing_reported_becomes_the_show_between_songs(self):
+        between = np.with_show({"note": np.NOTHING}, "The Roadhouse with Greg Vandy")
+        self.assertEqual(between, np._between_songs("The Roadhouse with Greg Vandy"))
+        self.assertEqual(between.get("kind"), np.PROGRAMME)       # so the song log keeps it out of the songs
+        self.assertNotIn("note", between)
+
+    def test_any_other_note_keeps_its_words(self):
+        self.assertEqual(np.with_show({"note": "Feed unavailable"}, "Some Show"),
+                         {"note": "Feed unavailable", "show": "Some Show"})
+
+    def test_it_never_changes_the_answer_it_was_given(self):
+        info = {"artist": "A", "title": "T"}
+        np.with_show(info, "A Show")
+        self.assertEqual(info, {"artist": "A", "title": "T"})
+
+
 class IcyTests(unittest.TestCase):
     def test_artist_title(self):
         self.assertEqual(np.parse_icy("Rosanne Cash - A Feather's Not a Bird"),
@@ -63,15 +98,16 @@ class CadenceTests(unittest.TestCase):
 
     def test_program_for_talk_station(self):
         self.assertEqual(np.parse_cadence_program(self.TALK),
-                         {"title": "1A", "artist": None, "show": "Until 12:00 PM, then Due South", "kind": "programme"})
+                         {"title": "1A", "artist": None, "kind": "programme"})
 
     def test_nothing_scheduled(self):
         self.assertEqual(np.parse_cadence_program({}), {})
 
-    def test_program_without_end_time_omits_until_none(self):
-        data = {"onNow": {"programName": "1A", "endTime": None}, "upNext": {"programName": "Due South"}}
-        self.assertEqual(np.parse_cadence_program(data)["show"], "Next: Due South")
-        self.assertEqual(np.parse_cadence_program({"onNow": {"programName": "1A"}})["show"], "")
+    def test_program_leaves_what_is_next_to_the_guide(self):
+        # "Until 12:00 PM, then Due South" used to be written here in the station's own clock.
+        # The programme guide says it now, in the phone's time.
+        data = {"onNow": {"programName": "1A", "endTime": "12:00 PM"}, "upNext": {"programName": "Due South"}}
+        self.assertNotIn("show", np.parse_cadence_program(data))
 
 
 class StationApiTests(unittest.TestCase):
@@ -111,17 +147,16 @@ class StationApiTests(unittest.TestCase):
         self.assertNotIn("kind", np.parse_wxpn([{"artist": "Michigander", "song": "Taxi"}]))
 
     def test_fetch_wxpn_raises_when_playlist_requests_fail(self):
-        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn", "s24040")
-        with mock.patch.object(np, "http_json", side_effect=OSError("down")), \
-                mock.patch.object(np, "tunein_show", return_value="World Cafe"):
+        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn")
+        with mock.patch.object(np, "http_json", side_effect=OSError("down")):
             with self.assertRaises(OSError):
                 np.fetch_wxpn(st)
 
-    def test_fetch_wxpn_empty_playlist_returns_show(self):
-        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn", "s24040")
-        with mock.patch.object(np, "http_json", return_value=[]), \
-                mock.patch.object(np, "tunein_show", return_value="World Cafe"):
-            self.assertEqual(np.fetch_wxpn(st), {"show": "World Cafe"})
+    def test_fetch_wxpn_empty_playlist_names_nothing(self):
+        # The show on air used to come from TuneIn here. It comes from the programme guide now.
+        st = Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3", "https://example.org/xpn", "wxpn")
+        with mock.patch.object(np, "http_json", return_value=[]):
+            self.assertEqual(np.fetch_wxpn(st), {})
 
     def test_securenetsystems_song_and_utc_timestamp(self):
         xml_text = (

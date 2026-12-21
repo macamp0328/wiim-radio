@@ -23,6 +23,16 @@ Read it once, then treat CLAUDE.md as the standing guide.
    switching), L11 (play on this device instead of the house), and L4 (one-tap Save to a private
    "On Air" YouTube Music playlist and Share a direct song link).
 
+8. On 20 Dec: "build L8 from the roadmap", the programme guide. He chose all three stages in
+   one pull request, a window from about an hour ago to the end of tomorrow, one
+   sideways-scrolling grid on every screen, and last week's same day marked "usually" for The
+   Current, which publishes nothing ahead.
+
+On 20 Dec he picked H1, H2 and T1 from the roadmap. He chose "tell me, one tap fixes" for H1,
+with the button on the status page, which ended that page's "changes nothing". For T1 he
+allowed muted playback tests, preset writes, going back a version and a failing update on
+purpose, and chose to leave what needs his phone, ears or hands owed.
+
 His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
 sound quality first, streamers come and go, keep every doc current, mark finished roadmap items
 as done without removing them, and keep the change log (`CHANGELOG.md`, mirrored to GitHub's
@@ -70,6 +80,8 @@ The Minis have no preset button; they are driven from the app, a remote, or the 
 Both Minis are on Wi-Fi outlets and are switched on only while Miles is in that room, so at any
 moment either may be off. The first session did not know this and assumed all three were up.
 All three have the 12 presets as of 18 Dec.
+Firmware on 20 Dec: BeatBaton `Linkplay.4.8.833748`, newnewnew `Linkplay.4.6.833047`; old funk
+was off. `find` lists it, and `config.json` remembers it per streamer (H2).
 
 ## What has and has not been tested on real hardware
 
@@ -196,6 +208,113 @@ Tested:
   after `load`. Play on the station already on still answered in 0.65 s. Stop 1.8 s into a
   switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
   volumes, mutes, group and station were put back and read back three times.
+- **20 Dec, a muted session for T1** (Miles's go-ahead; old funk off throughout; house stopped
+  before and after; no mute came undone; group, volumes, mutes and station read back twice,
+  equal to what was saved before the first change). The deployed dashboard was v14.
+  - *The v13 hold on the deployed dashboard.* Play KEXP from stopped: answered after 2.88 s,
+    and the first look afterwards showed the leader playing it, nothing held, no warning.
+    BeatBaton asked directly: `stop`, `load` at 0.8 s, `play` KEXP at 2.6 s. Switch to WXPN:
+    3.0 s, same. Play on the station already on: 0.57 s. A second Play 0.5 s into a switch:
+    turned away, "Switching to WBGO 88.3". Stop 1.0 s into a switch: answered in 0.14 s, the
+    interrupted Play answered "cancelled" 2.87 s after it was sent, and the house stayed
+    stopped. Stop with nothing playing: fine.
+  - *Play while a Mini is off.* Every Play above. Old funk was shown as off and nothing waited
+    for it.
+  - *`restore`.* Two backups restored onto newnewnew from the command line and read back.
+    `newnewnew-20261218-170733.xml` turned out to equal the lineup. `newnewnew-20261218-152621.xml`
+    left 9 of 12 behind (8 with different artwork, WUNC at its older stream address).
+  - *H1 on one that is already on.* A trial copy of the branch logged "newnewnew has 9 presets
+    behind the lineup" and its status page listed the same nine lines as `check`. Before that
+    the trial had missed the restore for as long as it was watched, because it read a streamer
+    that stays on only once an hour; that became five minutes (`upkeep.REREAD_SECONDS`).
+  - *Bring up to date, on a streamer that is playing.* Two taps on the trial's status page at
+    phone width while newnewnew followed the muted group: "Done: 9 presets put right", backup
+    `newnewnew-20261220-153737.xml`, `check all` clean. Asked 66 times over the 45 s around the
+    write: the group and state never changed, the stream position went from 80.8 s to 125.2 s
+    and never stood still or went back, and no answer took longer than 0.83 s.
+  - *A table from before the lineup change still compares.* The restored 18 Dec table gave no
+    `table_problems`: lineup presets that are in place are byte for byte what the code writes,
+    and the older ones have the same fields.
+  - *H2, made up.* A second trial on a scratch config that remembered `Linkplay.4.6.820000`
+    for newnewnew logged "newnewnew's firmware changed from 4.6.820000 to 4.6.833047; its
+    preset table still reads the way this code writes it", wrote `was` and `since`, and showed
+    the amber line.
+  - *The restart command.* `reboot` sent to newnewnew: it answered `unknown command` and stayed
+    up. So a Mini cannot be restarted from here; a power cycle needs its outlet.
+  - *An ungrouped Mini that stays on is left alone.* newnewnew was released from the group
+    while the house played and sat alone for about 45 s; auto-join did not pull it in, which
+    is the rule. Play on the same station regrouped it in 1.0 s.
+- **20 Dec, read-only on the deployed dashboard.** The last 10 across midnight: at 4pm WUNC's
+  list was ten plays from 23:29 to 23:58 the evening before, on a dashboard started that
+  afternoon; the 19 Dec file ends at 23:59 and the 20 Dec file begins at 00:00; replaying the
+  real log as of ten past midnight gives every station ten, mixing both days.
+- **20 Dec, L11 in a Mac browser** (the built-in browser at phone width, the page's audio
+  element muted, the deployed dashboard). This device, Play KEXP: the element ran from KEXP's
+  own stream address, its clock advanced, and the lock-screen details read the song, artist
+  and "KEXP 90.3". Play KUTX replaced it. Stop: paused, address cleared, details cleared. The
+  house stayed stopped throughout. Nobody listened.
+- **20 Dec, a hold lifting by itself (R2).** `python3 service.py back` at 15:47:18 moved the
+  Mac from 3b85287 to 16432bd; `service.py status` and `/api/status` both named the hold.
+  GitHub's main had gained a merge at 15:45. The dashboard's first look, at 15:48, logged
+  "updated from v14 (16432bd) to v15 (6ab112c)", passed its tests, and restarted onto it at
+  15:48:55 with no hold left. The streamers were stopped and stayed as they were. The hold
+  was read from the status data, not looked at on the page: it lasted a minute and a half.
+- **20 Dec, v20 on the deployed dashboard** (H1 and H2; read-only towards the streamers, old
+  funk off, house stopped). Miles merged it and the Mac took it by itself: the log has
+  "updated from v19 (3f8cb6c) to v20 (66344e5)" at 19:52, after its tests passed in the gate,
+  and `service.py status` named 66344e5. GitHub's Auto Release published v20.
+  - *The rows.* `/api/status` and `/api/now` gave BeatBaton and newnewnew 0 of 12 presets
+    behind and firmware 4.8.833748 and 4.6.833047; old funk, off, had neither. `find` listed
+    the same firmware and `check all` agreed.
+  - *The button's address.* A request claiming to come from another site: turned away (403).
+    Old funk: "old funk is off, or not answering." An address nobody is at: "No streamer is
+    remembered at that address." newnewnew, which was up to date: answered with 0 written and
+    no backup, and `backups/` held 13 files before and after. The same refusal came back over
+    `https://onair.local`, checked against the certificate authority from `/https/ca.crt`.
+  - *The pages at 390px* (the built-in browser). The status page showed a firmware line under
+    each streamer that was on, no button since nothing was behind, and did not scroll
+    sideways. The main page's pills read as before. No errors in either page's console.
+  - *The log.* Nothing from the preset watch, which is right: it only speaks when something
+    changes, and both firmware versions were already remembered.
+  - Not seen on the deployed copy, because nothing was behind: the button writing, and the
+    amber pill. Both were seen on the trial copy earlier the same day.
+- **21 Dec, an update refused on the real Mac (R7)**, on purpose and with Miles's go-ahead.
+  Pull request 28 added `tests/test_refused_on_purpose.py`, which failed only in a folder
+  named `onair-preflight-*` (where `service.preflight` tests new code) and only until 22 Dec.
+  GitHub's checks and `dev.py check` passed it; `service.preflight` run by hand on the commit
+  refused it in 31 s. Miles merged it (661a09a) and by 08:40, within a minute and a half, the
+  log had "Update check: the newest version failed its tests here".
+  - The dashboard did not restart: still 66344e5, running since 19:52 the evening before.
+  - The status page at 390px showed two amber lines under the version: "Updates itself from
+    GitHub. Looked 22 s ago: the newest version failed its tests here." and "It did not take
+    v20 (661a09a): its tests failed on this Mac (FAILED (failures=1, skipped=3))."
+  - `python3 service.py status` printed "It did not take v20 (661a09a): its tests failed here
+    (FAILED (failures=1, skipped=3))." and still exited 0. `status --json` has no word of a
+    refusal, which is why the menu cannot show one (roadmap R1).
+  - The next look repeated the line without running the tests again, and no
+    `onair-preflight-*` folder was left in the temporary folder.
+  - The file was removed by the pull request after it (29), merged at 09:12. The dashboard's
+    next look, at 09:16, logged "updated from v20 (66344e5) to v20 (21f6caf)" and restarted
+    onto it. Afterwards the status data had no refusal and no reason, the status page had no
+    amber line, and `service.py status` said only which commit was running. So a refusal
+    clears by itself when a good version follows. BeatBaton was playing straight after the
+    restart, which had not been asked to do anything about that.
+- **The programme guide, L8** (20 Dec, a Sunday; nothing here touches the streamers). Every
+  reader was first tried as a throwaway against the live sites, then through `schedule.Guide`:
+  all 12 stations read in about 16 seconds, 1 to 28 shows each. `python3 dashboard.py --check`
+  printed 12 feeds and 12 schedules with no errors, and for the eight stations whose
+  now-playing feed names its show, the schedule's show on air was the same one. On a trial copy
+  (`--trial`) in a browser at 375px, 768px and 1280px: the cards showed the show and "Until
+  ..., then ..."; the Guide opened at now with the names and hours pinned, show names stayed in
+  view while scrolling, the corner changed from Today to Tomorrow, The Current's later hours
+  were dashed and said "usually", tapping a show filled the strip at the bottom, and tapping a
+  station's name closed the guide and opened its card. The status page listed each schedule.
+  The trial was left running across 4:00 PM Eastern: at 4:02 the cards had moved on by
+  themselves (The Current to Gannon, which was the "usually" guess and turned out right, WFUV to
+  Cavalcade, WUNC to BBC Newshour). A second reviewer then read the whole change and found nine
+  edge cases, all fixed with tests before the pull request: clock-change days, the same show
+  listed twice, a KEXP slot changing hands, and a schedule's show hiding a silent feed on the
+  status page.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -222,36 +341,63 @@ Not tested:
 - S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a phone,
   whether direct connections to Dave FM ever open with an audio advert, and `play_url` run directly
   on a Mini (only BeatBaton as leader was tested; newnewnew followed in the group).
+- The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
+  hours pinned. A browser at phone width stood in.
+- The schedule readers on any day but a Sunday, and across a daylight-saving change. The
+  weekday and time zone handling, including both clock-change nights, is covered by offline
+  tests only.
+- Whether GitHub's servers can reach every schedule. The daily feed health job now reads them
+  too, and three hosts are new to it (`xpn.org`, `wncu.org`, WQXR's schedule host).
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
-- The v13 hold on the deployed dashboard, and on a phone. Whether BeatBaton reports `play`
-  before the new stream is audible is not known either: nobody listened.
-- L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
-  pie timing feels on a device.
+- The v13 hold on a phone. Whether BeatBaton reports `play` before the new stream is audible
+  is not known either: nobody listened.
+- L11 playback on the Android phone, including lock-screen controls and how the pie timing
+  feels on a device. Nobody has listened to it on any device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
   confirming the private "On Air" playlist appears in the YouTube Music app, and Share
   clipboard copy on the Android phone.
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
 - Playback on either Mini directly.
-- Auto-join acting on a real streamer. It needs a Mini that starts up outside the group (for
-  example ungrouped, then switched off and on); the one power-on seen so far rejoined by itself.
-- Play pressed while a Mini is off, and BeatBaton being the one that is off.
+- Auto-join acting on a real streamer. It needs a Mini that starts up outside the group
+  (ungrouped, then switched off and on at its outlet); the one power-on seen so far rejoined by
+  itself, and the Mini does not accept a restart command (20 Dec).
+- Play with BeatBaton being the one that is off.
+- A Mini that comes on behind the lineup by its outlet being noticed (H1). Only one that was
+  already on has been seen.
+- Bring up to date tapped on a phone, and whether a preset write can be heard on a streamer
+  that is playing.
+- A real firmware update being noticed, and a preset table that no longer compares (H2). The
+  second is covered by offline tests only; its red line was looked at with made-up data.
+- Old days dropping out of the song log. The first can on 18 Jan 2027.
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
-- `restore`.
 - "Add to Home screen" and L13 HTTPS on the Android phone: installing `onair-local-ca.crt` from
   `/https`, launching `https://onair.local` full screen in Chrome, and tapping Share to verify
   the native Android share sheet. There is no Android phone emulator on this Mac.
 - The new logo art in the WiiM app. Nine presets changed, and several images have transparent
   backgrounds; nobody has seen how the app draws them.
-- An update that fails its tests, on the real Mac. Only rehearsed.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
-- A hold lifting by itself when GitHub's main gets something newer. Only rehearsed.
 - The status page on a phone.
 
 ## Loose ends
+
+- A refused version can carry the same name as the one running. A merge with no change log
+  entry is still "v20", so the status page said "It did not take v20 (661a09a)" on a Mac
+  running v20 (66344e5). The commit is what tells them apart.
+- The reason kept for a refusal is the last line of the test run ("FAILED (failures=1,
+  skipped=3)"). It does not name the test; for that, run the suite in a bare copy, or
+  `service.preflight` by hand.
+- Preset tests leave backups behind. `backups/` gained `newnewnew-20261220-153211.xml` (taken
+  before the 20 Dec tests) and `newnewnew-20261220-153737.xml` (taken by the button; it holds
+  the table from before the 18 Dec lineup change, not something worth restoring).
+- A trial dashboard keeps backups in the main folder's `backups/` although the rest of its
+  data is temporary, because a backup of a real streamer has to outlive the trial.
+- The dashboard reads the presets of a streamer that stays on every five minutes, so a change
+  made from a terminal or the WiiM app can take that long to show. One that comes on, or is
+  already behind, is read within 30 seconds.
 
 - A Play that Stop interrupts can take a couple of seconds to answer (2.7 s on 19 Dec), because
   it only notices between steps and asking a switched-off Mini costs `JOIN_PATIENCE`. Every
@@ -286,7 +432,19 @@ Not tested:
   gets a length more than 20 seconds too long. Miles asked for the lookup to be tightened; scoring
   the ideas against 254 real plays showed that choosing a different cut does not help, because the
   station usually ended the song early. Only the whole-title rule went in. Numbers in README.
-- The Current and WFUV are scraped from web pages and will break when those sites change.
+- The Current and WFUV are scraped from web pages and will break when those sites change. Since
+  L8 so are four programme schedules: WWOZ's weekly table, WQXR's day pages, WFUV's home page
+  strip and The Current's schedule page. A broken one leaves that row of the guide blank and
+  shows on the status page.
+- TuneIn's schedule listings are out of date (it had the wrong times for The Current on 20 Dec),
+  which is why show names no longer come from it. The Current publishes nothing ahead anywhere:
+  its site and its parent's services were searched. Its page for a past day can be incomplete
+  (15 Dec 2026 listed three shows), so its "usually" hours can have holes.
+- WFUV's home page gives start times with no year and no end times. The reader takes the year
+  that puts a date nearest to now and remembers a show's start once it is on air; after a
+  restart the show on air starts "at the top of the hour" until the next one begins.
+- WBGO's feed was naming "RETURN_TO_PROGRAM" as artist and title on 20 Dec, as noted before for
+  its stream text. Still not known whether that marks a break or is a stuck value.
 - WWOZ's API sometimes repeats the same track for a long time; unclear if that is the feed or real.
 - The dashboard is kept running by a Hammerspoon menu bar item (📻, in Miles's `helpers` folder)
   through `service.py`. Since 19 Dec it moves itself onto whatever is merged to main on GitHub;

@@ -2,7 +2,7 @@ name: Station Feed Health
 
 on:
   schedule:
-    # Once a day (13:17 UTC) so scraped feeds like The Current or WFUV are caught the day they break.
+    # Once a day (13:17 UTC) so scraped feeds and schedules like The Current's or WFUV's are caught the day they break.
     - cron: "17 13 * * *"
   workflow_dispatch:
 
@@ -12,14 +12,14 @@ permissions:
 
 jobs:
   check-feeds:
-    name: Check all 12 station feeds
+    name: Check all 12 station feeds and schedules
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ".python-version"
-      - name: Check station feeds (with one retry on transient errors)
+      - name: Check station feeds and schedules (with one retry on transient errors)
         id: feeds
         run: |
           set +e
@@ -45,7 +45,7 @@ jobs:
           gh label create feed-health --color D93F0B --description "Automated station feed health check" 2>/dev/null || true
           OPEN_ISSUE=$(gh issue list --label feed-health --state open --limit 1 --json number --jq '.[0].number // empty')
           if [ "$HEALTHY" = "false" ]; then
-            BODY=$(printf 'One or more station feeds failed `python3 dashboard.py --check` (after a retry):\n\n```\n%s\n```\n\nRun: %s/actions/runs/%s' \
+            BODY=$(printf 'One or more station feeds or programme schedules failed `python3 dashboard.py --check` (after a retry):\n\n```\n%s\n```\n\nRun: %s/actions/runs/%s' \
               "$(cat feed_check.txt)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
             if [ -n "$OPEN_ISSUE" ]; then
               gh issue comment "$OPEN_ISSUE" --body "$BODY"
@@ -53,5 +53,5 @@ jobs:
               gh issue create --title "Station feed health check failed" --label feed-health --body "$BODY"
             fi
           elif [ -n "$OPEN_ISSUE" ]; then
-            gh issue close "$OPEN_ISSUE" --comment "All 12 station feeds are healthy again."
+            gh issue close "$OPEN_ISSUE" --comment "All 12 station feeds and schedules are healthy again."
           fi

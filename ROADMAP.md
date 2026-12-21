@@ -47,6 +47,10 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   carries its own measured `delay` in `stations.py`, which shifts its pie and the times in its
   last 10. KCRW, WWOZ and 104.5 Dave FM could not be timed that way (see T1), and WNCU and WUNC give no start
   times.
+- The programme on air on every card, with when it ends and what follows ("Until 5:00 PM, then
+  Roots & Rhythm"), and a **Guide** in the header: stations down the side, hours across the top,
+  from an hour ago to the end of tomorrow, in the phone's own time. Each station's schedule is
+  read from the station itself (`schedule.py`).
 - Station traits. Every way the stations differ from each other (a delay, an advert on
   connecting, a feed read from a web page, and so on) is a named trait, and each station states
   only where it differs. `python3 traits.py` prints the whole grid.
@@ -57,8 +61,13 @@ What exists today, in brief. For how it got here, see `CHANGELOG.md`.
   phone setup page, a network-first service worker (`/sw.js`), native Share sheet support over
   HTTPS, and `--tls-cert`/`--tls-key` plus `--trust-proxy` support ready for a hosted site (R8).
 - A status page at http://onair.local/status, linked from the main page: the version and how
-  long it has been running, how each feed is doing, which streamers are on, whether YouTube
-  Music is connected, and HTTPS status.
+  long it has been running, how each feed and each programme schedule is doing, which streamers
+  are on, whether YouTube Music is connected, and HTTPS status.
+- Presets and firmware looked after. The dashboard reads each streamer's presets when it comes
+  on. One that is behind the lineup is named on the status page and on its pill on the main
+  page, and **Bring up to date** on the status page puts it right after saving what it had.
+  Each streamer's firmware is remembered, and after a change the presets are checked against
+  what On Air writes before any are written again.
 - The 📻 menu bar item: is it serving, Restart, Update to latest main, Go back one version.
 - Updates by themselves. Work reaches main through a pull request. Once one is merged the Mac
   notices within five minutes, runs the new code's tests, and restarts onto it. If a version
@@ -75,7 +84,7 @@ table below, including the Grateful Dead idea (B1) that started this file and it
 | Auto switch when a station goes to a break, to a song that has just started | L9 |
 | More than twelve stations: not presets, but still playable | S4, ✅ done 20 Dec 2026 |
 | Track what gets played most, and perhaps sort the stations by it | L10 |
-| A TV guide of DJs and programmes across the stations | L8 |
+| A TV guide of DJs and programmes across the stations | L8, ✅ done 20 Dec 2026 |
 
 They lean on each other, which suggests an order:
 
@@ -85,7 +94,8 @@ They lean on each other, which suggests an order:
 3. **S4, more than twelve stations. ✅ Done on 20 Dec 2026.** Direct stream playback over UPnP now
    works on the WiiMs, so extra stations get stats, history, Save/Share and whole-house play for
    free.
-4. **L8, the programme guide.** Independent, and it can be built in stages.
+4. **L8, the programme guide. ✅ Done on 20 Dec 2026**, all three stages at once, ahead of L10
+   because Miles picked it.
 5. **L9, auto switch.** Last, because it needs the log to make its choices and a week or two of
    watching before it should be trusted to change what the house is playing.
 
@@ -122,8 +132,8 @@ The Grateful Dead pair is its own track: S4 (✅ done 20 Dec 2026), then B1, the
 None of these were asked for. They are cheap and remove a daily annoyance each:
 
 - **Volume per room on the page** (L1). The one thing that still sends you to the WiiM app.
-- **Feed health in the menu bar** (S3). Two feeds are scraped and will break one day; this is
-  how you find out the same day instead of weeks later. The status page (R6) already shows it
+- **Feed health in the menu bar** (S3). Two feeds and four programme schedules are read from web
+  pages and will break one day; this is how you find out the same day instead of weeks later. The status page (R6) already shows it
   to anyone who looks.
 - **Update waiting indicator** (R1). Mostly overtaken by R7: updates now arrive by themselves.
   What is left is saying in the menu when one is being held back or was refused.
@@ -142,7 +152,7 @@ below says what was built.
 | L5 | Choose which rooms play | Listening | Medium | | |
 | L6 | Sleep timer | Listening | Small | | |
 | L7 | Wake-up and scheduled play | Listening | Medium | | |
-| L8 | Programme guide across the stations | Listening | Large, in stages | yes | |
+| L8 | Programme guide across the stations | Listening | Large, in stages | yes | ✅ Done 20 Dec 2026 |
 | L9 | Auto switch when a station goes to a break | Listening | Large | yes | |
 | L10 | Listening stats, and sorting by them | Listening | Medium | yes | |
 | L11 | Play on this device instead of the house | Listening | Small to medium | yes | ✅ Done 18 Dec 2026 |
@@ -168,8 +178,8 @@ below says what was built.
 | R6 | A status page for the phone | Running it | Small | | ✅ Done 19 Dec 2026 |
 | R7 | Update by itself | Running it | Small | | ✅ Done 19 Dec 2026 |
 | R8 | A hosted version, for listening anywhere | Running it | Very large, in stages | yes | |
-| H1 | Presets catch up when a room comes on | Hardware | Medium | | |
-| H2 | Firmware change warning | Hardware | Small | | |
+| H1 | Presets catch up when a room comes on | Hardware | Medium | | ✅ Done 20 Dec 2026 |
+| H2 | Firmware change warning | Hardware | Small | | ✅ Done 20 Dec 2026 |
 | H3 | Switch a room on from the page | Hardware | Unknown | | |
 | H4 | Play to other speakers, starting with Chromecast | Hardware | Large | yes | |
 | C1 | Station traits: one data model for how stations differ | Under the hood | Medium | yes | ✅ Done 19 Dec 2026 |
@@ -229,8 +239,9 @@ full screen with no browser bar.
   off. README has the full list.
 - **What it opened up:** L4, L9 and L10 read from the song log. L10 wants "all time" and the log
   keeps a month; that is noted there.
-- **Still owed:** the list after midnight and the log dropping old days have only been tested
-  offline (see T1).
+- **Still owed:** the log dropping old days after a month has only been tested offline (see
+  T1). The list after midnight was seen on the running dashboard on 20 Dec 2026: at four in the
+  afternoon WUNC's ten were all from the evening before, and the day's file had begun at 00:00.
 
 ### ✅ L4. Save a song to YouTube Music, and share a link to it
 
@@ -298,26 +309,64 @@ Start a station at a set time, for example a morning station on weekdays.
   already playing, and needs an obvious off switch. Volume at start matters more here than
   anywhere else.
 
-### L8. Programme guide across the stations
+### ✅ L8. Programme guide across the stations
+
+**Done on 20 Dec 2026** (v21 in `CHANGELOG.md`).
 
 *Miles's idea.* A TV guide for the lineup: stations down the side, hours across the top, the
 shows and DJs in the grid.
 
-- **Why:** on these stations the show is half the reason to tune in, and today there is no way
-  to see what is coming up anywhere.
-- **What is there to build on:** the cards already show the programme or DJ on air where the
-  feed gives one. A check on 18 Dec 2026 found a real show name for eight stations, the city in
-  its place for WXPN, and nothing for KEXP, WWOZ and WNCU. "What is next" is known for WUNC only.
-- **The hard part:** every station publishes its schedule its own way. That is up to twelve
-  separate sources to read, some of them web pages that will change, and some stations may
-  publish nothing usable. The stations are in four time zones, so every time has to be turned
-  into yours.
-- **Stages:** (1) fill in the show on air for the four stations that lack it; (2) "on now and
-  up next" for every station; (3) the full day as a grid.
-- **Size:** Large, but each stage is useful by itself.
-- **Decide:** how far ahead it needs to see (next show, tonight, the whole week), and which
-  stations matter most if some have to wait. A grid is a poor fit for a phone at 390px; the
-  phone may want a list per station, with the grid kept for wider screens.
+- **Why:** on these stations the show is half the reason to tune in, and there was no way to see
+  what was coming up anywhere.
+- **What was built**, all three stages in one go:
+  - **The show on air, on every card.** Where a station's now-playing feed names its show, that
+    still wins (WQXR's names the day's guest host). Where it names none, the schedule fills it
+    in: KEXP, WWOZ and WNCU now say who is on, and WXPN shows its programme and not its city.
+  - **What is next, on every card.** One more small line: "Until 5:00 PM, then Roots & Rhythm",
+    in the phone's own time. It is left out when the schedule does not know.
+  - **The Guide.** A button in the header beside Saved opens a grid over the page: station names
+    pinned down the left, hours pinned across the top, two and a half hours to a phone screen,
+    and it scrolls sideways from an hour ago to the end of tomorrow. A line marks now, the
+    corner says Today or Tomorrow, and a show's name stays in view while its block scrolls.
+    Tap a show for its host and times. Tap a station's name to close the guide and open that
+    station's card. Nothing in the guide starts playback.
+  - **A schedule reader per station** in the new `schedule.py`, shaped like `nowplaying.py`: a
+    pure parser and a thin fetcher per source, listed in `schedule.GUIDES`, with each station
+    naming its reader in the new `guide` trait. The dashboard reads them in the background
+    (every 30 minutes, or every 6 hours for a weekly pattern) and keeps them in memory only.
+  - **Health.** The status page shows each schedule under its station: where it comes from, how
+    many shows, when it was read, and what it cannot show. `python3 dashboard.py --check` reads
+    every schedule after the feeds, so the daily Station Feed Health job reports a broken one.
+- **Where each schedule comes from** is in the README ("Where the programme guide comes from").
+  In short: seven stations publish theirs as data (KUTX, WYEP, WBGO and WUNC day by day; KEXP,
+  WXPN and WNCU as a weekly pattern), four are read from web pages (WWOZ, WQXR, WFUV, The
+  Current), and KCRW Eclectic24 is one programme around the clock.
+- **Decided by Miles** (20 Dec 2026): all three stages in one pull request; the guide sees from
+  about an hour ago to the end of tomorrow; one sideways-scrolling grid on every screen, with
+  the station names pinned, and not a separate list for the phone; and The Current, which
+  publishes nothing ahead, shows what it had on the same weekday a week before, marked "usually".
+- **Decided while building, say if any should change.**
+  - TuneIn is no longer asked for show names. Its listings were out of date, and the stations'
+    own schedules name the host too. Every round of asking now makes three fewer requests.
+  - The guide is a layer over the main page and not a page of its own, because leaving the page
+    would stop This-device playback.
+  - A schedule that cannot be read counts as a failure in the daily health check, the same as a
+    feed.
+  - "Until 3:00 PM, then ..." used to be written into the show line of the three NPR Cadence
+    stations in the station's clock. The card's new line says it for every station in yours.
+- **Where it differs from the idea:** it is a grid on the phone too. The idea guessed the phone
+  would want a list; with the names and the hours pinned and the show names staying in view,
+  the grid reads well at 390px.
+- **What it cannot show:**
+  - KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host or a one-off special
+    is not shown. WNCU lists nothing between midnight and 3 AM on Mondays or before 6 AM on
+    Sundays, and those hours are blank.
+  - WFUV lists only its next few shows, about ten hours ahead. The rest of its row is blank.
+  - The Current's later hours are a guess from last week, drawn with a dashed outline. Its page
+    for a past day is sometimes incomplete, which leaves blank hours.
+  - Four schedules and two feeds are read from web pages. When a site is redesigned that row
+    says there is no schedule, and the status page says why.
+- **Still owed:** the guide on the phone itself, and the readers over a week (see T1).
 
 ### L9. Auto switch when a station goes to a break
 
@@ -405,8 +454,11 @@ station directly through that device instead of the WiiMs.
   be tried on a device without touching the house. Browsers still do not play one file into the
   next without a gap, so Grateful Dead shows (B1) would not be gapless on a device without extra
   work.
-- **Still owed:** testing playback on the Android phone and Mac browser, including lock-screen
-  controls and how the pie timing feels on a device compared with the WiiMs (see T1).
+- **Tried in a Mac browser (20 Dec 2026), with the page's sound muted:** the stream starts and
+  keeps running, a second station replaces the first, Stop ends it, and the lock-screen
+  details carry the song, artist and station. The house was not touched. Nobody listened.
+- **Still owed:** playback on the Android phone, including lock-screen controls and how the pie
+  timing feels on a device compared with the WiiMs, and anyone listening to it (see T1).
 
 ### ✅ L12. Buttons that hold while the house is switching
 
@@ -457,8 +509,11 @@ seconds to switch stations and regroup the streamers.
   streamers, muted, from a trial copy of the fix: in three switches the station was lit the
   moment the buttons let go, 3.2 to 3.4 seconds after the tap, and Stop during the hold worked
   at once.
-- **Still owed:** fingers on two real phones, and the v13 hold on the dashboard that is
-  deployed (see T1).
+- **Seen on the deployed dashboard (20 Dec 2026, muted, old funk off):** Play answered after
+  2.9 and 3.0 seconds, and the first look afterwards showed the station playing both times.
+  A second Play during a switch was turned away with the station's name, and Stop one second
+  into a switch answered in 0.14 seconds and left the house stopped.
+- **Still owed:** fingers on two real phones (see T1).
 
 ### ✅ L13. Full screen on Android, which needs https
 
@@ -510,8 +565,8 @@ should be a Christmas tree.
 
 - **What a badge is:** a small symbol on a station's card that says something true right now.
   The genre label on a card is fixed; a badge comes and goes. It is the passing counterpart to
-  the lasting traits in C1: a badge is a rule that reads recent songs, the show on air and a
-  station's traits, and answers yes or no.
+  the lasting traits in C1: a badge is a rule that reads recent songs, the show on air (known
+  for every station since L8) and a station's traits, and answers yes or no.
 - **Each badge needs:** a symbol, a plain name for screen readers, the rule that switches it on,
   and a reason shown on a tap ("7 of the last 10 songs were Christmas music"), so a badge that
   looks wrong can be understood.
@@ -639,19 +694,21 @@ The idea: both show no logo in the WiiM app.
 Check every station feed on a timer and show it: a warning on the 📻 icon and a line in the
 dropdown naming the station whose feed has stopped answering.
 
-- **Why:** The Current and WFUV are read from web pages and will break when those sites change.
-  Today the only sign is a greyed-out card that is easy to miss. (A daily GitHub Actions job now
-  checks all 12 feeds and opens an issue when one breaks; this idea adds a live warning right in
-  the Mac menu bar.)
+- **Why:** The Current and WFUV are read from web pages and will break when those sites change,
+  and since the programme guide (L8) so are four schedules: WWOZ, WQXR, WFUV and The Current.
+  Today the only sign is a greyed-out card that is easy to miss, or a blank row in the guide.
+  (A daily GitHub Actions job now checks all 12 feeds and all 12 schedules and opens an issue
+  when one breaks; this idea adds a live warning right in the Mac menu bar.)
 - **Size:** Small, and smaller since R6. The dashboard now keeps each feed's health (when it
   last answered, when it last named anything, since when it has been failing) and shows it on
-  the status page. What is left is passing that to the menu through `service.py status --json`.
+  the status page, and since L8 each programme schedule's too. What is left is passing that to
+  the menu through `service.py status --json`.
 - **Decide:** how long a feed must be silent before it counts as broken (overnight automation on
   some stations sends nothing for hours and that is normal).
 
 ### ✅ S4. More than twelve stations
 
-**Done on 20 Dec 2026** (v20 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v22 in `CHANGELOG.md`).
 
 *Miles's idea.* Extra stations beyond the twelve. They are not presets, so the Pro's front Preset
 button still cycles only the twelve presets, but they can be started from the page just like any
@@ -783,7 +840,7 @@ Three things follow from that:
 
 ### ✅ S7. Add Dave FM
 
-**Done on 20 Dec 2026** (v20 in `CHANGELOG.md`).
+**Done on 20 Dec 2026** (v22 in `CHANGELOG.md`).
 
 *Miles's idea (19 Dec 2026).* Add 104.5 Dave FM from Helena, Montana ("Helena's hits and variety",
 KIMO-HD2 / K283BP) as the first extra station beyond the twelve presets.
@@ -1023,8 +1080,11 @@ A menu item that returns to the version that was running before the last update.
   version alone. `python3 service.py update` then lifted the hold and returned to the latest.
 - **It goes back one update, not one version number.** After two pull requests with no change
   log entry it offered "v12" from "v12": the same code with older docs.
-- **Still owed:** the menu item clicked with a mouse, and a hold lifting by itself when GitHub
-  has something newer (see T1). The second has only been rehearsed.
+- **A hold lifting by itself, seen on 20 Dec 2026.** `service.py back` at 15:47 took the Mac
+  from 3b85287 to 16432bd and held it there. GitHub's main had moved two minutes earlier. At
+  its first look, 15:48, the dashboard logged "updated from v14 (16432bd) to v15 (6ab112c)" and
+  restarted onto it; the hold was gone from `service.py status` and the status data.
+- **Still owed:** the menu item clicked with a mouse (see T1).
 
 ### R3. Play and stop from the menu bar
 
@@ -1061,7 +1121,8 @@ A plain page at `/status`: version, running since, each feed's health, each stre
 - **Why:** the menu bar answers "is it working" only at the Mac. This answers it from the couch.
 - **What was built:**
   - http://onair.local/status, reached from a small **Status** link beside "Updated" on the main
-    page. It refreshes every 30 seconds and changes nothing.
+    page. It refreshes every 30 seconds. It changed nothing until v20, which gave it one
+    button: Bring up to date, for a streamer whose presets are behind (H1).
   - **Version:** the change log version and commit that are running and since when, when GitHub
     was last looked at and what was found (R7), and a line when the Mac is held back one version
     or a newer version was refused (R2).
@@ -1070,7 +1131,8 @@ A plain page at `/status`: version, running since, each feed's health, each stre
     information comes from, the error and since when if it is failing, and what is worth knowing
     about it from its traits (C1): read from a web page, no song lengths, how far the sound runs
     behind, whether a connection can open with an advert.
-  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute.
+  - **Streamers:** on or off, who leads, what the leader is playing, volume and mute. Since v20
+    also its firmware, and whether its presets are behind the lineup (H1, H2).
   - **YouTube Music:** connected or not, how many songs are saved and how many are still
     waiting to reach the playlist. No keys or tokens are shown.
   - `/api/status` carries the same as data.
@@ -1117,8 +1179,21 @@ The Mac pulls and restarts whenever main changes on GitHub, with no click.
   dashboard tested it, moved onto it and restarted, and v12 was answering five and a half
   minutes after the merge. The log has the line ("updated from v11 to v12"); the status page of
   the new copy shows the new version and when it started, not that line.
-- **Still owed:** a version that fails its tests on the real Mac (see T1). That has only been
-  rehearsed, with throwaway repositories standing in for GitHub and the main folder.
+- **A refusal, seen on the real Mac (21 Dec 2026).** A version was merged with one test that
+  failed only in the Mac's test copy, on purpose, with Miles's go-ahead. Within a minute and a
+  half the dashboard had tested it, refused it and carried on running v20 without restarting.
+  The status page said so in two amber lines: "the newest version failed its tests here" and
+  "It did not take v20 (661a09a): its tests failed on this Mac (FAILED (failures=1,
+  skipped=3))". `python3 service.py status` said the same. Later looks repeated the line
+  without testing it again, and no test copy was left behind.
+- **Found on the way.** A merge with no change log entry carries the same version name as the
+  one before it, so the page read "It did not take v20" on a Mac that was running v20; the
+  commit in brackets is what tells them apart. And the reason kept is the last line of the
+  test run, which counts the failures but does not name the test.
+- **The refusal clearing by itself (21 Dec 2026).** The version that removed the failing test
+  was merged at 09:12. At 09:16 the dashboard tested it, moved onto it and restarted, and the
+  status page and `python3 service.py status` no longer mentioned a refusal. Nothing was
+  clicked. Nothing is owed on this idea.
 
 ### R8. A hosted version, for listening anywhere
 
@@ -1204,23 +1279,87 @@ happen from the hosted page itself. Three ways to split:
 
 ## Hardware awareness
 
-### H1. Presets catch up when a room comes on
+### ✅ H1. Presets catch up when a room comes on
+
+**Done on 20 Dec 2026** (v20 in `CHANGELOG.md`).
 
 When a Mini that was off during a lineup change is switched on, bring its presets up to date.
 
-- **Why:** the Minis are often off, so they miss `apply all`. Today `check all` has to be run by
-  hand to notice.
-- **Size:** Medium. It writes to a streamer without being asked, so it must back up first as
-  `apply` does, and should start as "tell me it is behind" before it ever becomes automatic.
-- **Decide:** notify only, or notify and fix.
+- **Why:** the Minis are often off, so they miss `apply all`. Until now `check all` had to be
+  run by hand to notice.
+- **Decided by Miles (20 Dec 2026): tell me, and one tap fixes.** The dashboard never writes
+  presets by itself. Fixing a streamer the moment it comes on was the other choice, and was
+  not taken.
+- **What was built:**
+  - The dashboard reads a streamer's preset table when it comes on, within 30 seconds. It reads
+    it again every 30 seconds while it is behind, and every five minutes otherwise, because
+    presets can be changed from a terminal or the WiiM app while a streamer is on. A read is
+    two small requests and changes nothing.
+  - A streamer that is behind is named in three places: its row on the status page, with a
+    line for each preset that differs; its pill on the main page, which turns amber, reads
+    "presets behind" and leads to the status page; and the log.
+  - **Bring up to date** on the status page, on a second tap. It saves the streamer's presets
+    as they are into `backups/`, writes the lineup, reads it back, and says how many were put
+    right and the name of the backup. It refuses, and says why, while the house is switching
+    station, while another write is running, when the streamer is off, and when its firmware
+    has changed in a way that is not understood (H2).
+  - The code is `upkeep.py`. The backing up, writing and reading back is the same code that
+    `python3 wiim_presets.py apply` runs.
+- **Where it differs from the idea:** it is not automatic, by Miles's choice. It also notices a
+  streamer whose presets were changed while it was on, and one that was already on when the
+  dashboard started.
+- **The status page is no longer read-only.** This button is the one thing on it that changes
+  anything, and a test counts it so that a second does not slip in.
+- **On the real house (20 Dec 2026):** newnewnew was put nine presets behind by restoring its
+  backup from before the 18 Dec lineup change. A trial copy of the dashboard named the same
+  nine as `check`. Two taps on the status page at phone width, while newnewnew was following
+  the house (playing, muted): nine presets put right, the old table saved, `check all` clean.
+  For the 45 seconds around the write the group did not change and the stream position never
+  stood still.
+- **Found on the way:** the first version read a streamer that stays on once an hour, and so
+  did not see the restore. That became five minutes.
+- **On the deployed dashboard (20 Dec 2026, v20):** both streamers that were on showed 0 of 12
+  behind and their firmware on the status page; the button's address turned away another
+  site, a streamer that is off and an unknown address, and wrote nothing for one that was
+  already up to date (no backup was made). Nothing was behind, so the button and the amber
+  pill themselves were not seen there, only on the trial copy.
+- **Still owed** (see T1): the button tapped on a phone; a streamer that comes on behind by its
+  outlet (the restart command that was to stand in for the outlet is not one the Mini accepts);
+  and whether a write can be heard.
 
-### H2. Firmware change warning
+### ✅ H2. Firmware change warning
+
+**Done on 20 Dec 2026** (v20 in `CHANGELOG.md`).
 
 Remember each streamer's firmware version and warn when it changes.
 
 - **Why:** presets are written through an undocumented call. After a firmware update the table
   should be read and compared before anything is written again.
-- **Size:** Small.
+- **What was built:**
+  - Each streamer's firmware is remembered in `config.json`. The status page shows it and
+    `python3 wiim_presets.py find` lists it. On 20 Dec 2026 BeatBaton had 4.8.833748 and
+    newnewnew 4.6.833047; old funk was off.
+  - When one changes, the dashboard (or `check`) reads that streamer's preset table and compares
+    it with what the code writes. A lineup preset that is in place has to be stored exactly as
+    the code writes it, and any other direct stream preset has to have the same fields. That
+    is the comparison CLAUDE.md used to ask a person to make by hand.
+  - If it still matches, the new firmware is remembered with what it was and the day. The log
+    says so and the status page points it out in amber for a week. Nothing else happens.
+  - If it does not match, the status page says so in red, the streamer's pill on the main page
+    reads "firmware changed", and nothing is written to that streamer: `apply` skips it and
+    Bring up to date refuses. That lasts through restarts, until someone has read its table and
+    run `python3 wiim_presets.py accept <name>`.
+- **Where it differs from the idea:** it does more than warn. The comparison happens by itself,
+  so an update that changes nothing about presets costs no attention, and one that does stops
+  the writing.
+- **What made an exact comparison possible:** read on 20 Dec 2026, both streamers that were on
+  held all twelve lineup presets byte for byte as the code writes them, apart from line endings
+  and the time stamp. So did the table restored from the 18 Dec backup.
+- **Tried:** a real firmware update cannot be produced on demand. A trial copy was given a
+  config that remembered an older version for newnewnew: it logged the change, remembered the
+  new version, and showed the amber line. A table that no longer matches is covered by offline
+  tests only; its red line was looked at with made-up data at phone width.
+- **Still owed** (see T1): a real firmware update being noticed.
 
 ### H3. Switch a room on from the page
 
@@ -1322,10 +1461,14 @@ expires an observation; the grid shows its date so an old one can be seen.
 
 - A station still has one information source (`feed`). The sketch below shows a list of them;
   that waits for a feature that needs a second source.
-- Three traits are recorded that no rule reads yet (what the stream text carries, whether the
+- Three traits were recorded that no rule read yet (what the stream text carries, whether the
   stream marks its breaks, whether the feed says what is next), because the table below was to
-  be recorded whole. The grid says "read by nothing yet" beside each, so they are easy to find
-  and to drop if L9 and S6 never use them.
+  be recorded whole. The grid says "read by nothing yet" beside the first two, so they are easy
+  to find and to drop if L9 and S6 never use them. The third was dropped on 20 Dec 2026: the
+  programme guide (L8) knows what is next for every station, and its `guide` trait took its
+  place.
+- The time zone trait, `feed_zone`, widened with L8 from "the zone of a feed's clock" to "the
+  station's own time zone", because schedules give local clock times too.
 - Two extra traits came out of the code: the time zone of a feed's clock, and the platform a
   feed runs on.
 
@@ -1432,16 +1575,35 @@ behind them.
 
 ### T1. Finish the untested list
 
-Things that work in tests or by reasoning but have not been seen on the real house:
+Things that work in tests or by reasoning but have not been seen on the real house.
+
+**Worked through on 20 Dec 2026.** Miles gave the go-ahead for muted playback tests and preset
+writes, and chose to leave the items that need his phone, his ears or his hands owed. What was
+seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
+
+- The longer hold of v13 on the deployed dashboard (see L12).
+- Play while a Mini is off: old funk was off throughout, Play answered in 2.9 seconds with no
+  warning, and old funk was shown as off.
+- `restore` from a backup: two backups were restored onto newnewnew and read back as expected.
+- The last 10 songs across midnight (see L3).
+- L11 in a Mac browser, muted (see L11).
+- A hold lifting by itself when GitHub's main has something newer (see R2).
+- An update that fails its tests on the real Mac, and the refusal clearing by itself when a
+  good version followed, both seen on 21 Dec 2026 (see R7).
+- v20 itself on the deployed dashboard (see H1).
+
+**Still owed:**
 
 - Play and Stop tapped on a phone.
-- L12 with fingers on two real phones. The hold, the already-playing no-op, regroup only and
-  Stop during a switch all passed on the real streamers on 19 Dec 2026, muted, through the
-  dashboard and through two copies of the page in a browser at phone width.
-- The longer hold of v13 on the deployed dashboard and on a phone. It passed on the real
-  streamers on 19 Dec 2026, muted, from a trial copy of the fix before it was merged.
-- L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
-  pie timing feels on a device.
+- The programme guide (L8) on the phone itself: scrolling it with a finger, whether the names
+  stay pinned in Chrome on Android, and tapping a show. It was checked in a browser at phone,
+  tablet and laptop widths on a trial copy.
+- The schedule readers over a week (L8). All twelve were read live on 20 Dec 2026, a Sunday.
+  Nobody has yet seen a weekday, a daylight-saving change, or what WFUV's and The Current's
+  rows look like first thing in the morning.
+- L12 with fingers on two real phones, and the hold of v13 seen on a phone.
+- L11 on the Android phone: playback, lock-screen controls and how the pie timing feels. Nobody
+  has listened to it on any device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
   confirming the private "On Air" playlist appears in the YouTube Music app, and Share
   clipboard copy on the Android phone.
@@ -1458,18 +1620,21 @@ Things that work in tests or by reasoning but have not been seen on the real hou
   between presets and extra stations passed muted on BeatBaton and newnewnew on 20 Dec 2026,
   judged by status; nobody has listened unmuted or checked whether direct connections to Dave FM
   ever open with an audio advert.
-- The last 10 songs over days: the list after midnight, and old days dropping out of the log
-  after a month. Both are covered by offline tests only.
-- Play while a Mini is off, and with BeatBaton as the one that is off.
-- Auto-join acting on a Mini that starts up outside the group.
-- `restore` from a backup.
+- Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
+  first day that can drop out does so on 18 Jan 2027.
+- Play with BeatBaton as the one that is off.
+- Auto-join acting on a Mini that starts up outside the group. Tried on 20 Dec 2026: the Mini
+  was released from the group and sent the LinkPlay restart command, which it does not accept
+  ("unknown command"), so this needs the outlet. Seen instead, with the house playing: a Mini
+  that is ungrouped and left on is left alone, as intended.
+- A Mini that comes on behind the lineup by its outlet, noticed by the dashboard (H1). It was
+  seen for one that was already on.
+- Bring up to date tapped on a phone, and whether a preset write to a streamer that is playing
+  can be heard (H1). By status nothing was disturbed.
+- A real firmware update being noticed (H2). Only a made-up one has been.
 - The menu bar item clicked with a mouse: the pop-up messages, Open On Air, Show log, and Go back
   one version (R2). What Go back runs, `service.py back`, worked on the real Mac on 19 Dec
   2026; the menu item itself has not been clicked.
-- A hold lifting by itself (R2): after going back, the dashboard should move on when GitHub's
-  main has something newer. Rehearsed only; on the real Mac the hold was lifted by hand.
-- An update that fails its tests on the real Mac (R7): the status page should name it and say
-  why. A good one arriving by itself has been seen (v12, 19 Dec 2026).
 - The status page (R6) opened on the phone. It was checked on the deployed dashboard in a
   browser at phone width.
 - Logging out and in again: the dashboard should come back with Hammerspoon.

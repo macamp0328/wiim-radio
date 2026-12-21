@@ -29,7 +29,7 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 import history
@@ -37,12 +37,14 @@ import icon
 import nowplaying
 import release
 import saved
+import schedule
 import service
 import tls
 import traits
+import upkeep
 import wiim
 import youtube
-from stations import BY_SLOT, BY_URL, STATIONS, Station
+from stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
 WEB_PORT = 80                # also served when it is free, so the address needs no port number
@@ -59,6 +61,7 @@ CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when ru
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
 YOUTUBE_CACHE = wiim.data_dir(HERE) / "youtube_cache.json"  # cached song-to-video lookups
+BACKUPS = wiim.data_dir(HERE) / "backups"      # a streamer's presets as they were, saved before Bring up to date writes
 MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints (64 KB)
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -85,33 +88,41 @@ class NowPlayingCache:
     broken feed cannot hold up the others or blank its own card straight away.
 
     Every good answer is also offered to `history` (the song log), when there is one.
+
+    `guide` (the programme guide) names the show on air for the feeds that do not, before the
+    answer reaches the card or the log. It is asked from memory: no station is contacted for it.
     """
 
-    def __init__(self, stations: List[Station], history: Optional["history.History"] = None):
+    def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
+                 guide: Optional["schedule.Guide"] = None):
         self.stations = stations
         self.history = history
+        self.guide = guide
         self._entries: Dict[int, dict] = {}
         self._lock = threading.Lock()
         self._refreshing = False
         self._updated = 0.0
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
+        self._guide_said = ""                  # the guide's last fault as logged, so it is said once
 
     def _fetch(self, st: Station) -> None:
         info: dict = {}
+        heard: dict = {}
         error: Optional[Exception] = None
         try:
             try:
                 info = nowplaying.now_playing(st)
             except Exception:
                 info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
-            at = time.time()
+            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
+            info = self._with_show(st, info, at)
             if self.history:
                 self.history.note(st, info, at)
         except Exception as e:
             error, at = e, time.time()
         with self._lock:                            # the card and its health change together, so the
             if error is None:                       # status page never sees one without the other
-                entry = {"info": info, "at": at, "stale": False}
+                entry = {"info": info, "heard": heard, "at": at, "stale": False}
             else:
                 previous = self._entries.get(st.slot)
                 if previous and at - previous["at"] < STALE_AFTER:
@@ -119,7 +130,7 @@ class NowPlayingCache:
                 else:
                     entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
             self._entries[st.slot] = entry
-            self._note_health(st.slot, at, info=info, error=error)
+            self._note_health(st.slot, at, info=heard, error=error)
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
         """Call it with the lock held."""
@@ -141,7 +152,7 @@ class NowPlayingCache:
             rows = []
             for st in self.stations:
                 h, entry = self._health.get(st.slot), self._entries.get(st.slot)
-                info = entry["info"] if entry and entry["at"] else {}
+                info = entry.get("heard", entry["info"]) if entry and entry["at"] else {}
                 if not h:
                     state = "waiting"
                 elif h["failing_since"]:
@@ -180,6 +191,39 @@ class NowPlayingCache:
             except Exception:
                 pass                    # a bad round must not end the log
 
+    def _with_show(self, st: Station, info: dict, at: float) -> dict:
+        """The feed's answer with the guide's show on air added. A fault in the guide costs the
+        show and nothing else: the card and the song log still get what the feed said."""
+        try:
+            on = self.guide.on_now(st, at) if self.guide else None
+            if on and not on.get("always"):     # one programme all day is the station, not a show
+                return nowplaying.with_show(info, schedule.label(on))
+        except Exception as e:
+            self._guide_fault(e)
+        return info
+
+    def _guide_now(self, st: Station) -> dict:
+        """What the programme guide has on now and next, for the card's "Until 5:00 PM, then ..."
+        line. Nothing at all for a station whose schedule is unknown or is one programme all day,
+        or when the guide itself goes wrong."""
+        if not self.guide:
+            return {}
+        try:
+            on, coming = self.guide.now_and_next(st, time.time())
+        except Exception as e:
+            self._guide_fault(e)
+            return {}
+        if on and on.get("always"):
+            return {}
+        return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
+
+    def _guide_fault(self, e: Exception) -> None:
+        """Say in the log that the guide went wrong, once for each kind of fault and not once a look."""
+        said = f"{type(e).__name__}: {e}"
+        if said != self._guide_said:
+            self._guide_said = said
+            print(f"{time.strftime('%H:%M')}  The programme guide went wrong, so cards go without its show: {said}", flush=True)
+
     def snapshot(self) -> dict:
         with self._lock:
             first_run = not self._entries
@@ -196,7 +240,7 @@ class NowPlayingCache:
                 entry = self._entries.get(st.slot, {"info": {}, "stale": False})
                 rows.append({"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
                              "quality": st.quality, "url": st.url, "logo": st.logo,
-                             "stale": entry["stale"], **entry["info"]})
+                             "stale": entry["stale"], **entry["info"], **self._guide_now(st)})
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
@@ -678,9 +722,10 @@ class Updater:
             time.sleep(every)
 
     def make_way(self) -> None:
-        """Exit so the host starts the new code, but not in the middle of a station switch."""
+        """Exit so the host starts the new code, but not in the middle of a station switch or of
+        writing a streamer's presets."""
         deadline = time.time() + SWITCH_PATIENCE
-        while DEVICES.switching and time.time() < deadline:
+        while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:
             time.sleep(1)
         print(f"{time.strftime('%H:%M')}  Restarting onto the new version", flush=True)
         os.kill(os.getpid(), signal.SIGTERM)    # the same tidy exit as `service.py restart` asks for
@@ -699,9 +744,13 @@ TLS_STATE: dict = {      # filled in by main() when HTTPS is active
     "leaf_fingerprint": "",
     "error": "",
 }
-CACHE = NowPlayingCache(STATIONS)
+GUIDE = schedule.Guide(STATIONS)      # asks no station anything until main() starts it
+CACHE = NowPlayingCache(STATIONS, guide=GUIDE)
 DEVICES = Devices()
 UPDATER = Updater()
+# Presets and firmware (upkeep.py). The paths are asked for each time: --trial moves them.
+UPKEEP = upkeep.Upkeep(lambda: list(DEVICES.items.values()), PRESETS, lambda: CONFIG, lambda: BACKUPS,
+                       lambda: DEVICES.switching)
 SAVED: Optional["saved.SavedSongs"] = None
 YOUTUBE: Optional["youtube.YouTubeClient"] = None
 
@@ -784,6 +833,35 @@ def feed_notes(st: Station) -> List[str]:
     return notes
 
 
+def guide_notes(row: dict) -> List[str]:
+    """What is worth knowing about a station's programme schedule, one plain line each. `row` is
+    the station's line from `schedule.Guide.health`."""
+    if row["state"] == "none":
+        return ["It has no programme schedule to read."]
+    notes = []
+    if row["scraped"]:
+        notes.append("The schedule is read from a web page, so it stops working when the site is redesigned.")
+    if row["limit"]:
+        notes.append(row["limit"])
+    return notes
+
+
+def guide_payload() -> dict:
+    """The programme guide: every station's shows from two hours ago to two days ahead, which
+    covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
+    is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
+    every schedule has been tried once after a start. It only reads what the guide already
+    holds; it asks no station anything."""
+    now = time.time()
+    return {"now": now, "ready": GUIDE.ready, "stations": GUIDE.window(now - schedule.BACK, now + schedule.AHEAD)}
+
+
+def streamer_rows() -> List[dict]:
+    """The streamers for the pages: how each is doing now, plus what upkeep last read of its
+    presets and firmware."""
+    return [{**row, **UPKEEP.row(row["ip"])} for row in DEVICES.states()]
+
+
 def https_status() -> dict:
     """Public HTTPS summary for /api/status and /https. Never exposes file paths or private keys."""
     if TLS_STATE.get("enabled"):
@@ -811,16 +889,23 @@ def status_payload() -> dict:
     """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
     It only reads what the dashboard already knows; it asks no station anything."""
     store, yt = _saved(), _youtube_status()
-    feeds = [{**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
-              "notes": feed_notes(st)}
-             for st, row in zip(CACHE.stations, CACHE.health())]
+    guides = {row["slot"]: row for row in GUIDE.health()}
+    feeds = []
+    for st, row in zip(CACHE.stations, CACHE.health()):
+        feed = {**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
+                "notes": feed_notes(st)}
+        guide = guides.get(st.slot)
+        if guide:
+            feed["guide"] = {**{k: guide[k] for k in ("state", "source", "scraped", "shows", "good", "error")},
+                             "notes": guide_notes(guide)}
+        feeds.append(feed)
     return {
         "now": time.time(),
         "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
         "updates": UPDATER.status(),
         "https": https_status(),
         "feeds": feeds,
-        "streamers": DEVICES.states(),
+        "streamers": streamer_rows(),
         "switching": DEVICES.switching,
         "youtube": {"connected": bool(yt.get("connected")), "auth_expired": bool(yt.get("auth_expired")),
                     "playlist_name": str(yt.get("playlist_name") or ""),
@@ -1389,7 +1474,7 @@ class Handler(BaseHTTPRequestHandler):
             store = _saved()
             self._send(200, {
                 **CACHE.snapshot(),
-                "devices": DEVICES.states(),
+                "devices": streamer_rows(),
                 "switching": DEVICES.switching,
                 "saved_count": store.count() if store else 0,
                 "youtube": _youtube_status(),
@@ -1423,6 +1508,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path == "/oauth/callback":
             self._handle_oauth_callback(parsed.query)
+        elif path == "/api/guide":
+            self._send(200, guide_payload())
         elif path == "/api/version":
             self._send(200, VERSION)
         elif path == "/status":
@@ -1479,6 +1566,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/stop":
                 DEVICES.stop_everywhere()
                 self._send(200, {"ok": True})
+            elif path == "/api/presets/apply":      # the status page's Bring up to date button
+                try:
+                    self._send(200, UPKEEP.bring_up_to_date(str(self._read_json().get("ip") or "")))
+                except upkeep.Refused as e:
+                    self._send(409, {"ok": False, "error": str(e)})
             elif path == "/api/save":
                 body = self._read_json()
                 station = str(body.get("station") or "").strip()
@@ -1582,8 +1674,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def check() -> int:
-    """One round of lookups, printed as a table. Exit code 1 if any feed failed."""
+    """One round of lookups, printed as a table: every feed, then every programme schedule.
+    Exit code 1 if any of either failed."""
     failures = 0
+    GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     for row in CACHE.snapshot()["stations"]:
         ok = row.get("note") != "Feed unavailable"
         failures += not ok
@@ -1593,7 +1687,33 @@ def check() -> int:
         if row.get("started"):
             timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
         print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
+    print()
+    for line, ok in schedule_lines(GUIDE, time.time()):
+        failures += not ok
+        print(line)
     return 1 if failures else 0
+
+
+def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
+    """One line per station for `--check`: how many shows its schedule gave, what is on and what is
+    next. Each comes with whether it counts as working: a station with no schedule to read does,
+    one whose schedule gave nothing does not."""
+    lines = []
+    for st, row in zip(guide.stations, guide.health()):
+        ok = row["state"] in ("ok", "none")
+        if row["state"] == "none":
+            text = "no schedule to read"
+        elif not ok:
+            text = row["error"] or "not read"
+        else:
+            on, then = guide.now_and_next(st, now)
+            text = f"{row['shows']} shows   on now: {schedule.label(on) or 'nothing listed'}"
+            if on and on.get("always"):
+                text = "one programme around the clock"
+            if then:
+                text += f"   then: {'usually ' if then.get('usual') else ''}{schedule.label(then)}"
+        lines.append((f"{'ok ' if ok else 'ERR'} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
+    return lines
 
 
 def url(host: str, port: int, scheme: str = "http") -> str:
@@ -1847,8 +1967,12 @@ def _prepare_trial_config(source: Path, dest: Path) -> None:
     wiim.update_config(dest, lambda _: safe)
 
 
-def _configure_paths(folder: Path) -> None:
-    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE
+def _configure_paths(folder: Path, backups: bool = True) -> None:
+    """Keep the data files in `folder`. A trial keeps `backups` where it was, in the main folder:
+    its own folder is thrown away, and a backup of a real streamer's presets must not go with it."""
+    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, BACKUPS
+    if backups:
+        BACKUPS = folder / "backups"
     CONFIG = folder / "config.json"
     HISTORY = folder / "history"
     SAVED_PATH = folder / "saved.jsonl"
@@ -1868,12 +1992,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         target_dir.mkdir(parents=True, exist_ok=True)
         if args.trial and not (target_dir / "config.json").exists():
             _prepare_trial_config(orig_config, target_dir / "config.json")
-        _configure_paths(target_dir)
+        _configure_paths(target_dir, backups=not args.trial)
     elif args.trial:
         trial_tmp = tempfile.TemporaryDirectory(prefix="onair-trial-")
         target_dir = Path(trial_tmp.name)
         _prepare_trial_config(orig_config, target_dir / "config.json")
-        _configure_paths(target_dir)
+        _configure_paths(target_dir, backups=False)
 
     host = args.host or ("127.0.0.1" if args.trial else "0.0.0.0")
     single_port = args.port is not None or args.trial
@@ -1926,6 +2050,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
+        GUIDE.start()                                           # the programme guide: reads public pages, writes nothing
+        threading.Thread(target=UPKEEP.watch, daemon=True).start()   # in a trial too: looking only reads
         if not args.trial:
             if os.environ.get(service.HOSTED):                  # only a copy that a host keeps running
                 threading.Thread(target=UPDATER.watch, daemon=True).start()

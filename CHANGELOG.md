@@ -9,18 +9,63 @@ marking the exact code. `python3 release.py` checks this file and publishes it t
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
-## v20 (20 Dec 2026): More than twelve stations, and 104.5 Dave FM
+## v22 (21 Dec 2026): More than twelve stations, and 104.5 Dave FM
 
 - New: extra stations beyond the twelve WiiM presets. Stations after slot 12 stay off the
-  streamers' preset tables (so the Pro's front Preset button still cycles the twelve presets only),
-  and pressing Play hands the stream address straight to BeatBaton over UPnP with the same
-  whole-house grouping, switch hold, already-playing check, Stop, last-10 log, Save/Share, and
-  This device playback. On the page they appear in the same flat list right after preset 12, with
-  no preset number. (Roadmap S4.)
+  streamers' preset tables (so the Pro's front Preset button still cycles the twelve presets only,
+  and preset upkeep checks only those twelve), and pressing Play hands the stream address straight
+  to BeatBaton over UPnP with the same whole-house grouping, switch hold, already-playing check,
+  Stop, last-10 log, Save/Share, and This device playback. On the page they appear in the same
+  flat list right after preset 12, with no preset number. (Roadmap S4.)
 - New: 104.5 Dave FM (Helena, Montana) added as the first extra station, with live now-playing
   from its SecureNet Systems XML feed (including commercial break detection and rough song lengths
-  for the pie) and a new **Variety** filter chip on the page. Its only published stream is 64k AAC
-  (HE-AAC v2 stereo, measured at 64 kbps). (Roadmap S7.)
+  for the pie), a "One programme around the clock" row in the programme guide, and a new
+  **Variety** filter chip on the page. Its only published stream is 64k AAC (HE-AAC v2 stereo,
+  measured at 64 kbps). (Roadmap S7.)
+
+## v21 (20 Dec 2026): The programme guide
+
+- New: a **Guide** button in the header opens a TV guide for the lineup: stations down the side,
+  hours across the top, from about an hour ago to the end of tomorrow, in your phone's own time.
+  Scroll it sideways; the station names and the hours stay put, and a line marks now. Tap a show
+  for its host and times, or a station's name to jump to its card. This is roadmap item L8.
+- New: a dashed show marked "usually" in the guide is a guess. The Current does not publish what
+  is coming, so its later hours are what it had a week before. WFUV lists only its next few
+  shows, and KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host does not show.
+- New: every card says when the show on air ends and what follows, for example "Until 5:00 PM,
+  then Roots & Rhythm".
+- New: KEXP, WWOZ and WNCU now name the show or DJ on air. They showed nothing before.
+- Changed: WXPN shows its programme and hosts where it used to show "Philadelphia".
+- Changed: The Current, WXPN and WFUV take their show names from the stations' own schedules and
+  no longer from TuneIn, whose listings were out of date.
+- Changed: WYEP, WBGO and WUNC no longer write "Until 3:00 PM, then ..." into the show line in
+  the station's clock. The new line under it says so in yours.
+- New: the status page shows each station's programme schedule under its feed: where it comes
+  from, when it was read, and what it cannot show.
+- Changed: `python3 dashboard.py --check` and the daily health check on GitHub read all 12
+  schedules as well as the 12 feeds, so a schedule that breaks opens an issue the same day.
+
+## v20 (20 Dec 2026): Presets that catch up, and a firmware watch
+
+- New: On Air notices when a streamer's presets are behind the lineup, which is what happens to
+  a Mini that was switched off during a change. Its pill on the main page turns amber and says
+  "presets behind", and the status page lists what differs. (Roadmap H1.)
+- New: **Bring up to date** on the status page puts it right in two taps: it saves the
+  streamer's presets as they are, writes the lineup and reads it back. Nothing is written until
+  you tap. It is the first thing the status page can change.
+- New: each streamer's firmware is remembered and shown on the status page. When one updates
+  itself, On Air checks that its presets are still stored the way On Air writes them. If they
+  are, there is a note for a week. If they are not, the page says so in red and no presets are
+  written to that streamer until it has been looked at. (Roadmap H2.)
+- New: `python3 wiim_presets.py find` lists each streamer's firmware, `check` reports a firmware
+  change, and `accept` clears a firmware warning after a look by hand.
+- Changed: part of the untested list was worked through on the real house, muted: the buttons
+  holding on the running dashboard, Play with a room switched off, `restore`, the last 10 songs
+  across midnight, and playing on this device in a Mac browser. What only a phone or a pair of
+  ears can settle is still owed. (Roadmap T1.)
+- Fixed: the Claude reviewer on GitHub gave up on a large pull request before it could post
+  its review, and the check failed with nothing said. It now has room to finish (20 turns
+  where it had 8).
 
 ## v19 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
 

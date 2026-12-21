@@ -57,8 +57,8 @@ class Trait:
 
 TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("feed_zone", "zone",
-          "The time zone of the feed's clock, for a feed that gives local times with no offset.",
-          None, "", read_by="nowplaying: fetch_composer, fetch_wxpn"),
+          "The station's own time zone, for a feed or a schedule that gives local clock times with no offset.",
+          None, "", read_by="nowplaying: fetch_composer, fetch_wxpn; schedule: the readers that expand local times"),
     Trait("delay", "delay",
           "Seconds the audio stream runs behind the feed's clock. Shifts the pie and the times in the last 10.",
           None, UNKNOWN, observed=True, read_by="nowplaying.now_playing; the status page"),
@@ -78,9 +78,9 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("marks_breaks", "breaks",
           "Whether the stream's text announces the station's own breaks.",
           (YES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True),
-    Trait("says_next", "next",
-          "Whether the feed says what is on next.",
-          (YES, NO), NO),
+    Trait("guide", "guide",
+          "Which reader in schedule.GUIDES gives the station's programme schedule. Empty when it has none.",
+          None, "", read_by="schedule.Guide, for the cards and the guide grid"),
     Trait("scraped", "scraped",
           "Whether the information is read from a web page, which breaks when the site is redesigned.",
           (YES, NO), NO, read_by="the status page"),
@@ -91,7 +91,9 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
 
 BUNDLES: Dict[str, Dict[str, Any]] = {
     # What the stations' own web players call. It gives each song's start and length.
-    "npr_cadence": {"platform": "NPR Cadence", "timing": "start_and_length"},
+    # Its day-by-day schedule comes from the same service.
+    "npr_cadence": {"platform": "NPR Cadence", "timing": "start_and_length", "guide": "cadence",
+                    "feed_zone": "America/New_York"},
 }
 
 

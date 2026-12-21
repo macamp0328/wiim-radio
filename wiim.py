@@ -36,8 +36,9 @@ class WiiMError(Exception):
 
 
 class WiiM:
-    def __init__(self, ip: str, name: str = "", model: str = ""):
+    def __init__(self, ip: str, name: str = "", model: str = "", firmware: str = ""):
         self.ip, self.name, self.model = ip, name or ip, model
+        self.firmware = firmware   # as it last reported it ("Linkplay.4.8.833748"); "" until it has been asked
         self.offline = False   # remembered from config but not answering right now
 
     # ---- transport ----------------------------------------------------------
@@ -113,10 +114,14 @@ class WiiM:
         m = re.search(r"<TrackURI>(.*?)</TrackURI>", raw, re.S)
         return html.unescape(m.group(1)).strip() if m else ""
 
+    def info(self) -> dict:
+        """What the streamer says about itself: its name, model, firmware and group."""
+        return self._api_json("getStatusEx")
+
     # ---- multiroom groups ---------------------------------------------------
     def leader_ip(self) -> Optional[str]:
         """IP of the streamer this one is following, or None if it is not a follower."""
-        info = self._api_json("getStatusEx")
+        info = self.info()
         return (info.get("master_ip") or None) if info.get("group") == "1" else None
 
     def follower_ips(self) -> List[str]:
@@ -178,36 +183,94 @@ def preset_label(st: Station) -> str:
     return f"{st.name} {st.city}" if st.city not in st.name else st.name
 
 
+RADIO = "Linkplay Radio"   # how the WiiM app files a preset that is a direct stream address
+
+
+def _slot_difference(keylist: str, st: Station) -> str:
+    """How one slot of a preset table differs from the lineup, or "" when it is what
+    write_presets would put there."""
+    m = re.search(rf"<Key{st.slot}>(.*?)</Key{st.slot}>", keylist, re.S)
+    fields = {k: html.unescape(v) for k, v in
+              re.findall(r"<(Name|Url|Source|PicUrl)>(.*?)</\1>", m.group(1) if m else "", re.S)}
+    if "Url" not in fields:
+        return f"empty, should be {preset_label(st)}"
+    label = fields.get("Name", "").split("_#~")[0]
+    issues = []
+    if fields["Url"] != st.url and label == preset_label(st):
+        issues.append("same station at an older stream address")
+    elif fields["Url"] != st.url:
+        issues.append(f"is {label or 'something else'}, should be {preset_label(st)}")
+    elif label != preset_label(st):
+        issues.append(f'named "{label}", should be "{preset_label(st)}"')
+    if fields.get("PicUrl", "") != st.logo:
+        issues.append("different artwork")
+    if fields.get("Source") != RADIO:
+        issues.append("not saved as a direct stream")
+    return "; ".join(issues)
+
+
 def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
     """How a streamer's preset table (from get_keylist) differs from the lineup, one line per
     slot that is not what write_presets would put there. Empty means it is up to date.
 
     A streamer that was switched off when the lineup was last pushed keeps its old presets, so
     this is how to tell who still needs an `apply`. Extra non-preset stations are ignored."""
-    out = []
+    found = ((st.slot, _slot_difference(keylist, st)) for st in stations if st.is_preset)
+    return [f"slot {slot}: {difference}" for slot, difference in found if difference]
+
+
+def _as_written(entry: str) -> str:
+    """A preset entry with the two things that differ between a streamer's copy and a fresh
+    `_key_xml` taken out: the streamer hands lines back ending CRLF, and the name carries the
+    moment it was written."""
+    return re.sub(r"_#~[^<]*", "_#~", entry.replace("\r\n", "\n")).strip()
+
+
+def _fields(entry: str) -> List[str]:
+    """The names of an entry's fields, in order. Each sits at the start of its own line."""
+    return re.findall(r"^<([A-Za-z]+)>", entry.replace("\r\n", "\n"), re.M)
+
+
+def table_problems(keylist: str, stations: Iterable[Station]) -> List[str]:
+    """Ways a streamer's preset table no longer looks like what this code writes, one plain
+    line each. Empty means it compares, and writing to it is as safe as it was.
+
+    Presets are written through a call nobody documents, so the only check there is on it is
+    the streamer's own table. The two tables read on 20 Dec 2026 (BeatBaton and newnewnew) held
+    every lineup preset exactly as `_key_xml` writes it, CRLF and time stamp aside. After a firmware
+    update this is what says whether that is still true:
+
+      * the table is the list it was (`KeyList`, `KeyMappingQueue`, `MaxNumber`);
+      * a slot that already holds its lineup station holds it exactly as `_key_xml` writes it;
+      * any other direct stream preset has the same fields in the same order.
+    """
+    if "<Key1>" not in keylist:     # a streamer that has never had a preset says so with MaxNumber 0
+        if re.search(r"<MaxNumber>\s*0\s*</MaxNumber>", keylist):
+            return []
+        return ["the table has no preset slots, and does not say it is empty"]
+    out = [f"the table has no {piece}" for piece in ("<KeyList>", "<ListName>KeyMappingQueue</ListName>", "<MaxNumber>")
+           if piece not in keylist]
+    compared = set()
     for st in stations:
         if not st.is_preset:
             continue
-        m = re.search(rf"<Key{st.slot}>(.*?)</Key{st.slot}>", keylist, re.S)
-        fields = {k: html.unescape(v) for k, v in
-                  re.findall(r"<(Name|Url|Source|PicUrl)>(.*?)</\1>", m.group(1) if m else "", re.S)}
-        if "Url" not in fields:
-            out.append(f"slot {st.slot}: empty, should be {preset_label(st)}")
+        m = re.search(rf"<Key{st.slot}>.*?</Key{st.slot}>", keylist, re.S)
+        if not m:
+            out.append(f"slot {st.slot}: not in the table")
+        elif not _slot_difference(keylist, st):
+            if _as_written(m.group(0)) != _as_written(_key_xml(st)):
+                out.append(f"slot {st.slot}: holds {preset_label(st)}, but not the way this code writes it")
+        else:
+            continue                # behind the lineup: its fields are compared with the others below
+        compared.add(str(st.slot))
+    expected = _fields(_key_xml(Station(1, "x", "x", "x", "x", "x", "icy")))
+    for m in re.finditer(r"<Key(\d+)>(.*?)</Key\1>", keylist, re.S):
+        slot, entry = m.group(1), m.group(2)
+        if slot in compared or f"<Source>{RADIO}</Source>" not in entry:
             continue
-        label = fields.get("Name", "").split("_#~")[0]
-        issues = []
-        if fields["Url"] != st.url and label == preset_label(st):
-            issues.append("same station at an older stream address")
-        elif fields["Url"] != st.url:
-            issues.append(f"is {label or 'something else'}, should be {preset_label(st)}")
-        elif label != preset_label(st):
-            issues.append(f'named "{label}", should be "{preset_label(st)}"')
-        if fields.get("PicUrl", "") != st.logo:
-            issues.append("different artwork")
-        if fields.get("Source") != "Linkplay Radio":
-            issues.append("not saved as a direct stream")
-        if issues:
-            out.append(f"slot {st.slot}: " + "; ".join(issues))
+        if _fields(entry) != expected:
+            out.append(f"slot {slot}: a direct stream preset with other fields than this code writes "
+                       f"({', '.join(_fields(entry)) or 'none'})")
     return out
 
 
@@ -230,6 +293,119 @@ def _key_xml(st: Station) -> str:
             f"<Metadata>{escape(didl, {chr(34): '&quot;'})}</Metadata>\n<Source>Linkplay Radio</Source>\n"
             f"<PicUrl>{escape(st.logo)}</PicUrl>\n<RoutineId>Empty</RoutineId>\n<Loop>0</Loop>\n"
             f"<Shuffle>0</Shuffle>\n</Key{st.slot}>")
+
+
+# ---- keeping presets and firmware in step ----------------------------------
+class FirmwareChanged(WiiMError):
+    """A streamer's firmware changed and its preset table no longer compares, so nothing is
+    written to it until someone has looked."""
+
+
+def firmware_label(version: object) -> str:
+    """ "Linkplay.4.8.833748" as "4.8.833748"."""
+    text = str(version or "")
+    return text[len("Linkplay."):] if text.startswith("Linkplay.") else text
+
+
+def preset_report(device: "WiiM", stations: Iterable[Station]) -> dict:
+    """One read of a streamer: its firmware, how its presets differ from the lineup
+    (`preset_differences`), and whether its table still compares (`table_problems`).
+    Two requests, and it changes nothing. Raises WiiMError when the streamer does not answer."""
+    presets = [st for st in stations if st.is_preset]
+    device.firmware = str(device.info().get("firmware") or "")
+    keylist = device.get_keylist()
+    return {"firmware": device.firmware, "differences": preset_differences(keylist, presets),
+            "problems": table_problems(keylist, presets)}
+
+
+def _firmware_book(cfg: dict) -> dict:
+    book = cfg.get("firmware")
+    return book if isinstance(book, dict) else {}
+
+
+def known_firmware(config_path, name: str) -> dict:
+    """What config.json remembers of a streamer's firmware: {"version", "was", "since"}, the
+    last two only once a change has been seen. Empty when nothing is remembered."""
+    entry = _firmware_book(read_config(config_path)).get(name)
+    return dict(entry) if isinstance(entry, dict) else {}
+
+
+def settle_firmware(config_path, name: str, report: dict, today: str = "") -> dict:
+    """Hold a streamer's firmware, as just read by `preset_report`, against the one remembered.
+
+    Returns {"state", "now", "was", "since", "problems"}. The state is one of:
+      "same"     nothing changed (or it did not say)
+      "first"    nothing was remembered; it is now
+      "changed"  a new firmware, and the table still compares: remembered, with what it was
+                 and the day it was noticed
+      "held"     a new firmware, and the table does not compare. Nothing is remembered, so this
+                 is found again by every later look, here and from the command line, until
+                 someone has read the table and run `wiim_presets.py accept`.
+    """
+    now, problems = str(report.get("firmware") or ""), list(report.get("problems") or [])
+
+    def decide(cfg: dict):
+        entry = _firmware_book(cfg).get(name)
+        entry = dict(entry) if isinstance(entry, dict) else {}
+        known = str(entry.get("version") or "")
+        if not now or now == known:
+            return "same", entry
+        if not known:
+            return "first", {"version": now}
+        if problems:
+            return "held", entry
+        return "changed", {"version": now, "was": known, "since": today or time.strftime("%Y-%m-%d")}
+
+    state, entry = decide(read_config(config_path))
+    if state in ("first", "changed"):
+        def remember(cfg: dict) -> None:           # decided again on what the file holds now
+            nonlocal state, entry
+            state, entry = decide(cfg)
+            if state in ("first", "changed"):
+                cfg["firmware"] = {**_firmware_book(cfg), name: entry}
+
+        update_config(config_path, remember)
+    held = state == "held"
+    return {"state": state, "now": now, "was": str(entry.get("version") or "") if held else str(entry.get("was") or ""),
+            "since": "" if held else str(entry.get("since") or ""), "problems": problems if held else []}
+
+
+def accept_firmware(config_path, name: str, version: str, today: str = "") -> dict:
+    """Remember `version` as a streamer's firmware whatever its table looks like. For after a
+    person has read the table and compared it with `_key_xml` by hand."""
+    return settle_firmware(config_path, name, {"firmware": version, "problems": []}, today)
+
+
+def backup_presets(device: "WiiM", folder) -> Path:
+    """Save a streamer's preset table as it is now. Returns the file."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{device.name.replace(' ', '-')}-{time.strftime('%Y%m%d-%H%M%S')}.xml"
+    path.write_text(device.get_keylist())
+    return path
+
+
+def apply_presets(device: "WiiM", stations: Iterable[Station], folder, config_path=None) -> Path:
+    """Back up a streamer's presets into `folder`, write the lineup, and read it back.
+    Returns the backup. Raises WiiMError if a preset did not save, and FirmwareChanged, before
+    anything is touched, if its firmware changed and its table no longer compares
+    (`config_path` is where the firmware is remembered; without one that is not checked)."""
+    presets = [st for st in stations if st.is_preset]
+    if config_path is not None:
+        verdict = settle_firmware(config_path, device.name, preset_report(device, presets))
+        if verdict["state"] == "held":
+            raise FirmwareChanged(
+                f"{device.name}'s firmware changed from {firmware_label(verdict['was'])} to "
+                f"{firmware_label(verdict['now'])} and its preset table no longer reads the way this "
+                f"code writes it ({verdict['problems'][0]}). Nothing was written.")
+    saved = backup_presets(device, folder)
+    device.write_presets(presets)
+    time.sleep(1)
+    written = {p["number"]: p.get("url") for p in device.presets()}
+    missing = [s.name for s in presets if written.get(s.slot) != s.url]
+    if missing:
+        raise WiiMError(f"these did not save: {', '.join(missing)}. Backup is at {saved}")
+    return saved
 
 
 # ---- whole-house sync -------------------------------------------------------
@@ -275,7 +451,7 @@ def _probe(ip: str, connect_timeout: float = 1.5) -> Optional[WiiM]:
         with socket.create_connection((ip, 443), timeout=connect_timeout):
             pass
         info = json.loads(WiiM(ip).api("getStatusEx", timeout=4))
-        return WiiM(ip, info.get("DeviceName") or ip, info.get("project") or "")
+        return WiiM(ip, info.get("DeviceName") or ip, info.get("project") or "", info.get("firmware") or "")
     except Exception:
         return None
 
