@@ -239,8 +239,8 @@ class VersionPinTests(unittest.TestCase):
 
 
 class CommandMentionTests(unittest.TestCase):
-    """A `python3 ...` command that the pages, the tools' own messages, or the docs tell the reader
-    to run must name a script or module that exists. v26 moved tls.py, youtube.py and traits.py
+    """A `python3 ...` command that the pages, the tools' own messages, the docs, or the GitHub
+    workflows name must be a script or module that exists. v26 moved tls.py, youtube.py and traits.py
     into packages, and the /https page went on telling people to run `python3 tls.py status`."""
 
     PACKAGES = ("onair", "house", "tools")
@@ -249,8 +249,11 @@ class CommandMentionTests(unittest.TestCase):
     def _mentions(self):
         root = dev.HERE
         files = [root / name for name in ("README.md", "AGENTS.md", "CLAUDE.md", "changelog.d/README.md")]
+        files.extend(sorted(root.glob("*.py")))  # the root scripts' own usage lines and messages
+        # tests/ is left out: these tests have to name the old command to say it must not come back.
         for folder, patterns in (("onair", ("*.py",)), ("house", ("*.py", "*.html")), ("tools", ("*.py",)),
-                                 (".agents/skills", ("*.md",)), (".claude/commands", ("*.md",))):
+                                 (".agents/skills", ("*.md",)), (".claude/commands", ("*.md",)),
+                                 (".github", ("*.yml", "*.md", "*.py"))):
             for pattern in patterns:
                 files.extend(sorted((root / folder).rglob(pattern)))
         for path in files:
