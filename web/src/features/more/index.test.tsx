@@ -9,7 +9,7 @@ import {
 } from '../../api';
 import { Shell } from '../../shell/Shell';
 import More, { MoreKey } from './index';
-import { savedLine } from './words';
+import { savedLine, streamersLine } from './words';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -66,11 +66,42 @@ describe('the More screen in the house', () => {
     expect(screen.getAllByText('ready')).toHaveLength(3);
   });
 
-  it('calls for no attention when a streamer needs a look: Status says that', () => {
-    const { container } = showOn('needs-look');
-    expect(container).not.toHaveTextContent(/behind|firmware|changed|missed/i);
-    expect(container.querySelector('.led[data-tone="amber"], .led[data-tone="red"]')).toBeNull();
-    expect(container.querySelector('[data-blink]')).toBeNull();
+  it('flags a streamer that needs a look, as screen F draws it', () => {
+    showOn('needs-look');
+    const panel = screen.getByRole('region', { name: 'Streamers' });
+    const row = (name: string) => within(panel).getByText(name).closest('li') as HTMLElement;
+    const lamp = (name: string) => row(name).querySelector('.led');
+    expect(within(row('Kitchen')).getByText('presets behind')).toHaveAttribute('data-look', 'true');
+    expect(within(row('Bedroom')).getByText('firmware changed')).toHaveAttribute(
+      'data-look',
+      'true',
+    );
+    expect(lamp('Kitchen')).toHaveAttribute('data-tone', 'amber');
+    expect(lamp('Bedroom')).toHaveAttribute('data-tone', 'amber');
+    expect(lamp('Living room')).toHaveAttribute('data-tone', 'green');
+    expect(panel).toHaveTextContent(
+      'Kitchen missed a lineup change. Status puts it right in two taps.',
+    );
+    expect(panel).toHaveTextContent(
+      'Bedroom needs a look after a firmware change. Status says why.',
+    );
+    expect(panel).not.toHaveTextContent('streamers are on');
+  });
+
+  it('has nothing amber when every streamer is well or off', () => {
+    const { container } = showOn('mini-off');
+    expect(container.querySelector('.led[data-tone="amber"], [data-look]')).toBeNull();
+  });
+
+  it('names every streamer that missed a lineup change', () => {
+    const devices = sampleSet('house').now.devices ?? [];
+    const behind = devices.map((d) => ({
+      ...d,
+      presets: { behind: 1, of: 12, lines: [], checked: 0 },
+    }));
+    expect(streamersLine(behind)).toBe(
+      'Living room, Kitchen and Bedroom missed a lineup change. Status puts them right, two taps each.',
+    );
   });
 
   it('counts the saved songs and the ones waiting to sync', () => {
