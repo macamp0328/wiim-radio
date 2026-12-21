@@ -24,9 +24,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: ".python-version"
+      # The pinned Python is not set up here, on purpose: downloading the pinned Python took 12 of this job's 21
+      # seconds, and the Mac waits for this job's `Release vN` commit before it updates itself.
+      # release.py runs on the runner's own Python 3.12; the CI workflow runs its tests on that too.
       - name: Check CHANGELOG.md and changelog.d/
         run: python3 release.py check
       - name: Configure git for release commits

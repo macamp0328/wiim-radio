@@ -4,11 +4,14 @@ Run from the project folder:  python3 -m unittest discover tests
 import contextlib
 import dataclasses
 import io
+import json
 import os
 import sys
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -130,6 +133,91 @@ class PresetToolTests(unittest.TestCase):
             wiim_presets.main(["wiim_presets.py", "restore", "BeatBaton", "/nonexistent/backup.xml"])
         self.assertIn("No such backup file", str(ctx.exception))
         self.assertEqual(self.sweeps, [])
+
+
+class StartTests(unittest.TestCase):
+    """A restart must not leave the page unanswered while a switched-off streamer is waited for."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.config = Path(self.tmp.name) / "config.json"
+        self.config.write_text(json.dumps({"devices": [
+            {"ip": "10.0.0.1", "name": "BeatBaton", "model": "WiiM_Pro_with_gc4a"},
+            {"ip": "10.0.0.2", "name": "old funk", "model": "Muzo_Mini"}]}))
+
+    def test_remembered_streamers_are_read_from_the_config_and_none_is_asked(self):
+        with mock.patch.object(wiim, "probe_known", side_effect=AssertionError("asked a streamer")), \
+                mock.patch.object(wiim, "sweep", side_effect=AssertionError("swept the network")):
+            found = wiim.remembered(self.config)
+        self.assertEqual([(d.ip, d.name, d.model, d.offline) for d in found],
+                         [("10.0.0.1", "BeatBaton", "WiiM_Pro_with_gc4a", True), ("10.0.0.2", "old funk", "Muzo_Mini", True)])
+
+    def test_nothing_remembered_or_a_broken_list_is_no_streamers(self):
+        for text in ("{}", '{"devices": "none"}', '{"devices": [{"name": "no address"}, "junk"]}', "not json"):
+            self.config.write_text(text)
+            self.assertEqual(wiim.remembered(self.config), [], text)
+        self.assertEqual(wiim.remembered(Path(self.tmp.name) / "missing.json"), [])
+
+    def test_the_dashboard_starts_with_them_at_once_and_hears_from_them_behind_that(self):
+        asking, answer = threading.Event(), threading.Event()
+        self.addCleanup(answer.set)
+
+        def slow_probe(ips, patience=4, attempts=2):
+            asking.set()
+            answer.wait(10)               # old funk is switched off: the probe sits out its whole wait
+            return [wiim.WiiM("10.0.0.1", "BeatBaton", "WiiM_Pro_with_gc4a", "Linkplay.4.8.1")]
+
+        devices = dashboard.Devices()
+        with mock.patch.object(dashboard, "CONFIG", self.config), mock.patch.object(wiim, "probe_known", slow_probe):
+            began = time.time()
+            devices.load(rescan=False)
+            self.assertLess(time.time() - began, 1, "load came back without waiting for the streamers")
+            self.assertEqual([d.name for d in devices.items.values()], ["BeatBaton", "old funk"])
+            self.assertEqual(devices.leader.name, "BeatBaton", "the leader is known from what was remembered")
+            self.assertTrue(asking.wait(5), "and they are asked behind that")
+            answer.set()
+            deadline = time.time() + 5
+            while devices.items["10.0.0.1"].offline and time.time() < deadline:
+                time.sleep(0.01)
+        self.assertEqual([(d.name, d.offline, d.firmware) for d in devices.items.values()],
+                         [("BeatBaton", False, "Linkplay.4.8.1"), ("old funk", True, "")])
+
+    def test_asking_them_blowing_up_leaves_the_remembered_ones_in_place(self):
+        asked = threading.Event()
+
+        def broken(config_path, scan="if-missing"):
+            asked.set()
+            raise RuntimeError("boom")
+
+        devices = dashboard.Devices()
+        with mock.patch.object(dashboard, "CONFIG", self.config), mock.patch.object(wiim, "load_devices", broken):
+            devices.load(rescan=False)
+            self.assertTrue(asked.wait(5))
+        self.assertEqual([d.name for d in devices.items.values()], ["BeatBaton", "old funk"])
+
+
+class LeaveTests(unittest.TestCase):
+    """The dashboard ends its process without waiting for reads in flight, so a restart is quick."""
+
+    def test_it_leaves_at_once_with_the_song_log_held_and_its_output_flushed(self):
+        log = dashboard.history.History(Path("/nowhere"), [])
+        with mock.patch.object(dashboard.CACHE, "history", log), mock.patch.object(dashboard.os, "_exit") as gone, \
+                mock.patch.object(dashboard.sys, "stdout") as out:
+            dashboard._leave(3)
+        gone.assert_called_once_with(3)
+        out.flush.assert_called_once()
+        self.assertTrue(log._lock.locked(), "no line of the song log can be cut short, and none can start")
+        self.assertFalse(log.hold(wait=0.01), "a line being written is waited for, but not for ever")
+
+    def test_a_copy_with_no_song_log_leaves_too(self):
+        with mock.patch.object(dashboard.CACHE, "history", None), mock.patch.object(dashboard.os, "_exit") as gone:
+            dashboard._leave(0)
+        gone.assert_called_once_with(0)
+
+    def test_it_is_how_the_dashboard_ends(self):
+        source = Path(dashboard.__file__).read_text(encoding="utf-8")
+        self.assertTrue(source.rstrip().endswith('if __name__ == "__main__":\n    _leave(main())'))
 
 
 class DashboardStateTests(unittest.TestCase):
