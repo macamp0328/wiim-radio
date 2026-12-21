@@ -976,7 +976,7 @@ def _cli_setup(client: YouTubeClient, store: SavedSongs, port: int = 0) -> int:
     print("  - Desktop app client: works with an ephemeral localhost loopback port (default --port 0).")
     print("  - Web application client: add http://localhost:8377/oauth/callback as an authorized")
     print("    redirect URI, then either visit http://localhost:8377/youtube/setup while the")
-    print("    dashboard is running, or run: python3 youtube.py setup --port 8377")
+    print("    dashboard is running, or run: python3 -m onair.youtube setup --port 8377")
     print()
 
     st = client.status()

@@ -1281,7 +1281,7 @@ def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str 
             if https_url else ""
         )
         fp_html = (
-            "<p>CA SHA-256 fingerprint (check against <code>python3 tls.py status</code> on the Mac "
+            "<p>CA SHA-256 fingerprint (check against <code>python3 -m house.tls status</code> on the Mac "
             f"before installing):<br><code>{html.escape(ca_fingerprint)}</code></p>"
             if ca_fingerprint else ""
         )
@@ -1300,7 +1300,7 @@ def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str 
             "<ol>"
             "<li>Tap <strong>Download CA certificate</strong> above to save <code>onair-local-ca.crt</code>.</li>"
             "<li>Because this page is over plain HTTP, compare the CA SHA-256 fingerprint below against "
-            "<code>python3 tls.py status</code> on the Mac before installing.</li>"
+            "<code>python3 -m house.tls status</code> on the Mac before installing.</li>"
             "<li>Open Android <strong>Settings &gt; Security &amp; privacy &gt; More security &amp; privacy &gt; "
             "Encryption &amp; credentials &gt; Install a certificate &gt; CA certificate</strong> "
             "(on Samsung: <strong>Other security settings &gt; Install from device storage &gt; CA certificate</strong>), "
