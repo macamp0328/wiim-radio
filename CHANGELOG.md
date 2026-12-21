@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v27 (21 Dec 2026): The quick restart is back
+
+- Fixed: since v26 the dashboard was again waiting for station and streamer reads in flight before it left on a restart, so the page could be away for four seconds or more, not two. The script the menu bar item runs was ending the slow way after the code moved into `house/`. It now ends the quick way again, and a test checks that script itself.
+
 ## v26 (21 Dec 2026): Package layout, GitHub Issues backlog, and unified Antigravity + Claude setup
 
 - Changed: reorganized the Python codebase into `onair/` (shared internet-radio core with zero local WiiM or Mac dependencies), `house/` (local Mac server, WiiM streamer control, TLS, service, and `static/` HTML), and `tools/` (`dev.py` and `release.py`), while keeping thin root CLI entrypoints (`dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py`) so Hammerspoon and existing commands continue to work unchanged.
