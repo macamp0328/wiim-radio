@@ -529,7 +529,13 @@ export function createStore(options: StoreOptions): Store {
     await followUps();
   }
 
+  // True from the moment a new stream replaces a live one until the new one plays (or fails). Setting a
+  // new `src` on a playing audio element can raise `pause` for the old stream after the new one is
+  // set; that is the old stream letting go, not someone pausing, so it must not stop the new one.
+  let swapping = false;
+
   function stopPhone(): void {
+    swapping = false;
     set({ phone: { slot: null, status: 'stopped' } });
     audio.stop();
   }
@@ -546,12 +552,14 @@ export function createStore(options: StoreOptions): Store {
       toast(`No stream URL available for ${station.name}`);
       return;
     }
+    swapping = state.phone.slot !== null && state.phone.status !== 'error';
     set({ phone: { slot, status: 'loading' } });
     try {
       await audio.play(station.url);
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return; // another play replaced this one
       if (state.phone.slot === slot && state.phone.status !== 'error') {
+        swapping = false;
         set({ phone: { slot, status: 'error' } });
         toast(`Could not start ${station.name} on this device`);
       }
@@ -561,12 +569,18 @@ export function createStore(options: StoreOptions): Store {
   const unlisten = audio.subscribe((event: AudioEvent) => {
     const { slot, status } = state.phone;
     if (slot === null) return;
-    if (event === 'playing') set({ phone: { slot, status: 'playing' } });
-    else if (event === 'waiting') set({ phone: { slot, status: 'loading' } });
-    else if (event === 'error') {
+    if (event === 'playing') {
+      swapping = false;
+      set({ phone: { slot, status: 'playing' } });
+    } else if (event === 'waiting') {
+      // Not the end of a swap: the old stream's trailing `pause` can still come after this.
+      set({ phone: { slot, status: 'loading' } });
+    } else if (event === 'error') {
+      swapping = false;
       set({ phone: { slot, status: 'error' } });
       if (status !== 'error') toast('Could not play stream on this device');
     } else if (event === 'paused') {
+      if (swapping) return; // the old stream letting go while the new one starts
       if (status === 'playing' || status === 'loading') stopPhone();
     } else if (event === 'ended') stopPhone();
   });

@@ -1,0 +1,88 @@
+/* House or This phone (screen A, top right). Values: docs/design/source/phone.dc.html. */
+.player-switch {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  gap: 3px;
+  padding: 4px 4px 11px;
+  border-radius: 14px;
+  background: var(--ink);
+  box-shadow:
+    inset 0 3px 6px rgb(0 0 0 / 0.6),
+    0 2px 0 rgb(255 255 255 / 0.7);
+}
+
+.player-key {
+  --raised: 0 8px 0 var(--key-cream-side), inset 0 2px 0 rgb(255 255 255 / 0.7);
+  --sunk: inset 0 5px 0 rgb(42 26 46 / 0.32);
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px 4px 4px 10px;
+  background: var(--faceplate);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  font: 400 19px / 1 var(--font-label);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press),
+    box-shadow var(--dur-press);
+}
+
+.player-key[data-side="phone"] {
+  border-radius: 4px 10px 10px 4px;
+}
+
+/* The chosen side stays down, in amber. */
+.player-key[aria-pressed="true"] {
+  background: var(--amber);
+  box-shadow: var(--sunk);
+  transform: translateY(7px);
+}
+
+.player-key:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A small lamp in the corner of the side that is playing now. Not drawn when nothing plays there. */
+.player-lamp {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--led-green);
+}
+
+.player-key[data-live="true"] .player-lamp {
+  display: block;
+}
+
+.player-key[data-failed="true"] .player-lamp {
+  display: block;
+  background: var(--led-red);
+}
+
+/* The way to try again: under the page's one toast (which draws above it), taking taps while the rest of the layer does not. */
+.player-retry {
+  position: absolute;
+  top: calc(136px + env(safe-area-inset-top)); /* clears a toast of two lines */
+  left: 50%;
+  z-index: 41;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.player-retry .key {
+  padding: 0 18px;
+  font-size: 16px;
+}
