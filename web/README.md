@@ -107,6 +107,8 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Side panel | wide layout only (900 px and up): `<aside>` right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window `#/map` opens here, not over the deck |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
+A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
+
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
 songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
