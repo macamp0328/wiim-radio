@@ -5,7 +5,9 @@ import ast
 import json
 import os
 import re
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -78,6 +80,23 @@ class SecretScannerTests(unittest.TestCase):
 
     def test_real_repo_has_no_secrets_or_forbidden_files(self):
         self.assertEqual(dev.scan_secrets(staged=False, root=dev.HERE), [])
+
+    def test_staged_scan_reads_text_and_steps_over_pictures(self):
+        # A staged JPEG used to raise UnicodeDecodeError and stop the commit (seen 21 Dec 2026,
+        # the first time pictures were committed). A picture is skipped; text beside it is read.
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env, capture_output=True)
+            (root / "picture.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(range(256)))
+            (root / "notes.py").write_text("aws = '" + "AKIA" + "IOSFODNN7EXAMPLE" + "'\n", encoding="utf-8")
+            (root / "clean.md").write_text("Nothing to see.\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True, env=env, capture_output=True)
+            findings = dev.scan_secrets(staged=True, root=root)
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn("notes.py:1: possible AWS access key", findings[0])
 
 
 class PythonCheckTests(unittest.TestCase):

@@ -191,6 +191,20 @@ def scan_text_for_secrets(text: str, rel_path: str) -> List[str]:
     return findings
 
 
+def _staged_text(rel_path: str, root: Path = HERE) -> Optional[str]:
+    """The staged copy of a file as text, or None when it is gone or is not text (a picture, say).
+    Read as bytes: asking git for text raises on the first byte of a JPEG, and that stopped a
+    commit of pictures at the pre-commit hook."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    blob = subprocess.run(["git", "-C", str(root), "show", f":{rel_path}"], capture_output=True, env=env)
+    if blob.returncode != 0:
+        return None
+    try:
+        return blob.stdout.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
 def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
     """Scan staged or repository (non-ignored) files for forbidden paths and secret values."""
     findings: List[str] = []
@@ -202,10 +216,9 @@ def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
             continue
         if staged:
             # Read the staged blob so we inspect exactly what would be committed.
-            blob = _git("show", f":{rel}", cwd=root)
-            if blob.returncode != 0:
+            text = _staged_text(rel, root)
+            if text is None:
                 continue
-            text = blob.stdout
         else:
             full = root / rel
             if not full.is_file():
