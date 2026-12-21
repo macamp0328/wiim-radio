@@ -25,7 +25,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run dev:trial` | The dev server with `/api` sent to a trial dashboard (never the live one): start `python3 dashboard.py --trial`, then `ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial` with the port it prints. Anything but a loopback address with a port is refused. |
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
-| `npm run check:overflow` | With `npm run dev` running: opens every route in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome; not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
+| `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
 
@@ -107,6 +107,8 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Side panel | wide layout only (900 px and up): `<aside>` right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window `#/map` opens here, not over the deck |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
+A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
+
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
 songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
@@ -126,7 +128,7 @@ Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page
 | `Paper`, `PaperRow` | `title` | The handwritten sheet and a ruled line |
 | `ScreenFrame` | `title`, `aside`, `backHref`, `backLabel`, `bare` | The shell draws it; features rarely need it |
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
-| `Sheet` | `label`, `onClose` | The shell draws it round Last 10 |
+| `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open the deck and the wide side panel are `inert`, so Tab stays in the sheet |
 | `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
 | `HeartIcon`, `ShareIcon` | `filled`, `size` | The two pictures the deck and lists share |
 | `stationStyle(look)` / `stationColours(look)` | a station's `look` as it comes (the data layer's `Look`), or `null` for neutral cream | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |

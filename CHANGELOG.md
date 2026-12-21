@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v36 (21 Dec 2026): Merging main into a pull request no longer trips the built-page guard
+
+- Fixed: the pre-commit hook refused any commit that staged files in `house/static/next/`, and that included a merge of `main`, which brings the release job's own build with it. A merge may now bring in exactly what the other branch holds; a built file added or changed by hand is still refused.
+
 ## v35 (21 Dec 2026): The Mac serves the new page at a preview address
 
 - New: the redesigned page (`web/`) is served next to today's page at `http://onair.local/next/` (and `https://onair.local/next/`). Until the first build it says "The new page is not built yet". Today's page at `/` is unchanged.
