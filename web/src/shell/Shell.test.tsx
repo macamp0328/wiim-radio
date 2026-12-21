@@ -26,7 +26,9 @@ describe('shell, on a phone', () => {
     const inHeader = [...header.querySelectorAll('[data-stub]')].map((el) =>
       el.getAttribute('data-stub'),
     );
-    expect(inHeader).toEqual(['light', 'more-key', 'player-switch']);
+    // (the player switch is the real piece now, #72: it is not a stub, only its slot is checked)
+    expect(inHeader).toEqual(['light', 'more-key']);
+    expect(slot('player-switch')).not.toBeNull();
     // deck: tray of keys, strip, bottom keys
     const deck = screen.getByRole('main', { name: 'Deck' });
     expect(
@@ -37,7 +39,7 @@ describe('shell, on a phone', () => {
       [...(slot('engine')?.querySelectorAll('[data-stub]') ?? [])].map((el) =>
         el.getAttribute('data-stub'),
       ),
-    ).toEqual(['player', 'tuning']);
+    ).toEqual(['tuning']); // the player (#72) is the real piece, with nothing drawn at rest
   });
 
   it('does not mount the wide side panel', () => {
