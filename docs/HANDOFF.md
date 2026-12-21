@@ -368,11 +368,30 @@ Tested:
   Chromecast session (`vendor: CAST`, empty `current_uri`), which could not be resumed via the WiiM
   API after Stop. `wiim_presets.py check all` confirmed BeatBaton and newnewnew stayed up to date
   on the 12 presets with station 13 left off the preset tables.
+- **v23 deployed on the real streamers and browser (21 Dec 2026, muted, old funk off, Miles's go-ahead):**
+  - *Through the deployed dashboard (`http://onair.local`, commit `f0f44b8`):* `POST /api/play/13`
+    (104.5 Dave FM) answered 200 in 3.22 s with BeatBaton reading `play` on slot 13 (`current_uri()`
+    matching `https://ice6.securenetsystems.net/KIMOHD2`) and newnewnew synced; a second
+    `POST /api/play/13` answered as an already-playing no-op in 0.59 s; switching to preset 2
+    (KEXP, 3.47 s), Stop preemption mid-switch to Dave FM (Stop answered in 0.52 s, interrupted
+    Play returned `cancelled`, BeatBaton read `stop`), and `POST /api/play/13` pulling an ungrouped
+    Mini back into the group (3.67 s) all passed with zero warnings and no mute flags flipping.
+  - *Standalone `play_url` directly on a WiiM Mini (`newnewnew`, muted, vol 0):* released from
+    BeatBaton (`leader_ip=None`), `newnewnew.play_url` for 104.5 Dave FM went from `load` (0.39 s)
+    to `play` (3.60 s) with `title='104.5 Dave FM'` and `current_uri()` matching Dave FM's stream
+    URL, with mute and vol 0 intact.
+  - *Live page at 390x844 (`http://onair.local` and `/status`):* verified all 13 cards (`01`-`12`
+    on presets, no number badge on 104.5 Dave FM), **Variety** filter chip, **Guide** row
+    (`104.5 Dave FM` around the clock), `/status` showing `v23` with 0 of 12 presets behind on both
+    online streamers, House Play -> lit card -> Stop on Dave FM (while muted), and **This device**
+    playback of Dave FM's 64k HE-AAC stream transitioning from buffering to playing and stopping
+    cleanly in the Mac browser.
+  - Initial state (WFUV 90.7 playing on BeatBaton, newnewnew grouped at vol 40, both unmuted) was
+    restored and read back twice.
 
 Not tested:
-- S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a phone,
-  whether direct connections to Dave FM ever open with an audio advert, and `play_url` run directly
-  on a Mini (only BeatBaton as leader was tested; newnewnew followed in the group).
+- S4 direct-URL playback and S7 (104.5 Dave FM, 64k AAC) unmuted by ear on the house or on a real
+  phone, and whether direct connections to Dave FM ever open with an audio advert.
 - The Guide under a finger on a real phone, and whether Chrome on Android keeps the names and
   hours pinned. A browser at phone width stood in.
 - The schedule readers on any day but a Sunday and a Monday, and across a daylight-saving
@@ -390,7 +409,8 @@ Not tested:
   clipboard copy on the Android phone.
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
-- Playback on either Mini directly.
+- Standalone preset playback on either Mini (preset-slot playback as leader is still untested;
+  standalone direct-URL playback via `play_url` on `newnewnew` passed muted on 21 Dec 2026).
 - Auto-join acting on a real streamer. It needs a Mini that starts up outside the group
   (ungrouped, then switched off and on at its outlet); the one power-on seen so far rejoined by
   itself, and the Mini does not accept a restart command (20 Dec).

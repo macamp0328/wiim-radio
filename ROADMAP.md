@@ -736,17 +736,21 @@ preset.
     no preset number badge. `python3 traits.py` marks non-preset rows with `-`.
 - **Decided by Miles (20 Dec 2026):** one flat list (12 presets numbered `01` to `12`, then extra
   stations with no preset number), rather than a separate "More stations" heading.
-- **Tried on the real streamers (20 Dec 2026):** BeatBaton and newnewnew, muted (old funk off),
-  judged by status:
-  - Direct UPnP `play_url` for 104.5 Dave FM went from `load` (0.9 s) to `play` (2.7 s) with
-    `title='104.5 Dave FM'` and `current_uri()` matching Dave FM's stream URL; newnewnew stayed
-    grouped under BeatBaton.
-  - `Devices.switch_to(13)` while already playing Dave FM answered as a no-op in 0.84 s without
-    restarting the stream.
-  - Switching from Dave FM to preset 2 (KEXP, 3.68 s) and back to direct-URL Dave FM (3.32 s)
-    worked cleanly, as did Stop, with no mute flag flipping.
-- **Still owed:** hearing direct-URL playback unmuted on the house and tapping Play on a phone
-  (see T1).
+- **Tried on the deployed dashboard and real streamers (20 and 21 Dec 2026):** BeatBaton and
+  newnewnew, muted (old funk off), judged by status:
+  - Direct UPnP `play_url` on BeatBaton (20 Dec) and through the deployed `v23` `POST /api/play/13`
+    (21 Dec, 3.22 s) went cleanly to `play` with `title='104.5 Dave FM'` and `current_uri()`
+    matching Dave FM's stream URL while newnewnew stayed synced (and pulled an ungrouped Mini back
+    into the group in 3.67 s).
+  - Already-playing no-op on slot 13 (0.59 s), switching to preset 2 (KEXP, 3.47 s), and Stop
+    preemption mid-switch to Dave FM (Stop in 0.52 s, interrupted Play cancelled) all passed.
+  - Standalone `play_url` directly on the WiiM Mini (`newnewnew`, released from BeatBaton, muted
+    at vol 0) also went from `load` (0.39 s) to `play` (3.60 s) with `current_uri()` matching Dave
+    FM.
+  - Live 390x844 browser clicks on `http://onair.local` verified House Play -> lit card -> Stop
+    (muted) and **This device** playback of Dave FM's 64k AAC stream.
+- **Still owed:** hearing direct-URL playback unmuted on the house and tapping Play on a real
+  phone (see T1).
 
 ### S5. Work out the WWOZ repeats
 
@@ -871,11 +875,14 @@ KIMO-HD2 / K283BP) as the first extra station beyond the twelve presets.
     and News.
 - **Decided by Miles:** Helena's 104.5 Dave FM, added as a thirteenth non-preset station after S4
   (19 Dec 2026), with a **Variety** filter chip (20 Dec 2026).
-- **Tried on the real streamers (20 Dec 2026):** played muted on BeatBaton with newnewnew synced
-  (see S4 above), and its live XML feed verified via `dashboard.py --check`.
-- **Still owed:** listening to 104.5 Dave FM unmuted on the house and on This device, checking
-  whether direct connections ever open with an audio advert, and timing its pie delay by ear
-  (see T1).
+- **Tried on the deployed dashboard and real streamers (20 and 21 Dec 2026):** played muted on
+  BeatBaton (with newnewnew synced and ungrouped-Mini regrouping) and standalone on newnewnew via
+  UPnP `play_url`, played in the Mac browser over **This device**, and verified live across
+  `/api/now`, `/api/history/13`, `/api/guide`, `/api/status`, and 390x844 phone width (see S4
+  above).
+- **Still owed:** listening to 104.5 Dave FM unmuted by ear on the house and on a real phone,
+  checking whether direct connections ever open with an audio advert, and timing its pie delay by
+  ear (see T1).
 
 ### S8. Your local NPR station, wherever the device is
 
@@ -1623,11 +1630,12 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
 - The pies on KCRW, WWOZ and 104.5 Dave FM. Their streams carry no song titles, so their delay
   could not be measured the way the other eight were; they would have to be timed by ear. Until
   then their pies probably fill about a minute early.
-- S4 and S7 unmuted and on a phone: direct UPnP playback of 104.5 Dave FM (64k AAC) and switching
-  between presets and extra stations passed muted on BeatBaton and newnewnew on 20 Dec 2026,
-  judged by status; nobody has listened unmuted, checked whether direct connections to Dave FM
-  ever open with an audio advert, or run `play_url` directly on a Mini as leader (newnewnew
-  followed in the group).
+- S4 and S7 unmuted and on a real phone: direct UPnP playback of 104.5 Dave FM (64k AAC),
+  switching between presets and extra stations, Stop preemption, ungrouped Mini regrouping,
+  standalone `play_url` on the WiiM Mini (`newnewnew`), and **This device** playback in a Mac
+  browser all passed on the deployed `v23` dashboard on 21 Dec 2026 (streamers muted, judged by
+  status); nobody has listened unmuted, tapped Play on a real phone, or checked whether direct
+  connections to Dave FM ever open with an audio advert.
 - Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
   first day that can drop out does so on 18 Jan 2027.
 - Play with BeatBaton as the one that is off.
