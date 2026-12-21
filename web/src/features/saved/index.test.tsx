@@ -342,6 +342,27 @@ describe('saved: empty, loading and failed', () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
   });
 
+  it('sends one request however often Try again is pressed while it is trying', async () => {
+    let down = true;
+    let asks = 0;
+    openAnswering(
+      (_, path) => {
+        if (path !== '/api/saved') return undefined;
+        if (down) return Promise.reject(new TypeError('offline'));
+        asks++;
+        return new Promise<Response>(() => {});
+      },
+      { seeded: false },
+    );
+    const key = within(await screen.findByRole('alert')).getByRole('button');
+    await settle();
+    down = false;
+    fireEvent.click(key);
+    expect(key).toHaveTextContent('Trying...');
+    fireEvent.click(key);
+    expect(asks).toBe(1);
+  });
+
   it('keeps the list when a reload fails, and says it may be old', async () => {
     openAnswering((_, path) =>
       path === '/api/saved' ? Promise.reject(new TypeError('offline')) : undefined,

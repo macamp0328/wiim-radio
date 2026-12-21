@@ -136,7 +136,9 @@ export default function Saved() {
                 className="saved-retry"
                 depth="low"
                 aria-disabled={saved.loading}
-                onClick={() => void actions.loadSaved()}
+                onClick={() => {
+                  if (!saved.loading) void actions.loadSaved();
+                }}
               >
                 {saved.loading ? 'Trying...' : 'Try again'}
               </Key>
