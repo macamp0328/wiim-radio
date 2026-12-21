@@ -341,7 +341,7 @@ def parse_securenetsystems(xml_text: str) -> Info:
         return {}
     field = lambda tag: (root.findtext(tag) or "").strip()
     ptype = field("programType").upper()
-    if ptype in ("ADV", "PRL") or field("adBlockPos"):
+    if ptype in ("ADV", "PRL") or field("adBlockPos") not in ("", "0"):
         return {"note": "Commercial break"}
     title = field("title")
     if not title:

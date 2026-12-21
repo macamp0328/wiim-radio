@@ -1625,8 +1625,9 @@ seen is in `docs/HANDOFF.md` under 20 Dec. No longer owed:
   then their pies probably fill about a minute early.
 - S4 and S7 unmuted and on a phone: direct UPnP playback of 104.5 Dave FM (64k AAC) and switching
   between presets and extra stations passed muted on BeatBaton and newnewnew on 20 Dec 2026,
-  judged by status; nobody has listened unmuted or checked whether direct connections to Dave FM
-  ever open with an audio advert.
+  judged by status; nobody has listened unmuted, checked whether direct connections to Dave FM
+  ever open with an audio advert, or run `play_url` directly on a Mini as leader (newnewnew
+  followed in the group).
 - Old days dropping out of the song log after a month. The log began on 18 Dec 2026, so the
   first day that can drop out does so on 18 Jan 2027.
 - Play with BeatBaton as the one that is off.

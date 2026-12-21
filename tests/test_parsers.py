@@ -192,6 +192,8 @@ class StationApiTests(unittest.TestCase):
             "<playlist><programType>PGM</programType><adBlockPos>1</adBlockPos><title>Spot</title></playlist>",
         ):
             self.assertEqual(np.parse_securenetsystems(xml_text), {"note": "Commercial break"}, xml_text)
+        zero_ad = "<playlist><programType>PGM</programType><adBlockPos>0</adBlockPos><title>Real Song</title><artist>Band</artist></playlist>"
+        self.assertEqual(np.parse_securenetsystems(zero_ad)["title"], "Real Song")
         for empty in ("", "not xml", "<playlist><programType>PGM</programType><title></title></playlist>"):
             self.assertEqual(np.parse_securenetsystems(empty), {}, empty)
 
