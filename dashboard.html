@@ -321,7 +321,7 @@ const state = {
   guide: null,          // the last answer from /api/guide
   guideFrom: 0,         // the moment at the left edge of the grid, in seconds
   guidePick: null,      // the show that was tapped: "slot:start"
-  guideBlocks: [],      // [left, width, label] of every show drawn, for fitting the labels
+  guideBlocks: [],      // [left, width, label, block, show, fitted width] of every show drawn, for fitting the labels
 };
 const PIE_GRACE = 120;   // seconds a full pie stays up after a song should have ended
 const GUIDE_PX_PER_HOUR = 120;      // two and a half hours across a phone
@@ -1033,9 +1033,12 @@ function placeGuideNow() {        // the line that marks now, and the outline of
 // only the room that is left of its block, so the end of a show does not push it off the edge,
 // and says in the corner which day the left edge is in.
 function fitGuide() {
-  const x = $("guide-scroll").scrollLeft;
-  for (const [left, width, label] of state.guideBlocks) {
-    label.style.maxWidth = Math.max(0, Math.min(width - 14, left + width - x - 22)) + "px";
+  const x = $("guide-scroll").scrollLeft, far = x + $("guide-scroll").clientWidth + GUIDE_NAMES;
+  for (const block of state.guideBlocks) {
+    const [left, width, label] = block;
+    if (left + width < x - GUIDE_NAMES || left > far) continue;       // out of sight: fitted when it comes back
+    const fit = Math.max(0, Math.min(width - 14, left + width - x - 22));
+    if (block[5] !== fit) { block[5] = fit; label.style.maxWidth = fit + "px"; }   // most do not change as it scrolls
   }
   const corner = $("guide-day");
   if (corner) {
