@@ -184,6 +184,7 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
       saved_count: saved.length,
       youtube,
       switching: switching ? { ...switching } : null,
+      listener: state.now.listener ? { ...state.now.listener } : null,
     };
     if (devices) answer.devices = shift(structuredClone(devices), delta());
     return answer;

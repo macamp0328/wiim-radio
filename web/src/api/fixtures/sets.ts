@@ -7,6 +7,7 @@ import type {
   Mode,
   NowAnswer,
   PhoneState,
+  Place,
   SavedAnswer,
   SavedSong,
   Station,
@@ -34,6 +35,7 @@ export const SAMPLE_SET_NAMES = [
   'no-youtube',
   'padded',
   'hosted',
+  'no-place',
 ] as const;
 
 export type SampleSetName = (typeof SAMPLE_SET_NAMES)[number];
@@ -52,6 +54,12 @@ export interface SampleSet {
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
+
+/**
+ * A made-up place for the listener: where the sketches draw the house (screen G), put into
+ * latitude and longitude by the same scale as their station pins.
+ */
+export const SAMPLE_PLACE: Place = { lat: 19.8, lon: -95.8, city: 'Sampleton' };
 
 const CONNECTED: YouTubeStatus = {
   connected: true,
@@ -192,6 +200,7 @@ function nowWith(
   switching: NowAnswer['switching'] = null,
 ): NowAnswer {
   const now = clone(recordedNow);
+  now.listener = clone(SAMPLE_PLACE);
   if (devices) now.devices = devices;
   else delete now.devices;
   now.switching = switching;
@@ -378,6 +387,15 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       now: nowWith(undefined),
       mode: 'phone',
     }),
+
+  'no-place': () => {
+    const now = nowWith(house(PLAYING));
+    now.listener = null;
+    return build({
+      about: 'Playing, with no place known for the listener: the map draws no house and no route',
+      now,
+    });
+  },
 };
 
 /** A fresh copy of a sample set. Change it freely. */

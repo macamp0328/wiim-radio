@@ -213,6 +213,27 @@ today or tomorrow.
 
 Where each station's schedule comes from is in "Where the programme guide comes from" below.
 
+### Where you are, for the signal map
+
+The redesigned page's signal map (#77) draws a route from the station to where you are listening.
+The Mac finds that itself, to the city, from its public internet address: at start and then once a
+day it asks **https://ipwho.is/** (free, no account; its terms allow personal use). Nothing is sent
+but the request, which like any web request shows the service the house's public address. Only the
+city's name and its latitude and longitude, rounded to one decimal place (about 11 km), are kept,
+in memory: nothing is written to disk, and the address is never stored, logged or sent to the page.
+On a VPN the route ends wherever the VPN comes out. Anyone who can open the dashboard can see the
+city.
+
+`"listener_place"` in `config.json` changes it, within half a minute:
+
+- `"auto"` (the default): look it up.
+- `"off"`: ask nobody. The map draws no house and no route.
+- A place by hand, also asking nobody: `"listener_place": {"lat": 30.3, "lon": -97.7, "city": "Austin"}`.
+
+Anything else counts as `"off"`, and the dashboard says so once in its log. A trial dashboard
+(`--trial`) never looks anything up; to see a place there, write one by hand into the
+`config.json` of its `--data-dir`.
+
 ### On the phone's home screen (full screen over HTTPS)
 
 The dashboard serves **https://onair.local** alongside plain **http://onair.local** using an
@@ -235,12 +256,12 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
 | `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the new page is made from, and the check that it is whole), and `static/` (`dashboard.html`, `status.html`, and `next/`, the built new page that the release commits, served at `/next/`). |
 | `tools/` | Developer and release tooling: `dev.py` (offline checks, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
 | `web/` | The new On Air page (redesign epic #61), built with Vite, React and TypeScript, which will also be the hosted site's front end (#33). It is built in small feature folders, with its own checks (`npm run check`). Start with `web/README.md`. The design it follows is in `docs/design/`. |
-| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"listener_place": "off"` to stop it looking up which city it is in (see "Where you are, for the signal map"), `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
@@ -429,6 +450,8 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 - It asks every station what it is playing once a minute, round the clock, for the song log
   (every 20 seconds while the page is open), and reads each station's programme schedule every
   30 minutes or every 6 hours.
+- Once a day it asks ipwho.is which city the house's internet address is in, for the signal map
+  (`"listener_place": "off"` stops that).
 - Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
 - Planned ideas, bugs, and real-hardware testing checklists live in **GitHub Issues**. What changed and when
   is in `CHANGELOG.md`.

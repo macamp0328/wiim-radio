@@ -20,6 +20,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
   history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`)
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)
+  place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
   youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync
   icon.py               Pure-Python PNG app icon generator
 

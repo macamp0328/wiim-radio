@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_NOW, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
+import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
 import { createSampleServer, sampleHistory, sampleListeners } from './sample';
 
 describe('sample sets', () => {
@@ -23,6 +23,15 @@ describe('sample sets', () => {
     expect(text).not.toMatch(/\/Users\//);
     expect(text).not.toMatch(/list=PL/);
     expect(text).not.toMatch(/client_secret|refresh_token|api_key/i);
+  });
+
+  it('puts the listener at a made-up place, except in the set with none', () => {
+    for (const name of SAMPLE_SET_NAMES) {
+      const { listener } = sampleSet(name).now;
+      expect(listener, name).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
+    }
+    // One decimal place, as the server rounds it.
+    expect(SAMPLE_PLACE).toEqual({ lat: 19.8, lon: -95.8, city: 'Sampleton' });
   });
 
   it('keeps the streamers on documentation addresses', () => {
@@ -118,6 +127,13 @@ describe('sample server', () => {
     t += 100;
     const later = await (await server.fetch('/api/now')).json();
     expect(later.stations[0].started).toBeGreaterThan(t - kutx.duration - 1);
+  });
+
+  it('sends the listener in /api/now as the server does, null when not known', async () => {
+    const ask = async (set: 'house' | 'no-place') =>
+      (await createSampleServer({ set, clock }).fetch('/api/now')).json();
+    expect((await ask('house')).listener).toEqual(SAMPLE_PLACE);
+    expect(await ask('no-place')).toHaveProperty('listener', null);
   });
 
   it('answers every address the page reads', async () => {

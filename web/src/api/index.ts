@@ -19,7 +19,7 @@ export { createBrowserAudio, createSampleAudio } from './audio';
 export type { ApiError, Client, ClientOptions, Fetch, Result } from './client';
 export { createClient, READ_TIMEOUT, WRITE_TIMEOUT } from './client';
 export type { SampleSet, SampleSetName } from './fixtures/sets';
-export { isSampleSetName, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
+export { isSampleSetName, SAMPLE_PLACE, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
 export {
   clock,
   dayLabel,
