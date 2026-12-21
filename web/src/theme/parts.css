@@ -87,7 +87,8 @@
 }
 
 .key[data-depth="flat"] {
-  /* the small square keys in a list row: Save, Share, Play */
+  /* the small square keys in a list row: Save, Share, Play; an icon-only one is still 40 px wide */
+  min-width: var(--tap-min);
   --bw: 2px;
   --sp: -2px;
   --d: 5px;
@@ -410,9 +411,11 @@
   max-width: 520px;
   max-height: calc(100dvh - 66px - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   margin-inline: auto;
+  display: flex;
+  flex-direction: column;
   padding: 6px 12px 10px 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* the sheet itself never scrolls: .sheet-body does, so the close key stays put */
+  overflow: hidden;
   border: var(--border) solid var(--ink);
   border-radius: var(--radius-paper);
   background: var(--paper);
@@ -428,17 +431,26 @@
   padding-right: 44px;
 }
 
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .sheet-close {
   position: absolute;
+  z-index: 1;
   top: 4px;
   right: 4px;
+  border-radius: 50%;
+  background: var(--paper);
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
-  background: none;
   color: var(--ink);
   font: 400 22px / 1 var(--font-name);
   cursor: pointer;

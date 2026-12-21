@@ -4,6 +4,7 @@ import { HeartIcon } from './icons';
 import { Led } from './Led';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
+import { readCss } from './readCss';
 import { LinkRow, ScreenFrame } from './Screen';
 import { Sheet } from './Sheet';
 import { Toast } from './Toast';
@@ -132,5 +133,26 @@ describe('Toast', () => {
     expect(screen.getByText('Link copied')).toHaveAttribute('data-tone', 'ok');
     expect(screen.getByText('Saved locally')).toHaveAttribute('data-tone', 'warn');
     expect(screen.getByText('Could not save')).toHaveAttribute('data-tone', 'error');
+  });
+});
+
+describe('Sheet and Key rules (CSS)', () => {
+  const css = readCss()['theme/parts.css'] ?? '';
+  const rule = (selector: string) =>
+    css.match(
+      new RegExp(`(?:^|\\n)${selector.replace(/[.[\]"=*]/g, '\\$&')} \\{([^}]*)\\}`),
+    )?.[1] ?? '';
+
+  it('scrolls the sheet body, not the sheet, so the close key never scrolls away', () => {
+    expect(rule('.sheet')).toMatch(/overflow:\s*hidden/);
+    expect(rule('.sheet')).not.toMatch(/overflow-y:\s*auto/);
+    expect(rule('.sheet-body')).toMatch(/overflow-y:\s*auto/);
+    expect(rule('.sheet-close')).toMatch(/position:\s*absolute/);
+    expect(rule('.sheet-close')).toMatch(/width:\s*44px/);
+    expect(rule('.sheet-close')).toMatch(/height:\s*44px/);
+  });
+
+  it('keeps a flat key at least a tap target wide, whatever is inside', () => {
+    expect(rule('.key[data-depth="flat"]')).toMatch(/min-width:\s*var\(--tap-min\)/);
   });
 });

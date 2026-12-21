@@ -93,7 +93,12 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
       {/* Stacked screens cover the deck on a phone; Last 10 covers it on any width. */}
       <Deck covered={Boolean(sheet) || (Boolean(screen) && !wide)} />
       {wide ? (
-        <aside className="shell-side" aria-label="Side panel" data-slot="wide">
+        <aside
+          className="shell-side"
+          aria-label="Side panel"
+          data-slot="wide"
+          inert={Boolean(sheet)}
+        >
           <features.wide
             screen={screen}
             renderScreen={(name: StackedScreen): ReactNode => <FramedScreen name={name} />}

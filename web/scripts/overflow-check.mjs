@@ -13,7 +13,7 @@
 // DevTools protocol with Node's own WebSocket. It is not part of `npm run check` because that
 // stays free of a browser; run it before a pull request that touches the shell or a slot.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -21,20 +21,24 @@ const base = (process.argv[2] ?? 'http://localhost:5173/').replace(/#.*$/, '');
 const width = Number(process.argv[3] ?? 390);
 const shotPath = process.argv[4];
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+// The routes come from the page's own source, so a new screen or bench page is checked without
+// anyone remembering to add it here. (Node strips the types from routes.ts, which has no imports.)
+const { SCREEN_NAMES } = await import('../src/shell/routes.ts');
+const root = new URL('../src/', import.meta.url);
+const benchIds = [
+  ...readdirSync(new URL('features/', root), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(new URL(`features/${d.name}/bench.tsx`, root)))
+    .map((d) => d.name),
+  'theme',
+];
 const routes = [
   '#/',
-  '#/more',
-  '#/status',
-  '#/saved',
-  '#/youtube',
-  '#/map',
-  '#/guide',
-  '#/screensaver',
-  '#/last10',
+  ...SCREEN_NAMES.map((name) => `#/${name}`),
   '#/last10/7',
   '#/bench',
   '#/bench/all',
-  '#/bench/theme',
+  ...benchIds.map((name) => `#/bench/${name}`),
 ];
 
 const profile = mkdtempSync(join(tmpdir(), 'onair-overflow-'));
@@ -90,7 +94,25 @@ try {
       ws.send(JSON.stringify({ id: n, method, params }));
     });
   const evaluate = async (expression) =>
-    (await send('Runtime.evaluate', { expression, returnByValue: true })).result.result.value;
+    (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result
+      .result.value;
+
+  // Wait for the page itself, not a guessed time: the app has drawn something (the shell or the
+  // bench), the fonts are loaded and two frames have passed since the reload.
+  const ready = async () => {
+    await new Promise((r) => setTimeout(r, 50)); // let a navigation or reload begin
+    const until = Date.now() + 15000;
+    while (Date.now() < until) {
+      const done = await evaluate(
+        `document.readyState === 'complete' && !!document.querySelector('.shell, .bench')`,
+      );
+      if (done) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await evaluate(
+      `document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))`,
+    );
+  };
 
   // mobile: true is what makes Chrome widen the layout viewport to fit content, as a phone does.
   await send('Emulation.setDeviceMetricsOverride', {
@@ -102,10 +124,10 @@ try {
   await send('Page.enable');
   for (const route of routes) {
     await send('Page.navigate', { url: `${base}${route}` });
-    await new Promise((r) => setTimeout(r, 700));
     // The same page, reloaded, so a route that is only a hash change still gets a fresh layout.
+    await ready();
     await evaluate('location.reload()');
-    await new Promise((r) => setTimeout(r, 900));
+    await ready();
     const scrollWidth = await evaluate('document.documentElement.scrollWidth');
     const ok = scrollWidth === width;
     if (!ok) failed = true;

@@ -124,6 +124,22 @@ describe('shell, wide', () => {
   });
 });
 
+describe('shell, wide, with a sheet open', () => {
+  it('keeps focus in the sheet: the side panel is as unreachable as the deck', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/last10/7');
+    expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
+    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+    expect(document.querySelector('.shell-side')).toHaveAttribute('inert');
+  });
+
+  it('leaves the side panel reachable when there is no sheet', () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    openAt('#/map');
+    expect(document.querySelector('.shell-side')).not.toHaveAttribute('inert');
+  });
+});
+
 describe('shell, reduce motion', () => {
   it('tells the page, so the CSS and the script agree', () => {
     const media = stubMedia({ [REDUCED_MOTION_QUERY]: true });

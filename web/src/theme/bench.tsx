@@ -208,6 +208,8 @@ const swatchRows = [
   ['WUNC', 12, 0.59],
 ] as const;
 
+const longList = Array.from({ length: 14 }, (_, i) => `Song ${i + 1}, and who plays it`);
+
 export default defineBench({
   title: 'Theme: the shared parts',
   states: [
@@ -415,6 +417,28 @@ export default defineBench({
               The Current: last 10
             </h2>
             <p style={{ padding: '9px 0' }}>Rows go here.</p>
+          </Sheet>
+        </div>
+      ),
+    },
+    {
+      name: 'Sheet with a long list (the close key stays put while it scrolls)',
+      render: () => (
+        <div className="demo-sheet-room">
+          <Sheet label="The Current: last 10" onClose={() => undefined}>
+            <h2
+              style={{
+                font: '700 26px/1.1 var(--font-hand)',
+                borderBottom: '2px solid var(--ink)',
+              }}
+            >
+              The Current: last 10
+            </h2>
+            {longList.map((title, i) => (
+              <p key={title} style={{ padding: '9px 0', borderBottom: '1px dashed var(--ink)' }}>
+                {i + 1}. {title}
+              </p>
+            ))}
           </Sheet>
         </div>
       ),
