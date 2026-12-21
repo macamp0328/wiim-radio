@@ -106,8 +106,9 @@ for the livelier ones, `swing` for jazz, a long `swell` for classical, `shimmer`
 ones, and `steady` (no pulse) for news.
 
 On the map the sketches place each chip and face by hand so that close cities do not cover each
-other (New York has two stations and Newark and Jersey City sit beside it). A rule for that is
-still open: see `decisions.md`.
+other (New York has two stations and Newark and Jersey City sit beside it). The built page does not:
+Miles chose "Automatic spreading", so stations carry real coordinates only and the map spreads
+chips that would collide, by rule (#77; see `decisions.md`, section 9).
 
 ## Motion
 

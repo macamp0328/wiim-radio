@@ -45,6 +45,11 @@ Where a picture and this page disagree, this page wins.
   15-20. We will need to be able to scroll the stations."
 - "Scroll, but no rail". The row that peeks in at the bottom is the hint.
 - Stations beyond the twelve presets are not marked: "No, all keys alike".
+- Logos: "Remote logo, drawn fallback". Each station's own logo address, with the drawn mark when
+  it fails to load. No copies in the repo for now.
+- Today's genre filter chips are not in the design, and they go.
+- Another station's last songs stay reachable ("Keep other stations' songs"), by "Long press on a
+  key": press and hold a key to open that station's Last 10 without tuning to it.
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -53,6 +58,8 @@ Where a picture and this page disagree, this page wins.
 - The show line sits at the "Foot of the strip".
 - Listener counts: "Keep as a concept", with sample numbers. "I like the idea of sharing counts
   of users who are listening".
+- Until a real count exists: "show sample numbers, and make sure we have an issue open to add this
+  feature for real". The real feature is #98.
 - Stopped: "collapse it, turn the on air light off."
 
 ## 5. Tuning in (B, #81)
@@ -70,6 +77,8 @@ Where a picture and this page disagree, this page wins.
 - "We need the save button for the save action. We don't need a button to see the saved songs,
   since they should be in youtube music already."
 - Last 10 is a handwritten sheet: "For the last 10, every song needs a save and a share button".
+- The Last 10 key opens the playing station's list. A long press on any station key opens that
+  station's list (see section 3).
 
 ## 7. The Guide (E, N, #75)
 
@@ -89,11 +98,14 @@ Where a picture and this page disagree, this page wins.
 - "The map is pretty neat, I very much like the geographic nature of the radio stations."
 - Every station pinned at its city, the route to the house, and the time there.
 - The small station chips: "Fine as drawn". The keys are the main way to tune.
+- Stations whose cities are close (two in New York, Newark next door): "Automatic spreading". The
+  stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
 - How it comes on: "Both" (its key on the map, and by itself when idle).
+- The idle timer: "5 min, only while playing".
 - What it keeps: "The clock,The ticker" (the "Also on air" ticker).
 
 ## 11. Status (I, #78)
@@ -107,6 +119,7 @@ Where a picture and this page disagree, this page wins.
 ## 12. Saved songs and YouTube Music (J, K, #79, #80)
 
 - The Save key stays on the deck. The list of saved songs lives in More.
+- Removing a saved song: "No remove for now".
 - The set-up screen keeps today's wording and steps.
 
 ## 13. Full screen and HTTPS (L)
@@ -135,20 +148,12 @@ Miles's answers on 21 Dec 2026, when asked how to plan the build:
 | One file or many | "Split into small files" |
 | How the issues carry the designs | "Add them to the repo first" |
 | Previews of each pull request | "Decide hosting first". Decided the same day in #65: Cloudflare Pages, with previews limited to Miles (#88) |
+| How the built page reaches the Mac | "Committed by the release" (#68) |
 
 And on how to work: "I want to build with multiple agents at the same time. All work will be
 done in fresh sessions. Chunk it up by components and pages."
 
 ## Still open
 
-Not decided. Do not settle these in code; each is raised in the issue named.
-
-- How many idle minutes before the screensaver comes on by itself (#82).
-- Whether a saved song can be removed from the list (#79).
-- Real station logos, and whether copies live in the repo (#70).
-- A rule for placing map chips and faces when a station is added. In the sketches they are placed
-  by hand (#64).
-- Whether listener counts ever become real, and what the page shows until then (#71).
-- Today's page has genre filter chips and lets any station's last songs be opened from its card.
-  The design has neither. Miles has not yet been asked to confirm they can go (#70, #74).
-- How the built page reaches the Mac (#68).
+Nothing. The seven questions that stood here were put to Miles on 21 Dec 2026, and his answers
+are in the sections above (3, 4, 6, 9, 10, 12 and "How it is being built") and on each issue.
