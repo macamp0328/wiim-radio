@@ -1,0 +1,42 @@
+/* Placeholder theme. The real tokens, fonts and shared parts arrive with #66 (docs/design/tokens.md). */
+:root {
+  --paper: #efe3c8;
+  --ink: #2a2118;
+  --stub-line: #b08a4a;
+  --tap: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px / 1.4 system-ui,
+    sans-serif;
+}
+
+.stub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 2px dashed var(--stub-line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.stub strong {
+  font-size: 15px;
+}
+
+.stub span {
+  font-size: 12px;
+  opacity: 0.75;
+}

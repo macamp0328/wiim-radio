@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Developer and agent guardrails for wiim-radio.
 
-    python3 dev.py check              run all fast offline checks (syntax, stdlib, tests, JS, docs, secrets)
+    python3 dev.py check              run all fast offline checks (syntax, stdlib, tests, JS, docs, secrets, web/)
     python3 dev.py secrets            scan all tracked files for secrets or forbidden local files
     python3 dev.py secrets --staged   scan only staged changes (used by the pre-commit hook)
     python3 dev.py pre-commit         fast checks on staged files only
@@ -31,6 +31,11 @@ HERE = Path(__file__).resolve().parent.parent
 DASHBOARD_HTML = Path("house/static/dashboard.html")
 STATUS_HTML = Path("house/static/status.html")
 STDLIB_PYTHON_DIRS = ("onair", "house", "tools", "tests", ".github/scripts")
+# The new page (web/) has its own toolchain (Node, TypeScript, React): it is not held to the
+# stdlib-only rule, but it stays in the secret scan, and what is in these folders is never scanned.
+WEB_DIR = "web"
+WEB_UNSCANNED = ("web/node_modules", "web/dist", "web/.shots")
+WEB_SCREEN_SUFFIXES = (".ts", ".tsx", ".css", ".html")
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
 
@@ -144,10 +149,19 @@ def repo_files(root: Path = HERE) -> List[str]:
             rel = path.relative_to(root)
             if "__pycache__" in rel.parts or path.suffix == ".pyc":
                 continue
+            if is_web_unscanned(rel.as_posix()):
+                continue
             found.append(rel.as_posix())
         return found
     out = _git("ls-files", "--cached", "--others", "--exclude-standard", cwd=root, check=True).stdout
-    return [line for line in out.splitlines() if line]
+    return [line for line in out.splitlines() if line and not is_web_unscanned(line)]
+
+
+def is_web_unscanned(rel_path: str) -> bool:
+    """True inside web/node_modules, web/dist and web/.shots: installed packages, the build and
+    review screenshots, which are git-ignored and are never scanned, wherever the scan walks."""
+    norm = rel_path.replace("\\", "/")
+    return any(norm == folder or norm.startswith(folder + "/") for folder in WEB_UNSCANNED)
 
 
 def staged_files(root: Path = HERE) -> List[str]:
@@ -361,9 +375,23 @@ def check_dashboard_js(html_path: Path = HERE / DASHBOARD_HTML) -> List[str]:
     return problems
 
 
+def is_web_screen_path(rel_path: str) -> bool:
+    """Source of the new page whose words reach the screen (or sit beside them): src/ and index.html."""
+    norm = rel_path.replace("\\", "/")
+    if is_web_unscanned(norm):
+        return False
+    if norm == f"{WEB_DIR}/index.html":
+        return True
+    return norm.startswith(f"{WEB_DIR}/src/") and norm.endswith(WEB_SCREEN_SUFFIXES)
+
+
 def is_doc_path(rel_path: str) -> bool:
     norm = rel_path.replace("\\", "/")
     if norm in DOC_PATHS:
+        return True
+    if norm.startswith(f"{WEB_DIR}/") and norm.endswith(".md") and not is_web_unscanned(norm):
+        return True
+    if is_web_screen_path(norm):
         return True
     if any(norm.startswith(prefix) for prefix in DOC_PREFIXES) and norm.endswith(".md"):
         return True
@@ -389,6 +417,32 @@ def check_em_dashes(rel_paths: Iterable[str], root: Path = HERE) -> List[str]:
     return problems
 
 
+def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]:
+    """Run `npm run check` in web/ when it can run. Returns (label, problems); problems is empty
+    for a pass and for a skip, and the label says which (it starts "skipped" for a skip).
+
+    It skips, rather than fails, when there is no web/ folder, no Node, or no web/node_modules
+    (`npm ci` is the one step that needs the network, and `dev.py check` stays offline), so the
+    check passes in a bare copy with no Node on the path.
+    """
+    label = "web/ checks (types, lint, unit tests, build)"
+    if not enabled:
+        return f"skipped {label}: CI runs them as steps of their own", []
+    web = root / WEB_DIR
+    if not (web / "package.json").is_file():
+        return f"skipped {label}: no web/ folder", []
+    npm = shutil.which("npm")
+    if not shutil.which("node") or not npm:
+        return f"skipped {label}: Node not found", []
+    if not (web / "node_modules").is_dir():
+        return f"skipped {label}: web/node_modules is missing (run `npm ci` in web/)", []
+    proc = subprocess.run([npm, "run", "check"], cwd=web, capture_output=True, text=True)
+    if proc.returncode == 0:
+        return label, []
+    tail = (proc.stdout + proc.stderr).strip().splitlines()[-40:]
+    return label, tail
+
+
 def _preferred_python(choice: str = "auto") -> str:
     if choice == "current":
         return sys.executable
@@ -401,7 +455,7 @@ def _preferred_python(choice: str = "auto") -> str:
     return sys.executable
 
 
-def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
+def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: bool = False) -> int:
     """Run all fast offline verification checks."""
     files = repo_files(HERE)
     py_files = [HERE / f for f in files if is_stdlib_python_path(f) and (HERE / f).is_file()]
@@ -432,10 +486,16 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False) -> int:
     report("CHANGELOG.md & changelog.d/ format", changelog_problems)
 
     dash_problems = check_em_dashes(files, HERE)
-    report("Docs & UI em-dash check", dash_problems)
+    report("Docs & UI em-dash check (including web/src)", dash_problems)
 
     secret_problems = scan_secrets(staged=False, root=HERE)
     report("Secret & forbidden-file scan", secret_problems)
+
+    web_label, web_problems = web_checks(HERE, enabled=not skip_web)
+    if web_label.startswith("skipped"):
+        print(f"[SKIP] {web_label}")
+    else:
+        report(web_label, web_problems)
 
     if not skip_tests:
         py = _preferred_python(python_choice)
@@ -616,6 +676,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_check.add_argument("--python", choices=["auto", "current"], default="auto",
                          help="which Python runs tests (default: pinned Python from .python-version if present)")
     p_check.add_argument("--no-tests", action="store_true", help="skip unittest discovery")
+    p_check.add_argument("--no-web", action="store_true",
+                         help="skip the web/ checks (CI runs them as steps of their own)")
 
     p_sec = sub.add_parser("secrets", help="scan for secrets and forbidden local files")
     p_sec.add_argument("--staged", action="store_true", help="scan staged changes only")
@@ -633,7 +695,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.print_help()
         return 0
     if args.command == "check":
-        return run_check(python_choice=args.python, skip_tests=args.no_tests)
+        return run_check(python_choice=args.python, skip_tests=args.no_tests, skip_web=args.no_web)
     if args.command == "secrets":
         findings = scan_secrets(staged=args.staged, root=HERE)
         for line in findings:

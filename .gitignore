@@ -29,3 +29,8 @@ certs/
 # Personal Claude Code settings and parallel agent worktrees
 .claude/settings.local.json
 .claude/worktrees/
+
+# The new page (web/): installed packages, the build, and review screenshots workers save
+web/node_modules/
+web/dist/
+web/.shots/
