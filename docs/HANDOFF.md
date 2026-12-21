@@ -23,6 +23,11 @@ Read it once, then treat CLAUDE.md as the standing guide.
    switching), L11 (play on this device instead of the house), and L4 (one-tap Save to a private
    "On Air" YouTube Music playlist and Share a direct song link).
 
+On 20 Dec he picked H1, H2 and T1 from the roadmap. He chose "tell me, one tap fixes" for H1,
+with the button on the status page, which ended that page's "changes nothing". For T1 he
+allowed muted playback tests, preset writes, going back a version and a failing update on
+purpose, and chose to leave what needs his phone, ears or hands owed.
+
 His standing rules since then are in CLAUDE.md: main is what is running, test what was deployed,
 sound quality first, streamers come and go, keep every doc current, mark finished roadmap items
 as done without removing them, and keep the change log (`CHANGELOG.md`, mirrored to GitHub's
@@ -70,6 +75,8 @@ The Minis have no preset button; they are driven from the app, a remote, or the 
 Both Minis are on Wi-Fi outlets and are switched on only while Miles is in that room, so at any
 moment either may be off. The first session did not know this and assumed all three were up.
 All three have the 12 presets as of 18 Dec.
+Firmware on 20 Dec: BeatBaton `Linkplay.4.8.833748`, newnewnew `Linkplay.4.6.833047`; old funk
+was off. `find` lists it, and `config.json` remembers it per streamer (H2).
 
 ## What has and has not been tested on real hardware
 
@@ -196,6 +203,57 @@ Tested:
   after `load`. Play on the station already on still answered in 0.65 s. Stop 1.8 s into a
   switch answered in 0.16 s and BeatBaton read `stop` for the next 8 s. No mute came undone;
   volumes, mutes, group and station were put back and read back three times.
+- **20 Dec, a muted session for T1** (Miles's go-ahead; old funk off throughout; house stopped
+  before and after; no mute came undone; group, volumes, mutes and station read back twice,
+  equal to what was saved before the first change). The deployed dashboard was v14.
+  - *The v13 hold on the deployed dashboard.* Play KEXP from stopped: answered after 2.88 s,
+    and the first look afterwards showed the leader playing it, nothing held, no warning.
+    BeatBaton asked directly: `stop`, `load` at 0.8 s, `play` KEXP at 2.6 s. Switch to WXPN:
+    3.0 s, same. Play on the station already on: 0.57 s. A second Play 0.5 s into a switch:
+    turned away, "Switching to WBGO 88.3". Stop 1.0 s into a switch: answered in 0.14 s, the
+    interrupted Play answered "cancelled" 2.87 s after it was sent, and the house stayed
+    stopped. Stop with nothing playing: fine.
+  - *Play while a Mini is off.* Every Play above. Old funk was shown as off and nothing waited
+    for it.
+  - *`restore`.* Two backups restored onto newnewnew from the command line and read back.
+    `newnewnew-20261218-170733.xml` turned out to equal the lineup. `newnewnew-20261218-152621.xml`
+    left 9 of 12 behind (8 with different artwork, WUNC at its older stream address).
+  - *H1 on one that is already on.* A trial copy of the branch logged "newnewnew has 9 presets
+    behind the lineup" and its status page listed the same nine lines as `check`. Before that
+    the trial had missed the restore for as long as it was watched, because it read a streamer
+    that stays on only once an hour; that became five minutes (`upkeep.REREAD_SECONDS`).
+  - *Bring up to date, on a streamer that is playing.* Two taps on the trial's status page at
+    phone width while newnewnew followed the muted group: "Done: 9 presets put right", backup
+    `newnewnew-20261220-153737.xml`, `check all` clean. Asked 66 times over the 45 s around the
+    write: the group and state never changed, the stream position went from 80.8 s to 125.2 s
+    and never stood still or went back, and no answer took longer than 0.83 s.
+  - *A table from before the lineup change still compares.* The restored 18 Dec table gave no
+    `table_problems`: lineup presets that are in place are byte for byte what the code writes,
+    and the older ones have the same fields.
+  - *H2, made up.* A second trial on a scratch config that remembered `Linkplay.4.6.820000`
+    for newnewnew logged "newnewnew's firmware changed from 4.6.820000 to 4.6.833047; its
+    preset table still reads the way this code writes it", wrote `was` and `since`, and showed
+    the amber line.
+  - *The restart command.* `reboot` sent to newnewnew: it answered `unknown command` and stayed
+    up. So a Mini cannot be restarted from here; a power cycle needs its outlet.
+  - *An ungrouped Mini that stays on is left alone.* newnewnew was released from the group
+    while the house played and sat alone for about 45 s; auto-join did not pull it in, which
+    is the rule. Play on the same station regrouped it in 1.0 s.
+- **20 Dec, read-only on the deployed dashboard.** The last 10 across midnight: at 4pm WUNC's
+  list was ten plays from 23:29 to 23:58 the evening before, on a dashboard started that
+  afternoon; the 19 Dec file ends at 23:59 and the 20 Dec file begins at 00:00; replaying the
+  real log as of ten past midnight gives every station ten, mixing both days.
+- **20 Dec, L11 in a Mac browser** (the built-in browser at phone width, the page's audio
+  element muted, the deployed dashboard). This device, Play KEXP: the element ran from KEXP's
+  own stream address, its clock advanced, and the lock-screen details read the song, artist
+  and "KEXP 90.3". Play KUTX replaced it. Stop: paused, address cleared, details cleared. The
+  house stayed stopped throughout. Nobody listened.
+- **20 Dec, a hold lifting by itself (R2).** `python3 service.py back` at 15:47:18 moved the
+  Mac from 3b85287 to 16432bd; `service.py status` and `/api/status` both named the hold.
+  GitHub's main had gained a merge at 15:45. The dashboard's first look, at 15:48, logged
+  "updated from v14 (16432bd) to v15 (6ab112c)", passed its tests, and restarted onto it at
+  15:48:55 with no hold left. The streamers were stopped and stayed as they were. The hold
+  was read from the status data, not looked at on the page: it lasted a minute and a half.
 
 - **L13 HTTPS, PWA, and native Share (20 Dec, offline and trial HTTPS copy):** `tls.py` local
   CA + 365-day SAN leaf cert generation, `0600` key permissions, `openssl verify`, automatic
@@ -211,22 +269,29 @@ Not tested:
 - The play and stop buttons pressed on a phone. The endpoints behind them are tested; the taps
   themselves are not.
 - L12 with fingers on two real phones. See the tested list for what stood in for them.
-- The v13 hold on the deployed dashboard, and on a phone. Whether BeatBaton reports `play`
-  before the new stream is audible is not known either: nobody listened.
-- L11 playback on the Android phone and Mac browser, including lock-screen controls and how the
-  pie timing feels on a device.
+- The v13 hold on a phone. Whether BeatBaton reports `play` before the new stream is audible
+  is not known either: nobody listened.
+- L11 playback on the Android phone, including lock-screen controls and how the pie timing
+  feels on a device. Nobody has listened to it on any device.
 - L4 one-time Google OAuth sign-in via `/youtube/setup` (or `python3 youtube.py setup`),
   confirming the private "On Air" playlist appears in the YouTube Music app, and Share
   clipboard copy on the Android phone.
 - Whether anything was audible during the muted tests. Nobody listened, and BeatBaton feeds an
   amp at fixed volume, so its mute is trusted from status alone.
 - Playback on either Mini directly.
-- Auto-join acting on a real streamer. It needs a Mini that starts up outside the group (for
-  example ungrouped, then switched off and on); the one power-on seen so far rejoined by itself.
-- Play pressed while a Mini is off, and BeatBaton being the one that is off.
+- Auto-join acting on a real streamer. It needs a Mini that starts up outside the group
+  (ungrouped, then switched off and on at its outlet); the one power-on seen so far rejoined by
+  itself, and the Mini does not accept a restart command (20 Dec).
+- Play with BeatBaton being the one that is off.
+- A Mini that comes on behind the lineup by its outlet being noticed (H1). Only one that was
+  already on has been seen.
+- Bring up to date tapped on a phone, and whether a preset write can be heard on a streamer
+  that is playing.
+- A real firmware update being noticed, and a preset table that no longer compares (H2). The
+  second is covered by offline tests only; its red line was looked at with made-up data.
+- Old days dropping out of the song log. The first can on 18 Jan 2027.
 - `Start Dashboard.command` was written from a Linux sandbox; Miles has run the dashboard from it,
   so it works, but nobody has checked it after the folder move.
-- `restore`.
 - "Add to Home screen" and L13 HTTPS on the Android phone: installing `onair-local-ca.crt` from
   `/https`, launching `https://onair.local` full screen in Chrome, and tapping Share to verify
   the native Android share sheet. There is no Android phone emulator on this Mac.
@@ -234,10 +299,18 @@ Not tested:
   backgrounds; nobody has seen how the app draws them.
 - An update that fails its tests, on the real Mac. Only rehearsed.
 - "Go back one version" clicked in the menu with a mouse. The command it runs has been run.
-- A hold lifting by itself when GitHub's main gets something newer. Only rehearsed.
 - The status page on a phone.
 
 ## Loose ends
+
+- Preset tests leave backups behind. `backups/` gained `newnewnew-20261220-153211.xml` (taken
+  before the 20 Dec tests) and `newnewnew-20261220-153737.xml` (taken by the button; it holds
+  the table from before the 18 Dec lineup change, not something worth restoring).
+- A trial dashboard keeps backups in the main folder's `backups/` although the rest of its
+  data is temporary, because a backup of a real streamer has to outlive the trial.
+- The dashboard reads the presets of a streamer that stays on every five minutes, so a change
+  made from a terminal or the WiiM app can take that long to show. One that comes on, or is
+  already behind, is read within 30 seconds.
 
 - A Play that Stop interrupts can take a couple of seconds to answer (2.7 s on 19 Dec), because
   it only notices between steps and asking a switched-off Mini costs `JOIN_PATIENCE`. Every
