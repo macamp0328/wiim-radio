@@ -1,0 +1,135 @@
+/*
+ * Last 10 (issue #74). Values are from docs/design/source/phone.dc.html (screen D) and
+ * docs/design/tokens.md. The sheet itself and its close key are the theme's Sheet.
+ */
+/* Two classes, so that the bench's own rule for an h2 does not win there. The theme's room for
+   the close key (padding-right) is stronger still and stays. */
+.sheet-body .last10-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 2px solid var(--ink);
+  font: 700 26px / 1.1 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+
+/* Scrolled: the heading covers the lines under it, and the close key stays on top of it. */
+.sheet-body .last10-head[data-stuck] {
+  z-index: 1;
+  background: var(--paper);
+}
+
+.sheet:has(.last10-head[data-stuck]) > .sheet-close {
+  z-index: 2;
+}
+
+.last10-said {
+  padding: 10px 0 6px;
+  font: 600 20px / 1.15 var(--font-hand);
+}
+
+/* An empty line takes no room, but stays in the page for screen readers. */
+.last10-said:empty {
+  padding: 0;
+}
+
+.key.last10-retry {
+  width: max-content;
+  height: 40px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.last10-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.last10-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 53px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule-blue);
+  animation: rowIn var(--dur-row) var(--ease-out) backwards;
+}
+
+.last10-when {
+  flex: none;
+  width: 34px;
+  color: var(--hand-red);
+  font: 600 17px / 1 var(--font-hand);
+  white-space: nowrap;
+}
+
+.last10-day {
+  display: block;
+  font-size: 13px;
+}
+
+.last10-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* A long title takes a second line before it is cut: there is no other way to read it here. */
+.last10-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: 700 20px / 1.05 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+
+.last10-sub {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  font: 600 16px / 1.05 var(--font-hand);
+}
+
+.last10-artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last10-saved {
+  flex: none;
+}
+
+.last10-keys {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.last10-hint {
+  padding: 9px 0 2px;
+  color: var(--ink-soft);
+  font: 600 17px / 1.15 var(--font-hand);
+  text-align: center;
+}
+
+/* Only for the bench: the sheet as the shell draws it, but in the page instead of over it. */
+.sheet.last10-bench {
+  position: relative;
+  z-index: 0;
+  top: auto;
+  right: auto;
+  left: auto;
+  margin: 0 14px;
+  animation: none;
+}
