@@ -950,6 +950,16 @@ class DirectPlayTests(unittest.TestCase):
             with self.assertRaises(wiim.WiiMError):
                 dev.play_url("https://example.org/stream", title="Dave FM")
 
+        # Ordinary text like ":Faulty" inside a normal SOAP response must not be mistaken for a SOAP Fault.
+        normal = "<s:Envelope><s:Body><u:GetPositionInfoResponse><TrackMetaData>Track:Faulty</TrackMetaData></u:GetPositionInfoResponse></s:Body></s:Envelope>"
+
+        class NormalResp(FakeResp):
+            def read(self):
+                return normal.encode()
+
+        with mock.patch.object(wiim.urllib.request, "urlopen", return_value=NormalResp()):
+            self.assertEqual(dev._soap("/upnp/control/rendertransport1", wiim.AVTRANSPORT, "GetPositionInfo"), normal)
+
         extra = next(s for s in STATIONS if not s.is_preset)
         pro = FakeStreamer(PRO, "BeatBaton", "WiiM_Pro")
         pro.on = False

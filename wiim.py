@@ -72,7 +72,7 @@ class WiiM:
                 reply = r.read().decode("utf-8", "replace")
         except (OSError, http.client.HTTPException) as e:
             raise WiiMError(f"{self.name} rejected {action}: {e}") from e
-        if "<Fault" in reply or ":Fault" in reply:
+        if re.search(r"<(?:\w+:)?Fault[\s>]", reply):
             raise WiiMError(f"{self.name} rejected {action}")
         return reply
 
