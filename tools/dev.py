@@ -421,9 +421,10 @@ def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]
     """Run `npm run check` in web/ when it can run. Returns (label, problems); problems is empty
     for a pass and for a skip, and the label says which (it starts "skipped" for a skip).
 
-    It skips, rather than fails, when there is no web/ folder, no Node, or no web/node_modules
-    (`npm ci` is the one step that needs the network, and `dev.py check` stays offline), so the
-    check passes in a bare copy with no Node on the path.
+    It installs first (`npm ci`) when web/node_modules is missing, because an unrun check
+    protects nothing; an install that fails (no network, say) is a failure. It skips, rather than
+    fails, only when there is no web/ folder or no Node, so it passes in a bare copy with no Node
+    on the path.
     """
     label = "web/ checks (types, lint, unit tests, build)"
     if not enabled:
@@ -435,7 +436,10 @@ def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]
     if not shutil.which("node") or not npm:
         return f"skipped {label}: Node not found", []
     if not (web / "node_modules").is_dir():
-        return f"skipped {label}: web/node_modules is missing (run `npm ci` in web/)", []
+        install = subprocess.run([npm, "ci"], cwd=web, capture_output=True, text=True)
+        if install.returncode != 0:
+            tail = (install.stdout + install.stderr).strip().splitlines()[-20:]
+            return f"{label}: `npm ci` failed", tail
     proc = subprocess.run([npm, "run", "check"], cwd=web, capture_output=True, text=True)
     if proc.returncode == 0:
         return label, []

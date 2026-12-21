@@ -307,9 +307,24 @@ class WebFolderTests(unittest.TestCase):
             (root / "web").mkdir()
             (root / "web" / "package.json").write_text("{}", encoding="utf-8")
             from unittest import mock
-            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"):
-                label, problems = dev.web_checks(root)                      # Node is here, the packages are not
-            self.assertIn("node_modules is missing", label)
+            ran = []
+
+            def fake_run(cmd, **kwargs):                                    # Node is here, the packages are not
+                ran.append(cmd[1:])
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"), \
+                    mock.patch.object(dev.subprocess, "run", fake_run):
+                label, problems = dev.web_checks(root)
+            self.assertEqual(ran, [["ci"], ["run", "check"]], "installs first, then checks")
+            self.assertEqual(problems, [])
+
+            def failing_install(cmd, **kwargs):
+                return subprocess.CompletedProcess(cmd, 1, "", "offline")
+            with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"), \
+                    mock.patch.object(dev.subprocess, "run", failing_install):
+                label, problems = dev.web_checks(root)
+            self.assertIn("`npm ci` failed", label)
+            self.assertEqual(problems, ["offline"])                         # a failed install is a failure
             with mock.patch.object(dev.shutil, "which", return_value=None):
                 label, problems = dev.web_checks(root)                      # a bare copy with no Node on the path
             self.assertIn("Node not found", label)
