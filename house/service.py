@@ -49,7 +49,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
-from house import wiim
+from house import webbuild, wiim
 
 HERE = Path(__file__).resolve().parent.parent
 ROOT = wiim.data_dir(HERE)           # the main checkout, even when this is run from a git worktree
@@ -67,7 +67,8 @@ SITE = "http://onair.local"
 FETCH_WAIT = 60                      # seconds to wait for GitHub before giving up on an update
 LOOK_WAIT = 10                       # seconds one look at where GitHub's main is may take (`git ls-remote`)
 FRAGMENTS = "changelog.d"            # a `.md` file here on GitHub's main means its `Release vN` commit is still to come
-RELEASE_WAIT = 60                    # longest the dashboard waits for that commit before taking main as it is
+RELEASE_WAIT = 90                    # longest the dashboard waits for that commit before taking main as it is (it was 60
+                                     # until the release job also built the new page, which adds about 20 seconds to it)
 RELEASE_LOOK = 5                     # how soon it looks again while waiting for it
 WAIT_LIMIT = 180                     # seconds `wait` gives the dashboard to be running GitHub's main
 NUDGE = "SIGUSR1"                    # what `wait` sends a dashboard that says it understands it: look at GitHub now
@@ -573,29 +574,49 @@ def _peek() -> Tuple[str, str]:
     return commit, ""
 
 
-def _release_pending(commit: str) -> bool:
-    """Does `commit` still carry a change log fragment? Then it is a merge that GitHub's Auto
-    Release is about to follow with a `Release vN` commit, which stamps the fragment into
-    CHANGELOG.md and removes it. (False too when the folder is not there or git cannot say.)"""
+def _web_listing(commit: str) -> str:
+    """What `commit` holds of the new page's source (web/ and the Node pin), as git names it."""
+    return _git_run("ls-tree", commit, "--", *webbuild.SOURCE_PATHS).stdout
+
+
+def _build_pending(here: str, there: str) -> bool:
+    """Did the step from `here` to `there` change the new page's source, with its build not yet committed?
+    Then `there` is a merge whose release job is about to follow it with a build commit. A main that is
+    out of date with its build for another reason (a build that failed earlier) is no reason to wait."""
+    listing = _web_listing(there)
+    if listing == _web_listing(here):
+        return False
+    stamp = _git_run("show", f"{there}:{webbuild.FOLDER}/{webbuild.STAMP}")
+    return webbuild.is_stale(listing, stamp.stdout if stamp.returncode == 0 else "")
+
+
+def _release_pending(commit: str, here: str = "") -> bool:
+    """Does `commit` still wait for a commit from GitHub's Auto Release? Either it still carries a change
+    log fragment, which that job stamps into CHANGELOG.md and removes (`Release vN`), or, when `here`
+    (what this Mac runs) is given, the new page's source changed since `here` and its build is not
+    committed yet (`Build web/ ...`). (False too when the folder is not there or git cannot say.)"""
     names = _git_run("ls-tree", "--name-only", commit, FRAGMENTS + "/").stdout.splitlines()
-    return any(name.endswith(".md") and not name.rsplit("/", 1)[-1].startswith(".")
-               and name.rsplit("/", 1)[-1].lower() != "readme.md" for name in names)
+    if any(name.endswith(".md") and not name.rsplit("/", 1)[-1].startswith(".")
+           and name.rsplit("/", 1)[-1].lower() != "readme.md" for name in names):
+        return True
+    return bool(here) and _build_pending(here, commit)
 
 
 _pending_since: Optional[float] = None      # when a main still waiting for its release commit was first seen
 
 
-def _wait_for_release(there: str) -> bool:
+def _wait_for_release(there: str, here: str = "") -> bool:
     """Should the dashboard leave `there` alone for now, because its release commit is on the way?
 
-    A merge moves GitHub's main twice, seconds apart: the merge, then `Release vN`. Taking both
+    A merge moves GitHub's main twice, seconds apart: the merge, then `Release vN` (and, when the merge
+    changed the new page, the commit that builds it, pushed together with it). Taking both
     as they come means testing and restarting twice. So a main that still carries a fragment is
     left for up to RELEASE_WAIT seconds, counted from the first one seen; after that, or when
     no fragment is pending, main is taken as it is. Nothing is skipped: whatever is taken has
     been through the test gate.
     """
     global _pending_since
-    if not _release_pending(there):
+    if not _release_pending(there, here):
         _pending_since = None
         return False
     if _pending_since is None:
@@ -810,7 +831,7 @@ def auto_update(doing: Optional[Callable[[str], None]] = None) -> dict:
         return answer("this Mac's main is ahead of GitHub")
     if not _is_behind(here, there):
         return answer("this Mac's main and GitHub's main have gone separate ways", problem=True)
-    if _wait_for_release(there):
+    if _wait_for_release(there, here):
         return dict(answer(f"waiting for the release commit that follows {label(there)}"), again=RELEASE_LOOK)
     if doing:
         # Still carrying a fragment here means the wait for its release commit ran out. Say so, in

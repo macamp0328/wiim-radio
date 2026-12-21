@@ -35,6 +35,10 @@ STDLIB_PYTHON_DIRS = ("onair", "house", "tools", "tests", ".github/scripts")
 # stdlib-only rule, but it stays in the secret scan, and what is in these folders is never scanned.
 WEB_DIR = "web"
 WEB_UNSCANNED = ("web/node_modules", "web/dist", "web/.shots")
+# The build of the new page, which GitHub's release commits (house/static/next/): minified output, never scanned
+# (its source in web/ is), and never committed by hand: the pre-commit scan refuses staged files there.
+BUILT_DIR = "house/static/next"
+BUILT_KEEP = (f"{BUILT_DIR}/.gitkeep",)
 WEB_SCREEN_SUFFIXES = (".ts", ".tsx", ".css", ".html")
 WEB_INSTALL_SECONDS = 240      # `npm ci` that hangs on a dead network must not hang dev.py check or a commit
 WEB_CHECK_SECONDS = 300
@@ -160,10 +164,11 @@ def repo_files(root: Path = HERE) -> List[str]:
 
 
 def is_web_unscanned(rel_path: str) -> bool:
-    """True inside web/node_modules, web/dist and web/.shots: installed packages, the build and
-    review screenshots, which are git-ignored and are never scanned, wherever the scan walks."""
+    """True inside web/node_modules, web/dist and web/.shots (installed packages, the build and review
+    screenshots, which are git-ignored) and inside house/static/next/ (the committed build): never
+    scanned, wherever the scan walks."""
     norm = rel_path.replace("\\", "/")
-    return any(norm == folder or norm.startswith(folder + "/") for folder in WEB_UNSCANNED)
+    return any(norm == folder or norm.startswith(folder + "/") for folder in WEB_UNSCANNED + (BUILT_DIR,))
 
 
 def staged_files(root: Path = HERE) -> List[str]:
@@ -229,6 +234,11 @@ def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
         bad_path = is_forbidden_path(rel)
         if bad_path:
             findings.append(bad_path)
+            continue
+        if staged and rel.replace("\\", "/").startswith(BUILT_DIR + "/") and rel not in BUILT_KEEP:
+            findings.append(f"{rel}: built files are written by the release job, never committed by hand or in a pull request")
+            continue
+        if is_web_unscanned(rel):
             continue
         if staged:
             # Read the staged blob so we inspect exactly what would be committed.

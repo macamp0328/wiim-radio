@@ -30,9 +30,9 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from house import service, tls, upkeep, wiim
+from house import service, tls, upkeep, webbuild, wiim
 from onair import history, icon, nowplaying, saved, schedule, traits, youtube
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 from tools import release
@@ -49,6 +49,7 @@ DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
 NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
+NEXT = STATIC / "next"       # the built new page (web/), committed by GitHub's release, served at /next/ (see _send_next)
 CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when run from a git worktree
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
@@ -75,6 +76,24 @@ SERVE_POLL = 0.05        # how often a serving port checks whether it was asked 
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
 ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
+NEXT_TYPES = {                # what /next/ serves, by extension: fixed here, not asked of the machine's mime table
+    ".html": "text/html", ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css",
+    ".json": "application/json", ".map": "application/json", ".webmanifest": "application/manifest+json",
+    ".txt": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/vnd.microsoft.icon",
+    ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
+}
+NEXT_HASHED = re.compile(r"^assets/[^/]+[-.][A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")   # the build's names that change with their content
+NEXT_NOT_BUILT = (
+    "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>On Air, not built yet</title>"
+    "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14110f;color:#f3ece4;"
+    "font:16px/1.5 system-ui,-apple-system,sans-serif;padding:20px;text-align:center}.box{max-width:340px}"
+    "h1{font-size:20px;margin:0 0 8px}p{color:#a2978b;margin:0 0 18px}a{color:#ffb347}</style></head><body>"
+    "<div class=\"box\"><h1>The new page is not built yet</h1>"
+    "<p>It appears here after the next release builds it. Today's page is untouched.</p>"
+    "<a href=\"/\">Open On Air</a></div></body></html>"
+)
 
 
 class NowPlayingCache:
@@ -1503,6 +1522,40 @@ class Handler(BaseHTTPRequestHandler):
             synced=synced,
         ), "text/html")
 
+    def _send_next(self, rest: str) -> None:
+        """Serve the built new page (`NEXT`) at /next/: reads only, and nothing outside that folder.
+
+        `rest` is the path after /next/, still percent-encoded. It is decoded once and every piece of
+        it checked: no empty, dot or dotted-name piece (so no `..`, no hidden `build.json`-style
+        surprises, no `%2e%2e`), no backslash or NUL; then the real path (symlinks followed) must still
+        be a file inside the folder. Anything else is a plain 404 that says nothing about why.
+        The entry page is never cached; the build's hashed files (`assets/name-hash.ext`) for a year.
+        """
+        wanted = unquote(rest)
+        if wanted:
+            pieces = wanted.split("/")
+            if "\\" in wanted or "\0" in wanted or any(not p or p.startswith(".") for p in pieces):
+                self._send(404, {"ok": False})
+                return
+        else:
+            wanted = webbuild.ENTRY
+        root = NEXT.resolve()
+        try:
+            target = (root / wanted).resolve()
+            ok = root in target.parents and target.is_file()
+        except (OSError, ValueError):
+            ok = False
+        if not ok:
+            if wanted == webbuild.ENTRY:             # nothing built yet: say so, kindly, instead of a bare 404
+                self._send(200, NEXT_NOT_BUILT, "text/html")
+            else:
+                self._send(404, {"ok": False})
+            return
+        rel = target.relative_to(root).as_posix()
+        kind = NEXT_TYPES.get(target.suffix.lower(), "application/octet-stream")
+        cache = "public, max-age=31536000, immutable" if NEXT_HASHED.match(rel) else "no-cache"
+        self._send(200, target.read_bytes(), kind, cache=cache, extra_headers={"X-Content-Type-Options": "nosniff"})
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
@@ -1590,6 +1643,10 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path in ICONS:
             self._send(200, icon.png(ICONS[path]), "image/png", cache="max-age=86400")
+        elif path == "/next":
+            self._send(302, b"", "text/plain", extra_headers={"Location": "/next/" + (f"?{parsed.query}" if parsed.query else "")})
+        elif path.startswith("/next/"):
+            self._send_next(path[len("/next/"):])
         else:
             self._send(404, {"ok": False})
 

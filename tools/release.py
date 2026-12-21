@@ -13,10 +13,17 @@ When the PR merges to main, GitHub Actions (Auto Release) runs `python3 release.
 assigns the next sequential version (v1, v2, ...), stamps today's date, prepends the entry to
 CHANGELOG.md, deletes the fragment, pushes the release commit, and publishes the GitHub Release.
 
+The same job builds the new page: when web/ (or the Node pin) has changed since the build committed in
+house/static/next/, it runs `npm ci` and `npm run build` there and commits the result as `Build web/ ...`,
+pushed together with the release commits, so the Mac takes the merge and its build in one restart. A pull
+request never commits built files. When the build fails, the release still ships (stamped and published),
+the old build stays, and the job ends red; the next release builds again. See house/webbuild.py.
+
     python3 release.py                          # list versions on GitHub and any pending fragments
     python3 release.py check                    # validate CHANGELOG.md and changelog.d/ offline
     python3 release.py stamp                    # locally stamp changelog.d/ into CHANGELOG.md (no git/gh)
-    python3 release.py auto                     # CI: stamp, commit, push, and publish pending fragments
+    python3 release.py auto                     # CI: stamp, commit, push, and publish pending fragments; build web/ when it changed
+    python3 release.py web-stale                # prints stale=true when the committed build of web/ is older than its source
     python3 release.py publish                  # publish the newest entry at GitHub's main
     python3 release.py publish v3 --at ca7e422  # publish or correct an older one at a named commit
 
@@ -25,13 +32,17 @@ leaves its tag where it is. Publishing needs the GitHub command line tool `gh`, 
 Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import date, datetime
 from pathlib import Path
-from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from house import webbuild
 
 HERE = Path(__file__).resolve().parent.parent
 CHANGELOG = HERE / "CHANGELOG.md"
@@ -42,6 +53,7 @@ VERSION_PREFIX = re.compile(r"^v\d+(?:[\s:(]|$)", re.I)
 SAFE_FRAGMENT_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
 RELEASE_TZ = "America/New_York"
 PUSH_ATTEMPTS = 3
+BUILD_WAIT = 300                           # seconds `npm ci` or the build may take before it counts as failed
 
 
 class Entry(NamedTuple):
@@ -350,11 +362,84 @@ def publish(entry: Entry, at: Optional[str], cwd: Path = HERE) -> str:
     return f"{entry.tag} published at {commit[:7]}: {entry.title}"
 
 
-def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int = PUSH_ATTEMPTS) -> List[Tuple[Entry, str]]:
+def web_listing(root: Path = HERE) -> str:
+    """What the checked-out commit holds of the new page's source, as git names it (see webbuild.source_id)."""
+    done = subprocess.run(["git", "ls-tree", "HEAD", "--", *webbuild.SOURCE_PATHS], cwd=root, capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else ""
+
+
+def web_stale(root: Path = HERE) -> bool:
+    """Is the build committed in house/static/next/ older than web/ (or the Node pin) at this commit?
+    The Mac asks the same of a commit it has not checked out (house.service._build_pending)."""
+    stamp = subprocess.run(["git", "show", f"HEAD:{webbuild.FOLDER}/{webbuild.STAMP}"], cwd=root, capture_output=True, text=True)
+    return webbuild.is_stale(web_listing(root), stamp.stdout if stamp.returncode == 0 else "")
+
+
+def _tail(text: str, lines: int = 12) -> str:
+    return "\n".join(text.strip().splitlines()[-lines:])
+
+
+def build_web(root: Path = HERE) -> Optional[str]:
+    """Build web/ and put the result in house/static/next/, with its stamp. None when it worked, else why not.
+
+    `npm ci --ignore-scripts`: this job can push to main, so no package's install script runs in it.
+    Only `npm run build` (not the tests: CI has run those on the pull request), written to web/dist,
+    which is git-ignored. A failure here must never stop the release, so nothing is raised."""
+    web = root / "web"
+    if not (web / "package.json").is_file():
+        return "web/package.json is missing"
+    npm = shutil.which("npm")
+    if not npm:
+        return "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
+    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}   # the build does not need the token
+    for label, command in (("npm ci", [npm, "ci", "--no-audit", "--no-fund", "--ignore-scripts"]),
+                           ("npm run build", [npm, "run", "build"])):
+        try:
+            done = subprocess.run(command, cwd=web, capture_output=True, text=True, timeout=BUILD_WAIT, env=env)
+        except (OSError, subprocess.SubprocessError) as err:
+            return f"`{label}` could not run: {err}"
+        if done.returncode:
+            return f"`{label}` failed:\n{_tail(done.stderr or done.stdout)}"
+    try:
+        head = run("git", "rev-parse", "HEAD", cwd=root)
+        webbuild.install(web / "dist", root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
+    except (OSError, ValueError, SystemExit) as err:
+        return f"the build could not be put in {webbuild.FOLDER}: {err}"
+    return None
+
+
+def commit_build(root: Path = HERE) -> str:
+    """Commit what build_web wrote. Returns the commit, or "" when there is nothing new to commit."""
+    run("git", "add", "-A", "--", webbuild.FOLDER, cwd=root)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0:
+        return ""
+    source = webbuild.source_id(web_listing(root))
+    run("git", "commit", "-m", f"Build web/ for the preview at /next/ ({source[:8]})", cwd=root)
+    return run("git", "rev-parse", "HEAD", cwd=root)
+
+
+class BuildFailed(Exception):
+    """The release went out, but the new page's build failed. `messages` is what the release did."""
+
+    def __init__(self, why: str, messages: List[str]):
+        super().__init__(why)
+        self.why, self.messages = why, messages
+
+
+def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int = PUSH_ATTEMPTS,
+                   build: Optional[Callable[[Path], Optional[str]]] = None,
+                   report: Optional[List[Tuple[str, str]]] = None) -> List[Tuple[Entry, str]]:
     """Stamp each pending fragment on main into its own release commit and push to origin/main.
 
-    Retries cleanly if another PR merges to origin/main between checkout and push.
-    Returns [(Entry, commit_sha), ...] in the order created, or [] when no fragments are pending.
+    With `build` (what `build_web` is), also builds the new page when web/ has changed since the build
+    committed in house/static/next/, as one more commit pushed together with the release commits, so
+    the Mac takes them in one restart. A build that fails does not stop the release: the fragments are
+    still stamped and pushed, the old build stays, and `report` gets ("failed", why). A pushed build
+    adds ("built", commit) to `report`.
+
+    Retries cleanly if another PR merges to origin/main between checkout and push (the build is made
+    again from the newer main). Returns [(Entry, commit_sha), ...] in the order created, or [] when no
+    fragments are pending.
     """
     changelog_path = root / "CHANGELOG.md"
     fragments_dir = root / "changelog.d"
@@ -372,7 +457,7 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
             run("git", "reset", "--hard", "--quiet", remote_main, cwd=root)
 
         paths = _order_fragments(fragment_files(fragments_dir), root=root)
-        if not paths:
+        if not paths and not (build and web_stale(root)):
             return []
 
         tags = _git_tags(root)
@@ -390,11 +475,26 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
             commit = run("git", "rev-parse", "HEAD", cwd=root)
             created.append((entry, commit))
 
+        notes: List[Tuple[str, str]] = []
+        built = ""
+        if build and web_stale(root):
+            why = build(root)
+            if why is None:
+                built = commit_build(root)
+            else:
+                notes.append(("failed", why))
+        if not created and not built:
+            if report is not None:
+                report.extend(notes)
+            return []
+
         pushed = subprocess.run(
             ["git", "push", "origin", "HEAD:refs/heads/main"],
             cwd=root, capture_output=True, text=True,
         )
         if pushed.returncode == 0:
+            if report is not None:
+                report.extend(notes + ([("built", built)] if built else []))
             return created
 
         # Another PR landed on main while we were stamping; reset to origin/main and retry.
@@ -419,19 +519,38 @@ def _commit_for_entry(entry: Entry, root: Path = HERE) -> Optional[str]:
     return commits[0] if commits else None
 
 
-def auto_release(root: Path = HERE, day: Optional[date] = None) -> List[str]:
-    """CI entry point: stamp any pending fragments on main and publish GitHub Releases.
+def auto_release(root: Path = HERE, day: Optional[date] = None, build: Optional[Callable[[Path], Optional[str]]] = None) -> List[str]:
+    """CI entry point: stamp any pending fragments on main, build the new page when its source changed
+    (when `build` is given), and publish GitHub Releases.
 
     When no fragments are pending (e.g. a retry after a publish hiccup, a manual typo fix in
     CHANGELOG.md, or workflow_dispatch), publishes any CHANGELOG.md entries missing on GitHub
     (oldest first, at the commit that introduced each heading) or otherwise syncs the newest entry.
+    A push that only changed web/ pushes just the build commit and syncs nothing.
+
+    Raises BuildFailed, after everything else is done, when the build failed: the release is out and the
+    old build stays.
     """
-    created = stamp_and_push(root=root, day=day)
+    report: List[Tuple[str, str]] = []
+    created = stamp_and_push(root=root, day=day, build=build, report=report)
+    messages = _publish_all(created, report, root)
+    failed = [why for kind, why in report if kind == "failed"]
+    if failed:
+        raise BuildFailed(failed[0], messages)
+    return messages
+
+
+def _publish_all(created: List[Tuple[Entry, str]], report: List[Tuple[str, str]], root: Path) -> List[str]:
     messages: List[str] = []
+    for kind, what in report:
+        if kind == "built":
+            messages.append(f"Built the new page into {webbuild.FOLDER}/ (commit {what[:7]})")
     if created:
         for entry, commit in created:
             messages.append(publish(entry, at=commit, cwd=root))
         return messages
+    if messages or any(kind == "failed" for kind, _ in report):
+        return messages                        # a web-only push: nothing to publish, and nothing else to sync
 
     changelog_text = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     wrong = problems(changelog_text)
@@ -464,11 +583,15 @@ def _parse_cli_date(raw: Optional[str]) -> Optional[date]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check CHANGELOG.md and changelog.d/, and publish GitHub releases.")
-    parser.add_argument("command", nargs="?", default="list", choices=["list", "check", "stamp", "auto", "publish"])
+    parser.add_argument("command", nargs="?", default="list", choices=["list", "check", "stamp", "auto", "publish", "web-stale"])
     parser.add_argument("version", nargs="?", help="for publish: which version, such as v3 (default: the newest)")
     parser.add_argument("--at", help="for publish: the commit the version was shipped at (default: GitHub's main)")
     parser.add_argument("--date", help="for stamp/auto: override the release date (e.g. '20 Dec 2026')")
     args = parser.parse_args()
+
+    if args.command == "web-stale":            # for the workflow: set Node up only when there is a build to make
+        print(f"stale={'true' if web_stale(HERE) else 'false'}")
+        return 0
 
     text = CHANGELOG.read_text(encoding="utf-8")
     wrong = all_problems(text, FRAGMENTS_DIR)
@@ -493,7 +616,15 @@ def main() -> int:
         return 0
 
     if args.command == "auto":
-        for line in auto_release(root=HERE, day=_parse_cli_date(args.date)):
+        try:
+            lines = auto_release(root=HERE, day=_parse_cli_date(args.date), build=build_web)
+        except BuildFailed as err:
+            for line in err.messages:
+                print(line)
+            print(f"The release is out, but the new page was not built, so {webbuild.FOLDER}/ keeps its old build.\n"
+                  f"{err.why}", file=sys.stderr)
+            return 1
+        for line in lines:
             print(line)
         return 0
 
