@@ -11,6 +11,34 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Ideas that are not built yet are in `ROADMAP.md`, not here.
 
+## v19 (20 Dec 2026): HTTPS, full-screen Android app, and native Share sheet
+
+- New: On Air now serves **https://onair.local** (port 443, falling back to 8443 if busy)
+  alongside plain **http://onair.local**, using an automatically generated and auto-renewing
+  local certificate (`tls.py`) scoped with X.509 name constraints to `onair.local`, `localhost`,
+  and private LAN addresses, so Chrome on Android can install On Air full screen with no address
+  bar. Plain HTTP stays open for guests who do not install the local certificate. Roadmap L13.
+- New: a phone setup page at **http://onair.local/https** (also linked from the **HTTPS & full
+  screen** card on `/status`) to download the local CA certificate (`onair-local-ca.crt`),
+  verify its SHA-256 fingerprint against `python3 tls.py status` on the Mac, and walk through
+  the one-time Android trust and install steps.
+- New: a minimal network-first service worker at `/sw.js` for installed apps (never caches live
+  station data, API calls, or audio streams) and native Share sheet support (`navigator.share`)
+  when tapping **Share** over HTTPS, falling back to clipboard copy on desktop or plain HTTP.
+- New: supplied-certificate (`--tls-cert`/`--tls-key` or `"tls"` in `config.json`) and hosted
+  reverse-proxy (`--trust-proxy` or `"trust_proxy": true`) HTTPS modes so the same app and
+  OAuth redirect handling work on a hosted R8 website without changes.
+
+## v18 (20 Dec 2026): Matching Gemini and Claude PR review trails
+
+- Changed: renamed the Gemini review workflow and check to `Gemini PR Review` / `Gemini Code Review`
+  so it matches `Claude PR Review` / `Claude Code Review` side by side in GitHub Checks.
+- Changed: Gemini now posts a fresh review comment on every push (matching Claude) instead of
+  editing its first comment in place, so every pull request keeps a clear history of both models'
+  reviews across commits.
+- Changed: turned `show_full_output` back off on `Claude PR Review` now that authentication is
+  verified, and added matching commit-SHA footers to Claude reviews.
+
 ## v17 (20 Dec 2026): Single Python version (3.14.3) and pinned tool versions
 
 - Changed: condensed the project from two Python versions (macOS 3.9 and CI 3.13) onto a single

@@ -23,5 +23,5 @@ Rules:
 - Pull requests that only tidy wording do not need a fragment.
 
 When the pull request merges to `main`, GitHub Actions (`Auto Release`) automatically assigns the
-next sequential version (`v18`, `v19`, ...), stamps today's date, prepends the entry to
+next sequential version (`v1`, `v2`, ...), stamps today's date, prepends the entry to
 `CHANGELOG.md`, deletes the fragment file, and publishes the GitHub Release.

@@ -54,7 +54,7 @@ Multiple agents and sessions often run at the same time on this repo:
 2. Run `python3 dev.py check` and ensure it passes cleanly.
 3. Push the branch and open a pull request against `main` (never push straight to `main`). Once
    merged, GitHub Actions (`Auto Release`) stamps the `changelog.d/` fragment into `CHANGELOG.md`
-   with the next sequential version (`v18`, `v19`, ...), pushes the release commit, and publishes
+   with the next sequential version (`v1`, `v2`, ...), pushes the release commit, and publishes
    the GitHub Release automatically. The Mac's auto-updater runs the tests and restarts onto the
    new version automatically (or `python3 service.py update` hurries it once `Auto Release` finishes).
 4. Confirm with `python3 service.py status` and test the live deployed dashboard before reporting

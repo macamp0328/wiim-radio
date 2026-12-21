@@ -36,6 +36,7 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
     python3 youtube.py status              # YouTube Music connection and pending saved songs
     python3 youtube.py setup               # one-time Google OAuth setup (browser page also at /youtube/setup)
     python3 youtube.py sync                # sync pending saved.jsonl entries to the "On Air" playlist
+    python3 tls.py status                  # HTTPS certificate mode, expiry, SANs, and CA fingerprint (also init|renew)
     python3 traits.py                      # the grid of station traits: stations down the side, traits across
     python3 wiim_presets.py find           # sweep the LAN for streamers; lists remembered ones that are off too
     python3 wiim_presets.py check all      # read-only: does each streamer that is on match stations.py?
@@ -64,9 +65,14 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   `status|setup|sync`), private "On Air" playlist creation/sync, and search cache
   (`youtube_cache.json`).
 - `icon.py`: draws the home screen icon as PNG in pure Python. There are no image files here.
+- `tls.py`: stdlib-only TLS certificate helper (`status|init|renew`). Creates and auto-renews a
+  local Root CA (scoped with X.509 `nameConstraints` to `onair.local`, `localhost`, and private
+  LAN IP ranges) + 365-day `onair.local` leaf cert in `certs/` via `openssl`, or loads supplied
+  `--tls-cert`/`--tls-key` (or `config.json` `"tls"`). Private keys are `0600` and never
+  printed or served.
 - `CHANGELOG.md` + `changelog.d/` + `release.py`: `CHANGELOG.md` is the versioned record; open PRs
   add unnumbered `.md` fragments in `changelog.d/` instead of editing `CHANGELOG.md` directly.
-  `release.py` checks both, stamps pending fragments with the next sequential version (`v18`, `v19`,
+  `release.py` checks both, stamps pending fragments with the next sequential version (`v1`, `v2`,
   ...) on merge to `main`, and publishes each entry as a GitHub release with a matching tag.
   `release.py` is the only thing here that needs the `gh` command line tool; the dashboard never does.
 - `dev.py`: developer and agent guardrails (`check`, `secrets`, `pre-commit`, `worktrees`,
@@ -78,11 +84,11 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   `dev.py check`, secret safety), pointing here for the full standing rules.
 - `.github/`: GitHub Actions CI (`ci.yml` on pinned Python `3.14.3` and Node `24.5.0`, pinned
   `ruff`, `gitleaks` secret scan, `ubuntu-24.04` runners, SHA-pinned Actions), `pr-review.yml` +
-  `scripts/pr_review.py` (automatic PR code review against `CLAUDE.md` using a free
-  `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` secret, updating one sticky comment),
-  `claude-review.yml` (second-opinion PR review powered by a Claude Pro/Max membership via
-  `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (stamps pending `changelog.d/` fragments into
-  `CHANGELOG.md` with the next version number and auto-publishes GitHub Releases on push to
+  `scripts/pr_review.py` (`Gemini PR Review`: posts a fresh review comment per push against
+  `CLAUDE.md` using a free `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` fallback), `claude-review.yml`
+  (`Claude PR Review`: posts a matching fresh review comment per push powered by a Claude Pro/Max
+  membership via `CLAUDE_CODE_OAUTH_TOKEN`), `release.yml` (stamps pending `changelog.d/` fragments
+  into `CHANGELOG.md` with the next version number and auto-publishes GitHub Releases on push to
   `main`), `feed-health.yml` (daily live station feed check that opens/closes a `feed-health`
   issue), `dependabot.yml` + `dependabot-automerge.yml` (weekly grouped GitHub Actions updates),
   and PR template. `.ruff.toml` and `.gitleaks.toml` hold the lint and secret-scan configs.
@@ -99,14 +105,19 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
   from `status --json` or to the command names has to be matched there. It reads `back` and
   `held` from that JSON for its "Go back one version" item.
 - The address: `dashboard.py` keeps a `/usr/bin/dns-sd -P` process running that announces
-  `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80 when
-  that is free and always port 8377. On its way out it closes the web port before the main one
-  (`_close_ports`), because a new copy starts the moment the main port is free and must find
-  both. Stopping the dashboard withdraws the name; after a hard kill
+  `onair.local` by Bonjour, and re-announces if the Mac's address changes. It serves port 80
+  (HTTP) and port 443 (HTTPS, falling back to 8443) when free, and always port 8377 (HTTP).
+  Behind a hosted reverse proxy (R8), pass `--port <n> --no-bonjour --trust-proxy` (or set
+  `"trust_proxy": true` / `ONAIR_TRUST_PROXY=1`; only use behind a trusted proxy that overwrites
+  `X-Forwarded-*`, never with direct LAN access). On its way out it closes the HTTPS and web
+  ports before the main one (`_close_ports`), because a new copy starts the moment the main port
+  is free and must find all of them. Stopping the dashboard withdraws the name; after a hard kill
   check `pgrep -fl "dns-sd -P"` for a leftover.
-- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`, and
-  `"youtube"` OAuth credentials/tokens (`0600` permissions via `wiim.update_config`). See
-  `config.example.json`.
+- `config.json` (gitignored): remembered streamers, optional `"leader"`, `"auto_join"`,
+  `"auto_update"`, `"https"`, `"tls"`, `"trust_proxy"`, and `"youtube"` OAuth credentials/tokens
+  (`0600` permissions via `wiim.update_config`). See `config.example.json`.
+- `certs/` (gitignored): local HTTPS Root CA (`ca.crt`/`ca.key`) and auto-renewing leaf cert
+  (`server.crt`/`server.key`). Only the public `ca.crt` is served at `/https/ca.crt`.
 - `backups/` (gitignored): preset tables saved before every write.
 - `history/` (gitignored): the song log. Only the running dashboard writes it.
 - `saved.jsonl` (gitignored): saved songs and their YouTube Music playlist sync status.
@@ -114,11 +125,11 @@ Slash commands: `/check` (offline guardrails, tests, plus live feed check), `/da
 - `deploy.json` (gitignored): what updating remembers between runs: the version to go back to,
   a version being held back from, a version whose tests failed. Only `service.py` writes it.
   `deploy.lock` beside it is the lock file that makes whatever moves main take turns.
-- All six live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
-  share one device list and backups outlive the worktree. For safe parallel testing in a worktree
-  (without touching ports 80/8377, Bonjour, auto-join, auto-update, or real `history/`/`saved.jsonl`/`config.json`),
-  run `python3 dashboard.py --trial` (ephemeral localhost port, isolated temp data dir, OAuth
-  tokens stripped from the temp config).
+- All seven live in `wiim.data_dir(HERE)` (the main checkout only), so sessions in a git worktree
+  share one device list, certs, and backups that outlive the worktree. For safe parallel testing
+  in a worktree (without touching ports 80/443/8377, Bonjour, auto-join, auto-update, or real
+  `history/`/`saved.jsonl`/`certs/`/`config.json`), run `python3 dashboard.py --trial` (or
+  `--trial --https-port 0` to test HTTPS on an ephemeral port).
 
 ## Shipping: a pull request, and main is what is running
 
@@ -248,7 +259,7 @@ next version number.
   and no em dashes.
 - Never add a new `## vN (...)` heading to `CHANGELOG.md` inside a pull request.
 - When the pull request merges to `main`, GitHub Actions (`Auto Release`) runs
-  `python3 release.py auto`: it assigns the next sequential version (`v18`, `v19`, ...), stamps
+  `python3 release.py auto`: it assigns the next sequential version (`v1`, `v2`, ...), stamps
   today's date, prepends `## vN (DD Mon YYYY): Title` to `CHANGELOG.md`, deletes the fragment file,
   pushes the release commit to `main`, tags that commit `vN`, and creates the GitHub Release. If
   multiple PRs merge back to back, each fragment gets its own sequential version in arrival order.
@@ -310,8 +321,9 @@ whenever possible, because this plays over the household hi-fi.
 - The stations are asked once a minute round the clock (`LOG_SECONDS`, Miles's choice) so the song
   log has no holes, and every 20 seconds while the page is open. Mind that before adding a source
   that is expensive to ask.
-- The home screen icon opens an ordinary Chrome tab on Android. Full screen needs https (roadmap
-  L13); do not add it in passing.
+- HTTPS and PWA (roadmap L13): `dashboard.py` serves `/sw.js` (network-first navigation fallback
+  only; never cache `/api/*`, OAuth, or audio streams), `/https` setup, and `/https/ca.crt` in
+  local CA mode. Never send HSTS for `onair.local` so guests can keep using plain HTTP.
 - No em dashes in user-facing text or docs.
 
 ## Streamers come and go

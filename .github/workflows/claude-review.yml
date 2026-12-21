@@ -53,9 +53,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          show_full_output: true
           prompt: |
-            Review pull request #${{ github.event.pull_request.number || inputs.pr_number }} in this repository (${{ github.repository }}).
+            Review pull request #${{ github.event.pull_request.number || github.event.inputs.pr_number }} in this repository (${{ github.repository }}).
             Read CLAUDE.md for the standing project rules, then inspect the PR with `gh pr view` and `gh pr diff`.
 
             This is a personal home music and radio project, not enterprise software. Keep your review short, practical, and friendly.
@@ -70,6 +69,6 @@ jobs:
             Do NOT claim newer GitHub Action versions (such as @v7) or model IDs do not exist based on older training data.
             Never use em dashes in your review.
 
-            Post your review as a single concise comment on PR #${{ github.event.pull_request.number || inputs.pr_number }} using `gh pr comment`.
-            Start the comment with `### Automatic Code Review: Claude` followed by a 1-line verdict (**Looks good to merge.** or **A few things to check before merging.**), a **Must fix** list with `file:line` references if there are real issues, and a short **Worth considering** section only if there is a clear, practical improvement. Keep the review under 350 words unless there are multiple serious bugs.
+            Post your review as a new concise comment on PR #${{ github.event.pull_request.number || github.event.inputs.pr_number }} using `gh pr comment` (so each push leaves a clear trail).
+            Start the comment with `### Automatic Code Review: Claude` followed by a 1-line verdict (**Looks good to merge.** or **A few things to check before merging.**), a **Must fix** list with `file:line` references if there are real issues, and a short **Worth considering** section only if there is a clear, practical improvement. End with `---` and `*Reviewed commit \`<7-char PR head SHA>\` against \`CLAUDE.md\` rules.*`. Keep the review under 350 words unless there are multiple serious bugs.
           claude_args: '--max-turns 8 --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Read,Glob,Grep"'

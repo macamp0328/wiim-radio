@@ -76,6 +76,7 @@ FORBIDDEN_FILES = {
 }
 FORBIDDEN_PREFIXES = (
     "backups/",
+    "certs/",
     "history/",
     ".claude/worktrees/",
 )

@@ -10,7 +10,7 @@ behavior adds a small unnumbered fragment file in changelog.d/ (e.g. changelog.d
     - Fixed: something else.
 
 When the PR merges to main, GitHub Actions (Auto Release) runs `python3 release.py auto`, which
-assigns the next sequential version (v18, v19, ...), stamps today's date, prepends the entry to
+assigns the next sequential version (v1, v2, ...), stamps today's date, prepends the entry to
 CHANGELOG.md, deletes the fragment, pushes the release commit, and publishes the GitHub Release.
 
     python3 release.py                          # list versions on GitHub and any pending fragments
