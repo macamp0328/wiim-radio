@@ -406,11 +406,25 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
     return []
 
 
+def _commit_for_entry(entry: Entry, root: Path = HERE) -> Optional[str]:
+    """Find the first commit on main that introduced `## vN (` in CHANGELOG.md."""
+    done = subprocess.run(
+        ["git", "log", "--first-parent", "-m", "--format=%H", "--reverse",
+         "-S", f"## {entry.tag} (", "--", "CHANGELOG.md"],
+        cwd=root, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    commits = [line.strip() for line in done.stdout.splitlines() if line.strip()]
+    return commits[0] if commits else None
+
+
 def auto_release(root: Path = HERE, day: Optional[date] = None) -> List[str]:
     """CI entry point: stamp any pending fragments on main and publish GitHub Releases.
 
-    When no fragments are pending (e.g. a manual typo fix in CHANGELOG.md or workflow_dispatch),
-    syncs the newest CHANGELOG.md entry to GitHub Releases.
+    When no fragments are pending (e.g. a retry after a publish hiccup, a manual typo fix in
+    CHANGELOG.md, or workflow_dispatch), publishes any CHANGELOG.md entries missing on GitHub
+    (oldest first, at the commit that introduced each heading) or otherwise syncs the newest entry.
     """
     created = stamp_and_push(root=root, day=day)
     messages: List[str] = []
@@ -426,6 +440,15 @@ def auto_release(root: Path = HERE, day: Optional[date] = None) -> List[str]:
     entries = parse(changelog_text)
     if not entries:
         return ["No changelog entries to publish."]
+
+    existing = on_github(cwd=root)
+    missing = [e for e in reversed(entries) if e.tag not in existing]
+    if missing:
+        for entry in missing:
+            at = _commit_for_entry(entry, root=root)
+            messages.append(publish(entry, at=at, cwd=root))
+        return messages
+
     messages.append(publish(entries[0], at=None, cwd=root))
     return messages
 

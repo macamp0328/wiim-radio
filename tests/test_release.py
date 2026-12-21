@@ -337,12 +337,51 @@ class AutoReleaseGitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             _, work = _init_repo_with_origin(Path(tmp))
             before = _git(work, "rev-parse", "HEAD")
-            with mock.patch.object(release, "publish", return_value="v2 synced") as pub:
+            existing = {"v1": "v1: First version", "v2": "v2: Second thing"}
+            with mock.patch.object(release, "on_github", return_value=existing), \
+                 mock.patch.object(release, "publish", return_value="v2 synced") as pub:
                 msgs = release.auto_release(root=work, day=date(2026, 12, 20))
             self.assertEqual(msgs, ["v2 synced"])
             self.assertEqual(_git(work, "rev-parse", "HEAD"), before)
             self.assertEqual(pub.call_args.args[0].tag, "v2")
             self.assertIsNone(pub.call_args.kwargs["at"])
+
+    def test_no_fragments_publishes_all_missing_releases_at_their_release_commits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, work = _init_repo_with_origin(Path(tmp))
+
+            # Stamp and push v3 and v4 first, simulating a previous run whose publish step failed.
+            (work / "changelog.d" / "one.md").write_text("# First stamped\n\n- New: one.\n", encoding="utf-8")
+            _git(work, "add", "changelog.d/one.md")
+            _git(work, "commit", "-m", "Add one", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-20T10:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-20T10:00:00Z",
+            })
+            (work / "changelog.d" / "two.md").write_text("# Second stamped\n\n- New: two.\n", encoding="utf-8")
+            _git(work, "add", "changelog.d/two.md")
+            _git(work, "commit", "-m", "Add two", env_extra={
+                "GIT_AUTHOR_DATE": "2026-12-20T10:05:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-20T10:05:00Z",
+            })
+            _git(work, "push", "origin", "main")
+
+            created = release.stamp_and_push(root=work, day=date(2026, 12, 20))
+            commit_v3, commit_v4 = created[0][1], created[1][1]
+
+            # Now rerun auto_release with v1 and v2 on GitHub, v3 and v4 missing.
+            published = []
+
+            def fake_publish(entry, at, cwd=release.HERE):
+                published.append((entry.tag, at))
+                return f"{entry.tag} recovered"
+
+            existing = {"v1": "v1: First version", "v2": "v2: Second thing"}
+            with mock.patch.object(release, "on_github", return_value=existing), \
+                 mock.patch.object(release, "publish", side_effect=fake_publish):
+                msgs = release.auto_release(root=work, day=date(2026, 12, 20))
+
+            self.assertEqual(msgs, ["v3 recovered", "v4 recovered"])
+            self.assertEqual(published, [("v3", commit_v3), ("v4", commit_v4)])
 
     def test_refuses_dirty_working_tree(self):
         with tempfile.TemporaryDirectory() as tmp:
