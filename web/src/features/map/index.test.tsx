@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createSampleStore,
@@ -175,6 +175,14 @@ describe('the signal map, tuning', () => {
 });
 
 describe('the signal map and where the listener is', () => {
+  it('draws a shorter stage when the house is on the country', () => {
+    const viewBox = (c: HTMLElement) => c.querySelector('.map-drawing')?.getAttribute('viewBox');
+    // The sample place is off the coast, so it has the room under the country.
+    expect(viewBox(show('house').container)).toBe('0 0 344 262');
+    cleanup();
+    expect(viewBox(show(listenerAt(ON_A_PIN)).container)).toBe('0 0 344 222');
+  });
+
   it('draws no house and no route, and claims none, when no place is known', () => {
     const { container } = show('no-place');
     expect(container.querySelector('.map-home')).toBeNull();
