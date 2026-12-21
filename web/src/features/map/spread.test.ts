@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_PLACE, sampleSet } from '../../api';
-import { onTheMap, type Point, project } from './geo';
+import { inOutline, onTheMap, type Point, project, STAGE_HEIGHT, STAGE_SHORT } from './geo';
 import {
   CHIP,
   CHIP_AREA,
   chipsCollide,
   FACE,
+  fanPins,
+  frameFor,
   HOUSE_AREA,
   HOUSE_CLEAR,
+  KEY_AT_320,
   KEY_CORNER,
   type Layout,
   layOut,
   placeHouse,
   routePath,
+  SHORT,
   type Site,
+  TALL,
+  WORDS_HALF,
+  wordsRect,
 } from './spread';
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -29,16 +36,17 @@ const NEW_YORK = ['WFUV 90.7', 'WQXR 105.9', 'WBGO 88.3'];
 const trio = () => sitesOf('house').filter((s) => NEW_YORK.includes(s.id));
 
 /** What must hold for any picture: chips apart and on the map, no dot or corner key covered. */
-function expectReadable({ spots }: Layout) {
+function expectReadable({ spots, height }: Layout) {
+  const { chipArea, keyCorner } = height === STAGE_SHORT ? SHORT : TALL;
   const all = [...spots.entries()];
   for (const [id, spot] of all) {
     const { chip } = spot;
-    expect(chip.x, id).toBeGreaterThanOrEqual(CHIP_AREA.left);
-    expect(chip.x, id).toBeLessThanOrEqual(CHIP_AREA.right);
-    expect(chip.y, id).toBeGreaterThanOrEqual(CHIP_AREA.top);
-    expect(chip.y, id).toBeLessThanOrEqual(CHIP_AREA.bottom);
+    expect(chip.x, id).toBeGreaterThanOrEqual(chipArea.left);
+    expect(chip.x, id).toBeLessThanOrEqual(chipArea.right);
+    expect(chip.y, id).toBeGreaterThanOrEqual(chipArea.top);
+    expect(chip.y, id).toBeLessThanOrEqual(chipArea.bottom);
     expect(
-      chip.x - CHIP / 2 >= KEY_CORNER.right || chip.y + CHIP / 2 <= KEY_CORNER.top,
+      chip.x - CHIP / 2 >= keyCorner.right || chip.y + CHIP / 2 <= keyCorner.top,
       `${id} is on the Screensaver key`,
     ).toBe(true);
     for (const [other, o] of all) {
@@ -238,5 +246,94 @@ describe('the house', () => {
     expect(routePath({ x: 100, y: 100 }, { x: 100, y: 118 })).toBe(
       'M100 100C100 106 100 112.6 100 118',
     );
+  });
+});
+
+describe('the height of the stage', () => {
+  const AUSTIN = { lat: 30.3, lon: -97.7 };
+  // The Screensaver key on a 320 px phone, and half a 40 px chip there, in map units.
+  const key = { right: KEY_AT_320.width, top: STAGE_SHORT - KEY_AT_320.height };
+  const HALF_CHIP_AT_320 = 26;
+
+  /** Every half degree of latitude and longitude that falls on the drawn country. */
+  const onTheCountry = () => {
+    const places: { lat: number; lon: number }[] = [];
+    for (let lat = 24; lat <= 50; lat += 0.5) {
+      for (let lon = -126; lon <= -66; lon += 0.5) {
+        if (inOutline(project(lat, lon))) places.push({ lat, lon });
+      }
+    }
+    return places;
+  };
+
+  it.each([
+    ['no place', null],
+    ['a place that cannot be read', { lat: Number.NaN, lon: -95 }],
+    ['the house in Austin', AUSTIN],
+    ['the house in the north-west', { lat: 46, lon: -115 }],
+  ])('is short with %s', (_, place) => {
+    expect(frameFor(place)).toBe(SHORT);
+    expect(layOut(sitesOf('house'), place).height).toBe(STAGE_SHORT);
+  });
+
+  it.each([
+    ['for a house off the coast, where the sketch draws it', SAMPLE_PLACE],
+    ['for a place off the map to the east', { lat: 50.1, lon: 8.7 }],
+    ['for a place off the map to the north', { lat: 62, lon: -100 }],
+  ])('keeps the room under the country %s', (_, place) => {
+    expect(frameFor(place)).toBe(TALL);
+    expect(layOut(sitesOf('house'), place).height).toBe(STAGE_HEIGHT);
+  });
+
+  it('holds the house and its words, clear of the key, wherever on the country it is', () => {
+    const pins = fanPins(sitesOf('padded'), SHORT.chipArea).map((p) => p.pin);
+    const places = onTheCountry();
+    expect(places.length).toBeGreaterThan(1000);
+    const wrong = places.filter((place) => {
+      const house = placeHouse(place, pins, frameFor(place));
+      if (!house || frameFor(place) !== SHORT) return true;
+      const words = wordsRect(house, WORDS_HALF);
+      const houseClear = house.x - 11 >= key.right || house.y + 14 <= key.top;
+      const wordsClear = words.left >= key.right || words.bottom <= key.top;
+      return !houseClear || !wordsClear || words.top < 0 || words.bottom > STAGE_SHORT;
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('puts the words over the house only where the key is in the way', () => {
+    expect(layOut(sitesOf('house'), AUSTIN).house?.above).toBe(false);
+    // El Paso is down beside the key; off the coast the tall stage has room under the house.
+    expect(layOut(sitesOf('house'), { lat: 31.8, lon: -106.5 }).house?.above).toBe(true);
+    expect(layOut(sitesOf('house'), SAMPLE_PLACE).house?.above).toBe(false);
+  });
+
+  it.each([
+    ['no listener', null],
+    ['Austin', AUSTIN],
+    ['El Paso', { lat: 31.8, lon: -106.5 }],
+    ['the far south of Texas', { lat: 26.2, lon: -98.2 }],
+    ['the tip of Florida', { lat: 25.2, lon: -80.6 }],
+    ['Los Angeles', { lat: 34.05, lon: -118.25 }],
+  ])('on the short stage no chip is on the key or the words, with %s', (_, place) => {
+    for (const set of ['house', 'padded'] as const) {
+      const picture = layOut(sitesOf(set), place);
+      expect(picture.height).toBe(STAGE_SHORT);
+      expectReadable(picture);
+      const words = picture.house ? wordsRect(picture.house, WORDS_HALF) : null;
+      for (const [id, { chip }] of picture.spots) {
+        expect(
+          chip.x - HALF_CHIP_AT_320 >= key.right || chip.y + HALF_CHIP_AT_320 <= key.top,
+          `${id} is on the key on a small phone`,
+        ).toBe(true);
+        if (!words) continue;
+        expect(
+          chip.x + CHIP / 2 <= words.left ||
+            chip.x - CHIP / 2 >= words.right ||
+            chip.y + CHIP / 2 <= words.top ||
+            chip.y - CHIP / 2 >= words.bottom,
+          `${id} is on the words`,
+        ).toBe(true);
+      }
+    }
   });
 });

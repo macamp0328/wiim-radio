@@ -1,6 +1,18 @@
-import { Stub } from '../../theme';
+// Tuning in (screen B, issue #81). The motion is worn by the pieces themselves: the ON AIR light
+// warms up, the strip sweeps its dial and the station key shivers and throws rings. This folder
+// holds how long that lasts (machine.ts), the hook the pieces read (useTuning.ts), the strip's
+// dial (TuningSweep.tsx) and every keyframe (tuning.css).
+import { useTunedOnAir } from './useTuning';
 
-// Stub from #63. The session that builds this piece (#81) replaces the files in this folder.
-export default function Tuning() {
-  return <Stub name="tuning" issue="#81" />;
+export { LOCK_MS, SETTLE_MS, TUNE_MAX_MS, TUNE_MIN_MS } from './machine';
+export { TuningSweep } from './TuningSweep';
+export { type Tuning, TuningPreview, useTunedOnAir } from './useTuning';
+
+/**
+ * The shell's engine slot. It draws nothing over the deck: it only keeps watching the store, so a
+ * switch is followed from its start whichever pieces happen to be on the page.
+ */
+export default function TuningWatch() {
+  useTunedOnAir();
+  return null;
 }

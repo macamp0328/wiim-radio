@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { OnAir, StationRow } from '../../api';
 import { createSampleStore, OnAirProvider, OnAirSample } from '../../api';
 import { stubMedia } from '../../theme/testMedia';
+import { TUNE_MIN_MS } from '../tuning';
 import Light from './index';
 import { pulseOf, readLight } from './state';
 
@@ -12,6 +13,9 @@ const sign = () => {
   return el as HTMLElement;
 };
 const heard = () => sign().querySelector('.visually-hidden')?.textContent;
+
+/** A switch is shown for at least the tuning-in motion's shortest (#81). */
+const LANDED = { timeout: TUNE_MIN_MS + 1000 };
 
 function lightOn(set: Parameters<typeof OnAirSample>[0]['set'], props = {}) {
   return render(
@@ -76,7 +80,7 @@ describe('which state each sample set shows', () => {
       </OnAirProvider>,
     );
     await act(() => s.store.getSnapshot().actions.play(12));
-    await waitFor(() => expect(heard()).toBe('On air: WUNC 91.5'));
+    await waitFor(() => expect(heard()).toBe('On air: WUNC 91.5'), LANDED);
     expect(sign()).toHaveAttribute('data-state', 'lit');
     expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
   });
@@ -117,7 +121,7 @@ describe('what a screen reader hears', () => {
     expect(seen).toEqual([]);
 
     await act(() => s.store.getSnapshot().actions.play(2));
-    await waitFor(() => expect(words.textContent).toBe('On air: KEXP 90.3'));
+    await waitFor(() => expect(words.textContent).toBe('On air: KEXP 90.3'), LANDED);
     await act(() => s.store.getSnapshot().actions.refresh());
     await act(() => s.store.getSnapshot().actions.refresh());
     watch.disconnect();
