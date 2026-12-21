@@ -15,8 +15,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import schedule                      # noqa: E402
-from stations import Station         # noqa: E402
+from onair import schedule                      # noqa: E402
+from onair.stations import Station         # noqa: E402
 
 HOUR = 3600
 
@@ -863,7 +863,7 @@ class GuideTests(unittest.TestCase):
 
     def test_every_request_a_reader_makes_has_a_time_limit(self):
         # A request with no limit could hold one of the guide's four readers for ever.
-        import stations
+        from onair import stations
         asked = []
 
         def refuse(request, timeout=None, **more):

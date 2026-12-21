@@ -17,8 +17,8 @@ Pick any short lowercase filename ending in `.md` (for example `station-badges.m
 Rules:
 
 - Do not put a version number or date in the filename or heading.
-- Keep it plain English for Miles, not a list of commits. Name the roadmap item when one was
-  completed.
+- Keep it plain English for Miles, not a list of commits. Reference the GitHub issue number (for
+  example `#33`) when one was completed.
 - No `##` subheadings inside a fragment, and no em dashes.
 - Pull requests that only tidy wording do not need a fragment.
 

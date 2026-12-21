@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from nowplaying import words
+from onair.nowplaying import words
 
 
 def normalize_song_key(title: str, artist: str = "") -> str:

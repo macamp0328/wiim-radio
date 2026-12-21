@@ -1,4 +1,4 @@
-"""Keeps an eye on each streamer's presets and firmware for the dashboard (roadmap H1 and H2).
+"""Keeps an eye on each streamer's presets and firmware for the dashboard.
 
 The Minis are switched off most of the day, so they miss a lineup change, and a streamer's
 firmware updates itself without telling anyone. This reads a streamer's preset table once each
@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
 
-import wiim
-from stations import Station
+from house import wiim
+from onair.stations import Station
 
 LOOK_SECONDS = 30       # how often to see who is on; one that has just come on is read at the next look
 REREAD_SECONDS = 300    # how often one that is on and in order is read again anyway: its presets can be

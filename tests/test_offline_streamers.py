@@ -13,10 +13,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import wiim                      # noqa: E402
-import wiim_presets              # noqa: E402
-from stations import PRESETS, STATIONS    # noqa: E402
+from house import dashboard                 # noqa: E402
+from house import wiim                      # noqa: E402
+from house import presets as wiim_presets              # noqa: E402
+from onair.stations import PRESETS, STATIONS    # noqa: E402
 
 
 def keylist_for(stations) -> str:

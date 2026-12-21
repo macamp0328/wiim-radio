@@ -8,10 +8,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import nowplaying                               # noqa: E402
-import schedule                                 # noqa: E402
-import traits                                   # noqa: E402
-from stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
+from onair import nowplaying                               # noqa: E402
+from onair import schedule                                 # noqa: E402
+from onair import traits                                   # noqa: E402
+from onair.stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
 
 
 class LineupTests(unittest.TestCase):

@@ -17,11 +17,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import upkeep                    # noqa: E402
-import wiim                      # noqa: E402
-import wiim_presets              # noqa: E402
-from stations import STATIONS    # noqa: E402
+from house import dashboard                 # noqa: E402
+from house import upkeep                    # noqa: E402
+from house import wiim                      # noqa: E402
+from house import presets as wiim_presets              # noqa: E402
+from onair.stations import STATIONS    # noqa: E402
 
 OLD, NEW = "Linkplay.4.6.833047", "Linkplay.4.6.840112"
 
@@ -549,11 +549,11 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual((code, asked), (200, ["10.0.0.2"]))
 
     def test_an_update_waits_for_a_write_as_it_does_for_a_switch(self):
-        source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
+        source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertIn("while (DEVICES.switching or UPKEEP.writing) and time.time() < deadline:", source)
 
     def test_the_watch_runs_in_a_trial_too_and_a_trial_keeps_backups_in_the_main_folder(self):
-        source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
+        source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"\n        threading\.Thread\(target=UPKEEP\.watch, daemon=True\)\.start\(\)")
         before = (dashboard.CONFIG, dashboard.HISTORY, dashboard.SAVED_PATH, dashboard.YOUTUBE_CACHE, dashboard.BACKUPS)
         self.addCleanup(lambda: [setattr(dashboard, name, value) for name, value in
@@ -566,7 +566,7 @@ class DashboardTests(unittest.TestCase):
 
 class PageTests(unittest.TestCase):
     def test_the_status_page_has_the_button_big_enough_and_asks_twice(self):
-        page = (dashboard.HERE / "status.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
         self.assertIn('"Bring up to date"', page)
         self.assertIn('"Tap again to write "', page)
         self.assertRegex(page, r"\.fix\{[^}]*min-height:44px")
@@ -574,7 +574,7 @@ class PageTests(unittest.TestCase):
         self.assertIn("Presets will not be written to it", page)
 
     def test_the_main_page_marks_a_streamer_that_needs_a_look_with_a_big_enough_link(self):
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('"presets behind"', page)
         self.assertIn('"firmware changed"', page)
         self.assertIn('if (look) pill.href = "/status";', page)

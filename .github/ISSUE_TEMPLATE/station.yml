@@ -1,0 +1,27 @@
+name: Add or swap a station
+description: Request a new radio station (WiiM preset 1-12 or extra dashboard station 13+)
+labels: ["enhancement", "area:stations", "size:small"]
+body:
+  - type: input
+    id: station
+    attributes:
+      label: Station name and city
+      placeholder: "Example: KEXP 90.3 (Seattle)"
+    validations:
+      required: true
+  - type: dropdown
+    id: placement
+    attributes:
+      label: Lineup placement
+      options:
+        - Extra station (slot 13+, dashboard-only)
+        - Replace one of the 12 WiiM presets
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Stream URL, genre, or notes
+      description: Website, stream URL if known, or which preset slot to replace.
+    validations:
+      required: false

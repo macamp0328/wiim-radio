@@ -9,7 +9,7 @@ directly; on merge to `main`, GitHub Actions (`Auto Release`) assigns the next v
 (`v1`, `v2` and so on), prepends the entry here, removes the fragment, and publishes the matching
 GitHub Release. `python3 release.py` checks both and manages releases.
 
-Ideas that are not built yet are in `ROADMAP.md`, not here.
+Planned ideas and open tasks live in GitHub Issues, not here.
 
 ## v23 (21 Dec 2026): More than twelve stations, and 104.5 Dave FM
 

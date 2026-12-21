@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Station traits: one list of the ways the stations differ from each other.
 
-    python3 traits.py     print the grid, stations down the side and traits across
+    python3 -m onair.traits     print the grid, stations down the side and traits across
 
 The stations differ in many small ways, and each difference applies to only a few of them, so
 there are no tidy families. Every difference is a trait: it has a name, a plain meaning, the
@@ -23,7 +23,7 @@ A bundle supplies a set of traits to the stations that truly share them (the thr
 Cadence platform). A station's own value wins over its bundle's.
 
 A trait earns its place when a rule reads it. `read_by` says what does; an empty one is a fact
-recorded for an idea that is not built yet (see ROADMAP.md, C1).
+recorded for a future feature.
 """
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
@@ -188,7 +188,7 @@ def legend(stations) -> str:
 
 
 def main() -> int:
-    from stations import STATIONS      # here, not at the top: stations.py imports this module
+    from onair.stations import STATIONS      # here, not at the top: stations.py imports this module
     print(grid(STATIONS))
     print()
     print(legend(STATIONS))
@@ -197,5 +197,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     import sys
-    import traits      # the copy stations.py imports: a `Seen` made there must be this module's `Seen`
+    from onair import traits      # the copy stations.py imports: a `Seen` made there must be this module's `Seen`
     sys.exit(traits.main())

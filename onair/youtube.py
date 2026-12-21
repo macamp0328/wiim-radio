@@ -25,9 +25,8 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import nowplaying
-import wiim
-from saved import SavedSongs, normalize_song_key
+from onair import config, nowplaying
+from onair.saved import SavedSongs, normalize_song_key
 
 DEFAULT_PLAYLIST_NAME = "On Air"
 DEFAULT_PLAYLIST_PRIVACY = "private"
@@ -297,7 +296,7 @@ class YouTubeClient:
 
     # ---- config & cache persistence -----------------------------------------
     def _yt_config(self) -> dict:
-        yt = wiim.read_config(self.config_path).get("youtube")
+        yt = config.read_config(self.config_path).get("youtube")
         return dict(yt) if isinstance(yt, dict) else {}
 
     def _update_yt_config(self, updates: dict) -> dict:
@@ -309,7 +308,7 @@ class YouTubeClient:
             cfg["youtube"] = yt
             result.update(yt)
 
-        wiim.update_config(self.config_path, _apply)
+        config.update_config(self.config_path, _apply)
         return result
 
     def _load_cache_unlocked(self) -> Dict[str, dict]:
@@ -448,7 +447,7 @@ class YouTubeClient:
                         yt["playlist_id"] = ""
                 cfg["youtube"] = yt
 
-            wiim.update_config(self.config_path, _apply)
+            config.update_config(self.config_path, _apply)
         return self.status()
 
     # ---- OAuth 2.0 ----------------------------------------------------------
@@ -1096,7 +1095,7 @@ def _cli_setup(client: YouTubeClient, store: SavedSongs, port: int = 0) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     cmd = args[0] if args else ""
-    folder = wiim.data_dir(Path(__file__).resolve().parent)
+    folder = config.data_dir(Path(__file__).resolve().parent.parent)
     client = YouTubeClient(folder / "config.json")
     store = SavedSongs(folder / "saved.jsonl")
     store.load()
@@ -1117,7 +1116,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 i += 1
             else:
                 print(f"Unknown setup argument: {arg}", file=sys.stderr)
-                print("Usage: python3 youtube.py setup [--port PORT]", file=sys.stderr)
+                print("Usage: python3 -m onair.youtube setup [--port PORT]", file=sys.stderr)
                 return 1
             try:
                 port = int(raw_port)
@@ -1130,7 +1129,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cli_setup(client, store, port=port)
     if cmd == "sync":
         return _cli_sync(client, store)
-    print("Usage: python3 youtube.py [status | setup [--port PORT] | sync]", file=sys.stderr)
+    print("Usage: python3 -m onair.youtube [status | setup [--port PORT] | sync]", file=sys.stderr)
     return 1
 
 

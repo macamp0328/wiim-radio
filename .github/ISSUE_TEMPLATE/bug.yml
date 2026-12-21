@@ -1,0 +1,23 @@
+name: Bug report
+description: Report broken playback, a failing station feed or schedule, or a UI bug
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What broke, on which device or station, and any error shown on /status or in the log.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: false
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+    validations:
+      required: false

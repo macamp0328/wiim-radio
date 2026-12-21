@@ -1,61 +1,128 @@
-# Agent guide for wiim-radio
+# Agent Guide for wiim-radio (On Air)
 
-This is a personal music and radio project (Python 3.14.3 standard library only, pinned in
-`.python-version`, single-file `dashboard.html`, no build step, no third-party packages). Read
-`CLAUDE.md` for the full standing rules and `docs/HANDOFF.md` before changing device or streamer
-code.
+This is the single standing guide for all AI coding agents (Antigravity, Claude Code, and automated PR reviewers) working on `wiim-radio`.
+
+`wiim-radio` ("On Air") is a personal music and radio project:
+- A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
+- A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
+- A planned hosted internet radio website (tracked in GitHub Issue #33) that will live alongside the local code in this monorepo.
+
+`README.md` is the user guide. `CHANGELOG.md` records shipped versions (auto-stamped from `changelog.d/`). Planned features, bugs, and real-hardware testing checklists live in **GitHub Issues** (`gh issue list`), not in markdown roadmap or handoff files.
+
+## Architecture and repo layout
+
+```text
+onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; ZERO house/ or Mac deps)
+  config.py             Worktree-aware data_dir() and atomic 0600 config.json helpers
+  stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations)
+  traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
+  nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
+  schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
+  history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`)
+  saved.py              Deduplicated saved-songs log (`saved.jsonl`)
+  youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync
+  icon.py               Pure-Python PNG app icon generator
+
+house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
+  dashboard.py          HTTP/HTTPS server, cache, device switching, Bonjour, auto-updater
+  wiim.py               WiiM HTTPS API, UPnP PlayQueue/AVTransport client, grouping, discovery
+  presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
+  upkeep.py             Preset drift and firmware change monitor
+  tls.py                Local Root CA and leaf cert manager (`python3 -m house.tls`)
+  service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
+  static/               Single-file local dashboard UI (`dashboard.html`, `status.html`)
+
+tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
+  dev.py                Offline verification, secret scanner, worktrees, pre-commit hook
+  release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
+
+dashboard.py            Thin root CLI shim -> house.dashboard
+service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
+wiim_presets.py         Thin root CLI shim -> house.presets
+dev.py                  Thin root CLI shim -> tools.dev
+release.py              Thin root CLI shim -> tools.release
+tests/                  Offline unittest suite (must pass in a bare copy with no .git folder)
+.agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+```
+
+### Monorepo rules (local vs hosted)
+
+- `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
+- `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
+- `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`).
+- **Hosted internet radio app (Issue #33):** future hosted frontend/backend apps live in their own top-level directory (for example `web/` or `apps/`) and are **not** restricted to stdlib-only Python or single-file HTML. They may use a modern web stack (TypeScript/React, hosted backend framework, package manager, database, auth) without tripping `dev.py`'s stdlib-only check.
+
+## Working with GitHub Issues
+
+- Use `gh issue list` and `gh issue view <n>` to inspect planned work, bugs, and open hardware tests.
+- Do not build unrequested issues on your own; features wait until Miles picks them.
+- Reference the relevant issue in PR descriptions (`Closes #N` or `Part of #N`).
+- When filing new bugs, station requests, or follow-up ideas, use `gh issue create` with appropriate `area:*` and `size:*` labels.
+
+## Shared skills and commands
+
+Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered by Antigravity) and are exposed as Claude Code slash commands via thin wrappers in `.claude/commands/`:
+
+- `check` (`/check`): run offline guardrails (`dev.py check`) plus live feed/schedule check (`dashboard.py --check`).
+- `dashboard` (`/dashboard`): inspect whether the live Mac dashboard is up, on latest `main`, and seeing streamers.
+- `add-station` (`/add-station`): add or swap a station (measure real bitrate, wire feed + schedule + traits).
+- `ship` (`/ship`): verify, update docs, add `changelog.d/` fragment, push PR, and confirm live deploy after merge.
+
+## Common commands
+
+```sh
+python3 dev.py check                     # fast offline checks: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, tests
+python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
+python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
+python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
+python3 -m unittest discover tests       # full offline test suite
+python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
+python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
+python3 service.py status                # live dashboard health: running? latest commit? sees streamers?
+python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
+python3 service.py back                  # roll back local main one update and hold there
+python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
+python3 -m onair.traits                  # print station traits grid and observation notes
+python3 -m onair.youtube status          # YouTube Music connection and pending saved songs
+python3 -m house.tls status              # HTTPS certificate mode, expiry, SANs, and CA fingerprint
+python3 wiim_presets.py find             # sweep LAN for streamers (also lists remembered offline ones)
+python3 wiim_presets.py check all        # read-only: compare reachable streamers against onair/stations.py
+python3 wiim_presets.py apply all        # back up, then write presets to reachable streamers (ask Miles first)
+python3 wiim_presets.py accept <name>    # trust a streamer after inspecting a firmware preset-table change
+```
 
 ## Working safely in parallel
 
-Multiple agents and sessions often run at the same time on this repo:
+Multiple agents (Antigravity and Claude Code) often run concurrently on this repo:
 
-1. **Isolate each task in a git worktree.** Keep the main checkout clean on `main` (the live
-   Hammerspoon dashboard runs directly from the main checkout, and `service.py update` refuses a
-   dirty main checkout).
-   ```sh
-   git worktree add .claude/worktrees/<short-name> -b <branch-name>
-   ```
-2. **Never collide with the live dashboard.** To test UI or API changes in parallel, run:
-   ```sh
-   python3 dashboard.py --trial
-   ```
-   `--trial` binds `127.0.0.1` on a free ephemeral port, skips port 80 and Bonjour (`onair.local`),
-   disables `auto_join`, isolates `history/`, `saved.jsonl`, and `youtube_cache.json` in a temp
-   folder cleaned up on exit, and copies only non-secret streamer entries from `config.json`.
-3. **Run the fast check before committing:**
-   ```sh
-   python3 dev.py check
-   ```
-   This verifies Python 3.14.3 syntax, stdlib-only imports, all offline tests on the pinned
-   Python (`/opt/homebrew/bin/python3.14`), `dashboard.html` inline JS syntax, `CHANGELOG.md`,
-   `changelog.d/` fragments, and `ROADMAP.md` rules, zero em dashes, and the secret/forbidden-file
-   scanner.
-4. **Clean up merged worktrees periodically:**
-   ```sh
-   python3 dev.py worktrees          # see clean/dirty and merged status
-   python3 dev.py worktrees --prune  # safely remove clean worktrees merged into main
-   ```
+1. **Always isolate work in a git worktree on a branch.** Never edit in the main checkout: Hammerspoon runs the live dashboard directly from `main`, and auto-update refuses a dirty or non-`main` checkout.
+2. **Never collide with the live dashboard.** Test UI or API changes with `python3 dashboard.py --trial` (ephemeral port, no Bonjour, no auto-join/auto-update, temp data dir cleaned on exit, non-secret device list only). Stop trial servers before finishing.
+3. **Runtime state is shared from the main checkout** via `onair.config.data_dir()`: `config.json`, `certs/`, `backups/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, and `deploy.lock`. A trial dashboard isolates everything except `backups/`, which always stays in the main checkout so real preset backups outlive worktrees.
 
 ## Secret and hardware safety
 
-- Never read, print, or commit `config.json`, `backups/`, `history/`, `saved.jsonl`,
-  `youtube_cache.json`, `.env*`, or `*.pem`/`*.key`. Use `config.example.json` for schema reference
-  and `python3 youtube.py status` / `python3 wiim_presets.py find` for live status.
-- Install the local pre-commit safety hook once per clone with `python3 dev.py hooks` (it runs in
-  every worktree and leaves `service.py` deploy hooks untouched).
-- Read-only streamer checks (`find`, `check`, `show`, `status`) are always safe. Ask Miles before
-  starting, stopping, regrouping playback, or overwriting presets (`apply`, `restore`).
+- **Never read, print, or commit** `config.json`, `backups/`, `certs/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, `.env*`, `client_secret*.json`, or `*.pem`/`*.key`. Use `config.example.json` for schema reference.
+- **Read-only streamer checks** (`find`, `check`, `show`, `status`) are always safe.
+- **Ask Miles before** starting, stopping, or regrouping playback, or overwriting presets (`apply`, `restore`, or clicking Bring up to date). If a playback test is agreed, mute first (on BeatBaton, mute without changing its fixed volume of 100; on Minis, mute and set volume 0; re-check mute after play/regroup) and restore previous state afterwards.
+- **Never bypass automatic backups** (`house.wiim.apply_presets`) or write presets with ad-hoc scripts.
+- **Never run `wiim_presets.py accept <name>`** blindly to clear a firmware refusal; inspect the preset table first and update `_key_xml` if needed.
 
-## Shipping to main
+## Standing engineering rules
 
-1. Keep docs current (`README.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/HANDOFF.md`) in the same
-   branch, and add an unnumbered `.md` fragment in `changelog.d/` if behavior changed (never edit
-   `CHANGELOG.md` or pick a version number in a PR). No em dashes in docs or user-facing UI.
-2. Run `python3 dev.py check` and ensure it passes cleanly.
-3. Push the branch and open a pull request against `main` (never push straight to `main`). Once
-   merged, GitHub Actions (`Auto Release`) stamps the `changelog.d/` fragment into `CHANGELOG.md`
-   with the next sequential version (`v1`, `v2`, ...), pushes the release commit, and publishes
-   the GitHub Release automatically. The Mac's auto-updater runs the tests and restarts onto the
-   new version automatically (or `python3 service.py update` hurries it once `Auto Release` finishes).
-4. Confirm with `python3 service.py status` and test the live deployed dashboard before reporting
-   the work as shipped.
+- **Sound quality comes first:** always pick each station's highest-quality direct stream (prefer lossless over compressed, AAC over MP3 at equal bitrate). Never re-encode or resample audio on its way to streamers. Measure bitrates from audio frames or `afinfo`, never trust `icy-br` headers (WYEP and WUNC report 56k while sending 128k).
+- **Station traits model:** differences between stations belong in `onair/traits.py` and are declared per station in `onair/stations.py`. Code asks `st.trait(...)`, never checks station names. Observed traits use `Seen(value, on=..., how=...)`; never write `0` for an unmeasured `delay` (leave it `unknown`).
+- **Feed and schedule parsers:** each source has a pure `parse_*` (unit tested) and thin `fetch_*`. Scraped parsers (`The Current`, `WFUV`, scraped schedules) must return `{}` or `[]` on layout changes and never raise. Non-song items carry `"kind": nowplaying.PROGRAMME` so the song log skips them. Do not use TuneIn for show names (out of date) and do not re-tune the iTunes length matcher on a hunch (first exact-title match won a 254-play evaluation).
+- **Streamers come and go:** both WiiM Minis (`old funk`, `newnewnew`) are on switched Wi-Fi outlets, while `BeatBaton` (WiiM Pro) is the group leader. Offline streamers are normal, never an error. Never wait long on silent devices (`STATE_WAIT`, `JOIN_PATIENCE`), never auto-write presets without a tap/command, and keep `auto_join` gentle (once per power-on, never hijacking a grouped or playing room). Note: WiiM Minis reject `reboot` with `unknown command`.
+- **UI and HTTPS:** mobile-first (verify at 390px width, tap targets >= 40px). Never send HSTS on `onair.local` so LAN guests can keep using plain HTTP. Service worker (`/sw.js`) is network-first navigation fallback only (never cache `/api/*`, OAuth, or streams).
+- **Status page:** `house/static/status.html` is read-only except for the Bring up to date button (`/api/presets/apply`, enforced by `tests/test_status.py`). Do not add other mutating actions without asking Miles.
+- **No em dashes** (`\u2014`) in docs, changelog fragments, or user-facing HTML/UI (enforced by `dev.py check`).
+- **Python 3.9 compatibility for `service.py`:** keep root `service.py`, `house/service.py`, `house/wiim.py`, and `onair/config.py` parseable by macOS `/usr/bin/python3` (3.9) until `helpers/hammerspoon/onair.lua` invokes `/opt/homebrew/bin/python3.14` directly.
+- **Hammerspoon menu bar:** lives in Miles's separate `helpers` repo (`~/my_files/dev/helpers/hammerspoon/onair.lua`). Ask before editing it, use a branch and PR there, and keep `service.py status --json` backwards compatible. Always put a timeout on `hs` CLI calls.
+
+## Shipping and auto-deploy
+
+1. **Everything merges via PR to `main`** (never push directly to `main`, never enable auto-merge unless asked). Miles merges unless he says otherwise.
+2. **Keep docs current in the same PR:** update `README.md`, `AGENTS.md`, `config.example.json`, and `.agents/skills/` whenever behavior, layout, or rules change.
+3. **Changelog fragments:** for any PR changing behavior, operations, or rules, add one unnumbered `.md` file in `changelog.d/` (see `changelog.d/README.md`). Never edit `CHANGELOG.md` directly or pick a version number in a PR.
+4. **Verify before pushing:** run `python3 dev.py check`. All tests must stay offline, fast (preflight timeout is 120s), and runnable in a bare copy with no `.git` folder (`tests/test_updater.py` enforces this).
+5. **Post-merge deploy:** GitHub Actions `Auto Release` stamps the fragment into `CHANGELOG.md` as `vN`, pushes the release commit, and creates the GitHub Release. The Mac dashboard checks GitHub every 5 minutes, runs `service.preflight` in a bare copy, fast-forwards `main`, and restarts under Hammerspoon without interrupting playback. Wait for `Auto Release`, then let auto-update land (or run `python3 service.py update`) and confirm with `python3 service.py status` plus a read-only smoke test of the live dashboard before reporting work as shipped.

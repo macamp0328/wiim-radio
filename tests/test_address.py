@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
+from house import dashboard                 # noqa: E402
 
 
 class UrlTests(unittest.TestCase):
@@ -166,7 +166,7 @@ class ClosePortsTests(unittest.TestCase):
         self.assertEqual(did, ["https loop ended", "https closed", "web loop ended", "web closed", "main closed"])
 
     def test_main_closes_them_before_anything_else_on_the_way_out(self):
-        source = (dashboard.HERE / "dashboard.py").read_text(encoding="utf-8")
+        source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving, https, https_serving\)\n\s+finally:")
 
 

@@ -20,8 +20,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard  # noqa: E402
-import tls        # noqa: E402
+from house import dashboard  # noqa: E402
+from house import tls        # noqa: E402
 
 
 class CertGenerationTests(unittest.TestCase):
@@ -343,7 +343,7 @@ class FrontendPWAShareTests(unittest.TestCase):
             os.unlink(tmp_path)
 
     def test_dashboard_html_registers_sw_and_wires_native_share_with_fallback(self):
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('navigator.serviceWorker.register("/sw.js")', page)
         self.assertIn('window.isSecureContext', page)
         self.assertIn('navigator.share(payload)', page)
@@ -355,7 +355,7 @@ class FrontendPWAShareTests(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node not installed")
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         start = page.index("function buildSharePayload(")
         end = page.index("\nasync function nativeShare(")
         fn_src = page[start:end]

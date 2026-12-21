@@ -55,22 +55,22 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             Review pull request #${{ github.event.pull_request.number || github.event.inputs.pr_number }} in this repository (${{ github.repository }}).
-            Read CLAUDE.md for the standing project rules, then inspect the PR with `gh pr view` and `gh pr diff`.
+            Read AGENTS.md for the standing project rules, then inspect the PR with `gh pr view` and `gh pr diff`.
 
             This is a personal home music and radio project, not enterprise software. Keep your review short, practical, and friendly.
             Focus ONLY on things that genuinely matter:
             1. Real bugs, edge cases, race conditions, resource leaks, or security/secret exposure.
-            2. Python compatibility and the stdlib-only rule (no third-party imports).
+            2. Python compatibility and the stdlib-only rule for `onair/`, `house/`, `tools/`, and root scripts (and `onair/` must never import `house/`). Future hosted web apps in their own directory may use their own stack.
             3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
             4. Sound quality first (no audio re-encoding; honest measured bitrates).
-            5. Project rules in CLAUDE.md (docs/ROADMAP.md kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
+            5. Project rules in AGENTS.md (docs kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
 
             Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
             Do NOT claim newer GitHub Action versions (such as @v7) or model IDs do not exist based on older training data.
             Never use em dashes in your review.
 
             Post your review as a new concise comment on PR #${{ github.event.pull_request.number || github.event.inputs.pr_number }} using `gh pr comment` (so each push leaves a clear trail).
-            Start the comment with `### Automatic Code Review: Claude` followed by a 1-line verdict (**Looks good to merge.** or **A few things to check before merging.**), a **Must fix** list with `file:line` references if there are real issues, and a short **Worth considering** section only if there is a clear, practical improvement. End with `---` and `*Reviewed commit \`<7-char PR head SHA>\` against \`CLAUDE.md\` rules.*`. Keep the review under 350 words unless there are multiple serious bugs.
+            Start the comment with `### Automatic Code Review: Claude` followed by a 1-line verdict (**Looks good to merge.** or **A few things to check before merging.**), a **Must fix** list with `file:line` references if there are real issues, and a short **Worth considering** section only if there is a clear, practical improvement. End with `---` and `*Reviewed commit \`<7-char PR head SHA>\` against \`AGENTS.md\` rules.*`. Keep the review under 350 words unless there are multiple serious bugs.
           # 20 turns: at 8 the reviewer ran out on a large pull request (number 21, 20 Dec 2026)
           # before it could post, and the check failed with nothing said.
           claude_args: '--max-turns 20 --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Read,Glob,Grep"'

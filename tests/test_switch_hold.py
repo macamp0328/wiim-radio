@@ -15,11 +15,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import saved                     # noqa: E402
-import wiim                      # noqa: E402
-import youtube                   # noqa: E402
-from stations import STATIONS    # noqa: E402
+from house import dashboard                 # noqa: E402
+from onair import saved                     # noqa: E402
+from house import wiim                      # noqa: E402
+from onair import youtube                   # noqa: E402
+from onair.stations import STATIONS    # noqa: E402
 
 PRO, MINI = "10.0.0.1", "10.0.0.2"
 
@@ -887,7 +887,7 @@ class HandlerApiTests(unittest.TestCase):
         self.assertIn("state token was missing or expired", err_html)
 
     def test_dashboard_html_round2_guards(self):
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('const SONG_FILLER = new Set(["the", "a", "and"]);', page)
         self.assertIn('document.querySelectorAll("dialog[open]")', page)
         self.assertIn("const artUrl = safeHref(s.art);", page)
@@ -907,7 +907,7 @@ class HandlerApiTests(unittest.TestCase):
         self.assertEqual(hbody["slot"], extra.slot)
         self.assertEqual(hbody["name"], extra.name)
 
-        page = (dashboard.HERE / "dashboard.html").read_text(encoding="utf-8")
+        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn("if (s.preset !== false)", page)
         self.assertIn("Variety:", page)
 

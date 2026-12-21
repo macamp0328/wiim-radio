@@ -19,8 +19,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dashboard                 # noqa: E402
-import service                   # noqa: E402
+from house import dashboard                 # noqa: E402
+from house import service                   # noqa: E402
 
 ROOT = Path("/Users/someone/dev/wiim-radio")
 _SCRATCH = tempfile.TemporaryDirectory()
@@ -63,8 +63,9 @@ class AgentTests(unittest.TestCase):
 
     def test_service_stays_parseable_on_python_3_9(self):
         # Hammerspoon's onair.lua may still invoke service.py with macOS /usr/bin/python3 (3.9).
-        src = Path(service.__file__).read_text(encoding="utf-8")
-        ast.parse(src, filename="service.py", feature_version=(3, 9))
+        for path in (service.HERE / "service.py", Path(service.__file__)):
+            src = path.read_text(encoding="utf-8")
+            ast.parse(src, filename=str(path), feature_version=(3, 9))
 
 
 class HookTests(unittest.TestCase):
