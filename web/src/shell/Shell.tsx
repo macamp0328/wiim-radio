@@ -76,8 +76,12 @@ function Deck({ covered }: { covered: boolean }) {
       {/* A layer over the whole deck, out of the way of taps: the This phone audio (player) and
           the tuning-in show (tuning) live here. Each draws only what it needs. */}
       <div className="shell-engine" data-slot="engine">
-        <features.player />
-        <features.tuning />
+        <div className="shell-engine-slot" data-slot="player">
+          <features.player />
+        </div>
+        <div className="shell-engine-slot" data-slot="tuning">
+          <features.tuning />
+        </div>
       </div>
     </div>
   );
@@ -93,7 +97,12 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
       {/* Stacked screens cover the deck on a phone; Last 10 covers it on any width. */}
       <Deck covered={Boolean(sheet) || (Boolean(screen) && !wide)} />
       {wide ? (
-        <aside className="shell-side" aria-label="Side panel" data-slot="wide">
+        <aside
+          className="shell-side"
+          aria-label="Side panel"
+          data-slot="wide"
+          inert={Boolean(sheet)}
+        >
           <features.wide
             screen={screen}
             renderScreen={(name: StackedScreen): ReactNode => <FramedScreen name={name} />}
@@ -111,7 +120,9 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
             window.location.hash = hrefFor({ name: 'deck' });
           }}
         >
-          <features.last10 slot={sheet.slot} />
+          <div data-slot="last10" data-of={sheet.slot}>
+            <features.last10 slot={sheet.slot} />
+          </div>
         </Sheet>
       ) : null}
     </div>
