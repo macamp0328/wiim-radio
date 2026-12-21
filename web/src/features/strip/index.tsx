@@ -1,21 +1,15 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import {
-  isSong,
-  type StationRow,
-  safeHref,
-  songProgress,
-  useOnAir,
-  useServerClock,
-} from '../../api';
+import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
 import { Led, Panel, stationStyle, Well } from '../../theme';
+import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
 import { announcement, markOf, type StripState, showLine, timeText, whereLabel } from './words';
 
 export interface StripProps {
   /**
-   * The slot for the dial sweep (#81). Whatever goes here is drawn over the strip's content while
-   * it is tuning, out of the way of taps. The strip also says `data-state="tuning"` on itself and
-   * keeps an empty `[data-slot="strip-sweep"]` layer, so the sweep can also draw into that.
+   * What is drawn over the strip's content while it tunes, and while it locks on, out of the way
+   * of taps. Left out, the dial sweep of #81 (`TuningSweep`). The strip also says
+   * `data-state="tuning"` on itself.
    */
   sweep?: ReactNode;
 }
@@ -47,7 +41,8 @@ function Logo({ row }: { row: StationRow }) {
  * line at its foot. Folds to one line when nothing plays, and opens again when something does.
  */
 export default function Strip({ sweep }: StripProps) {
-  const { stations, playing, inHouse, mode } = useOnAir();
+  const { onAir, tuning: motion } = useTunedOnAir();
+  const { stations, playing, inHouse, mode } = onAir;
   const tuning = stations.find((s) => s.tuning) ?? null;
   const row = tuning ?? playing;
   const state: StripState = tuning ? 'tuning' : playing ? 'playing' : 'stopped';
@@ -73,6 +68,7 @@ export default function Strip({ sweep }: StripProps) {
       as="section"
       className="strip"
       data-state={state}
+      data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
       aria-label="Now playing"
       style={stationStyle(row?.look)}
     >
@@ -95,7 +91,7 @@ export default function Strip({ sweep }: StripProps) {
         </div>
       )}
       <div className="strip-sweep" data-slot="strip-sweep">
-        {state === 'tuning' ? sweep : null}
+        {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
       </div>
     </Panel>
   );

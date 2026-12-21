@@ -1,0 +1,775 @@
+/*
+ * Tuning in (screen B, issue #81). Values: docs/design/tokens.md ("Tuning in") and the keyframes
+ * of docs/design/source/phone.dc.html. The sketch runs one 2.6 s sequence; here the switch takes
+ * as long as it takes, so each piece has a way in, a loop that waits, and a lock at the end
+ * (0.6 s, LOCK_MS in machine.ts).
+ *
+ * Every keyframe of the motion is in this file. It reaches into three pieces by what they already
+ * say about themselves (.light, .stkey, .strip) plus `data-tune`: "tuning", "waiting" (too long:
+ * held still) or "locking". The keys and the strip leave `data-tune` off under "reduce motion";
+ * the light says data-still and the dial data-still, and nothing below moves them.
+ */
+
+/* ======== the ON AIR light ================================================================ */
+.light {
+  position: relative;
+}
+
+/* The glow that spills past the sign, and the rays that burst when it locks. */
+.tune-spill,
+.tune-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tune-spill {
+  width: 220px;
+  height: 120px;
+  margin: -60px 0 0 -110px;
+  background: radial-gradient(closest-side, var(--st-glow), var(--st-halo) 50%, transparent 78%);
+}
+
+.tune-rays {
+  width: 230px;
+  height: 230px;
+  margin: -115px 0 0 -115px;
+  background: repeating-conic-gradient(from 0deg, var(--st-glow) 0 7deg, transparent 7deg 20deg);
+  mask: radial-gradient(closest-side, transparent 36%, #000 38%, #000 60%, transparent 100%);
+}
+
+/* The old colour dies, the tube warms, then holds with a flicker now and then. */
+.light[data-still="false"][data-tune="tuning"] .light-tube {
+  animation:
+    tune-warm 2s linear both,
+    tune-hold 1.6s linear 2s infinite;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-sign {
+  animation: tune-kicks 2s linear both;
+}
+
+.light[data-still="false"][data-tune="tuning"] .tune-spill {
+  animation: tune-spills 2s linear both;
+}
+
+/* Letter by letter: each one pops as it catches. */
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(n) {
+  animation: tune-letter 0.5s linear both;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(1) {
+  --tilt: -12deg;
+  animation-delay: 0.15s;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(2) {
+  --tilt: 9deg;
+  animation-delay: 0.45s;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(4) {
+  --tilt: -8deg;
+  animation-delay: 0.85s;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(5) {
+  --tilt: 14deg;
+  animation-delay: 1.25s;
+}
+
+.light[data-still="false"][data-tune="tuning"] .light-letters > span:nth-child(6) {
+  --tilt: -10deg;
+  animation-delay: 1.6s;
+}
+
+/* Lock: a jolt, every letter jumps, the glow spills and the rays burst. */
+.light[data-still="false"][data-tune="locking"] .light-sign {
+  animation: tune-lock-jolt 0.6s linear both;
+}
+
+.light[data-still="false"][data-tune="locking"] .light-letters > span:nth-child(n) {
+  animation: tune-pop 0.45s ease-out both;
+}
+
+.light[data-still="false"][data-tune="locking"] .tune-spill {
+  animation: tune-burst 0.6s ease-out both;
+}
+
+.light[data-still="false"][data-tune="locking"] .tune-rays {
+  animation: tune-rays 0.6s ease-out both;
+}
+
+/* Too long: the sign stays half warm and still. */
+.light[data-tune="waiting"][data-state] .light-tube,
+.light[data-tune="waiting"][data-state] .light-letters > span:nth-child(n) {
+  animation: none;
+}
+
+@keyframes tune-warm {
+  0% {
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  8% {
+    opacity: 0.9;
+    animation-timing-function: step-end;
+  }
+  12% {
+    opacity: 0.12;
+    animation-timing-function: step-end;
+  }
+  22% {
+    opacity: 0.7;
+    animation-timing-function: step-end;
+  }
+  26% {
+    opacity: 0.18;
+  }
+  42% {
+    opacity: 0.32;
+    animation-timing-function: step-end;
+  }
+  62% {
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+  66% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes tune-hold {
+  0%,
+  100% {
+    opacity: 0.8;
+    animation-timing-function: step-end;
+  }
+  50% {
+    opacity: 0.45;
+    animation-timing-function: step-end;
+  }
+  58% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes tune-letter {
+  0% {
+    color: var(--light-ink-off);
+    transform: none;
+  }
+  1% {
+    color: var(--light-ink-on);
+    transform: translateY(-7px) scale(1.45) rotate(var(--tilt));
+  }
+  30% {
+    color: var(--light-ink-warm);
+  }
+  55% {
+    color: var(--light-ink-on);
+    transform: none;
+  }
+  100% {
+    color: var(--light-ink-on);
+    transform: none;
+  }
+}
+
+@keyframes tune-kicks {
+  0%,
+  7%,
+  17%,
+  28%,
+  37%,
+  48%,
+  57%,
+  68%,
+  86%,
+  100% {
+    transform: none;
+  }
+  9%,
+  44% {
+    transform: rotate(-2.5deg) scale(1.05);
+  }
+  24%,
+  64% {
+    transform: rotate(2.5deg) scale(1.05);
+  }
+  81% {
+    transform: rotate(-2.5deg) scale(1.05);
+  }
+}
+
+@keyframes tune-spills {
+  0%,
+  7%,
+  21%,
+  23%,
+  41%,
+  43%,
+  61%,
+  63%,
+  79%,
+  100% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  8%,
+  24%,
+  44%,
+  64%,
+  81% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  20%,
+  40%,
+  60%,
+  78%,
+  96% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes tune-lock-jolt {
+  0% {
+    transform: scale(1.16) rotate(-4deg);
+  }
+  30% {
+    transform: scale(0.96) rotate(2deg);
+  }
+  55% {
+    transform: scale(1.03) rotate(-1deg);
+  }
+  80%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes tune-pop {
+  0% {
+    transform: translateY(-4px) scale(1.18);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes tune-burst {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.3);
+  }
+}
+
+@keyframes tune-rays {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.5) rotate(3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2) rotate(24deg);
+  }
+}
+
+/* ======== the station key ================================================================= */
+/* Rings spread over the neighbours. */
+.keys-cell:has(> .stkey[data-tune]) {
+  z-index: 3;
+}
+
+/* A shiver while it tunes, a squash when it locks. `rotate` and `scale` leave the latch alone. */
+.key.stkey[data-tune="tuning"] {
+  animation: tune-wob 0.44s ease-in-out infinite;
+}
+
+.key.stkey[data-tune="locking"] {
+  animation: tune-squash 0.5s ease-out both;
+}
+
+.stkey[data-tune="tuning"] .stkey-lamp[data-lamp="tuning"] {
+  animation: tune-lamp 0.4s step-end infinite;
+}
+
+.stkey[data-tune="tuning"] .stkey-lamp::before,
+.stkey[data-tune="tuning"] .stkey-lamp::after,
+.stkey[data-tune="locking"] .stkey-lamp::before,
+.stkey[data-tune="locking"] .stkey-lamp::after {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Amber rings while it tunes, edged in ink so that they read on any colour of key. */
+.stkey[data-tune="tuning"] .stkey-lamp::before,
+.stkey[data-tune="tuning"] .stkey-lamp::after {
+  border: 3px solid #ffc21f;
+  box-shadow:
+    0 0 0 1.5px rgb(42 26 46 / 0.7),
+    inset 0 0 0 1.5px rgb(42 26 46 / 0.7);
+  animation: tune-aring 1s ease-out infinite;
+}
+
+.stkey[data-tune="tuning"] .stkey-lamp::after {
+  animation-delay: 0.5s;
+}
+
+/* Two red rings at the lock. */
+.stkey[data-tune="locking"] .stkey-lamp::before,
+.stkey[data-tune="locking"] .stkey-lamp::after {
+  border: 2px solid var(--red-hot);
+  animation: tune-ring 0.48s ease-out both;
+}
+
+.stkey[data-tune="locking"] .stkey-lamp::after {
+  animation-delay: 0.12s;
+}
+
+@keyframes tune-wob {
+  0%,
+  100% {
+    rotate: 1.5deg;
+  }
+  50% {
+    rotate: -1.5deg;
+  }
+}
+
+@keyframes tune-squash {
+  0% {
+    scale: 1 1;
+  }
+  30% {
+    scale: 1.07 0.92;
+  }
+  65% {
+    scale: 0.97 1.03;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
+@keyframes tune-lamp {
+  0% {
+    background: var(--led-amber);
+    box-shadow: 0 0 8px 2px var(--led-amber);
+  }
+  50% {
+    background: var(--led-off);
+    box-shadow: none;
+  }
+}
+
+@keyframes tune-aring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.4);
+  }
+}
+
+@keyframes tune-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(6.5);
+  }
+}
+
+/* ======== the strip: the dial ============================================================= */
+.tune {
+  position: absolute;
+  inset: 0;
+}
+
+.tune-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 8px 12px 6px;
+  background: var(--key-cream);
+  animation: tune-in 0.15s linear both;
+}
+
+.tune-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tune-lead {
+  flex: none;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+.tune-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: 400 17px / 1.1 var(--font-name);
+  text-overflow: ellipsis;
+}
+
+.tune-city {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+
+.tune-dial {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.tune-dial::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: rgb(42 26 46 / 0.35);
+  content: "";
+}
+
+/* The pips and the needle's run share one measure, so a percentage is the same place in both. */
+.tune-track,
+.tune-run {
+  position: absolute;
+  inset: 0 8px;
+}
+
+.tune-pip {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--st-face);
+}
+
+.tune-pip[data-target="true"] {
+  z-index: 1;
+  transform: scale(1.5);
+}
+
+.tune-run {
+  z-index: 2;
+  transform: translateX(var(--to));
+}
+
+.tune-needle {
+  position: absolute;
+  top: 3px;
+  bottom: 1px;
+  left: -1.5px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--red-hot);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  transform-origin: 50% 100%;
+}
+
+.tune-needle::after {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--red-hot);
+  content: "";
+}
+
+.tune-foot {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The needle leaves the old station, leans into its run, swings past and settles. */
+.tune[data-still="false"] .tune-run {
+  animation: tune-needle 1.2s linear both;
+}
+
+.tune[data-still="false"] .tune-needle {
+  animation: tune-lean 1.2s linear both;
+}
+
+/* Still waiting: it hunts a little, because this is live. */
+.tune[data-still="false"][data-phase="tuning"] .tune-needle {
+  animation:
+    tune-lean 1.2s linear both,
+    tune-hunt 1.6s ease-in-out 1.2s infinite;
+}
+
+.tune[data-still="false"] .tune-pip[data-hop="true"] {
+  animation: tune-hop 0.26s linear var(--hop-delay) both;
+}
+
+/* Lock: the pip pops, stripes of the station's colour wipe across, and the card is gone. */
+.tune[data-still="false"][data-phase="locking"] .tune-pip[data-target="true"] {
+  animation: tune-lock-pip 0.3s ease-out both;
+}
+
+.tune[data-still="false"][data-phase="locking"] .tune-card {
+  animation: tune-gone 0.6s linear both;
+}
+
+.tune-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: repeating-linear-gradient(115deg, var(--st-lip) 0 16px, var(--st-wash) 16px 32px);
+  opacity: 0.9;
+  animation: tune-wash 0.6s ease-in-out both;
+}
+
+.strip[data-tune="locking"] {
+  animation: tune-shake 0.4s ease-in-out;
+}
+
+.strip[data-tune="locking"] .strip-main {
+  animation: tune-cin 0.6s ease-out both;
+}
+
+.strip[data-tune="locking"] .strip-bar > i {
+  animation: tune-fill 0.6s ease-out both;
+}
+
+/*
+ * Reduce motion: the same words, and a plain cross-fade in and out. A fade moves nothing, so it is
+ * let through the rule in theme/motion.css that cuts every animation to an instant.
+ */
+.strip .tune[data-still="true"] .tune-card {
+  /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
+  animation-duration: 0.3s !important;
+}
+
+.strip .tune[data-still="true"][data-phase="locking"] .tune-card {
+  animation-name: tune-out;
+  /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
+  animation-duration: 0.6s !important;
+}
+
+@keyframes tune-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tune-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tune-gone {
+  0% {
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tune-needle {
+  0%,
+  7% {
+    transform: translateX(var(--from));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  55% {
+    transform: translateX(calc(var(--to) + var(--over)));
+    animation-timing-function: ease-in-out;
+  }
+  68% {
+    transform: translateX(calc(var(--to) - var(--over) * 0.7));
+    animation-timing-function: ease-in-out;
+  }
+  79% {
+    transform: translateX(calc(var(--to) + var(--over) * 0.45));
+    animation-timing-function: ease-in-out;
+  }
+  88% {
+    transform: translateX(calc(var(--to) - var(--over) * 0.25));
+    animation-timing-function: ease-in-out;
+  }
+  95% {
+    transform: translateX(calc(var(--to) + var(--over) * 0.1));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateX(var(--to));
+  }
+}
+
+@keyframes tune-lean {
+  0%,
+  7% {
+    rotate: 0deg;
+    animation-timing-function: ease-in;
+  }
+  24% {
+    rotate: calc(var(--lean) * -20deg);
+    animation-timing-function: linear;
+  }
+  44% {
+    rotate: calc(var(--lean) * -16deg);
+    animation-timing-function: ease-out;
+  }
+  55% {
+    rotate: calc(var(--lean) * 18deg);
+    animation-timing-function: ease-in-out;
+  }
+  68% {
+    rotate: calc(var(--lean) * -14deg);
+    animation-timing-function: ease-in-out;
+  }
+  79% {
+    rotate: calc(var(--lean) * 9deg);
+    animation-timing-function: ease-in-out;
+  }
+  88% {
+    rotate: calc(var(--lean) * -5deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes tune-hunt {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: 6deg;
+  }
+  70% {
+    rotate: -6deg;
+  }
+}
+
+@keyframes tune-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-10px) scale(1.35);
+  }
+}
+
+@keyframes tune-lock-pip {
+  0% {
+    transform: scale(1.5);
+  }
+  45% {
+    transform: scale(2.4) rotate(45deg);
+  }
+  100% {
+    transform: scale(1.7);
+  }
+}
+
+@keyframes tune-wash {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  45% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes tune-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px) rotate(-0.8deg);
+  }
+  40% {
+    transform: translateX(6px) rotate(0.8deg);
+  }
+  60% {
+    transform: translateX(-4px) rotate(-0.4deg);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes tune-cin {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tune-fill {
+  0%,
+  55% {
+    width: 0;
+  }
+}

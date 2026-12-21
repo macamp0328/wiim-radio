@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { useOnAir } from '../../api';
 import { stationStyle, useReducedMotion } from '../../theme';
+import { useTunedOnAir } from '../tuning';
 import './light.css';
 import { pulseOf, readLight } from './state';
 
@@ -28,7 +28,10 @@ const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
  */
 export default function Light({ warming, still }: LightProps) {
   const reduced = useReducedMotion();
-  const { state, station, say } = readLight(useOnAir(), warming);
+  const { onAir, tuning } = useTunedOnAir();
+  const { state, station, say } = readLight(onAir, warming);
+  // The tuning-in show (#81): its keyframes are in features/tuning.
+  const tune = tuning.phase === 'idle' ? undefined : tuning.phase;
   const pulse = state === 'lit' ? pulseOf(station) : null;
   const look = station?.look ?? (state === 'dark' ? null : FALLBACK_LOOK);
   const style = {
@@ -43,9 +46,17 @@ export default function Light({ warming, still }: LightProps) {
       aria-atomic="true"
       data-state={state}
       data-still={(still ?? reduced) ? 'true' : 'false'}
+      data-tune={tune}
       style={style}
     >
-      <div className="light-sign" aria-hidden="true">
+      {tune ? (
+        <>
+          <i className="tune-spill" aria-hidden="true" />
+          <i className="tune-rays" aria-hidden="true" />
+        </>
+      ) : null}
+      {/* A second switch warms the sign again from cold. */}
+      <div key={tuning.run} className="light-sign" aria-hidden="true">
         <i className="light-tube" data-pulse={pulse?.kind} />
         <span className="light-letters">
           <span>O</span>

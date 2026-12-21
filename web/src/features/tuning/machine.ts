@@ -1,0 +1,170 @@
+// How long the tuning-in motion lasts, worked out from what the store says. It only watches: it
+// never starts, stops or waits on any audio or switch.
+//
+// The store marks the station being tuned (`tuning`). That mark alone is not enough to draw from:
+// after a house switch the store drops it before the fresh answer arrives, so for a moment the old
+// station looks like it is playing again, and a phone stream can start too quickly to be seen. So
+// a switch is held here until the store shows how it ended.
+//
+//   idle -> tuning -> locking -> idle     the switch landed
+//             |  \-> idle                 it failed, was stopped, or the page changed mode
+//             \-> waiting                 still not done after TUNE_MAX_MS: hold the picture still
+import type { Mode, OnAir } from '../../api';
+
+/** The shortest the tuning lasts before it locks on, so the needle can reach the station. */
+export const TUNE_MIN_MS = 1200;
+/** The longest the loops run. A switch still underway after this keeps its words, held still. */
+export const TUNE_MAX_MS = 15_000;
+/** The flourish when the station locks in. */
+export const LOCK_MS = 600;
+/** How long after a house switch to wait for the answer that says how it ended. */
+export const SETTLE_MS = 2500;
+
+export type TunePhase = 'idle' | 'tuning' | 'waiting' | 'locking';
+
+export interface TuneView {
+  phase: TunePhase;
+  /** The station being tuned to, or null when idle. */
+  slot: number | null;
+  /** The station left behind (where the needle starts), or null when nothing was on. */
+  from: number | null;
+  /** True for the house, false for this phone. */
+  house: boolean;
+  /** Counts the switches, so that a second one can start its motion again. */
+  run: number;
+}
+
+export interface TuneMachine {
+  /** Tell it the store's latest answer. Seeing the same answer again does nothing. */
+  see(onAir: OnAir): void;
+  get(): TuneView;
+  subscribe(listener: () => void): () => void;
+}
+
+export function createTuneMachine(): TuneMachine {
+  let view: TuneView = { phase: 'idle', slot: null, from: null, house: true, run: 0 };
+  const listeners = new Set<() => void>();
+  let seen: OnAir | null = null;
+  let mode: Mode | null = null;
+  /** The station that was on, last time nothing was being tuned. */
+  let settled: number | null = null;
+  let startedAt = 0;
+  /** The streamers of the last answer that still showed the switch: a new list is a new answer. */
+  let devices: OnAir['devices'] = [];
+  let lockTimer: ReturnType<typeof setTimeout> | undefined;
+  let maxTimer: ReturnType<typeof setTimeout> | undefined;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  let endTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function show(patch: Partial<TuneView>): void {
+    view = { ...view, ...patch };
+    for (const l of [...listeners]) l();
+  }
+
+  function clearTimers(): void {
+    for (const t of [lockTimer, maxTimer, settleTimer, endTimer]) clearTimeout(t);
+    lockTimer = maxTimer = settleTimer = endTimer = undefined;
+  }
+
+  function end(): void {
+    if (view.phase === 'idle') return;
+    clearTimers();
+    settled = seen?.playing?.slot ?? null;
+    show({ phase: 'idle', slot: null, from: null });
+  }
+
+  function start(slot: number, from: number | null, house: boolean, onAir: OnAir): void {
+    clearTimers();
+    startedAt = Date.now();
+    devices = onAir.devices;
+    maxTimer = setTimeout(() => {
+      if (view.phase === 'tuning') show({ phase: 'waiting' });
+    }, TUNE_MAX_MS);
+    show({ phase: 'tuning', slot, from, house, run: view.run + 1 });
+  }
+
+  function lock(): void {
+    clearTimers();
+    settled = view.slot;
+    endTimer = setTimeout(end, LOCK_MS);
+    show({ phase: 'locking' });
+  }
+
+  /** The store no longer marks the station as being tuned: find out how it ended. */
+  function judge(onAir: OnAir): void {
+    if (onAir.stopping) {
+      end();
+      return;
+    }
+    if (onAir.playing?.slot === view.slot) {
+      clearTimeout(settleTimer);
+      settleTimer = undefined;
+      const left = TUNE_MIN_MS - (Date.now() - startedAt);
+      if (left <= 0) lock();
+      else if (lockTimer === undefined) lockTimer = setTimeout(lock, left);
+      return;
+    }
+    clearTimeout(lockTimer);
+    lockTimer = undefined;
+    // This phone knows at once. The house says so with its next answer: the one in hand may
+    // still be from before the switch.
+    const loading = onAir.starting && onAir.leader?.slot === view.slot;
+    if (onAir.mode === 'phone' || (onAir.devices !== devices && !loading)) {
+      end();
+      return;
+    }
+    if (loading) {
+      clearTimeout(settleTimer);
+      settleTimer = undefined;
+    } else if (settleTimer === undefined) {
+      settleTimer = setTimeout(end, SETTLE_MS);
+    }
+  }
+
+  function see(onAir: OnAir): void {
+    if (onAir === seen) return;
+    seen = onAir;
+    if (mode !== onAir.mode) {
+      // House and This phone are two different radios: nothing carries over.
+      if (mode !== null) {
+        end();
+        settled = null;
+      }
+      mode = onAir.mode;
+    }
+    const target = onAir.stations.find((s) => s.tuning) ?? null;
+    const running = view.phase !== 'idle';
+    // A station that is already on and is only buffering again is not being tuned in.
+    const on = running ? view.slot : settled;
+    if (target && target.slot !== on) {
+      start(target.slot, on, onAir.mode === 'house', onAir);
+      return;
+    }
+    if (view.phase === 'idle') {
+      if (!target) settled = onAir.playing?.slot ?? null;
+      return;
+    }
+    if (view.phase === 'locking') {
+      if (!target && onAir.playing?.slot !== view.slot) end();
+      return;
+    }
+    if (target) {
+      // Still underway.
+      devices = onAir.devices;
+      clearTimeout(settleTimer);
+      clearTimeout(lockTimer);
+      settleTimer = lockTimer = undefined;
+      return;
+    }
+    judge(onAir);
+  }
+
+  return {
+    see,
+    get: () => view,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

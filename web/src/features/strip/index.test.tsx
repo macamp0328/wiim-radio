@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -12,6 +12,7 @@ import {
   type SampleSetName,
   sampleSet,
 } from '../../api';
+import { TUNE_MIN_MS } from '../tuning';
 import Strip from './index';
 import { announcement, markOf, mmss, showLine } from './words';
 
@@ -172,7 +173,10 @@ describe('strip: stopped', () => {
     await act(async () => {
       await store.getSnapshot().actions.play(4);
     });
-    expect(region()).toHaveAttribute('data-state', 'playing');
+    // The tuning-in motion (#81) holds a switch for at least its shortest.
+    await waitFor(() => expect(region()).toHaveAttribute('data-state', 'playing'), {
+      timeout: TUNE_MIN_MS + 1000,
+    });
     expect(region()).toHaveTextContent('The Current');
     await act(async () => {
       await store.getSnapshot().actions.stop();
