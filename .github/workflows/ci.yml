@@ -2,9 +2,9 @@ name: CI
 
 # One job runs every check, because this private repository is billed per job, rounded up to a
 # whole minute: tests, lint and the secret scan as three jobs cost 4 minutes a push, as one job 2.
-# The AI reviewers are started from here too, after the checks pass and only for a push that
-# brings new code (see .github/scripts/review_needed.py), so they are not paid for on a push that
-# merged main in or changed only docs.
+# Claude's review is started from here too, after the checks pass and only for a push that brings
+# new code (see .github/scripts/review_needed.py), so a push that merged main in or changed only
+# docs does not use up the membership's limit.
 
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
           node-version-file: ".node-version"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Does this push bring new code for the AI reviewers?
+      - name: Does this push bring new code for Claude to review?
         id: review
         if: github.event_name == 'pull_request'
         env:
@@ -107,17 +107,4 @@ jobs:
       issues: write
       id-token: write
     uses: ./.github/workflows/claude-review.yml
-    secrets: inherit
-
-  gemini-review:
-    name: Gemini review
-    needs: checks
-    # Off unless the repository variable GEMINI_REVIEW is "on" (Miles, 21 Dec 2026: off until it
-    # provides value again; its free quota of 20 requests a day kept running out).
-    #   gh variable set GEMINI_REVIEW --body on      gh variable set GEMINI_REVIEW --body off
-    if: needs.checks.outputs.review == 'true' && vars.GEMINI_REVIEW == 'on' && github.actor != 'dependabot[bot]'
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/pr-review.yml
     secrets: inherit

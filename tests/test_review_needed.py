@@ -1,4 +1,4 @@
-"""Offline tests for .github/scripts/review_needed.py: does a push bring new code for the AI reviewers?
+"""Offline tests for .github/scripts/review_needed.py: does a push bring new code for Claude to review?
 Run from the project folder:  python3 -m unittest discover tests
 """
 import contextlib
@@ -143,44 +143,50 @@ class DecideTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
-    """The reviewers are only started by the CI workflow, and only for a push it says has new code."""
+    """The reviewer is only started by the CI workflow, and only for a push it says has new code."""
 
     def setUp(self):
         folder = ROOT / ".github" / "workflows"
         self.ci = (folder / "ci.yml").read_text(encoding="utf-8")
         self.claude = (folder / "claude-review.yml").read_text(encoding="utf-8")
-        self.gemini = (folder / "pr-review.yml").read_text(encoding="utf-8")
 
     def job(self, name):
         found = re.search(rf"^  {name}:\n((?:    .*\n|\n)+)", self.ci, re.M)
         self.assertIsNotNone(found, name)
         return found.group(1)
 
-    def test_neither_reviewer_starts_by_itself_on_a_push(self):
-        for text in (self.claude, self.gemini):
-            self.assertNotRegex(text, r"(?m)^  pull_request:")
-            self.assertRegex(text, r"(?m)^  workflow_call:")
-            self.assertRegex(text, r"(?m)^  workflow_dispatch:", "and each can still be asked for by hand")
+    def test_the_reviewer_does_not_start_by_itself_on_a_push(self):
+        self.assertNotRegex(self.claude, r"(?m)^  pull_request:")
+        self.assertRegex(self.claude, r"(?m)^  workflow_call:")
+        self.assertRegex(self.claude, r"(?m)^  workflow_dispatch:", "and it can still be asked for by hand")
+
+    def test_reviews_run_on_the_membership_only(self):
+        self.assertIn("claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}", self.claude)
+        for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
+            self.assertNotRegex(workflow.read_text(encoding="utf-8"), r"(?i)anthropic_api_key", workflow.name)
+
+    def test_a_review_that_cannot_run_passes_and_leaves_a_notice(self):
+        review, notice = self.claude.split("- name: Run Claude Code Review")[1].split("- name: Say so on the pull request")
+        self.assertIn("continue-on-error: true", review)
+        self.assertRegex(review, r"timeout-minutes: \d+")
+        self.assertIn("if: ${{ !cancelled() }}", notice)
+        self.assertIn("review_notice.py", notice)
+        self.assertIn("### Automatic Code Review: Claude", review, "the title review_notice.py looks for")
 
     def test_the_claude_reviewer_names_its_model(self):
         self.assertRegex(self.claude, r"claude_args: '--model claude-sonnet-5-6 ")
 
-    def test_ci_starts_them_after_the_checks_and_only_for_new_code(self):
+    def test_ci_starts_it_after_the_checks_and_only_for_new_code(self):
         self.assertIn("review: ${{ steps.review.outputs.review }}", self.job("checks"))
         self.assertRegex(self.ci, r"python3 \.github/scripts/review_needed\.py --base \"origin/\$\{\{ github\.base_ref \}\}\"")
-        for name, workflow in (("claude-review", "claude-review.yml"), ("gemini-review", "pr-review.yml")):
-            job = self.job(name)
-            self.assertIn("needs: checks", job)
-            self.assertIn("needs.checks.outputs.review == 'true'", job)
-            self.assertIn(f"uses: ./.github/workflows/{workflow}", job)
-
-    def test_gemini_is_behind_a_switch_that_is_off_unless_set(self):
-        self.assertIn("vars.GEMINI_REVIEW == 'on'", self.job("gemini-review"))
-        self.assertNotIn("GEMINI_REVIEW ==", self.job("claude-review"))
+        job = self.job("claude-review")
+        self.assertIn("needs: checks", job)
+        self.assertIn("needs.checks.outputs.review == 'true'", job)
+        self.assertIn("uses: ./.github/workflows/claude-review.yml", job)
 
     def test_tests_lint_and_the_secret_scan_are_one_job_and_each_still_runs(self):
         jobs = re.findall(r"(?m)^  ([a-z-]+):\n    name:", self.ci)
-        self.assertEqual(jobs, ["checks", "claude-review", "gemini-review"])
+        self.assertEqual(jobs, ["checks", "claude-review"])
         checks = self.job("checks")
         for needed in ("gitleaks/gitleaks-action@", "ruff check .", "python3 dev.py check --python current",
                        "fetch-depth: 0"):
