@@ -33,7 +33,7 @@ page on your own copy before then, use `npm run dev` in `web/` (see `web/README.
 ### The Christmas tree on a station
 
 From 20 November to 6 January, a station that is playing mostly Christmas music wears a small
-tree on the top right corner of its key, on the new page (below). It goes up when 6 of the
+tree on the top right corner of its key, on the new page (above). It goes up when 6 of the
 station's last 10 songs were Christmas music and comes down when fewer than 4 of 10 were.
 Only songs from the last 75 minutes count, and with fewer than 5 of them there is no tree, so
 a talk station does not keep last night's. A song counts by the words in its title or album
