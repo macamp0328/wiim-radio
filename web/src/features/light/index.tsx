@@ -29,7 +29,8 @@ const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
  *
  * A tap on it is for fun (#189): it knocks or crackles (knock.ts) and moves with the sound. It
  * does nothing else: what is playing is not touched, nothing on the page needs it, it is no button
- * to a screen reader or the keyboard, and it says nothing.
+ * to a screen reader or the keyboard, and it says nothing. The screensaver draws the same sign, and
+ * there a tap only goes back: no sound, no jolt.
  */
 export default function Light({ warming, still }: LightProps) {
   const reduced = useReducedMotion();
@@ -47,6 +48,8 @@ export default function Light({ warming, still }: LightProps) {
   const box = useRef<HTMLDivElement>(null);
   const letters = useRef<HTMLSpanElement>(null);
   const answer = () => {
+    // The tap goes on up to the screensaver, which leaves; its first touch does nothing else.
+    if (box.current?.closest('.saver[data-covering]')) return;
     const plan = knock();
     if (held) return;
     const { box: jolt, ink, ms } = moves(plan);

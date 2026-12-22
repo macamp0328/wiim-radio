@@ -69,15 +69,23 @@ afterEach(() => {
 const sign = () => document.querySelector('.light') as HTMLElement;
 
 /** The sign on a sample house, with the pretend speaker to listen to and `animate` watched. */
-function onDeck(still = false) {
+function onDeck(still = false, onSaver?: () => void) {
   stubMedia(still ? { '(prefers-reduced-motion: reduce)': true } : {});
   // jsdom has no Element.animate: give it one, to see whether the sign asks to move.
   const animate = vi.fn();
   Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });
   const s = createSampleStore({ set: 'phone' });
+  const light = <Light />;
   render(
     <OnAirProvider store={s.store}>
-      <Light />
+      {onSaver ? (
+        // biome-ignore lint/a11y: a stand-in for the screensaver, which leaves on a click
+        <div className="saver" data-covering="true" onClick={onSaver}>
+          {light}
+        </div>
+      ) : (
+        light
+      )}
     </OnAirProvider>,
   );
   return { s, animate };
@@ -144,6 +152,16 @@ describe('a tap on the sign', () => {
     const { animate } = onDeck(true);
     fireEvent.click(sign());
     expect(audio.started.length).toBeGreaterThan(0);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('on the screensaver only lets the tap through, to go back', () => {
+    fakeAudio();
+    const reached = vi.fn();
+    const { animate } = onDeck(false, reached);
+    fireEvent.click(sign());
+    expect(reached).toHaveBeenCalled();
+    expect(audio.started).toHaveLength(0);
     expect(animate).not.toHaveBeenCalled();
   });
 
