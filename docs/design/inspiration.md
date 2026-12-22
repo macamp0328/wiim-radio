@@ -142,12 +142,29 @@ touch it.
 
 If it fails, change the thing before you add a hint. If it still needs a hint, one short line.
 
-## Where our page is not an artwork
+## On Air has a job
 
-- **Discovery is for extras.** Tuning, Stop, Save and the choice of House or This phone are labelled and
-  plain. A found gesture is a pleasure or a shortcut, never the only way to do something. The one
-  exception is already settled: on touch, a long press on a station key opens that station's Last 10
-  ([decisions.md](decisions.md), section 3). Leave it as it is.
+On Air can be as playful and as beautiful as his sites. It also has a job, and Miles named it (22 Dec
+2026): "get the user excited to listen to radio stations and explore new music", and "help open peoples
+eyes that a human DJ and supported independent radio can play music just as well as the megafunded
+tech company algorithm". How it gets there, in his words: "through creative UI and UX decisions. Its not
+supposed to feel like every other website. User should have to explore, and they may miss things."
+
+- **Do not reach for the usual website.** If a piece would look and behave the same on any other site,
+  that is a reason to think again, not a safe choice.
+- **Leave things to find, and let them be missed.** Something only some people discover is a success. Do
+  not add a tour, a tooltip or a badge to make sure that everyone sees it.
+- **Point it at the radio.** The best thing a touch can uncover is a song, a show, a DJ or a station the
+  listener did not know. Delight that leads nowhere comes second.
+- **When two designs are equally good,** take the one that makes someone want to try another station.
+- **Let the people show.** A person chose this record. Where a feed says who is on air or which show it
+  is, give that room. Where it does not, say nothing: never make a DJ up.
+
+And it has to work for someone who just wants the radio on:
+
+- **The basics are plain.** Tuning, Stop, Save and the choice of House or This phone are labelled, and
+  never only behind a found gesture. Everything else may be there to find, as the long press for a
+  station's Last 10 already is ([decisions.md](decisions.md), section 3).
 - **Playing about must not change the music.** People are listening in other rooms. Idle poking may move,
   bend or light a thing. Only a clear press on a labelled key tunes or stops.
 - **Every control has a name** for a screen reader, and a way in from the keyboard, even when nothing is

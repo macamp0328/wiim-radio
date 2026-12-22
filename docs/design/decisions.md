@@ -243,6 +243,11 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   was at least 10 years ago. And the creative interactions that aren't explained but become obvious
   to the user rather quickly".
 - It is for what this page, the pictures and `tokens.md` leave open. It changes nothing above.
+- What the page is for, in his words the same day: "On Air's job is to get the user excited to listen to
+  radio stations and explore new music and help open peoples eyes that a human DJ and supported
+  independent radio can play music just as well as the megafunded tech company algorithm".
+- And how: "I think a good way to acheive that is through creative UI and UX decisions. Its not supposed
+  to feel like every other website. User should have to explore, and they may miss things."
 
 ## How it is being built
 
