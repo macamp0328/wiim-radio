@@ -622,10 +622,12 @@ class Guide:
             return True
         return now - health["tried"] >= (RETRY_SECONDS if health["error"] else reader.every)
 
-    def due(self, everything: bool = False) -> List[Station]:
+    def due(self, everything: bool = False, early: float = 0) -> List[Station]:
         """The stations whose schedule should be read now: never tried, `every` seconds old, or
-        RETRY_SECONDS after a failed read. `everything` gives every station that has a schedule."""
-        now = self._clock()
+        RETRY_SECONDS after a failed read. `everything` gives every station that has a schedule.
+        `early` also takes those due within that many seconds, for a server that only looks now
+        and then."""
+        now = self._clock() + early
         return [st for st in self.stations if self.reader(st) and (everything or self._due(st, now))]
 
     def refresh(self, everything: bool = False) -> None:

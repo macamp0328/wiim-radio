@@ -225,6 +225,16 @@ class Refreshes(unittest.TestCase):
         self.refresh(schedule.RETRY_SECONDS)
         self.assertEqual(self.asked, ["Two FM"])
 
+    def test_a_run_a_little_early_still_reads_what_is_due_and_the_read_is_stamped_with_the_run(self):
+        self.answers["Two FM"] = []
+        ticking = iter(range(NOW, NOW + 1000, 40))              # the clock moves on while a run works
+        poller.refresh(self.store, self.stations, clock=lambda: next(ticking))
+        self.assertEqual(self.store.guide("Two FM")["tried"], NOW)
+        self.refresh(schedule.RETRY_SECONDS - 10)
+        self.assertEqual(self.asked, ["Two FM"])
+        self.assertEqual(self.refresh(schedule.GUIDE_SECONDS - schedule.RETRY_SECONDS)["failed"], ["Two FM"])
+        self.assertIn("One FM", self.asked)                     # half an hour, not 35 minutes
+
     def test_a_schedule_that_hangs_is_given_up_on_and_the_rest_are_kept(self):
         release = threading.Event()
         self.addCleanup(release.set)

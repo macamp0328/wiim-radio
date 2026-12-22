@@ -817,6 +817,8 @@ class GuideTests(unittest.TestCase):
         self.now += schedule.RETRY_SECONDS
         self.assertEqual(self.guide.due(), [self.a, self.b])
         self.assertEqual(self.guide.due(everything=True), [self.a, self.b])        # "C" has no schedule
+        self.now -= 30
+        self.assertEqual((self.guide.due(), self.guide.due(early=60)), ([self.b], [self.a, self.b]))
 
     def test_nothing_is_asked_until_told_to(self):
         self.assertEqual(self.asked, [])

@@ -32,6 +32,7 @@ from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
+GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
 POLLER = "poller"
 TOO_SLOW = "no answer in time"
@@ -143,9 +144,13 @@ def refresh(store: storage.Store, stations: Sequence[Station] = STATIONS, clock:
             patience: float = GUIDE_PATIENCE) -> dict:
     """Read the programme schedules that are due, by the same rules as the Mac (`Guide.due`), and
     keep each. One that gives nothing keeps the shows stored before. Running it twice does no harm:
-    each station's item is simply written again."""
-    guide = held_guide(store, stations, clock)
-    due = guide.due()
+    each station's item is simply written again.
+
+    Every read is stamped with the time the run began, not when it came back, so that one tried in
+    this run is due again its full time after, on the run that comes then."""
+    began = clock()
+    guide = held_guide(store, stations, lambda: began)
+    due = guide.due(early=GUIDE_EARLY)
     answers = gather({("guide", st.name): (lambda st=st: guide.read(st)) for st in due}, patience)
     failed = []
     for st in due:
