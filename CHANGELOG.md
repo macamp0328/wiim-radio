@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v39 (21 Dec 2026): Small tooling fixes from the redesign reviews
+
+- Fixed: `dev.py check` now reinstalls the new page's packages when they no longer match its lockfile, not only when they are missing (part of #108).
+- Fixed: in a copy with no `.git` folder, the file scan no longer walks through installed packages (part of #108).
+- Changed: the docs and help now say `dev.py check` is offline once `web/` is installed.
+
 ## v38 (21 Dec 2026): Let agents commit and push to pull requests without asking
 
 - Changed: Claude Code and Antigravity no longer pause to ask permission before committing, pushing to a feature or pull request branch, or opening and updating pull requests (direct pushes to `main`, force-pushes, and merges still stay blocked or require Miles).
