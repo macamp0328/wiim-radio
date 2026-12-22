@@ -6,6 +6,7 @@ import { type HistoryEntry, songKey, useOnAir } from '../../api';
 import { Key } from '../../theme';
 import './last10.css';
 import { Row } from './Row';
+import { slips } from './slip';
 
 export const HINT = 'Hold any station key to see its last 10.';
 
@@ -55,12 +56,19 @@ export default function Last10({ slot }: { slot?: string }) {
   // has just started joins the list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `updated` is when to ask again
   useEffect(() => {
-    if (number !== undefined) void actions.loadHistory(number);
+    // (A finger on a station key has asked already: that answer is on its way.)
+    if (number !== undefined && !history[number]?.loading) void actions.loadHistory(number);
   }, [actions, number, updated]);
 
   const past = number === undefined ? undefined : history[number];
   const entries = past?.data?.entries.slice(0, LINES);
   const keys = keysFor(entries ?? []);
+  // Songs that are here before the paper is unrolled are written on it. Later ones arrive.
+  const first = useRef(true);
+  const written = useRef<boolean | null>(null);
+  if (entries && written.current === null)
+    written.current = first.current || [...slips].some((slip) => slip.rolled);
+  first.current = false;
   const now = new Date(serverNow() * 1000);
   const onAir = station?.title && !station.stale ? songKey(station.title, station.artist) : null;
 
@@ -80,7 +88,7 @@ export default function Last10({ slot }: { slot?: string }) {
 
   const retry = Boolean(station && past?.error);
   const ruled = !station || !entries?.length;
-  const written = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
+  const used = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
 
   // The sheet leaves room for its close key beside the first thing here, so this returns no box
   // of its own: the first thing is the heading.
@@ -107,7 +115,11 @@ export default function Last10({ slot }: { slot?: string }) {
         </div>
       ) : null}
       {station && entries?.length ? (
-        <ol className="last10-list" aria-label={`${station.name}, newest first`}>
+        <ol
+          className="last10-list"
+          data-written={written.current || undefined}
+          aria-label={`${station.name}, newest first`}
+        >
           {entries.map((entry, i) => (
             <Row
               key={`${station.slot}|${keys[i]}`}
@@ -120,7 +132,7 @@ export default function Last10({ slot }: { slot?: string }) {
           ))}
         </ol>
       ) : null}
-      {Array.from({ length: LINES - written }, (_, i) => (
+      {Array.from({ length: LINES - used }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: blank lines, all alike
         <div key={i} className="last10-blank" aria-hidden="true" />
       ))}

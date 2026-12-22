@@ -97,6 +97,11 @@ async function drive(address, end) {
       pictures: Promise.withResolvers(), // resolved when the logos may come
       errors: [],
       send: call,
+      heard: null,
+      /** What Chrome tells of by itself (a trace, a frame of a recording). */
+      listen(hear) {
+        self.heard = hear;
+      },
       async evaluate(expression) {
         const r = await call('Runtime.evaluate', {
           expression,
@@ -110,6 +115,7 @@ async function drive(address, end) {
       },
     };
     listeners.set(sessionId, async (method, params) => {
+      self.heard?.(method, params);
       if (method === 'Runtime.exceptionThrown') {
         self.errors.push(params.exceptionDetails.exception?.description ?? 'page error');
       }

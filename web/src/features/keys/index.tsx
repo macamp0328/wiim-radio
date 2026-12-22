@@ -1,6 +1,8 @@
 import { type CSSProperties, useId } from 'react';
 import { deviceWord, type StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
+import { songLines } from '../last10/lines';
+import { Slip } from '../last10/slip';
 import { useTunedOnAir } from '../tuning';
 import './keys.css';
 import { StationKey } from './StationKey';
@@ -8,7 +10,9 @@ import { StationKey } from './StationKey';
 /** Where Last 10 of one station lives (#74). */
 export const last10Hash = (slot: number) => `#/last10/${slot}`;
 
-function openLast10(st: StationRow) {
+/** The paper that is out of the key, or one that pops out of it now, is the sheet that opens. */
+function openLast10(st: StationRow, slip?: Slip) {
+  slip?.send();
   window.location.hash = last10Hash(st.slot);
 }
 
@@ -24,6 +28,8 @@ export default function Keys() {
   const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
+  const slipFor = (st: StationRow, key: HTMLElement) =>
+    new Slip(key, st.slot, songLines(st, onAir.history[st.slot]?.data?.entries));
   const tuneTo = (st: StationRow) => {
     // One switch at a time: the server answers 409 busy, and the page says so without asking.
     if (mode === 'house' && switching) {
@@ -68,6 +74,8 @@ export default function Keys() {
             <StationKey
               station={st}
               onTune={tuneTo}
+              slipFor={slipFor}
+              onMeant={(meant) => void actions.loadHistory(meant.slot)}
               onLast10={openLast10}
               hintId={hintId}
               tune={st.slot === tuning.slot ? tune : undefined}

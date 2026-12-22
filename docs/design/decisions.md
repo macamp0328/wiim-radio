@@ -176,6 +176,22 @@ and `c-stopped.jpg` show the older strip.
   station's list (see section 3).
 - The hint for that long press: "A line in the Last 10 sheet". A small handwritten line at the
   foot of the sheet, "Hold any station key to see its last 10."
+- **The list is one piece of paper, from the key to the sheet** (#169, 22 Dec 2026). Holding a key
+  slides a paper slip up out of it. When the hold is done the slip comes free, rolls up, flies over
+  and unrolls as the list, with no cut in between. Closing is the same film backwards, faster, from
+  wherever the paper is, and nothing waits for it: the deck can be used at once.
+  - A tap shows a sliver of the paper for a moment, so the hold can be found without being told.
+  - A press longer than 300 ms is no tap: let go before the half second and the slip drops back,
+    and nothing is tuned. A finger that slides off the key or scrolls the tray does not tune either.
+  - Another list opened while the first paper is on its way home does not cut it short: both are seen.
+  - The Last 10 key, the strip and Shift+Enter let the slip pop out of their own key. An address
+    opened by hand simply shows the sheet, as no key was pressed.
+  - A phone gives a 12 ms buzz when the hold is done.
+  - With "reduce motion" the slip is simply there while the key is held, and then the sheet is.
+  - The paper starts 90 ms after the finger, when the key is down. That keeps a tap as quick as it
+    was: while something on the page moves by itself, Chrome tells of a lifted finger only with the
+    next frame.
+  - `npm run check:hold` watches every frame of it.
 - **Stop fades when there is nothing to stop** (21 Dec 2026, after the design review), like Save
   and Share without a song, instead of staying pressed in and bright red. It stays lit and working
   whenever something plays, while a switch or tuning is underway, while this phone is connecting,

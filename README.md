@@ -31,8 +31,8 @@ The pictures show made-up sample data.
 The front is a deck, like a portable radio:
 
 - **A key for every station**, three to a row, with what each one is playing. Tap a key to play
-  it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) to
-  see that station's last 10 songs without tuning to it.
+  it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) and
+  a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
 - **The strip** under the keys tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.

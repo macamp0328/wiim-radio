@@ -18,6 +18,8 @@
   --tray: #d9c79f;
   --panel: #f7f0df;
   --paper: #fbf4dc;
+  --paper-shade: #e3d5ad; /* paper rolled up, where it turns away from the light */
+  --paper-deep: #c3b182;
   --groove: #ece2c4; /* an empty bar, waiting to fill */
   --key-cream: #fff8e6;
   --key-cream-side: #b9a77f;
@@ -157,12 +159,12 @@
   --z-screen: 6; /* a stacked screen, over the deck and its engine layer */
   --z-scrim: 20; /* the dim behind a sheet */
   --z-sheet: 21;
+  --z-slip: 22; /* the paper on its way from a key to the sheet */
   --z-toast: 40; /* over everything, a sheet too */
   --z-retry: 41; /* "Try again", which must stay pressable beside a toast */
 
   /* ---- Timing (docs/design/tokens.md, "Motion"). Reduce motion shortens all of them in motion.css. */
   --dur-press: 0.07s;
-  --dur-sheet: 0.35s;
   --dur-grow: 0.45s;
   --dur-row: 0.3s;
   --dur-toast: 0.3s;

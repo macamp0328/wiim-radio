@@ -1,4 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSampleStore,
@@ -15,7 +23,7 @@ import { createSampleServer } from '../../api/sample';
 import { createStore } from '../../api/store';
 import { readCss } from '../../theme/readCss';
 import Keys, { last10Hash } from './index';
-import { LONG_PRESS_MS, StationKey } from './StationKey';
+import { LONG_PRESS_MS, LONG_PRESS_SLOP, StationKey, TAP_MS } from './StationKey';
 import { ems, nameEms, shortName, showOn, songBox, spokenName } from './what';
 
 const css = readCss();
@@ -318,7 +326,13 @@ describe('what a key says', () => {
 
 describe('the long press', () => {
   const press = (el: HTMLElement, x = 10, y = 10) =>
-    fireEvent.pointerDown(el, { button: 0, pointerType: 'touch', clientX: x, clientY: y });
+    fireEvent.pointerDown(el, {
+      isPrimary: true,
+      button: 0,
+      pointerType: 'touch',
+      clientX: x,
+      clientY: y,
+    });
 
   it('opens that station\u2019s Last 10 once, without tuning, and eats the tap that follows', () => {
     vi.useFakeTimers();
@@ -410,13 +424,98 @@ describe('the long press', () => {
     expect(window.location.hash).toBe(last10Hash(3));
   });
 
+  /** A press of `ms`, by the events' own times, and the click the browser makes of it. */
+  const pressFor = (key: HTMLElement, ms: number, pointerType = 'touch', slide = 0) => {
+    const at = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', time: number, x = 10) => {
+      const event = createEvent[type](key, {
+        isPrimary: true,
+        button: 0,
+        pointerType,
+        clientX: x,
+        clientY: 10,
+      });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(key, event);
+    };
+    at('pointerDown', 1000);
+    if (slide) at('pointerMove', 1010, 10 + slide);
+    at('pointerUp', 1000 + ms, 10 + slide);
+    const kept = fireEvent.touchEnd(key);
+    fireEvent.click(key);
+    return kept;
+  };
+
+  it('takes a press for a tap up to 300 ms, and for nothing at all after that', () => {
+    const s = withStore('house');
+    expect(pressFor(keyOf(3), TAP_MS + 1)).toBe(false); // and no click is made of it elsewhere
+    expect(plays(s)).toHaveLength(0);
+    expect(window.location.hash).toBe('');
+    expect(pressFor(keyOf(3), TAP_MS)).toBe(true);
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('does not tune when a finger slid over the key; a mouse may wander on it', () => {
+    const s = withStore('house');
+    pressFor(keyOf(3), 100, 'touch', LONG_PRESS_SLOP + 1);
+    expect(plays(s)).toHaveLength(0);
+    pressFor(keyOf(3), 100, 'mouse', LONG_PRESS_SLOP + 1);
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('gives up when the tray scrolls under the finger', () => {
+    vi.useFakeTimers();
+    const s = withStore('house');
+    const key = keyOf(3);
+    press(key);
+    fireEvent.scroll(document.querySelector('.keys-grid') as HTMLElement);
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+    });
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    expect(window.location.hash).toBe('');
+    expect(plays(s)).toHaveLength(0);
+  });
+
+  it('buzzes once when the hold is done, for a finger only', () => {
+    vi.useFakeTimers();
+    const vibrate = vi.fn(() => true);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { vibrate }));
+    withStore('house');
+    press(keyOf(3));
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS - 1);
+    });
+    expect(vibrate).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for the songs while the key is still held, and not for a tap', () => {
+    vi.useFakeTimers();
+    const s = withStore('house');
+    const past = () => s.server.calls.filter((c) => c === 'GET /api/history/3');
+    press(keyOf(3));
+    act(() => {
+      vi.advanceTimersByTime(TAP_MS - 1);
+    });
+    expect(past()).toHaveLength(0);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(past()).toHaveLength(1);
+  });
+
   it('keeps the phone\u2019s own menu away from a touch hold, but not a mouse click', () => {
     withStore('house');
     const key = keyOf(3);
     press(key);
     expect(fireEvent.contextMenu(key)).toBe(false); // prevented
     fireEvent.pointerUp(key);
-    fireEvent.pointerDown(key, { button: 0, pointerType: 'mouse' });
+    fireEvent.pointerDown(key, { isPrimary: true, button: 0, pointerType: 'mouse' });
     expect(fireEvent.contextMenu(key)).toBe(true);
   });
 });

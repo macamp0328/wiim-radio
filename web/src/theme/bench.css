@@ -138,8 +138,11 @@
   transform: translateZ(0);
 }
 
-.demo-sheet-room .sheet {
+.demo-sheet-room .sheet-window {
   top: 8px;
+}
+
+.demo-sheet-room .sheet {
   max-height: 340px;
 }
 
