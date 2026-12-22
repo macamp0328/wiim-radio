@@ -3,7 +3,7 @@
 // changes one thing only: Bring up to date (see useBringUpToDate.ts). The public site has no house,
 // so there it shows the station feeds and the version (#186).
 import { useEffect } from 'react';
-import { formatWhen, UNREACHABLE, useOnAir } from '../../api';
+import { formatWhen, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir } from '../../api';
 import { ScreenAside } from '../../theme';
 import { Https, Version, YouTubeMusic } from './About';
 import { Feeds } from './Feeds';
@@ -29,7 +29,7 @@ export default function Status() {
     };
   }, [actions]);
 
-  const lost = publicSite ? UNREACHABLE : 'Dashboard server not reachable.';
+  const lost = publicSite ? UNREACHABLE : UNREACHABLE_HOUSE;
   const d = status.data;
   if (!d) {
     return (

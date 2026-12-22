@@ -1,8 +1,9 @@
-// The lock of the hosted site (#93): the deck asleep. The keys under this panel are the real ones, in
+// The lock of the hosted site (#93), and the words for a server that has given nothing to draw (#232).
+// The lock: the deck asleep. The keys under this panel are the real ones, in
 // their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
 import { type FormEvent, useEffect, useRef } from 'react';
-import { SITE_NAME, useOnAir } from '../../api';
-import { Key, Panel, useReducedMotion } from '../../theme';
+import { SITE_NAME, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir } from '../../api';
+import { Key, Led, Panel, useReducedMotion } from '../../theme';
 import './auth.css';
 import { createStirrer, type Stirrer } from './stir';
 import { FIELD_ID, type Lock, type LockSays } from './useLock';
@@ -15,8 +16,20 @@ const WORDS: Record<LockSays, string> = {
 };
 
 export default function Auth({ lock }: { lock: Lock }) {
+  if (lock.lost) return <Lost />;
   if (lock.phase !== 'locked' && lock.phase !== 'waking') return null;
   return <LockPanel lock={lock} />;
+}
+
+/** Where the password would be asked, when there is nothing yet to ask it over. */
+function Lost() {
+  const { publicSite } = useOnAir();
+  return (
+    <Panel tone="strip" className="lock lock-lost">
+      <Led tone="off" size={13} />
+      <p role="alert">{publicSite ? UNREACHABLE : UNREACHABLE_HOUSE}</p>
+    </Panel>
+  );
 }
 
 function LockPanel({ lock }: { lock: Lock }) {

@@ -9,6 +9,7 @@ import {
   CATCH_UP_MS,
   CATCH_UP_TRIES,
   createStore,
+  FIRST_RETRY_MS,
   FIRST_STALL_MS,
   MODE_KEY,
   type OnAir,
@@ -945,6 +946,46 @@ describe('polling', () => {
     expect(store.getSnapshot().connection).toBe('down');
     expect(store.getSnapshot().ready).toBe(true);
     expect(store.getSnapshot().stations).toEqual([]);
+  });
+
+  it('asks again soon while it has nothing to show, then only as often as ever', async () => {
+    let asks = 0;
+    const store = createStoreOn(
+      fakeClient({
+        now: async () => {
+          asks++;
+          return down();
+        },
+      }),
+      { poll: false },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asks).toBe(1);
+    let due = 1;
+    for (const wait of FIRST_RETRY_MS) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(asks).toBe(due);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(asks).toBe(++due);
+    }
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 3);
+    expect(asks).toBe(due);
+    store.destroy();
+  });
+
+  it('asks at once when the network comes back to a page with nothing on it', async () => {
+    let answer: 'ok' | 'down' = 'down';
+    const store = createStoreOn(
+      fakeClient({
+        now: async () => (answer === 'ok' ? { ok: true, data: fixedNow() } : down()),
+      }),
+      { poll: false },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    answer = 'ok';
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().connection).toBe('ok');
   });
 
   it('bears one missed answer, and gives up after two, keeping what it had', async () => {

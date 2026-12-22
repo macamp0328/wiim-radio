@@ -96,10 +96,11 @@ function SignalGone({
  * This phone exists and the switch is not drawn.
  */
 export function PlayerSwitch() {
-  const { ready, inHouse, mode, houseLive, phoneLive, phone, actions } = useOnAir();
-  // Before the first answer nobody knows if there is a house. Its room is kept, out of sight and out
-  // of reach, so the More key does not jump when the switch comes.
-  if (ready && !inHouse) return null;
+  const { inHouse, publicSite, mode, houseLive, phoneLive, phone, actions } = useOnAir();
+  // The public site has no house, and knows it before the first answer. Elsewhere, until an answer
+  // says there is one, the room is kept, out of sight and out of reach, so the More key does not
+  // jump when the switch comes.
+  if (publicSite) return null;
 
   const word = deviceWord();
   const failed = mode === 'phone' && phone.slot !== null && phone.status === 'error';
@@ -134,7 +135,7 @@ export function PlayerSwitch() {
       className="player-switch"
       data-word={word}
       aria-label="Where it plays"
-      style={ready ? undefined : { visibility: 'hidden' }}
+      style={inHouse ? undefined : { visibility: 'hidden' }}
     >
       {side('house', 'HOUSE', 'House', houseLive, houseLive ? 'playing' : null)}
       {side(

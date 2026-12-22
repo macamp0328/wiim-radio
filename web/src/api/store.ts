@@ -42,6 +42,8 @@ export const OLD_AFTER_S = 45;
 /** How soon to ask again for the answer the server is fetching. */
 export const CATCH_UP_MS = 2500;
 export const CATCH_UP_TRIES = 6;
+/** A page that has never had an answer asks again after these waits, then every `REFRESH_MS`. */
+export const FIRST_RETRY_MS = [3000, 6000, 12_000];
 /** How long a toast stays. */
 export const TOAST_MS = 4000;
 /** The key the device remembers House or This phone under. Shared with today's page. */
@@ -503,6 +505,12 @@ export function createStore(options: StoreOptions): Store {
       const failures = state.failures + 1;
       // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
       set({ failures, connection: failures >= 2 || !state.now ? 'down' : state.connection });
+      // With nothing on the page yet, do not sit out the whole 30 seconds.
+      const wait = state.now || state.locked ? undefined : FIRST_RETRY_MS[failures - 1];
+      if (wait !== undefined) {
+        clearTimeout(catchUpTimer);
+        catchUpTimer = setTimeout(() => void refresh(), wait);
+      }
       return;
     }
     const answer = result.data;
@@ -800,6 +808,7 @@ export function createStore(options: StoreOptions): Store {
 
   // The network is back: do not sit out the wait.
   const onOnline = () => {
+    if (!state.now && !state.locked) void refresh();
     if (state.phone.slot === null || state.phone.status !== 'loading' || !heard) return;
     clearTimeout(retryTimer);
     retryTimer = undefined;
