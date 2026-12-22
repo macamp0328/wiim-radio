@@ -23,15 +23,19 @@ describe('bench discovery', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('shows every piece on #/bench/all and says so for an unknown id', () => {
-    const { unmount } = render(<Bench id="all" />);
-    for (const page of benchPages) {
-      expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
-    }
-    unmount();
-    render(<Bench id="nope" />);
-    expect(screen.getByRole('alert')).toHaveTextContent('nope');
-  }, EVERY_PIECE_MS);
+  it(
+    'shows every piece on #/bench/all and says so for an unknown id',
+    () => {
+      const { unmount } = render(<Bench id="all" />);
+      for (const page of benchPages) {
+        expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
+      }
+      unmount();
+      render(<Bench id="nope" />);
+      expect(screen.getByRole('alert')).toHaveTextContent('nope');
+    },
+    EVERY_PIECE_MS,
+  );
 });
 
 const Data = createContext('none');
@@ -106,11 +110,15 @@ describe('bench states', () => {
     ).toEqual(['phone', 'wide', 'fit']);
   });
 
-  it('shows many states of many pieces at once on #/bench/all', () => {
-    const { container } = render(<Bench id="all" />);
-    const states = container.querySelectorAll('figure.bench-state');
-    expect(states.length).toBeGreaterThan(benchPages.length);
-  }, EVERY_PIECE_MS);
+  it(
+    'shows many states of many pieces at once on #/bench/all',
+    () => {
+      const { container } = render(<Bench id="all" />);
+      const states = container.querySelectorAll('figure.bench-state');
+      expect(states.length).toBeGreaterThan(benchPages.length);
+    },
+    EVERY_PIECE_MS,
+  );
 });
 
 function Playing() {
