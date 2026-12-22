@@ -1,4 +1,5 @@
 """The Christmas tree badge (issue #34), on made-up song logs."""
+import csv
 import os
 import sys
 import unittest
@@ -45,6 +46,70 @@ class WordTests(unittest.TestCase):
             self.assertTrue(self.merry(title=PLAIN, genre=genre), genre)
         for genre in ("Jazz", "Holiday: Hanukkah", ""):
             self.assertFalse(self.merry(title=PLAIN, genre=genre), genre)
+
+
+    def test_listed_carols_and_songs_in_any_spelling(self):
+        for title in ("O Come All Ye Faithful", "Oh, Come All Ye Faithful!", "What Child Is This?",
+                      "We Three Kings (Remastered)", "Carol of the Bells - 2004 Remaster",
+                      "O Tannenbaum", "It\u2019s the Most Wonderful Time of the Year",
+                      "Little Saint Nick", "Run Rudolph Run", "Mele Kalikimaka (feat. Somebody)",
+                      "Jingle-Bells", "Santa\x92s on His Way", "Santa Clause Goes Straight to the Ghetto"):
+            self.assertTrue(self.merry(title=title), title)
+
+    def test_an_ordinary_title_needs_the_artist_or_album_to_agree(self):
+        for title, artist in (("Joy to the World", "Nat King Cole"), ("River", "Joni Mitchell"),
+                              ("2000 Miles", "The Pretenders"), ("December", "Earth Wind & Fire"),
+                              ("Purple Snowflakes", "Gaye, Marvin")):
+            self.assertTrue(self.merry(title=title, artist=artist), title)
+        for title, artist in (("Joy To The World", "Three Dog Night"), ("River", "Leon Bridges"),
+                              ("December", "Collective Soul"), ("Skating", "The Spinners")):
+            self.assertFalse(self.merry(title=title, artist=artist), title)
+
+    def test_an_album_named_for_a_carol(self):
+        self.assertTrue(self.merry(title="Shine a Light", album="O Come All Ye Faithful"))
+        for album in ("River", "How to Make Gravy", "Holiday"):
+            self.assertFalse(self.merry(title="Blue", album=album), album)
+        self.assertFalse(self.merry(title="Solitude", album="The Billie Holiday Album"))
+
+    def test_a_name_noel_and_a_sleigh_that_is_not_a_ride(self):
+        for entry in ({"album": "Noel Gallagher\u2019s High Flying Birds"}, {"title": "Noel's Lament"},
+                      {"title": "Dog Sleigh"}):
+            self.assertFalse(self.merry(**{"title": PLAIN, **entry}), entry)
+        for title in ("The First Noel", "Noel, Noel", "Noel Noel", "Cabaret Noel: A Broadway Cares",
+                      "Sleigh Ride"):
+            self.assertTrue(self.merry(title=title), title)
+
+
+# Real plays of December 2026 from the stations' public playlists, labelled by hand (issue #219).
+# The first file is the one the rule was improved against; the second was set aside and only
+# scored. These are the Christmas songs the rule is known to miss. A wrong tree is worse than a
+# missing one, so no play labelled "no" may count.
+KNOWN_MISSES = {
+    "christmas_plays.tsv": {
+        "25th December", "Baby in the Hay", "baby jesus us nobody's baby now", "Better Than Snow",
+        "Bring The Torch", "Bunny & Skully", "Carol: Ave Maria",
+        "Carol: Lullay, lullay: Als I lay on Yoolis Night", "Come Thou Fount of Every Blessing",
+        "Good Morning Blues", "Holiday Blues", "Home Alone: Main Title (Somewhere In My Memory)",
+        "Linus And Lucinda", "Linus and Lucy", "Manchester Orchestra", "March of the Wooden Soldiers",
+        "Old Fashioned Holiday", "Presents", "Put A Bow On It (Holidays Are Hard)", "Shortest Day of the Year", "Socks",
+        "That Holiday Feeling", "Theres No Place Like Home", "There\x92s No Place Like Home", "Under Any Limb"},
+    "christmas_plays_held_back.tsv": {
+        "Il Est Ne Le Divin Enfant", "Mr. Grinch", "Santa T te- -T te",
+        "Sugar Rum Cherry (Dance Of The Sugar Plu", "Ugly Sweater Blues"},
+}
+
+
+class LabelledPlayTests(unittest.TestCase):
+    def test_no_wrong_hits_and_no_new_misses(self):
+        for name, known in KNOWN_MISSES.items():
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", name)
+            with open(path, encoding="utf-8", newline="") as f:
+                rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+            self.assertGreater(len(rows), 500, name)
+            wrong = [r["title"] for r in rows if r["christmas"] == "no" and badges.is_christmas(r)]
+            self.assertEqual(wrong, [], name)
+            missed = {r["title"] for r in rows if r["christmas"] == "yes" and not badges.is_christmas(r)}
+            self.assertEqual(missed - known, set(), name)
 
 
 class RuleTests(unittest.TestCase):

@@ -18,7 +18,8 @@ import time
 import unicodedata
 from typing import Iterable, List, Optional
 
-from onair.nowplaying import PROGRAMME
+from onair import christmas_songs
+from onair.nowplaying import PROGRAMME, words
 
 CHRISTMAS = "christmas"
 LAST_SONGS = 10            # the most songs looked at
@@ -29,15 +30,60 @@ OFF_SHARE = 0.4            # below 4 of 10 takes it down: between the two it sta
 SEASON_START = (11, 20)    # month and day, both ends included
 SEASON_END = (1, 6)
 
-# Matched against a title or an album with case and accents removed. "Holiday" alone is left out on
-# purpose (Madonna, Green Day and many more are not about Christmas), and so is "Santa" alone
-# (Santa Monica, Santa Fe).
+# The curly one, and the byte some playlists send for it (Windows-1252 read as Latin-1).
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\x92": "'"})
+
+# Matched against a title or an album with case and accents removed and hyphens read as spaces.
+# "Holiday" alone is left out on purpose (Madonna, Green Day and many more are not about
+# Christmas), and so are "Santa" alone (Santa Monica, Santa Fe), "sleigh" alone, and "Noel" in
+# front of another name (Noel Gallagher). Songs that none of these words find are listed one a
+# line in christmas_songs.py.
 _WORDS = re.compile(
-    r"\b(?:christmas\w*|x-?mas|noel|yuletide|yule|navidad|nativity|wassail\w*|mistletoe|nutcracker|"
-    r"sleigh|jingle bells?|jingle all the way|silent night|o holy night|holy night|silver bells|"
-    r"santa claus|santa baby|santa's|here comes santa|rudolph the red|red[- ]nosed reindeer|"
-    r"frosty the snowman|let it snow|winter wonderland|holly jolly|deck the halls?|drummer boy|"
-    r"god rest ye|good king wenceslas|hark!? the herald|happy holidays?)\b")
+    r"\b(?:christmas\w*|x ?mas|noel(?!(?:'s)? +(?!noel)[a-z])|yuletide|yule|navidad|nativity|"
+    r"wassail\w*|mistletoe|nutcracker|sleigh ride|jingle bells?|jingle all the way|silent night|"
+    r"o holy night|holy night|silver bells|santa clause?|santa baby|santa's|here comes santa|"
+    r"rudolph the red|red nosed reindeer|frosty the snowman|let it snow|winter wonderland|"
+    r"holly jolly|deck the halls?|drummer boy|god rest ye|good king wenceslas|o come all ye faithful|we three kings|hark!? the herald|"
+    r"happy holidays?|(?:for|of) the holidays|holiday soul party|joyful holiday|season'?s greetings)\b")
+
+
+def _key_words(text) -> list:
+    """`words` of a title, an artist or a song listed in christmas_songs.py."""
+    text = str(text or "").translate(_APOSTROPHES).replace("'", "")
+    return ["o" if word == "oh" else word for word in words(text)]
+
+
+def song_key(title) -> str:
+    """A title as the list of songs compares it, so that spelling does not defeat a match."""
+    return " ".join(_key_words(str(title or "").split(" - ")[0]))
+
+
+def _known_songs(listed: str) -> dict:
+    """christmas_songs.SONGS as {key: who has to be playing it}; None when the title is enough."""
+    found = {}
+    for line in listed.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        title, _, who = line.partition("|")
+        names = tuple(frozenset(_key_words(name)) for name in who.split(";") if name.strip())
+        found[song_key(title)] = names or None
+    return found
+
+
+_KNOWN = _known_songs(christmas_songs.SONGS)
+
+
+def _known_christmas_song(entry: dict) -> bool:
+    """Is its title in christmas_songs.py, and played by who the line asks for?"""
+    key = song_key(entry.get("title"))
+    if key not in _KNOWN:
+        return False
+    names = _KNOWN[key]
+    if names is None:
+        return True
+    there = [set(_key_words(entry.get(field))) for field in ("artist", "album")]
+    return any(name <= found for name in names for found in there)
 
 
 def in_season(at: float) -> bool:
@@ -49,7 +95,8 @@ def in_season(at: float) -> bool:
 
 def _plain(text) -> str:
     text = unicodedata.normalize("NFKD", str(text or "")).lower()
-    return "".join(c for c in text if not unicodedata.combining(c)).replace("\u2019", "'")
+    text = "".join(c for c in text if not unicodedata.combining(c)).translate(_APOSTROPHES)
+    return text.replace("-", " ").replace("_", " ")
 
 
 def _christmas_genre(genre) -> bool:
@@ -61,6 +108,7 @@ def _christmas_genre(genre) -> bool:
 def is_christmas(entry: dict) -> bool:
     """Does this song log entry look like Christmas music?"""
     return (_christmas_genre(entry.get("genre"))
+            or _known_christmas_song(entry)
             or any(_WORDS.search(_plain(entry.get(key))) for key in ("title", "album")))
 
 
