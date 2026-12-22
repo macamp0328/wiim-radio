@@ -34,6 +34,7 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
   webbuild.py           What the committed build of the new page is made from, and the check that it is whole
   static/               Single-file local dashboard UI (`dashboard.html`, `status.html`)
+  static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
   static/next/          The built new page (web/), written by the release job, served at /next/ (never edited by hand)
 
 tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
@@ -55,6 +56,7 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
   src/api/              types, client, store, sample data
   src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)
+  icons/, public/       drawn sources of the app, tab, link-card and menu bar icons, and the pictures `npm run icons` makes from them
   src/bench/            finds every bench page by itself and shows one piece at a time, in each of its states
 ```
 

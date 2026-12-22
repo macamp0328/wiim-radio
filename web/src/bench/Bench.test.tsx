@@ -6,6 +6,9 @@ import Bench, { Piece } from './Bench';
 import { benchId, benchPages, type FoundBench } from './discover';
 import { type BenchState, defineBench } from './types';
 
+// Drawing every piece in every state takes about 4 s, too near the usual limit of 5 s.
+const EVERY_PIECE_MS = 15_000;
+
 describe('bench discovery', () => {
   it('turns a file path into an id', () => {
     expect(benchId('../features/bottom-keys/bench.tsx')).toBe('bottom-keys');
@@ -20,15 +23,19 @@ describe('bench discovery', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('shows every piece on #/bench/all and says so for an unknown id', () => {
-    const { unmount } = render(<Bench id="all" />);
-    for (const page of benchPages) {
-      expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
-    }
-    unmount();
-    render(<Bench id="nope" />);
-    expect(screen.getByRole('alert')).toHaveTextContent('nope');
-  });
+  it(
+    'shows every piece on #/bench/all and says so for an unknown id',
+    () => {
+      const { unmount } = render(<Bench id="all" />);
+      for (const page of benchPages) {
+        expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
+      }
+      unmount();
+      render(<Bench id="nope" />);
+      expect(screen.getByRole('alert')).toHaveTextContent('nope');
+    },
+    EVERY_PIECE_MS,
+  );
 });
 
 const Data = createContext('none');
@@ -103,11 +110,15 @@ describe('bench states', () => {
     ).toEqual(['phone', 'wide', 'fit']);
   });
 
-  it('shows many states of many pieces at once on #/bench/all', () => {
-    const { container } = render(<Bench id="all" />);
-    const states = container.querySelectorAll('figure.bench-state');
-    expect(states.length).toBeGreaterThan(benchPages.length);
-  });
+  it(
+    'shows many states of many pieces at once on #/bench/all',
+    () => {
+      const { container } = render(<Bench id="all" />);
+      const states = container.querySelectorAll('figure.bench-state');
+      expect(states.length).toBeGreaterThan(benchPages.length);
+    },
+    EVERY_PIECE_MS,
+  );
 });
 
 function Playing() {

@@ -1,7 +1,22 @@
 import { useOnAir } from '../api';
 import { defineBench } from '../bench/types';
 import './bench.css';
-import { HeartIcon, ShareIcon } from './icons';
+import {
+  BackIcon,
+  ChevronIcon,
+  CloseIcon,
+  GuideIcon,
+  HeartIcon,
+  Last10Icon,
+  MapIcon,
+  MoreIcon,
+  NoteIcon,
+  PhoneIcon,
+  PlayIcon,
+  ShareIcon,
+  StatusIcon,
+  StopIcon,
+} from './icons';
 import { Key, KeyLink } from './Key';
 import { Led } from './Led';
 import { Panel, Readout, Well } from './Panel';
@@ -11,6 +26,23 @@ import { Sheet } from './Sheet';
 import { Stub } from './Stub';
 import { type StationLook, stationColours } from './station';
 import { Toast } from './Toast';
+
+const ICONS = [
+  ['Last 10', Last10Icon],
+  ['Save', HeartIcon],
+  ['Share', ShareIcon],
+  ['Guide', GuideIcon],
+  ['Stop', StopIcon],
+  ['More', MoreIcon],
+  ['Map', MapIcon],
+  ['Status', StatusIcon],
+  ['YouTube Music', NoteIcon],
+  ['Full screen', PhoneIcon],
+  ['Play', PlayIcon],
+  ['Close', CloseIcon],
+  ['Go', ChevronIcon],
+  ['Back', BackIcon],
+] as const;
 
 // The reference for every shared part, in each of its states. The station keys here are only a
 // composition to judge the look by (screen A); the real ones are built in features/keys (#70).
@@ -376,7 +408,7 @@ export default defineBench({
             />
             <LinkRow
               title="YouTube Music"
-              sub="Connected. Saved songs go to your On Air playlist"
+              sub="Connected. Songs go to your On Air playlist"
               href="#/youtube"
             />
           </ScreenFrame>
@@ -458,6 +490,27 @@ export default defineBench({
               </div>
             );
           })}
+        </div>
+      ),
+    },
+    {
+      name: 'Icons: the whole set, at the size of a key, a row and three times up',
+      render: () => (
+        <div className="demo-icons">
+          {ICONS.map(([name, Icon]) => (
+            <div key={name}>
+              <Icon size={19} />
+              <Icon size={24} />
+              <Icon size={57} />
+              <p>{name}</p>
+            </div>
+          ))}
+          <div>
+            <HeartIcon filled size={19} />
+            <HeartIcon filled size={24} />
+            <HeartIcon filled size={57} />
+            <p>Saved</p>
+          </div>
         </div>
       ),
     },

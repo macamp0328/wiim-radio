@@ -182,6 +182,19 @@ and `c-stopped.jpg` show the older strip.
   taller keys with the show line that screen M draws wait: the review ranks them as work that can
   come after the swap, unless the page is used daily on a laptop or tablet.
 
+## 15. Icons
+
+Asked on 22 Dec 2026, after the page was built, once it was clear that it had no icon of its own:
+
+- What the set covers: the app icon, the icons on the page, the Mac menu bar and the link card.
+  He did not pick a set of marks for stations whose logo is missing.
+- What the app icon is: he picked both "Station key" and "Boombox". So it is a boombox built like a
+  station key, and the browser tab, too small for a boombox, is one key with its lamp lit.
+- How the page's icons are drawn: "Thick ink outline", like the heart and share icons that were
+  already there, with a colour fill only when something is switched on.
+- Drawn since the pictures here: on screens A, D and F the Last 10, Guide, Stop and More keys show
+  their word alone. They now carry an icon over it, as Save and Share always did.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:

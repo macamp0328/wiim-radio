@@ -2,7 +2,7 @@
 // the rows here are links to other screens.
 import { useId } from 'react';
 import { formatWhen, type StatusAnswer } from '../../api';
-import { KeyLink, Panel } from '../../theme';
+import { ChevronIcon, KeyLink, Panel } from '../../theme';
 import {
   certificateDay,
   httpsAddress,
@@ -23,7 +23,7 @@ function Row({ href, title, aside }: { href: string; title: string; aside?: stri
     <KeyLink className="status-link" depth="low" href={href}>
       <span className="status-link-title">{title}</span>
       {aside ? <span className="status-link-aside">{aside}</span> : null}
-      <span aria-hidden="true">&gt;</span>
+      <ChevronIcon size={14} />
     </KeyLink>
   );
 }

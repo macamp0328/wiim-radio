@@ -25,7 +25,7 @@
 // draws its own "copy it by hand" box when nothing else could share or copy.
 import './bottom-keys.css';
 import { useOnAir } from '../../api';
-import { Key, KeyLink } from '../../theme';
+import { GuideIcon, Key, KeyLink, Last10Icon, StopIcon } from '../../theme';
 import { SaveButton } from './SaveButton';
 import { ShareButton } from './ShareButton';
 
@@ -61,25 +61,38 @@ export default function BottomKeys() {
   const faded = nothingToStop(onAir);
   return (
     <div className="bottom-keys">
-      <KeyLink className="bk-last10" href="#/last10">
-        Last 10
+      <KeyLink className="bk-last10" href="#/last10" aria-label="Last 10" stack font="label">
+        <Last10Icon />
+        <span>LAST 10</span>
       </KeyLink>
       <SaveButton song={playing} station={playing?.name} />
       <ShareButton song={playing} station={playing?.name} />
-      <KeyLink className="bk-guide" tone="teal" href="#/guide">
-        Guide
+      <KeyLink
+        className="bk-guide"
+        tone="teal"
+        href="#/guide"
+        aria-label="Guide"
+        stack
+        font="label"
+      >
+        <GuideIcon />
+        <span>GUIDE</span>
       </KeyLink>
       {/* Faded when there is nothing to stop, and it still sends if pressed: the page's news can
           be 30 s old, so a Stop is never made impossible to press. */}
       <Key
         className="bk-stop"
         tone="red"
+        aria-label="Stop"
+        stack
+        font="label"
         latched={stopping ? true : undefined}
         aria-disabled={faded || undefined}
         aria-busy={stopping || undefined}
         onClick={() => void actions.stop()}
       >
-        Stop
+        <StopIcon />
+        <span>STOP</span>
       </Key>
     </div>
   );

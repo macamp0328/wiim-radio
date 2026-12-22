@@ -325,6 +325,7 @@
 .screen-back {
   flex: none;
   width: 100%;
+  gap: 9px;
   height: 52px;
   margin: auto 0 15px;
   font-size: 17px;
@@ -371,8 +372,16 @@
   white-space: nowrap;
 }
 
+.link-row-icon,
 .link-row-go {
-  font: 400 20px / 1 var(--font-name);
+  display: flex;
+  flex: none;
+}
+
+/* An icon never shrinks, and never leaves a gap under itself for a line of text. */
+.icon {
+  display: block;
+  flex: none;
 }
 
 /* ---- Toast ------------------------------------------------------------------------------ */
@@ -467,7 +476,6 @@
   padding: 0;
   border: 0;
   color: var(--ink);
-  font: 400 22px / 1 var(--font-name);
   cursor: pointer;
 }
 

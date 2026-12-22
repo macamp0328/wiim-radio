@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- The picture shown when somebody shares a link to On Air. 1200 by 630. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>On Air link card</title>
+    <style>
+      @font-face { font-family: name; src: url("../src/theme/fonts/bagel-fat-one-latin-400-normal.woff2"); }
+      @font-face { font-family: label; src: url("../src/theme/fonts/vt323-latin-400-normal.woff2"); }
+      body { position: relative; width: 1200px; height: 630px; margin: 0; overflow: hidden; background: #efe2c4; color: #2a1a2e; }
+      svg { position: absolute; }
+      .rays { inset: 0; }
+      .box { left: 40px; top: 48px; width: 560px; }
+      .sign {
+        position: absolute; left: 632px; top: 150px; box-sizing: border-box; width: 490px; height: 172px;
+        display: grid; place-items: center; border: 12px solid #a34a00; border-radius: 40px;
+        background: radial-gradient(ellipse at 50% 35%, #ffb84d, #ff7a00 75%);
+        box-shadow: inset 0 0 0 5px #ffe2b0, 0 0 0 6px #2a1a2e, 0 14px 0 6px #2a1a2e, 0 0 70px 22px rgb(255 122 0 / 0.55);
+        color: #fffdf6; font: 104px/1 name, sans-serif; letter-spacing: 2px;
+        -webkit-text-stroke: 16px #2a1a2e; paint-order: stroke fill;
+      }
+      p { position: absolute; left: 632px; top: 382px; width: 520px; margin: 0; font: 50px/1.05 label, monospace; }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="rays" viewBox="0 0 1200 630" width="1200" height="630">
+      <path d="M320 330L1708 513L1613 866ZM320 330L1431 1182L1172 1441ZM320 330L856 1623L503 1718ZM320 330L137 1718L-216 1623ZM320 330L-532 1441L-791 1182ZM320 330L-973 866L-1068 513ZM320 330L-1068 147L-973 -206ZM320 330L-791 -522L-532 -781ZM320 330L-216 -963L137 -1058ZM320 330L503 -1058L856 -963ZM320 330L1172 -781L1431 -522ZM320 330L1613 -206L1708 147Z" fill="#ffd9a0" />
+    </svg>
+    <svg aria-hidden="true" class="box" viewBox="40 60 432 390">
+    <g stroke="#2a1a2e" stroke-linejoin="round" stroke-linecap="round">
+      <!-- the handle -->
+      <path d="M138 178V132q0-34 34-34h168q34 0 34 34v46" fill="none" stroke-width="54" />
+      <path d="M138 178V132q0-34 34-34h168q34 0 34 34v46" fill="none" stroke="#ff6a4d" stroke-width="26" />
+      <!-- the body: a station key, cream face over a deep side -->
+      <rect x="56" y="214" width="400" height="216" rx="44" fill="#b9a77f" stroke-width="14" />
+      <rect x="56" y="162" width="400" height="224" rx="44" fill="#fff8e6" stroke-width="14" />
+      <!-- two speakers -->
+      <circle cx="132" cy="284" r="58" fill="#11150f" stroke-width="12" />
+      <circle cx="132" cy="284" r="34" fill="#8fe3d6" stroke-width="10" />
+      <circle cx="380" cy="284" r="58" fill="#11150f" stroke-width="12" />
+      <circle cx="380" cy="284" r="34" fill="#ff7be9" stroke-width="10" />
+      <!-- the tuning dial, with its red needle -->
+      <rect x="208" y="198" width="96" height="70" rx="14" fill="#11150f" stroke-width="10" />
+      <path d="M224 238h64" fill="none" stroke="#b6ff4a" stroke-width="9" stroke-dasharray="0.1 15.9" />
+      <path d="M267 213l-9 42" fill="none" stroke="#ff3b1f" stroke-width="10" />
+      <!-- three little station keys -->
+      <rect x="207" y="301" width="24" height="46" rx="7" fill="#ff9f3d" stroke-width="8" />
+      <rect x="244" y="301" width="24" height="46" rx="7" fill="#9be31a" stroke-width="8" />
+      <rect x="281" y="301" width="24" height="46" rx="7" fill="#5db4ff" stroke-width="8" />
+    </g>
+    <circle cx="132" cy="284" r="9" fill="#2a1a2e" />
+    <circle cx="380" cy="284" r="9" fill="#2a1a2e" />
+    </svg>
+    <div class="sign">ON AIR</div>
+    <p>Live radio from stations across the country, and what they are playing now.</p>
+  </body>
+</html>

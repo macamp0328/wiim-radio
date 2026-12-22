@@ -32,7 +32,7 @@ page on your own copy before then, use `npm run dev` in `web/` (see `web/README.
 
 ### The menu bar item
 
-The 📻 in the Mac's menu bar is the control for it. Click it for:
+The small radio in the Mac's menu bar is the control for it. Click it for:
 
 - whether the site is being served, which version, since when, and which streamers it sees
 - **Open On Air**
@@ -43,8 +43,10 @@ The 📻 in the Mac's menu bar is the control for it. Click it for:
   when there is nothing to go back to
 - **Show log**
 
-The icon alone tells you the state: 📻 all good, 📻⚠️ serving but worth a look (older code, or
-blocked from the streamers), 📻❌ not serving, ⏳ working.
+The icon alone tells you the state: a plain radio is all good, one with ! is serving but worth a
+look (older code, or blocked from the streamers), one with a cross is not serving, and one with
+three dots is working or checking. The pictures are in `house/static/menubar/`. Where the menu
+cannot use them, it shows 📻, 📻⚠️, 📻❌ and ⏳ instead.
 
 The menu is a Hammerspoon module, `hammerspoon/onair.lua` in the separate `helpers` folder, and it
 is also what keeps the dashboard running. Hammerspoon starts at login, so the dashboard does too.

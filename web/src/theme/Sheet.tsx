@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { CloseIcon } from './icons';
 
 export interface SheetProps {
   /** Names the dialog for screen readers. */
@@ -44,7 +45,7 @@ export function Sheet({ label, onClose, children }: SheetProps) {
         tabIndex={-1}
       >
         <button type="button" className="sheet-close" aria-label="Close" onClick={onClose}>
-          X
+          <CloseIcon size={20} />
         </button>
         <div className="sheet-body">{children}</div>
       </div>

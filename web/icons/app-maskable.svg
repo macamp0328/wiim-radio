@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>The app icon for Android, which may cut it to a circle: the drawing stays inside the middle 80%.</title>
+  <rect width="512" height="512" fill="#ffab3d" />
+  <path d="M256 268L1009 367L958 559ZM256 268L859 731L719 871ZM256 268L547 970L355 1021ZM256 268L157 1021L-35 970ZM256 268L-207 871L-347 731ZM256 268L-446 559L-497 367ZM256 268L-497 169L-446 -23ZM256 268L-347 -195L-207 -335ZM256 268L-35 -434L157 -485ZM256 268L355 -485L547 -434ZM256 268L719 -335L859 -195ZM256 268L958 -23L1009 169Z" fill="#ffc06b" />
+  <g transform="translate(256 256) scale(.8) translate(-256 -254)">
+    <g stroke="#2a1a2e" stroke-linejoin="round" stroke-linecap="round">
+      <!-- the handle -->
+      <path d="M138 178V132q0-34 34-34h168q34 0 34 34v46" fill="none" stroke-width="54" />
+      <path d="M138 178V132q0-34 34-34h168q34 0 34 34v46" fill="none" stroke="#ff6a4d" stroke-width="26" />
+      <!-- the body: a station key, cream face over a deep side -->
+      <rect x="56" y="214" width="400" height="216" rx="44" fill="#b9a77f" stroke-width="14" />
+      <rect x="56" y="162" width="400" height="224" rx="44" fill="#fff8e6" stroke-width="14" />
+      <!-- two speakers -->
+      <circle cx="132" cy="284" r="58" fill="#11150f" stroke-width="12" />
+      <circle cx="132" cy="284" r="34" fill="#8fe3d6" stroke-width="10" />
+      <circle cx="380" cy="284" r="58" fill="#11150f" stroke-width="12" />
+      <circle cx="380" cy="284" r="34" fill="#ff7be9" stroke-width="10" />
+      <!-- the tuning dial, with its red needle -->
+      <rect x="208" y="198" width="96" height="70" rx="14" fill="#11150f" stroke-width="10" />
+      <path d="M224 238h64" fill="none" stroke="#b6ff4a" stroke-width="9" stroke-dasharray="0.1 15.9" />
+      <path d="M267 213l-9 42" fill="none" stroke="#ff3b1f" stroke-width="10" />
+      <!-- three little station keys -->
+      <rect x="207" y="301" width="24" height="46" rx="7" fill="#ff9f3d" stroke-width="8" />
+      <rect x="244" y="301" width="24" height="46" rx="7" fill="#9be31a" stroke-width="8" />
+      <rect x="281" y="301" width="24" height="46" rx="7" fill="#5db4ff" stroke-width="8" />
+    </g>
+    <circle cx="132" cy="284" r="9" fill="#2a1a2e" />
+    <circle cx="380" cy="284" r="9" fill="#2a1a2e" />
+  </g>
+</svg>

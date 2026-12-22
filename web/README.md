@@ -26,6 +26,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
+| `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
 
@@ -146,7 +147,7 @@ Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
 | `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open the deck and the wide side panel are `inert`, so Tab stays in the sheet |
 | `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
-| `HeartIcon`, `ShareIcon` | `filled`, `size` | The two pictures the deck and lists share |
+| `HeartIcon`, `ShareIcon`, `Last10Icon`, `GuideIcon`, `StopIcon`, `MoreIcon`, `MapIcon`, `StatusIcon`, `NoteIcon`, `PhoneIcon`, `PlayIcon`, `CloseIcon`, `ChevronIcon`, `BackIcon` | `size`; `filled` on the heart | The icon set: one ink line on a 24 by 24 grid (see "Icons"). Decoration only: the key they sit in carries the name |
 | `stationStyle(look)` / `stationColours(look)` | a station's `look` as it comes (the data layer's `Look`), or `null` for neutral cream | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |
 | `useReducedMotion()`, `useMediaQuery(q)` | | For script-driven motion; CSS needs nothing |
 
@@ -155,6 +156,13 @@ as `.woff2` files in `src/theme/fonts/`, each beside its SIL Open Font License t
 the `@fontsource` packages, version 5.3.1). They are vendored rather than added as three
 dependencies so that `package.json` stays short and the files and licences are visible in the
 repository. Nothing asks an outside host for anything at run time (a test guards this).
+
+**Icons.** The page's own icons are drawn in `src/theme/icons.tsx`; use one of those before drawing
+another, and add a new one there so the set stays one hand. The pictures that must be files (home
+screen, browser tab, link card, Mac menu bar) are drawn in `web/icons/` and rendered with
+`npm run icons` into `web/public/` and `house/static/menubar/`. Commit the source and the
+pictures together. The app icon is a boombox built like a station key; the browser tab, where a
+boombox is too small to read, is one key with its lamp lit.
 
 **Motion** honours "reduce motion" in one place: `src/theme/motion.css` cuts every animation and
 transition when the device asks, and the shell keeps `<html data-motion="reduce|full">` in step.
