@@ -109,6 +109,7 @@ class NoticeTests(unittest.TestCase):
         self.assertEqual(asked, review_notice.LIST_TRIES)
         self.assertEqual(len(waits), review_notice.LIST_TRIES - 1)
         self.assertIn("Could not list", said)
+        self.assertIn("::warning::", said)
 
     def test_a_listing_that_is_not_a_list_counts_as_a_failure(self):
         code, posted, _, asked, _ = self.run_when_listing_fails({"message": "Not Found"}, {"message": "Not Found"}, {"message": "x"})

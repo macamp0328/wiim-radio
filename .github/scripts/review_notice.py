@@ -36,7 +36,11 @@ def list_comments(repo: str, pr: int, since: str, tries: int = LIST_TRIES, wait:
             comments = json.loads(_gh(["api", f"repos/{repo}/issues/{pr}/comments?since={since}&per_page=100"]))
             if isinstance(comments, list):
                 return comments
-        except (subprocess.CalledProcessError, OSError, ValueError) as error:
+        except subprocess.CalledProcessError as error:
+            # gh's own message (a 502, a rate limit, a permissions problem) is in its stderr, not in the error.
+            said = " ".join(str(error.stderr or "").split())[:300] or f"exit status {error.returncode}"
+            print(f"Listing the comments failed (try {attempt} of {tries}): {said}", file=sys.stderr)
+        except (OSError, ValueError) as error:
             print(f"Listing the comments failed (try {attempt} of {tries}): {error}", file=sys.stderr)
         if attempt < tries:
             time.sleep(wait)
@@ -93,7 +97,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     reviewed = was_reviewed(args.repo, args.pr, args.since)
     if reviewed is None:
         # Not a verdict either way: say so in the log, and never post "did not run" when we could not tell.
-        print("Could not list the pull request's comments after several tries, so no notice was posted. "
+        print("::warning::Could not list the pull request's comments after several tries, so no notice was posted. "
               "Check the run log and the pull request by hand.")
         return 0
     if reviewed:
