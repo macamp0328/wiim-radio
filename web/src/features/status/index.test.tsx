@@ -205,6 +205,16 @@ describe('streamers', () => {
     expect(screen.queryByText(/did not answer|Errno/)).toBeNull();
   });
 
+  it('does not say what a streamer in some other group is doing', async () => {
+    const set = sampleSet('house');
+    const kitchen = set.now.devices?.[1];
+    if (!kitchen) throw new Error('sample house is missing streamers');
+    kitchen.synced = false;
+    await show(set);
+    expect(streamer('Kitchen').getByText('On its own')).toBeInTheDocument();
+    expect(streamer('Kitchen').queryByText(/playing|stopped/)).toBeNull();
+  });
+
   it('says a changed firmware plainly and offers no key that clears it', async () => {
     const set = sampleSet('needs-look');
     const held = set.now.devices?.[2];

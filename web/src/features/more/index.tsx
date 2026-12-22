@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { type Device, needsLook, safeHref, useOnAir } from '../../api';
+import { type Device, leaderOf, needsLook, safeHref, stateOf, useOnAir } from '../../api';
 import {
   HeartIcon,
   KeyLink,
@@ -25,6 +25,7 @@ const HELD = [0, 1, 2];
 /** The way into Status, drawn as in F: who is there (amber for one that needs a look), then the key. */
 function Streamers({ devices, note }: { devices: readonly Device[] | null; note: string }) {
   const title = useId();
+  const leader = leaderOf(devices ?? undefined);
   return (
     <Panel className="more-streamers" aria-labelledby={title}>
       <h3 className="more-streamers-title" id={title}>
@@ -38,7 +39,7 @@ function Streamers({ devices, note }: { devices: readonly Device[] | null; note:
               <Led tone={!d.ok ? 'off' : look ? 'amber' : 'green'} />
               <span className="more-streamer-name">{d.name}</span>
               <span className="more-streamer-state" data-look={look ? 'true' : undefined}>
-                {!d.ok ? 'off' : look || (d.state === 'play' ? 'playing' : 'ready')}
+                {!d.ok ? 'off' : look || (stateOf(d, leader) === 'play' ? 'playing' : 'ready')}
               </span>
             </li>
           );

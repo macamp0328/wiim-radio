@@ -412,13 +412,12 @@
   font: 400 var(--text-5) / 1 var(--font-name);
 }
 
+/* Never cut: no other place says it whole. On a narrow phone it takes a second line, which the
+   row's own height has room for, so nothing below moves. */
 .link-row-sub {
-  overflow: hidden;
-  --may-cut: ellipsis; /* a hint: the row's title is never cut */
-  font: 400 var(--text-3) / var(--lh-label-clip) var(--font-label);
-  text-overflow: ellipsis;
+  font: 400 var(--text-3) / 1 var(--font-label);
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .link-row-icon,

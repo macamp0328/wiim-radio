@@ -68,7 +68,8 @@ const CONNECTED: YouTubeStatus = {
   has_search: true,
   has_client: true,
   playlist_id: 'SAMPLEPLAYLIST',
-  playlist_name: 'On Air',
+  // Longer than "On Air", as a real one may be: no line may count on a short name.
+  playlist_name: 'On Air, late evenings',
   playlist_url: '',
 };
 
@@ -131,16 +132,19 @@ function savedFor(youtube: YouTubeStatus): SavedAnswer {
   return { items, youtube, pending: items.filter((i) => i.playlist_status === 'pending').length };
 }
 
-/** The house at rest: a leader and two followers, all stopped, with the recorded presets and firmware. */
+/**
+ * The house on a slot, or stopped: a leader and two followers, with the recorded presets and
+ * firmware. Only the leader says what plays. A follower says "stop" and "Unknown" for itself even
+ * while it plays the leader's sound (checked on the real house, 22 Dec 2026).
+ */
 function house(playingSlot: number | null): Device[] {
   const devices: Device[] = clone(recordedNow.devices ?? []);
   const song = recordedNow.stations.find((s) => s.slot === playingSlot);
   return devices.map((d) => {
-    const playing = playingSlot !== null;
-    const base = { ...d, state: playing ? 'play' : 'stop', title: '', artist: '' };
-    if (!d.leader) return base;
+    if (!d.leader) return { ...d, state: 'stop', title: 'Unknown', artist: 'Unknown' };
     return {
-      ...base,
+      ...d,
+      state: playingSlot !== null ? 'play' : 'stop',
       slot: playingSlot,
       title: song?.title ?? '',
       artist: song?.artist ?? '',

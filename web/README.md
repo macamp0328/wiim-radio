@@ -216,7 +216,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 
 | `?sample=` | The house is |
 | --- | --- |
-| `house` (default) | Playing The Current on every streamer |
+| `house` (default) | Playing The Current on every streamer. Followers say "stop" and "Unknown" for themselves, as real ones do: ask `stateOf()` |
 | `phone` | Playing KEXP on this phone, the house stopped |
 | `stopped` | Nothing playing |
 | `switching` | Changing to WYEP (the tuning-in state) |

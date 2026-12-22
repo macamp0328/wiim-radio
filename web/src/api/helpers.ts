@@ -179,6 +179,18 @@ export function leaderOf(devices: readonly Device[] | undefined): Device | null 
   return devices?.find((d) => d.leader) ?? null;
 }
 
+/**
+ * What a streamer is doing ("play", "stop", "load"...), or undefined when nobody here can say.
+ * Ask this, never `d.state`: a follower says "stop" for itself while it plays the leader's sound,
+ * so the leader answers for it. One that follows some other group is not known to play.
+ */
+export function stateOf(d: Device, leader: Device | null): string | undefined {
+  if (!d.ok) return undefined;
+  if (d.leader) return d.state;
+  if (d.synced) return leader?.ok ? leader.state : undefined;
+  return d.grouped ? undefined : d.state;
+}
+
 export type Lamp = 'synced' | '';
 
 /** One streamer's place in the group, for its pill: the lamp class and the word. */

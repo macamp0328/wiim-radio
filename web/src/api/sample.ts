@@ -197,11 +197,12 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
   function setHousePlaying(slot: number | null): void {
     const st = slot === null ? undefined : state.now.stations.find((s) => s.slot === slot);
     for (const d of devices ?? []) {
-      if (!d.ok) continue;
+      // A follower says "stop" and "Unknown" for itself whatever the house plays.
+      if (!d.ok || !d.leader) continue;
       d.state = slot === null ? 'stop' : 'play';
-      d.title = d.leader ? (st?.title ?? '') : d.title;
-      d.artist = d.leader ? (st?.artist ?? '') : d.artist;
-      if (d.leader) d.slot = slot;
+      d.title = st?.title ?? '';
+      d.artist = st?.artist ?? '';
+      d.slot = slot;
     }
   }
 

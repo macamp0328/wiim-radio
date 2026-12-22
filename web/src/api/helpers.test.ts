@@ -12,6 +12,7 @@ import {
   songKey,
   songProgress,
   songWords,
+  stateOf,
   thenLine,
 } from './helpers';
 import type { Device } from './types';
@@ -181,6 +182,31 @@ describe('streamers', () => {
     expect(describeDevice(on)).toEqual(['synced', 'leads']);
     expect(describeDevice({ ...on, leader: false, synced: true })).toEqual(['synced', 'in sync']);
     expect(describeDevice({ ...on, leader: false })).toEqual(['', 'not in group']);
+  });
+
+  it('asks the leader what a follower is doing', () => {
+    const leader: Device = { ...on, state: 'play' };
+    // What a real follower sends while it plays the leader's sound.
+    const follower: Device = {
+      ...on,
+      leader: false,
+      state: 'stop',
+      title: 'Unknown',
+      grouped: true,
+      synced: true,
+    };
+    expect(stateOf(leader, leader)).toBe('play');
+    expect(stateOf(follower, leader)).toBe('play');
+    expect(stateOf(follower, { ...leader, state: 'stop' })).toBe('stop');
+    expect(stateOf(follower, { ...leader, ok: false })).toBeUndefined();
+    expect(stateOf(follower, null)).toBeUndefined();
+    expect(stateOf({ ...follower, ok: false }, leader)).toBeUndefined();
+    // In a group, but not ours: nobody here knows what it plays.
+    expect(stateOf({ ...follower, synced: false }, leader)).toBeUndefined();
+    // On its own: it speaks for itself.
+    const alone = { ...follower, grouped: false, synced: false };
+    expect(stateOf({ ...alone, state: 'play' }, leader)).toBe('play');
+    expect(stateOf(alone, leader)).toBe('stop');
   });
 
   it('says when a streamer that is on needs a look', () => {
