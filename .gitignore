@@ -34,6 +34,7 @@ certs/
 web/node_modules/
 web/dist/
 web/.shots/
+web/.wrangler/
 
-# The hosted site's Lambda bundle (python3 -m hosted.package)
+# The hosted site's Lambda bundle (python3 -m hosted.package) and page (npm run build:hosted)
 hosted/build/

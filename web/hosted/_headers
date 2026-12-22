@@ -1,0 +1,26 @@
+# What Cloudflare Pages sends with the public site's files (#94). vite.hosted.ts puts this in a hosted build
+# and in no other. Answers of the proxy (/api/*) are not touched by it: that sets its own.
+#
+# Pictures and sound may come from any https address on purpose. Logos and cover art come from a dozen hosts
+# that change with the song, a stream may lead through its host's advert server, and a list would silence a
+# station the day it moves. Scripts, styles and requests are this site's own and nobody else's.
+#   blob: (sound)  the silence that keeps a locked phone awake (src/api/audio.ts)
+#   data: (font)   the two fonts that are built into the style sheet
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=2592000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# The entry page names the files of its own build, so a kept copy of it would be an old site.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+
+# The name of each of these changes when what is in it does.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

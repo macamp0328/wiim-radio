@@ -1,0 +1,8 @@
+{
+  // The Cloudflare Pages project of the public site (#94). Read by wrangler, which hosted/deploy.py runs from
+  // here so that it finds functions/. There are no secrets here: those are set on the project (hosted/README.md).
+  "name": "impressivelyadequate",
+  "pages_build_output_dir": "../hosted/build/page",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false
+}

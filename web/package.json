@@ -11,6 +11,7 @@
     "dev": "vite",
     "dev:trial": "vite --mode trial",
     "build": "vite build",
+    "build:hosted": "VITE_ONAIR_HOSTED=1 vite build --outDir ../hosted/build/page --emptyOutDir",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
