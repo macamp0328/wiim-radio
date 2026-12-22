@@ -8,7 +8,15 @@
 // and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
 // them (and the back key) without leaving, and Enter or Space presses the one in focus.
 import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react';
-import { dayLabel, isSong, type StationRow, safeHref, useServerClock } from '../../api';
+import {
+  dayLabel,
+  deviceWord,
+  isSong,
+  type StationRow,
+  safeHref,
+  UNREACHABLE,
+  useServerClock,
+} from '../../api';
 import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
 import { useTunedOnAir } from '../tuning';
@@ -147,7 +155,8 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   const reduced = useReducedMotion();
   const held = still ?? reduced;
   const { onAir, tuning: motion } = useTunedOnAir();
-  const { stations, playing, mode, switching, listener, ready, connection, actions } = onAir;
+  const { stations, playing, mode, switching, listener, ready, connection, publicSite, actions } =
+    onAir;
   const now = useServerClock(5000);
   const deviceNow = useDeviceClock();
   const [x, y] = useDrift();
@@ -157,7 +166,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const to = mode === 'phone' ? 'phone' : 'house';
+  const to = mode === 'phone' ? deviceWord() : 'house';
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -169,7 +178,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
       actions.toast(
         mode === 'house'
           ? 'The speakers are off or not answering'
-          : `No stream to play for ${st.name} on this phone`,
+          : `No stream to play for ${st.name} on this ${deviceWord()}`,
         'warn',
       );
       return;
@@ -185,7 +194,9 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
       : stations.length
         ? 'Nothing on air'
         : ready && connection === 'down'
-          ? 'Dashboard server not reachable'
+          ? publicSite
+            ? UNREACHABLE
+            : 'Dashboard server not reachable'
           : 'Loading';
   const hand = tuned
     ? ''

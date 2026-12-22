@@ -1,10 +1,11 @@
 // The words on the signal map: the sentence under it.
+import type { DeviceWord } from '../../api';
 
 export interface RouteWords {
   station: { name: string; city: string } | null;
   tuning: boolean;
-  /** "house" or "phone": where the sound comes out. */
-  to: 'house' | 'phone';
+  /** Where the sound comes out: "house", "phone" or "device" (`deviceWord`). */
+  to: 'house' | DeviceWord;
   listener: { city: string } | null;
   /** The listener's city is off the drawing. */
   off: boolean;

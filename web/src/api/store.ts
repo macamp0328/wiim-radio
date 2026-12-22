@@ -518,7 +518,9 @@ export function createStore(options: StoreOptions): Store {
     catchUp(answer);
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
-    if (!state.saved.loading && (state.saved.at === null || moved)) void loadSaved();
+    // The public site saves nothing, so it has no list to ask for.
+    if (derive(state).publicSite || state.saved.loading) return;
+    if (state.saved.at === null || moved) void loadSaved();
   }
 
   async function unlock(password: string): Promise<Unlocked> {

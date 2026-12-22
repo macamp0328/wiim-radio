@@ -4,7 +4,15 @@
 // of a wide window; it lays out from the room it is given. On a phone it takes the room the screen
 // has left, over the now-playing strip and the key to Last 10.
 import { type CSSProperties, useEffect, useId, useMemo, useRef } from 'react';
-import { type Mode, type PhoneState, type StationRow, type Switching, useOnAir } from '../../api';
+import {
+  deviceWord,
+  type Mode,
+  type PhoneState,
+  type StationRow,
+  type Switching,
+  UNREACHABLE,
+  useOnAir,
+} from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import { FaceIcon } from '../screensaver/FaceIcon';
@@ -58,8 +66,18 @@ export interface MapScreenProps {
 }
 
 export default function MapScreen({ quiet = false }: MapScreenProps) {
-  const { stations, playing, mode, switching, phone, listener, ready, connection, actions } =
-    useOnAir();
+  const {
+    stations,
+    playing,
+    mode,
+    switching,
+    phone,
+    listener,
+    ready,
+    connection,
+    publicSite,
+    actions,
+  } = useOnAir();
   const clip = useId();
 
   const tuningSlot = useTuningSlot(mode, switching, phone);
@@ -101,7 +119,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       actions.toast(
         mode === 'house'
           ? 'The speakers are off or not answering'
-          : `No stream to play for ${st.name} on this phone`,
+          : `No stream to play for ${st.name} on this ${deviceWord()}`,
         'warn',
       );
       return;
@@ -114,14 +132,16 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       <div className="map">
         <p className="map-words" aria-live="polite">
           {ready && connection === 'down'
-            ? 'Dashboard server not reachable.'
+            ? publicSite
+              ? UNREACHABLE
+              : 'Dashboard server not reachable.'
             : 'Loading the map...'}
         </p>
       </div>
     );
   }
 
-  const to = mode === 'phone' ? 'phone' : 'house';
+  const to = mode === 'phone' ? deviceWord() : 'house';
   // Off the drawing there is little room at the edge: the caption below says where.
   const homeWords = house?.off ? 'Far off' : `Your ${to}`;
 

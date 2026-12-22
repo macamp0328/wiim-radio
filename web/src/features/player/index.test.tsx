@@ -12,6 +12,7 @@ import {
   type Store,
 } from '../../api';
 import { BASE_NOW } from '../../api/fixtures/sets';
+import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { ANTENNA_JOKES, hasDial } from './antenna';
 import Player, { PlayerSwitch } from './index';
 import { mediaFields } from './mediaSession';
@@ -488,5 +489,17 @@ describe('what it asks of the browser audio element', () => {
     await createBrowserAudio().play('https://example.test/stream');
     expect(heard.sort()).toEqual(['ended', 'error', 'pause', 'playing', 'waiting']);
     expect(heard).not.toContain('stalled');
+  });
+});
+
+describe('on a computer', () => {
+  afterEach(unstubMedia);
+
+  it('calls it this device, never this phone', () => {
+    stubMedia({ '(pointer: fine)': true });
+    const s = setup('house');
+    render(s.ui(<PlayerSwitch />));
+    expect(screen.getByRole('button', { name: /this device/i })).toHaveTextContent('DEVICE');
+    expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
   });
 });

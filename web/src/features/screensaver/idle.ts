@@ -4,9 +4,8 @@
 // it draws nothing. It also remembers where the listener was, so that the screensaver knows where to
 // go back to.
 import { useEffect, useState } from 'react';
-import { useOnAir } from '../../api';
+import { isPhone, useOnAir } from '../../api';
 import { parseHash } from '../../shell/routes';
-import { isPhone } from './phone';
 
 export const IDLE_MS = 5 * 60_000;
 

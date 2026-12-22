@@ -75,7 +75,9 @@ describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
       expect(view(s).ready).toBe(false);
       const unsubscribe = s.store.subscribe(() => {});
       await vi.waitFor(() => expect(view(s).ready).toBe(true));
-      await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
+      // The public site saves nothing, so it never asks for the list (#212).
+      if (name === 'hosted') expect(s.server.calls).not.toContain('GET /api/saved');
+      else await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
       const v = view(s);
       expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
       expect(v.inHouse).toBe(name !== 'hosted');

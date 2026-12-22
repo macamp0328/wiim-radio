@@ -18,7 +18,7 @@ import {
   useState,
 } from 'react';
 import type { GuideAnswer, GuideStation, Resource, Show, StationRow } from '../../api';
-import { dayLabel, hourLabel, useOnAir, useServerClock } from '../../api';
+import { dayLabel, deviceWord, hourLabel, useOnAir, useServerClock } from '../../api';
 import { Key, PlayIcon, stationStyle } from '../../theme';
 import './guide.css';
 import { shortName } from '../keys/what';
@@ -122,7 +122,7 @@ export default function Guide({
       actions.toast(
         mode === 'house'
           ? 'The speakers are off or not answering'
-          : `No stream to play for ${st.name} on this phone`,
+          : `No stream to play for ${st.name} on this ${deviceWord()}`,
         'warn',
       );
       return;
@@ -279,7 +279,7 @@ export default function Guide({
   // ---- the box under the grid ----
 
   const zone = zoneName();
-  const times = `Times are your phone's own${zone ? ` (${zone})` : ''}. A dashed show is a guess.`;
+  const times = `Times are your ${deviceWord()}'s own${zone ? ` (${zone})` : ''}. A dashed show is a guess.`;
   const card = pick ? showCard(pick.row, pick.show, now) : null;
   const picking = pick ? lineup.get(pick.row.slot) : undefined;
   let head = card?.head ?? 'Tap a show for more';

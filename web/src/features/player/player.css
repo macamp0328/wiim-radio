@@ -60,6 +60,12 @@
   outline-offset: 2px;
 }
 
+/* DEVICE, the word on a computer or a tablet, is a letter longer than PHONE. The keys stay the same
+   size, so nothing beside them moves: each side gives up half a letter of its padding. */
+.player-switch[data-word="device"] .player-key {
+  padding-inline: calc(var(--pad) - 0.2em);
+}
+
 /* A small lamp in the corner of the side that is playing now. Not drawn when nothing plays there. */
 .player-lamp {
   position: absolute;

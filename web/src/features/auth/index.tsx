@@ -1,7 +1,7 @@
 // The lock of the hosted site (#93): the deck asleep. The keys under this panel are the real ones, in
 // their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
 import { type FormEvent, useEffect, useRef } from 'react';
-import { useOnAir } from '../../api';
+import { SITE_NAME, useOnAir } from '../../api';
 import { Key, Panel, useReducedMotion } from '../../theme';
 import './auth.css';
 import { createStirrer, type Stirrer } from './stir';
@@ -78,7 +78,7 @@ function LockPanel({ lock }: { lock: Lock }) {
           type="text"
           name="username"
           autoComplete="username"
-          defaultValue="On Air"
+          defaultValue={SITE_NAME}
           tabIndex={-1}
           aria-hidden="true"
           readOnly
