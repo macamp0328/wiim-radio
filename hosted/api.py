@@ -143,7 +143,8 @@ class Api:
             except Exception as e:
                 on = {}
                 poller._fault(f"{st.name}: the programme guide went wrong", e)
-            rows.append(live.station_row(st, item.get("entry"), on, now, item.get("badges") or ()))
+            rows.append(live.station_row(st, item.get("entry"), on, now, item.get("badges") or (),
+                                         poller.cover_of(st, item)))
         updated = max((item.get("looked") or 0 for item in kept.values()), default=0)
         # The page takes a large `age` to mean a fresh answer is on its way, and asks again within
         # seconds. Here the stations are asked once a minute and by nobody's request, so an answer

@@ -467,5 +467,16 @@ class PresetXmlTests(unittest.TestCase):
         self.assertEqual(len(doc.getElementsByTagName(f"Key{wiim.KEYLIST_SLOTS}")), 1)
 
 
+class FeedArt(unittest.TestCase):
+    def test_wwoz_and_composer_art_is_passed_on_when_it_is_https(self):
+        for url, kept in (("https://example.org/a.jpg", True), ("http://example.org/a.jpg", False), (None, False)):
+            wwoz = np.parse_wwoz({"song": "s", "image": url})
+            composer = np.parse_composer({"onNow": {"song": {"trackName": "s", "AlbumArt": url}}})
+            self.assertEqual((wwoz.get("art"), composer.get("art")), (url, url) if kept else (None, None))
+
+    def test_return_to_program_is_no_song(self):
+        self.assertEqual(np.parse_icy("RETURN_TO_PROGRAM - RETURN_TO_PROGRAM"), {})
+
+
 if __name__ == "__main__":
     unittest.main()

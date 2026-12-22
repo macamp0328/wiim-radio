@@ -36,7 +36,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import service, tls, upkeep, webbuild, wiim
-from onair import history, live, nowplaying, place, saved, schedule, youtube
+from onair import art, history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS
 from tools import release
@@ -678,7 +678,7 @@ TLS_STATE: dict = {      # filled in by main() when HTTPS is active
     "error": "",
 }
 GUIDE = schedule.Guide(STATIONS)      # asks no station anything until main() starts it
-CACHE = NowPlayingCache(STATIONS, guide=GUIDE)
+CACHE = NowPlayingCache(STATIONS, guide=GUIDE, finder=art.Finder())
 DEVICES = Devices()
 UPDATER = Updater()
 

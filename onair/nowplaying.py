@@ -53,6 +53,7 @@ def check_tls() -> None:
     except Exception:
         pass
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
+NOT_A_SONG = "RETURN_TO_PROGRAM"       # and one that only says the programme is back on
 PROGRAMME = "programme"                # the `kind` of an answer that names a show, not a song
 NOTHING = "Nothing reported right now"  # the note when a feed answers and names neither a song nor a show
 
@@ -130,7 +131,7 @@ def read_icy_title(url: str, timeout: float = 6) -> str:
 
 
 def parse_icy(text: str, order: str = "artist-title") -> Info:
-    if not text:
+    if not text or NOT_A_SONG in text.upper():
         return {}
     if BREAK_MARKER in text.upper():
         return {"note": "Station break"}
@@ -187,12 +188,17 @@ def fetch_cadence(st: Station) -> Info:
     return info or parse_cadence_program(data)
 
 
+def _cover(url) -> Info:
+    """A feed's picture of the sleeve, if it really is an address a secure page may load."""
+    return {"art": url} if isinstance(url, str) and url.startswith("https://") else {}
+
+
 def parse_composer(data: dict, tz: str = "") -> Info:
     """Song start times here are the station's local time, hence `tz`."""
     on = data.get("onNow") or {}
     song = on.get("song") or {}
     return {"title": song.get("trackName"), "artist": song.get("artistName"), "album": song.get("collectionName"),
-            "show": (on.get("program") or {}).get("name"),
+            "show": (on.get("program") or {}).get("name"), **_cover(song.get("AlbumArt")),
             **_timing(to_epoch(song.get("_start_time"), tz), song.get("_duration"), 1000)}
 
 
@@ -224,7 +230,7 @@ def fetch_kcrw(st: Station) -> Info:
 
 def parse_wwoz(j: dict) -> Info:
     return {"title": j.get("song"), "artist": j.get("artist"), "album": j.get("release"),
-            **_timing(to_epoch(j.get("start")), j.get("duration"))}
+            **_cover(j.get("image")), **_timing(to_epoch(j.get("start")), j.get("duration"))}
 
 
 def fetch_wwoz(st: Station) -> Info:
