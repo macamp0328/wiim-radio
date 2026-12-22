@@ -8,7 +8,7 @@ import { createStore } from './store';
 /** The hosted sample server behind a gate that `gate.open` controls. */
 function hosted() {
   const server = createSampleServer({ set: 'hosted' });
-  const gate = { open: false, login: 200, down: false, asked: () => {} };
+  const gate = { open: false, login: 200, down: false, asked: async () => {} };
   const say = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
   const fetch: Fetch = async (path, init) => {
     if (gate.down) throw new TypeError('no network');
@@ -16,7 +16,7 @@ function hosted() {
       if (gate.login === 200) gate.open = true;
       return say(gate.login, { ok: gate.login === 200 });
     }
-    if (path === '/api/now') gate.asked();
+    if (path === '/api/now') await gate.asked();
     return gate.open
       ? server.fetch(path, init)
       : say(401, { ok: false, error: 'The password is needed' });
@@ -72,11 +72,15 @@ describe('a hosted site that wants its password', () => {
     const { gate, store, view } = hosted();
     await view().actions.refresh();
     let overtaken = false;
-    // The moment the first answer after the login is asked for, the poll asks too.
-    gate.asked = () => {
-      if (!gate.open || overtaken) return;
+    // While the first answer after the login is on its way the poll asks too, and that one is slower.
+    gate.asked = async () => {
+      if (!gate.open) return;
+      if (overtaken) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return;
+      }
       overtaken = true;
-      queueMicrotask(() => void store.getSnapshot().actions.refresh());
+      void store.getSnapshot().actions.refresh();
     };
     expect(await view().actions.unlock('right')).toBe('in');
     expect(overtaken).toBe(true);

@@ -446,8 +446,10 @@ export function createStore(options: StoreOptions): Store {
 
   /** Settles once the newest ask has, so whoever waits for it reads the state that came of it. */
   function refresh(): Promise<void> {
-    newestAsk = askNow();
-    return newestAsk;
+    const seq = loadSeq + 1;
+    const asked = askNow();
+    if (seq === loadSeq) newestAsk = asked; // unless asking has itself set off a newer one
+    return asked;
   }
 
   let newestAsk: Promise<void> = Promise.resolve();
