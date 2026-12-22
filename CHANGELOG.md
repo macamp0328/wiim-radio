@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v50 (22 Dec 2026): The groundwork for the hosted site
+
+- New: a `hosted/` folder, the start of the radio on the internet (#90, part of #33): how songs,
+  the guide and what is on air will be kept, a template for the free AWS services it will run on,
+  and tests that need no AWS account. Nothing is on the internet yet, and nothing on the Mac changes.
+
 ## v49 (22 Dec 2026): When in doubt, design like Rafaël Rozendaal's websites
 
 - New: `docs/design/inspiration.md` says what agents take from the artist's single-page websites when a design question is open. Its heart is how those pages explain themselves without a word: eight ways, twenty of the sites, a five-step "first touch test" and worked examples.
