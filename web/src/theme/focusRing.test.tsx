@@ -19,7 +19,12 @@ const page = () =>
     </OnAirSample>,
   );
 
-const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 20)));
+/** A new address takes the page a few turns of the clock, one after another. One long wait can end
+    before them when the machine stalls; short ones in a row cannot. */
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 6; i++) await new Promise<void>((r) => setTimeout(r, 4));
+  });
 const link = (name: RegExp | string) => screen.getByRole('link', { name });
 const quiet = () => document.activeElement?.hasAttribute('data-quiet');
 

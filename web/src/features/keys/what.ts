@@ -51,9 +51,44 @@ export function shortName(name: string): string {
   return name.replace(/\s+\d{2,3}\.\d$/, '') || name;
 }
 
-/** Has the name a word too long for the key at the usual size? "Eclectic24" is; "Current" is not. */
-export function longWord(name: string): boolean {
-  return name.split(/\s+/).some((word) => word.length >= 10);
+/**
+ * How wide each letter of Bagel Fat One is, in hundredths of its size: measured from the font, and
+ * rounded up into a few groups so a name is never set too large. */
+const WIDTHS: Record<string, string> = {
+  26: 'ijl',
+  30: "',.I|",
+  36: ':;',
+  44: '!()/f',
+  51: '1*r',
+  55: '-acehnstuvz',
+  60: '3679FJLbdgkopqxy',
+  65: '0258BEKPRSZ',
+  71: '4ACDGHNOQTUVXY',
+  81: '#%&m',
+  84: 'Mw',
+  93: '@W',
+};
+const WIDTH = new Map(
+  Object.entries(WIDTHS).flatMap(([w, letters]) => [...letters].map((c) => [c, Number(w)])),
+);
+
+/** The width of a text in the name's letters, in ems. */
+export function ems(text: string): number {
+  // an accent stands over its letter; a letter the font does not have is as wide as they come
+  const letters = [...text.normalize('NFD').replace(/\p{M}/gu, '')];
+  return letters.reduce((sum, c) => sum + (c === ' ' ? 18 : (WIDTH.get(c) ?? 100)), 0) / 100;
+}
+
+/**
+ * The width of a name set in two lines, in ems: of all the places it can break between words, the
+ * one that leaves the longer line shortest. The key sizes the name by it (keys.css).
+ */
+export function nameEms(name: string): number {
+  const words = name.trim().split(/\s+/);
+  const breaks = words.map((_, i) =>
+    Math.max(ems(words.slice(0, i).join(' ')), ems(words.slice(i).join(' '))),
+  );
+  return Math.min(...breaks);
 }
 
 /** "KEXP 90.3, Seattle. Playing: Not Strong Enough by boygenius. 3 listening." */

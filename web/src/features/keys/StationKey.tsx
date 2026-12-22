@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -8,7 +9,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, stationMark, Well } from '../../theme';
-import { longWord, shortName, showsListeners, songBox, spokenName } from './what';
+import { ems, nameEms, shortName, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
 export const LONG_PRESS_MS = 500;
@@ -160,7 +161,15 @@ export function StationKey(props: StationKeyProps) {
     >
       <span className="stkey-top">
         <Logo key={st.logo} logo={st.logo} name={st.name} />
-        <span className="stkey-name" data-long={longWord(shortName(st.name)) ? 'true' : undefined}>
+        <span
+          className="stkey-name"
+          style={
+            {
+              '--ems-one': ems(shortName(st.name)),
+              '--ems': nameEms(shortName(st.name)),
+            } as CSSProperties
+          }
+        >
           {shortName(st.name)}
         </span>
       </span>

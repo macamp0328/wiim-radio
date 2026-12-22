@@ -6,20 +6,50 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  position: relative;
+}
+
+/* The tray is deep: its upper edge throws a shade on the keys, and they go down into one at the
+   foot. Neither takes a tap. */
+.panel.keys-tray[data-tone="tray"]::before,
+.panel.keys-tray[data-tone="tray"]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+}
+
+.panel.keys-tray[data-tone="tray"]::before {
+  top: 0;
+  height: 10px;
+  background: linear-gradient(var(--shade-4), transparent);
+}
+
+.panel.keys-tray[data-tone="tray"]::after {
+  bottom: 0;
+  height: 30px;
+  background: linear-gradient(transparent, var(--shade-4));
 }
 
 .keys-grid {
+  --key-h: 106px;
+  --song-h: 47px; /* two lines of song and one of artist */
+  --song-lines: 2;
+  --tray-top: 10px; /* 1 px more than the listener bubble stands above its key */
+  --row: calc(var(--key-h) + var(--keys-row-gap, 20px));
   display: grid;
   flex: 1;
   /* three on a phone; the wide layout asks for more (--keys-across, shell.css) */
   grid-template-columns: repeat(var(--keys-across, 3), minmax(0, 1fr));
   align-content: start;
-  gap: var(--keys-gap, 20px 7px);
+  gap: calc(var(--keys-row-gap, 20px) + var(--row-spare, 0px)) var(--keys-col-gap, 7px);
   min-height: 0;
   margin: 0;
-  padding: 14px 8px 30px;
+  padding: var(--tray-top) 8px 30px;
   /* a key scrolled to by Tab keeps its focus ring inside the tray */
-  scroll-padding-block: 14px 24px;
+  scroll-padding-block: var(--tray-top) 24px;
   list-style: none;
   overflow-x: clip;
   overflow-y: auto;
@@ -32,13 +62,101 @@
   display: none;
 }
 
+/*
+ * The row that peeks in at the foot is the only sign that there is more, so where the tray cuts it
+ * is chosen, not left over. A key may be cut in a few places, each clear of every line of text and
+ * every edge: under its name, under its city, and between two lines of the song box. All but the first are clear
+ * on the playing key too, which stands 12 px lower. The rows move apart by the least that brings one of them to the foot.
+ *
+ * --tray-h is the room the shell gives the tray (shell.css), for the strip's height once it has
+ * finished moving: so the rows are right on the first frame, and move together with the strip.
+ * For n whole rows and a cut c px down the next one, each gap grows by (room - c) / n - row. A
+ * negative answer means n rows do not fit; mod() turns it into a large one, which min() leaves out.
+ *
+ * At some page heights that would leave the rows far apart. There the song box takes one more line
+ * instead (the ranges below), and a long title shows more of itself. The height of the page decides
+ * it, never the state: a key does not change size while the page is open.
+ */
+@media (553px <= height < 615px), (695px <= height < 741px), (837px <= height < 867px) {
+  .shell[data-wide="false"] .keys-grid {
+    --key-h: 121px;
+    --song-h: 62px;
+    --song-lines: 3;
+    --last-cut: 98px;
+  }
+}
+
+@media (265px <= height < 327px), (407px <= height < 453px) {
+  .shell[data-wide="true"] .keys-grid {
+    --key-h: 121px;
+    --song-h: 62px;
+    --song-lines: 3;
+    --last-cut: 98px;
+  }
+}
+
+@supports (width: mod(1px, 2px)) {
+  .shell .keys-grid {
+    --room: calc(var(--tray-h) - var(--tray-top));
+    --a: calc(var(--room) - 34.5px);
+    --b: calc(var(--room) - 48.5px);
+    --c: calc(var(--room) - 68px);
+    --d: calc(var(--room) - 83px);
+    --e: calc(var(--room) - var(--last-cut, 83px));
+    --rows: round(up, var(--keys-count) / var(--keys-across, 3), 1);
+    /* more than nothing when the last row goes past the foot */
+    --over: calc(var(--rows) * var(--row) - var(--room));
+    --row-spare: clamp(
+      0px,
+      var(--over) *
+      1000,
+      min(
+        mod(var(--a) - var(--row), 999px),
+        mod(var(--b) - var(--row), 999px),
+        mod(var(--c) - var(--row), 999px),
+        mod(var(--d) - var(--row), 999px),
+        mod(var(--e) - var(--row), 999px),
+        mod(var(--a) / 2 - var(--row), 999px),
+        mod(var(--b) / 2 - var(--row), 999px),
+        mod(var(--c) / 2 - var(--row), 999px),
+        mod(var(--d) / 2 - var(--row), 999px),
+        mod(var(--e) / 2 - var(--row), 999px),
+        mod(var(--a) / 3 - var(--row), 999px),
+        mod(var(--b) / 3 - var(--row), 999px),
+        mod(var(--c) / 3 - var(--row), 999px),
+        mod(var(--d) / 3 - var(--row), 999px),
+        mod(var(--e) / 3 - var(--row), 999px),
+        mod(var(--a) / 4 - var(--row), 999px),
+        mod(var(--b) / 4 - var(--row), 999px),
+        mod(var(--c) / 4 - var(--row), 999px),
+        mod(var(--d) / 4 - var(--row), 999px),
+        mod(var(--e) / 4 - var(--row), 999px),
+        mod(var(--a) / 5 - var(--row), 999px),
+        mod(var(--b) / 5 - var(--row), 999px),
+        mod(var(--c) / 5 - var(--row), 999px),
+        mod(var(--d) / 5 - var(--row), 999px),
+        mod(var(--e) / 5 - var(--row), 999px)
+      )
+    );
+  }
+
+  /* With the strip, at its pace; not while the page is still loading. */
+  .keys-grid[data-moves="true"] {
+    transition: row-gap var(--dur-open) var(--ease-out);
+  }
+
+  .shell:has(.strip[data-state="stopped"]) .keys-grid[data-moves="true"] {
+    transition: row-gap var(--dur-fold) var(--ease-fold);
+  }
+}
+
 .keys-cell {
   position: relative;
   min-width: 0;
 }
 
 /* Keys come into the tray as they scroll in, where the browser can drive it by the scroll. */
-/* The row peeking in at the bottom is read too: any dimmer and its words drop under 4.5 to 1. */
+/* Done within the least that ever peeks in, so a row at rest is never small, low or dim. */
 @keyframes keys-in {
   from {
     opacity: 0.8;
@@ -54,7 +172,7 @@
   .keys-grid[data-scroll-in="true"] .keys-cell {
     animation: keys-in linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 100%;
+    animation-range: entry 0px entry 32px;
   }
 }
 
@@ -63,9 +181,10 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
+  --logo: 24px;
   gap: 1px;
   width: 100%;
-  height: 106px;
+  height: var(--key-h, 106px);
   padding: 4px 6px;
   text-align: left;
   font: 400 var(--text-6) / 1 var(--font-label);
@@ -78,7 +197,9 @@
   flex: none;
   align-items: center;
   gap: 4px;
-  min-height: 24px;
+  /* One height for a name of one line or two, so city, lamp and song box share a line along a row */
+  height: 26px;
+  container-type: inline-size;
 }
 
 /* The logo square is a Well, and .well sets its own padding. A feature class alone has the same
@@ -91,8 +212,8 @@
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: var(--logo);
+  height: var(--logo);
   padding: 0;
   overflow: hidden;
   color: var(--st-deep);
@@ -138,14 +259,28 @@
      padding is the room for tails and accents; the margin takes it back from the layout. */
   margin-block: -0.155em -0.235em;
   padding-block: 0.075em 0.155em;
+  /* On one line where that fits at full size, else on two, a little smaller, and always as small as
+     it takes not to break inside a word. --ems-one is the width of the whole name, --ems of the
+     longer of its two lines (what.ts); the room is the key less the logo and the gap. */
+  --name-room: calc(100cqi - var(--logo) - 4px);
+  --one-line: calc((var(--name-room) - var(--ems-one, 3) * var(--text-3)) * 1000);
+  --name-most: clamp(var(--text-1), var(--text-1) + var(--one-line), var(--text-3));
   font: 400 var(--text-3) / 1 var(--font-name);
+  font-size: clamp(9px, var(--name-room) / var(--ems, 3), var(--name-most));
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.stkey-name[data-long] {
-  font-size: 12.5px;
+@media (max-width: 340px) {
+  .key.stkey {
+    --logo: 20px;
+    padding-inline: 5px;
+  }
+
+  .key.stkey .stkey-mark[data-len="3"] {
+    font-size: 6.5px;
+  }
 }
 
 .stkey-where {
@@ -211,12 +346,13 @@
   }
 }
 
-/* The song box: 47 px on every key, whatever the text. Two lines of song, one of artist. */
+/* The song box: the same on every key, whatever the text. Two lines of song (three where the page
+   has the room), one of artist. */
 .well.stkey-song {
   display: flex;
   flex: none;
   flex-direction: column;
-  height: 47px;
+  height: var(--song-h, 47px);
   margin-top: auto;
   overflow: hidden;
   font: 400 var(--text-3) / 1 var(--font-label);
@@ -234,9 +370,12 @@
   flex: none;
   overflow: hidden;
   --may-cut: ellipsis; /* two lines of a song: the whole of it is in the strip and in Last 10 */
+  /* a word longer than the box breaks where a dictionary would break it */
+  hyphens: auto;
+  hyphenate-limit-chars: 12 4 4;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--song-lines, 2);
 }
 
 .stkey-sub {
@@ -250,7 +389,7 @@
 
 /* A late feed says so quietly in a third line, and gives the song one line. */
 .stkey-song[data-stale="true"] .stkey-main {
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: calc(var(--song-lines, 2) - 1);
 }
 
 .stkey-note {

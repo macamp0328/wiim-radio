@@ -3,10 +3,6 @@
  * docs/design/tokens.md. Station colours come from stationStyle(look) set on the strip itself.
  */
 .panel.strip[data-tone="strip"] {
-  --strip-open: 132px;
-  --strip-quiet: 64px;
-  --strip-shut: 34px;
-
   position: relative;
   display: flex;
   flex-direction: column;
@@ -68,6 +64,8 @@
   width: 50px;
   height: 50px;
   padding: 0;
+  /* 22% of the inside, the corner a logo with corners of its own is drawn with, so the two nest */
+  border-radius: var(--radius-key);
   overflow: hidden;
   color: var(--st-deep, var(--ink));
   font: 400 var(--text-6) / 1 var(--font-name);

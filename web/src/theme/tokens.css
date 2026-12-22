@@ -102,6 +102,9 @@
   --space-3: 12px; /* the sides of the deck, the gap between blocks on a screen */
   --space-4: 14px; /* the gap between the rows of the deck */
   --space-5: 16px; /* the edges of the wide layout */
+  --strip-open: 132px; /* the strip while something plays, or before the first answer */
+  --strip-quiet: 64px; /* no speakers are on */
+  --strip-shut: 34px; /* nothing playing */
   --tap: 44px; /* the biggest tap target; nothing is smaller than --tap-min */
   --tap-min: 40px;
 

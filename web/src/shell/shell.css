@@ -9,6 +9,33 @@
   overflow-x: clip;
   height: 100dvh;
   margin: 0 auto;
+  /* The room inside the tray, once the strip has finished moving. The keys space their rows by it
+     (keys.css), so it has to say what the boxes below really take. */
+  --header-h: 56px;
+  --bottom-h: 62px;
+  --strip-h: var(--strip-open);
+  --edge-top: calc(10px + env(safe-area-inset-top));
+  --edge-bottom: calc(10px + env(safe-area-inset-bottom));
+  --tray-h: calc(
+    100dvh -
+    var(--edge-top) -
+    var(--edge-bottom) -
+    var(--header-h) -
+    var(--strip-h) -
+    var(--bottom-h) -
+    3 *
+    var(--space-4) -
+    2 *
+    var(--border)
+  );
+}
+
+.shell:has(.strip[data-state="quiet"]) {
+  --strip-h: var(--strip-quiet);
+}
+
+.shell:has(.strip[data-state="stopped"]) {
+  --strip-h: var(--strip-shut);
 }
 
 .shell-deck-col {
@@ -17,8 +44,7 @@
   flex-direction: column;
   gap: var(--space-4);
   height: 100%;
-  padding: calc(10px + env(safe-area-inset-top)) var(--space-3)
-    calc(10px + env(safe-area-inset-bottom));
+  padding: var(--edge-top) var(--space-3) var(--edge-bottom);
 }
 
 .shell-header {
@@ -27,7 +53,7 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  height: 56px;
+  height: var(--header-h);
 }
 
 .shell-slot {
@@ -44,7 +70,7 @@
   display: flex;
   flex: 0 1 134px;
   align-items: center;
-  height: 56px;
+  height: var(--header-h);
 }
 
 .shell-more {
@@ -147,14 +173,26 @@
   /* station keys in a row and the room between them (features/keys reads both); five across once
      there is room for them */
   --keys-across: 4;
-  --keys-gap: 30px 9px;
+  --keys-row-gap: 30px;
+  --keys-col-gap: 9px;
+  --edge-top: max(var(--space-5), env(safe-area-inset-top));
+  --edge-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+  --under-header: 18px;
+  --tray-h: calc(
+    100dvh -
+    var(--edge-top) -
+    var(--edge-bottom) -
+    var(--header-h) -
+    var(--under-header) -
+    2 *
+    var(--border)
+  );
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side-width);
   grid-template-rows: auto auto minmax(0, 1fr);
   gap: var(--space-3) var(--space-5);
   max-width: 1180px;
-  padding: max(var(--space-5), env(safe-area-inset-top))
-    max(var(--space-5), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom))
+  padding: var(--edge-top) max(var(--space-5), env(safe-area-inset-right)) var(--edge-bottom)
     max(var(--space-5), env(safe-area-inset-left));
 }
 
@@ -177,7 +215,7 @@
 
 .shell[data-wide="true"] .shell-tray {
   grid-area: 1 / 1 / -1 / 2;
-  margin-top: 74px; /* the header's 56 px and 18 px under it */
+  margin-top: calc(var(--header-h) + var(--under-header));
 }
 
 .shell[data-wide="true"] .shell-strip {
@@ -195,6 +233,9 @@
 
 .shell[data-wide="true"] .shell-side {
   grid-area: 3 / 2;
+  /* cut a little outside its box, so the shadow and focus ring of what it holds are whole */
+  overflow: clip;
+  overflow-clip-margin: 6px;
 }
 
 /* The layer over the deck keeps to the left column. */
@@ -202,6 +243,61 @@
   position: relative;
   inset: auto;
   grid-area: 1 / 1 / -1 / 2;
+}
+
+/*
+ * A phone on its side: 870 by 280 px with the browser's bar showing. The tray has the whole height
+ * on the left and stays; the rest is one column on the right, which scrolls with the page.
+ */
+@media (max-height: 480px) {
+  .shell[data-wide="true"] {
+    --side-width: clamp(320px, 42vw, 400px);
+    --keys-across: 3;
+    --keys-row-gap: 20px;
+    --keys-col-gap: 7px;
+    --edge-top: max(var(--space-3), env(safe-area-inset-top));
+    --edge-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    --tray-h: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 2 * var(--border));
+    grid-template-rows: repeat(4, max-content);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .shell[data-wide="true"] .shell-tray {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: calc(var(--tray-h) + 2 * var(--border));
+    margin-top: 0;
+  }
+
+  .shell[data-wide="true"] .shell-header {
+    grid-area: 1 / 2;
+  }
+
+  .shell[data-wide="true"] .shell-strip {
+    grid-area: 2 / 2;
+  }
+
+  .shell[data-wide="true"] .shell-bottom {
+    grid-area: 3 / 2;
+  }
+
+  .shell[data-wide="true"] .shell-side {
+    grid-area: 4 / 2;
+  }
+
+  .shell[data-wide="true"] .shell-engine {
+    position: fixed;
+    inset: 0;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 900px) {
+  .shell[data-wide="true"] {
+    --keys-across: 4;
+  }
 }
 
 /* Where the page's one toast appears. */

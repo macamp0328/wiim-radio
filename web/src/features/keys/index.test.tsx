@@ -9,9 +9,14 @@ import {
   sampleSet,
   useOnAir,
 } from '../../api';
+import { readCss } from '../../theme/readCss';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, StationKey } from './StationKey';
-import { longWord, shortName, songBox, spokenName } from './what';
+import { ems, nameEms, shortName, songBox, spokenName } from './what';
+
+const css = readCss();
+const keysCss = css['features/keys/keys.css'] ?? '';
+const shellCss = css['shell/shell.css'] ?? '';
 
 function Toasts() {
   const { toast } = useOnAir();
@@ -460,9 +465,38 @@ describe('words', () => {
 });
 
 describe('a long station name', () => {
-  it('is set smaller only when one of its words would not fit the key', () => {
-    expect(longWord('KCRW Eclectic24')).toBe(true);
-    expect(longWord('The Current')).toBe(false);
-    expect(longWord('104.5 Dave FM')).toBe(false);
+  it('is measured by the longer of the two lines it is set in', () => {
+    expect(nameEms('WXPN')).toBeCloseTo(2.9, 0);
+    expect(nameEms('KCRW Eclectic24')).toBeCloseTo(ems('Eclectic24'));
+    expect(nameEms('The Current')).toBeCloseTo(ems('Current'));
+    expect(nameEms('104.5 Dave FM')).toBeCloseTo(ems('Dave FM'));
+    expect(nameEms('Radio Génération')).toBeCloseTo(nameEms('Radio Generation'));
+  });
+});
+
+describe('the tray and its keys (keys.css, shell.css)', () => {
+  it('has a place for every row gap: the shell says how high the tray is', () => {
+    // the rows are spaced by --tray-h, so it has to come from the shell, for every layout
+    expect(shellCss.match(/--tray-h:/g)).toHaveLength(3);
+    expect(keysCss).toContain('var(--tray-h)');
+  });
+
+  it('never cuts the row that peeks in through a line of text', () => {
+    const cuts = [...keysCss.matchAll(/(?:var\(--room\) - |--last-cut: )([\d.]+)px/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(cuts.length).toBeGreaterThanOrEqual(5);
+    // px from the key's top edge, drawn: capitals to tails. The city, then the song box's lines.
+    const lines = [[37.3, 47.4], ...[0, 1, 2, 3].map((n) => [56.6 + 15 * n, 67.4 + 15 * n])] as [
+      number,
+      number,
+    ][];
+    for (const cut of cuts) {
+      const lower = cut - 12; // the playing key
+      for (const [top, foot] of lines) {
+        expect(cut <= top || cut >= foot, `${cut} is in ${top} to ${foot}`).toBe(true);
+        expect(lower <= top || lower >= foot, `${cut}, playing: ${top} to ${foot}`).toBe(true);
+      }
+    }
   });
 });
