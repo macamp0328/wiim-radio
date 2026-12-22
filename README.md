@@ -16,24 +16,52 @@ The dashboard runs in the background on the Mac. It starts when you log in, come
 if it ever stops, and updates itself whenever the `main` branch changes on GitHub, so there is
 nothing to start, stop or deploy by hand.
 
-To see how it is doing from the couch, tap **Status** beside "Updated" at the top of the page, or
-open **http://onair.local/status** (see "The status page" below).
+To see how it is doing from the couch, tap **More**, then **Open the status page**, or open
+**http://onair.local/status** (see "The status page" below).
 
-### The new page, side by side (preview)
+<p>
+  <img src="docs/pictures/deck.jpg" width="260" alt="The front of the page: a tray of coloured station keys, the strip saying what is playing, and the Last 10, Save, Share, Guide and Stop keys">
+  <img src="docs/pictures/guide.jpg" width="260" alt="The programme guide: the stations down the side, hours across the top, shows as coloured blocks">
+</p>
 
-While the redesigned page (`web/`, epic #61) is being built, it is served at
-**http://onair.local/next/** (and `https://onair.local/next/`) next to today's page, which stays
-exactly as it is. The Mac never builds anything: when a merge changes `web/`, GitHub's release job
-builds it and commits the result in `house/static/next/` together with the release commit, and the
-dashboard takes the merge and its build in one restart. Until the first build there, `/next/` says
-"The new page is not built yet". Its text files (page, scripts, styles) are sent gzipped to browsers
-that accept it. Nobody edits or commits `house/static/next/` by hand. To try the
-page on your own copy before then, use `npm run dev` in `web/` (see `web/README.md`).
+The pictures show made-up sample data.
+
+### What is on the page
+
+The front is a deck, like a portable radio:
+
+- **A key for every station**, three to a row, with what each one is playing. Tap a key to play
+  it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) to
+  see that station's last 10 songs without tuning to it.
+- **The strip** under the keys tells you about the station you are listening to: its city and
+  stream quality, the song and artist, how far through the song it is, and until when the show
+  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
+- **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom.
+- **House** / **Phone** at the top chooses where a station plays (see "House or phone" below).
+- **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers
+  and **Open the status page**, and **Saved songs**.
+
+On a laptop, or a phone or tablet turned on its side, the keys sit on the left and the strip and
+the bottom keys on the right, with the **Map** and the **Guide** below them.
+
+The **signal map** shows where the stations are; tap one to tune to it. The **screensaver** puts
+the song, a clock and a face for each station over the whole screen; tap a face to tune, and
+any other touch goes back. A laptop or tablet goes to it by itself after five minutes without a
+touch while something is playing. A phone does not.
+
+Each screen has an address of its own (`/#/guide`, `/#/map`, `/#/status` and so on), so Android's
+Back button works as you expect and a screen can be bookmarked.
+
+The page is built from `web/`. The Mac never builds anything: when a merge changes `web/`, GitHub's
+release job builds it and commits the result in `house/static/next/` together with the release
+commit, and the dashboard takes the merge and its build in one restart. Nobody edits or commits
+that folder by hand. If the build in it is ever missing or damaged, `/` says so in plain words and
+what to do about it, and the music and `/api/now` carry on.
 
 ### The Christmas tree on a station
 
 From 20 November to 6 January, a station that is playing mostly Christmas music wears a small
-tree on the top right corner of its key, on the new page (above). It goes up when 6 of the
+tree on the top right corner of its key. It goes up when 6 of the
 station's last 10 songs were Christmas music and comes down when fewer than 4 of 10 were.
 Only songs from the last 75 minutes count, and with fewer than 5 of them there is no tree, so
 a talk station does not keep last night's. A song counts by the words in its title or album
@@ -69,7 +97,7 @@ New versions reach `main` on GitHub through pull requests. The dashboard asks Gi
 `main` is every 15 seconds. When there is something newer it first runs the new code's own tests
 in a separate copy (about ten seconds); only if they pass does it move this folder forward and
 restart onto it. A merged pull request is running here about half a minute later. The page
-is away for about half a second and the music carries on. A phone playing on This device keeps
+is away for about half a second and the music carries on. A phone playing on Phone keeps
 playing.
 
 - A merge is followed a few seconds later by a second commit that stamps the version into the
@@ -101,12 +129,13 @@ playing.
 
 ### The status page
 
-**http://onair.local/status** is a plain page for a phone that answers "is it working?":
+The status page answers "is it working?". Open it from **More**, then **Open the status page**, or
+at **http://onair.local/status** (which leads to `/#/status`):
 
 - **Version**: which version is running and since when, when it last looked at GitHub and what
   it found, and a line if it has been sent back one version or refused a newer one.
 - **Station feeds**: a green dot for a feed that is answering, amber for one that is failing
-  while its card still shows the last good answer, red for one that has failed for longer, with
+  while its key still shows the last good answer, red for one that has failed for longer, with
   what each last said and how long ago. Tap a station for where its information comes from,
   the error if there is one, and what is worth knowing about it (read from a web page, no song
   lengths, how far the sound runs behind, whether a connection can open with an advert). A feed
@@ -122,7 +151,7 @@ playing.
 - **HTTPS & full screen**: whether HTTPS is active (local certificate, custom certificate, or
   hosted proxy), the HTTPS address, certificate expiry, and a link to `/https` setup.
 
-It refreshes every 30 seconds. Bring up to date is the only thing on it that changes anything.
+It asks again every 30 seconds. Bring up to date is the only thing on it that changes anything.
 `http://onair.local/api/status` gives the same as data.
 
 macOS asks once whether Hammerspoon may find devices on the local network. It must be allowed
@@ -140,35 +169,39 @@ Pressing play on a station starts it on the leader streamer (BeatBaton) and pull
 into its group, so the whole house plays in sync. The twelve presets start by preset slot; extra
 stations beyond slot 12 start by handing their stream address directly to BeatBaton over UPnP (so
 the Pro's front Preset button still cycles the twelve presets only). This takes over from
-whatever was playing and breaks up any other groups. While a switch is running, the page shows
-"Switching to ..." and holds every Play button across all open phones until the leader says the
-station is playing (or 8 seconds have passed with no stream); taps during a switch are ignored
-rather than queued, tapping the already-playing station skips restarting the stream when rooms
-are already in sync, and Stop always gets through immediately to stop the whole group, also
-while a station is still starting.
+whatever was playing and breaks up any other groups. While a switch is running, the key and the
+strip show the station being tuned in, on every open phone, until the leader says it is playing
+(or 8 seconds have passed with no stream). A tap on another station in that time is ignored
+rather than queued, and says which station it is switching to. Tapping the already-playing
+station skips restarting the stream when rooms are already in sync, and Stop always gets through
+immediately to stop the whole group, also while a station is still starting.
 
-### House or this device
+### House or phone
 
-Use the **House** / **This device** toggle in the header to choose where Play goes. In **This
-device** mode your phone or computer plays each station's best stream directly in the browser
-with no re-encoding, with lock-screen controls (station, song, artwork, play and stop). Playing
-on a device leaves the house alone, and Stop controls whichever mode is active.
+Use the **House** / **Phone** switch at the top to choose where a station plays. Choosing does not
+start or stop anything, and the choice is remembered. On **Phone** your phone or computer plays
+each station's best stream directly in the browser with no re-encoding, with lock-screen controls
+(station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
+acts on whichever is chosen. After a call or unplugged headphones it waits with a **Play** key, and
+a dropped stream is tried again by itself before it says the signal is lost.
 
 ### Saving and sharing songs
 
-Every station's current song and each row in its last 10 songs has **Save** and **Share**
-buttons, and the **Saved** button in the header opens your saved list.
+**Save** and **Share**, along the bottom, act on the song that is playing. Every row of a
+station's last 10 songs has both too, and **More**, then **Saved songs**, opens your saved list.
 
 - **Save** adds the song straight to a private "On Air" playlist in YouTube Music in one tap,
   and keeps a local record in `saved.jsonl`. Anything saved before YouTube is connected (or
   while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
+  Each song in the saved list says whether it is in the playlist yet.
 - **Share** sends a message naming the song, artist, station and direct YouTube video link.
   Over HTTPS on a phone it opens the native Share sheet; on desktop or plain http it copies
   the message to the clipboard (or opens a pre-selected copy box if clipboard access is
   restricted). If no confident match is found it says so instead of sending a wrong song.
-- **One-time YouTube setup:** open **http://onair.local/youtube/setup** (or run
-  `python3 -m onair.youtube setup`) to connect your Google account once for both search and playlist
-  writes. Credentials and tokens are stored in `config.json` with `0600` permissions.
+- **One-time YouTube setup:** open **http://onair.local/youtube/setup** (the saved list and the
+  status page link to it while YouTube is not connected, or run `python3 -m onair.youtube setup`)
+  to connect your Google account once for both search and playlist writes. Credentials and tokens
+  are stored in `config.json` with `0600` permissions.
 
 Switching a streamer on while the house is playing is enough. A Mini remembers its group and
 rejoins by itself a couple of seconds after it starts up. As a safety net for one that starts up
@@ -177,10 +210,11 @@ only happens once each time a streamer is switched on, and never to one that is 
 group or playing something of its own, so a room you take out of the group in the WiiM app stays
 out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
-The small pie next to a song shows roughly how far through it is. It turns red for the last
-stretch, and goes with the song once that has finished (see below). It is an estimate. On the
-eight stations timed against their audio it is usually within 20 seconds (WFUV within 30); on
-KCRW, WWOZ and 104.5 Dave FM it may run about a minute early.
+The bar in the strip shows roughly how far through the song you are, with the times. It is only
+drawn where the song's start and length are known, and goes with the song once that has finished
+(see below). It is an estimate. On the eight stations timed against their audio it is usually
+within 20 seconds (WFUV within 30); on KCRW, WWOZ and 104.5 Dave FM it may run about a minute
+early.
 
 So that a key never offers a song that has finished, a song gives way to the programme from the
 guide ("Overnight Music") half a minute after it ends. An open page asks every 30 seconds, so
@@ -199,9 +233,9 @@ How close it can be depends on what the station says:
 
 ### The last 10 songs
 
-Tap a station's song to open the last 10 songs it played, newest first, with the time each one
-started. Tap again to close it. Tapping the "now playing" bar at the bottom opens the list for
-the station the house is on. On a laptop it is a click, or Enter with the keyboard.
+**Last 10**, along the bottom, or a tap on the strip opens the last 10 songs of the station you
+are listening to, newest first, with the time each one started. For any other station, hold its
+key for half a second. Close it with the X, a tap outside, Escape or Android's Back button.
 
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).
@@ -225,17 +259,15 @@ from how the stations report:
 
 ### The programme guide
 
-Every card names the show or DJ on air, and under it when that ends and what follows: "Until
-5:00 PM, then Roots & Rhythm". The times are your phone's, wherever the station is.
+The strip names the show on air and until when it runs, in your phone's time, wherever the
+station is.
 
-**Guide** in the header opens the whole lineup as a TV guide: stations down the side, hours
+**Guide**, along the bottom, opens the whole lineup as a TV guide: stations down the side, hours
 across the top, from about an hour ago to the end of tomorrow. Scroll it sideways; the station
-names and the hours stay put, a line marks now, and the corner says whether you are looking at
-today or tomorrow.
+names and the hours stay put, and a line marks now.
 
-- Tap a show for its host and its times.
-- Tap a station's name to close the guide and open that station's card. Nothing in the guide
-  starts playback.
+- Tap a show for its host and its times, and a **Play** key for that station.
+- Tap a station's name to play it.
 - A show with a dashed outline that says "usually" is a guess: The Current does not publish
   what is coming, so its later hours show what it had on the same day a week before.
 - A blank stretch means the station has not said. WFUV lists only its next few shows.
@@ -246,7 +278,7 @@ Where each station's schedule comes from is in "Where the programme guide comes 
 
 ### Where you are, for the signal map
 
-The redesigned page's signal map (#77) draws a route from the station to where you are listening.
+The signal map draws a route from the station to where you are listening.
 The Mac finds that itself, to the city, from its public internet address: at start and then once a
 day it asks **https://ipwho.is/** (free, no account; its terms allow personal use). Nothing is sent
 but the request, which like any web request shows the service the house's public address. Only the
@@ -275,6 +307,8 @@ automatically generated local certificate in `certs/` (renewed automatically bef
   open **https://onair.local** in Chrome and tap the three-dot menu -> **Add to Home screen** ->
   **Install** (or **Install app**). That puts the On Air icon on your home screen, opens full
   screen with no address bar, and unlocks the native Android Share sheet.
+- **An icon added from `/next/`** (while the new page was a preview) is a separate app now. Remove
+  it and add the one from the front page.
 - **Guests:** plain **http://onair.local** stays open alongside HTTPS, so anyone on Wi-Fi can
   use it without installing a certificate.
 - **Custom or hosted certificates:** pass `--tls-cert` and `--tls-key` (or set `"tls": {"cert":
@@ -287,11 +321,11 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
-| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the new page is made from, and the check that it is whole), and `static/` (`dashboard.html`, `status.html`, and `next/`, the built new page that the release commits, served at `/next/`). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon of the old page, no longer served), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
-| `web/` | The new On Air page (redesign epic #61), built with Vite, React and TypeScript, which will also be the hosted site's front end (#33). It is built in small feature folders, with its own checks (`npm run check`). Start with `web/README.md`. The design it follows is in `docs/design/`, with `inspiration.md` there (Rafaël Rozendaal's websites) for whatever it leaves open. |
+| `web/` | The On Air page, built with Vite, React and TypeScript, which will also be the hosted site's front end (#33). It is built in small feature folders, with its own checks (`npm run check`). Start with `web/README.md`. The design it follows is in `docs/design/`, with `inspiration.md` there (Rafaël Rozendaal's websites) for whatever it leaves open. |
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"listener_place": "off"` to stop it looking up which city it is in (see "Where you are, for the signal map"), `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
@@ -327,7 +361,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m onair.youtube setup               # one-time Google OAuth setup (or open /youtube/setup)
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
     python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
-    python3 dev.py check                         # tests, Python & JS checks, docs, secrets; offline once web/ is installed
+    python3 dev.py check                         # tests, Python and web/ checks, docs, secrets; offline once web/ is installed
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
@@ -345,8 +379,8 @@ traits, the ways it differs from the others; `onair/traits.py` lists them and wh
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
 and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
 `frequency` (never read from the name; a web-only channel gives its parent station's). The dashboard
-sends them with every station in `/api/now` as one `look` object, for the redesigned page's keys,
-ON AIR light, map and tuning dial. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
+sends them with every station in `/api/now` as one `look` object, for the page's keys,
+ON AIR light, map and tuning. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
 has a step to choose them.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
@@ -354,14 +388,13 @@ Mac completely, take the On Air lines out of `helpers/hammerspoon/init.lua`, rel
 and run `python3 service.py uninstall`.
 
 A streamer that is switched off is skipped and named in the output; nothing waits for it.
-On the dashboard it shows greyed out and is left out of the group until it is switched on again.
+The status page lists it as off, and it is left out of the group until it is switched on again.
 
 ### When a streamer was off for a change
 
 It keeps its old presets. The next time it is on, the dashboard reads its presets within half
-a minute. If they are behind, its pill at the bottom of the main page turns amber and says
-"presets behind"; tap it for the status page, which lists what differs. **Bring up to date**
-there, tapped twice, saves the streamer's presets as they are into `backups/`, writes the
+a minute. If they are behind, **More** says "presets behind" beside it, and **Open the status
+page** there lists what differs. **Bring up to date** there, tapped twice, saves the streamer's presets as they are into `backups/`, writes the
 lineup and reads it back. Nothing is written until you tap. From a terminal, `check all` shows
 the same and `apply all` does the same.
 
@@ -384,22 +417,22 @@ until its presets have been read by hand (`show`, `backup`) and
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
 | Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
-| Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The card shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no pie. |
+| Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
+| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
 
-Song timing for the pie: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
-time and the length. WNCU publishes neither, so it never shows a pie.
+Song timing for the progress bar: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
+time and the length. WNCU publishes neither, so it never shows one.
 
 For KEXP, KCRW, WXPN, WFUV and 104.5 Dave FM the length is looked up by artist and title, and that is the
-roughest part of the pie. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
+roughest part of the bar. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
 played, comparing the looked-up length with how long each song was really on air:
 
 | Out of 254 songs | |
 | --- | --- |
 | Length within 20 seconds of the time on air | 138 |
-| Length more than 20 seconds too long (the pie shows time left that is not there) | 39 |
+| Length more than 20 seconds too long (the bar shows time left that is not there) | 39 |
 | Length shorter than the gap to the next song (usually the DJ talking, so it cannot be judged) | 45 |
-| Not found, so no pie | 32 |
+| Not found, so no bar | 32 |
 
 The too-long ones are mostly not a wrong match. The station faded the song, talked over its end
 or played only part of it; half of them are over by 20 to 40 seconds. Where the catalogue holds
@@ -411,7 +444,7 @@ its place is that the whole title has to match, which stops a medley getting the
 first half.
 
 The audio reaches the house well after the feed says a song started, so each station can carry a
-`delay` trait in `stations.py` that shifts its pie later. The values were measured on 18 Dec 2026
+`delay` trait in `stations.py` that shifts its bar later. The values were measured on 18 Dec 2026
 by watching the song titles inside each audio stream and timing them against the feed:
 
 | Station | Delay | Measured on |
@@ -432,9 +465,9 @@ a player (each of these streams hands a new listener its last 10 seconds to star
 player stays that far behind). Their figures include those 10 seconds. The Current, measured
 both ways, came out at 70 and 67 seconds.
 
-WFUV's feed gives start times to the minute only, so its pie can be half a minute out either way
+WFUV's feed gives start times to the minute only, so its bar can be half a minute out either way
 whatever the delay. KCRW, WWOZ and 104.5 Dave FM send no titles in their streams; their delay is
-recorded as unknown and nothing is shifted, so their pies probably fill early. They would have to
+recorded as unknown and nothing is shifted, so their bars probably fill early. They would have to
 be timed by ear.
 
 The delay is one of the station traits. `python3 -m onair.traits` prints all of them as a grid, with
@@ -461,23 +494,23 @@ and where a station's now-playing feed names its show the two agreed.
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
 | KCRW Eclectic24, 104.5 Dave FM | Nothing to read | One programme around the clock. |
 
-Where a station says something about a programme, the new page's Guide shows it (at most 300
+Where a station says something about a programme, the Guide shows it (at most 300
 characters, as plain text). WUNC, WYEP, WBGO and KUTX send it with the schedule, only for the
 programmes they have written one for, and so do WQXR and WXPN. KEXP (its programme list, else the
 slot's tags) and WNCU (its show pages) each take one more request, once a day. WWOZ, WFUV, The
 Current and the two one-programme stations send nothing to show.
 
 The four read from web pages are fragile in the same way as the scraped now-playing feeds: when
-a site is redesigned that station's row in the guide says there is no schedule, its card loses
-the "then ..." line, and the status page says why. The cards and the guide keep the last good
-schedule in the meantime.
+a site is redesigned that station's row in the guide says there is no schedule, the strip loses
+its "until ..." line, and the status page says why. The page keeps the last good schedule in the
+meantime.
 
 A day-by-day schedule and the two that only know the near future (WFUV, The Current) are read
 again every 30 minutes; a weekly pattern every 6 hours; one that failed, five minutes later.
 Nothing is written to disk, so after a restart the guide says "Reading the schedules" for about
 20 seconds.
 
-On a card the station's own now-playing feed wins where it names the show, because it knows
+On the page the station's own now-playing feed wins where it names the show, because it knows
 about today (WQXR's names a guest host). The schedule fills in where the feed names none.
 
 ## Things to know
