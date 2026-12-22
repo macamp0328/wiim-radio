@@ -192,6 +192,17 @@ describe('wide: in the shell', () => {
     expect(within(side()).getByRole('region', { name: 'Signal map' })).toBeInTheDocument();
   });
 
+  it('keeps the map quiet for a screen reader, where the deck already says the change', () => {
+    open('#/map');
+    expect(side().querySelector('.map-words p[aria-live]')).toHaveAttribute('aria-live', 'off');
+  });
+
+  it('puts the deck out of reach under the screensaver, which covers the whole window', () => {
+    open('#/');
+    go('#/screensaver');
+    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+  });
+
   it('is out of reach under the Last 10 sheet, switch and all', () => {
     open('#/last10');
     expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();

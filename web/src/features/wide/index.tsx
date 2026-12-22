@@ -74,7 +74,7 @@ export default function Wide({ screen = null, renderScreen, preview }: WideProps
         {view === 'map' ? (
           <>
             <div className="wide-map">
-              <MapScreen />
+              <MapScreen quiet />
             </div>
             <JustPlayed />
           </>

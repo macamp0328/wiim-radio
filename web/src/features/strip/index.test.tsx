@@ -213,6 +213,12 @@ describe('strip: announced once per song', () => {
     expect(announcement('playing', st)).toBe('Now playing Song A by Band on The Current');
   });
 
+  it('leaves tuning and stopping to the ON AIR light, so neither is read twice', () => {
+    const st = { name: 'The Current', title: 'Song A', artist: 'Band', kind: undefined };
+    expect(announcement('tuning', st)).toBe('');
+    expect(announcement('stopped', null)).toBe('');
+  });
+
   it('is a polite status, and does not change as the progress ticks', () => {
     vi.useFakeTimers();
     try {

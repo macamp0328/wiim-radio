@@ -70,8 +70,9 @@
   gap: 12px;
   min-width: 0;
   min-height: 0;
-  margin: -3px -3px 0;
-  padding: 3px 3px 6px;
+  margin: -6px -6px 0;
+  padding: 6px;
+  scroll-padding-block: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;

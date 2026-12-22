@@ -108,9 +108,9 @@ describe('saved: the rows', () => {
     open();
     await settle();
     expect(rows().map((r) => within(r).getByRole('button', { name: /^Share/ }).ariaLabel)).toEqual([
-      'Share Night Bus to Marfa',
-      'Share Hold the Light',
-      'Share Gold Hour',
+      expect.stringMatching(/^Share Night Bus to Marfa by /),
+      expect.stringMatching(/^Share Hold the Light by /),
+      expect.stringMatching(/^Share Gold Hour by /),
     ]);
   });
 
@@ -379,7 +379,7 @@ describe('saved: sharing', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText }, share: undefined });
     const { server } = open();
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Share Hold the Light' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Share Hold the Light/ }));
     await waitFor(() =>
       expect(row('Hold the Light')).toHaveTextContent('link copied, ready to paste'),
     );
@@ -390,10 +390,10 @@ describe('saved: sharing', () => {
   it('shows the message to copy by hand when nothing can share or copy', async () => {
     open();
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Share Gold Hour' }));
-    const box = await screen.findByRole('textbox', { name: 'Copy this to share' });
+    fireEvent.click(screen.getByRole('button', { name: /^Share Gold Hour/ }));
+    const box = await screen.findByRole('textbox', { name: 'Share message' });
     expect((box as HTMLTextAreaElement).value).toContain('Gold Hour');
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

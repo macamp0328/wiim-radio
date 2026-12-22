@@ -101,12 +101,13 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   width: var(--guide-names);
   overflow: hidden;
   /* cover the row's own bottom line too, or a show's ring shows through under the name */
   margin-bottom: -1px;
-  padding: 0 4px 0 6px;
+  /* narrow sides, so a ten-letter word ("Eclectic24") keeps to one line */
+  padding: 0 2px 0 4px;
   border-right: 2px solid var(--ink);
   border-bottom: 1px solid rgb(42 26 46 / 0.25);
   background: var(--faceplate);

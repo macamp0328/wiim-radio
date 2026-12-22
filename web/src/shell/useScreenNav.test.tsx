@@ -1,0 +1,133 @@
+// What a keyboard, a screen reader and the Back button meet when screens open and close (#84).
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OnAirSample } from '../api';
+import { stubMedia, unstubMedia } from '../theme/testMedia';
+import { Shell, WIDE_QUERY } from './Shell';
+
+beforeEach(() => {
+  window.history.pushState(null, '', '#/');
+});
+afterEach(() => {
+  unstubMedia();
+  vi.restoreAllMocks();
+});
+
+const page = () =>
+  render(
+    <OnAirSample set="house">
+      <Shell />
+    </OnAirSample>,
+  );
+
+/** Follow a link by the keyboard: it has focus when it is pressed. */
+async function follow(link: HTMLElement) {
+  act(() => link.focus());
+  await act(async () => {
+    link.click();
+    await new Promise((r) => setTimeout(r, 20));
+  });
+}
+
+async function pressEscape(from: Element = document.activeElement ?? document.body) {
+  await act(async () => {
+    fireEvent.keyDown(from, { key: 'Escape' });
+    await new Promise((r) => setTimeout(r, 20));
+  });
+}
+
+const region = (name: string) => screen.getByRole('region', { name });
+const moreKey = () => screen.getByRole('link', { name: /^More/ });
+const last10Key = () => screen.getByRole('link', { name: 'Last 10' });
+
+describe('a screen and the keyboard', () => {
+  it('takes focus when it opens, and gives it back to what opened it on Escape', async () => {
+    page();
+    await follow(moreKey());
+    expect(region('More')).toHaveFocus();
+    await pressEscape();
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
+    expect(moreKey()).toHaveFocus();
+  });
+
+  it('goes back up a step at a time, onto the row that led on', async () => {
+    page();
+    await follow(moreKey());
+    await follow(within(region('More')).getByRole('link', { name: /status page/i }));
+    expect(region('Status')).toHaveFocus();
+    await pressEscape();
+    await waitFor(() => expect(window.location.hash).toBe('#/more'));
+    expect(within(region('More')).getByRole('link', { name: /status page/i })).toHaveFocus();
+  });
+
+  it('lands on the deck key that began it, from a screen two steps in', async () => {
+    page();
+    await follow(moreKey());
+    await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
+    await pressEscape();
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(moreKey()).toHaveFocus();
+  });
+
+  it('lands on the deck key for the first step when the page started part of the way in', async () => {
+    window.history.pushState(null, '', '#/more');
+    page();
+    await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
+    await pressEscape();
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(moreKey()).toHaveFocus();
+  });
+
+  it('leaves Escape to a field being filled in', async () => {
+    window.history.pushState(null, '', '#/youtube');
+    page();
+    const field = document.createElement('input');
+    region('YouTube Music').append(field);
+    await pressEscape(field);
+    expect(window.location.hash).toBe('#/youtube');
+  });
+});
+
+describe('closing and the Back button', () => {
+  it('goes a step back when the screen was opened from there, so Back cannot reopen it', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    await follow(last10Key());
+    await follow(screen.getByRole('button', { name: 'Close' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(last10Key()).toHaveFocus();
+  });
+
+  it('does the same for the back key of a screen', async () => {
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    await follow(moreKey());
+    await follow(screen.getByRole('link', { name: 'Back to the deck' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('takes the place of the screen in history when the page started on it', async () => {
+    window.history.pushState(null, '', '#/more');
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    const entries = window.history.length;
+    await follow(screen.getByRole('link', { name: 'Back to the deck' }));
+    expect(back).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(entries);
+    expect(window.location.hash).toBe('#/');
+    expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
+  });
+});
+
+describe('a wide window', () => {
+  it('puts focus on the switch when the map opens beside the deck', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(moreKey());
+    await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
+    expect(screen.getByRole('button', { name: 'MAP' })).toHaveFocus();
+  });
+});

@@ -43,6 +43,11 @@ export function shortName(name: string): string {
   return name.replace(/\s+\d{2,3}\.\d$/, '') || name;
 }
 
+/** Has the name a word too long for the key at the usual size? "Eclectic24" is; "Current" is not. */
+export function longWord(name: string): boolean {
+  return name.split(/\s+/).some((word) => word.length >= 10);
+}
+
 /** The one or two capital letters or so drawn in the logo square when there is no logo. */
 export function markOf(name: string): string {
   const words = name

@@ -79,8 +79,11 @@
   overflow-wrap: anywhere;
 }
 
-/* An inline link: the padding widens what a finger can hit without moving the lines. */
+/* An inline link: the padding widens what a finger can hit without moving the lines. It sits
+   over the line below, which would otherwise take the lower half of it. */
 .yt-link {
+  position: relative;
+  z-index: 1;
   padding: 12px 0;
 }
 

@@ -99,7 +99,9 @@
   font: 600 16px / 1.05 var(--font-hand);
 }
 
+/* The handwriting leans past its own width; the room keeps the last letter from being cut. */
 .last10-artist {
+  padding-right: 3px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

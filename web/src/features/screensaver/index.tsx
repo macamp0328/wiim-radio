@@ -4,6 +4,8 @@
 //
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face is the one exception: it tunes that station and the screensaver stays.
+// So a keyboard can reach the faces too, Tab and the arrows move between them (and the back key)
+// without leaving, and Enter or Space presses the one in focus.
 import {
   type MouseEvent,
   type PointerEvent,
@@ -31,6 +33,20 @@ export { IDLE_MS, ScreensaverWatch } from './idle';
 /** A finger that travels this far, or rests this long, will not be followed by a click. */
 const SWIPE_PX = 10;
 const HOLD_MS = 600;
+
+/** Keys that move between the faces, and which way. */
+const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/** Keys that are only ever half of a press. */
+const HALVES = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
+
+/** The next face or back key from the one in focus, going round. */
+function moveFocus(root: HTMLElement, step: number): void {
+  const stops = [...root.querySelectorAll<HTMLElement>('[data-face], .saver-back')];
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  const from = at === -1 && step < 0 ? 0 : at;
+  stops[(from + step + stops.length) % stops.length]?.focus();
+}
 
 export interface ScreensaverProps {
   /** Only draw it (the bench): no keys or taps taken over, no wake lock, no way back. */
@@ -70,7 +86,21 @@ function useLeaving(preview: boolean) {
     root.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       // Keys with Ctrl, Alt or Command are the browser's own: they still do their job.
-      if (!(event.ctrlKey || event.altKey || event.metaKey)) event.preventDefault();
+      const browsers = event.ctrlKey || event.altKey || event.metaKey;
+      if (!browsers && HALVES.has(event.key)) return;
+      const step = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : STEPS[event.key];
+      if (!browsers && step !== undefined && root.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        moveFocus(root.current, step);
+        return;
+      }
+      const onStop = (event.target as Element).closest?.('[data-face], .saver-back');
+      if (!browsers && onStop && (event.key === 'Enter' || event.key === ' ')) {
+        event.stopPropagation(); // the button's own press tunes, or goes back
+        return;
+      }
+      if (!browsers) event.preventDefault();
       event.stopPropagation();
       leave();
     };

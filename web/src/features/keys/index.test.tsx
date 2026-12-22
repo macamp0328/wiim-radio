@@ -11,7 +11,7 @@ import {
 } from '../../api';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, StationKey } from './StationKey';
-import { markOf, shortName, songBox, spokenName } from './what';
+import { longWord, markOf, shortName, songBox, spokenName } from './what';
 
 function Toasts() {
   const { toast } = useOnAir();
@@ -437,5 +437,13 @@ describe('words', () => {
     const base = { stale: false, playing: false, tuning: false, listeners: 0 } as StationRow;
     expect(songBox(base).kind).toBe('none');
     expect(spokenName({ ...base, name: 'X', city: 'Y' })).toContain('no song information');
+  });
+});
+
+describe('a long station name', () => {
+  it('is set smaller only when one of its words would not fit the key', () => {
+    expect(longWord('KCRW Eclectic24')).toBe(true);
+    expect(longWord('The Current')).toBe(false);
+    expect(longWord('104.5 Dave FM')).toBe(false);
   });
 });

@@ -57,14 +57,15 @@ export type StripState = 'playing' | 'tuning' | 'stopped';
 
 /**
  * What a screen reader is told when the song changes. It is the same words for the whole of a
- * song, so the live region speaks once per song and not on every tick of the progress.
+ * song, so the live region speaks once per song and not on every tick of the progress. It is
+ * empty while tuning and when stopped.
  */
 export function announcement(
   state: StripState,
   st: Pick<Station, 'name' | 'title' | 'artist' | 'kind' | 'note'> | null,
 ): string {
-  if (state === 'stopped' || !st) return 'Nothing is playing';
-  if (state === 'tuning') return `Tuning in to ${st.name}`;
+  // The ON AIR light says "Off air" and "Tuning in" itself: saying them here too reads them twice.
+  if (state !== 'playing' || !st) return '';
   if (!st.title) return `${st.name} is on`;
   if (isSong(st)) {
     return `Now playing ${st.title}${st.artist ? ` by ${st.artist}` : ''} on ${st.name}`;
