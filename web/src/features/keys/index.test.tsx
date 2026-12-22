@@ -573,3 +573,40 @@ describe('the colour of what a key plays', () => {
     expect(tones(2)).toEqual(['green', 'teal']);
   });
 });
+
+describe('the Christmas tree sticker (#34)', () => {
+  const badge = {
+    id: 'christmas',
+    name: 'Christmas music',
+    reason: '7 of the last 10 songs were Christmas music',
+  };
+  const row = () => sampleSet('house').now.stations[0] as StationRow;
+
+  it('is drawn only on the station that has the badge, hidden from the screen reader', () => {
+    const set = sampleSet('house');
+    const first = set.now.stations[0];
+    if (first) first.badges = [badge];
+    render(
+      <OnAirSample set={set}>
+        <Keys />
+      </OnAirSample>,
+    );
+    const trees = document.querySelectorAll('.stkey-tree');
+    expect(trees).toHaveLength(1);
+    expect(trees[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(trees[0]?.closest('.stkey')).toHaveAttribute('data-tree', 'true');
+  });
+
+  it('is said in the name of the key, tuning in or not', () => {
+    expect(spokenName({ ...row(), badges: [badge] })).toContain(' Christmas music.');
+    expect(spokenName({ ...row(), badges: [badge], tuning: true })).toContain(' Christmas music.');
+    expect(spokenName({ ...row(), badges: [] })).not.toContain('Christmas music.');
+    expect(spokenName(row())).not.toContain('Christmas music.');
+  });
+
+  it('takes no tap and does not move', () => {
+    const rule = keysCss.match(/\.stkey-tree \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('pointer-events: none');
+    expect(rule).not.toMatch(/animation|transition/);
+  });
+});

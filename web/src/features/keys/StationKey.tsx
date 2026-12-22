@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
+import { Tree } from './Tree';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
@@ -66,6 +67,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
 export function StationKey(props: StationKeyProps) {
   const { station: st, onTune, onLast10, hintId, tune, waiting } = props;
   const box = songBox(st);
+  const tree = st.badges?.some((badge) => badge.id === 'christmas') ?? false;
   const programme = box.kind === 'programme';
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -142,6 +144,7 @@ export function StationKey(props: StationKeyProps) {
       data-tuning={String(st.tuning)}
       data-stale={String(st.stale)}
       data-tune={tune}
+      data-tree={tree ? 'true' : undefined}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={cancel}
@@ -185,6 +188,7 @@ export function StationKey(props: StationKeyProps) {
         ) : null}
         {box.note ? <span className="stkey-note">{box.note}</span> : null}
       </Well>
+      {tree ? <Tree /> : null}
       {showsListeners(st) ? (
         <span className="stkey-count" aria-hidden="true">
           {st.listeners}
