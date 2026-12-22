@@ -162,6 +162,11 @@ and `c-stopped.jpg` show the older strip.
   that is old). A Stop that cannot be pressed while there is sound would be the worst outcome, so
   a faded Stop still sends if it is pressed.
 
+### From the sweep, 22 Dec 2026
+
+- **Last 10 has its ten ruled lines from the start** and is written on when the songs come, so the
+  paper does not grow. A long list runs off the foot of the paper.
+
 ## 7. The Guide (E, N, #75)
 
 - What is on across every station, in this style. It scrolls both ways.
@@ -180,6 +185,8 @@ and `c-stopped.jpg` show the older strip.
 - An attention dot on the More key: "No dot at all".
 - On the More screen itself, a streamer that needs a look is flagged as screen F draws it (amber
   lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
+- From the sweep: the streamers' panel keeps its place while the first answer is awaited, and no line
+  claims anything before it ("Every song you saved", not "Nothing saved yet").
 
 ## 9. Signal map (G, M, #77)
 
@@ -216,11 +223,16 @@ and `c-stopped.jpg` show the older strip.
 - Then version, YouTube Music, and HTTPS.
 - One button on the screen changes anything: Bring up to date, which asks twice. That rule is
   older than the redesign and stays (`AGENTS.md`, "Status page").
+- From the sweep: "as of" stands beside the heading, and is left out while the dashboard cannot be
+  reached. A feed's song is title first. Only a feed in trouble has a glowing lamp. Bring up to date
+  has the room of its longest words, so it does not change size when it asks twice.
 
 ## 12. Saved songs and YouTube Music (J, K, #79, #80)
 
 - The Save key stays on the deck. The list of saved songs lives in More.
 - Removing a saved song: "No remove for now".
+- From the sweep: the count stands beside the heading, stations go by their short names, and a long
+  title takes a second line before it is cut. Saving, syncing and sharing move nothing in a row.
 - The set-up screen keeps today's wording and steps.
 
 ## 13. Full screen and HTTPS (L)
