@@ -1,0 +1,219 @@
+/*
+ * The deck asleep, and its waking. One number runs it: --sleep, 1 while locked and 0 awake, on the
+ * shell. The colour of the keys comes up first, then what is written on them. Every rule here hangs on
+ * the shell's data-lock, which is gone once the deck is awake (and never there on the Mac), and none
+ * of them changes a size or a place.
+ */
+@property --sleep {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Typing in the field stirs it (stir.ts): --warm is how much lighter the whole deck lies, --stir one
+   key coming up in its colour and dozing off again, --gleam its small screen. */
+@property --warm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --stir {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --gleam {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.shell[data-lock="locked"] {
+  --sleep: 1;
+  transition: --warm 0.4s var(--ease-out);
+}
+
+.shell[data-lock="waking"] {
+  --sleep: 0;
+  transition: --sleep 0.9s var(--ease-out); /* WAKE_MS in useLock.ts */
+}
+
+/* A hosted build before its first answer: the sign, which is the same in what comes next. */
+.shell[data-lock="hold"] :is(.shell-more, .shell-switch, .shell-deck, .shell-side) {
+  visibility: hidden;
+}
+
+/* ---- the keys. One that plays (the session ran out meanwhile) stays awake ---- */
+.shell[data-lock="locked"] .key.stkey:not([data-playing="true"]),
+.shell[data-lock="waking"] .key.stkey:not([data-playing="true"], [aria-disabled="true"]) {
+  --doze: calc(var(--sleep) * (1 - max(var(--warm), var(--stir))));
+  --pale: calc(var(--doze) * 65%);
+  --line: color-mix(in srgb, var(--faceplate) calc(var(--doze) * 45%), var(--ink));
+  --veil: color-mix(in srgb, var(--faceplate) var(--pale), transparent);
+  border-color: var(--line);
+  background:
+    linear-gradient(var(--veil), var(--veil)) border-box,
+    var(--st-face) border-box;
+  /* theme/parts.css: the lip, the side, its outline, the shade of a station key */
+  box-shadow:
+    0 min(var(--edge), round(8px, var(--px))) 0 var(--sp)
+    color-mix(in srgb, var(--faceplate) var(--pale), var(--key-lip)),
+    0 var(--edge) 0 var(--sp) color-mix(in srgb, var(--faceplate) var(--pale), var(--key-side)),
+    0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line),
+    0 27px 12px color-mix(in srgb, var(--shade-4) calc((1 - var(--doze)) * 100%), transparent),
+    var(--top);
+  transition: none;
+}
+
+.shell[data-lock] .key.stkey:not([data-playing="true"]) .well.stkey-song {
+  background: color-mix(
+    in srgb,
+    var(--readout-green) calc(var(--gleam) * 30%),
+    color-mix(in srgb, var(--well-faded) calc(var(--doze, var(--sleep)) * 100%), var(--well-dark))
+  );
+}
+
+/* Names and songs come once most of the colour has. */
+.shell[data-lock]
+  .stkey:not([data-playing="true"])
+  :is(.stkey-top, .stkey-where, .stkey-show, .stkey-song > *),
+.shell[data-lock] .stkey:not([data-playing="true"]) > :is(.stkey-count, .stkey-tree) {
+  opacity: clamp(0, (0.45 - var(--sleep)) / 0.4, 1);
+}
+
+/* A sleeping key gives a little under a finger, and comes back. */
+.shell[data-lock="locked"] .key.stkey:active {
+  --y: round(3px, var(--px));
+  transform: translateY(var(--y));
+}
+
+/* The rest of the deck is there, and out of reach. */
+.shell[data-lock] :is(.shell-more, .shell-switch, .shell-strip, .shell-bottom) {
+  opacity: calc(1 - 0.5 * var(--sleep));
+}
+
+.shell[data-lock] .shell-side {
+  opacity: calc(1 - var(--sleep));
+}
+
+/* It takes the focus from the field when that goes. It is no control, so it draws no ring. */
+.shell .shell-deck:focus-visible {
+  outline: none;
+}
+
+/* ---- the panel ---- */
+.panel.lock[data-tone="strip"] {
+  position: absolute;
+  z-index: var(--z-engine);
+  top: calc(var(--edge-top) + var(--header-h) + var(--space-4));
+  right: var(--space-3);
+  left: var(--space-3);
+  padding: 10px var(--space-4) 6px;
+  box-shadow:
+    inset 0 5px 8px var(--shade-2),
+    0 6px 0 var(--shade-3);
+}
+
+/* It lifts off the deck, over the top of the page. */
+.shell[data-lock="waking"] .panel.lock {
+  pointer-events: none;
+  animation: lock-lift var(--dur-fold) ease-in both;
+}
+
+@keyframes lock-lift {
+  30% {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(calc(-100% - 90px));
+  }
+}
+
+.shell[data-wide="true"] .panel.lock {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1 / -1 / 2;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, 420px);
+  margin-top: calc(var(--header-h) + var(--under-header) + var(--space-5));
+}
+
+@media (max-height: 480px) {
+  .shell[data-wide="true"] .panel.lock {
+    margin-top: var(--space-3);
+    width: calc(100% - 24px);
+  }
+}
+
+.lock-form {
+  margin: 0;
+}
+
+.lock-label {
+  display: block;
+  margin-bottom: 4px;
+  font: 400 var(--text-7) / var(--lh-name-clip) var(--font-name);
+}
+
+.lock-line {
+  display: flex;
+  gap: 10px;
+}
+
+.lock-field {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-key);
+  background: var(--well-dark);
+  box-shadow: inset 0 5px 7px var(--shade-dark);
+  color: var(--readout-green);
+  font: 400 var(--text-8) / var(--lh-label-clip) var(--font-label);
+}
+
+.lock-field:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.lock .key.lock-go {
+  --shade: 0 0 0 transparent;
+  flex: none;
+  width: 98px;
+  height: 50px;
+  font-size: var(--text-7);
+}
+
+/* Its line is kept, so nothing moves when it speaks. */
+.lock-says {
+  height: 26px;
+  padding-top: 2px;
+  color: var(--red-deep);
+  font: 400 var(--text-7) / 1.2 var(--font-label);
+}
+
+.lock-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.lock-station {
+  min-width: 0;
+  font: 400 var(--text-5) / var(--lh-name-clip) var(--font-name);
+}
+
+.lock-on .key {
+  flex: none;
+  min-width: 74px;
+}

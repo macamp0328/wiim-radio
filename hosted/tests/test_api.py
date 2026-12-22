@@ -1,5 +1,5 @@
 """The API, on a memory store filled by hand and with a stand-in for YouTube: nothing here touches
-the network."""
+the network. The password gate is open here; test_auth.py is about that."""
 import base64
 import contextlib
 import io
@@ -56,7 +56,7 @@ class Base(unittest.TestCase):
         self.addCleanup(quiet.__exit__, None, None, None)
 
     def make(self, secret=SECRET, api_key=KEY):
-        return api.Api(self.store, secret=secret, api_key=api_key, stations=[self.one, self.two],
+        return api.Api(self.store, local.NoGate(), secret=secret, api_key=api_key, stations=[self.one, self.two],
                        clock=lambda: self.now, opener=self.youtube)
 
     def on_air(self, info, st=None, at=None, on=None, log=True, **more):

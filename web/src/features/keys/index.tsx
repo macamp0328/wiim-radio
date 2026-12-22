@@ -67,6 +67,7 @@ export default function Keys() {
               onLast10={openLast10}
               hintId={hintId}
               tune={st.slot === tuning.slot ? tune : undefined}
+              asleep={onAir.locked}
               waiting={mode === 'house' && switching !== null}
             />
           </li>

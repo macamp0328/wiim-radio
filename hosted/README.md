@@ -10,7 +10,7 @@ deployed**; that is #94.
 | `poller.py` | The one-minute poller and the guide refresher |
 | `api.py` | The HTTP API behind a Lambda Function URL, the same `/api/*` the page asks the Mac |
 | `local.py` | That API on this computer, fed by a real poller, for trying the page (not bundled) |
-| `auth.py` | The password gate, later Google Sign-In (#93, #95) |
+| `auth.py` | The password gate, and the command that makes its settings; later Google Sign-In (#95) |
 | `package.py` | Makes the Lambda bundle |
 | `template.yaml` | The AWS SAM template: one table, three functions, two schedules, their roles and logs |
 | `tests/` | Offline tests, run by `python3 dev.py check` |
@@ -42,6 +42,10 @@ listener). To see the page against it, in `web/`:
 ```sh
 ONAIR_TRIAL_URL=http://127.0.0.1:8787 npm run dev:trial
 ```
+
+Add `--lock` to try the password gate: it makes up a password for that run and prints it. Without it
+everyone is let in. The `Secure` cookie needs no help over plain http here: Chrome 159 keeps it on
+127.0.0.1 and on localhost, `__Host-` name and all (tried 22 Dec 2026; no other browser was).
 
 The page shows itself as This phone only, because `/api/now` has no `devices`. Share needs
 `YOUTUBE_API_KEY` in the environment and says it is not set up without one.
@@ -80,6 +84,7 @@ the stored schedule; with nothing stored, as on the very first run, it takes the
 | `GET /api/saved` | An empty list, until accounts (#95) |
 | `POST /api/share` | The song's link and a message, as on the Mac (see below) |
 | `POST /api/play/<slot>`, `/api/stop`, `/api/presets/apply`, `/api/save`, `/api/saved/sync`, `/api/youtube/config` | 501 with a sentence saying why |
+| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | See "The password" |
 | Anything else | 404 |
 
 Every answer is JSON and `no-store`. A fault gives `Something went wrong` and a line in the log, with
@@ -99,10 +104,60 @@ and would only cost reads here.
 | `x-onair-proxy-secret` | The same secret as the `ProxySecret` parameter of the template (32 characters or more) |
 | `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
+| `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords |
 
-It must pass `Content-Type` on and must not pass on any `x-onair-*` header a visitor sends. A request
+It must pass `Content-Type`, `Cookie` and `Set-Cookie` on and must not pass on any `x-onair-*` header a visitor sends. A request
 without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
 it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
+
+## The password
+
+One password for everyone (#93). After the proxy's secret, every route but the three `/api/auth` ones
+answers 401 without a good session cookie. The 401 of `/api/now` also has `asleep`: each station's slot and
+colours, so that the page can draw its keys in their places before the password (`web/README.md`, "The
+lock"). No name, song or listener is in it.
+
+The page for this site is built with `VITE_ONAIR_HOSTED=1 npm run build` in `web/` (for #94), so that it
+never shows an empty deck before it knows whether it is locked.
+
+| Asked | Answered |
+| :--- | :--- |
+| `POST /api/auth/login` with `{"password": "..."}` | 200 and the cookie, 401 `Wrong password`, or 429 `Try again later` |
+| `POST /api/auth/logout` with `{}` | 200, and this browser's cookie is cleared |
+| `GET /api/auth/me` | `{"authenticated": true or false, "mode": "passphrase"}` |
+
+**Setting it** (for #94). Both commands run on Miles's own computer. The first asks for the password
+twice without showing it, and takes it from nowhere else, so it is in no shell history, file or log:
+
+```sh
+python3 -m hosted.auth password      # prints the PasswordHash parameter
+python3 -m hosted.auth key           # prints the CookieKey parameter
+```
+
+Treat both as secrets: they belong in the deployment's parameters only. If either is missing or makes
+no sense the site answers 503 to everything.
+
+**Changing it, or logging everyone out:** run `python3 -m hosted.auth password` again and deploy with
+the new `PasswordHash`. The cookies are signed with a key made from both settings, so every old one
+stops working at once, even if the password typed was the same. A new `CookieKey` does it too.
+Logging out clears one browser's cookie; nothing about sessions is stored, so a copied cookie works
+until it runs out or everyone is logged out.
+
+**The cookie** is `__Host-onair`: signed, `HttpOnly`, `Secure`, `SameSite=Lax`, 30 days, with the day
+it runs out inside the signature.
+
+**Guessing.** Wrong passwords are counted in the table in windows of 15 minutes: 10 from one address,
+200 from everyone together. One person at one address can therefore only shut out themselves (and
+whoever shares that address), for 15 minutes at most. Someone with 20 or more addresses could hold up
+new logins for as long as they go on; people already in are never affected. An address is stored only as
+a keyed hash that changes every window. All IPv6 addresses of one /56 count as one. At 200 a window,
+that is 19,200 guesses a day, so the password has to be long: the command wants 12 characters.
+
+**scrypt** is set to 32 MB and one pass (`n` 2^15, `r` 8): 0.05 s on the Mac. A 256 MB function has
+about a seventh of a processor, so it should take most of a second there. That is an estimate, to be
+measured in #94; the function's limit is 15 seconds. A login is 2 writes, and 2 more when it is right.
+
+## Share and badges
 
 **Share and the YouTube quota.** A search costs 100 of the day's 10,000 units, and anyone on the site
 can press Share. So a song is searched for only when the station named really played it (it is on the
@@ -171,7 +226,8 @@ So the number of pages open does not matter to `/api/now`, only the number of in
 a new account 10 at once, which would read 5 units a second at the very most, guide and all, against
 20 provisioned. `/api/history` is asked when someone opens Last 10.
 
-**Writes by the API** are Share's alone: a count and the kept answer, at most 60 of each a day. The
+**Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the
+gate's (2 to 4 a login; an instance that has been told an address is out of tries stops asking). The
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3

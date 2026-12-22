@@ -40,6 +40,7 @@ describe('the public surface of web/src/api', () => {
       'no-youtube',
       'padded',
       'hosted',
+      'locked',
       'no-place',
     ]);
   });
