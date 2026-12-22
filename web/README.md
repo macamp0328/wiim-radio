@@ -26,7 +26,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
-| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at ten sizes in headless Chrome and measures them. About 40 seconds, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at twelve sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
@@ -134,11 +134,13 @@ screensaver never draw one round themselves.
 ## The look: `src/theme/`
 
 Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page
-`#/bench/theme` shows every part in every state, and is the reference.
+`#/bench/theme` shows every part in every state, and is the reference. Never write a raw border width or
+colour: the tokens are in `tokens.css`, and `pixel.ts` keeps borders even on a phone's own pixels.
+`stationMark()` gives the letters that stand in for a missing logo.
 
 | Part | Props | Notes |
 | --- | --- | --- |
-| `Key` | `tone` (`cream` `teal` `red` `amber` `pink`), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (13 px for `deep`, 9 px for `tall`), washed out when `disabled`. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
+| `Key` | `tone` (`cream` `teal` `red` `amber` `pink`), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (12 px for `deep`, 9 px for `tall`), pale but readable when `disabled`. `::before` is its press area. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
 | `KeyLink` | the same without `latched`, and `href` | The same key as an `<a>` |
 | `Panel` | `tone` (`panel` `strip` `tray`), `as` | The inset panel |
 | `Well`, `Readout` | `tone` (`dark` `white`), (`green` `teal`) | The black readout box and its two kinds of type; the white logo square |
@@ -283,8 +285,8 @@ The bench builds with the page (in its own chunk), so a preview can show every s
 `npm run check:design` looks at what a person looking at the layout misses. It builds the page, serves
 **the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
-phone sizes 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9 with Chrome's bar showing),
-412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 915x412 (a phone on its side) and at
+phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
+360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 915x412 (a phone on its side) and at
 1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
@@ -297,6 +299,7 @@ so it gives the same answer at any hour. Run it before a pull request that chang
 | `TAP TARGET` | Under 40 by 40 px. |
 | `CONTRAST` | Text under 4.5:1, or 3:1 from 24 px (18.66 px bold). Every colour of a gradient counts. |
 | `OFF SCREEN`, `GESTURE BAR`, `COVERED` | Out of reach, under Android's gesture bar (24 px) when scrolled to the end, or under something else. |
+| `CUT EDGE` | A tray that scrolls ends in the middle of a line of text or on the foot of a key, so it looks cut off and not as if more is below. Whole screens and sheets are left out: there the words decide where the edge falls. |
 | `MOVES` | Something fixed changed size or place: when the song changed, when Save, Share, Sync or Bring up to date was pressed, or between two states of the house (`FIXED_PARTS`). A key that sinks when pressed is no move. |
 | `GROWS` | A panel that stood there from the start takes another size when the first answer comes. |
 | `FILLS IN`, `LATE FONTS`, `LATE LOGOS` | What jumps on a slow first load, one line for each screen. |
@@ -338,10 +341,11 @@ adb forward tcp:9360 localabstract:chrome_devtools_remote      # the check reach
 npm run check:design -- --port=9360
 ```
 
-Port 5183 on the Mac must be free. Android's own text size (Settings, Display) does not reach a page in
+Port 5183 on the Mac must be free. An emulator can stand in for Miles's phone: `adb shell wm size 1280x2856`
+and `adb shell wm density 480` (or `960x2142` and `360`), and `wm size reset` and `wm density reset` after. Android's own text size (Settings, Display) does not reach a page in
 Chrome 133: at 1.3 every box measured the same as at 1.0.
 
-It also checks itself: every full or partial run first puts eight old faults back into the page and
+It also checks itself: every full or partial run first puts nine faults back into the page and
 stops if it does not find each of them.
 
 ## Rules that hold here

@@ -39,10 +39,19 @@ const TYPES = {
 };
 
 export async function serve(dist, port = 0) {
-  const gates = new Map(); // host name -> what it waits for
+  const gates = new Map(); // host name -> what its slow answers wait for
   const gateFor = (name) => {
-    if (!gates.has(name)) gates.set(name, Promise.withResolvers());
+    if (!gates.has(name)) {
+      const { promise, resolve } = Promise.withResolvers();
+      gates.set(name, { open: resolve, turn: promise });
+    }
     return gates.get(name);
+  };
+  /** After release() one at a time, 60 ms apart, so that each is drawn before the next one comes. */
+  const held = (name) => {
+    const gate = gateFor(name);
+    gate.turn = gate.turn.then(() => new Promise((r) => setTimeout(r, 60)));
+    return gate.turn;
   };
   const houses = new Map();
   const houseFor = (name) => {
@@ -63,7 +72,7 @@ export async function serve(dist, port = 0) {
     if (path.startsWith('/api/')) {
       let body = '';
       for await (const chunk of req) body += chunk;
-      if (name.startsWith('answers')) await gateFor(name).promise;
+      if (name.startsWith('answers')) await held(name);
       const answer = await houseFor(name).fetch(path, {
         method: req.method,
         ...(body ? { body } : {}),
@@ -72,7 +81,7 @@ export async function serve(dist, port = 0) {
       res.end(await answer.text());
       return;
     }
-    if (name.startsWith('fonts') && extname(path) === '.woff2') await gateFor(name).promise;
+    if (name.startsWith('fonts') && extname(path) === '.woff2') await held(name);
     try {
       const file = join(dist, normalize(path === '/' ? '/index.html' : path));
       const data = await readFile(file);
@@ -87,7 +96,7 @@ export async function serve(dist, port = 0) {
   return {
     url: (name, hash) => `http://${name}.localhost:${at}/${hash}`,
     house: houseFor,
-    release: (name) => gateFor(name).resolve(),
+    release: (name) => gateFor(name).open(),
     stop: () => {
       server.closeAllConnections();
       server.close();

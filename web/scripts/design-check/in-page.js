@@ -483,6 +483,46 @@
     }
   }
 
+  /**
+   * A tray (a list in a panel's frame) that goes on below should look like it: its edge falls on a
+   * key's face or between two rows. Through a line of text, or on the foot of a key, it looks cut
+   * off. A whole screen or sheet that scrolls is left out: there the words decide where it falls.
+   */
+  function checkFold(root, lines, add) {
+    for (const box of root.querySelectorAll('.panel *')) {
+      if (box.scrollHeight <= box.clientHeight + 2 || box.scrollTop > 0) continue;
+      if (!/auto|scroll/.test(cs(box).overflowY) || !shown(box)) continue;
+      const edge = Math.min(
+        box.getBoundingClientRect().top + box.clientTop + box.clientHeight,
+        ...clippers(box).map((c) => c.bottom),
+      );
+      const at = (from, to) => edge > from + 0.75 && edge < to - 0.75;
+      const line = lines.find(
+        (l) => box.contains(l.el) && at(l.rect.top, l.rect.bottom) && at(l.ink.top, l.ink.bottom),
+      );
+      if (line) {
+        const { top, bottom } = line.ink;
+        const by = Math.min(edge - top, bottom - edge);
+        add('fold', selector(box), `its edge runs through a line of text: ${quote(line.text)}`, by);
+      }
+      for (const key of box.querySelectorAll('.key')) {
+        const r = key.getBoundingClientRect();
+        // The foot is a shadow; the key's press area (::before) reaches to the end of it.
+        const face = r.bottom - px(cs(key).borderBottomWidth);
+        const foot = face - px(getComputedStyle(key, '::before').bottom);
+        if (!shown(key) || !at(face, foot)) continue;
+        const shows = round(edge - face);
+        add(
+          'fold',
+          selector(box),
+          `its edge falls on the foot of ${selector(key)}: ${shows} of ${round(foot - face)} px show`,
+          foot - edge,
+        );
+        break;
+      }
+    }
+  }
+
   /** Off the screen with no way to scroll to it, or under the phone's gesture bar. */
   function checkEdges(root, lines, inset, add) {
     const wide = document.documentElement.clientWidth;
@@ -610,6 +650,7 @@
       if (!bench) {
         checkEdges(root, lines, inset, add);
         checkCovered(lines, add);
+        checkFold(root, lines, add);
       }
     }
     return faults;

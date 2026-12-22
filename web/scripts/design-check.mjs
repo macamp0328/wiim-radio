@@ -41,6 +41,9 @@ const TABS = phone ? 1 : 6; // a phone draws only the tab in front
 
 // The phones, as their browser reports them. `inset` is Android's gesture bar.
 const SIZES = [
+  // Miles's phone, a Pixel 11 Pro, with Chrome's bar showing, at Android's two resolutions.
+  { name: '427x817', w: 427, h: 817, dpr: 3 },
+  { name: '427x817 at 2.25', w: 427, h: 817, dpr: 2.25 },
   { name: '360x640', w: 360, h: 640, dpr: 3 },
   { name: '360x800', w: 360, h: 800, dpr: 3 },
   { name: '384x832', w: 384, h: 832, dpr: 2.8125 },
@@ -61,9 +64,11 @@ const sizes = phone
   : args.size
     ? SIZES.filter((s) => s.name.startsWith(args.size))
     : SIZES;
-// The other sample sets, and the moving checks, are looked at here only.
+// The other sample sets are looked at here only: Miles's phone and the smallest one of today.
 const SMALL = '360x640';
-const FLOW_SIZES = ['phone', SMALL, '412x915', '1180x820'];
+const SET_SIZES = ['phone', '427x817', SMALL];
+// What moves when something happens or comes late.
+const FLOW_SIZES = [...SET_SIZES, '1180x820'];
 
 const ROUTES = ['#/', ...SCREEN_NAMES.map((name) => `#/${name}`), '#/last10/7'];
 const BENCHES = [
@@ -144,6 +149,7 @@ const BREAKS = [
   ],
   ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
+  ['fold', '.keys-grid', '.keys-grid { flex: none !important; height: 130px }'],
 ];
 
 // ---- the work ------------------------------------------------------------------------------
@@ -164,7 +170,7 @@ for (const size of sizes) {
   for (const page of BENCHES) jobs.push({ kind: 'look', page, set: 'house', size });
   for (const page of ROUTES) {
     jobs.push({ kind: 'look', page, set: 'house', size });
-    if (size.name !== SMALL && !(phone && page === '#/')) continue;
+    if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
@@ -175,15 +181,17 @@ for (const size of sizes) {
       jobs.push({ kind: 'look', page, set: 'house', size, motion: true, note: 'with motion' });
   }
   if (FLOW_SIZES.includes(size.name)) {
-    for (const flow of FLOWS) {
-      // What a late font or answer moves on one phone it moves on the other.
-      if (!flow.late || size.name !== '412x915') jobs.push({ kind: 'flow', ...flow, size });
-    }
+    for (const flow of FLOWS) jobs.push({ kind: 'flow', ...flow, size });
   }
 }
 const todo = jobs.filter((j) => wanted(j.page));
 for (const fault of BREAKS)
-  todo.unshift({ kind: 'prove', page: '#/', size: phone ? PHONE : SIZES[0], fault });
+  todo.unshift({
+    kind: 'prove',
+    page: '#/',
+    size: phone ? PHONE : SIZES.find((s) => s.name === SMALL),
+    fault,
+  });
 const faults = new Map(); // check + selector -> { check, sel, places: [...] }
 function add(check, sel, text, by, place) {
   const key = `${check}|${sel}`;
@@ -517,6 +525,7 @@ const WORDS = {
   off: 'OFF SCREEN',
   safe: 'GESTURE BAR',
   covered: 'COVERED',
+  fold: 'CUT EDGE',
   moves: 'MOVES',
   grows: 'GROWS',
   answers: 'FILLS IN',

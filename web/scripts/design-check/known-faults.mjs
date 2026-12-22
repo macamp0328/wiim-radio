@@ -9,25 +9,9 @@
 //   phone   true: only a real phone shows it (--port), so a run on the Mac does not miss it
 export const KNOWN = [
   // ---- sweep-deck ----
-  { owner: 'sweep-deck', check: 'letters', sel: '.stkey-name' },
-  { owner: 'sweep-deck', check: 'letters', sel: '.stub strong' },
-  { owner: 'sweep-deck', check: 'letters', sel: '.tune-name' },
-  { owner: 'sweep-deck', check: 'short', sel: '.link-row-sub' },
-  { owner: 'sweep-deck', check: 'short', sel: '.readout.stkey-main' },
-  { owner: 'sweep-deck', check: 'short', sel: '.readout.stkey-sub' },
-  { owner: 'sweep-deck', check: 'short', sel: '.stkey-city' },
+  { owner: 'sweep-deck', check: 'fold', sel: '.keys-grid' },
+  { owner: 'sweep-deck', check: 'letters', sel: '.stkey-name', phone: true },
   { owner: 'sweep-deck', check: 'short', sel: '.stkey-name' },
-  { owner: 'sweep-deck', check: 'short', sel: '.stkey-note' },
-  { owner: 'sweep-deck', check: 'short', sel: '.strip-city' },
-  { owner: 'sweep-deck', check: 'short', sel: '.strip-title' },
-  { owner: 'sweep-deck', check: 'short', sel: '.tune-city' },
-  { owner: 'sweep-deck', check: 'short', sel: '.well.demo-song .readout' },
-  { owner: 'sweep-deck', check: 'spill', sel: '.demo-station-name out of .key.demo-station' },
-  { owner: 'sweep-deck', check: 'large', sel: '.well.stkey-logo img' },
-  { owner: 'sweep-deck', check: 'moves', sel: '[data-slot="light"]' },
-  { owner: 'sweep-deck', check: 'grows', sel: '.panel.keys-tray' },
-  { owner: 'sweep-deck', check: 'grows', sel: '.panel.strip' },
-  { owner: 'sweep-deck', check: 'answers', sel: '#/' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/guide' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/last10' },
@@ -36,7 +20,6 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'fonts', sel: '#/saved' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/status' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/youtube' },
-  { owner: 'sweep-deck', check: 'logos', sel: '#/' },
   // ---- sweep-views ----
   { owner: 'sweep-views', check: 'letters', sel: '.guide-plate-head' },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-title' },
@@ -58,8 +41,6 @@ export const KNOWN = [
   { owner: 'sweep-views', check: 'short', sel: '.saver-step' },
   { owner: 'sweep-views', check: 'large', sel: '.well.saver-logo img' },
   { owner: 'sweep-views', check: 'covered', sel: '.key.screen-back' },
-  { owner: 'sweep-views', check: 'answers', sel: '#/guide' },
-  { owner: 'sweep-views', check: 'answers', sel: '#/map' },
   // ---- sweep-screens ----
   { owner: 'sweep-screens', check: 'letters', sel: '.more-streamer-name', phone: true },
   { owner: 'sweep-screens', check: 'letters', sel: '.saved-title', phone: true },
@@ -83,8 +64,6 @@ export const KNOWN = [
   { owner: 'sweep-screens', check: 'moves', sel: '.status-streamer' },
   { owner: 'sweep-screens', check: 'answers', sel: '#/last10' },
   { owner: 'sweep-screens', check: 'answers', sel: '#/more' },
-  { owner: 'sweep-screens', check: 'answers', sel: '#/saved' },
-  { owner: 'sweep-screens', check: 'answers', sel: '#/status' },
   { owner: 'sweep-screens', check: 'answers', sel: '#/youtube' },
 ];
 
