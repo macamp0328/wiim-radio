@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v51 (22 Dec 2026): Claude reviews every push to a pull request
+
+- Changed: Claude now reviews every push to a pull request. Before, it skipped pushes that only changed docs or only merged `main` in, and pushes whose checks failed.
+- Changed: the review starts at the same time as the checks, so it arrives sooner.
+- Fixed: code could go in without a review when its checks failed, or another push followed quickly, and that next push only merged `main` in.
+
 ## v50 (22 Dec 2026): The groundwork for the hosted site
 
 - New: a `hosted/` folder, the start of the radio on the internet (#90, part of #33): how songs,
