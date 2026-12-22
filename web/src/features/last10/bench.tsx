@@ -1,7 +1,7 @@
 // Last 10 in each of its states, on a copy of the shell's sheet. Most states are a named sample set;
 // the ones the sets do not hold (a news station's shows, a list that would not load...) answer
 // the history request themselves.
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createClient,
   createSampleAudio,
@@ -9,9 +9,14 @@ import {
   createStore,
   type HistoryEntry,
   OnAirProvider,
+  useOnAir,
 } from '../../api';
 import { defineBench } from '../../bench/types';
+import { Sheet } from '../../theme';
+import { StationKey } from '../keys/StationKey';
 import Last10 from './index';
+import { songLines } from './lines';
+import { type SheetParts, Slip } from './slip';
 
 /** The sheet as the shell draws it round the feature, with a close key that does nothing. */
 function OnPaper({ slot }: { slot?: string }) {
@@ -25,6 +30,42 @@ function OnPaper({ slot }: { slot?: string }) {
           <Last10 slot={slot} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The paper on its way out of a key, standing still `v` ms after the hold is done (film.ts). */
+function Film({ v, sheet = false }: { v: number; sheet?: boolean }) {
+  const { stations, history } = useOnAir();
+  const room = useRef<HTMLDivElement>(null);
+  const parts = useRef<SheetParts>(null);
+  const three = stations.slice(4, 7);
+  const [, station] = three;
+  const lines = useRef<string[]>([]);
+  lines.current = songLines(station, station ? history[station.slot]?.data?.entries : undefined);
+  useLayoutEffect(() => {
+    const key = room.current?.querySelectorAll<HTMLElement>('.stkey')[1];
+    if (!key || !room.current) return;
+    const slip = new Slip(key, undefined, lines.current, room.current);
+    slip.freeze(v, parts.current ?? undefined);
+    return () => slip.end();
+  }, [v]);
+  return (
+    <div className="last10-film" ref={room}>
+      <div className="keys-tray">
+        <ul className="keys-grid">
+          {three.map((st) => (
+            <li key={st.slot} className="keys-cell">
+              <StationKey station={st} onTune={() => {}} onLast10={() => {}} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      {sheet ? (
+        <Sheet label="Last 10" onClose={() => {}} leaving parts={parts}>
+          <Last10 slot={String(station?.slot)} />
+        </Sheet>
+      ) : null}
     </div>
   );
 }
@@ -160,5 +201,10 @@ export default defineBench({
       ),
     },
     { name: 'No station on that key', render: () => <OnPaper slot="99" /> },
+    { name: 'The paper: half way through the hold', render: () => <Film v={-250} /> },
+    { name: 'The paper: the hold is done', render: () => <Film v={0} /> },
+    { name: 'The paper: rolling up', render: () => <Film v={230} sheet /> },
+    { name: 'The paper: in the air', render: () => <Film v={360} sheet /> },
+    { name: 'The paper: unrolling', render: () => <Film v={540} sheet /> },
   ],
 });

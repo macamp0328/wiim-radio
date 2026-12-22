@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "check:overflow": "node scripts/overflow-check.mjs",
     "check:design": "node scripts/design-check.mjs",
+    "check:hold": "node scripts/hold-check.mjs",
     "check:entry": "node scripts/entry-check.mjs",
     "icons": "node scripts/icons.mjs"
   },

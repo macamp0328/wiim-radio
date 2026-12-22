@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
+import type { Slip } from '../last10/slip';
 import { Tree } from './Tree';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
@@ -15,13 +16,23 @@ import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } 
 export const LONG_PRESS_MS = 500;
 /** How far the finger may drift (px) before it is a scroll or a swipe, not a long press. */
 export const LONG_PRESS_SLOP = 10;
+/** A press longer than this is no tap: the paper is on its way out by then, and it does not tune. */
+export const TAP_MS = 300;
+/** The little buzz on a phone when the hold is done. */
+const BUZZ_MS = 12;
+/** A click comes this soon after its finger lifts, or not at all. */
+const CLICK_AFTER_MS = 400;
 
 export interface StationKeyProps {
   station: StationRow;
   /** A tap, or Enter. */
   onTune: (station: StationRow) => void;
   /** A long press, or Shift+Enter: show that station's last songs without tuning to it. */
-  onLast10: (station: StationRow) => void;
+  onLast10: (station: StationRow, slip?: Slip) => void;
+  /** The paper for a press on this key, still inside it (last10/slip.ts). */
+  slipFor?: (station: StationRow, key: HTMLElement) => Slip;
+  /** Held too long for a tap: its last songs will be wanted. */
+  onMeant?: (station: StationRow) => void;
   /** The id of the one hidden sentence that says the key has this second action. */
   hintId?: string;
   /** The tuning-in motion on this key (#81): `tuning`, `waiting` or `locking`. */
@@ -30,6 +41,18 @@ export interface StationKeyProps {
   waiting?: boolean;
   /** The hosted site is locked (features/auth): in its place, out of reach of Tab. */
   asleep?: boolean;
+}
+
+/** The press that is on the key now. */
+interface Press {
+  /** When the finger came down, by its own event: a busy page hears of it late. */
+  at: number;
+  x: number;
+  y: number;
+  slip: Slip | undefined;
+  timers: ReturnType<typeof setTimeout>[];
+  /** Stops listening for a scroll. */
+  over: AbortController;
 }
 
 /** The logo square: the station's own logo once it can be painted, else its drawn mark. */
@@ -67,50 +90,90 @@ function Logo({ logo, name }: { logo: string; name: string }) {
  * A key that is being tuned stays latched (it drops at once); the lamp turns amber.
  */
 export function StationKey(props: StationKeyProps) {
-  const { station: st, onTune, onLast10, hintId, tune, waiting, asleep } = props;
+  const { station: st, onTune, onLast10, slipFor, onMeant, hintId, tune, waiting, asleep } = props;
   const box = songBox(st);
   const tree = st.badges?.some((badge) => badge.id === 'christmas') ?? false;
   const programme = box.kind === 'programme';
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const fired = useRef(false);
+  const press = useRef<Press | null>(null);
+  /** This press did something else than a tap, so the click that may follow does not tune. */
+  const spent = useRef(false);
   const kind = useRef<string>('mouse');
 
-  const cancel = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    start.current = null;
+  /** The key is not being held any more. Says which press that was. */
+  const letGo = () => {
+    const was = press.current;
+    press.current = null;
+    for (const timer of was?.timers ?? []) clearTimeout(timer);
+    was?.over.abort();
+    return was;
   };
+  /** It was no hold: its paper drops back into the key. */
+  const giveUp = () => letGo()?.slip?.drop();
 
   // A key that goes away mid-press must not open Last 10 afterwards.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cancel only touches refs
-  useEffect(() => cancel, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: giveUp only touches refs
+  useEffect(() => () => void giveUp(), []);
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0) return;
-    cancel();
-    fired.current = false;
+    if (e.button !== 0 || !e.isPrimary) return;
+    giveUp();
+    spent.current = false;
     kind.current = e.pointerType || 'mouse';
-    start.current = { x: e.clientX ?? 0, y: e.clientY ?? 0 };
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      fired.current = true;
-      onLast10(st);
-    }, LONG_PRESS_MS);
+    const key = e.currentTarget;
+    const slip = slipFor?.(st, key);
+    slip?.hold();
+    const over = new AbortController();
+    press.current = {
+      at: e.timeStamp,
+      x: e.clientX,
+      y: e.clientY,
+      slip,
+      over,
+      timers: [
+        setTimeout(() => onMeant?.(st), TAP_MS),
+        setTimeout(() => {
+          letGo(); // and the paper is the sheet's now
+          spent.current = true;
+          if (kind.current !== 'mouse') navigator.vibrate?.(BUZZ_MS);
+          // Where focus goes back to. A touch has not put it there.
+          key.focus({ preventScroll: true });
+          onLast10(st, slip);
+        }, LONG_PRESS_MS),
+      ],
+    };
+    const scrolled = (scroll: Event) => {
+      if (!(scroll.target as Node).contains(key)) return;
+      spent.current = true;
+      giveUp();
+    };
+    document.addEventListener('scroll', scrolled, { capture: true, signal: over.signal });
   };
 
   const move = (e: PointerEvent<HTMLButtonElement>) => {
-    const from = start.current;
-    if (!from || !timer.current) return;
-    if (Math.hypot((e.clientX ?? 0) - from.x, (e.clientY ?? 0) - from.y) > LONG_PRESS_SLOP) {
-      cancel();
+    const from = press.current;
+    if (!from) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > LONG_PRESS_SLOP) {
+      // A finger that slides off or scrolls has not pressed the key. A mouse may wander on it.
+      if (kind.current !== 'mouse') spent.current = true;
+      giveUp();
+    }
+  };
+
+  const up = (e: PointerEvent<HTMLButtonElement>) => {
+    const was = letGo();
+    if (was && e.timeStamp - was.at > TAP_MS) spent.current = true;
+    was?.slip?.drop(!spent.current);
+    // The click comes right after this, or never: a later one is another press.
+    if (spent.current) {
+      setTimeout(() => {
+        if (!press.current) spent.current = false;
+      }, CLICK_AFTER_MS);
     }
   };
 
   const click = (e: MouseEvent<HTMLButtonElement>) => {
-    if (fired.current) {
-      // The press that opened Last 10 must not also tune.
-      fired.current = false;
+    if (spent.current) {
+      spent.current = false;
       e.preventDefault();
       return;
     }
@@ -118,10 +181,10 @@ export function StationKey(props: StationKeyProps) {
   };
 
   const keydown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    fired.current = false;
+    spent.current = false;
     if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault(); // no click: Shift+Enter is the long press, not a tap
-      onLast10(st);
+      if (!e.repeat) onLast10(st, slipFor?.(st, e.currentTarget));
     }
   };
 
@@ -149,13 +212,18 @@ export function StationKey(props: StationKeyProps) {
       data-tune={tune}
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onPointerLeave={cancel}
+      onPointerUp={up}
+      onTouchEnd={(e) => {
+        // By now the sheet lies under this finger. Without this the browser makes a click of it
+        // there, on whatever it lifts from: Save, or Share.
+        if (spent.current && e.cancelable) e.preventDefault();
+      }}
+      onPointerCancel={giveUp}
+      onPointerLeave={giveUp}
       onContextMenu={(e) => {
         // A touch long press must not pop the phone's own menu, and a mouse right-click on a
         // key has nothing useful to offer either.
-        if (kind.current !== 'mouse' || fired.current) e.preventDefault();
+        if (kind.current !== 'mouse' || spent.current) e.preventDefault();
       }}
       onClick={click}
       onKeyDown={keydown}

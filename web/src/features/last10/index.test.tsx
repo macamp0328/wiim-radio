@@ -214,7 +214,10 @@ describe('last10', () => {
     for (const state of bench.states) {
       const view = render(provideSample(state.render(), state.sample));
       await settle();
-      expect(view.container.textContent, state.name).toContain(HINT);
+      // while the slip is in its key there is no sheet yet, only the paper that says what it is
+      const inKey = view.container.querySelector('.last10-film:not(:has(.sheet)) .slip-head');
+      if (inKey) expect(inKey, state.name).toHaveTextContent('Last 10');
+      else expect(view.container.textContent, state.name).toContain(HINT);
       view.unmount();
     }
   });

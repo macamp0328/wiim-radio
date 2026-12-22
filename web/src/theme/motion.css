@@ -50,18 +50,6 @@
   }
 }
 
-/* A sheet unfolds upwards from its bottom edge. */
-@keyframes unfold {
-  from {
-    transform: translateY(40px) scaleY(0.3);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* Rows arrive on a sheet one after another (delay each by hand). */
 @keyframes rowIn {
   from {

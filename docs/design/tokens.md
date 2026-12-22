@@ -259,7 +259,14 @@ beat of it. Under reduced motion it sounds and holds still.
 | Play from stopped: the strip rises | `rise` | 0.3 s |
 | Save: the heart | `heart`, `puff` | 0.5 s |
 | Share: the arrow flies | `fly` | 0.55 s |
-| A sheet opens | `unfold` | 0.35 s, `ease-out` |
+| A key is held: the slip comes out | `film.ts` | The 0.5 s of the hold, from 0.09 s on |
+| The slip comes out of a key that was pressed | `film.ts` | 0.14 s |
+| Last 10 opens: the slip comes free, flies rolled up, unrolls | `film.ts` | 0.17 s, 0.3 s, 0.4 s |
+| Last 10 closes: the same backwards | `film.ts` | 1.8 times as fast, about 0.6 s |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
 | Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest | No clock |
+
+The paper of Last 10 (`web/src/features/last10/film.ts`, #169) has no keyframes in the stylesheets.
+Each picture is worked out from its time, so it can stop and turn round anywhere, and the browser
+gets them as an animation of `transform` and `opacity` only. All its numbers are at the top of that file.

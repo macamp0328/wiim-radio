@@ -1,7 +1,8 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
-import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
+import { Last10Sheet } from '../features/last10/Last10Sheet';
+import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
 import { features, slots, watchers } from './features';
 import { parseHash, type Route } from './routes';
@@ -149,13 +150,14 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
           <FramedScreen key={screen} name={screen} />
         </div>
       ) : null}
-      {sheet ? (
-        <Sheet label="Last 10" onClose={closeSheet}>
-          <div data-slot="last10" data-of={sheet.slot}>
-            <features.last10 slot={sheet.slot} />
+      {/* Always here: it stays on the page until its paper is back in the key it came from. */}
+      <Last10Sheet at={sheet} onClose={closeSheet}>
+        {(slot) => (
+          <div data-slot="last10" data-of={slot}>
+            <features.last10 slot={slot} />
           </div>
-        </Sheet>
-      ) : null}
+        )}
+      </Last10Sheet>
       {/* Draws nothing: it starts the screensaver when the page is left alone. */}
       <watchers.screensaver />
     </div>
@@ -170,7 +172,8 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
  *   engine      a layer over the deck for the player and the tuning-in show
  *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the side
  *               panel when the window is wide
- *   sheet       Last 10, which unfolds over the deck, or over the screen it was opened from
+ *   sheet       Last 10, a paper that comes out of a key and lies over the deck, or over the
+ *               screen it was opened from
  *   toast       the one toast of the data layer, drawn under the header (ToastHost). Raise it
  *               with useOnAir().actions.toast(message, kind); there is no second way
  */
