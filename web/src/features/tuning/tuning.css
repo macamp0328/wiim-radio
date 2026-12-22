@@ -451,14 +451,22 @@
 }
 
 .tune-dial {
+  --pip: 13px;
+  --scale: 0px; /* the room of the numbers under the dial */
   position: relative;
   flex: 1;
   min-height: 0;
 }
 
+/* An FM dial: smaller pips, so that a crowded stretch of it still shows each one, and numbers. */
+.tune-dial[data-dial="fm"] {
+  --pip: 9px;
+  --scale: calc(var(--text-1) + 1px);
+}
+
 .tune-dial::before {
   position: absolute;
-  top: 50%;
+  top: calc(50% - var(--scale) / 2);
   right: 0;
   left: 0;
   height: 2px;
@@ -467,23 +475,45 @@
   content: "";
 }
 
-/* The pips and the needle's run share one measure, so a percentage is the same place in both. */
+/* The pips, the needle's run and the numbers share one measure, so a percentage is the same place
+   in all three. */
 .tune-track,
 .tune-run {
   position: absolute;
-  inset: 0 8px;
+  inset: 0 8px var(--scale);
 }
 
 .tune-pip {
   position: absolute;
-  top: 50%;
+  top: calc(50% + var(--row, 0) * (var(--pip) + 1px));
   box-sizing: border-box;
-  width: 13px;
-  height: 13px;
-  margin: -6.5px 0 0 -6.5px;
+  width: var(--pip);
+  height: var(--pip);
+  margin: calc(var(--pip) / -2) 0 0 calc(var(--pip) / -2);
   border: var(--border-mid) solid var(--ink);
   border-radius: 4px;
   background: var(--st-face);
+}
+
+.tune-dial[data-dial="fm"] .tune-pip {
+  border-width: var(--border-fine);
+  border-radius: 3px;
+}
+
+.tune-scale {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: var(--scale);
+  color: var(--ink-soft);
+  font: 400 var(--text-1) / 1 var(--font-label);
+}
+
+.tune-mark {
+  position: absolute;
+  bottom: 0;
+  translate: -50%;
 }
 
 .tune-pip[data-target="true"] {
@@ -711,7 +741,7 @@
     transform: none;
   }
   35% {
-    transform: translateY(-10px) scale(1.35);
+    transform: translateY(-8px) scale(1.35);
   }
 }
 

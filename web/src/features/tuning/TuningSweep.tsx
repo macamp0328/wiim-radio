@@ -1,14 +1,61 @@
 // What the strip wears while a station is tuned in: the words, a dial with a pip for every station,
 // and a needle that leaves the old one and hunts its way onto the new one. All of it is a picture:
 // the strip and the ON AIR light already say "Tuning in" in their own polite live regions.
+//
+// The dial is an FM dial, 88 to 108 MHz: each pip and the needle sit at the station's own frequency
+// (`look.frequency`, a station trait; never read out of a name). A server that does not send it
+// gets the plain dial with the pips evenly spaced, and no numbers that would claim a place.
 import type { CSSProperties } from 'react';
+import type { StationRow } from '../../api';
 import { stationStyle } from '../../theme';
 import { useTunedOnAir } from './useTuning';
 
 /** How long the needle takes to get there and settle. No longer than the shortest tuning. */
 const NEEDLE_S = 1.2;
 
-/** Where pip `i` of `count` sits along the dial, in percent. */
+/** The FM band the dial shows, in MHz, and the numbers printed under it. */
+export const DIAL_LOW = 88;
+export const DIAL_HIGH = 108;
+export const DIAL_MARKS = [88, 92, 96, 100, 104, 108];
+
+/** How close two pips may be, in percent of the dial, before one of them stands off the line. */
+export const PIP_ROOM = 4;
+/** The most rows the pips of a crowded stretch take: the line, one up, one down, and again. */
+const ROWS = [0, -1, 1, -2, 2];
+
+/** A station's frequency, or null where the server sends none. */
+function frequencyOf(station: StationRow | undefined): number | null {
+  const mhz = station?.look?.frequency;
+  return typeof mhz === 'number' && Number.isFinite(mhz) ? mhz : null;
+}
+
+/** Where a frequency sits on the FM dial, in percent. Off the band, it sits at the end. */
+export function dialAt(mhz: number): number {
+  const at = ((mhz - DIAL_LOW) / (DIAL_HIGH - DIAL_LOW)) * 100;
+  return Math.round(Math.min(100, Math.max(0, at)) * 1000) / 1000;
+}
+
+/**
+ * Which row each pip stands in, for pips at `places` (percent): 0 is the line, -1 one above it, 1
+ * one below. Pips closer than PIP_ROOM take different rows, so that stations that share a
+ * frequency still show one pip each, at their true place along the dial.
+ */
+export function rows(places: readonly number[]): number[] {
+  const out = places.map(() => 0);
+  /** Where the last pip of each row is. */
+  const last = ROWS.map(() => Number.NEGATIVE_INFINITY);
+  const order = places.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x || a.i - b.i);
+  for (const { x, i } of order) {
+    let row = last.findIndex((at) => x - at >= PIP_ROOM);
+    // More than the rows can part: the one whose last pip is farthest behind.
+    if (row < 0) row = last.indexOf(Math.min(...last));
+    last[row] = x;
+    out[i] = ROWS[row] ?? 0;
+  }
+  return out;
+}
+
+/** Where pip `i` of `count` sits along a dial with no frequencies, in percent. */
 export function pipAt(i: number, count: number): number {
   return count > 1 ? (i / (count - 1)) * 100 : 50;
 }
@@ -42,9 +89,23 @@ export function TuningSweep() {
   const station = stations[at];
   if (tuning.phase === 'idle' || !station) return null;
 
+  // An FM dial where the station being tuned has a frequency; else the pips in the tray's order.
+  const fm = frequencyOf(station) !== null;
+  const places = stations.map((s, i) => {
+    const mhz = frequencyOf(s);
+    if (!fm) return pipAt(i, stations.length);
+    return mhz === null ? null : dialAt(mhz);
+  });
+  const shown = stations.flatMap((s, i) => {
+    const x = places[i];
+    return typeof x === 'number' ? [{ s, x }] : [];
+  });
+  const stand = fm ? rows(shown.map((pip) => pip.x)) : shown.map(() => 0);
+
   const before = stations.findIndex((s) => s.slot === tuning.from);
-  const from = before < 0 ? -2 : pipAt(before, stations.length);
-  const to = pipAt(at, stations.length);
+  // With nothing on, or a station that has no place on the dial, it starts off the left end.
+  const from = places[before] ?? -2;
+  const to = places[at] ?? 50;
   const over = overshoot(from, to);
   const lean = to >= from ? 1 : -1;
 
@@ -74,10 +135,9 @@ export function TuningSweep() {
           <b className="tune-name">{station.name}</b>
           <span className="tune-city">{station.city}</span>
         </div>
-        <div className="tune-dial">
+        <div className="tune-dial" data-dial={fm ? 'fm' : 'even'}>
           <div className="tune-track">
-            {stations.map((s, i) => {
-              const x = pipAt(i, stations.length);
+            {shown.map(({ s, x }, i) => {
               const hop = s.slot === station.slot ? null : hopDelay(x);
               return (
                 <i
@@ -85,10 +145,12 @@ export function TuningSweep() {
                   className="tune-pip"
                   data-target={s.slot === station.slot ? 'true' : undefined}
                   data-hop={hop === null ? undefined : 'true'}
+                  data-row={stand[i] ?? 0}
                   style={
                     {
                       ...stationStyle(s.look),
                       left: `${x}%`,
+                      '--row': stand[i] ?? 0,
                       ...(hop === null ? {} : { '--hop-delay': `${hop.toFixed(2)}s` }),
                     } as CSSProperties
                   }
@@ -111,6 +173,15 @@ export function TuningSweep() {
           >
             <i className="tune-needle" />
           </div>
+          {fm ? (
+            <div className="tune-scale">
+              {DIAL_MARKS.map((mhz) => (
+                <span key={mhz} className="tune-mark" style={{ left: `${dialAt(mhz)}%` }}>
+                  {mhz}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div className="tune-foot">
           {tuning.house ? 'Gathering the streamers ...' : 'Opening the stream ...'}

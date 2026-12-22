@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import { stationStyle, useReducedMotion } from '../../theme';
 import { useTunedOnAir } from '../tuning';
+import { knock, moves } from './knock';
 import './light.css';
 import { pulseOf, readLight } from './state';
 
@@ -25,6 +26,10 @@ const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
  * its own pulse while something plays where the page is pointed, flickers while one is tuned, and
  * is dark otherwise. Screen readers hear "On air: <station>", "Tuning in: <station>" or "Off air"
  * once per change: the words only change when the state or the station does, never on a poll.
+ *
+ * A tap on it is for fun (#189): it knocks or crackles (knock.ts) and moves with the sound. It
+ * does nothing else: what is playing is not touched, nothing on the page needs it, it is no button
+ * to a screen reader or the keyboard, and it says nothing.
  */
 export default function Light({ warming, still }: LightProps) {
   const reduced = useReducedMotion();
@@ -38,14 +43,28 @@ export default function Light({ warming, still }: LightProps) {
     ...stationStyle(look),
     ...(pulse ? { '--light-period': `${pulse.period}s` } : {}),
   } as CSSProperties;
+  const held = still ?? reduced;
+  const box = useRef<HTMLDivElement>(null);
+  const letters = useRef<HTMLSpanElement>(null);
+  const answer = () => {
+    const plan = knock();
+    if (held) return;
+    const { box: jolt, ink, ms } = moves(plan);
+    box.current?.animate?.(jolt, ms);
+    letters.current?.animate?.(ink, ms);
+  };
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: not a control, only a toy for a finger
+    // biome-ignore lint/a11y/noStaticElementInteractions: see the line above
     <div
+      ref={box}
+      onClick={answer}
       className="light"
       aria-live="polite"
       aria-atomic="true"
       data-state={state}
-      data-still={(still ?? reduced) ? 'true' : 'false'}
+      data-still={held ? 'true' : 'false'}
       data-tune={tune}
       style={style}
     >
@@ -58,7 +77,7 @@ export default function Light({ warming, still }: LightProps) {
       {/* A second switch warms the sign again from cold. */}
       <div key={tuning.run} className="light-sign" aria-hidden="true">
         <i className="light-tube" data-pulse={pulse?.kind} />
-        <span className="light-letters">
+        <span className="light-letters" ref={letters}>
           <span>O</span>
           <span>N</span>
           <span className="light-gap" />

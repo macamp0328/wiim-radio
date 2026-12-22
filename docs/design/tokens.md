@@ -138,8 +138,11 @@ name, so city, lamp and song box stand on one line across a row.
 
 ### The playing key
 
-It stays down, its lamp is lit, and it throws its station's light on the tray: `0 0 20px 6px` of the
-station's glow. The light lies under the neighbouring keys and never on them, and it does not move.
+It stays down, its lamp is lit, and it throws its station's light on the tray. The light ends in the
+gap between keys (#189, `features/keys/keys.css`): two shadows of the station's glow,
+`0 0 4px` spread by the column gap less 5.5 px, and `0 0 6px` spread by the gap less 6.5 px. A blur
+throws a faint tail about its own length past the spread, so a change is measured, not judged by
+eye. The light lies under the neighbouring keys and never on them, and it does not move.
 
 ### The key on a wide window
 
@@ -235,6 +238,15 @@ real switch. Each piece has its keyframes in the source under the name given, wi
 
 The frames in [`screens/b-tuning-in-frames.jpg`](screens/b-tuning-in-frames.jpg) are six moments
 about a third of a second apart.
+
+The strip's dial is an FM dial from 88 to 108 MHz (#189): each pip, and the needle's lock, sit at
+the station's own `look.frequency`, over a scale marked every 4 MHz.
+Pips too close to sit side by side stand above and below the line. A server that sends no frequency
+gets the pips spaced evenly in the order of the keys, with no scale.
+
+A tap on the sign (#189) gets radio static or two or three taps on a mic, chosen and varied each
+time, made in the browser (`features/light/knock.ts`), under a second, and the sign jolts on each
+beat of it. Under reduced motion it sounds and holds still.
 
 ### On a tap
 

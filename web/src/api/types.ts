@@ -17,6 +17,11 @@ export interface Look {
   lon: number;
   /** An IANA time zone, like `America/Chicago`. */
   zone: string;
+  /**
+   * The station's FM frequency in MHz, for the tuning dial: null for a station with none, and
+   * missing from a server that does not send it yet.
+   */
+  frequency?: number | null;
 }
 
 /** A programme from the station's schedule, as it appears in `on_now`, `up_next` and the Guide. */

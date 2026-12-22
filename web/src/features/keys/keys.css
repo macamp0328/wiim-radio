@@ -206,12 +206,20 @@
   }
 }
 
-/* The playing key throws its station's light on the tray, under its neighbours: never on them. */
+/*
+ * The playing key throws its station's light on the tray, under its neighbours: never on them.
+ * It stays inside the gap between keys on every side: measured in Chrome with the neighbours taken
+ * away, the faintest of it reaches as far as the gap and no farther (7 px on a phone, 9 on a wide
+ * window). Two layers, so that so short a light is still bright.
+ * Under the key's foot, where the gap is least, the side of the key covers most of it.
+ */
 .key.stkey[data-playing="true"] {
+  --glow-reach: var(--keys-col-gap, 7px); /* as far as it may go */
   box-shadow:
     var(--side),
     var(--hollow),
-    0 0 20px 6px var(--st-glow);
+    0 0 4px calc(var(--glow-reach) - 5.5px) var(--st-glow),
+    0 0 6px calc(var(--glow-reach) - 6.5px) var(--st-glow);
 }
 
 .keys-cell:has(> .stkey[data-playing="true"]:not([data-tune])) {
