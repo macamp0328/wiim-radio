@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from hosted import poller, store
-from onair import live, nowplaying, schedule
+from onair import art, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
 
@@ -55,6 +55,51 @@ class Rounds(unittest.TestCase):
 
     def entry(self, name="One FM"):
         return self.store.station(name)["entry"]
+
+    def test_cover_art_is_found_after_the_cards_are_written_and_kept_for_everyone(self):
+        self.says["One FM"] = self.says["Two FM"] = song("Puppet")
+        looked = []
+
+        def look(found):
+            self.assertEqual(self.entry()["info"]["title"], "Puppet")       # the card was there first
+            looked.append(found)
+            return "https://example.org/a.jpg"
+
+        self.round(look=look)
+        self.assertEqual(len(looked), 2)        # both asked before either answer was written
+        for name, st in (("One FM", self.one), ("Two FM", self.two)):
+            self.assertEqual(poller.cover_of(st, self.store.station(name)), "https://example.org/a.jpg")
+        self.round(look=look)
+        self.assertEqual(len(looked), 2)
+        self.says["One FM"], self.says["Two FM"] = song("Other"), song("Puppet")
+        self.round(look=lambda found: looked.append(found) or "")
+        self.assertEqual(len(looked), 3)
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "")
+        self.says["One FM"] = song("Puppet")         # asked before: the table remembers
+        self.round(look=look)
+        self.assertEqual(len(looked), 3)
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/a.jpg")
+
+    def test_a_catalogue_that_fails_is_tried_a_few_times_and_never_blanks_a_card(self):
+        self.says["One FM"] = song("Puppet")
+        looked = []
+
+        def down(found):
+            looked.append(found)
+            raise OSError("down")
+
+        for _ in range(6):
+            self.round(look=down)
+        self.assertEqual(len(looked), art.LOOKUPS)
+        self.assertEqual(self.entry()["info"]["title"], "Puppet")
+
+    def test_a_slow_catalogue_is_left_behind(self):
+        self.says["One FM"] = song("Puppet")
+        hang = threading.Event()
+        self.addCleanup(hang.set)
+        done = self.round(look=lambda found: hang.wait(5) and "late", art_patience=0.05)
+        self.assertEqual(done["unwritten"], [])
+        self.assertIsNone(self.store.art(art.subject(self.one, self.entry()["info"]).key))
 
     def test_the_same_answer_twice_logs_one_song_and_keeps_when_it_was_first_heard(self):
         self.says["One FM"] = song("Puppet")

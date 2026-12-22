@@ -157,6 +157,15 @@ that is 19,200 guesses a day, so the password has to be long: the command wants 
 about a seventh of a processor, so it should take most of a second there. That is an estimate, to be
 measured in #94; the function's limit is 15 seconds. A login is 2 writes, and 2 more when it is right.
 
+## Cover art
+
+For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
+the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`),
+and writes what it finds to the station's item and to an `ART#` item shared by everyone. A song it had
+no time for is tried by the next round while it is still on; a catalogue that fails is tried three
+times. MusicBrainz allows one request a second per address and is often busy, and Lambda's addresses
+are shared with strangers, so expect fewer sleeves here than on the Mac until #94 measures it.
+
 ## Share and badges
 
 **Share and the YouTube quota.** A search costs 100 of the day's 10,000 units, and anyone on the site
@@ -173,7 +182,8 @@ on Lambda, so it starts and ends a few hours before it does in the house. That i
 ## The table
 
 The key layout is at the top of `store.py`. `expires` is the table's TTL attribute: a line of the
-song log goes after 31 days, a song YouTube did not have after 6 hours. DynamoDB deletes "within a
+song log goes after 31 days, a song YouTube did not have after 6 hours, a song with no cover art
+after 30 days. DynamoDB deletes "within a
 few days" of that, so `store.py` filters expired items out of every read.
 
 For later: `youtube.Credentials.update` must be one step that no other update can come between, so
@@ -199,15 +209,17 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 | The lease, taken and given back | 2 |
 | 13 snapshots, counted as 2 KB each (most are under 1 KB) | 26 |
 | New song log lines, only when the song has changed | 0 to 13 |
-| One round | 28 to 41 |
+| Cover art found for a new song: the kept answer, and the snapshot again (3 units a song) | 0 to 39 |
+| One round | 28 to 80 |
 
-41 units a minute is **0.7 a second on average, against 20 provisioned**. All in the same second,
-it is 21 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
+80 units a minute, with every station on a new song that needs art, is **1.4 a second on average,
+against 20 provisioned**. All in the same second, it is 60 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each
 station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1): about
-**20 units a minute, 0.3 a second**. In the badge season (20 Nov to 6 Jan) a station that named no
+**20 units a minute, 0.3 a second**. A new song with no art of its own has one read more for the
+kept answer (0.5), 6.5 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
 song, or a programme, has one read more, so at worst **33 a minute, 0.55 a second**. The refresher
 reads the guide every five minutes (4.5 units). A guide of 77 KB is 10 units rather than 4.5, which
 puts the poller's worst at 39 a minute, 0.65 a second.
@@ -231,7 +243,8 @@ gate's (2 to 4 a login; an instance that has been told an address is out of trie
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
-seconds are 32,000, and 325,000 even if every round took 30 seconds. The refresher's 8,640 runs,
+seconds are 32,000, and 346,000 even if every round ran to 32 seconds, past which no cover art is
+looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
 
 **Storage:** if every station logged something every minute for 31 days, that is 580,000 lines of

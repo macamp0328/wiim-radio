@@ -1,0 +1,195 @@
+"""Cover art: who gets looked up, which sleeves are trusted, and how the answers are kept. No network:
+the catalogues are stand-ins (tests/test_art.py scores the matching against recorded answers)."""
+import io
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.parse
+from unittest import mock
+
+from onair import art, live, nowplaying
+from onair.stations import BY_SLOT, Station
+
+PLAIN = Station(1, "Test FM", "City", "tag", "q", "http://x", "icy")
+CLASSICAL = BY_SLOT[11]
+SONG = art.Song("The Cure", "Close To Me", "")
+PLAYING = {"title": "Close To Me", "artist": "The Cure"}
+
+
+def release(group, title="The Head on the Door", kind="Album", secondary=(), date="1985", status="Official",
+            credit=None):
+    found = {"title": title, "date": date, "status": status,
+             "release-group": {"id": group, "primary-type": kind, "secondary-types": list(secondary)}}
+    if credit:
+        found["artist-credit"] = [{"name": credit}]
+    return found
+
+
+def search(*releases, title="Close to Me", artist="The Cure", disambiguation=""):
+    return {"recordings": [{"title": title, "artist-credit": [{"name": artist}], "disambiguation": disambiguation,
+                            "releases": list(releases)}]}
+
+
+class Subject(unittest.TestCase):
+    def test_a_song_without_art_is_looked_up(self):
+        self.assertEqual(art.subject(PLAIN, {**PLAYING, "album": "X"}), art.Song("The Cure", "Close To Me", "X"))
+
+    def test_the_stations_own_art_wins_and_nothing_but_a_song_is_looked_up(self):
+        for info in ({**PLAYING, "art": "https://example.org/a.jpg"}, {**PLAYING, "kind": nowplaying.PROGRAMME},
+                     {**PLAYING, "note": "Station break"}, {"title": "Close To Me"}, {"artist": "The Cure"}, {}):
+            self.assertIsNone(art.subject(PLAIN, info), info)
+
+    def test_a_composer_is_never_looked_up(self):
+        self.assertIsNone(art.subject(CLASSICAL, {"title": "La valse", "artist": "Maurice Ravel"}))
+
+
+class Candidates(unittest.TestCase):
+    def test_album_first_then_an_album_before_a_single_then_the_earliest(self):
+        data = search(release("single", "Close to Me", "Single", date="1984"), release("late", date="2001"),
+                      release("first", date="1985"), release("named", "Staring at the Sea", secondary=["Compilation"], date="1986"))
+        self.assertEqual(art.candidates(data, SONG), ["first", "late", "single"])
+        self.assertEqual(art.candidates(data, SONG._replace(album="Staring at the Sea"))[0], "named")
+
+    def test_collections_and_live_recordings_need_the_feed_to_name_them(self):
+        data = search(release("live", "Bestival Live 2011", secondary=["Live"]),
+                      release("best", "Greatest Hits", secondary=["Compilation"]),
+                      release("various", "Now 4", credit="Various Artists"), release("boot", status="Bootleg"))
+        self.assertEqual(art.candidates(data, SONG), [])
+        self.assertEqual(art.candidates(data, SONG._replace(album="Now 4")), ["various"])
+        live_take = search(release("x"), disambiguation="live, 1985-07-01")
+        self.assertEqual(art.candidates(live_take, SONG), [])
+        self.assertEqual(art.candidates(search(release("x", secondary=["Live"])), SONG._replace(album="Live at Leeds")),
+                         ["x"])
+
+    def test_the_title_must_be_whole_and_the_artist_more_than_a_shared_word(self):
+        self.assertEqual(art.candidates(search(release("x"), title="Close to Me Again"), SONG), [])
+        self.assertEqual(art.candidates(search(release("x"), artist="Somebody Else"), SONG), [])
+        self.assertEqual(art.candidates(search(release("x"), artist="Cure Kids"),
+                                        SONG._replace(artist="Cure Dogs")), [])
+
+    def test_a_name_typed_last_first_is_still_the_same_artist(self):
+        data = search(release("x"), title="Joy to the World", artist="Sufjan Stevens")
+        song = art.Song("Stevens, Sufjan", "Joy To The World", "")
+        self.assertEqual(art.candidates(data, song), ["x"])
+        asked = urllib.parse.parse_qs(urllib.parse.urlsplit(art.search_url(song, False)).query)["query"][0]
+        self.assertEqual(asked, 'recording:"Joy To The World" AND artist:(sufjan AND stevens)')
+
+    def test_the_search_drops_extras_and_quotes_that_would_break_it(self):
+        song = art.Song("Them", 'Say "Hi" (Live) - Remastered', "The Album (Deluxe)")
+        asked = urllib.parse.parse_qs(urllib.parse.urlsplit(art.search_url(song, True)).query)["query"][0]
+        self.assertEqual(asked, 'recording:"Say Hi" AND artist:(them) AND release:"The Album"')
+
+
+class Find(unittest.TestCase):
+    def run_find(self, song, answers, sleeves):
+        with mock.patch.object(art, "search", side_effect=answers) as asked, \
+             mock.patch.object(art, "has_sleeve", side_effect=sleeves):
+            return art.find(song), asked.call_count
+
+    def test_the_first_candidate_with_a_sleeve(self):
+        data = search(release("none", date="1980"), release("has", date="1985"))
+        self.assertEqual(self.run_find(SONG, [data], [False, True]), (art.COVER.format("has"), 1))
+
+    def test_an_album_not_found_is_asked_again_without_it(self):
+        found = self.run_find(SONG._replace(album="Unheard Of"), [{}, search(release("x"))], [True])
+        self.assertEqual(found, (art.COVER.format("x"), 2))
+
+    def test_no_match_is_a_miss_and_a_failure_is_not(self):
+        self.assertEqual(self.run_find(SONG, [{}], []), ("", 1))
+        with self.assertRaises(OSError):
+            self.run_find(SONG, [OSError("down")], [])
+
+
+class Catalogues(unittest.TestCase):
+    def error(self, code):
+        e = urllib.error.HTTPError("https://example.org", code, "x", {}, io.BytesIO())
+        self.addCleanup(e.close)
+        return e
+
+    def test_a_redirect_is_a_sleeve_and_404_is_none(self):
+        for code, has in ((307, True), (302, True), (404, False), (400, False)):
+            with mock.patch.object(art, "_open", side_effect=self.error(code)):
+                self.assertIs(art.has_sleeve("https://example.org"), has, code)
+        with mock.patch.object(art, "_open", side_effect=self.error(503)), self.assertRaises(urllib.error.HTTPError):
+            art.has_sleeve("https://example.org")
+
+    def test_busy_is_asked_again_and_each_request_waits_its_turn(self):
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = b'{"recordings": []}'
+        with mock.patch.object(art, "_open", side_effect=[self.error(503), answer]), \
+             mock.patch.object(art.time, "sleep") as slept:
+            self.assertEqual(art.search("https://example.org"), {"recordings": []})
+        self.assertEqual(slept.call_count, 2)
+        with mock.patch.object(art, "_open", side_effect=self.error(503)), \
+             mock.patch.object(art.time, "sleep"), self.assertRaises(urllib.error.HTTPError):
+            art.search("https://example.org")
+
+
+def settled(finder, seconds=2.0):
+    end = time.monotonic() + seconds
+    while finder._working and time.monotonic() < end:
+        time.sleep(0.005)
+
+
+class Background(unittest.TestCase):
+    def test_a_song_is_looked_up_once_and_a_miss_is_remembered(self):
+        asked = []
+        finder = art.Finder(lambda song: asked.append(song) or "")
+        for _ in range(2):
+            finder.want(SONG)
+            settled(finder)
+        self.assertEqual((len(asked), finder.known(SONG)), (1, ""))
+
+    def test_want_returns_while_the_catalogue_is_still_thinking(self):
+        release_it = threading.Event()
+        finder = art.Finder(lambda song: release_it.wait(5) and "https://example.org/a.jpg")
+        finder.want(SONG)
+        self.assertEqual(finder.known(SONG), "")
+        release_it.set()
+        settled(finder)
+        self.assertEqual(finder.known(SONG), "https://example.org/a.jpg")
+
+    def test_a_failure_is_tried_again_later_and_only_so_often(self):
+        asked = []
+
+        def down(song):
+            asked.append(song)
+            raise OSError("down")
+
+        clock = [0.0]
+        finder = art.Finder(down)
+        with mock.patch.object(art, "time", mock.Mock(monotonic=lambda: clock[0])):
+            for _ in range(10):
+                finder.want(SONG)
+                while finder._working:
+                    threading.Event().wait(0.005)
+                finder.want(SONG)                   # at once again: too soon
+                clock[0] += 1000
+        self.assertEqual(len(asked), art.LOOKUPS)
+
+
+class Cards(unittest.TestCase):
+    def entry(self, info):
+        return {"info": info, "stale": False, "since": 0}
+
+    def test_the_found_art_goes_on_the_card_only_while_it_shows_that_song(self):
+        url = "https://example.org/a.jpg"
+        row = live.station_row(PLAIN, self.entry({**PLAYING, "started": 1000, "duration": 100}), {}, 1050, cover=url)
+        self.assertEqual(row["art"], url)
+        over = live.station_row(PLAIN, self.entry({**PLAYING, "started": 1000, "duration": 100}), {}, 9000, cover=url)
+        self.assertNotIn("art", over)
+        own = live.station_row(PLAIN, self.entry({**PLAYING, "art": "https://example.org/own.jpg"}), {}, 1, cover=url)
+        self.assertEqual(own["art"], "https://example.org/own.jpg")
+
+    def test_the_cache_asks_in_the_background_and_shows_what_came(self):
+        finder = art.Finder(lambda song: "https://example.org/a.jpg")
+        cache = live.NowPlayingCache([PLAIN], finder=finder)
+        with mock.patch.object(nowplaying, "now_playing", return_value=dict(PLAYING)):
+            cache.refresh()
+            settled(finder)
+            self.assertEqual(cache.snapshot()["stations"][0]["art"], "https://example.org/a.jpg")
+
+
+if __name__ == "__main__":
+    unittest.main()

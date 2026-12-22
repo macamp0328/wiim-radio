@@ -11,6 +11,11 @@ for what to make of an answer are onair/'s, the same ones the Mac dashboard foll
 and what the others said is written. Its thread is left behind, and while it lives that station is
 not asked again, so a feed that hangs never has two requests of ours open.
 
+**Cover art** (onair/art.py) is looked up after every card is written, so no catalogue can hold one
+back: for songs whose station sends none, `ART_SECONDS` of looking a round, and what is found is
+written to the station's item and kept for everyone. A song the round had no time for, or that the
+catalogue was too busy for, is tried again by a later round while it is still on.
+
 **The song log stays right when a run goes wrong.**
 - A run holds a lease in the table while it works. A second run that overlaps it (Lambda may deliver
   a minute twice) finds the lease taken and does nothing. A run that dies holds it only until the
@@ -27,7 +32,7 @@ import time
 from typing import Any, Callable, Dict, Hashable, List, Optional, Sequence, Tuple
 
 from hosted import store as storage
-from onair import badges, history, live, schedule
+from onair import art, badges, history, live, schedule
 from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
@@ -36,6 +41,9 @@ GUIDE_EARLY = 60        # a schedule due within this is read now: the next run i
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
 POLLER = "poller"
 TOO_SLOW = "no answer in time"
+ART_SECONDS = 8         # of looking for cover art, after the feeds' wait and before the function's 40
+ART_NEEDS = 3           # no new lookup is started with less than this of them left
+ART_BY = 32             # and none goes on past this many seconds into the round
 
 Answer = Tuple[Any, Optional[Exception]]
 
@@ -85,8 +93,10 @@ def _fault(what: str, e: Exception) -> None:
 
 
 def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Station, previous: dict,
-                answer: Answer, now: float) -> bool:
-    """Write what one look at a station came to. True when it added a line to the song log."""
+                answer: Answer, now: float) -> Tuple[bool, Optional[dict]]:
+    """Write what one look at a station came to. Returns whether it added a line to the song log,
+    and, where the card's song has no art and nobody has found out whether there is any, what is
+    needed to write the item again once someone has."""
     result, error = answer
     heard, at = result if error is None else ({}, now)
     info = heard
@@ -120,15 +130,70 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
             worn = badges.station_badges(reversed(songs), at, previous.get("badges") or ())
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
-    store.put_station(st.name, live.settle(previous.get("entry"), at, info, heard, error),
-                      live.settle_health(previous.get("health"), at, heard=heard, error=error), on, looked=at,
-                      badges=worn)
-    return logged
+    entry = live.settle(previous.get("entry"), at, info, heard, error)
+    item = {"name": st.name, "entry": entry, "health": live.settle_health(previous.get("health"), at, heard=heard,
+                                                                         error=error),
+            "on": on, "looked": at, "badges": worn}
+    song = art.subject(st, entry["info"])
+    known = previous.get("art") or {}
+    if not song or known.get("key") != song.key:
+        known = {}
+        if song:
+            try:                        # asked once, when the song changes: someone may have looked before
+                url = store.art(song.key)
+                if url is not None:
+                    known = {"key": song.key, "url": url}
+            except Exception as e:
+                _fault(f"{st.name}: kept cover art could not be read", e)
+    store.put_station(**item, art=known)
+    wanting = song and "url" not in known and known.get("tries", 0) < art.LOOKUPS
+    return logged, {"item": item, "song": song, "tries": known.get("tries", 0)} if wanting else None
+
+
+def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:
+    """Look up cover art for the songs that want it, one at a time, and write what is learnt. A
+    lookup still running after `seconds` is left behind: its answer is dropped, so that it can never
+    write over a later round's cards."""
+    answers: List[Tuple[dict, Optional[str]]] = []
+
+    def work() -> None:
+        end = time.monotonic() + seconds
+        for want in wanting:
+            if end - time.monotonic() < min(ART_NEEDS, seconds):
+                return
+            try:
+                answers.append((want, look(want["song"])))
+            except Exception as e:
+                _fault(f"{want['item']['name']}: cover art could not be looked up", e)
+                answers.append((want, None))
+
+    gather({"art": work}, seconds)
+    for want, url in list(answers):
+        song = want["song"]
+        try:
+            if url is None:
+                known = {"key": song.key, "tries": want["tries"] + 1}
+            else:
+                store.put_art(song.key, url)
+                known = {"key": song.key, "url": url}
+            store.put_station(**want["item"], art=known)
+        except Exception as e:
+            _fault(f"{want['item']['name']}: cover art not written", e)
+
+
+def cover_of(st: Station, item: dict) -> str:
+    """The art looked up for the song in a station's kept item, or ""."""
+    song = art.subject(st, (item.get("entry") or {}).get("info") or {})
+    known = item.get("art") or {}
+    return known.get("url", "") if song and known.get("key") == song.key else ""
 
 
 def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
-         ask: Callable[[Station], dict] = live.ask, patience: float = FETCH_SECONDS) -> dict:
-    """One round: ask every station, and keep what each said. Returns what was done, for the log."""
+         ask: Callable[[Station], dict] = live.ask, patience: float = FETCH_SECONDS,
+         look: Optional[Callable[[art.Song], str]] = None, art_patience: float = ART_SECONDS) -> dict:
+    """One round: ask every station, and keep what each said. Returns what was done, for the log.
+    `look` finds cover art (`art.find`); without it no catalogue is asked."""
+    began = time.monotonic()
     token = store.claim(POLLER, LEASE_SECONDS)
     if not token:
         print("Another round is under way, so this one does nothing.", flush=True)
@@ -143,14 +208,21 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
         answers = gather({st.name: (lambda st=st: (ask(st), clock())) for st in stations}, patience)
         now = clock()
         logged, failed, unwritten = 0, [], []
+        wanting: List[dict] = []
         for st in stations:
             if answers[st.name][1] is not None:
                 failed.append(st.name)
             try:
-                logged += _settle_one(store, guide, st, before.get(st.name) or {}, answers[st.name], now)
+                added, want = _settle_one(store, guide, st, before.get(st.name) or {}, answers[st.name], now)
+                logged += added
+                if want:
+                    wanting.append(want)
             except Exception as e:
                 unwritten.append(st.name)
                 _fault(f"{st.name}: not written", e)
+        left = min(art_patience, ART_BY - (time.monotonic() - began))
+        if look and wanting and left > 0:
+            _find_art(store, sorted(wanting, key=lambda want: want["tries"]), look, left)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)
         return done
@@ -196,7 +268,7 @@ def _store() -> storage.Store:
 
 
 def handler(event, context) -> dict:
-    return poll(_store())
+    return poll(_store(), look=art.find)
 
 
 def refresh_guide(event, context) -> dict:
@@ -209,10 +281,12 @@ def lines(store: storage.Store, stations: Sequence[Station], now: float) -> List
     kept, guides, out = store.stations(), store.guides(), []
     for st in stations:
         item = kept.get(st.name) or {}
-        row = live.station_row(st, item.get("entry"), item.get("on") or {}, now, item.get("badges") or ())
+        row = live.station_row(st, item.get("entry"), item.get("on") or {}, now, item.get("badges") or (),
+                               cover_of(st, item))
         state = live.health_row(st, item.get("entry"), item.get("health"))["state"]
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         show = f"   [{row['show']}]" if row.get("show") else ""
+        show += "   (art)" if row.get("art") else ""
         then = f"   then: {schedule.label(row['up_next'])}" if row.get("up_next") else ""
         guide = guides.get(st.name) or {}
         schedule_said = guide.get("error") or f"{len(guide.get('shows', []))} shows"
@@ -227,7 +301,7 @@ def main() -> int:
     began = time.monotonic()
     guide = refresh(store)
     read = time.monotonic()
-    done = poll(store)
+    done = poll(store, look=art.find)
     print(f"Schedules read in {read - began:.1f} s, stations asked in {time.monotonic() - read:.1f} s.\n")
     for line in lines(store, STATIONS, time.time()):
         print(line)
