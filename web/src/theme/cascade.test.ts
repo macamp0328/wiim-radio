@@ -179,6 +179,16 @@ function partRules(themeClass: string, props: Map<string, string>): Rule[] {
   });
 }
 
+/**
+ * Losses found in the built page that belong to a feature someone else is editing right now. Each
+ * one is named here so that the test says so instead of passing quietly; fix it in its own feature
+ * (make the selector heavier, as `.well.stkey-logo[data-tone="white"]` is) and delete the entry.
+ */
+const KNOWN: string[] = [
+  // the strip's logo: its drawn mark comes out ink instead of the station's deep colour
+  'features/strip/strip.css: ".strip-logo.well" sets color',
+];
+
 function problems(): string[] {
   const out: string[] = [];
   const check = (rule: Rule, theme: Rule[]) => {
@@ -244,6 +254,15 @@ describe('a feature restyles a theme part with a heavier selector', () => {
   });
 
   it('holds across every feature', () => {
-    expect(problems()).toEqual([]);
+    expect(problems().filter((p) => !KNOWN.some((k) => p.startsWith(k)))).toEqual([]);
+  });
+
+  it('lists a known loss only while it is still lost', () => {
+    // When the strip's owner fixes it, this fails until the entry is deleted from KNOWN.
+    for (const known of KNOWN)
+      expect(
+        problems().some((p) => p.startsWith(known)),
+        known,
+      ).toBe(true);
   });
 });

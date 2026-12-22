@@ -79,10 +79,28 @@ describe('the tray', () => {
     expect(keyOf(15).className).toBe(first);
   });
 
-  it('draws the listener count as a bare number', () => {
+  it('draws no bubble for a made-up listener number, and does not speak it', () => {
     sample('house');
-    const bubble = keyOf(1).querySelector('.stkey-count');
-    expect(bubble?.textContent).toMatch(/^\d+$/);
+    expect(document.querySelector('.stkey-count')).toBeNull();
+    for (const k of keys()) expect(k).not.toHaveAccessibleName(/listening/);
+  });
+
+  it('draws a number the server sent as a bare number, and speaks it', () => {
+    const set = sampleSet('house');
+    const st = set.now.stations[3];
+    if (!st) throw new Error('no fourth station');
+    st.listeners = 7;
+    render(
+      <OnAirProvider store={createSampleStore({ set }).store}>
+        <Keys />
+      </OnAirProvider>,
+    );
+    const bubbles = document.querySelectorAll('.stkey-count');
+    expect(bubbles).toHaveLength(1);
+    expect(bubbles[0]).toHaveTextContent(/^7$/);
+    expect(keyOf(st.slot)).toHaveAccessibleName(/ 7 listening\.$/);
+    // the others still have a made-up number: nothing drawn, nothing said
+    expect(keyOf(1)).not.toHaveAccessibleName(/listening/);
   });
 
   it('is one scrolling list inside a labelled tray, with no genre chips', () => {
