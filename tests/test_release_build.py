@@ -53,7 +53,13 @@ class WebStaleTests(unittest.TestCase):
 
 
 class BuildWebTests(unittest.TestCase):
-    """The real build_web, with a stand-in `npm` that is a shell script."""
+    """The real build_web, with a stand-in `npm` that is a shell script, and without the sandbox (which only
+    GitHub's runner has): tests/test_release_sandbox.py is about that."""
+
+    def setUp(self):
+        patch = mock.patch.object(release, "SANDBOX", ())
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def fake_npm(self, tmp: Path, body: str) -> Path:
         path = tmp / "bin" / "npm"
@@ -65,6 +71,8 @@ class BuildWebTests(unittest.TestCase):
     def repo(self, tmp: Path) -> Path:
         _, work = make_repo(tmp)
         (work / "web" / "package.json").write_text("{}", encoding="utf-8")
+        git(work, "add", "web")                # the build is made from the commit, not from what lies around
+        git(work, "commit", "-m", "package.json")
         return work
 
     def test_it_installs_without_install_scripts_builds_and_stamps(self):
@@ -76,10 +84,11 @@ class BuildWebTests(unittest.TestCase):
             npm = self.fake_npm(tmp_path, f'echo "$@" >> {log}\nenv >> {seen}\nif [ "$1" = run ]; then mkdir -p dist/assets; '
                                           'echo "<!doctype html>" > dist/index.html; echo "x" > dist/assets/a-12345678.js; fi\n')
             with mock.patch.object(release.shutil, "which", return_value=str(npm)), \
-                 mock.patch.dict(release.os.environ, {"GH_TOKEN": "not-a-real-token", "GITHUB_TOKEN": "not-a-real-token"}):
+                 mock.patch.dict(os.environ, {"GH_TOKEN": "not-a-real-token", "GITHUB_TOKEN": "not-a-real-token"}):
                 self.assertIsNone(release.build_web(work))
             self.assertEqual(log.read_text().splitlines(), ["ci --no-audit --no-fund --ignore-scripts", "run build"])
-            self.assertNotIn("GH_TOKEN", seen.read_text(), "the build is not handed the release token")
+            self.assertNotIn("not-a-real-token", seen.read_text(), "the build is not handed the release token")
+            self.assertEqual(git(work, "status", "--porcelain", "--ignored", "web"), "", "nothing is built in the checkout")
             self.assertEqual(sorted(p.name for p in (work / webbuild.FOLDER).iterdir()), [".gitkeep", "assets", "build.json", "index.html"])
             self.assertTrue(release.commit_build(work))
             self.assertFalse(release.web_stale(work))
@@ -105,6 +114,9 @@ class BuildWebTests(unittest.TestCase):
             with mock.patch.object(release.shutil, "which", return_value=None):
                 self.assertIn("npm is not installed", release.build_web(work))
             npm = self.fake_npm(tmp_path, "exit 0\n")
+            with mock.patch.object(release.shutil, "which", return_value=str(npm)):
+                self.assertIn("packing web/dist failed", release.build_web(work))
+            npm.write_text("#!/bin/sh\nmkdir -p dist; echo x > dist/a.js\n", encoding="utf-8")
             with mock.patch.object(release.shutil, "which", return_value=str(npm)):
                 self.assertIn("could not be put in", release.build_web(work))
 

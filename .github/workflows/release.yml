@@ -29,6 +29,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          # The token that can push to main is not left on disk. The last step alone is given it, below.
+          persist-credentials: false
       # The pinned Python is not set up here, on purpose: downloading the pinned Python took 12 of this job's 21
       # seconds, and the Mac waits for this job's `Release vN` commit before it updates itself.
       # release.py runs on the runner's own Python 3.12; the CI workflow runs its tests on that too.
@@ -43,15 +45,18 @@ jobs:
         if: steps.web.outputs.stale == 'true'
         with:
           node-version-file: ".node-version"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          # No npm cache: it is in the runner's home, which the build's sandbox cannot see.
+          package-manager-cache: false
       - name: Configure git for release commits
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Fetches and pushes ask `gh` for the password, and gh answers with the GH_TOKEN of the step that
+          # runs them. So the token is in no file, no command line and no web address.
+          git config credential.https://github.com.helper '!gh auth git-credential'
       # Also builds web/ into house/static/next/ when it changed, as one more commit in the same push. A failed
       # build does not hold the release back: it is stamped and published, the old build stays, and this step
-      # (so the job) ends red.
+      # (so the job) ends red. npm runs in a sandbox that cannot reach this step's token (SANDBOX in tools/release.py).
       - name: Stamp pending fragments, build the new page, publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
