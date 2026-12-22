@@ -12,7 +12,7 @@ import {
 import { readCss } from '../../theme/readCss';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, StationKey } from './StationKey';
-import { ems, nameEms, shortName, songBox, spokenName } from './what';
+import { ems, nameEms, shortName, showOn, songBox, spokenName } from './what';
 
 const css = readCss();
 const keysCss = css['features/keys/keys.css'] ?? '';
@@ -481,22 +481,58 @@ describe('the tray and its keys (keys.css, shell.css)', () => {
     expect(keysCss).toContain('var(--tray-h)');
   });
 
-  it('never cuts the row that peeks in through a line of text', () => {
-    const cuts = [...keysCss.matchAll(/(?:var\(--room\) - |--last-cut: )([\d.]+)px/g)].map((m) =>
-      Number(m[1]),
-    );
-    expect(cuts.length).toBeGreaterThanOrEqual(5);
-    // px from the key's top edge, drawn: capitals to tails. The city, then the song box's lines.
-    const lines = [[37.3, 47.4], ...[0, 1, 2, 3].map((n) => [56.6 + 15 * n, 67.4 + 15 * n])] as [
-      number,
-      number,
-    ][];
+  /** px from the key's top edge, drawn: capitals to tails. The city, then the song box's lines. */
+  const CITY = [37.3, 47.4];
+  const SHOW = [54.8, 65];
+  const song = (top: number, lines: number) =>
+    Array.from({ length: lines }, (_, n) => [top + 15 * n, top + 10.8 + 15 * n]);
+
+  it.each([
+    ['the phone key', /var\(--cut-\d, ([\d.]+)px\)/g, [CITY, ...song(56.6, 3)], 5],
+    ['the taller phone key', /--cut-5: (98)px/g, [CITY, ...song(56.6, 4)], 1],
+    ['the wide key', /--cut-\d: (66\.5|85|100|115)px/g, [CITY, SHOW, ...song(73.6, 4)], 4],
+  ])('never cuts the row that peeks in through a line of text: %s', (_, find, lines, least) => {
+    const cuts = [...keysCss.matchAll(find)].map((m) => Number(m[1]));
+    expect(cuts.length).toBeGreaterThanOrEqual(least);
     for (const cut of cuts) {
-      const lower = cut - 12; // the playing key
-      for (const [top, foot] of lines) {
-        expect(cut <= top || cut >= foot, `${cut} is in ${top} to ${foot}`).toBe(true);
-        expect(lower <= top || lower >= foot, `${cut}, playing: ${top} to ${foot}`).toBe(true);
+      for (const at of [cut, cut - 12]) {
+        // the playing key stands 12 px lower
+        for (const [top = 0, foot = 0] of lines) {
+          expect(at <= top || at >= foot, `${cut}: ${at} is in ${top} to ${foot}`).toBe(true);
+        }
       }
     }
+  });
+});
+
+describe('the show line of a tall key', () => {
+  const row = (slot: number) =>
+    sampleSet('house').now.stations.find((s) => s.slot === slot) as StationRow;
+
+  it('says the show without its host', () => {
+    expect(showOn(row(2))).toBe('The Midday Show');
+    expect(
+      showOn({ ...row(2), on_now: { start: 0, title: 'El Sonido with Albina Cabrera' } }),
+    ).toBe('El Sonido');
+  });
+
+  it('is empty where the song box says it, or there is no show', () => {
+    expect(songBox(row(12)).main).toBe('Here & Now');
+    expect(showOn(row(12))).toBe('');
+    expect(showOn({ ...row(2), on_now: { start: 0, title: 'KEXP', always: true } })).toBe('');
+    expect(showOn({ ...row(2), on_now: undefined, show: undefined })).toBe('');
+    expect(showOn({ ...row(2), on_now: undefined, show: 'Late Shift' })).toBe('Late Shift');
+  });
+});
+
+describe('the colour of what a key plays', () => {
+  it('is cream for a programme and green for a song', () => {
+    const { container } = sample('house');
+    const tones = (slot: number) =>
+      [...container.querySelectorAll(`[data-station="${slot}"] .readout`)].map((r) =>
+        r.getAttribute('data-tone'),
+      );
+    expect(tones(5)).toEqual(['cream', 'sand']);
+    expect(tones(2)).toEqual(['green', 'teal']);
   });
 });

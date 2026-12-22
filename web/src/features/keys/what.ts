@@ -1,6 +1,7 @@
 // What a station key says about its station: the song box and the spoken name. Plain functions
 // of one station's row, so the same words reach the screen and the screen reader.
 import { isSong, type StationRow, showName } from '../../api';
+import { bare } from '../strip/words';
 
 export interface SongBox {
   /**
@@ -44,6 +45,17 @@ export function songBox(st: StationRow): SongBox {
   }
   if (st.note) return { kind: 'down', main: st.note, sub: '', note: '' };
   return { kind: 'none', main: 'No song info', sub: '', note: late };
+}
+
+/**
+ * The show on now, for the line a tall key has under its city (a wide window). Empty for a station
+ * that is one programme around the clock, and where the song box already names the show.
+ */
+export function showOn(st: StationRow): string {
+  const on = st.on_now;
+  if (on?.always || songBox(st).kind === 'programme') return '';
+  // with no schedule, the show its feed names, as in the strip
+  return bare(on?.title ?? (isSong(st) && st.show ? st.show : ''));
 }
 
 /** What the key prints as the name: "KEXP 90.3" is "KEXP" (the frequency stays in the spoken name). */

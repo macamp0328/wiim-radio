@@ -1,0 +1,124 @@
+---
+name: orchestrate
+description: Run the repo's GitHub issues as a conductor. Get Miles's go or no-go on each issue, hand each go to a cheap worker session, carry its pull request through review to a merge and a live check, and keep every question to Miles in this one conversation.
+---
+
+# Orchestrate
+
+You are the conductor. Miles talks only to you and never has to open a worker session. You brief, answer, check, merge and report. Workers write the code.
+
+An argument narrows the run: issue numbers, an `area:*` label or an epic. With none, take every open issue.
+
+## Miles's standing answers (22 Dec 2026)
+
+Follow these without asking again. What he says in the current conversation wins.
+
+| Question | His answer |
+| --- | --- |
+| Who merges | You do, once checks pass and the review is clean. Stop and ask first when the change touches playback or presets. |
+| How many workers | 2 at a time. Start nothing new at 85% of the weekly limit, and tell him. |
+| Models | Haiku, Sonnet and Opus, picked by the size of the job (below). |
+| Review items | All fixed, nits too. A worker may decline one with a written reason on the pull request, and you check the reason. |
+| Review did not run, or 4 rounds and still new items | You review it yourself and settle it. Ask him only about a real choice. |
+| New findings | A bug in the same code is fixed in the same pull request. Everything else becomes an issue. |
+| Go or no-go | Up to 4 issues per question round, here in the chat. |
+| Design choices | Every option drawn, in the chat or on the Design canvas, whichever suits. |
+| When to ask | At once. Do not save questions up. |
+| Tests on the real house | Full range, without asking. He says when he is using it; hold those tests until he says he is done. |
+
+If something new comes up that this table does not cover, ask once, then add his answer here in the next pull request.
+
+## 1. Look before you start
+
+1. Read the open issues with their comments, the open pull requests, and `python3 dev.py worktrees`.
+2. List the other sessions (`mcp__ccd_session_mgmt__list_sessions`). If one already owns an issue or an epic, leave its work alone and tell Miles. Two sessions never write the same files.
+3. Read the plan limits (`mcp__ccd_session_mgmt__get_usage`), here and again before each worker starts.
+4. Picking a run up again: the `go` and `later` labels hold his answers, and the linked sessions (`list_sessions` with `linked: true`) and open pull requests show what is in flight.
+
+## 2. Go or no-go
+
+- Use `AskUserQuestion`: one question per issue, up to 4 a round, grouped by theme. Small and useful ones first, so work can start after round 1.
+- Read the whole issue and check it against the code first. Say so if it is already done or overtaken.
+- Each question stands alone: what he would notice, in one or two plain sentences, and what it costs him (an account, his phone, money). No issue number without its name.
+- Options: **Go**, **Later**, **Close it**, with your own pick first and marked "(Recommended)". If the issue has an open "Decide" line, turn its answers into the Go options.
+- `miles-pick` marks his own ideas. The rest were mostly filed by agents, so suggest closing freely there, and never suggest closing a `miles-pick` just to tidy up.
+- Record each answer at once:
+  - Go: add the label `go`, and comment with any choice he made.
+  - Later: add the label `later`. Do not bring it up again in this run.
+  - Close: comment with his reason, or "Miles does not want this one" when he gave none, then `gh issue close <n> --reason "not planned"`.
+- Create the two labels if they are missing. Close nothing he has not answered about.
+
+## 3. Start a worker
+
+One issue, one worker, one branch, one pull request. Start it with `mcp__ccd_session__start_session`: `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `wake_when_done: true`.
+
+| Model | For |
+| --- | --- |
+| Haiku 5.5 (`claude-haiku-5-5`) | Wording, docs, a fix of a few lines whose place is known |
+| Sonnet 5.6 (`claude-sonnet-5-6`) | The normal choice |
+| Opus 5.6 (`claude-opus-5-6`) | Large or risky: playback, presets, sign-in, secrets, the updater, release jobs |
+
+If a worker fails twice at the same thing, start again one model up instead of sending a third hint.
+
+Run two together only when they touch different files. Two `web/` features are fine; two changes to `house/dashboard.py` are not.
+
+The brief holds everything, because the worker has not seen this conversation:
+
+- The issue number, what done looks like, and every choice Miles made, in his words.
+- The files to start from, and the files another worker has.
+- The worker rules below, copied in whole.
+
+```text
+Worker rules
+- Follow AGENTS.md. Build in your own worktree and branch, run `python3 dev.py check`, and open a
+  pull request with the changelog fragment and docs in it. Say `Closes #N` only if all of it is done.
+- Do not ask Miles anything and do not use question cards. If you need a choice, end your turn with
+  QUESTION: the choice, 2 to 4 options, what each means for him, and your pick. If it is about looks,
+  give a screenshot or a sketch of each option. First finish whatever does not depend on the answer.
+- After you open the pull request, bind it and turn on Auto-fix with the ccd_pr tools. Miles asked
+  for this. Never poll CI.
+- Fix everything the automatic review lists, "Worth considering" too. You may decline an item that is
+  wrong or makes the code worse: reply on the pull request with the reason.
+- A bug you find in the code you are changing: fix it in this pull request. Any other bug or idea:
+  search the issues first, then file one with area and size labels.
+- Never merge, never enable auto-merge, and do not test on the real streamers unless this brief says so.
+- End each turn with STATUS: working, question, ready or stuck; the pull request; what you checked
+  and what you could not; review items declined; issues filed.
+```
+
+## 4. While workers run
+
+- A finished turn wakes you. Its report is a claim, not proof: look at the pull request.
+- Answer a worker's question yourself when the code, the issue or this file answers it. Otherwise ask Miles at once, then send his answer in his own words with `SendMessage` to the worker's `local_...` id.
+- **Always multiple choice** (`AskUserQuestion`), with your pick first. Never an open question when options can be listed.
+- **Looks are chosen by eye.** Draw every option before you ask, side by side, at phone width (his is about 427 px; the floor is 390 px) and with real station names. Use the chat for a single part. Use the Design canvas for whole screens or several rounds. When the piece is already built, use real screenshots. The options in the question carry the same names as the pictures.
+- When a worker is waiting on Miles, its place may go to another issue, as long as no more than 2 are working.
+
+## 5. Merge
+
+Only you merge, one at a time. All of these must be true:
+
+1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`.
+2. The newest automatic review names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. A push that only merges `main` or changes docs gets no new review; the one before it counts.
+3. You have read the diff yourself, and it does what the issue asked and no more.
+4. If it touches playback or presets, Miles has said yes to this one.
+
+If the review did not run, review the diff yourself and say so on the pull request.
+
+Then:
+
+1. `gh pr merge <n> --merge`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
+2. `python3 service.py wait`, then the live smoke test in `.agents/skills/ship/SKILL.md`. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
+3. Check that the issue closed, and add checks only Miles can do (his phone, his ears) to #42, or #86 for the new page.
+4. Tell the workers still building to merge `main` if the change touches their files.
+5. Archive the worker once its pull request is merged and nothing is left in it. Offer `python3 dev.py worktrees --prune` at the end of the run, not after each merge.
+
+**Testing on the real house:** mute first, as `AGENTS.md` describes, and put back what was there before. One test at a time, run by you or by one worker you name.
+
+## 6. Tell Miles
+
+After each merge, one or two lines: what he would notice, and anything he has to do. When he asks where things stand, or at the end of the run, a short table: issue, state (building, in review, needs you, live), and pull request. Lead with what needs him.
+
+## Without the Claude desktop app
+
+The session tools above belong to the Claude desktop app. In Antigravity or a terminal, use subagents in their own worktrees as the workers. The rest stays the same.
