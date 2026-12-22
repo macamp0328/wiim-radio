@@ -38,6 +38,8 @@ measures most of it.
 - **Stand-in letters are one set everywhere** (keys, strip, map, screensaver): a call sign loses its
   first letter ("KEXP" is EXP), and a name in words gives its initials ("The Current" is TC).
 - **HOUSE and PHONE** are 18 px.
+- The two deck typefaces travel inside the style sheet, and the page waits for them to be read, so no
+  word is drawn in a stand-in and changes width afterwards.
 
 ## 2. The ON AIR light (A, B, C, #69)
 
@@ -175,6 +177,7 @@ and `c-stopped.jpg` show the older strip.
   few letters shows none. The plate at the foot keeps room for its longest text.
   With a mouse it has slim scrollbars in ink, each only beside what it moves; a touch screen shows
   none.
+  A show with no host gives its name a second line before it is cut; a tap says it whole.
 
 ## 8. More, round the back (F, #76)
 
@@ -187,6 +190,8 @@ and `c-stopped.jpg` show the older strip.
   lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
 - From the sweep: the streamers' panel keeps its place while the first answer is awaited, and no line
   claims anything before it ("Every song you saved", not "Nothing saved yet").
+  No line names the playlist, because a name can be any length. A streamer that follows the leader
+  says what the leader is doing.
 
 ## 9. Signal map (G, M, #77)
 
@@ -215,6 +220,8 @@ and `c-stopped.jpg` show the older strip.
 - What it keeps: "The clock,The ticker" (the "Also on air" ticker).
 - From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
   strip's short one.
+- From the sweep: under "reduce motion" the ticker stands still, and on an upright phone it puts the
+  station over its song, so more of the song fits.
 
 ## 11. Status (I, #78)
 
