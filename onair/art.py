@@ -44,6 +44,8 @@ KEPT = 500                  # answers kept in memory
 
 _NOT_ITS_OWN = {"compilation", "live", "remix", "dj-mix", "mixtape/street", "demo", "interview", "spokenword"}
 _TYPES = {"album": 0, "ep": 1, "single": 2}
+_JOINER = re.compile(r"&|,|/|\+|;|\b(?:and|with|x|vs)\b", re.I)       # between one name and the next
+_GUEST = re.compile(r"\b(?:feat|ft|featuring)\b", re.I)                  # as `nowplaying.words` cuts it
 _LAST_FIRST = re.compile(r"^\s*([\w'-]+),\s+([\w'-]+)\s*$")     # "Stevens, Sufjan", as some DJs type it
 
 
@@ -72,9 +74,17 @@ def _artist(artist: str) -> str:
     return f"{flipped[2]} {flipped[1]}" if flipped else artist
 
 
-def _same_artist(want: set, credit: str) -> bool:
-    got = set(nowplaying.words(credit))
-    return bool(want and got) and (want <= got or got <= want)      # not merely one word in common
+def _same_artist(artist: str, credit: str) -> bool:
+    """The same words, or the shorter name is whole names out of the longer: "Orville Peck" is in
+    "Orville Peck & Beck", but "Air" is not in "Air Supply"."""
+    want, got = set(nowplaying.words(artist)), set(nowplaying.words(credit))
+    if not want or not got:
+        return False
+    if want == got:
+        return True
+    short, longer = (want, credit) if want < got else (got, artist)
+    names = [set(nowplaying.words(name)) for name in _JOINER.split(longer)]
+    return set().union(*[name for name in names if name <= short]) == short
 
 
 def _same_album(album: List[str], release: str) -> bool:
@@ -83,7 +93,7 @@ def _same_album(album: List[str], release: str) -> bool:
 
 
 def _credit(credits) -> str:
-    return " ".join(str(c.get("name") or "") for c in credits or [])
+    return " & ".join(str(c.get("name") or "") for c in credits or [])
 
 
 def candidates(data: dict, song: Song) -> List[str]:
@@ -91,7 +101,8 @@ def candidates(data: dict, song: Song) -> List[str]:
     song, best first: the album the feed names, then a credit that is the artist's very name before
     one that only holds it ("Bush" is in "Kate Bush"), then an album before an EP or a single, then
     the earliest."""
-    want, title = set(nowplaying.words(_artist(song.artist))), nowplaying._song(song.title)
+    artist, title = _artist(song.artist), nowplaying._song(song.title)
+    want = set(nowplaying.words(artist))
     album = nowplaying.words(song.album)
     live = re.search(r"\blive\b", f"{song.title} {song.album}", re.I) is not None
     if not want or not title:
@@ -99,7 +110,7 @@ def candidates(data: dict, song: Song) -> List[str]:
     found: Dict[str, tuple] = {}
     for recording in data.get("recordings") or []:
         performer = _credit(recording.get("artist-credit"))
-        if nowplaying._song(recording.get("title") or "") != title or not _same_artist(want, performer):
+        if nowplaying._song(recording.get("title") or "") != title or not _same_artist(artist, performer):
             continue
         partly = set(nowplaying.words(performer)) != want
         live_take = re.search(r"\blive\b", recording.get("disambiguation") or "", re.I) is not None
@@ -113,7 +124,7 @@ def candidates(data: dict, song: Song) -> List[str]:
                 if live:
                     kinds.discard("live")
                 credit = _credit(release.get("artist-credit"))     # given only where it differs
-                if kinds & _NOT_ITS_OWN or (live_take and not live) or (credit and not _same_artist(want, credit)):
+                if kinds & _NOT_ITS_OWN or (live_take and not live) or (credit and not _same_artist(artist, credit)):
                     continue
             rank = (not named, partly, _TYPES.get(str(group.get("primary-type")).lower(), 3), release.get("date") or "9999")
             if group["id"] not in found or rank < found[group["id"]]:
@@ -124,7 +135,7 @@ def candidates(data: dict, song: Song) -> List[str]:
 def search_url(song: Song, with_album: bool) -> str:
     """The search for a recording of the song, and with `with_album` only those on the album named."""
     plain = lambda text: re.sub(r"[(\[].*?[)\]]", " ", text)
-    title = plain(song.title.split(" - ")[0])
+    title = _GUEST.split(plain(song.title.split(" - ")[0]))[0]
     said = lambda text: '"' + " ".join(text.replace("\\", " ").replace('"', " ").split()) + '"'
     names = " AND ".join(nowplaying.words(_artist(song.artist)))
     query = f"recording:{said(title)} AND artist:({names})"

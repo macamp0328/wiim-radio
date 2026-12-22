@@ -12,10 +12,14 @@ from onair import art
 DATA = json.loads(Path(__file__).with_name("art_plays.json").read_text(encoding="utf-8"))
 
 
+def credits(names: list) -> list:
+    return [{"name": name} for name in names]
+
+
 def recordings(trimmed: list) -> dict:
     return {"recordings": [
-        {"title": title, "artist-credit": [{"name": credit}], "disambiguation": disambiguation,
-         "releases": [{"title": release, "status": status, "date": date, "artist-credit": [{"name": by}] if by else None,
+        {"title": title, "artist-credit": credits(credit), "disambiguation": disambiguation,
+         "releases": [{"title": release, "status": status, "date": date, "artist-credit": credits(by) or None,
                        "release-group": {"id": group, "primary-type": kind, "secondary-types": secondary}}
                       for group, release, kind, secondary, status, by, date in releases]}
         for title, credit, disambiguation, releases in trimmed]}

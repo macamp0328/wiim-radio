@@ -69,10 +69,18 @@ class Candidates(unittest.TestCase):
                                         SONG._replace(artist="Cure Dogs")), [])
 
     def test_the_artists_very_name_beats_one_that_only_holds_it(self):
-        data = {"recordings": search(release("longer", date="1980"), artist="Kate Bush")["recordings"]
+        data = {"recordings": search(release("longer", date="1980"), artist="Bush & Friends")["recordings"]
                 + search(release("exact", date="1999"), artist="Bush")["recordings"]}
-        song = art.Song("Bush", "Close to Me", "")
-        self.assertEqual(art.candidates(data, song), ["exact", "longer"])
+        self.assertEqual(art.candidates(data, SONG._replace(artist="Bush")), ["exact", "longer"])
+
+    def test_part_of_a_longer_name_is_somebody_else_unless_it_is_a_whole_name_in_it(self):
+        for artist, credit, same in (("Air", "Air Supply", False), ("Bush", "Kate Bush", False),
+                                     ("Orville Peck", "Orville Peck & Beck", True),
+                                     ("Walter Wolfman Washington & Roadmasters", "Walter Wolfman Washington", True),
+                                     ("The Dirty Dozen Brass Band", "DJ Logic & The Dirty Dozen Brass Band", True),
+                                     ("Duke Ellington", "Duke Ellington and His Orchestra", True)):
+            data = search(release("x"), artist=credit)
+            self.assertEqual(art.candidates(data, SONG._replace(artist=artist)), ["x"] if same else [], credit)
 
     def test_a_name_typed_last_first_is_still_the_same_artist(self):
         data = search(release("x"), title="Joy to the World", artist="Sufjan Stevens")
@@ -85,6 +93,9 @@ class Candidates(unittest.TestCase):
         song = art.Song("Them", 'Say "Hi" (Live) - Remastered', "The Album (Deluxe)")
         asked = urllib.parse.parse_qs(urllib.parse.urlsplit(art.search_url(song, True)).query)["query"][0]
         self.assertEqual(asked, 'recording:"Say Hi" AND artist:(them) AND release:"The Album"')
+        url = art.search_url(art.Song("Them", "Puppet feat. Someone", ""), False)
+        asked = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["query"][0]
+        self.assertEqual(asked, 'recording:"Puppet" AND artist:(them)')
 
 
 class Find(unittest.TestCase):
