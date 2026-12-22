@@ -172,6 +172,17 @@ and not said so yet). It is an estimate. On the eight stations timed against the
 usually within 20 seconds (WFUV within 30); on KCRW, WWOZ and 104.5 Dave FM it may run about a
 minute early.
 
+Some stations stop reporting songs for hours, overnight above all, and keep naming the last one.
+So that a key never offers a song that played long ago, a song gives way to the programme from
+the guide ("Overnight Music") half an hour after it should have ended. Where the guide names no
+show, the key says "Nothing reported right now". There is no Save or Share then, the next song
+shows as soon as the station reports it, and the old one keeps its place in the last 10.
+
+It errs on the side of leaving a song up. A length counts as it stands only from a station that
+gives its own (KUTX, The Current, WYEP, WBGO, WWOZ, WQXR). A looked-up or missing length counts as
+15 minutes at least, so those songs stay up for 45 minutes or more. A song with no start time
+(WNCU) is counted from when the dashboard first heard it, so a restart starts that count again.
+
 ### The last 10 songs
 
 Tap a station's song to open the last 10 songs it played, newest first, with the time each one
@@ -189,8 +200,8 @@ from how the stations report:
   but not shown. WUNC plays no songs, so its list shows programmes instead.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
-- A station that falls behind with its own playlist shows the last song it reported, at that
-  song's real, old time.
+- A station that falls behind with its own playlist lists the last song it reported, at that
+  song's real, old time, even after its key has moved on to the programme (see above).
 - WWOZ's site stores each answer for 30 minutes per address, so the dashboard puts the minute in
   the address it asks. Without that, WWOZ showed one song for half an hour and most of the rest
   never reached its list.

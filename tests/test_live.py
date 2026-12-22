@@ -5,11 +5,15 @@ Run from the project folder:  python3 -m unittest tests.test_live
 import json
 import os
 import sys
+import tempfile
 import unittest
+from datetime import datetime
+from unittest import mock
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import live, nowplaying, schedule       # noqa: E402
+from onair import history, live, nowplaying, schedule   # noqa: E402
 from onair.stations import BY_SLOT, STATIONS       # noqa: E402
 
 KEXP = BY_SLOT[2]
@@ -40,7 +44,7 @@ class RoundTests(unittest.TestCase):
         info = live.with_guide_show(guide, KEXP, heard, at) if error is None else {}
         self.store.put("entry", live.settle(self.store.get("entry"), at, info, heard, error))
         self.store.put("health", live.settle_health(self.store.get("health"), at, heard, error))
-        return (live.station_row(KEXP, self.store.get("entry"), live.on_and_next(guide, KEXP, at)),
+        return (live.station_row(KEXP, self.store.get("entry"), live.on_and_next(guide, KEXP, at), at),
                 live.health_row(KEXP, self.store.get("entry"), self.store.get("health")))
 
     def test_ok_then_stale_then_failing_then_ok(self):
@@ -63,7 +67,7 @@ class RoundTests(unittest.TestCase):
     def test_a_station_never_asked_is_waiting(self):
         self.assertEqual(live.health_row(KEXP, None, None),
                          {"slot": KEXP.slot, "name": KEXP.name, "state": "waiting", "said": ""})
-        row = live.station_row(KEXP, None, {})
+        row = live.station_row(KEXP, None, {}, NOW)
         self.assertEqual((row["slot"], row["stale"], row["url"]), (KEXP.slot, False, KEXP.url))
 
     def test_settling_changes_nothing_it_was_handed(self):
@@ -84,6 +88,83 @@ class RoundTests(unittest.TestCase):
         row, _ = self.look(NOW, {"artist": "A", "title": "T"}, guide=guide)
         self.assertEqual((row["show"], row["on_now"]["title"], row["up_next"]["title"]),
                          ("The Roadhouse with Greg Vandy", "The Roadhouse", "Swingin' Doors"))
+
+
+WWOZ = BY_SLOT[8]                      # its feed gives a start and a length
+WNCU = BY_SLOT[10]                     # its feed gives neither
+EASTERN = ZoneInfo("America/New_York")
+# #151: a song begun at 2:54 AM Eastern and 6:33 long, still named at 7:06 AM with "Overnight Music" on.
+BEGAN = datetime(2026, 12, 22, 2, 54, tzinfo=EASTERN).timestamp()
+SEEN_AT = datetime(2026, 12, 22, 7, 6, tzinfo=EASTERN).timestamp()
+SONG = {"title": "Blue Monk", "artist": "Thelonious Monk", "album": "Trio", "art": "https://example.com/a.jpg",
+        "started": BEGAN, "duration": 393}
+OVERNIGHT = {"on_now": {"start": SEEN_AT - 3600, "end": SEEN_AT + 3600, "title": "Overnight Music"}}
+
+
+class SongOverTests(unittest.TestCase):
+    def row(self, at, info=SONG, on=OVERNIGHT, st=WWOZ, entry=None):
+        return live.station_row(st, entry or live.settle(None, at, dict(info), dict(info)), dict(on), at)
+
+    def test_a_song_long_over_gives_way_to_the_programme(self):
+        row = self.row(SEEN_AT)
+        self.assertEqual((row["title"], row["kind"], row["on_now"]["title"]),
+                         ("Overnight Music", nowplaying.PROGRAMME, "Overnight Music"))
+        self.assertFalse({"artist", "album", "art", "started", "duration", "note", "show"} & set(row))
+
+    def test_it_stays_until_half_an_hour_past_its_end(self):
+        end = BEGAN + SONG["duration"]
+        self.assertEqual(self.row(end + live.SONG_GRACE)["title"], "Blue Monk")
+        self.assertEqual(self.row(end + live.SONG_GRACE + 1)["title"], "Overnight Music")
+
+    def test_with_no_show_on_it_says_nothing_is_reported(self):
+        row = self.row(SEEN_AT, on={})
+        self.assertEqual(row["note"], nowplaying.NOTHING)
+        self.assertFalse({"title", "artist", "started", "kind"} & set(row))
+
+    def test_a_length_that_is_not_the_stations_own_is_given_more_room(self):
+        short = {"title": "T", "artist": "A", "started": NOW, "duration": 180}      # looked up
+        bare = {"title": "T", "artist": "A", "started": NOW}
+        edge = NOW + live.ROUGH_LENGTH + live.SONG_GRACE
+        for info, st in ((short, KEXP), (bare, KEXP), (bare, WWOZ)):
+            self.assertEqual(self.row(edge, info, st=st)["title"], "T")
+            self.assertEqual(self.row(edge + 1, info, st=st)["title"], "Overnight Music")
+
+    def test_a_long_piece_is_timed_by_its_own_length(self):
+        long = {**SONG, "duration": 2400}
+        self.assertEqual(self.row(BEGAN + 2400 + live.SONG_GRACE, long)["title"], "Blue Monk")
+
+    def test_with_no_start_it_is_counted_from_when_it_was_first_heard(self):
+        said = {"title": "T", "artist": "A"}
+        edge = NOW + live.ROUGH_LENGTH + live.SONG_GRACE
+        entry = live.settle(None, NOW, dict(said), dict(said))
+        entry = live.settle(entry, edge + 1, dict(said), dict(said))
+        self.assertEqual(entry["since"], NOW)
+        self.assertEqual(self.row(edge, st=WNCU, entry=entry)["title"], "T")
+        self.assertEqual(self.row(edge + 1, st=WNCU, entry=entry)["title"], "Overnight Music")
+        # a feed that fails for a moment does not start the count again
+        failed = live.settle(entry, edge + 2, {}, {}, DOWN)
+        self.assertEqual((failed["since"], failed["stale"]), (NOW, True))
+        # the next song is on the card at once
+        entry = live.settle(failed, edge + 60, {"title": "Next"}, {"title": "Next"})
+        self.assertEqual((entry["since"], self.row(edge + 60, st=WNCU, entry=entry)["title"]), (edge + 60, "Next"))
+
+    def test_programmes_and_notes_are_left_alone(self):
+        talk = {"title": "Morning Edition", "kind": nowplaying.PROGRAMME, "started": BEGAN}
+        self.assertEqual(self.row(SEEN_AT, talk)["title"], "Morning Edition")
+        self.assertEqual(self.row(SEEN_AT, {"note": "Air break"})["note"], "Air break")
+
+    def test_the_song_keeps_its_place_in_the_log_and_is_logged_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = history.History(folder, STATIONS)
+            cache = live.NowPlayingCache([WWOZ], history=log)
+            answers = [SONG, SONG, {"note": nowplaying.NOTHING}, SONG]      # gone, and back again
+            with mock.patch.object(nowplaying, "now_playing", side_effect=[dict(a) for a in answers]), \
+                    mock.patch.object(live.time, "time", return_value=SEEN_AT):
+                for _ in answers:
+                    cache.refresh()
+                row = cache.snapshot()["stations"][0]
+        self.assertEqual(row["note"], nowplaying.NOTHING)                   # no guide here
+        self.assertEqual([e["title"] for e in log.recent(WWOZ.name)], ["Blue Monk"])
 
 
 class GuideStoreTests(unittest.TestCase):

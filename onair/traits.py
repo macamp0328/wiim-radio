@@ -67,7 +67,7 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           None, UNKNOWN, observed=True, read_by="nowplaying.now_playing; the status page"),
     Trait("timing", "timing",
           "What the feed says about a song's timing: its start and length, its start only, or neither.",
-          ("start_and_length", "start_only", "none", UNKNOWN), UNKNOWN, read_by="the status page"),
+          ("start_and_length", "start_only", "none", UNKNOWN), UNKNOWN, read_by="live.song_is_over; the status page"),
     Trait("stream_text", "text",
           "What the text inside the audio stream carries: the song, nothing, or something else.",
           ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),

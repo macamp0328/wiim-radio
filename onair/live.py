@@ -7,7 +7,8 @@ from what it is handed, for a server that starts afresh for every round and keep
 store of its own (the hosted poller and API). For each station that state is two plain dicts, as
 `settle` and `settle_health` return them, with times as ordinary numbers:
 
-    entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool}
+    entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
+             "since": when this title and artist were first heard}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
@@ -24,6 +25,8 @@ from onair.stations import Station
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
+SONG_GRACE = 30 * 60     # how long past its end a song stays on the card
+ROUGH_LENGTH = 15 * 60   # a song whose length is not the station's own is taken to be at least this long
 
 
 # ---- the rules, one station at a time ----------------------------------------------
@@ -50,10 +53,46 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER."""
     if error is None:
-        return {"info": info, "heard": heard, "at": at, "stale": False}
+        since = at
+        if previous and "since" in previous and _named(previous["heard"]) == _named(heard):
+            since = previous["since"]
+        return {"info": info, "heard": heard, "at": at, "stale": False, "since": since}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
     return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
+
+
+def _named(heard: dict) -> tuple:
+    """The song or programme a feed's answer names."""
+    return heard.get("title"), heard.get("artist")
+
+
+def song_is_over(st: Station, info: dict, since: Optional[float], at: float) -> bool:
+    """Is the song in `info` so long past its end that the card must stop presenting it as on now?
+
+    It is counted from the feed's start time, or where the feed gives none from `since`, when
+    this server first heard it. The length is trusted only from a station whose feed gives start
+    and length (its `timing` trait). A looked-up or missing one counts as ROUGH_LENGTH or more, so
+    that a long take with a radio edit's length in the catalogue is not taken off early. Either
+    way SONG_GRACE is added, for a song logged late and for the stream running behind the feed."""
+    if info.get("note") or not info.get("title") or info.get("kind") == nowplaying.PROGRAMME:
+        return False
+    started = info.get("started")
+    began = started or since
+    if not began:
+        return False
+    length = info.get("duration") or 0
+    if not (started and length and st.trait("timing") == "start_and_length"):
+        length = max(length, ROUGH_LENGTH)
+    return at > began + length + SONG_GRACE
+
+
+def after_the_song(on: dict) -> dict:
+    """What a card says in place of a song that is over: the guide's show (`on` is what
+    `on_and_next` said), and with no show, that nothing is reported. Nothing of the old song
+    is kept. The song log is not told: the song keeps its place there."""
+    show = schedule.label(on.get("on_now"))
+    return {"title": show, "kind": nowplaying.PROGRAMME} if show else {"note": nowplaying.NOTHING}
 
 
 def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
@@ -86,13 +125,17 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
     return {"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})}
 
 
-def station_row(st: Station, entry: Optional[dict], on: dict) -> dict:
-    """A station's line in /api/now. `on` is what `on_and_next` said."""
+def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict:
+    """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
+    is for (now). A song long over (`song_is_over`) gives way to `after_the_song`."""
     entry = entry or {"info": {}, "stale": False}
+    info = entry["info"]
+    if song_is_over(st, info, entry.get("since"), at):
+        info = after_the_song(on)
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **entry["info"], **on}
+            "stale": entry["stale"], **info, **on}
 
 
 # ---- the store ---------------------------------------------------------------------
@@ -212,13 +255,13 @@ class NowPlayingCache:
         elif due:
             threading.Thread(target=self.refresh, daemon=True).start()
         with self._lock:
-            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st)) for st in self.stations]
+            now = time.time()
+            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now) for st in self.stations]
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
             # has the same effect: a page that arrives mid-round asks again for the full answer.
             # "now" lets the page measure song progress by this clock, not the phone's.
-            now = time.time()
             return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
 
 
