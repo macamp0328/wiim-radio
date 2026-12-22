@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v53 (22 Dec 2026): The hosted site can now watch the stations
+
+- New: the part of the hosted site (#33) that asks every station once a minute what is on, keeps the
+  song log, and reads the programme schedules (#91). It follows the same rules as the Mac. Nothing
+  is deployed yet, and you will not notice a change at home.
+- New: `python3 -m hosted.poller` shows one real round on this computer.
+
 ## v52 (22 Dec 2026): A Christmas tree on the stations playing Christmas music
 
 - New: on the new page (at /next/), a station that is playing mostly Christmas music wears a small tree on the corner of its key. It goes up at 6 of its last 10 songs, in late November to early January only.
