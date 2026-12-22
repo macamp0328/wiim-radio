@@ -2,6 +2,7 @@
 
     python3 -m hosted.local                      on a free port of 127.0.0.1
     python3 -m hosted.local --port 8787 --place "41.9,-87.6,Chicago"
+    python3 -m hosted.local --lock               ask for a password, made up at the start and printed
 
 A real poller and guide refresher fill a memory store from the stations' own feeds, on the same
 schedule as on AWS, and hosted/api.py answers. Then, in web/:
@@ -11,6 +12,9 @@ schedule as on AWS, and hosted/api.py answers. Then, in web/:
 This server also plays the part of the site's proxy: it adds a secret made at start and, with
 --place, a listener's city. Song links need YOUTUBE_API_KEY in the environment; without it Share
 says it is not set up.
+
+Without --lock anyone is let in. The class that does so is here and not in auth.py on purpose: this
+file is not in the Lambda bundle, so no setting can open the site on AWS.
 """
 import argparse
 import os
@@ -18,13 +22,34 @@ import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import quote, urlsplit
 
-from hosted import api, poller
+from hosted import api, auth, poller
 from hosted import store as storage
 
 GUIDE_EVERY = 300        # seconds, as template.yaml has it
+
+
+class NoGate:
+    """In place of `auth.Gate`: everyone is let in."""
+
+    mode, ready = "open", True
+
+    def lets_in(self, cookies) -> bool:
+        return True
+
+    def login(self, password, address: str) -> str:
+        return self.logout()
+
+    def logout(self) -> str:
+        return f"{auth.COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+
+
+def throwaway_gate(store: storage.Store) -> Tuple[auth.Gate, str]:
+    """A real gate and the throwaway password that opens it."""
+    password = "-".join(secrets.token_hex(2) for _ in range(3))
+    return auth.Gate(store, auth.hash_password(password), secrets.token_urlsafe(48)), password
 
 
 def make_server(app: api.Api, secret: str, port: int = 0,
@@ -37,7 +62,7 @@ def make_server(app: api.Api, secret: str, port: int = 0,
 
         def _answer(self) -> None:
             headers = {k.lower(): v for k, v in self.headers.items() if not k.lower().startswith("x-onair-")}
-            headers.update({api.PROXY_HEADER: secret, **(added or {})})
+            headers.update({api.PROXY_HEADER: secret, api.ADDRESS_HEADER: self.client_address[0], **(added or {})})
             try:
                 length = max(0, int(headers.get("content-length") or 0))
             except ValueError:
@@ -49,6 +74,8 @@ def make_server(app: api.Api, secret: str, port: int = 0,
             self.send_response(out["statusCode"])
             for key, value in out["headers"].items():
                 self.send_header(key, value)
+            for cookie in out.get("cookies", ()):
+                self.send_header("Set-Cookie", cookie)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -84,12 +111,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="The hosted API on this computer.")
     parser.add_argument("--port", type=int, default=0, help="default: a free one")
     parser.add_argument("--place", type=place_headers, help='the listener, as "lat,lon,City"')
+    parser.add_argument("--lock", action="store_true", help="put the password gate up")
     args = parser.parse_args(argv)
     store = storage.Store(storage.MemoryTable())
     secret = secrets.token_urlsafe(32)
-    server = make_server(api.Api(store, secret=secret, api_key=os.environ.get("YOUTUBE_API_KEY", "")),
+    gate, password = throwaway_gate(store) if args.lock else (NoGate(), "")
+    server = make_server(api.Api(store, gate, secret=secret, api_key=os.environ.get("YOUTUBE_API_KEY", "")),
                          secret, args.port, args.place)
     print(f"http://127.0.0.1:{server.server_address[1]}", flush=True)
+    if password:
+        print(f"The password, until this stops: {password}", flush=True)
     threading.Thread(target=keep_fresh, args=(store,), daemon=True).start()
     try:
         server.serve_forever()
