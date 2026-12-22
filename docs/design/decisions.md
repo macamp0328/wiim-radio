@@ -183,6 +183,7 @@ and `c-stopped.jpg` show the older strip.
   - A tap shows a sliver of the paper for a moment, so the hold can be found without being told.
   - A press longer than 300 ms is no tap: let go before the half second and the slip drops back,
     and nothing is tuned. A finger that slides off the key or scrolls the tray does not tune either.
+  - Another list opened while the first paper is on its way home does not cut it short: both are seen.
   - The Last 10 key, the strip and Shift+Enter let the slip pop out of their own key. An address
     opened by hand simply shows the sheet, as no key was pressed.
   - A phone gives a 12 ms buzz when the hold is done.
@@ -382,6 +383,9 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   character was typed or whether it is right. The full waking is kept for the right password.
 - Not his words, settled while building: a sleeping key gives a little under a finger and hands you the
   password field; the ON AIR sign flickers while a password is tried.
+- Settled by the session that built #232, not his words: with no answer to draw from, the dark sign
+  stays and one line in a panel, where the password would be asked, says the server cannot be reached.
+  No key, no timer on screen; it goes when the server is back.
 
 ## 18. The public site (#186)
 

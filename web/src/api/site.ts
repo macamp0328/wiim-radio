@@ -5,6 +5,8 @@ export const SITE_NAME = 'On Air';
 
 /** What the public site says when its server does not answer. The Mac has its own words. */
 export const UNREACHABLE = `Could not reach ${SITE_NAME}.`;
+/** The Mac's own words for the same. */
+export const UNREACHABLE_HOUSE = 'Dashboard server not reachable.';
 
 /** The site's own address, as the browser has it: it is never typed into the code. */
 export const siteAddress = (): string => `${window.location.origin}/`;

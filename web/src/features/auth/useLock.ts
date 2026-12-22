@@ -5,7 +5,8 @@ import { useOnAir } from '../../api';
 
 /**
  * hold     a hosted build before its first answer: only the dark sign, so neither the lock nor an
- *          empty deck shows to someone who is about to see the other
+ *          empty deck shows to someone who is about to see the other. It stays so while the server
+ *          cannot be reached, and `lost` says that in words
  * locked   the keys are asleep and the panel is over them
  * waking   the first real answer is in: the colours come up and the panel lifts away
  * open     nothing of this is on the page. The Mac's page is never anything else
@@ -19,6 +20,11 @@ export interface Lock {
   phase: LockPhase;
   /** For the shell's `data-lock`: the phase, or nothing at all when it is open. */
   attr: LockPhase | undefined;
+  /**
+   * There is nothing to draw the deck from and the server is not answering, or has not for
+   * `SLOW_MS`. The panel says so, on the Mac too.
+   */
+  lost: boolean;
   /** A password is being tried, or the first answer is on its way. */
   busy: boolean;
   says: LockSays;
@@ -29,6 +35,8 @@ export interface Lock {
 
 /** How long the deck takes to wake. auth.css has the same number (--wake). */
 export const WAKE_MS = 900;
+/** A first answer later than this is said to be missing. A cold start takes far less. */
+export const SLOW_MS = 8000;
 /** A wrong password flickers the sign for at least this long, however fast the answer was. */
 export const TRY_MS = 600;
 export const FIELD_ID = 'lock-password';
@@ -51,11 +59,20 @@ const SLEEPING_TRAY: HTMLAttributes<HTMLElement> = {
 const NOTHING: HTMLAttributes<HTMLElement> = {};
 
 export function useLock(hosted = HOSTED): Lock {
-  const { locked, ready, actions } = useOnAir();
+  const { locked, ready, connection, stations, actions } = useOnAir();
   const [was, setWas] = useState(locked);
   const [waking, setWaking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [says, setSays] = useState<LockSays>('nothing');
+
+  const bare = !locked && stations.length === 0;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const down = bare && connection === 'down';
+  const lost = down || (bare && slow && !ready);
 
   // While drawing, not after it: no frame may show the awake deck before it has begun to wake.
   if (was !== locked) {
@@ -93,12 +110,13 @@ export function useLock(hosted = HOSTED): Lock {
     ? 'locked'
     : waking
       ? 'waking'
-      : hosted && !ready
+      : hosted && (!ready || down)
         ? 'hold'
         : 'open';
   return {
     phase,
     attr: phase === 'open' ? undefined : phase,
+    lost,
     busy,
     says,
     submit,

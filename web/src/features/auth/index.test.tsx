@@ -7,10 +7,19 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleSetName } from '../../api';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createClient,
+  createSampleAudio,
+  createSampleServer,
+  createSampleStore,
+  createStore,
+  OnAirProvider,
+  type SampleSetName,
+  UNREACHABLE_HOUSE,
+} from '../../api';
 import { Shell } from '../../shell/Shell';
-import { useLock } from './useLock';
+import { SLOW_MS, useLock } from './useLock';
 
 function open(set: SampleSetName = 'locked') {
   const made = createSampleStore({ set });
@@ -153,5 +162,97 @@ describe('the deck asleep', () => {
     expect(keys().every((key, i) => key === before[i])).toBe(true);
     fireEvent.click(within(panel).getByRole('button', { name: 'Stop' }));
     expect(store.getSnapshot().phoneLive).toBe(false);
+  });
+});
+
+describe('a server that gives nothing to draw', () => {
+  /** A store whose server can be switched off, and left hanging. */
+  function server(set: SampleSetName) {
+    const sample = createSampleServer({ set });
+    const it = { mode: 'ok' as 'ok' | 'off' | 'silent' };
+    const store = createStore({
+      client: createClient({
+        fetch: async (path, init) => {
+          if (it.mode === 'silent') return new Promise<Response>(() => {});
+          if (it.mode === 'off') return new Response('error code: 502', { status: 502 });
+          return sample.fetch(path, init);
+        },
+      }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    return { it, store };
+  }
+  const lockHook = (store: ReturnType<typeof server>['store'], hosted: boolean) =>
+    renderHook(() => useLock(hosted), {
+      wrapper: ({ children }) => <OnAirProvider store={store}>{children}</OnAirProvider>,
+    });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps a hosted build on the dark sign, says why, and comes to life', async () => {
+    for (const [set, then] of [
+      ['hosted', 'open'],
+      ['locked', 'locked'],
+    ] as const) {
+      const made = server(set);
+      made.it.mode = 'off';
+      const { result, unmount } = lockHook(made.store, true);
+      await waitFor(() => expect(result.current.lost).toBe(true));
+      expect(result.current.phase).toBe('hold');
+      made.it.mode = 'ok';
+      await act(() => made.store.getSnapshot().actions.refresh());
+      expect(result.current.lost).toBe(false);
+      expect(result.current.phase).toBe(then);
+      unmount();
+      made.store.destroy();
+    }
+  });
+
+  it('says nothing about a slow first answer until it is very late', async () => {
+    vi.useFakeTimers();
+    const made = server('hosted');
+    made.it.mode = 'silent';
+    const { result, unmount } = lockHook(made.store, true);
+    await act(() => vi.advanceTimersByTimeAsync(SLOW_MS - 1));
+    expect(result.current.lost).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(result.current.lost).toBe(true);
+    expect(result.current.phase).toBe('hold');
+    unmount();
+    made.store.destroy();
+  });
+
+  it('keeps what a page already has when the server goes', async () => {
+    const made = server('hosted');
+    const { result, unmount } = lockHook(made.store, true);
+    await waitFor(() => expect(result.current.phase).toBe('open'));
+    made.it.mode = 'off';
+    for (let i = 0; i < 3; i++) await act(() => made.store.getSnapshot().actions.refresh());
+    expect(made.store.getSnapshot().connection).toBe('down');
+    expect(result.current.lost).toBe(false);
+    expect(result.current.phase).toBe('open');
+    unmount();
+    made.store.destroy();
+  });
+
+  // The tests' build is the Mac's; the public words are checked in a browser (npm run check:entry).
+  it('is said on the page, and goes when the keys come', async () => {
+    const made = server('house');
+    made.it.mode = 'off';
+    const view = render(
+      <OnAirProvider store={made.store}>
+        <Shell />
+      </OnAirProvider>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE_HOUSE);
+    made.it.mode = 'ok';
+    await act(() => made.store.getSnapshot().actions.refresh());
+    expect(screen.queryByText(UNREACHABLE_HOUSE)).toBeNull();
+    expect(keys().length).toBeGreaterThan(0);
+    view.unmount();
+    made.store.destroy();
   });
 });

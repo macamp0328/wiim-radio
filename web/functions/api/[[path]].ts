@@ -10,6 +10,9 @@
 //   ONAIR_API_URL        the Function URL (or a loopback address, for trying it on this computer)
 //   ONAIR_PROXY_SECRET   the template's ProxySecret, 32 characters or more
 //
+// It never answers 502 or 504, not even when api.py does: at a domain of its own Cloudflare puts its own words
+// ("error code: 502") in place of the body of those two. 503 it leaves as it was sent.
+//
 // It writes no log line at all: there would be an address, a place or a secret near every one of them.
 
 export interface Env {
@@ -144,8 +147,8 @@ async function forward({ request, env }: Context): Promise<Response> {
     text = await answer.text();
   } catch {
     return signal.aborted
-      ? say(504, 'The radio took too long to answer')
-      : say(502, 'The radio could not be reached');
+      ? say(503, 'The radio took too long to answer')
+      : say(503, 'The radio could not be reached');
   }
   // api.py marks everything it says as JSON that nobody may keep. Anything else is AWS talking (too many
   // requests at once, the function switched off, a permission missing) and means nothing to the page.
@@ -153,7 +156,7 @@ async function forward({ request, env }: Context): Promise<Response> {
   const ours =
     type.startsWith('application/json') && answer.headers.get('cache-control') === 'no-store';
   if (!ours || (answer.status >= 300 && answer.status < 400)) {
-    return say(502, 'The radio is not answering just now');
+    return say(503, 'The radio is not answering just now');
   }
   const headers = new Headers({
     'content-type': type,
@@ -161,13 +164,14 @@ async function forward({ request, env }: Context): Promise<Response> {
     'x-content-type-options': 'nosniff',
   });
   for (const cookie of answer.headers.getSetCookie()) headers.append('set-cookie', cookie);
-  return new Response(text, { status: answer.status, headers });
+  const status = answer.status === 502 || answer.status === 504 ? 503 : answer.status;
+  return new Response(text, { status, headers });
 }
 
 export async function onRequest(context: Context): Promise<Response> {
   try {
     return await forward(context);
   } catch {
-    return say(502, 'The radio could not be reached'); // a visitor who hung up half way, for one
+    return say(503, 'The radio could not be reached'); // a visitor who hung up half way, for one
   }
 }

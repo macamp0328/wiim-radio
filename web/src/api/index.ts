@@ -50,7 +50,7 @@ export type { OnAirSampleProps, SampleStore, SampleStoreOptions } from './sample
 export { createSampleStore, OnAirSample } from './sampleStore';
 export type { SharePayload } from './share';
 export { buildSharePayload, copyText, nativeShare, publicShare } from './share';
-export { hostedBuild, SITE_NAME, siteAddress, UNREACHABLE } from './site';
+export { hostedBuild, SITE_NAME, siteAddress, UNREACHABLE, UNREACHABLE_HOUSE } from './site';
 export type {
   Actions,
   Connection,

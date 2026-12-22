@@ -18,6 +18,9 @@ class Film {
   ) {
     Film.all.add(this);
   }
+  pause() {
+    this.playbackRate = 0;
+  }
   cancel() {
     Film.all.delete(this);
   }
@@ -143,6 +146,30 @@ describe('the paper between a key and the Last 10 (#169)', () => {
     expect(slips.size).toBe(1);
     await pass(ALL);
     expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
+  });
+
+  it('lets the first paper finish its way home when another list is opened', async () => {
+    open();
+    await hold();
+    await pass(ALL + 100);
+    close();
+    await pass(50);
+    fireEvent.keyDown(key(7), { key: 'Enter', shiftKey: true });
+    // Both are on their way: the first with a copy of its own sheet.
+    expect(slips.size).toBe(2);
+    const copy = document.querySelector('.slip-layer .sheet-window') as HTMLElement;
+    expect(copy.closest('[aria-hidden]')).not.toBeNull();
+    const first = copy.textContent;
+    act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')));
+    expect(copy.isConnected).toBe(true);
+    expect(copy.textContent).toBe(first);
+    expect(screen.getByRole('dialog', { name: 'Last 10' }).textContent).not.toBe(first);
+    await pass(700);
+    expect(copy.isConnected).toBe(false);
+    expect(slips.size).toBe(1);
+    await pass(ALL);
+    expect(screen.getByRole('dialog', { name: 'Last 10' })).toHaveFocus();
+    expect(Film.all.size).toBe(0);
   });
 
   it('drops the slip back into the key when it is let go early', async () => {

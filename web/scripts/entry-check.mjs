@@ -8,7 +8,9 @@
 // a second after the lock is gone. It fails if a key moves or changes size by more than 0.01 px, if a
 // key is not the very same element, or if a frame shows an awake deck without its songs. The keys of
 // the bottom row are measured one by one, and must be as many asleep as awake (#186). The same for
-// someone who is let in already: no lock on any frame, and every key where it stays. Under a minute.
+// someone who is let in already: no lock on any frame, and every key where it stays. And both again
+// for a page whose server does not answer at first (#232): the sign and the words, then the deck by
+// itself, the sign where it was. A server that is only slow must show no words. About a minute.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,6 +50,7 @@ const RECORDER = `(() => {
       if (!first && keys.length) first = keys;
       frames.push({
         t: performance.now(), lock: shell.dataset.lock ?? 'open', keys: keys.map(box),
+        lost: Boolean(document.querySelector('.lock-lost')), sign: box(document.querySelector('.shell-light')),
         same: !first || (keys.length === first.length && keys.every((k, i) => k === first[i])),
         songs: keys.length > 0 && keys.every((k) => k.querySelector('.stkey-name').textContent && k.querySelector('.stkey-song').textContent),
         stirs: document.getAnimations().filter((a) => a.id === 'stir').length,
@@ -73,6 +76,10 @@ for (const size of SIZES)
     jobs.push({ size, speed, kind: 'enter', scrolled: true });
     jobs.push({ size, speed, kind: 'inside' });
   }
+for (const size of SIZES) {
+  jobs.push({ size, speed: 'fast', kind: 'enter', away: true });
+  jobs.push({ size, speed: 'fast', kind: 'inside', away: true });
+}
 for (const size of [SIZES[3], SIZES[5]]) {
   jobs.push({ size, speed: 'fast', kind: 'enter', reduce: true });
   jobs.push({ size, speed: 'fast', kind: 'enter', wrongFirst: true, go: true, rest: true });
@@ -177,9 +184,13 @@ async function run(tab, job, n) {
     features: [{ name: 'prefers-reduced-motion', value: job.reduce ? 'reduce' : 'no-preference' }],
   });
   const set = job.kind === 'inside' ? 'hosted' : 'locked';
-  await tab.send('Page.navigate', {
-    url: server.url(`${job.speed === 'slow' ? 'slow' : 'quick'}${n}--${set}`, '#/'),
-  });
+  const name = `${job.away ? 'away' : job.speed === 'slow' ? 'slow' : 'quick'}${n}--${set}`;
+  await tab.send('Page.navigate', { url: server.url(name, '#/') });
+  if (job.away) {
+    await until(tab, 'the words', `Boolean(document.querySelector('.lock-lost'))`);
+    await wait(300);
+    server.release(name);
+  }
   if (job.kind === 'enter') {
     await until(tab, 'the lock', LOCKED);
     await wait(200);
@@ -199,7 +210,8 @@ async function run(tab, job, n) {
       await tab.evaluate(
         `setTimeout(() => { const k = document.querySelector('.stkey'); k.replaceWith(k.cloneNode(true)); }, 200)`,
       );
-    await tab.evaluate('window.__entry.clear()');
+    // What was seen while the server was away is kept: the sign is held against it below.
+    if (!job.away) await tab.evaluate('window.__entry.clear()');
     await wait(60);
     if (job.wrongFirst) {
       await type(tab, 'wrong', job);
@@ -232,6 +244,13 @@ async function run(tab, job, n) {
   if (low > 0.01) wrong.push(`a bottom key moved or changed by ${low.toFixed(2)} px`);
   if (seen.some((f) => !f.same)) wrong.push('the keys are not the same elements');
   if (seen.some((f) => f.lock !== 'locked' && !f.songs)) wrong.push('awake before the songs');
+  if (job.away) {
+    const sign = frames[0].sign;
+    if (!frames.some((f) => f.lost && !f.keys.length)) wrong.push('it did not say it was away');
+    if (frames.some((f) => f.lost && f.keys.length)) wrong.push('the words stayed over the keys');
+    if (frames.some((f) => f.sign.some((v, i) => Math.abs(v - sign[i]) > 0.01)))
+      wrong.push('the sign moved when the server came back');
+  } else if (frames.some((f) => f.lost)) wrong.push('it said the server was away');
   if (job.kind === 'inside') {
     if (frames.some((f) => f.lock === 'locked' || f.lock === 'waking'))
       wrong.push('the lock showed');
@@ -257,6 +276,7 @@ async function run(tab, job, n) {
     job.scrolled ? `scrolled ${job.at}` : '',
     job.fill ? 'filled in at once' : '',
     job.reduce ? 'reduced motion' : '',
+    job.away ? 'server away at first' : '',
     job.wrongFirst ? 'wrong first, Enter key' : '',
   ].filter(Boolean);
   if (wrong.length) failed++;

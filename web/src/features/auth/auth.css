@@ -150,6 +150,20 @@
   }
 }
 
+/* Nothing to draw yet: one line, over the deck and taking no room from it. */
+.panel.lock.lock-lost[data-tone="strip"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.lock-lost p {
+  margin: 0;
+  font: 400 var(--text-7) / 1.2 var(--font-label);
+  text-transform: uppercase;
+}
+
 .lock-form {
   margin: 0;
 }

@@ -4,7 +4,8 @@
 // The host name says what to answer: http://<anything>--<set>.localhost:<port>/. Each host has a
 // pretend dashboard of its own, so a key pressed in one tab changes nothing in another. A name that
 // starts with "answers" or "fonts" is made to wait for those until release(), and one that starts
-// with "slow" waits a second and a half for every answer.
+// with "slow" waits a second and a half for every answer, and one with "away" is told nothing but 502
+// until release(), as the public site is while its server is off.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
@@ -55,6 +56,7 @@ export async function serve(dist, port = 0) {
     return gate.turn;
   };
   const houses = new Map();
+  const back = new Set(); // the "away" names that answer again
   const houseFor = (name) => {
     let house = houses.get(name);
     if (!house) {
@@ -73,6 +75,11 @@ export async function serve(dist, port = 0) {
     if (path.startsWith('/api/')) {
       let body = '';
       for await (const chunk of req) body += chunk;
+      if (name.startsWith('away') && !back.has(name)) {
+        res.writeHead(502, { 'Content-Type': 'text/plain' });
+        res.end('error code: 502');
+        return;
+      }
       if (name.startsWith('answers')) await held(name);
       if (name.startsWith('slow')) await new Promise((r) => setTimeout(r, 1500));
       const answer = await houseFor(name).fetch(path, {
@@ -98,7 +105,10 @@ export async function serve(dist, port = 0) {
   return {
     url: (name, hash) => `http://${name}.localhost:${at}/${hash}`,
     house: houseFor,
-    release: (name) => gateFor(name).open(),
+    release: (name) => {
+      back.add(name);
+      gateFor(name).open();
+    },
     stop: () => {
       server.closeAllConnections();
       server.close();

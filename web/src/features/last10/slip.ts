@@ -93,6 +93,8 @@ export class Slip {
   private frame = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private whenGone: (() => void) | undefined;
+  /** The real sheet, kept out of sight, once this paper goes home with a copy of it. */
+  private lent: { window: HTMLElement; films: Animation[] } | null = null;
   private wide = 0;
 
   constructor(
@@ -179,6 +181,7 @@ export class Slip {
     if (this.state !== 'held') return;
     this.state = 'coming';
     clearTimeout(this.timer);
+    for (const slip of slips) if (slip.from !== this.from) slip.goAlone();
     if (moves() && !this.begun && !this.other()) this.pop();
     coming = this;
     this.timer = setTimeout(() => {
@@ -246,6 +249,58 @@ export class Slip {
     this.turn(1);
   }
 
+  /** This paper goes home with a copy of the sheet: the sheet itself is another paper's now. */
+  get parted(): boolean {
+    return this.lent !== null;
+  }
+
+  /** Another paper is about to need the sheet, and this one is still on its way home with it. */
+  private goAlone(): void {
+    const { parts, shape } = this;
+    const [first] = this.films;
+    if (this.state !== 'leaving' || !parts || !shape || !first || this.lent) return;
+    const scrim = parts.scrim.cloneNode() as HTMLElement;
+    const pane = parts.window.cloneNode(true) as HTMLElement;
+    const sheet = pane.querySelector<HTMLElement>('.sheet');
+    if (!sheet) return;
+    for (const el of [scrim, pane]) el.style.zIndex = '0'; // under the roll, in this layer
+    // Its songs are there already: they do not arrive again.
+    for (const list of pane.querySelectorAll<HTMLElement>('.last10-list'))
+      list.dataset.written = '';
+    this.root.before(scrim, pane);
+    const body = pane.querySelector('.sheet-body');
+    if (body) body.scrollTop = parts.sheet.querySelector('.sheet-body')?.scrollTop ?? 0;
+
+    const real = this.films.splice(PARTS.length);
+    const copies = { sheetWindow: pane, sheet, scrim };
+    const { length, parts: films } = reel(shape);
+    for (const name of SHEET_PARTS) {
+      const film = copies[name].animate(films[name] ?? [], { duration: length, fill: 'both' });
+      film.playbackRate = first.playbackRate;
+      film.currentTime = first.currentTime;
+      this.films.push(film);
+    }
+    // The first picture of the film: all of it behind the edge, and nothing dimmed.
+    for (const film of real) {
+      film.pause();
+      film.currentTime = 0;
+    }
+    this.lent = { window: parts.window, films: real };
+    this.parts = { window: pane, sheet, scrim };
+  }
+
+  /** The real sheet is free for another paper. This one goes on by itself. */
+  release(): void {
+    this.whenGone = undefined;
+    this.giveBack();
+  }
+
+  private giveBack(): void {
+    for (const film of this.lent?.films ?? []) film.cancel();
+    if (this.lent) delete this.lent.window.dataset.moving;
+    this.lent = null;
+  }
+
   /** The paper is still a slip or a roll: what is written on the sheet now, nobody sees arrive. */
   get rolled(): boolean {
     const at = this.at;
@@ -271,6 +326,7 @@ export class Slip {
     if (quiet) this.whenGone = undefined;
     this.state = 'gone';
     this.rest();
+    this.giveBack();
     this.layer.remove();
     slips.delete(this);
     if (coming === this) coming = null;

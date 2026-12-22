@@ -71,13 +71,15 @@ export function Last10Sheet({ at, onClose, children }: Last10SheetProps) {
     if (!open || !parts.current) return;
     const old = paper.current;
     const came = takeComing();
-    if (old?.state === 'leaving' && (!came || came.from === old.from)) {
+    if (old?.state === 'leaving' && !old.parted && (!came || came.from === old.from)) {
       // Wanted again before it was gone.
       came?.end();
       old.back();
       return;
     }
-    old?.end(true);
+    // The paper of another list is still on its way home: it goes on, with a copy of its sheet.
+    if (old?.parted) old.release();
+    else old?.end(true);
     paper.current = came?.land(parts.current) ? came : null;
     from.current = came?.from ?? null;
   }, [open, slot]);
@@ -91,7 +93,8 @@ export function Last10Sheet({ at, onClose, children }: Last10SheetProps) {
     let slip = paper.current;
     if (key && slip?.from !== key) {
       slip?.end();
-      slip = new Slip(key, undefined, lines.current(shown?.slot ? Number(shown.slot) : undefined));
+      const number = shown?.slot ? Number(shown.slot) : undefined;
+      slip = new Slip(key, number, lines.current(number));
     }
     paper.current = slip;
     const gone = () => {

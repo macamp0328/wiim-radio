@@ -42,19 +42,21 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WATCH = `(() => {
   const w = (window.__hold = { frames: [], buzz: 0 });
   Object.defineProperty(navigator, 'vibrate', { value: () => { w.buzz++; return true; } });
-  const at = () => {
-    const slip = [...document.querySelectorAll('.slip-layer:not([hidden]) .slip')].pop();
-    const reel = slip?.getAnimations()[0];
-    if (!reel) return null;
+  // Each paper by itself: where it is, and how long it still has to go.
+  const papers = () => [...document.querySelectorAll('.slip-layer:not([hidden])')].flatMap((layer) => {
+    const reel = layer.querySelector('.slip').getAnimations()[0];
+    if (!reel) return [];
+    layer.__id ??= ++ids;
     const { duration } = reel.effect.getTiming();
-    const whole = document.querySelector('.sheet-scrim')?.getAnimations().length;
-    return (whole ? ${ALL} : ${OUT}) - (duration - reel.currentTime);
-  };
+    const v = (duration > 700 ? ${ALL} : ${OUT}) - (duration - reel.currentTime);
+    return [{ id: layer.__id, v, left: reel.playbackRate < 0 ? reel.currentTime : duration - reel.currentTime }];
+  });
+  let ids = 0;
   const tick = (t) => {
     const pane = document.querySelector('.slip-layer:not([hidden]) .slip-window')?.getBoundingClientRect();
     const paper = document.querySelector('.slip-layer:not([hidden]) .slip')?.getBoundingClientRect();
     w.frames.push({
-      t, v: at(),
+      t, papers: papers(),
       out: pane && paper ? Math.max(0, pane.bottom - paper.top) : 0,
       cells: [...document.querySelectorAll('.keys-cell')].map((c) => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }),
       sheet: Boolean(document.querySelector('.sheet')),
@@ -175,11 +177,19 @@ function steady(seen, where) {
       );
     });
     const was = seen[i - 1];
-    if (!was || was.v === null || frame.v === null) continue;
+    if (!was) continue;
     const time = frame.t - was.t;
-    const by = Math.abs(frame.v - was.v);
-    // Two frames of room: a film that is turned round waits for the browser to start it.
-    same(by <= (time + 34) * 1.9, `${where}: the film jumped ${by} ms in ${time} ms`);
+    for (const paper of was.papers) {
+      const now = frame.papers.find((p) => p.id === paper.id);
+      const by = now ? Math.abs(now.v - paper.v) : paper.left;
+      // Two frames of room: a film that is turned round waits for the browser to start it.
+      same(
+        by <= (time + 34) * 1.9,
+        now
+          ? `${where}: a paper jumped ${by} ms in ${time} ms`
+          : `${where}: a paper was gone with ${by} ms to go`,
+      );
+    }
   }
 }
 
@@ -341,6 +351,56 @@ const CHECKS = {
     same(plays(tab) === 0, 'it tuned');
   },
 
+  async 'another list is opened while the first is on its way home'(size) {
+    const tab = await open(size);
+    const f = finger(tab);
+    const [slot, other] = await places(tab);
+    const at = await spot(tab, keyAt(slot));
+    const next = await spot(tab, keyAt(other));
+    const last10 = await spot(tab, '.bk-last10');
+    const enter = `document.querySelector('${keyAt(other)}').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }))`;
+    const ways = {
+      'by a hold': async () => {
+        await f.down(...next);
+        await landed(tab);
+        await f.up(...next);
+      },
+      'by the Last 10 key': async () => {
+        await f.down(...last10);
+        await f.up(...last10);
+      },
+      'by the keyboard, at once': () => tab.evaluate(enter),
+      'by the keyboard, in the air': async () => {
+        await wait(260);
+        await tab.evaluate(enter);
+      },
+    };
+    for (const [how, press] of Object.entries(ways)) {
+      await f.down(...at);
+      await landed(tab);
+      await f.up(...at);
+      await frames(tab);
+      await tab.evaluate(`document.querySelector('.sheet-close').click()`);
+      await press();
+      await landed(tab);
+      await until(
+        tab,
+        'the first paper to be home',
+        `!document.querySelector('.slip-layer:not([hidden])')`,
+      );
+      const is = await hash(tab);
+      same(is === (how.includes('Last 10') ? '#/last10' : `#/last10/${other}`), `${how}: ${is}`);
+      const seen = await frames(tab);
+      steady(seen, how);
+      same(
+        how === 'by a hold' || seen.some((x) => x.papers.length === 2),
+        `${how}: one paper only`,
+      );
+      await tab.evaluate(`document.querySelector('.sheet-close').click()`);
+      await gone(tab);
+    }
+  },
+
   async 'the Last 10 key, the strip, and an address opened cold'(size) {
     const tab = await open(size);
     const f = finger(tab);
@@ -354,7 +414,7 @@ const CHECKS = {
       same((await hash(tab)) === '#/last10', `${from}: ${await hash(tab)}`);
       const seen = await frames(tab);
       same(
-        seen.some((x) => x.v !== null),
+        seen.some((x) => x.papers.length),
         `${from}: no paper came out`,
       );
       steady(seen, from);
@@ -365,7 +425,7 @@ const CHECKS = {
     const cold = await open(size, { hash: '#/last10/2' });
     same(await cold.evaluate(`Boolean(document.querySelector('.sheet'))`), 'no sheet');
     same(
-      (await frames(cold)).every((x) => x.v === null),
+      (await frames(cold)).every((x) => !x.papers.length),
       'a cold sheet moved',
     );
   },
@@ -404,12 +464,12 @@ const CHECKS = {
     await f.down(...at);
     await wait(300);
     const shows = (await frames(tab)).at(-1);
-    same(shows.v === null && shows.out > 20, `the slip shows ${shows.out} px`);
+    same(!shows.papers.length && shows.out > 20, `the slip shows ${shows.out} px`);
     await until(tab, 'the sheet', `Boolean(document.querySelector('.sheet'))`);
     await f.up(...at);
     await wait(50);
     same(
-      (await frames(tab)).every((x) => x.v === null),
+      (await frames(tab)).every((x) => !x.papers.length),
       'something flew',
     );
     await tab.evaluate(`document.querySelector('.sheet-close').click()`);

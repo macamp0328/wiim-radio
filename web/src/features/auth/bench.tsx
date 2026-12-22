@@ -5,6 +5,7 @@ import type { Lock, LockSays } from './useLock';
 const lock = (says: LockSays, busy = false): Lock => ({
   phase: 'locked',
   attr: 'locked',
+  lost: false,
   busy,
   says,
   submit: async () => {},
@@ -18,6 +19,8 @@ const panel = (says: LockSays, busy?: boolean) => () => (
   </div>
 );
 
+const lost: Lock = { ...lock('nothing'), phase: 'hold', attr: 'hold', lost: true };
+
 export default defineBench({
   title: 'auth',
   states: [
@@ -27,5 +30,14 @@ export default defineBench({
     { name: 'Too many tries', sample: 'hosted', render: panel('later') },
     { name: 'No connection', sample: 'hosted', render: panel('offline') },
     { name: 'Ran out while playing', sample: 'phone', render: panel('nothing') },
+    {
+      name: 'Server not answering',
+      sample: 'hosted',
+      render: () => (
+        <div style={{ position: 'relative', height: 260 }}>
+          <Auth lock={lost} />
+        </div>
+      ),
+    },
   ],
 });
