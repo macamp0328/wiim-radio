@@ -22,15 +22,12 @@ import shutil
 import subprocess
 import sys
 import sysconfig
-import tempfile
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from tools import release
 
 HERE = Path(__file__).resolve().parent.parent
-DASHBOARD_HTML = Path("house/static/dashboard.html")
-STATUS_HTML = Path("house/static/status.html")
 STDLIB_PYTHON_DIRS = ("onair", "house", "tools", "tests", ".github/scripts")
 # The hosted site (hosted/) may use what the Lambda runtime brings (boto3), so it is not in that
 # list. It stays in the secret scan, and its tests run in `check`.
@@ -129,8 +126,6 @@ DOC_PATHS = (
     "CHANGELOG.md",
     "CLAUDE.md",
     "AGENTS.md",
-    "house/static/dashboard.html",
-    "house/static/status.html",
 )
 DOC_PREFIXES = ("docs/", ".agents/", ".claude/commands/", ".github/", "changelog.d/")
 
@@ -383,35 +378,6 @@ def check_pinned_python_grammar(paths: Sequence[Path], root: Path = HERE) -> Lis
     return []
 
 
-def check_dashboard_js(html_path: Path = HERE / DASHBOARD_HTML) -> List[str]:
-    """Extract inline <script> blocks from an HTML file and validate syntax with `node --check`."""
-    if not html_path.exists():
-        return []
-    node = shutil.which("node")
-    if not node:
-        return []
-    text = html_path.read_text(encoding="utf-8")
-    blocks = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", text, re.I)
-    if not blocks:
-        return [f"{html_path.name}: no <script> block found"]
-    problems: List[str] = []
-    for idx, block in enumerate(blocks, 1):
-        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
-            tmp.write(block)
-            tmp_path = tmp.name
-        try:
-            proc = subprocess.run([node, "--check", tmp_path], capture_output=True, text=True)
-            if proc.returncode != 0:
-                msg = (proc.stderr or proc.stdout).strip().replace(tmp_path, f"{html_path.name}#script{idx}")
-                problems.append(f"JS syntax error: {msg}")
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-    return problems
-
-
 def is_web_screen_path(rel_path: str) -> bool:
     """Source of the new page whose words reach the screen (or sit beside them): src/ and index.html."""
     norm = rel_path.replace("\\", "/")
@@ -589,10 +555,6 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: b
     py_problems = check_python_files(py_files, HERE) + check_pinned_python_grammar(py_files, HERE)
     report(f"Python {pinned} syntax & stdlib-only imports ({len(py_files)} files)", py_problems)
 
-    js_problems = check_dashboard_js(HERE / DASHBOARD_HTML) + check_dashboard_js(HERE / STATUS_HTML)
-    node_note = "node --check" if shutil.which("node") else "skipped (node not found)"
-    report(f"house/static/*.html inline JS ({node_note})", js_problems)
-
     changelog_problems = release.all_problems(
         (HERE / "CHANGELOG.md").read_text(encoding="utf-8"),
         HERE / "changelog.d",
@@ -645,9 +607,6 @@ def run_pre_commit() -> int:
     problems.extend(check_python_files(py_files, HERE))
     problems.extend(check_pinned_python_grammar(py_files, HERE))
 
-    for html_rel in (DASHBOARD_HTML.as_posix(), STATUS_HTML.as_posix()):
-        if html_rel in files:
-            problems.extend(check_dashboard_js(HERE / html_rel))
     if "CHANGELOG.md" in files:
         blob = _git("show", ":CHANGELOG.md", cwd=HERE)
         if blob.returncode == 0:

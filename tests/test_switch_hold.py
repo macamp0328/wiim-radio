@@ -880,21 +880,22 @@ class HandlerApiTests(unittest.TestCase):
         code, body = self._request("POST", "/api/stop", host="onair.local:80", origin="http://onair.local")
         self.assertEqual(code, 200)
 
+    def test_the_pages_google_sends_you_back_to_lead_to_saved_songs(self):
+        code, failed = self._request("GET", "/oauth/callback?error=access_denied")
+        self.assertEqual(code, 400)
+        self.assertIn('href="/youtube/setup">Try again</a>', failed)
+        self.assertIn('href="/#/saved">Back to On Air</a>', failed)
+        done = dashboard._render_oauth_result(True, "Connected to YouTube Music", "Connected.")
+        self.assertIn('href="/#/saved">Back to On Air</a>', done)
+        self.assertNotIn("/youtube/setup", done)
+
     def test_oauth_callback_rejects_unverified_error_spoofing(self):
         code, err_html = self._request("GET", "/oauth/callback?error=Phishing+message+call+now")
         self.assertEqual(code, 400)
         self.assertNotIn("Phishing message", err_html)
         self.assertIn("state token was missing or expired", err_html)
 
-    def test_dashboard_html_round2_guards(self):
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('const SONG_FILLER = new Set(["the", "a", "and"]);', page)
-        self.assertIn('document.querySelectorAll("dialog[open]")', page)
-        self.assertIn("const artUrl = safeHref(s.art);", page)
-        self.assertIn("if (d.switching)", page)
-        self.assertNotIn('addEventListener("stalled"', page)
-
-    def test_extra_station_play_and_history_endpoints_and_ui_guards(self):
+    def test_extra_station_play_and_history_endpoints(self):
         extra = next(s for s in STATIONS if not s.is_preset)
         code, body = self._request("POST", f"/api/play/{extra.slot}")
         self.assertEqual(code, 200)
@@ -906,10 +907,6 @@ class HandlerApiTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(hbody["slot"], extra.slot)
         self.assertEqual(hbody["name"], extra.name)
-
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn("if (s.preset !== false)", page)
-        self.assertIn("Variety:", page)
 
 
 class DirectPlayTests(unittest.TestCase):

@@ -200,8 +200,8 @@ class HTTPSServerTests(unittest.TestCase):
 
         code, headers, body = self.get("/manifest.webmanifest")
         self.assertEqual(code, 200)
-        m = json.loads(body)
-        self.assertEqual((m["id"], m["display"], m["start_url"]), ("/", "standalone", "/"))
+        m = json.loads(body)      # tests/test_icon.py pins that it is the same app as before
+        self.assertEqual((m["display"], m["name"]), ("standalone", "On Air"))
 
         code, headers, body = self.get("/sw.js")
         self.assertEqual(code, 200)
@@ -338,7 +338,7 @@ class ProxyAndR8ModeTests(unittest.TestCase):
             self.assertEqual(dashboard.https_status()["mode"], "proxy")
 
 
-class FrontendPWAShareTests(unittest.TestCase):
+class ServiceWorkerTests(unittest.TestCase):
     def test_service_worker_passes_node_syntax_check(self):
         node = shutil.which("node")
         if not node:
@@ -352,33 +352,10 @@ class FrontendPWAShareTests(unittest.TestCase):
         finally:
             os.unlink(tmp_path)
 
-    def test_dashboard_html_registers_sw_and_wires_native_share_with_fallback(self):
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('navigator.serviceWorker.register("/sw.js")', page)
-        self.assertIn('window.isSecureContext', page)
-        self.assertIn('navigator.share(payload)', page)
-        self.assertIn('e.name === "AbortError"', page)
-        self.assertIn('mobile-web-app-capable', page)
-        self.assertNotIn("\u2014", page)
-
-    def test_build_share_payload_avoids_duplicating_url_in_native_share(self):
-        node = shutil.which("node")
-        if not node:
-            self.skipTest("node not installed")
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        start = page.index("function buildSharePayload(")
-        end = page.index("\nasync function nativeShare(")
-        fn_src = page[start:end]
-        script = (
-            fn_src + "\n"
-            "const link = 'https://www.youtube.com/watch?v=abc';\n"
-            "const msg = 'I just heard \"Song\" by Artist on the radio (KEXP 90.3), and you should give it a listen:  ' + link;\n"
-            "const p = buildSharePayload('Song', 'Artist', msg, link);\n"
-            "if (p.url !== link || p.text.includes(link) || !p.text.includes('KEXP 90.3')) process.exit(1);\n"
-            "if (p.title !== 'Song - Artist') process.exit(2);\n"
-        )
-        proc = subprocess.run([node, "-e", script], capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+    def test_the_setup_pages_link_to_screens_that_exist(self):
+        setup = dashboard._render_https_setup({"mode": "off"}, "http", "onair.local")
+        self.assertIn('href="/"', setup)
+        self.assertIn('href="/#/status"', setup)
 
 
 if __name__ == "__main__":

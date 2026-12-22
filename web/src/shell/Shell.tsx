@@ -7,6 +7,7 @@ import { parseHash, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
+import { useHouseWorker } from './useHouseWorker';
 import { useScreenInView } from './useScreenInView';
 import { closeSheet, openedFrom, useScreenNav } from './useScreenNav';
 
@@ -103,6 +104,7 @@ function screenUnderSheet(): StackedScreen | null {
 function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // A hosted site that wants its password (features/auth) shows the deck asleep, whatever the address.
   const lock = useLock();
+  useHouseWorker();
   const route: typeof asked = lock.phase === 'locked' ? { name: 'deck' } : asked;
   const wide = useMediaQuery(WIDE_QUERY);
   const sheet = route.name === 'last10' ? route : null;

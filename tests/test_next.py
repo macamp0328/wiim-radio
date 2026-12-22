@@ -1,5 +1,6 @@
-"""Offline tests for the built new page: serving it at /next/ (dashboard), and the check that the committed
-build is whole (house/webbuild.py), which service.preflight runs before the Mac takes an update.
+"""Offline tests for the built page: serving it at / (dashboard), the old addresses that lead to it, and the
+check that the committed build is whole (house/webbuild.py), which service.preflight runs before the Mac
+takes an update.
 Run from the project folder:  python3 -m unittest discover tests
 """
 import gzip
@@ -14,6 +15,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -40,13 +42,21 @@ def write(folder: Path, files=FILES):
 
 
 class TheCommittedBuildTests(unittest.TestCase):
-    """Whatever is committed in house/static/next/ right now. Passes for an empty folder (not built yet)."""
+    """Whatever is committed in house/static/next/ right now. It is the front page, so the Mac's preflight,
+    which runs these in a bare copy of a new version, refuses one without a whole build."""
 
-    def test_the_folder_exists_so_a_fresh_clone_and_a_bare_copy_have_it(self):
-        self.assertTrue(dashboard.NEXT.is_dir(), "house/static/next/ is missing (its .gitkeep holds it in git)")
+    def test_there_is_a_build(self):
+        self.assertTrue((dashboard.NEXT / webbuild.ENTRY).is_file(),
+                        "house/static/next/ holds no page: it is what http://onair.local/ shows")
 
     def test_it_is_whole(self):
         self.assertEqual(webbuild.problems(dashboard.NEXT), [])
+
+    def test_its_manifest_and_every_icon_that_names_are_there(self):
+        manifest = json.loads((dashboard.NEXT / dashboard.MANIFEST).read_text(encoding="utf-8"))
+        self.assertTrue(manifest["icons"])
+        for entry in manifest["icons"]:
+            self.assertTrue((dashboard.NEXT / entry["src"]).is_file(), entry["src"])
 
 
 class WholenessTests(unittest.TestCase):
@@ -185,7 +195,8 @@ class ServingTests(unittest.TestCase):
         cls.outside.mkdir()
         (cls.outside / "secret.txt").write_text("not for /next/", encoding="utf-8")
         write(cls.folder)
-        (cls.folder / "build.json").write_text('{"source": "s"}', encoding="utf-8")
+        (cls.folder / "build.json").write_text(json.dumps({"source": "s", "files": webbuild.built_files(cls.folder)}),
+                                               encoding="utf-8")
         (cls.folder / ".gitkeep").write_text("", encoding="utf-8")
         (cls.folder / "assets/data.map").write_text("{}", encoding="utf-8")
         (cls.folder / "a b.txt").write_text("spaced", encoding="utf-8")
@@ -221,66 +232,114 @@ class ServingTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def test_the_entry_page_is_served_at_both_addresses_and_never_cached(self):
-        for path in ("/next/", "/next/index.html", "/next/?x=1", "/next/index.html?x=1"):
-            status, headers, body = self.get(path)
+    def test_the_entry_page_is_the_front_page_and_never_stored(self):
+        for path in ("/", "/index.html", "/?x=1", "/index.html?x=1", "/#/guide"):
+            status, headers, body = self.get(path.split("#")[0])      # a browser never sends the #part
             self.assertEqual((status, body.decode()), (200, PAGE), path)
             self.assertEqual(headers["content-type"], "text/html; charset=utf-8")
-            self.assertEqual(headers["cache-control"], "no-cache")
+            self.assertEqual(headers["cache-control"], "no-store")
+            self.assertEqual(headers["x-content-type-options"], "nosniff")
 
-    def test_next_without_the_slash_redirects(self):
-        status, headers, body = self.get("/next")
-        self.assertEqual((status, headers["location"], body), (302, "/next/", b""))
-        self.assertEqual(self.get("/next?a=b")[1]["location"], "/next/?a=b")
+    def test_the_preview_address_leads_to_the_front_page_and_keeps_the_query(self):
+        # The new address has no #part of its own, so a browser keeps the one it was asked for:
+        # /next/#/guide lands on /#/guide.
+        for path in ("/next", "/next/", "/next/index.html"):
+            status, headers, body = self.get(path)
+            self.assertEqual((status, headers["location"], body), (302, "/", b""), path)
+            self.assertEqual(self.get(path + "?a=b")[1]["location"], "/?a=b", path)
+        status, headers, _ = self.get("/next/manifest.webmanifest")       # one manifest, at one address
+        self.assertEqual((status, headers["location"]), (302, "/manifest.webmanifest"))
+
+    def test_a_preview_page_still_open_finds_the_files_it_asks_for(self):
+        for path in ("assets/index-AbCd1234.js", "assets/font-Zy9x8w7v.woff2", "favicon.svg"):
+            status, _, body = self.get("/next/" + path)
+            self.assertEqual((status, body), (200, FILES[path].encode()), path)
+
+    def test_the_status_address_leads_to_the_status_screen(self):
+        status, headers, body = self.get("/status")
+        self.assertEqual((status, headers["location"], body), (302, "/#/status", b""))
+        self.assertEqual(self.get("/status?a=b")[1]["location"], "/?a=b#/status")
 
     def test_hashed_files_are_cached_for_a_year_and_have_the_right_type(self):
-        for path, kind in (("/next/assets/index-AbCd1234.js", "application/javascript; charset=utf-8"),
-                           ("/next/assets/index-AbCd1234.css", "text/css; charset=utf-8"),
-                           ("/next/assets/font-Zy9x8w7v.woff2", "font/woff2"),
-                           ("/next/assets/data.map", "application/json; charset=utf-8")):
+        for path, kind in (("/assets/index-AbCd1234.js", "application/javascript; charset=utf-8"),
+                           ("/assets/index-AbCd1234.css", "text/css; charset=utf-8"),
+                           ("/assets/font-Zy9x8w7v.woff2", "font/woff2"),
+                           ("/assets/data.map", "application/json; charset=utf-8")):
             status, headers, _ = self.get(path)
             self.assertEqual(status, 200, path)
             self.assertEqual(headers["content-type"], kind, path)
             self.assertEqual(headers["x-content-type-options"], "nosniff")
-        self.assertEqual(self.get("/next/assets/index-AbCd1234.js")[1]["cache-control"], "public, max-age=31536000, immutable")
-        self.assertEqual(self.get("/next/assets/font-Zy9x8w7v.woff2")[1]["cache-control"], "public, max-age=31536000, immutable")
-        self.assertEqual(self.get("/next/assets/data.map")[1]["cache-control"], "no-cache", "no hash in its name")
+        self.assertEqual(self.get("/assets/index-AbCd1234.js")[1]["cache-control"], "public, max-age=31536000, immutable")
+        self.assertEqual(self.get("/assets/font-Zy9x8w7v.woff2")[1]["cache-control"], "public, max-age=31536000, immutable")
+        self.assertEqual(self.get("/assets/data.map")[1]["cache-control"], "no-cache", "no hash in its name")
 
     def test_other_files_are_never_cached_for_long_and_unknown_types_are_plain(self):
-        status, headers, body = self.get("/next/favicon.svg")
+        status, headers, body = self.get("/favicon.svg")
         self.assertEqual((status, headers["content-type"], headers["cache-control"]), (200, "image/svg+xml", "no-cache"))
-        self.assertEqual(self.get("/next/build.json")[0], 200, "the stamp is open: it is how the build is told from outside")
+        for path in ("/build.json", "/next/build.json"):
+            self.assertEqual(self.get(path)[0], 200, "the stamp is open: it is how the build is told from outside")
         folder_file = self.folder / "thing.unknown"
         folder_file.write_text("x", encoding="utf-8")
         self.addCleanup(folder_file.unlink)
-        self.assertEqual(self.get("/next/thing.unknown")[1]["content-type"], "application/octet-stream")
+        self.assertEqual(self.get("/thing.unknown")[1]["content-type"], "application/octet-stream")
 
     def test_an_encoded_name_is_decoded_once(self):
-        self.assertEqual(self.get("/next/a%20b.txt")[2], b"spaced")
+        self.assertEqual(self.get("/a%20b.txt")[2], b"spaced")
 
     def test_path_tricks_get_a_plain_404(self):
-        tricks = ["/next/../dashboard.html", "/next/..", "/next/assets/../../dashboard.html", "/next/%2e%2e/dashboard.html",
-                  "/next/%2E%2E%2Fdashboard.html", "/next/..%2fdashboard.html", "/next/assets/%2e%2e/%2e%2e/dashboard.html",
-                  "/next/%252e%252e/dashboard.html", "/next/..%5cdashboard.html", "/next/assets\\..\\..\\dashboard.html",
-                  "/next//etc/passwd", "/next/%2fetc/passwd", "/next/index.html%00.png", "/next/assets/", "/next/assets",
-                  "/next/./index.html", "/next/assets/./index-AbCd1234.js", "/next/.gitkeep", "/next/.hidden",
-                  "/next/escape/secret.txt", "/next/leak.txt", "/next/escape", "/next/%2e", "/next//"]
-        for path in tricks:
+        tricks = ["..", "../secret.txt", "assets/../../outside/secret.txt", "%2e%2e/outside/secret.txt",
+                  "%2E%2E%2Foutside%2Fsecret.txt", "..%2foutside/secret.txt", "assets/%2e%2e/%2e%2e/outside/secret.txt",
+                  "%252e%252e/outside/secret.txt", "..%5coutside/secret.txt", "assets\\..\\..\\outside\\secret.txt",
+                  "%2fetc/passwd", "index.html%00.png", "assets/", "assets", "./index.html",
+                  "assets/./index-AbCd1234.js", ".gitkeep", ".hidden", "escape/secret.txt", "leak.txt", "escape", "%2e"]
+        for path in [prefix + trick for prefix in ("/", "/next/") for trick in tricks] + ["/next//", "/next//etc/passwd"]:
             status, _, body = self.get(path)
             self.assertEqual((status, body), (404, b'{"ok": false}'), path)
 
     def test_a_link_that_stays_inside_the_folder_is_fine(self):
-        self.assertEqual(self.get("/next/assets/alias.js")[2], FILES["assets/index-AbCd1234.js"].encode())
+        self.assertEqual(self.get("/assets/alias.js")[2], FILES["assets/index-AbCd1234.js"].encode())
 
-    def test_nothing_built_yet_says_so_instead_of_a_404(self):
+    def missing_page(self):
+        status, headers, body = self.get("/")
+        self.assertEqual((status, headers["cache-control"], headers["content-type"]),
+                         (503, "no-store", "text/html; charset=utf-8"))
+        text = body.decode()
+        self.assertIn("The On Air page is missing or damaged", text)
+        self.assertIn("python3 service.py back", text)            # a way back, in words
+        self.assertIn('href="/api/now"', text)                    # and a way on
+        self.assertNotIn("Traceback", text)
+        self.assertNotIn("\u2014", text)
+        return text
+
+    def test_a_missing_build_is_said_in_words(self):
+        for folder in (self.empty, self.empty / "missing"):
+            with mock.patch.object(dashboard, "NEXT", folder):
+                self.missing_page()
+                self.assertEqual(self.get("/index.html")[0], 503)
+                self.assertEqual(self.get("/assets/x.js")[0], 404)
+
+    def test_a_damaged_build_is_said_in_words_not_sent_to_come_out_blank(self):
+        script = self.folder / "assets/index-AbCd1234.js"
+        held = script.read_bytes()
+        self.addCleanup(script.write_bytes, held)
+        script.unlink()                                      # the page names it
+        self.missing_page()
+        script.write_bytes(held)
+        self.assertEqual(self.get("/")[0], 200, "put back, the page is back without a restart")
+        stamp = self.folder / webbuild.STAMP
+        was = stamp.read_text(encoding="utf-8")
+        self.addCleanup(stamp.write_text, was, encoding="utf-8")
+        stamp.write_text(json.dumps({"source": "s", "files": {"favicon.svg": "0" * 64}}), encoding="utf-8")
+        self.missing_page()                                  # a file is not what the release built
+
+    def test_a_build_that_cannot_be_read_is_said_in_words(self):
+        with mock.patch.object(dashboard.webbuild, "problems", side_effect=OSError("swapped under us")):
+            self.missing_page()
+
+    def test_the_rest_answers_while_the_page_is_missing(self):
         with mock.patch.object(dashboard, "NEXT", self.empty):
-            for path in ("/next/", "/next/index.html"):
-                status, headers, body = self.get(path)
-                self.assertEqual((status, headers["cache-control"]), (200, "no-store"))
-                self.assertIn(b"not built yet", body)
-            self.assertEqual(self.get("/next/assets/x.js")[0], 404)
-        with mock.patch.object(dashboard, "NEXT", self.empty / "missing"):
-            self.assertIn(b"not built yet", self.get("/next/")[2])
+            self.assertEqual(self.get("/api/version")[0], 200)
+            self.assertEqual(self.get("/api/now")[0], 200)
 
     def add(self, rel, data):
         path = self.folder / rel
@@ -291,10 +350,10 @@ class ServingTests(unittest.TestCase):
         data = b"body { margin: 0 }\n" * 200
         for name in ("big.html", "big.js", "big.css", "big.svg", "big.json", "big.webmanifest", "assets/big-AbCd1234.js"):
             self.add(name, data)
-            _, plain, body = self.get("/next/" + name)
+            _, plain, body = self.get("/" + name)
             self.assertEqual((body, plain["content-length"]), (data, str(len(data))), name)
             self.assertNotIn("content-encoding", plain, name)
-            status, packed, body = self.get("/next/" + name, accept="gzip, deflate, br")
+            status, packed, body = self.get("/" + name, accept="gzip, deflate, br")
             self.assertEqual((status, packed["content-encoding"], gzip.decompress(body)), (200, "gzip", data), name)
             self.assertEqual(packed["content-length"], str(len(body)), name)
             self.assertLess(len(body), len(data), name)
@@ -306,62 +365,86 @@ class ServingTests(unittest.TestCase):
         data = b"on air " * 500
         self.add("plain.js", data)
         for accept in (None, "", "identity", "br", "gzip;q=0", "gzip; q=0.0, *", ["br", "gzip;q=0"]):
-            _, headers, body = self.get("/next/plain.js", accept=accept)
+            _, headers, body = self.get("/plain.js", accept=accept)
             self.assertEqual((body, headers["vary"]), (data, "Accept-Encoding"), accept)
             self.assertNotIn("content-encoding", headers, accept)
-        self.assertEqual(self.get("/next/plain.js", accept=["br", "gzip"])[1]["content-encoding"], "gzip", "two header lines")
+        self.assertEqual(self.get("/plain.js", accept=["br", "gzip"])[1]["content-encoding"], "gzip", "two header lines")
 
     def test_packed_kinds_and_files_that_would_not_shrink_go_out_as_they_are(self):
         data = b"a" * 5000
         for name in ("font.woff2", "font.woff", "pic.png", "pic.jpg", "pic.webp", "thing.bin"):
             self.add(name, data)
-            _, headers, body = self.get("/next/" + name, accept="gzip")
+            _, headers, body = self.get("/" + name, accept="gzip")
             self.assertEqual(body, data, name)
             self.assertNotIn("content-encoding", headers, name)
             self.assertNotIn("vary", headers, name)
-        _, headers, body = self.get("/next/assets/data.map", accept="gzip")      # two bytes: gzip would make it 22
+        _, headers, body = self.get("/assets/data.map", accept="gzip")      # two bytes: gzip would make it 22
         self.assertEqual((body, headers["vary"]), (b"{}", "Accept-Encoding"))
         self.assertNotIn("content-encoding", headers)
 
     def test_a_file_that_changes_is_never_answered_with_its_old_copy(self):
         self.add("same.js", b"old " * 500)
-        self.assertEqual(gzip.decompress(self.get("/next/same.js", accept="gzip")[2]), b"old " * 500)
+        self.assertEqual(gzip.decompress(self.get("/same.js", accept="gzip")[2]), b"old " * 500)
         stat = (self.folder / "same.js").stat()
         (self.folder / "same.js").write_bytes(b"new " * 500)                     # same name, size and time
         os.utime(self.folder / "same.js", ns=(stat.st_atime_ns, stat.st_mtime_ns))
-        self.assertEqual(gzip.decompress(self.get("/next/same.js", accept="gzip")[2]), b"new " * 500)
+        self.assertEqual(gzip.decompress(self.get("/same.js", accept="gzip")[2]), b"new " * 500)
 
-    def test_only_next_is_gzipped(self):
-        for path in ("/", "/sw.js", "/api/saved", "/next/nope.js"):
+    def test_only_the_build_is_gzipped(self):
+        for path in ("/sw.js", "/api/saved", "/api/version", "/nope.js", "/status"):
             headers = self.get(path, accept="gzip")[1]
             self.assertNotIn("content-encoding", headers, path)
             self.assertNotIn("vary", headers, path)
 
-    def test_no_hsts_and_nothing_here_sets_a_service_worker(self):
-        for path in ("/next/", "/next", "/next/assets/index-AbCd1234.js", "/next/nope"):
+    def test_no_hsts_and_only_the_worker_may_serve_the_whole_site(self):
+        for path in ("/", "/next/", "/next", "/status", "/assets/index-AbCd1234.js", "/nope"):
             headers = self.get(path)[1]
             self.assertNotIn("strict-transport-security", headers, path)
             self.assertNotIn("service-worker-allowed", headers, path)
+        self.assertEqual(self.get("/sw.js")[1]["service-worker-allowed"], "/")
 
     def test_it_only_reads(self):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
-        try:
-            conn.request("POST", "/next/new.txt", body="x", headers={"Content-Length": "1"})
-            self.assertEqual(conn.getresponse().status, 404)
-        finally:
-            conn.close()
+        for path in ("/new.txt", "/next/new.txt"):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            try:
+                conn.request("POST", path, body="x", headers={"Content-Length": "1"})
+                self.assertEqual(conn.getresponse().status, 404, path)
+            finally:
+                conn.close()
         self.assertFalse((self.folder / "new.txt").exists())
-
-    def test_todays_page_is_unchanged(self):
-        status, headers, body = self.get("/")
-        self.assertEqual((status, body), (200, (dashboard.STATIC / "dashboard.html").read_bytes()))
-        self.assertNotIn("strict-transport-security", headers)
 
     def test_the_service_worker_is_what_it_was_network_first_and_caching_nothing(self):
         script = self.get("/sw.js")[2].decode()
         self.assertIn('event.request.mode !== "navigate"', script)
         self.assertNotIn("caches", script)
         self.assertNotIn("cache.put", script)
+
+
+class CommittedPageServedTests(unittest.TestCase):
+    """The committed build through the real handler, at the address a phone already has."""
+
+    def setUp(self):
+        self.server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.Handler)
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def get(self, path):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+        try:
+            conn.request("GET", path)
+            response = conn.getresponse()
+            return response.status, response.read()
+        finally:
+            conn.close()
+
+    def test_the_front_page_and_every_file_it_names_are_served(self):
+        status, body = self.get("/")
+        self.assertEqual((status, body), (200, (dashboard.NEXT / webbuild.ENTRY).read_bytes()))
+        named = [urljoin("/", link) for link in webbuild._references(body.decode(), webbuild.LINK)]
+        self.assertTrue([n for n in named if n.startswith("/assets/")], named)
+        for path in named + ["/" + rel for rel in webbuild.built_files(dashboard.NEXT)]:
+            self.assertEqual(self.get(path)[0], 200, path)
 
 
 class GzipTests(unittest.TestCase):
