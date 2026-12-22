@@ -505,6 +505,43 @@ describe('the tray and its keys (keys.css, shell.css)', () => {
   });
 });
 
+describe('how many lines the first text of a song box has', () => {
+  /** The lines the stylesheet gives it, beyond --song-lines, in a box with these parts. */
+  const extra = (over: Partial<StationRow>) => {
+    const set = sampleSet('house');
+    const st = set.now.stations[0] as (typeof set.now.stations)[number];
+    Object.assign(
+      st,
+      { on_now: undefined, title: undefined, artist: undefined, show: undefined },
+      over,
+    );
+    const { container } = render(
+      <OnAirSample set={set}>
+        <Keys />
+      </OnAirSample>,
+    );
+    const main = container.querySelector(`[data-station="${st.slot}"] .stkey-main`) as Element;
+    const rules = [
+      ...keysCss.matchAll(/^(\.stkey-main[^,{\n]*) \{[^}]*?-webkit-line-clamp: ([^;]+);/gm),
+    ];
+    expect(rules).toHaveLength(3);
+    const last = rules.filter(([, selector = '']) => main.matches(selector)).at(-1)?.[2] ?? '';
+    return Number(/([+-] 1)\)$/.exec(last)?.[1]?.replace(' ', '') ?? 0);
+  };
+
+  it('is one more where nothing comes under it', () => {
+    expect(extra({ note: 'Nothing reported right now' })).toBe(1);
+    expect(extra({ title: 'A song with no artist' })).toBe(1);
+    expect(extra({ kind: 'programme', on_now: { start: 0, title: 'Here & Now' } })).toBe(1);
+  });
+
+  it('leaves a line for each thing that does', () => {
+    expect(extra({ title: 'A song', artist: 'Its artist' })).toBe(0);
+    expect(extra({ title: 'A late song with no artist', stale: true })).toBe(0);
+    expect(extra({ title: 'A late song', artist: 'Its artist', stale: true })).toBe(-1);
+  });
+});
+
 describe('the show line of a tall key', () => {
   const row = (slot: number) =>
     sampleSet('house').now.stations.find((s) => s.slot === slot) as StationRow;
