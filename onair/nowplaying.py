@@ -23,6 +23,7 @@ import json
 import re
 import ssl
 import threading
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -221,10 +222,16 @@ def fetch_kcrw(st: Station) -> Info:
             "art": j.get("albumImage"), "show": j.get("program_title"), **_timing(to_epoch(j.get("datetime")))}
 
 
-def fetch_wwoz(st: Station) -> Info:
-    j = http_json("https://www.wwoz.org/api/tracks/current")
+def parse_wwoz(j: dict) -> Info:
     return {"title": j.get("song"), "artist": j.get("artist"), "album": j.get("release"),
             **_timing(to_epoch(j.get("start")), j.get("duration"))}
+
+
+def fetch_wwoz(st: Station) -> Info:
+    """WWOZ's site keeps each answer for 30 minutes and hands that copy to everyone who asks for the
+    same address, so the plain address named one song for half an hour. The minute in the address
+    gets the song on now, and asks the station for a new answer once a minute at most."""
+    return parse_wwoz(http_json(f"https://www.wwoz.org/api/tracks/current?_={int(time.time() // 60)}"))
 
 
 def parse_wqxr(data: dict) -> Info:
