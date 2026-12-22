@@ -139,7 +139,7 @@ describe('what it asks AWS', () => {
         }),
     );
     const answer = await ask('/api/now');
-    expect(answer.status).toBe(502);
+    expect(answer.status).toBe(503);
     expect(answer.headers.get('location')).toBeNull();
   });
 });
@@ -243,6 +243,15 @@ describe('what it hands back', () => {
     expect(answer.headers.get('x-amzn-requestid')).toBeNull();
   });
 
+  it.each([502, 504])('never passes on a %i, which Cloudflare would write over', async (status) => {
+    upstream.mockResolvedValue(
+      fromApi({ ok: false, error: 'Could not look that song up' }, status),
+    );
+    const answer = await post('/api/share', '{}');
+    expect(answer.status).toBe(503);
+    expect(await answer.json()).toEqual({ ok: false, error: 'Could not look that song up' });
+  });
+
   it.each([429, 403, 200, 500])(
     'its own words when AWS answers %i in place of the API',
     async (status) => {
@@ -253,7 +262,7 @@ describe('what it hands back', () => {
         }),
       );
       const answer = await ask('/api/now');
-      expect(answer.status).toBe(502);
+      expect(answer.status).toBe(503);
       expect(await answer.text()).not.toContain('theirs');
     },
   );
@@ -261,7 +270,7 @@ describe('what it hands back', () => {
   it('says so when AWS cannot be reached, without the reason', async () => {
     upstream.mockRejectedValue(new Error(`connect ${API} ${SECRET}`));
     const answer = await ask('/api/now');
-    expect(answer.status).toBe(502);
+    expect(answer.status).toBe(503);
     expect(await answer.text()).not.toMatch(/lambda|secret/i);
   });
 
@@ -279,7 +288,7 @@ describe('what it hands back', () => {
       return new Response(body, { headers: { 'content-type': 'application/json' } });
     });
     const answer = method === 'GET' ? await ask('/api/now') : await post('/api/share', '{}');
-    expect(answer.status).toBe(504);
+    expect(answer.status).toBe(503);
     expect(timeout).toHaveBeenCalledWith(wait);
   });
 });

@@ -338,7 +338,7 @@ The bench builds with the page (in its own chunk), so a preview can show every s
 
 A hosted site answers 401 until it is given its password (`hosted/README.md`). `useOnAir().locked` is then
 true, and the page shows the deck asleep (`?sample=locked`). The Mac never answers 401, so its page never
-has any of this.
+has any of this but the words for a server that is away (below).
 
 - **The sleeping keys are the real ones.** The 401 brings each key's slot and colours (never its place on the map or time zone, which would name it), and the store
   makes blank rows of them, so the tray lays itself out as it will stay. The first real answer fills the
@@ -353,11 +353,18 @@ has any of this.
 - **A hosted build** is made with `npm run build:hosted` (`VITE_ONAIR_HOSTED=1`). Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
+- **A server that gives nothing to draw** (#232): where the password would be asked, the page says
+  `UNREACHABLE` ("Dashboard server not reachable." on the Mac), once an ask has failed or none has been
+  answered for 8 seconds (`SLOW_MS`), so a slow start says nothing. A hosted build stays on the dark sign
+  meanwhile. The store asks again after 3, 6 and 12 seconds, then every 30, and at once when the device is
+  back online; the deck or the lock then comes by itself. A page that already has its keys keeps them, and
+  what it plays goes on.
 - **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every station key and bottom key on
   every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
   motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
   element, or is awake without its song, or if the bottom keys are not as many asleep as awake. It also
-  plants five faults and fails if it misses one.
+  plants five faults and fails if it misses one. It also opens a server that is away at first: the words,
+  then the deck by itself, with the sign where it was.
 
 ## The design check
 

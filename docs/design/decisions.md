@@ -367,6 +367,9 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   character was typed or whether it is right. The full waking is kept for the right password.
 - Not his words, settled while building: a sleeping key gives a little under a finger and hands you the
   password field; the ON AIR sign flickers while a password is tried.
+- Settled by the session that built #232, not his words: with no answer to draw from, the dark sign
+  stays and one line in a panel, where the password would be asked, says the server cannot be reached.
+  No key, no timer on screen; it goes when the server is back.
 
 ## 18. The public site (#186)
 

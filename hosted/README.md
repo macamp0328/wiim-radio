@@ -112,7 +112,8 @@ and would only cost reads here.
 It makes its request afresh: of a visitor's own headers only `Content-Type` and `Cookie` go through, so nobody can
 write an `x-onair-*` one, and of the answer's only `Set-Cookie`. It takes GET and POST, paths of letters, digits and dashes, and
 4 KB of body; it drops what follows a question mark, follows no redirect, gives up after 14 seconds (20 for a POST) and logs
-nothing. An answer that is not `api.py`'s own (AWS out of room, or switched off) becomes a 502 in plain words. Its settings
+nothing. An answer that is not `api.py`'s own (AWS out of room, or switched off) becomes a 503 in plain words. It never sends a 502 or 504, not even one of `api.py`'s: at a domain
+of its own Cloudflare puts its own text in place of those. Its settings
 are two secrets of the Pages project, `ONAIR_API_URL` and `ONAIR_PROXY_SECRET`: without good ones it answers 503. A request
 without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
 it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
