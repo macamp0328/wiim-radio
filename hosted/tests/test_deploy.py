@@ -204,6 +204,19 @@ class Deploys(unittest.TestCase):
         self.assertEqual(self.go(machine, "down", "--everything", answers=["3333"])[0], 0)
         self.assertEqual(machine.stacks, {})
 
+    def test_first_again_keeps_the_address_and_leaves_the_bucket_alone(self):
+        machine = Machine(READY)
+        code, said = self.go(machine, "first", answers=["3333", "y"])       # no question about the address
+        self.assertEqual(code, 0, said)
+        self.assertEqual(machine.pending, {"AlertEmail": None})             # None: the one AWS has
+        self.assertFalse([c for c in machine.ran("create-change-set") if "--tags" in c])
+
+    def test_what_the_site_is_made_of_is_tagged(self):
+        for what, answers in (("api", ["y"]), ("back", ["1", "y"])):
+            machine = Machine(LIVE)
+            self.assertEqual(self.go(machine, what, answers=answers)[0], 0)
+            self.assertTrue(machine.ran("create-change-set", "--tags", "Key=project,Value=onair"), what)
+
     def test_every_command_names_the_region(self):
         machine = Machine(READY)
         self.go(machine)
@@ -320,6 +333,12 @@ class Files(unittest.TestCase):
         first = (deploy.HERE / "first.yaml").read_text(encoding="utf-8")
         self.assertIn("BudgetLimit: {Amount: 1, Unit: USD}", first)
         self.assertIn("IncludeCredit: false", first)
+        counted = re.findall(r"^ {12}- (\w+(?: \w+)*)", first, re.M)
+        self.assertEqual(counted, ["AWS Lambda", "Amazon DynamoDB", "AWS Data Transfer", "AmazonCloudWatch",
+                                   "CloudWatch Events", "Amazon Simple Storage Service"])
+        # a kind of service that is new in the site has to be counted too
+        site = (deploy.HERE / "template.yaml").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"^    Type: AWS::(\w+)::", site, re.M)), {"DynamoDB", "Serverless", "Logs"})
         self.assertNotIn("Default:", first)
         self.assertNotIn("Expiration", first)       # the bundle that runs has to stay
         self.assertNotRegex(first, r"[\w.]+@[\w]+\.[a-z]+")

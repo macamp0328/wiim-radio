@@ -1,5 +1,5 @@
-# What comes before the site itself (#94): an alert by email when this AWS account starts to cost
-# money, and a bucket for the code. `python3 -m hosted.deploy first` makes it. deploy.py takes an
+# What comes before the site itself (#94): an alert by email when what On Air uses starts to
+# cost money, and a bucket for the code. `python3 -m hosted.deploy first` makes it. deploy.py takes an
 # account that has this stack to be the right one, and refuses any other.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: On Air, before the site - the budget alert and the bucket for its code (issue 94)
@@ -12,13 +12,24 @@ Parameters:
     Description: Where the budget alerts go
 
 Resources:
-  Budget:                        # free: alerts cost nothing. It warns and stops nothing by itself.
+  # Free: alerts cost nothing. It warns and stops nothing by itself. A later change to the notifications
+  # makes AWS replace it, so it has no BudgetName: AWS then makes one up, and two never clash. To start
+  # the alerts afresh, give it another name here: a new budget is made and the old one goes.
+  OnAirCosts:
     Type: AWS::Budgets::Budget
     Properties:
       Budget:
         BudgetType: COST
         TimeUnit: MONTHLY
         BudgetLimit: {Amount: 1, Unit: USD}
+        CostFilters:             # only what On Air uses: anything else in the account may cost what it likes
+          Service:               # the names AWS bills under, from its price list (hosted/README.md, "What it costs")
+            - AWS Lambda
+            - Amazon DynamoDB
+            - AWS Data Transfer  # what the API sends out
+            - AmazonCloudWatch   # the logs
+            - CloudWatch Events  # EventBridge Scheduler
+            - Amazon Simple Storage Service
         CostTypes:               # what is used, not what is left to pay: a new account's credits would hide it
           IncludeCredit: false
           IncludeRefund: false

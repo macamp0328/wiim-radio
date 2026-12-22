@@ -116,7 +116,7 @@ class Deploy:
         try:
             who = self.aws("sts", "get-caller-identity")
         except Stop as e:
-            raise Stop(f"{e}\nSign in first: aws login") from None
+            raise Stop(f"{e}\nSign in first: aws login (docs/going-live.md, step 1, if you use a profile)") from None
         self.say(f"AWS account ending {who['Account'][-4:]}, as {who['Arn'].rsplit(':', 1)[-1]}, region {REGION}.")
         return who["Account"]
 
@@ -170,7 +170,9 @@ class Deploy:
         this = ("--stack-name", name, "--change-set-name", change)
         # a first try that fails leaves nothing behind
         kind = ("--change-set-type", "CREATE", "--on-stack-failure", "DELETE") if new else ("--change-set-type", "UPDATE")
-        made = self.aws("cloudformation", "create-change-set", *this, *kind,
+        # so that the bill can be split by project one day; the first stack goes without, to leave its bucket alone
+        tags = ("--tags", "Key=project,Value=onair") if name == SITE else ()
+        made = self.aws("cloudformation", "create-change-set", *this, *kind, *tags,
                         "--capabilities", "CAPABILITY_IAM", "CAPABILITY_AUTO_EXPAND",
                         *(("--use-previous-template",) if template is None else ("--template-body", f"file://{HERE / template}")),
                         parameters=[{"ParameterKey": k, "ParameterValue": v} for k, v in parameters.items()]
@@ -233,8 +235,9 @@ class Deploy:
     # ---- the commands --------------------------------------------------------------
     def first(self) -> None:
         account = self.account()
-        self.say("This makes an alert by email when the whole account has used 10 cents in a month, one dollar, or is\n"
-                 "on its way to a dollar, and a private bucket for the site's code. Both are free or under a cent a year.")
+        self.say("This makes an alert by email when the kinds of service On Air uses have cost 10 cents in a month, one\n"
+                 "dollar, or are on their way to a dollar, and a private bucket for the site's code. Both are free or under\n"
+                 "a cent a year. If they are there already, it brings them up to date, with the email address they have.")
         self.typed_digits(account, "Is this the account the site should live in?")
         parameters = {}
         held = self.stack(FIRST)

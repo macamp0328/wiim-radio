@@ -256,6 +256,15 @@ The page and its files are free on Cloudflare without a limit: `_routes.json` se
 - **The alert is late.** AWS updates budgets [every 8 to 12 hours](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
   and the alert stops nothing. `python3 -m hosted.deploy off` does. No AWS page found says in words that requests
   turned away then are free.
+- **What the alert counts.** Six kinds of service, by the names AWS bills them under (`servicename` in the price list above):
+  AWS Lambda, Amazon DynamoDB, AmazonCloudWatch (the logs), CloudWatch Events (Scheduler), Amazon Simple Storage Service and
+  AWS Data Transfer. A flood costs Lambda requests and time first, so it is counted even if AWS books the data elsewhere: no AWS page
+  found says where a Function URL's data is booked, and the price list has Lambda's data only under AWS Data Transfer.
+  It misses tax and any kind of service added later (a test holds the template to these), and it counts anything else in the account that
+  uses these six. The "heading past $1" alert needs [about five weeks of use](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html) first.
+- **The exact way, later.** What the site is made of has the tag `project: onair` (not the schedules, which take none, nor the bucket). Switched
+  on as a [cost allocation tag](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html), which takes up to a
+  day, it could replace the list of services.
 - **Old and new accounts.** The amounts above are [always free on both](https://aws.amazon.com/free/). An account made since
   15 July 2025 can be on a free plan, which [closes it after 6 months](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
   or when its credits are gone: choose the paid plan. The budget counts use before credits, so credits cannot hide a cost.
