@@ -20,6 +20,7 @@
   flex: 1 1 0;
   min-height: 180px;
   overflow: auto;
+  --may-cut: scrolls; /* two days of hours: the grid is dragged sideways to read on */
   overscroll-behavior: contain;
   scroll-padding: var(--guide-ruler) 0 0 calc(var(--guide-names) + 4px);
   border: var(--border) solid var(--ink);
@@ -286,6 +287,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  --may-cut: ellipsis; /* a block is as wide as its show is long: a tap says it whole in the plate */
 }
 
 .guide-title {
@@ -293,6 +295,18 @@
   margin: -1px 0 -2px;
   padding: 1px 0 2px;
   font: 400 var(--text-1) / 1.15 var(--font-name);
+}
+
+/* A show with no host under its name has the room for a second line of it. */
+.guide-title:only-child {
+  display: -webkit-box;
+  /* below, room for the font's longest tail and no more, or a third line would show its tops */
+  margin-bottom: -0.105em;
+  padding-bottom: 0.105em;
+  line-height: 1.1;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .guide-sub {
@@ -342,9 +356,10 @@
 
 .guide-plate-head {
   display: -webkit-box;
-  /* room for a tail under the last line, taken back; a third line would start lower */
-  margin-bottom: -0.125em;
-  padding-block: 0.01em 0.125em;
+  /* room for an accent (Android draws it higher) and for a tail under the last line, both taken
+     back; a third line would start lower */
+  margin-block: -0.09em -0.125em;
+  padding-block: 0.1em 0.125em;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

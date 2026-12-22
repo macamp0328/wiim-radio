@@ -7,23 +7,24 @@
 //   check   what kind of fault (the headings are in ../design-check.mjs, WORDS)
 //   sel     the selector as the check prints it, or the page for a whole-page fault
 //   phone   true: only a real phone shows it (--port), so a run on the Mac does not miss it
-export const KNOWN = [
-  // ---- sweep-views ----
-  { owner: 'sweep-views', check: 'short', sel: '.guide-hour in .guide-grid' },
-  { owner: 'sweep-views', check: 'short', sel: '.guide-sub' },
-  { owner: 'sweep-views', check: 'short', sel: '.guide-sub in .guide-grid' },
-  { owner: 'sweep-views', check: 'short', sel: '.guide-title' },
-  { owner: 'sweep-views', check: 'short', sel: '.guide-title in .guide-grid' },
-  { owner: 'sweep-views', check: 'short', sel: '.saver-lines p in .saver-words' },
-  { owner: 'sweep-views', check: 'short', sel: '.saver-run b in .saver-crawl' },
-  { owner: 'sweep-views', check: 'short', sel: '.saver-run li in .saver-crawl' },
-  { owner: 'sweep-views', check: 'short', sel: '.saver-show in .saver-words' },
-  { owner: 'sweep-views', check: 'short', sel: '.saver-step' },
-];
+export const KNOWN = [];
 
 // Looks like a fault to a ruler, and is meant. Each needs its reason. With `upTo`, only up to that
-// many px: more is a fault again.
+// many px: more is a fault again. With `at`, only in the places that hold one of these words (a place
+// reads `#/bench/screensaver "A short phone" @427x817`): anywhere else it is a fault again.
 export const ON_PURPOSE = [
+  {
+    check: 'short',
+    sel: '.saver-show in .saver-words',
+    at: ['@320x568'],
+    why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The Guide says the show.',
+  },
+  {
+    check: 'short',
+    sel: '.saver-lines p in .saver-words',
+    at: ['@320x568', '@360x640', '@897x295', '"A short phone"'],
+    why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The signal map says both lines.',
+  },
   {
     check: 'answers',
     sel: '#/last10',
