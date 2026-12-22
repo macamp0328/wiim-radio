@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v61 (22 Dec 2026): A license, and notices for what the page is built from
+
+- New: On Air is now licensed under the GNU AGPL, version 3.0, and the README says so.
+- New: the built page carries `THIRD-PARTY-NOTICES.txt`, with the licenses of the code and fonts inside it.
+
 ## v60 (22 Dec 2026): Safer to make the repository public
 
 - New: agents take work only from your own issues and comments (and the station health check), and leave pull requests from forks alone.
