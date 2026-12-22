@@ -87,6 +87,18 @@ describe('a hosted site that wants its password', () => {
     expect(view().locked).toBe(false);
   });
 
+  it('says there is no connection when the login worked and the answer after it did not come', async () => {
+    const { gate, view } = hosted();
+    await view().actions.refresh();
+    gate.asked = async () => {
+      if (gate.open) throw new TypeError('no network');
+    };
+    expect(await view().actions.unlock('right')).toBe('offline');
+    gate.asked = async () => {};
+    await view().actions.refresh(); // the next poll
+    expect(view().locked).toBe(false);
+  });
+
   it('says what went wrong and stays locked', async () => {
     const { gate, view } = hosted();
     await view().actions.refresh();

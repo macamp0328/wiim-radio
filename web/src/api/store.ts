@@ -494,7 +494,9 @@ export function createStore(options: StoreOptions): Store {
     const result = await client.login(password);
     if (result.ok) {
       await refresh();
-      return state.locked ? 'later' : 'in';
+      if (!state.locked) return 'in';
+      // The password was right, but the answer after it never came. A 401 sets `failures` to 0.
+      return state.failures > 0 ? 'offline' : 'later';
     }
     const { kind } = result.error;
     if (kind === 'locked') return 'wrong';
