@@ -138,6 +138,49 @@ describe('the row of keys on the public site', () => {
     for (const [i, key] of after.entries()) expect(key).toBe(before[i]);
   });
 
+  it('keeps them four when a login runs out while listening', async () => {
+    const server = createSampleServer({ set: 'hosted' });
+    let shut = false;
+    const store = createStore({
+      client: createClient({
+        fetch: (input, init) =>
+          shut
+            ? json({ ok: false, error: 'The password is needed' }, 401)
+            : server.fetch(input, init),
+      }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <BottomKeys />
+      </OnAirProvider>,
+    );
+    await act(() => store.getSnapshot().actions.refresh());
+    const before = words();
+    shut = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(store.getSnapshot().locked).toBe(true);
+    expect(words()).toEqual(before);
+    expect(words()).toHaveLength(4);
+  });
+
+  it('leaves the Mac its five keys at once, before the first answer', () => {
+    const store = createStore({
+      client: createClient({ fetch: () => new Promise(() => {}) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <BottomKeys />
+      </OnAirProvider>,
+    );
+    expect(words()).toEqual(['LAST 10', 'SAVE', 'SHARE', 'GUIDE', 'STOP']);
+  });
+
   it('draws no Save key on a list row either', () => {
     mount({ set: 'hosted' }, <SaveButton size="row" song={{ title: 'T', station: 'S' }} />);
     expect(screen.queryByRole('button')).toBeNull();

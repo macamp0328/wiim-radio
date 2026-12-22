@@ -386,7 +386,8 @@ export function createStore(options: StoreOptions): Store {
       connection: s.connection,
       locked: s.locked,
       inHouse,
-      publicSite: now ? !inHouse : s.locked || hostedBuild(),
+      // Only the public site has a lock. Locked, there may be no answer to read `devices` from yet.
+      publicSite: s.locked || (now ? !inHouse : hostedBuild()),
       mode,
       stations,
       playing,

@@ -36,6 +36,12 @@ describe('a hosted site that wants its password', () => {
     expect(view().connection).not.toBe('down');
   });
 
+  it('is known for the public site from the lock alone, before any answer from the house', async () => {
+    const { view } = hosted();
+    await view().actions.refresh();
+    expect(view()).toMatchObject({ locked: true, inHouse: false, publicSite: true, mode: 'phone' });
+  });
+
   it('keeps the slot and colours of the sleeping keys, and wakes the same rows', async () => {
     const { store } = createSampleStore({ set: 'locked' });
     const view = () => store.getSnapshot();
@@ -125,6 +131,7 @@ describe('a hosted site that wants its password', () => {
     await view().actions.loadGuide();
     await expect.poll(() => view().locked).toBe(true);
     expect(view()).toMatchObject({ playingSlot: slot, phoneLive: true, toast: null });
+    expect(view()).toMatchObject({ inHouse: false, publicSite: true });
     store.destroy();
   });
 });

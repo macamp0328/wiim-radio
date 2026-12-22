@@ -339,10 +339,11 @@ has any of this.
 - **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
-- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every key on
+- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every station key and bottom key on
   every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
   motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
-  element, or is awake without its song. It also plants four faults and fails if it misses one.
+  element, or is awake without its song, or if the bottom keys are not as many asleep as awake. It also
+  plants five faults and fails if it misses one.
 
 ## The design check
 
