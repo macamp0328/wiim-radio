@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v68 (22 Dec 2026): The budget alert counts only what On Air uses
+
+- Fixed: in an AWS account with other things in it, the $1 alert went off for those and then said nothing about On Air. It
+  now counts only the kinds of service On Air uses. Running `python3 -m hosted.deploy first` again changes the alert
+  without asking for the email address (#94).
+- New: the going-live list says how to sign in to AWS on a Mac that already has keys for another project.
+
 ## v67 (22 Dec 2026): Ready to go live, waiting for the word
 
 - New: everything needed to put On Air at `impressivelyadequate.com` is written and tried on this Mac, and nothing has been created: the go-between from Cloudflare to AWS, a $1 budget alert that comes first, one command to deploy that shows what it will do and asks, and a check to run afterwards (#94).
