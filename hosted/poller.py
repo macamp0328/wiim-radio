@@ -153,14 +153,17 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
 def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:
     """Look up cover art for the songs that want it, one at a time, and write what is learnt. A
     lookup still running after `seconds` is left behind: its answer is dropped, so that it can never
-    write over a later round's cards."""
+    write over a later round's cards. It counts as a failed try, so that one slow song goes to the
+    back of the line."""
+    started: List[dict] = []
     answers: List[Tuple[dict, Optional[str]]] = []
 
     def work() -> None:
         end = time.monotonic() + seconds
         for want in wanting:
-            if end - time.monotonic() < min(ART_NEEDS, seconds):
+            if started and end - time.monotonic() < ART_NEEDS:
                 return
+            started.append(want)
             try:
                 answers.append((want, look(want["song"])))
             except Exception as e:
@@ -168,7 +171,9 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
                 answers.append((want, None))
 
     gather({"art": work}, seconds)
-    for want, url in list(answers):
+    done = list(answers)
+    done += [(want, None) for want in started[len(done):]]      # cut off: at most the one running
+    for want, url in done:
         song = want["song"]
         try:
             if url is None:
@@ -221,7 +226,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 unwritten.append(st.name)
                 _fault(f"{st.name}: not written", e)
         left = min(art_patience, ART_BY - (time.monotonic() - began))
-        if look and wanting and left > 0:
+        if look and wanting and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
             _find_art(store, sorted(wanting, key=lambda want: want["tries"]), look, left)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)

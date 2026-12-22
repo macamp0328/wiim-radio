@@ -88,8 +88,9 @@ def _credit(credits) -> str:
 
 def candidates(data: dict, song: Song) -> List[str]:
     """The release groups in a MusicBrainz recording search whose sleeve would be right for the
-    song, best first: the album the feed names, then an album before an EP or a single, then the
-    earliest."""
+    song, best first: the album the feed names, then a credit that is the artist's very name before
+    one that only holds it ("Bush" is in "Kate Bush"), then an album before an EP or a single, then
+    the earliest."""
     want, title = set(nowplaying.words(_artist(song.artist))), nowplaying._song(song.title)
     album = nowplaying.words(song.album)
     live = re.search(r"\blive\b", f"{song.title} {song.album}", re.I) is not None
@@ -97,9 +98,10 @@ def candidates(data: dict, song: Song) -> List[str]:
         return []
     found: Dict[str, tuple] = {}
     for recording in data.get("recordings") or []:
-        if (nowplaying._song(recording.get("title") or "") != title
-                or not _same_artist(want, _credit(recording.get("artist-credit")))):
+        performer = _credit(recording.get("artist-credit"))
+        if nowplaying._song(recording.get("title") or "") != title or not _same_artist(want, performer):
             continue
+        partly = set(nowplaying.words(performer)) != want
         live_take = re.search(r"\blive\b", recording.get("disambiguation") or "", re.I) is not None
         for release in recording.get("releases") or []:
             group = release.get("release-group") or {}
@@ -113,7 +115,7 @@ def candidates(data: dict, song: Song) -> List[str]:
                 credit = _credit(release.get("artist-credit"))     # given only where it differs
                 if kinds & _NOT_ITS_OWN or (live_take and not live) or (credit and not _same_artist(want, credit)):
                     continue
-            rank = (not named, _TYPES.get(str(group.get("primary-type")).lower(), 3), release.get("date") or "9999")
+            rank = (not named, partly, _TYPES.get(str(group.get("primary-type")).lower(), 3), release.get("date") or "9999")
             if group["id"] not in found or rank < found[group["id"]]:
                 found[group["id"]] = rank
     return sorted(found, key=found.get)

@@ -4,11 +4,10 @@ to what the matcher reads; no images). `sleeve` is the release group that should
 none. A change to the matching that moves any of them has to be looked at, sleeve by sleeve."""
 import json
 import unittest
-import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from onair import art, nowplaying
+from onair import art
 
 DATA = json.loads(Path(__file__).with_name("art_plays.json").read_text(encoding="utf-8"))
 

@@ -68,6 +68,12 @@ class Candidates(unittest.TestCase):
         self.assertEqual(art.candidates(search(release("x"), artist="Cure Kids"),
                                         SONG._replace(artist="Cure Dogs")), [])
 
+    def test_the_artists_very_name_beats_one_that_only_holds_it(self):
+        data = {"recordings": search(release("longer", date="1980"), artist="Kate Bush")["recordings"]
+                + search(release("exact", date="1999"), artist="Bush")["recordings"]}
+        song = art.Song("Bush", "Close to Me", "")
+        self.assertEqual(art.candidates(data, song), ["exact", "longer"])
+
     def test_a_name_typed_last_first_is_still_the_same_artist(self):
         data = search(release("x"), title="Joy to the World", artist="Sufjan Stevens")
         song = art.Song("Stevens, Sufjan", "Joy To The World", "")
