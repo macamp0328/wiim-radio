@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GuideStation, Show } from '../../api';
 import {
+  cornerDay,
   dayWord,
   describeShow,
   guideSpan,
@@ -84,6 +85,24 @@ describe('now', () => {
     expect(dayWord(at(23, 0), NOW)).toBe('');
     expect(dayWord(at(0, 0, 22), NOW)).toBe('Tomorrow');
     expect(dayWord(at(23, 0, 20), NOW)).toBe('Yesterday');
+  });
+});
+
+describe('the corner', () => {
+  const VIEW = 240; // the hours a phone shows: a little over two
+
+  it('has the time while the now line is in view, just after midnight too', () => {
+    const midnight = at(0, 3, 22);
+    // The grid opens with its left edge a few minutes before midnight.
+    expect(dayWord(at(23, 59), midnight)).toBe('Yesterday');
+    expect(cornerDay(at(23, 59), midnight, VIEW)).toBe('');
+    expect(cornerDay(at(23, 0), midnight, VIEW)).toBe('');
+  });
+
+  it('names the day when now is out of view and the edge is in another one', () => {
+    expect(cornerDay(at(1, 0, 22), NOW, VIEW)).toBe('Tomorrow');
+    expect(cornerDay(at(20), NOW, VIEW)).toBe('');
+    expect(cornerDay(at(21), at(0, 30, 22), VIEW)).toBe('Yesterday');
   });
 });
 

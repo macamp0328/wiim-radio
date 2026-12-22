@@ -1,28 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
-import { chipMark, routeLine, timeIn, timeLine, zonePills } from './words';
+import { stationMark } from '../../theme';
+import { routeLine, timeIn, timeLine, zonePills } from './words';
 
 /** 21 Dec 2026, 18:17 UTC: 12:17 in Minneapolis, as screen G has it. */
 const NOON = Date.UTC(2026, 11, 21, 18, 17) / 1000;
 /** The same clock time in July, when the zones are on summer time. */
 const SUMMER = Date.UTC(2026, 6, 21, 17, 17) / 1000;
 
-describe('a chip mark', () => {
-  it.each([
-    ['KEXP 90.3', 'EXP'],
-    ['WXPN 88.5', 'XPN'],
-    ['WFUV 90.7', 'FUV'],
-    ['KCRW Eclectic24', 'CRW'],
-    ['The Current', 'TC'],
-    ['104.5 Dave FM', 'DFM'],
-    ['Radio', 'RAD'],
-    ['Big Little Radio Company', 'BLR'],
-  ])('%s is %s', (name, mark) => {
-    expect(chipMark(name)).toBe(mark);
-  });
-
-  it('is different for every station of the sample lineup', () => {
-    const marks = sampleSet('padded').now.stations.map((s) => chipMark(s.name));
+describe('the letters on a chip', () => {
+  it('are different for every station of the sample lineup', () => {
+    const marks = sampleSet('padded').now.stations.map((s) => stationMark(s.name));
     expect(new Set(marks).size).toBe(marks.length);
   });
 });

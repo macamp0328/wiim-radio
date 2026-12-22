@@ -6,7 +6,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 0;
 }
@@ -23,7 +23,7 @@
   border-radius: 14px;
   background: var(--ink);
   box-shadow:
-    inset 0 3px 6px rgb(0 0 0 / 0.6),
+    inset 0 3px 6px var(--shade-dark),
     0 2px 0 var(--hilite);
 }
 
@@ -34,16 +34,16 @@
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  height: 40px;
+  height: var(--tap-min);
   padding: 0;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: var(--radius-small);
   background: var(--faceplate);
   box-shadow:
     0 6px 0 var(--key-cream-side),
     inset 0 2px 0 var(--hilite);
   color: var(--ink);
-  font: 400 15px / 1 var(--font-name);
+  font: 400 var(--text-3) / 1 var(--font-name);
   cursor: pointer;
   touch-action: manipulation;
   transition:
@@ -54,7 +54,7 @@
 /* The chosen view stays down, in amber. */
 .wide-key[aria-pressed="true"] {
   background: var(--amber);
-  box-shadow: inset 0 5px 0 rgb(42 26 46 / 0.32);
+  box-shadow: inset 0 5px 0 var(--shade-3);
   transform: translateY(5px);
 }
 
@@ -72,10 +72,10 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 0;
-  margin: -6px -6px 0;
+  margin: -6px;
   padding: 6px;
   scroll-padding-block: 8px;
   overflow-y: auto;
@@ -94,9 +94,43 @@
   margin: 0 auto;
 }
 
-/* "Just played" takes what the map leaves. */
+/* The strip is already beside this map, at any width the wide layout starts at. */
+.wide-map .map-strip {
+  display: none;
+}
+
+/* The time under the map needs two lines here, and always has the room for them. */
+.wide-map .map-words {
+  min-height: calc(3lh + 3px);
+}
+
+/*
+ * "Just played" takes what the map leaves, down to the tray's bottom edge. Where only one of its two
+ * songs fits, the second is left out whole instead of being cut through; with room for less than
+ * one, the panel scrolls.
+ */
 .paper.wide-played {
-  flex: 1 0 auto;
+  container: just-played / size;
+  flex: 1 0 104px;
+}
+
+@container just-played (max-height: 134px) {
+  .wide-played .last10-list > :nth-child(2) {
+    display: none;
+  }
+}
+
+/* One line each, so that two songs always take the same room; Last 10 has the whole title. */
+.wide-played .last10-title {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+/* A short window (a phone on its side) scrolls: the guide keeps enough height for three rows. */
+@media (max-height: 560px) {
+  .wide-body > .guide {
+    flex: 1 0 290px;
+  }
 }
 
 .wide-played .paper-title {
@@ -107,5 +141,5 @@
 /* The screensaver is fixed to the window; this only lifts it above the deck's engine layer. */
 .wide-cover {
   position: relative;
-  z-index: 6;
+  z-index: var(--z-screen);
 }

@@ -5,7 +5,8 @@ import { type CSSProperties, useMemo } from 'react';
 import type { Place, StationRow } from '../../api';
 import { stationStyle } from '../../theme';
 import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
-import { layOut, routePath, type Site } from '../map/spread';
+import { useUnit } from '../map/measure';
+import { faceSizes, frameFor, layOut, routePath, type Site } from '../map/spread';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -49,10 +50,11 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
     ),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);
-  const { spots, house, height } = useMemo(() => {
+  const [stage, unit] = useUnit();
+  const { spots, house, top, height } = useMemo(() => {
     const [sites, home] = JSON.parse(places) as [Site[], { lat: number; lon: number } | null];
-    return layOut(sites, home);
-  }, [places]);
+    return layOut(sites, home, faceSizes(unit));
+  }, [places, unit]);
 
   const placed = stations.flatMap((st) => {
     const spot = spots.get(String(st.slot));
@@ -60,14 +62,25 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
   });
   const spot = focus ? spots.get(String(focus.slot)) : undefined;
   const live = Boolean(focus) && !tuning;
-  const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y, height)}`).join(', ')})`;
+  const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
   const at = spot
-    ? { x: percent(spot.pin.x, MAP_WIDTH), y: percent(spot.pin.y, height) }
+    ? { x: percent(spot.pin.x, MAP_WIDTH), y: percent(spot.pin.y - top, height) }
     : { x: '50%', y: '40%' };
-  const box = `0 0 ${MAP_WIDTH} ${height}`;
+  const box = `0 ${top} ${MAP_WIDTH} ${height}`;
 
   return (
-    <div className="saver-stage" style={{ '--saver-ratio': MAP_WIDTH / height } as CSSProperties}>
+    <div
+      ref={stage}
+      className="saver-stage"
+      style={
+        {
+          // Its width comes from the usual height, never from the extra room a crowd was given:
+          // the room depends on the width, and the two would chase each other.
+          '--saver-ratio': MAP_WIDTH / frameFor(listener).height,
+          aspectRatio: MAP_WIDTH / height,
+        } as CSSProperties
+      }
+    >
       <i
         className="saver-sun"
         aria-hidden="true"
@@ -128,6 +141,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
               transform={`translate(${house.x} ${house.y})`}
               d="M-10 2L0 -9L10 2V11H-10Z"
             />
+            <rect className="saver-door" x={house.x - 3} y={house.y + 4} width={6} height={7} />
             <text x={house.labelX} y={house.above ? house.y - 14 : house.y + 26}>
               {house.off ? 'Far off' : `Your ${to}`}
             </text>
@@ -145,7 +159,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             style={{
               ...stationStyle(st.look),
               left: percent(s.chip.x, MAP_WIDTH),
-              top: percent(s.chip.y, height),
+              top: percent(s.chip.y - top, height),
             }}
             data-face={st.slot}
             data-state={state}
@@ -165,10 +179,14 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
               key={note}
               className="saver-note"
               aria-hidden="true"
-              style={{
-                left: percent(spot.chip.x, MAP_WIDTH),
-                top: percent(spot.chip.y, height),
-              }}
+              style={
+                {
+                  left: percent(spot.chip.x, MAP_WIDTH),
+                  top: percent(spot.chip.y - top, height),
+                  // Always towards the middle of the map, so it never leaves the window.
+                  '--saver-way': spot.chip.x > MAP_WIDTH / 2 ? -1 : 1,
+                } as CSSProperties
+              }
             >
               {note}
             </span>

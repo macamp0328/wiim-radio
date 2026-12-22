@@ -12,7 +12,7 @@
   background:
     var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
   color: var(--ink);
-  font: 400 17px / 1.1 var(--font-label);
+  font: 400 var(--text-5) / 1.1 var(--font-label);
   outline: none;
   touch-action: none;
   user-select: none;
@@ -78,13 +78,17 @@
 }
 
 .saver-clock time {
-  font: 400 30px / 1 var(--font-name);
+  /* smaller only when the page is zoomed in on a small phone, so the time keeps to one line */
+  font: 400 min(30px, 9.2cqw) / 1 var(--font-name);
+  white-space: nowrap;
 }
 
 .saver-clock span {
-  font-size: 16px;
+  font-size: var(--text-4);
   text-transform: uppercase;
 }
+
+/* Values with a fallback are set by the script: the map's shape, the city, the station's colours. */
 
 /* ---- the map ---------------------------------------------------------------------------- */
 .saver-stage {
@@ -92,8 +96,7 @@
   z-index: 0;
   grid-area: map;
   justify-self: center;
-  width: min(100%, calc(var(--saver-ratio) * 36cqh));
-  aspect-ratio: var(--saver-ratio);
+  width: min(100%, calc(var(--saver-ratio, 1.3) * 36cqh));
   container-type: inline-size;
 }
 
@@ -102,7 +105,10 @@
   z-index: -1;
   width: 250vmax;
   height: 250vmax;
-  background: repeating-conic-gradient(var(--faceplate) 0 10deg, var(--saver-tint) 10deg 20deg);
+  background: repeating-conic-gradient(
+    var(--faceplate) 0 10deg,
+    var(--saver-tint, var(--tray)) 10deg 20deg
+  );
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -120,18 +126,23 @@
 }
 
 .saver-land {
-  fill: #f3e2b4;
+  /* Lighter than the map's land: it lies on a coloured sunburst, not on a cream panel. */
+  fill: color-mix(in srgb, var(--groove) 45%, var(--amber-pale));
 }
 
 /* Bands of the station's colours pouring out of its city, kept inside the coast. */
 .saver-rings {
   --u: calc(100cqw / 344);
   background: repeating-radial-gradient(
-    circle at var(--saver-x) var(--saver-y),
-    var(--saver-c0) calc((var(--saver-p) - 96) * var(--u)) calc((var(--saver-p) - 72) * var(--u)),
-    var(--saver-c1) calc((var(--saver-p) - 72) * var(--u)) calc((var(--saver-p) - 48) * var(--u)),
-    var(--saver-c2) calc((var(--saver-p) - 48) * var(--u)) calc((var(--saver-p) - 24) * var(--u)),
-    var(--saver-c3) calc((var(--saver-p) - 24) * var(--u)) calc(var(--saver-p) * var(--u))
+    circle at var(--saver-x, 50%) var(--saver-y, 50%),
+    var(--saver-c0, var(--tray)) calc((var(--saver-p) - 96) * var(--u))
+      calc((var(--saver-p) - 72) * var(--u)),
+    var(--saver-c1, var(--tray)) calc((var(--saver-p) - 72) * var(--u))
+      calc((var(--saver-p) - 48) * var(--u)),
+    var(--saver-c2, var(--tray)) calc((var(--saver-p) - 48) * var(--u))
+      calc((var(--saver-p) - 24) * var(--u)),
+    var(--saver-c3, var(--tray)) calc((var(--saver-p) - 24) * var(--u))
+      calc(var(--saver-p) * var(--u))
   );
   animation: saver-rings 3.2s linear infinite;
 }
@@ -195,18 +206,26 @@
   stroke-linejoin: round;
 }
 
+.saver-door {
+  fill: var(--amber);
+}
+
+/* The words' halo is the faceplate, which is what lies under them here (the map's is its panel). */
 .saver-home text {
   fill: var(--ink);
-  stroke: var(--panel);
+  stroke: var(--faceplate);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 15px var(--font-label);
+  font: 400 var(--text-3) var(--font-label);
   text-anchor: middle;
   text-transform: uppercase;
 }
 
-/* A station: a 40 px tap box (more on a big map) round a little face. */
+/* A station: a 40 px tap box (more on a big map) round a little face. Lines grow with the face. */
 .saver-spot {
+  --saver-white: round(down, max(2.5px, 0.9cqw), var(--px));
+  --saver-edge: round(down, max(4px, 1.5cqw), var(--px));
+
   position: absolute;
   z-index: 2;
   display: grid;
@@ -230,10 +249,10 @@
   display: block;
   width: max(20px, 6.4cqw);
   aspect-ratio: 1;
-  border: 2.5px solid var(--ink);
+  border: round(down, max(2.5px, 0.73cqw), var(--px)) solid var(--ink);
   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
   background: var(--st-face);
-  box-shadow: 0 3px 0 rgb(42 26 46 / 0.35);
+  box-shadow: 0 3px 0 var(--drop);
   transition: width 0.25s;
 }
 
@@ -246,10 +265,10 @@
 
 .saver-spot[data-state="playing"] .saver-face,
 .saver-spot[data-state="tuning"] .saver-face {
-  width: max(36px, 11.6cqw);
+  width: max(32px, 11.6cqw);
   box-shadow:
-    0 0 0 3px var(--well-white),
-    0 0 0 5px var(--ink);
+    0 0 0 var(--saver-white) var(--well-white),
+    0 0 0 var(--saver-edge) var(--ink);
 }
 
 .saver-spot[data-state="playing"] .saver-face {
@@ -264,11 +283,17 @@
   opacity: 0.6;
 }
 
-/* A note leaves from beside the face that is singing: its left edge, never its middle. */
+/*
+ * A note leaves from beside the face that is singing, never from its middle, and drifts to the side
+ * more than up: a face in New York is just under the clock.
+ */
 .saver-note {
-  translate: 0 0;
-  margin: calc(-1 * max(18px, 5.8cqw) - 12px) 0 0 calc(max(18px, 5.8cqw) - 8px);
+  --saver-from: calc(var(--saver-way, 1) * (max(16px, 5.8cqw) + 8px));
+
   position: absolute;
+  width: 28px;
+  margin: -22px 0 0 -14px;
+  text-align: center;
   z-index: 4;
   color: var(--ink);
   font: 700 28px / 1 system-ui;
@@ -298,6 +323,9 @@
   align-items: center;
   /* Centred, but when it is all too tall it starts at the top, so the station is never cut. */
   justify-content: safe center;
+  /* room at the sides for a slanting letter's tail, which the cut-off would otherwise take */
+  margin: 0 -14px;
+  padding: 0 14px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -309,22 +337,22 @@
   width: 100%;
 }
 
-.saver-words > .saver-pill {
-  width: auto;
-  max-width: 100%;
-}
-
 .saver-pill {
   display: flex;
   gap: 8px;
   align-items: center;
   margin-bottom: 4px;
   padding: 4px 11px 4px 4px;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-key);
   background: var(--st-face);
-  box-shadow: 0 4px 0 rgb(42 26 46 / 0.3);
+  box-shadow: 0 4px 0 var(--drop);
   white-space: nowrap;
+}
+
+.saver-words > .saver-pill {
+  width: auto;
+  max-width: 100%;
 }
 
 .well.saver-logo[data-tone="white"] {
@@ -333,6 +361,8 @@
   width: 34px;
   height: 34px;
   padding: 0;
+  /* one square, so a tall logo is fitted to it and not cut by it */
+  grid-template: 100% / 100%;
   place-items: center;
   overflow: hidden;
   border-radius: 9px;
@@ -349,29 +379,48 @@
 .saver-name {
   min-width: 0;
   overflow: hidden;
-  font: 400 19px / 1.1 var(--font-name);
+  /* tall enough for a tail and an accent, which the box would cut */
+  font: 400 19px / var(--lh-name-clip) var(--font-name);
   text-overflow: ellipsis;
 }
 
 .saver-city {
-  font-size: 18px;
+  font-size: var(--text-6);
   text-transform: uppercase;
 }
 
+/*
+ * The two shadows are drawn round the words after they are cut to three lines, so neither is cut
+ * with them. They are the same two as a text-shadow of 3 and 6 px: the second falls from both.
+ */
 .saver-words .saver-title {
+  font: 400 clamp(32px, 6.4cqh, 54px) / 1 var(--font-name);
+  filter: drop-shadow(3px 3px 0 var(--saver-c0, var(--tray)))
+    drop-shadow(3px 3px 0 var(--saver-c2, var(--tray)));
+}
+
+/*
+ * The clamp cuts at the padding's edge. Above is room for an accent on a capital; below is the
+ * font's longest tail (0.155 of the size, a "g" or a cedilla) and no more: the letters of a fourth
+ * line start at 0.164.
+ */
+.saver-title span {
   display: -webkit-box;
-  /* room for the two shadows, which the clamp would otherwise cut off */
-  margin: 0 -8px -8px;
-  padding: 0 8px 8px;
+  margin: -0.1em -14px -0.155em;
+  padding: 0.1em 14px 0.155em;
   overflow: hidden;
-  font: 400 clamp(32px, 6.4cqh, 54px) / 0.98 var(--font-name);
   overflow-wrap: anywhere;
-  text-shadow:
-    3px 3px 0 var(--saver-c0),
-    6px 6px 0 var(--saver-c2);
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+
+/*
+ * Even lines are not for a title that may be cut: the browser hangs the three dots on the end of a
+ * centred line, up to half their width past the text's edge (the 14 px at the sides are for that).
+ */
+.saver-title:is([data-size="longer"], [data-size="longest"]) span {
+  text-wrap: wrap;
 }
 
 .saver-words .saver-title[data-size="long"] {
@@ -382,20 +431,36 @@
   font-size: clamp(24px, 4cqh, 32px);
 }
 
+.saver-words .saver-title[data-size="longest"] {
+  font-size: clamp(22px, 3.2cqh, 27px);
+}
+
 .saver-words .saver-hand {
   display: -webkit-box;
-  padding: 0 4px 3px;
+  /* room for the handwriting's own slant, taken back so that it lines up with the words round it */
+  width: calc(100% + 8px);
+  /* the same above, for an accent on a capital */
+  margin: -0.1em -4px 0;
+  /* below, room for a tail and no more, or a third line would show the tops of its letters */
+  padding-inline: 4px;
+  padding-block: 0.1em 0.12em;
   overflow: hidden;
-  font: 700 38px / 1 var(--font-hand);
+  font: 700 38px / 1.05 var(--font-hand);
   overflow-wrap: anywhere;
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* How to begin is never cut short, even in the largest text. */
+.saver[data-state="stopped"] .saver-hand {
+  -webkit-line-clamp: 3;
+}
+
 .saver-lines {
   display: contents;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .saver-lines > p {
@@ -424,12 +489,12 @@
   height: 36px;
   min-width: 0;
   overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 10px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-small);
   background: var(--well-dark);
   color: var(--readout-green);
-  box-shadow: inset 0 5px 7px rgb(0 0 0 / 0.7);
-  font-size: 18px;
+  box-shadow: inset 0 5px 7px var(--shade-dark);
+  font-size: var(--text-6);
 }
 
 .saver-also {
@@ -438,10 +503,10 @@
   align-self: stretch;
   align-items: center;
   padding: 0 9px;
-  border-right: 3px solid var(--ink);
+  border-right: var(--border) solid var(--ink);
   background: var(--amber);
   color: var(--ink);
-  font: 400 13px / 1 var(--font-name);
+  font: 400 var(--text-1) / 1 var(--font-name);
   white-space: nowrap;
 }
 
@@ -451,6 +516,11 @@
   overflow: hidden;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* The words come out of the dark and go back into it, instead of being cut through a letter. */
+.saver-crawl:has(.saver-run) {
+  mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
 }
 
 .saver-crawl b {
@@ -483,7 +553,7 @@
 .key.saver-back {
   grid-area: back;
   height: 52px;
-  font-size: 17px;
+  font-size: var(--text-5);
 }
 
 /* A short phone: everything a little tighter. */
@@ -493,7 +563,7 @@
   }
 
   .saver-stage {
-    width: min(100%, calc(var(--saver-ratio) * 30cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 30cqh));
   }
 
   .saver-words {
@@ -505,7 +575,7 @@
   }
 
   .saver-lines > p {
-    font-size: 15px;
+    font-size: var(--text-3);
   }
 }
 
@@ -545,7 +615,7 @@
 
   .saver-stage {
     align-self: center;
-    width: min(100%, calc(var(--saver-ratio) * 74cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 74cqh));
   }
 
   .saver-words {
@@ -565,6 +635,10 @@
     font-size: clamp(24px, min(3cqw, 5.4cqh), 64px);
   }
 
+  .saver-words .saver-title[data-size="longest"] {
+    font-size: clamp(22px, min(2.6cqw, 4.6cqh), 54px);
+  }
+
   .saver-words .saver-hand {
     font-size: clamp(30px, 3.9cqw, 80px);
   }
@@ -574,7 +648,7 @@
   }
 
   .saver-ticker {
-    align-self: center;
+    align-self: start;
     height: 52px;
     font-size: clamp(18px, 1.9cqw, 34px);
   }
@@ -642,11 +716,11 @@
   }
 
   .saver-clock span {
-    font-size: 15px;
+    font-size: var(--text-3);
   }
 
   .saver-stage {
-    width: min(100%, calc(var(--saver-ratio) * 66cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 66cqh));
   }
 
   .saver-words {
@@ -668,7 +742,7 @@
     font-size: clamp(22px, 8cqh, 40px);
   }
 
-  .saver-words .saver-title[data-size="longer"] {
+  .saver-words .saver-title:is([data-size="longer"], [data-size="longest"]) {
     font-size: clamp(20px, 6cqh, 30px);
   }
 
@@ -677,7 +751,7 @@
   }
 
   .saver-lines > p {
-    font-size: 14px;
+    font-size: var(--text-2);
   }
 
   .saver-ticker {
@@ -727,15 +801,15 @@
 @keyframes saver-hunt {
   0% {
     box-shadow:
-      0 0 0 3px var(--amber),
-      0 0 0 5px var(--ink),
-      0 0 0 5px var(--amber);
+      0 0 0 var(--saver-white) var(--amber),
+      0 0 0 var(--saver-edge) var(--ink),
+      0 0 0 var(--saver-edge) var(--amber);
   }
   100% {
     box-shadow:
-      0 0 0 3px var(--amber),
-      0 0 0 5px var(--ink),
-      0 0 0 20px transparent;
+      0 0 0 var(--saver-white) var(--amber),
+      0 0 0 var(--saver-edge) var(--ink),
+      0 0 0 calc(4 * var(--saver-edge)) transparent;
   }
 }
 
@@ -743,16 +817,16 @@
   0% {
     opacity: 0;
     scale: 0.6;
-    translate: 0 0;
+    translate: var(--saver-from) 0;
   }
   20% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    rotate: 18deg;
+    rotate: calc(var(--saver-way, 1) * 18deg);
     scale: 1.1;
-    translate: 26px -60px;
+    translate: calc(var(--saver-from) + var(--saver-way, 1) * 26px) -26px;
   }
 }
 

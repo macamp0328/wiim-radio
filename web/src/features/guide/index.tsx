@@ -17,8 +17,10 @@ import type { GuideAnswer, GuideStation, Resource, Show } from '../../api';
 import { dayLabel, hourLabel, useOnAir, useServerClock } from '../../api';
 import { stationStyle } from '../../theme';
 import './guide.css';
+import { shortName } from '../keys/what';
 import {
-  dayWord,
+  cornerDay,
+  type dayWord,
   describeShow,
   GUIDE_REFRESH_MS,
   GUIDE_RETRY_MS,
@@ -34,6 +36,9 @@ import {
   shortClock,
   xOf,
 } from './scale';
+
+/** The narrowest a show's words are drawn: a wide capital and the three dots. */
+const LEAST_WORDS_PX = 30;
 
 const keyOf = (row: GuideStation, show: Show) => `${row.slot}:${show.start}`;
 
@@ -146,10 +151,13 @@ export default function Guide() {
     for (const label of box.querySelectorAll<HTMLElement>('[data-left]')) {
       const left = Number(label.dataset.left);
       const width = Number(label.dataset.width);
-      const room = `${Math.max(0, Math.min(width - 16, left + width - x - 16))}px`;
-      if (label.style.maxWidth !== room) label.style.maxWidth = room;
+      const room = Math.max(0, Math.min(width - 16, left + width - x - 16));
+      if (label.style.maxWidth !== `${room}px`) label.style.maxWidth = `${room}px`;
+      // With no room for a letter and the three dots, no words: not half a letter.
+      const seen = room < LEAST_WORDS_PX ? 'hidden' : '';
+      if (label.style.visibility !== seen) label.style.visibility = seen;
     }
-    setEdgeDay(dayWord(edgeTime(), now));
+    setEdgeDay(cornerDay(edgeTime(), now, box.clientWidth - NAMES_PX));
   }, [edgeTime, now]);
   useLayoutEffect(fit);
 
@@ -244,8 +252,12 @@ export default function Guide() {
               >
                 <span className="guide-name" data-playing={playing || undefined}>
                   <i className="guide-lamp" aria-hidden="true" />
-                  <span>{breakable(row.name)}</span>
-                  {playing ? <span className="visually-hidden">, playing</span> : null}
+                  {/* Drawn without its frequency, as on its key; read out whole. */}
+                  <span aria-hidden="true">{breakable(shortName(row.name))}</span>
+                  <span className="visually-hidden">
+                    {row.name}
+                    {playing ? ', playing' : ''}
+                  </span>
                 </span>
                 {!drawn[r]?.length && row.state === 'waiting' ? (
                   <span className="guide-empty">Reading the schedule</span>
@@ -272,7 +284,8 @@ export default function Guide() {
                       tabIndex={key === tabKey ? 0 : -1}
                       style={{
                         left: NAMES_PX + place.left + 3,
-                        width: Math.max(4, place.width - 5),
+                        // Five pixels free before the next one; a show of a few minutes needs its own.
+                        width: Math.max(4, Math.min(8, place.width - 1), place.width - 5),
                       }}
                       onClick={() => {
                         setPicked(key);

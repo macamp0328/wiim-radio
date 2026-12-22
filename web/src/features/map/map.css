@@ -9,7 +9,7 @@
   gap: 10px;
   min-width: 0;
   color: var(--ink);
-  font: 400 16px / 1.1 var(--font-label);
+  font: 400 var(--text-4) / 1.1 var(--font-label);
 }
 
 .panel.map-panel {
@@ -30,12 +30,13 @@
 }
 
 .map-grid {
-  stroke: rgb(42 26 46 / 0.09);
+  stroke: var(--shade-1);
   stroke-width: 1;
 }
 
 .map-land {
-  fill: #e6d6ad;
+  /* The only thing of this colour: between the page's tan and the panel's cream. */
+  fill: color-mix(in srgb, var(--faceplate) 45%, var(--tray));
   stroke: var(--ink);
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -47,7 +48,10 @@
   stroke-width: 1.5;
 }
 
-/* Every station's own way home, faint and still. */
+/*
+ * Every station's own way home, faint and still. Decoration, so it may be under 3 to 1: the pin,
+ * the chip and the line between them say where a station is, in ink.
+ */
 .map-faint {
   fill: none;
   stroke-width: 2;
@@ -126,7 +130,7 @@
   stroke: var(--panel);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 16px var(--font-label);
+  font: 400 var(--text-4) var(--font-label);
   text-anchor: middle;
   text-transform: uppercase;
 }
@@ -136,8 +140,8 @@
   position: absolute;
   z-index: 2;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   margin: -20px 0 0 -20px;
   padding: 0;
   place-items: center;
@@ -152,7 +156,7 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 8px;
   background: var(--well-white);
   color: var(--st-deep);
@@ -176,18 +180,18 @@
 .map-chip[data-state="tuning"] .map-chip-face {
   width: 38px;
   height: 38px;
-  border-width: 3px;
+  border-width: var(--border);
   border-radius: 11px;
-  font-size: 13px;
+  font-size: var(--text-1);
   box-shadow:
-    0 0 0 3px var(--red-hot),
-    0 0 0 5px var(--ink);
+    0 0 0 var(--border) var(--red-hot),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
 .map-chip[data-state="tuning"] .map-chip-face {
   box-shadow:
-    0 0 0 3px var(--amber),
-    0 0 0 5px var(--ink);
+    0 0 0 var(--border) var(--amber),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
 .map-chip[aria-disabled="true"] .map-chip-face {
@@ -198,12 +202,12 @@
   /* The Screensaver key is the bright pink, not the pale one of a saved song. */
   --key-face: var(--pink);
   --key-lip: var(--pink);
-  --key-side: #b2409f;
+  --key-side: var(--pink-deep);
   position: absolute;
   bottom: 9px;
   left: 3px;
   z-index: 4;
-  height: 40px;
+  height: var(--tap-min);
   padding: 0 9px;
   font-size: 12px;
 }
@@ -220,7 +224,7 @@
 .map-zones li {
   flex: 1;
   padding: 3px 6px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
   text-align: center;
   white-space: nowrap;
@@ -236,12 +240,36 @@
   flex-direction: column;
   gap: 3px;
   text-transform: uppercase;
+  text-wrap: pretty;
 }
 
-/* The wide layout already shows the strip beside the map. */
-@media (min-width: 900px) {
-  .map-strip {
-    display: none;
+/*
+ * It keeps the room of the most it says, so that what is under it does not jump from station to
+ * station or when the music stops: the route, then the time, which needs two lines on the narrower
+ * phones (and in the side panel: wide.css).
+ */
+.map-words {
+  min-height: calc(2lh + 3px);
+}
+
+@media (max-width: 399px) {
+  .map-words {
+    min-height: calc(3lh + 3px);
+  }
+}
+
+/* The smallest phones: "Philadelphia to your house, over the internet." still fits on its line. */
+@media (max-width: 339px) {
+  .map-words {
+    font-size: var(--text-3);
+  }
+
+  .map-zones {
+    gap: 4px;
+  }
+
+  .map-zones li {
+    padding: 3px 1px;
   }
 }
 
