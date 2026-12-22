@@ -1,5 +1,5 @@
 # The hosted site on AWS, as an AWS SAM template. `python3 -m hosted.deploy` makes and changes it (#94);
-# nothing here has been deployed yet. first.yaml comes before it: the budget alert and the bucket.
+# live since 22 Dec 2026. first.yaml comes before it: the budget alert and the bucket.
 # The capacity arithmetic and what it can cost are in README.md.
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31

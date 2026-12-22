@@ -1,7 +1,7 @@
 # Going live
 
 How On Air goes on the internet at `impressivelyadequate.com` (#94), what each step makes, what it costs
-and how to undo it. **Nothing has been made yet.** How it works inside is in
+and how to undo it. **It is live since 22 Dec 2026.** To update it, see "Afterwards". How it works inside is in
 [`hosted/README.md`](../hosted/README.md).
 
 Two companies are involved. **Cloudflare** has your domain and will hand out the page. **AWS** will run
