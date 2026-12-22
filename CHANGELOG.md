@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v66 (22 Dec 2026): Cover art when the catalogue is busy
+
+- Fixed: MusicBrainz often says it is busy, and three such answers used to leave a song without cover art. On Air now keeps asking, gently, for as long as the song is on, so far more sleeves appear (#174).
+
 ## v65 (22 Dec 2026): The page's words fit the computer and the public site
 
 - Changed: on a computer or a tablet the switch says House or Device, and the page says "this device" instead of "this phone". A phone reads as before (#212).
