@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Does this push to a pull request bring new code for the reviewers to read?
+"""Does this push to a pull request bring new code for Claude to review?
 
     python3 .github/scripts/review_needed.py --base origin/main --head <sha> [--before <sha>]
 
-The Claude and Gemini reviewers cost money and quota on every run, and on 21 Dec 2026 eight of
+Every review uses up some of the Claude membership's limit, and on 21 Dec 2026 eight of
 thirteen pushes had nothing new for them: five only merged main in and three changed only docs.
 Miles's choice that day: review only pushes with code changes.
 
@@ -75,7 +75,7 @@ def decide(base: str, head: str, before: str = "", root: Path = REPO_ROOT) -> Tu
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Does this push bring new code for the reviewers?")
+    parser = argparse.ArgumentParser(description="Does this push bring new code for Claude to review?")
     parser.add_argument("--base", required=True, help="the branch the pull request is against, e.g. origin/main")
     parser.add_argument("--head", required=True, help="the pull request's newest commit")
     parser.add_argument("--before", default="", help="its newest commit before this push, if any")
