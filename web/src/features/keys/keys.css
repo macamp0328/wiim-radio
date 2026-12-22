@@ -498,6 +498,10 @@
     width: 20px;
     height: 23px;
   }
+
+  .stkey:has(> .stkey-tree) .stkey-top {
+    padding-right: 0;
+  }
 }
 
 /* The listener bubble at the key's top right corner. */

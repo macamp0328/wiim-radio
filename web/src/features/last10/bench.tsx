@@ -9,6 +9,8 @@ import {
   createStore,
   type HistoryEntry,
   OnAirProvider,
+  OnAirSample,
+  sampleSet,
 } from '../../api';
 import { defineBench } from '../../bench/types';
 import Last10 from './index';
@@ -102,6 +104,23 @@ const longNames = (now: number, station: string): HistoryEntry[] => [
   { seen: now - 86_400 * 12, station, title: 'From a while back', artist: 'The Hollow Pines' },
 ];
 
+/** A station wearing the Christmas tree (#34): the sample sets carry no badge, so put one on. */
+export function WithTree({ children }: { children: ReactNode }) {
+  const set = sampleSet('house');
+  for (const st of set.now.stations) {
+    if (st.slot === 2) {
+      st.badges = [
+        {
+          id: 'christmas',
+          name: 'Christmas music',
+          reason: '10 of the last 10 songs were Christmas music',
+        },
+      ];
+    }
+  }
+  return <OnAirSample set={set}>{children}</OnAirSample>;
+}
+
 export default defineBench({
   title: 'last 10',
   states: [
@@ -159,5 +178,13 @@ export default defineBench({
       ),
     },
     { name: 'No station on that key', render: () => <OnPaper slot="99" /> },
+    {
+      name: 'Christmas tree: the reason stands in the hint\u2019s place (slot 2)',
+      render: () => (
+        <WithTree>
+          <OnPaper slot="2" />
+        </WithTree>
+      ),
+    },
   ],
 });

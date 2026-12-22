@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   createClient,
@@ -9,7 +9,8 @@ import {
   type SampleStore,
 } from '../../api';
 import { provideSample } from '../../bench/provide';
-import bench, { Scene, shows } from './bench';
+import { JustPlayed } from '../wide/JustPlayed';
+import bench, { Scene, shows, WithTree } from './bench';
 import Last10, { HINT } from './index';
 import { marginTime } from './when';
 
@@ -203,7 +204,13 @@ describe('last10', () => {
     for (const state of bench.states) {
       const view = render(provideSample(state.render(), state.sample));
       await settle();
-      expect(view.container.textContent, state.name).toContain(HINT);
+      // The hint, or on the station with a tree the reason that stands in its place.
+      const foot = view.container.querySelector('.last10-hint')?.textContent;
+      expect(foot, state.name).toBe(
+        state.name.startsWith('Christmas tree')
+          ? '10 of the last 10 songs were Christmas music'
+          : HINT,
+      );
       view.unmount();
     }
   });
@@ -226,3 +233,33 @@ describe('the time in the margin', () => {
 function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+describe('why a station wears a badge (#34)', () => {
+  const reason = '10 of the last 10 songs were Christmas music';
+
+  it("says the reason in the hint's place, on that station's sheet only", () => {
+    const { container, unmount } = render(
+      <WithTree>
+        <Last10 slot="2" />
+      </WithTree>,
+    );
+    expect(container.querySelector('.last10-hint')?.textContent).toBe(reason);
+    unmount();
+    const other = render(
+      <WithTree>
+        <Last10 slot="7" />
+      </WithTree>,
+    );
+    expect(other.container.querySelector('.last10-hint')?.textContent).toBe(HINT);
+  });
+
+  it('is not under the phone map or in the side panel, which draw only the rows', async () => {
+    const { container } = render(
+      <WithTree>
+        <JustPlayed />
+      </WithTree>,
+    );
+    await waitFor(() => expect(container.querySelector('.last10-row')).not.toBeNull());
+    expect(container.textContent).not.toContain('Christmas music');
+  });
+});
