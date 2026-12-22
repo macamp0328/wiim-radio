@@ -20,10 +20,15 @@ interface FixProps {
   onLeave: () => void;
 }
 
+const ONLY = 'The one thing on this screen that changes anything. It asks twice.';
+const FIRST = 'Its presets as they are now are saved on the Mac first.';
+
 /** What is behind, and the key that puts it right (no key when nothing may be written). */
 function Behind({ device, armed, writing, locked, onTap, onLeave }: FixProps) {
   const presets = device.presets;
   if (!presets?.behind) return null;
+  const again = `Tap again to write ${presets.of} presets to ${device.name}`;
+  const busy = `Writing presets to ${device.name}...`;
   return (
     <div className="status-box">
       <p className="status-box-title">{behindWords(presets.behind, presets.of)}</p>
@@ -44,16 +49,12 @@ function Behind({ device, armed, writing, locked, onTap, onLeave }: FixProps) {
               if (e.repeat) e.preventDefault();
             }}
           >
-            {writing
-              ? `Writing presets to ${device.name}...`
-              : armed
-                ? `Tap again to write ${presets.of} presets to ${device.name}`
-                : 'Bring up to date'}
+            <span className="status-either" data-or={again} data-then={busy}>
+              <span>{writing ? busy : armed ? again : 'Bring up to date'}</span>
+            </span>
           </Key>
-          <p aria-live="polite">
-            {armed
-              ? 'Its presets as they are now are saved on the Mac first.'
-              : 'The one thing on this screen that changes anything. It asks twice.'}
+          <p className="status-either" aria-live="polite" data-or={ONLY} data-then={FIRST}>
+            <span>{armed ? FIRST : ONLY}</span>
           </p>
         </>
       ) : null}
