@@ -97,6 +97,7 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 - `check` (`/check`): run guardrails (`dev.py check`, offline once `web/` is installed) plus live feed/schedule check (`dashboard.py --check`).
 - `dashboard` (`/dashboard`): inspect whether the live Mac dashboard is up, on latest `main`, and seeing streamers.
 - `add-station` (`/add-station`): add or swap a station (measure real bitrate, wire feed + schedule + traits).
+- `orchestrate` (`/orchestrate`): work through the issues with cheap worker sessions, with Miles's go or no-go and every question in one conversation.
 - `ship` (`/ship`): verify, update docs, add `changelog.d/` fragment, push PR, and confirm live deploy after merge.
 
 ## Common commands
@@ -137,7 +138,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 - **Never read, print, or commit** `config.json`, `backups/`, `certs/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, `.env*`, `client_secret*.json`, or `*.pem`/`*.key`. Use `config.example.json` for schema reference.
 - **Read-only streamer checks** (`find`, `check`, `show`, `status`) are always safe.
-- **Ask Miles before** starting, stopping, or regrouping playback, or overwriting presets (`apply`, `restore`, or clicking Bring up to date). If a playback test is agreed, mute first (on BeatBaton, mute without changing its fixed volume of 100; on Minis, mute and set volume 0; re-check mute after play/regroup) and restore previous state afterwards.
+- **Tests on the real streamers are allowed without asking** (Miles, 22 Dec 2026): playing, stopping, regrouping, and writing presets that are put back afterwards. He says when he is using the system in the house; hold those tests until he says he is done. **Ask Miles before** a lasting preset change (`apply`, `restore`, or clicking Bring up to date to leave new presets in place). For any playback test, mute first (on BeatBaton, mute without changing its fixed volume of 100; on Minis, mute and set volume 0; re-check mute after play/regroup) and restore previous state afterwards.
 - **Never bypass automatic backups** (`house.wiim.apply_presets`) or write presets with ad-hoc scripts.
 - **Never run `wiim_presets.py accept <name>`** blindly to clear a firmware refusal; inspect the preset table first and update `_key_xml` if needed.
 
@@ -165,7 +166,7 @@ Keep CI, CD, and tests fast and low-cost (private GitHub repos bill per job, rou
 
 ## Shipping and auto-deploy
 
-1. **Everything merges via PR to `main`:** Agents (Claude Code and Antigravity) do **not** need permission from Miles to stage files, commit, push to a feature/PR branch, merge `origin/main` into a PR branch, open or update a PR, or reply to PR review comments. Once `python3 dev.py check` passes, proceed directly without asking. Never push directly to `main`, never force-push, never bypass hooks (`--no-verify`), and never merge a PR or enable auto-merge unless Miles asks (Miles merges unless he says otherwise).
+1. **Everything merges via PR to `main`:** Agents (Claude Code and Antigravity) do **not** need permission from Miles to stage files, commit, push to a feature/PR branch, merge `origin/main` into a PR branch, open or update a PR, or reply to PR review comments. Once `python3 dev.py check` passes, proceed directly without asking. Never push directly to `main`, never force-push, never bypass hooks (`--no-verify`), and never merge a PR or enable auto-merge unless Miles asks (Miles merges unless he says otherwise). The one standing exception is the conductor of an `/orchestrate` run, which merges its workers' pull requests under the conditions in `.agents/skills/orchestrate/SKILL.md`; the workers never merge.
 2. **Keep docs current in the same PR:** update `README.md`, `AGENTS.md`, `config.example.json`, and `.agents/skills/` whenever behavior, layout, or rules change. Any `python3 ...` command named in the docs, the pages, a tool's own messages, or the GitHub workflows must exist as written (`python3 -m house.tls status`, not the pre-v26 `tls.py`); `tests/test_dev.py` checks every mention.
 3. **Changelog fragments:** for any PR changing behavior, operations, or rules, add one unnumbered `.md` file in `changelog.d/` (see `changelog.d/README.md`). Never edit `CHANGELOG.md` directly or pick a version number in a PR.
 4. **Verify before pushing:** run `python3 dev.py check`. All tests must stay offline, fast, parallel-safe, and runnable in a bare copy with no `.git` folder (`tests/test_updater.py` enforces this).
