@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v42 (21 Dec 2026): The radio core is ready to share with the hosted site
+
+- Changed: nothing you would notice on the Mac. The part that keeps what every station is playing, how its feed is doing and the programme guide moved out of the dashboard into the shared radio core, so the hosted site can use the same code (#89, part of #33).
+- Changed: YouTube lookups, playlist saving and the song log's "is this a new play?" rules can now work from a database as well as from the Mac's own files. The Mac still uses the same files in the same way.
+
 ## v41 (21 Dec 2026): The release job keeps its push key away from the new page's build
 
 - Changed: the release job builds the new page with packages from npm, which is other people's code. That build now runs walled off from the rest of the job, as a throwaway user that cannot read the key that can push to `main`, see the checkout, or leave anything behind for a later step to run. The key is also no longer saved on the job's disk. (#107)

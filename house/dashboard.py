@@ -36,8 +36,9 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import service, tls, upkeep, webbuild, wiim
-from onair import history, icon, nowplaying, place, saved, schedule, traits, youtube
-from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
+from onair import history, icon, live, nowplaying, place, saved, schedule, youtube
+from onair.live import NowPlayingCache
+from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS
 from tools import release
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
@@ -60,9 +61,6 @@ YOUTUBE_CACHE = wiim.data_dir(HERE) / "youtube_cache.json"  # cached song-to-vid
 BACKUPS = wiim.data_dir(HERE) / "backups"      # a streamer's presets as they were, saved before Bring up to date writes
 MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints (64 KB)
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
-REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
-LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
-STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
@@ -144,176 +142,6 @@ class GzipCache:
 
 
 NEXT_GZIP = GzipCache()
-
-
-class NowPlayingCache:
-    """Keeps the latest answer per station, refreshed in the background.
-
-    Requests never wait on station websites (except the very first), and one slow or
-    broken feed cannot hold up the others or blank its own card straight away.
-
-    Every good answer is also offered to `history` (the song log), when there is one.
-
-    `guide` (the programme guide) names the show on air for the feeds that do not, before the
-    answer reaches the card or the log. It is asked from memory: no station is contacted for it.
-    """
-
-    def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
-                 guide: Optional["schedule.Guide"] = None):
-        self.stations = stations
-        self.history = history
-        self.guide = guide
-        self._entries: Dict[int, dict] = {}
-        self._lock = threading.Lock()
-        self._refreshing = False
-        self._updated = 0.0
-        self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
-        self._guide_said = ""                  # the guide's last fault as logged, so it is said once
-
-    def _fetch(self, st: Station) -> None:
-        info: dict = {}
-        heard: dict = {}
-        error: Optional[Exception] = None
-        try:
-            try:
-                info = nowplaying.now_playing(st)
-            except Exception:
-                info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
-            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
-            info = self._with_show(st, info, at)
-            if self.history:
-                self.history.note(st, info, at)
-        except Exception as e:
-            error, at = e, time.time()
-        with self._lock:                            # the card and its health change together, so the
-            if error is None:                       # status page never sees one without the other
-                entry = {"info": info, "heard": heard, "at": at, "stale": False}
-            else:
-                previous = self._entries.get(st.slot)
-                if previous and at - previous["at"] < STALE_AFTER:
-                    entry = {**previous, "stale": True}
-                else:
-                    entry = {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
-            self._entries[st.slot] = entry
-            self._note_health(st.slot, at, info=heard, error=error)
-
-    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
-        """Call it with the lock held."""
-        h = self._health.setdefault(slot, {"good": None, "heard": None, "failing_since": None, "error": ""})
-        if error is None:
-            h.update(good=at, failing_since=None, error="")
-            if (info or {}).get("title"):
-                h["heard"] = at             # a feed can answer and still name nothing: a scraper gone quiet
-        else:
-            why = " ".join(f"{type(error).__name__}: {error}".split())
-            h.update(failing_since=h["failing_since"] or at, error=why[:160])
-
-    def health(self) -> List[dict]:
-        """How each station's feed is doing, for the status page. `state` is "ok", "stale" (failing,
-        and the card still shows the last good answer), "failing", or "waiting" (not asked yet).
-        `good` is when it last answered and `heard` when it last named a song or programme. `said` is
-        the station's last real answer, and empty when there is none: never the card's own stand-in."""
-        with self._lock:
-            rows = []
-            for st in self.stations:
-                h, entry = self._health.get(st.slot), self._entries.get(st.slot)
-                info = entry.get("heard", entry["info"]) if entry and entry["at"] else {}
-                if not h:
-                    state = "waiting"
-                elif h["failing_since"]:
-                    state = "stale" if entry and entry["stale"] else "failing"
-                else:
-                    state = "ok"
-                said = " / ".join(filter(None, [info.get("artist"), info.get("title")])) or info.get("note", "")
-                rows.append({"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})})
-            return rows
-
-    def refresh(self) -> None:
-        try:
-            with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
-                list(pool.map(self._fetch, self.stations))
-        finally:
-            with self._lock:
-                self._updated, self._refreshing = time.time(), False
-
-    def refresh_if_older(self, seconds: float) -> bool:
-        """Ask every station again unless that was done within `seconds` or is under way. True if asked."""
-        with self._lock:
-            due = time.time() - self._updated >= seconds and not self._refreshing
-            if due:
-                self._refreshing = True
-        if due:
-            self.refresh()
-        return due
-
-    def keep_fresh(self, every: float = LOG_SECONDS) -> None:
-        """Keep asking for as long as the dashboard is up, whether or not anyone has the page open.
-        A page that is open asks more often than this by itself (REFRESH_SECONDS)."""
-        while True:
-            time.sleep(5)
-            try:
-                self.refresh_if_older(every)
-            except Exception:
-                pass                    # a bad round must not end the log
-
-    def _with_show(self, st: Station, info: dict, at: float) -> dict:
-        """The feed's answer with the guide's show on air added. A fault in the guide costs the
-        show and nothing else: the card and the song log still get what the feed said."""
-        try:
-            on = self.guide.on_now(st, at) if self.guide else None
-            if on and not on.get("always"):     # one programme all day is the station, not a show
-                return nowplaying.with_show(info, schedule.label(on))
-        except Exception as e:
-            self._guide_fault(e)
-        return info
-
-    def _guide_now(self, st: Station) -> dict:
-        """What the programme guide has on now and next, for the card's "Until 5:00 PM, then ..."
-        line. Nothing at all for a station whose schedule is unknown or is one programme all day,
-        or when the guide itself goes wrong."""
-        if not self.guide:
-            return {}
-        try:
-            on, coming = self.guide.now_and_next(st, time.time())
-        except Exception as e:
-            self._guide_fault(e)
-            return {}
-        if on and on.get("always"):
-            return {}
-        return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
-
-    def _guide_fault(self, e: Exception) -> None:
-        """Say in the log that the guide went wrong, once for each kind of fault and not once a look."""
-        said = f"{type(e).__name__}: {e}"
-        if said != self._guide_said:
-            self._guide_said = said
-            print(f"{time.strftime('%H:%M')}  The programme guide went wrong, so cards go without its show: {said}", flush=True)
-
-    def snapshot(self) -> dict:
-        with self._lock:
-            first_run = not self._entries
-            due = time.time() - self._updated > REFRESH_SECONDS and not self._refreshing
-            if due:
-                self._refreshing = True
-        if first_run and due:
-            self.refresh()
-        elif due:
-            threading.Thread(target=self.refresh, daemon=True).start()
-        with self._lock:
-            rows = []
-            for st in self.stations:
-                entry = self._entries.get(st.slot, {"info": {}, "stale": False})
-                rows.append({"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
-                             "quality": st.quality, "url": st.url, "logo": st.logo,
-                             "look": st.look(),
-                             "stale": entry["stale"], **entry["info"], **self._guide_now(st)})
-            # "age" lets the page see it was handed an old answer (it had been away) and ask again
-            # shortly for the one being fetched now, without comparing its clock to this one.
-            # Until the first round has finished, "updated" is 0 and the age is enormous, which
-            # has the same effect: a page that arrives mid-round asks again for the full answer.
-            # "now" lets the page measure song progress by this clock, not the phone's.
-            now = time.time()
-            return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
 
 
 class SwitchBusyError(Exception):
@@ -916,68 +744,6 @@ def release_now() -> dict:
     return {"name": newest.tag, "date": newest.date, "title": newest.title}
 
 
-def _day(iso: str) -> str:
-    """ "2026-12-18" as "18 Dec 2026"; anything else comes back as it was."""
-    try:
-        return time.strftime("%d %b %Y", time.strptime(iso, "%Y-%m-%d")).lstrip("0")
-    except (TypeError, ValueError):
-        return str(iso or "")
-
-
-def feed_source(st: Station) -> str:
-    """Where a station's now-playing information comes from, in plain words. Asked of its traits."""
-    if st.trait("platform"):
-        return st.trait("platform")
-    if st.trait("scraped") == traits.YES:
-        return "A web page"
-    return "Text in the audio stream" if st.feed == "icy" else "The station's own feed"
-
-
-def feed_notes(st: Station) -> List[str]:
-    """What is worth knowing about a station's feed, one plain line each, from its traits."""
-    notes = []
-    if st.trait("scraped") == traits.YES:
-        notes.append("Read from a web page, so it stops working when the site is redesigned.")
-    timing, delay = st.trait("timing"), st.trait("delay")
-    if timing == "start_only":
-        notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
-    elif timing == "none":
-        notes.append("The feed gives no start times, so there is no pie.")
-    if isinstance(delay, (int, float)) and not isinstance(delay, bool):
-        seen = st.observation("delay")
-        notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
-    elif delay == traits.UNKNOWN and timing != "none":
-        notes.append("Nobody has measured how far the sound runs behind the feed, so the pie probably fills early.")
-    advert = st.observation("opens_with_advert")
-    if advert and advert.value in (traits.YES, traits.SOMETIMES):
-        often = f" on {advert.seen} of {advert.looks} looks" if advert.looks else ""
-        notes.append(f"A new connection can open with an advert (seen{often}, {_day(advert.on)}).")
-    return notes
-
-
-def guide_notes(row: dict) -> List[str]:
-    """What is worth knowing about a station's programme schedule, one plain line each. `row` is
-    the station's line from `schedule.Guide.health`."""
-    if row["state"] == "none":
-        return ["It has no programme schedule to read."]
-    notes = []
-    if row["scraped"]:
-        notes.append("The schedule is read from a web page, so it stops working when the site is redesigned.")
-    if row["limit"]:
-        notes.append(row["limit"])
-    return notes
-
-
-def guide_payload() -> dict:
-    """The programme guide: every station's shows from two hours ago to two days ahead, which
-    covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
-    is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
-    every schedule has been tried once after a start. It only reads what the guide already
-    holds; it asks no station anything."""
-    now = time.time()
-    return {"now": now, "ready": GUIDE.ready, "stations": GUIDE.window(now - schedule.BACK, now + schedule.AHEAD)}
-
-
 def streamer_rows() -> List[dict]:
     """The streamers for the pages: how each is doing now, plus what upkeep last read of its
     presets and firmware."""
@@ -1011,16 +777,7 @@ def status_payload() -> dict:
     """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
     It only reads what the dashboard already knows; it asks no station anything."""
     store, yt = _saved(), _youtube_status()
-    guides = {row["slot"]: row for row in GUIDE.health()}
-    feeds = []
-    for st, row in zip(CACHE.stations, CACHE.health()):
-        feed = {**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
-                "notes": feed_notes(st)}
-        guide = guides.get(st.slot)
-        if guide:
-            feed["guide"] = {**{k: guide[k] for k in ("state", "source", "scraped", "shows", "good", "error")},
-                             "notes": guide_notes(guide)}
-        feeds.append(feed)
+    feeds = live.feed_rows(CACHE.stations, CACHE.health(), GUIDE.health())
     return {
         "now": time.time(),
         "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},
@@ -1676,7 +1433,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/oauth/callback":
             self._handle_oauth_callback(parsed.query)
         elif path == "/api/guide":
-            self._send(200, guide_payload())
+            self._send(200, live.guide_payload(GUIDE))
         elif path == "/api/version":
             self._send(200, VERSION)
         elif path == "/status":

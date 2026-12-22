@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
-import { Led, Panel, stationStyle, Well } from '../../theme';
+import { Key, Led, Panel, stationStyle, Well } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
-import { announcement, markOf, type StripState, showLine, timeText, whereLabel } from './words';
+import { announcement, footLine, markOf, noSpeakers, type StripState, timeText } from './words';
 
 export interface StripProps {
   /**
@@ -42,10 +42,16 @@ function Logo({ row }: { row: StationRow }) {
  */
 export default function Strip({ sweep }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
-  const { stations, playing, inHouse, mode } = onAir;
+  const { stations, playing, actions } = onAir;
   const tuning = stations.find((s) => s.tuning) ?? null;
   const row = tuning ?? playing;
-  const state: StripState = tuning ? 'tuning' : playing ? 'playing' : 'stopped';
+  const state: StripState = tuning
+    ? 'tuning'
+    : playing
+      ? 'playing'
+      : noSpeakers(onAir)
+        ? 'quiet'
+        : 'stopped';
 
   // Progress is measured by the server's clock, never the phone's.
   // It only needs to tick while a song plays: a folded strip has no bar to move.
@@ -81,8 +87,22 @@ export default function Strip({ sweep }: StripProps) {
       >
         {says}
       </span>
-      {row && state !== 'stopped' ? (
-        <Filled row={row} state={state} now={now} house={inHouse ? mode === 'house' : null} />
+      {row && (state === 'playing' || state === 'tuning') ? (
+        <Filled row={row} state={state} now={now} />
+      ) : state === 'quiet' ? (
+        <div className="strip-quiet">
+          <Led tone="off" size={13} />
+          <span>No speakers are on</span>
+          {/* Only chooses where it plays. It does not start anything. */}
+          <Key
+            className="strip-phone"
+            tone="amber"
+            depth="flat"
+            onClick={() => actions.setMode('phone')}
+          >
+            This phone
+          </Key>
+        </div>
       ) : (
         <div className="strip-idle">
           <Led tone="off" size={13} />
@@ -97,25 +117,18 @@ export default function Strip({ sweep }: StripProps) {
   );
 }
 
-function Filled({
-  row,
-  state,
-  now,
-  house,
-}: {
-  row: StationRow;
-  state: StripState;
-  now: number;
-  /** True for the house, false for this phone, null when the page has no house to choose. */
-  house: boolean | null;
-}) {
+function Filled({ row, state, now }: { row: StationRow; state: StripState; now: number }) {
   const playing = state === 'playing';
   const song = isSong(row);
   // A stale feed shows its last good answer, whose song is long over: no bar for it.
   const p = playing && song && !row.stale ? songProgress(row, now) : null;
   const bar = p && !p.hidden && row.duration ? { p, duration: row.duration } : null;
-  const foot = playing ? showLine(row) : '';
+  const foot = playing ? footLine(row, now) : '';
   const href = state === 'tuning' ? `#/last10/${row.slot}` : '#/last10';
+  // A made-up number is no number: it shows once the server really counts (#98).
+  const listeners = playing && !row.listenersAreSample ? row.listeners : null;
+  const first = state === 'tuning' ? 'Tuning in' : row.title ? row.title : (row.note ?? 'On air');
+  const artist = state === 'playing' && song ? (row.artist ?? '') : '';
 
   return (
     <>
@@ -127,17 +140,11 @@ function Filled({
             <span className="strip-city">{row.city}</span>
             {row.quality ? <span className="strip-plate">{row.quality}</span> : null}
           </div>
-          <div className="strip-song">
-            {state === 'tuning' ? (
-              'Tuning in'
-            ) : row.title ? (
-              <>
-                <span className="strip-title">{row.title}</span>
-                {song && row.artist ? <>&nbsp; {row.artist}</> : null}
-              </>
-            ) : (
-              (row.note ?? 'On air')
-            )}
+          <div className="strip-title" title={first}>
+            {first}
+          </div>
+          <div className="strip-artist" title={artist || undefined}>
+            {artist}
           </div>
           <div className="strip-meter">
             {bar ? (
@@ -160,20 +167,13 @@ function Filled({
             ) : row.stale && playing ? (
               <span className="strip-late">Feed is late</span>
             ) : null}
-            {playing ? (
+            {listeners === null ? null : (
               <span className="strip-right">
-                {house === null ? null : (
-                  <span className="strip-where">{whereLabel(house ? 'house' : 'phone')}</span>
-                )}
-                <span
-                  className="strip-listeners"
-                  role="img"
-                  aria-label={`${row.listeners} listening`}
-                >
-                  {row.listeners} in
+                <span className="strip-listeners" role="img" aria-label={`${listeners} listening`}>
+                  {listeners} in
                 </span>
               </span>
-            ) : null}
+            )}
           </div>
         </div>
       </div>

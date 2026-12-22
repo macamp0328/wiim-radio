@@ -81,10 +81,14 @@
   min-height: 24px;
 }
 
-.stkey-logo {
+/* The logo square is a Well, and .well sets its own padding. A feature class alone has the same
+   weight as .well, and which one wins then depends on the order of the built stylesheet; so this
+   says "a white Well" too and is heavier on purpose (theme/cascade.test.ts keeps it that way). */
+.well.stkey-logo[data-tone="white"] {
   display: grid;
   flex: none;
   place-items: center;
+  box-sizing: border-box;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -96,6 +100,7 @@
   grid-area: 1 / 1;
 }
 
+/* The logo fills the square inside its border. */
 .stkey-logo img {
   display: block;
   width: 100%;
@@ -109,9 +114,17 @@
   opacity: 0;
 }
 
+/* The drawn mark: up to three capitals, centred, and sized to fit the 20 px inside the border. */
 .stkey-mark {
+  max-width: 100%;
   font: 400 9px / 1 var(--font-name);
-  letter-spacing: -0.2px;
+  letter-spacing: -0.4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stkey-mark[data-len="3"] {
+  font-size: 8px;
 }
 
 .stkey-name {
@@ -189,7 +202,7 @@
 }
 
 /* The song box: 47 px on every key, whatever the text. Two lines of song, one of artist. */
-.stkey-song {
+.well.stkey-song {
   display: flex;
   flex: none;
   flex-direction: column;

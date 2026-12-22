@@ -35,6 +35,7 @@ describe('the public surface of web/src/api', () => {
       'stale',
       'down',
       'mini-off',
+      'no-speakers',
       'needs-look',
       'no-youtube',
       'padded',

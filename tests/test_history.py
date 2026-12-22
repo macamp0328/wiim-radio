@@ -226,5 +226,47 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(said.getvalue(), "")
 
 
+class OtherStoreTests(unittest.TestCase):
+    """The same rules for a log that is not a folder of files: `is_new_play` over any list."""
+
+    def setUp(self):
+        self.items = []
+
+    def note(self, info, at):
+        entry = history.entry_for(KEXP.name, info, at)
+        if entry and history.is_new_play(entry, self.items):
+            self.items.append(entry)
+            return entry
+        return None
+
+    def test_the_same_answer_twice_is_one_play(self):
+        self.assertTrue(self.note(song("Puppet", started=NOON), NOON))
+        self.assertIsNone(self.note(song("Puppet", started=NOON), NOON + 60))
+        self.assertIsNone(self.note(song("Puppet", started=NOON + history.REPLAY_GAP), NOON + 660))
+        self.assertTrue(self.note(song("Puppet", started=NOON + history.REPLAY_GAP + 1), NOON + 661))
+
+    def test_a_flap_ends_at_the_window(self):
+        self.note(song("One"), NOON)
+        self.note(song("Two"), NOON + 200)
+        self.assertIsNone(self.note(song("One"), NOON + history.FLAP_WINDOW - 1))
+        self.assertTrue(self.note(song("One"), NOON + history.FLAP_WINDOW))
+
+    def test_songs_and_programmes_in_one_list_are_told_apart(self):
+        dj = {"title": "Trina Quinn", "kind": "programme"}
+        for n, info in enumerate([song("One"), dj, song("One"), dj, song("Two"), dj]):
+            self.note(info, NOON + 60 * n)
+        self.assertEqual([(e["title"], history.kind_of(e)) for e in self.items],
+                         [("One", "song"), ("Trina Quinn", "programme"), ("Two", "song")])
+
+    def test_it_agrees_with_the_file_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = history.History(Path(folder) / "history", [KEXP])
+            dj = {"title": "Trina Quinn", "kind": "programme"}
+            looks = [song("One"), dj, song("Two"), song("One"), song("Three"), dj, song("Two"), song("One"), {"note": "Air break"}] * 4
+            for n, info in enumerate(looks):
+                self.assertEqual(self.note(info, NOON + 170 * n), log.note(KEXP, info, NOON + 170 * n), n)
+            self.assertGreater(len(self.items), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

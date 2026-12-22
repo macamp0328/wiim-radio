@@ -1,0 +1,302 @@
+"""What is on air now: the latest answer from every station, how each feed is doing, and the
+programme guide's part in both.
+
+`NowPlayingCache` keeps all of it in memory and refreshes it in the background, for a server that
+stays up (the Mac dashboard). The functions above it are its rules on their own, each worked out
+from what it is handed, for a server that starts afresh for every round and keeps the state in a
+store of its own (the hosted poller and API). For each station that state is two plain dicts, as
+`settle` and `settle_health` return them, with times as ordinary numbers:
+
+    entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool}
+    health  {"good": when it last answered, "heard": when it last named something,
+             "failing_since": when, "error": why}
+
+Standard library only.
+"""
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import Dict, List, Optional
+
+from onair import history, nowplaying, schedule, traits
+from onair.stations import Station
+
+REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
+LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
+STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
+
+
+# ---- the rules, one station at a time ----------------------------------------------
+def with_guide_show(guide: Optional["schedule.Guide"], st: Station, info: dict, at: float) -> dict:
+    """The feed's answer with the guide's show on air added, for a feed that names none."""
+    on = guide.on_now(st, at) if guide else None
+    if on and not on.get("always"):     # one programme all day is the station, not a show
+        return nowplaying.with_show(info, schedule.label(on))
+    return info
+
+
+def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> dict:
+    """What the programme guide has on now and next, for the card's "Until 5:00 PM, then ..."
+    line. Nothing at all for a station whose schedule is unknown or is one programme all day."""
+    if not guide:
+        return {}
+    on, coming = guide.now_and_next(st, at)
+    if on and on.get("always"):
+        return {}
+    return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
+
+
+def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
+    """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
+    same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER."""
+    if error is None:
+        return {"info": info, "heard": heard, "at": at, "stale": False}
+    if previous and at - previous["at"] < STALE_AFTER:
+        return {**previous, "stale": True}
+    return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
+
+
+def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
+                  error: Optional[Exception] = None) -> dict:
+    """The feed's health after the same look."""
+    h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
+    if error is None:
+        h.update(good=at, failing_since=None, error="")
+        if (heard or {}).get("title"):
+            h["heard"] = at             # a feed can answer and still name nothing: a scraper gone quiet
+    else:
+        why = " ".join(f"{type(error).__name__}: {error}".split())
+        h.update(failing_since=h["failing_since"] or at, error=why[:160])
+    return h
+
+
+def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
+    """How a station's feed is doing, for the status page. `state` is "ok", "stale" (failing,
+    and the card still shows the last good answer), "failing", or "waiting" (not asked yet).
+    `good` is when it last answered and `heard` when it last named a song or programme. `said` is
+    the station's last real answer, and empty when there is none: never the card's own stand-in."""
+    info = entry.get("heard", entry["info"]) if entry and entry["at"] else {}
+    if not h:
+        state = "waiting"
+    elif h["failing_since"]:
+        state = "stale" if entry and entry["stale"] else "failing"
+    else:
+        state = "ok"
+    said = " / ".join(filter(None, [info.get("artist"), info.get("title")])) or info.get("note", "")
+    return {"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})}
+
+
+def station_row(st: Station, entry: Optional[dict], on: dict) -> dict:
+    """A station's line in /api/now. `on` is what `on_and_next` said."""
+    entry = entry or {"info": {}, "stale": False}
+    return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
+            "quality": st.quality, "url": st.url, "logo": st.logo,
+            "look": st.look(),
+            "stale": entry["stale"], **entry["info"], **on}
+
+
+# ---- the store ---------------------------------------------------------------------
+class NowPlayingCache:
+    """Keeps the latest answer per station, refreshed in the background.
+
+    Requests never wait on station websites (except the very first), and one slow or
+    broken feed cannot hold up the others or blank its own card straight away.
+
+    Every good answer is also offered to `history` (the song log), when there is one.
+
+    `guide` (the programme guide) names the show on air for the feeds that do not, before the
+    answer reaches the card or the log. It is asked from memory: no station is contacted for it.
+    """
+
+    def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
+                 guide: Optional["schedule.Guide"] = None):
+        self.stations = stations
+        self.history = history
+        self.guide = guide
+        self._entries: Dict[int, dict] = {}
+        self._lock = threading.Lock()
+        self._refreshing = False
+        self._updated = 0.0
+        self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
+        self._guide_said = ""                  # the guide's last fault as logged, so it is said once
+
+    def _fetch(self, st: Station) -> None:
+        info: dict = {}
+        heard: dict = {}
+        error: Optional[Exception] = None
+        try:
+            try:
+                info = nowplaying.now_playing(st)
+            except Exception:
+                info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
+            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
+            info = self._with_show(st, info, at)
+            if self.history:
+                self.history.note(st, info, at)
+        except Exception as e:
+            error, at = e, time.time()
+        with self._lock:                            # the card and its health change together, so the
+                                                    # status page never sees one without the other
+            self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
+            self._note_health(st.slot, at, info=heard, error=error)
+
+    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
+        """Call it with the lock held."""
+        self._health[slot] = settle_health(self._health.get(slot), at, heard=info, error=error)
+
+    def health(self) -> List[dict]:
+        """How each station's feed is doing, for the status page (see `health_row`)."""
+        with self._lock:
+            return [health_row(st, self._entries.get(st.slot), self._health.get(st.slot)) for st in self.stations]
+
+    def refresh(self) -> None:
+        try:
+            with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
+                list(pool.map(self._fetch, self.stations))
+        finally:
+            with self._lock:
+                self._updated, self._refreshing = time.time(), False
+
+    def refresh_if_older(self, seconds: float) -> bool:
+        """Ask every station again unless that was done within `seconds` or is under way. True if asked."""
+        with self._lock:
+            due = time.time() - self._updated >= seconds and not self._refreshing
+            if due:
+                self._refreshing = True
+        if due:
+            self.refresh()
+        return due
+
+    def keep_fresh(self, every: float = LOG_SECONDS) -> None:
+        """Keep asking for as long as the dashboard is up, whether or not anyone has the page open.
+        A page that is open asks more often than this by itself (REFRESH_SECONDS)."""
+        while True:
+            time.sleep(5)
+            try:
+                self.refresh_if_older(every)
+            except Exception:
+                pass                    # a bad round must not end the log
+
+    def _with_show(self, st: Station, info: dict, at: float) -> dict:
+        """The feed's answer with the guide's show on air added. A fault in the guide costs the
+        show and nothing else: the card and the song log still get what the feed said."""
+        try:
+            return with_guide_show(self.guide, st, info, at)
+        except Exception as e:
+            self._guide_fault(e)
+            return info
+
+    def _guide_now(self, st: Station) -> dict:
+        """`on_and_next`, or nothing at all when the guide itself goes wrong."""
+        try:
+            return on_and_next(self.guide, st, time.time())
+        except Exception as e:
+            self._guide_fault(e)
+            return {}
+
+    def _guide_fault(self, e: Exception) -> None:
+        """Say in the log that the guide went wrong, once for each kind of fault and not once a look."""
+        said = f"{type(e).__name__}: {e}"
+        if said != self._guide_said:
+            self._guide_said = said
+            print(f"{time.strftime('%H:%M')}  The programme guide went wrong, so cards go without its show: {said}", flush=True)
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            first_run = not self._entries
+            due = time.time() - self._updated > REFRESH_SECONDS and not self._refreshing
+            if due:
+                self._refreshing = True
+        if first_run and due:
+            self.refresh()
+        elif due:
+            threading.Thread(target=self.refresh, daemon=True).start()
+        with self._lock:
+            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st)) for st in self.stations]
+            # "age" lets the page see it was handed an old answer (it had been away) and ask again
+            # shortly for the one being fetched now, without comparing its clock to this one.
+            # Until the first round has finished, "updated" is 0 and the age is enormous, which
+            # has the same effect: a page that arrives mid-round asks again for the full answer.
+            # "now" lets the page measure song progress by this clock, not the phone's.
+            now = time.time()
+            return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
+
+
+# ---- in plain words, for the pages --------------------------------------------------
+def _day(iso: str) -> str:
+    """ "2026-12-18" as "18 Dec 2026"; anything else comes back as it was."""
+    try:
+        return time.strftime("%d %b %Y", time.strptime(iso, "%Y-%m-%d")).lstrip("0")
+    except (TypeError, ValueError):
+        return str(iso or "")
+
+
+def feed_source(st: Station) -> str:
+    """Where a station's now-playing information comes from, in plain words. Asked of its traits."""
+    if st.trait("platform"):
+        return st.trait("platform")
+    if st.trait("scraped") == traits.YES:
+        return "A web page"
+    return "Text in the audio stream" if st.feed == "icy" else "The station's own feed"
+
+
+def feed_notes(st: Station) -> List[str]:
+    """What is worth knowing about a station's feed, one plain line each, from its traits."""
+    notes = []
+    if st.trait("scraped") == traits.YES:
+        notes.append("Read from a web page, so it stops working when the site is redesigned.")
+    timing, delay = st.trait("timing"), st.trait("delay")
+    if timing == "start_only":
+        notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
+    elif timing == "none":
+        notes.append("The feed gives no start times, so there is no pie.")
+    if isinstance(delay, (int, float)) and not isinstance(delay, bool):
+        seen = st.observation("delay")
+        notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
+    elif delay == traits.UNKNOWN and timing != "none":
+        notes.append("Nobody has measured how far the sound runs behind the feed, so the pie probably fills early.")
+    advert = st.observation("opens_with_advert")
+    if advert and advert.value in (traits.YES, traits.SOMETIMES):
+        often = f" on {advert.seen} of {advert.looks} looks" if advert.looks else ""
+        notes.append(f"A new connection can open with an advert (seen{often}, {_day(advert.on)}).")
+    return notes
+
+
+def guide_notes(row: dict) -> List[str]:
+    """What is worth knowing about a station's programme schedule, one plain line each. `row` is
+    the station's line from `schedule.Guide.health`."""
+    if row["state"] == "none":
+        return ["It has no programme schedule to read."]
+    notes = []
+    if row["scraped"]:
+        notes.append("The schedule is read from a web page, so it stops working when the site is redesigned.")
+    if row["limit"]:
+        notes.append(row["limit"])
+    return notes
+
+
+def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict]) -> List[dict]:
+    """The status page's line for each station: its feed, and its programme schedule under "guide".
+    `healths` are the stations' `health_row`s in the same order, and `guide_healths` is what
+    `schedule.Guide.health` gives."""
+    guides = {row["slot"]: row for row in guide_healths}
+    feeds = []
+    for st, row in zip(stations, healths):
+        feed = {**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
+                "notes": feed_notes(st)}
+        guide = guides.get(st.slot)
+        if guide:
+            feed["guide"] = {**{k: guide[k] for k in ("state", "source", "scraped", "shows", "good", "error")},
+                             "notes": guide_notes(guide)}
+        feeds.append(feed)
+    return feeds
+
+
+def guide_payload(guide: "schedule.Guide") -> dict:
+    """The programme guide: every station's shows from two hours ago to two days ahead, which
+    covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
+    is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
+    every schedule has been tried once after a start. It only reads what the guide already
+    holds; it asks no station anything."""
+    now = time.time()
+    return {"now": now, "ready": guide.ready, "stations": guide.window(now - schedule.BACK, now + schedule.AHEAD)}

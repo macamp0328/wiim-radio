@@ -327,7 +327,7 @@
   white-space: nowrap;
 }
 
-.well.saver-logo {
+.well.saver-logo[data-tone="white"] {
   display: grid;
   flex: none;
   width: 34px;
@@ -658,7 +658,7 @@
     padding-block: 2px;
   }
 
-  .well.saver-logo {
+  .well.saver-logo[data-tone="white"] {
     width: 28px;
     height: 28px;
   }
