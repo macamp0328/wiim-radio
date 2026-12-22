@@ -54,9 +54,10 @@
   transform: translateY(5px);
 }
 
+/* No gap: the switch sits at the top of the side panel, which cuts anything past 3 px. */
 .wide-key:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 /*

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider, OnAirSample, type SampleSetName } from '../../api';
 import { Shell, WIDE_QUERY } from '../../shell/Shell';
 import type { StackedScreen } from '../../shell/screens';
+import { readCss } from '../../theme/readCss';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import Wide, { type WideProps } from './index';
 import { JUST_PLAYED } from './JustPlayed';
@@ -208,5 +209,16 @@ describe('wide: in the shell', () => {
     expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
     expect(side()).toHaveAttribute('inert');
     expect(within(side()).getByRole('button', { name: 'MAP' }).closest('[inert]')).toBe(side());
+  });
+});
+
+describe('wide: the focus ring on the switch', () => {
+  // jsdom has no layout. In Chrome the side panel leaves 3 px above the switch's keys and 4 px at
+  // their sides, so a ring that stands off from the key is cut.
+  it('hugs the key, so the side panel does not cut it', () => {
+    const css = readCss()['features/wide/wide.css'] ?? '';
+    const ring = css.match(/\n\.wide-key:focus-visible \{([^}]*)\}/)?.[1] ?? '';
+    expect(ring).toMatch(/outline:\s*3px/);
+    expect(ring).toMatch(/outline-offset:\s*0;/);
   });
 });
