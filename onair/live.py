@@ -71,10 +71,11 @@ def song_is_over(st: Station, info: dict, since: Optional[float], at: float) -> 
     """Is the song in `info` so long past its end that the card must stop presenting it as on now?
 
     It is counted from the feed's start time, or where the feed gives none from `since`, when
-    this server first heard it. The length is trusted only from a station whose feed gives start
-    and length (its `timing` trait). A looked-up or missing one counts as ROUGH_LENGTH or more, so
-    that a long take with a radio edit's length in the catalogue is not taken off early. Either
-    way SONG_GRACE is added, for a song logged late and for the stream running behind the feed."""
+    this server first heard it. The length is trusted only when the feed gave it, at a station
+    whose `timing` trait says it gives start and length. A looked-up or missing one counts as
+    ROUGH_LENGTH or more, so that a long take with a radio edit's length in the catalogue is not
+    taken off early. Either way SONG_GRACE is added, for a song logged late and for the stream
+    running behind the feed."""
     if info.get("note") or not info.get("title") or info.get("kind") == nowplaying.PROGRAMME:
         return False
     started = info.get("started")
@@ -82,7 +83,8 @@ def song_is_over(st: Station, info: dict, since: Optional[float], at: float) -> 
     if not began:
         return False
     length = info.get("duration") or 0
-    if not (started and length and st.trait("timing") == "start_and_length"):
+    own = st.trait("timing") == "start_and_length" and not info.get(nowplaying.LOOKED_UP)
+    if not (started and length and own):
         length = max(length, ROUGH_LENGTH)
     return at > began + length + SONG_GRACE
 
@@ -132,6 +134,7 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict
     info = entry["info"]
     if song_is_over(st, info, entry.get("since"), at):
         info = after_the_song(on)
+    info = {key: value for key, value in info.items() if key != nowplaying.LOOKED_UP}    # not the pages' business
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),

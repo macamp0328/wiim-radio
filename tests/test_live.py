@@ -129,6 +129,18 @@ class SongOverTests(unittest.TestCase):
             self.assertEqual(self.row(edge, info, st=st)["title"], "T")
             self.assertEqual(self.row(edge + 1, info, st=st)["title"], "Overnight Music")
 
+    def test_a_length_looked_up_for_a_station_that_left_it_out_is_rough_too(self):
+        wbgo = BY_SLOT[9]                                       # gives a start and a length, as a rule
+        said = {"title": "T", "artist": "A", "started": NOW}
+        with mock.patch.dict(nowplaying.FEEDS, {wbgo.feed: lambda st: dict(said)}), \
+                mock.patch.object(nowplaying, "song_length", return_value=300):
+            info = nowplaying.now_playing(wbgo)
+        edge = info["started"] + live.ROUGH_LENGTH + live.SONG_GRACE
+        row = self.row(edge, info, st=wbgo)
+        self.assertEqual((row["title"], row["duration"]), ("T", 300))
+        self.assertNotIn(nowplaying.LOOKED_UP, row)
+        self.assertEqual(self.row(edge + 1, info, st=wbgo)["title"], "Overnight Music")
+
     def test_a_long_piece_is_timed_by_its_own_length(self):
         long = {**SONG, "duration": 2400}
         self.assertEqual(self.row(BEGAN + 2400 + live.SONG_GRACE, long)["title"], "Blue Monk")

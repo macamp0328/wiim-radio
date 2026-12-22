@@ -52,6 +52,7 @@ def check_tls() -> None:
             _TLS = ssl._create_unverified_context()
     except Exception:
         pass
+LOOKED_UP = "looked_up"                # set where `duration` came from the catalogue and not the feed
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
 PROGRAMME = "programme"                # the `kind` of an answer that names a show, not a song
 NOTHING = "Nothing reported right now"  # the note when a feed answers and names neither a song nor a show
@@ -472,6 +473,7 @@ def now_playing(st: Station) -> Info:
             length = None      # a nicety: the card must never fail because the catalogue did
         if length:
             info["duration"] = length
+            info[LOOKED_UP] = True
     delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
     if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
         info["started"] += delay        # the feed's clock runs ahead of what the house hears
