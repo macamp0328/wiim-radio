@@ -227,6 +227,7 @@ async function open(tab, job, name) {
       deviceScaleFactor: size.dpr,
       mobile: !size.desktop,
     });
+    await tab.send('Emulation.setTouchEmulationEnabled', { enabled: !size.desktop });
     await tab.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: size.inset } });
   }
   await tab.send('Emulation.setEmulatedMedia', {

@@ -37,7 +37,7 @@ The front is a deck, like a portable radio:
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom.
-- **House** / **Phone** at the top chooses where a station plays (see "House or phone" below).
+- **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers
   and **Open the status page**, and **Saved songs**.
 
@@ -181,7 +181,8 @@ immediately to stop the whole group, also while a station is still starting.
 ### House or phone
 
 Use the **House** / **Phone** switch at the top to choose where a station plays. Choosing does not
-start or stop anything, and the choice is remembered. On **Phone** your phone or computer plays
+start or stop anything, and the choice is remembered. On a computer or a tablet the switch and the
+page's words say **Device** instead of **Phone**. On **Phone** your phone or computer plays
 each station's best stream directly in the browser with no re-encoding, with lock-screen controls
 (station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
 acts on whichever is chosen.

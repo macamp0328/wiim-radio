@@ -18,6 +18,8 @@ export type { AudioEvent, PhoneAudio, SampleAudio } from './audio';
 export { createBrowserAudio, createSampleAudio } from './audio';
 export type { ApiError, Client, ClientOptions, Fetch, Result } from './client';
 export { createClient, READ_TIMEOUT, WRITE_TIMEOUT } from './client';
+export type { DeviceWord } from './device';
+export { deviceWord, isPhone, PHONE_SIDE } from './device';
 export type { SampleSet, SampleSetName } from './fixtures/sets';
 export { isSampleSetName, SAMPLE_PLACE, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
 export {
@@ -48,7 +50,7 @@ export type { OnAirSampleProps, SampleStore, SampleStoreOptions } from './sample
 export { createSampleStore, OnAirSample } from './sampleStore';
 export type { SharePayload } from './share';
 export { buildSharePayload, copyText, nativeShare, publicShare } from './share';
-export { hostedBuild, SITE_NAME, siteAddress } from './site';
+export { hostedBuild, SITE_NAME, siteAddress, UNREACHABLE } from './site';
 export type {
   Actions,
   Connection,

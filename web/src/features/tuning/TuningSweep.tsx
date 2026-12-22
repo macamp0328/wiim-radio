@@ -6,7 +6,7 @@
 // (`look.frequency`, a station trait; never read out of a name). A server that does not send it
 // gets the plain dial with the pips evenly spaced, and no numbers that would claim a place.
 import type { CSSProperties } from 'react';
-import type { StationRow } from '../../api';
+import { deviceWord, type StationRow } from '../../api';
 import { stationStyle } from '../../theme';
 import { useTunedOnAir } from './useTuning';
 
@@ -130,7 +130,7 @@ export function TuningSweep() {
       <div className="tune-card">
         <div className="tune-head">
           <span className="tune-lead">
-            {tuning.house ? 'Tuning the house to' : 'Tuning this phone to'}
+            {tuning.house ? 'Tuning the house to' : `Tuning this ${deviceWord()} to`}
           </span>
           <b className="tune-name">{station.name}</b>
           <span className="tune-city">{station.city}</span>

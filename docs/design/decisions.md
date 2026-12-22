@@ -381,6 +381,9 @@ The same page, where there is no house.
   error there, and a closed share sheet says nothing.
 - **No Save key and no Saved songs** until there are accounts (#95), and nothing says they come later.
   The deck's four keys share the width as if there had always been four.
+- **A computer or a tablet is "this device"** (#212): the switch reads DEVICE there, in keys the
+  same size. Settled by the session that built it; a phone keeps every word as Miles settled it.
+- **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
   Music or HTTPS. More has a Status row where the Mac has the streamers.
 

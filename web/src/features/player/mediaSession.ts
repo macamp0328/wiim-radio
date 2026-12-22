@@ -1,6 +1,6 @@
 // Lock-screen and headset controls for the This phone stream, through the Media Session. The
 // functions here take the session as an argument so a test can hand in a pretend one.
-import type { PhoneStatus, StationRow } from '../../api';
+import { type PhoneStatus, SITE_NAME, type StationRow } from '../../api';
 import type { Picture } from './picture';
 
 /** The slice of `navigator.mediaSession` this piece uses. */
@@ -19,8 +19,8 @@ export interface MediaFields {
 
 /**
  * What the lock screen says. The browser's player shows two lines, a title and an "artist", so the
- * second one carries who is playing, the station and On Air: the song first, so that a long name
- * cuts the end and not the song. The station and On Air are the "album" too, for a car's screen.
+ * second one carries who is playing, the station and the site: the song first, so that a long name
+ * cuts the end and not the song. The station and the site are the "album" too, for a car's screen.
  */
 export function mediaFields(
   station: Pick<StationRow, 'name' | 'city' | 'title' | 'artist' | 'show' | 'kind'>,
@@ -33,8 +33,8 @@ export function mediaFields(
     : [(programme ? station.title : station.show) || station.city];
   return {
     title: song || station.name,
-    artist: [...line, 'On Air'].filter(Boolean).join(' · '),
-    album: `${station.name} · On Air`,
+    artist: [...line, SITE_NAME].filter(Boolean).join(' · '),
+    album: `${station.name} · ${SITE_NAME}`,
   };
 }
 

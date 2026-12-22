@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createClient,
+  createSampleAudio,
   createSampleStore,
+  createStore,
   OnAirProvider,
   type SampleSet,
   type SampleSetName,
@@ -638,5 +641,30 @@ describe('screensaver, the screen stays awake', () => {
     await seen('visible');
     expect(store.getSnapshot().toast).toBeNull();
     view.unmount();
+  });
+});
+
+describe('screensaver, with no server', () => {
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it.each([
+    ['1', 'Could not reach On Air.'],
+    ['', 'Dashboard server not reachable'],
+  ])('says it in the words of its site (hosted build "%s")', async (hosted, said) => {
+    vi.stubEnv('VITE_ONAIR_HOSTED', hosted);
+    const store = createStore({
+      client: createClient({ fetch: () => Promise.reject(new TypeError('offline')) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Screensaver />
+      </OnAirProvider>,
+    );
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(document.body).toHaveTextContent(said);
+    store.destroy();
   });
 });
