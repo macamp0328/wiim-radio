@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v40 (21 Dec 2026): The new page loads with less to download
+
+- Changed: the Mac now sends the new page at `/next/` compressed (gzip) to browsers that accept it, so
+  the first load after a release is much smaller (part of #137). Today's page, the station data and
+  the streams are sent as before.
+
 ## v39 (21 Dec 2026): Small tooling fixes from the redesign reviews
 
 - Fixed: `dev.py check` now reinstalls the new page's packages when they no longer match its lockfile, not only when they are missing (part of #108).
