@@ -234,12 +234,33 @@ describe('screensaver, tapping the ticker', () => {
     expect(sent(server.calls)).toEqual(['POST /api/play/2']);
   });
 
-  it('takes the nearest words for a tap on the bar, so no tap on it closes anything', async () => {
+  /**
+   * jsdom lays nothing out, so say where things are: the label up to 90 px, the words' window from
+   * there to 390, and the stations side by side, 100 px each, the first `gone` of them scrolled off
+   * to the left.
+   */
+  function layOut(gone: number) {
+    const entries = [...ticker().querySelectorAll('[data-also]')];
+    const box = (left: number, width: number) => new DOMRect(left, 0, width, 40);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.classList.contains('saver-crawl')) return box(90, 300);
+      const at = entries.indexOf(this);
+      return at < 0 ? box(0, 0) : box(90 + (at - gone) * 100, 100);
+    });
+    return entries.map((each) => each.getAttribute('data-also'));
+  }
+
+  it('takes the first words that can be seen for a tap on the label, never ones gone by', async () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     const { server } = show();
+    // the third station's words start at the window's edge; the second's lie under the label
+    const slots = layOut(2);
     tap(within(ticker()).getByText('Also on air'));
     await wait(100);
-    expect(sent(server.calls)).toHaveLength(1);
+    expect(sent(server.calls)).toEqual([`POST /api/play/${slots[2]}`]);
+    // and no tap on the bar closes anything
     expect(back).not.toHaveBeenCalled();
   });
 

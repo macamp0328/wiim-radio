@@ -9,6 +9,8 @@ import type { TickerItem } from './words';
 export const STEP_MS = 6000;
 /** The crawl's pace: about 80 seconds for seventeen stations, as drawn. */
 const SECONDS_EACH = 4.7;
+/** The crawl fades its words out over this much at each end (screensaver.css). */
+const FADE = 14;
 
 /**
  * One station's words. Out of the Tab order: a keyboard tunes from the faces on the map, which
@@ -30,14 +32,21 @@ function Entry({ item }: { item: TickerItem }) {
   );
 }
 
-/** The station of the words at, or nearest to, a point across the bar. */
+/**
+ * The station of the words at, or nearest to, a point across the bar. Only words that can be seen
+ * count: the crawl cuts off those gone by or still to come, though their boxes can be measured.
+ */
 function slotAt(bar: Element, target: EventTarget, x: number): number | null {
   let entry = (target as Element).closest<HTMLElement>('[data-also]');
   if (!entry) {
+    const view = (bar.querySelector('.saver-crawl') ?? bar).getBoundingClientRect();
     let nearest = Number.POSITIVE_INFINITY;
     for (const each of bar.querySelectorAll<HTMLElement>('[data-also]')) {
       const box = each.getBoundingClientRect();
-      const away = Math.max(box.left - x, x - box.right, 0);
+      const left = Math.max(box.left, view.left);
+      const right = Math.min(box.right, view.right);
+      if (right - left <= FADE) continue;
+      const away = Math.max(left - x, x - right, 0);
       if (away < nearest) {
         nearest = away;
         entry = each;
