@@ -21,8 +21,8 @@ const ACTIVITY = [
   'input',
 ] as const;
 
-/** Addresses it never comes on over: itself, the Last 10 sheet and the YouTube Music form. */
-const NEVER_OVER = new Set(['screensaver', 'last10', 'youtube']);
+/** Addresses it never comes on over: itself and the Last 10 sheet. */
+const NEVER_OVER = new Set(['screensaver', 'last10']);
 
 let cameFrom: string | null = null;
 

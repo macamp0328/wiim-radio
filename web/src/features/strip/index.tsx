@@ -30,7 +30,8 @@ function Logo({ row }: { row: StationRow }) {
 
 /**
  * The now-playing strip: what is on, how far through the song, the stream's quality and the show
- * line at its foot. Folds to one line when nothing plays, and opens again when something does.
+ * line at its foot. A tap opens the station's Last 10, and a tap on its logo the screensaver.
+ * Folds to one line when nothing plays, and opens again when something does.
  */
 export default function Strip({ sweep }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
@@ -130,7 +131,10 @@ function Filled({ row, state, now }: { row: StationRow; state: StripState; now: 
   return (
     <>
       <div className="strip-main">
-        <Logo row={row} />
+        {/* The station's own picture is a way into the screensaver (#192); the rest is Last 10. */}
+        <a className="strip-saver" href="#/screensaver" aria-label="Open the screensaver">
+          <Logo row={row} />
+        </a>
         <div className="strip-body">
           <div className="strip-id">
             <span className="strip-name">{row.name}</span>

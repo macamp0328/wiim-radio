@@ -94,8 +94,8 @@ Miles was shown four look changes, before and after, and said "Build all four". 
 - **Programmes are cream in the song box,** with the line under them in sand. Songs stay green and
   teal, so talk and music can be told apart at a glance.
 
-The other two are "just played" under the phone's map (section 9) and the taller wide keys
-(section 14).
+The other two are "just played" under the phone's map (taken out again by #192, section 9) and the
+taller wide keys (section 14).
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -181,6 +181,10 @@ and `c-stopped.jpg` show the older strip.
 
 ## 8. More, round the back (F, #76)
 
+Screen F also draws a row for full screen and HTTPS, and one for the YouTube Music set-up. After
+Miles walked the page on his phone (#192), both are gone: "both pages just clutter the more menu".
+A row for the screensaver is there instead.
+
 - "I don't think the streamer status needs to always be visible. Once they are on, they are
   stable. I think we could add an extra "settings" or "more" button and screen. This is
   where we can tuck all the extra stuff that distracts from the UX."
@@ -196,7 +200,8 @@ and `c-stopped.jpg` show the older strip.
 ## 9. Signal map (G, M, #77)
 
 - "The map is pretty neat, I very much like the geographic nature of the radio stations."
-- Every station pinned at its city, the route to the listener, and the time there.
+- Every station pinned at its city, the route to the listener, and the time there. The time zone
+  pills along the top of screen G are gone (#192): "aren't helpful or needed".
 - Where the listener's end of the route is: "I want it to be located based of internet signals we
   are getting from the users". So it is the listener's own city as the network sees it, at city
   level only, and somewhere else on a VPN. Finding it is #106; with no place known the map draws
@@ -206,18 +211,27 @@ and `c-stopped.jpg` show the older strip.
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 - From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and
   a small, crowded map grows taller instead. The words under the map keep room for their longest text.
-- **"Just played" under the map on the phone** (22 Dec 2026, one of the four in section 3): the
-  playing station's last songs on paper, whole songs only, as many as fit.
-  Two at most, and fewer where the map is tall (its height follows where the stations and the
-  listener are) or the screen short. There is no Save or Share on these rows, as in the picture:
-  those are on the deck and in Last 10.
+- **One list on the screen, not two** (#192, after Miles walked the page): "just played" under the
+  phone's map is gone ("redundant and separated"). The map takes its room, and a Last 10 key is the
+  one clear way into the list. A wide window keeps its "just played" under the map in the side
+  panel (screen M).
+- **Last 10 opens over the map** (#192), from that key or from the strip under the map, not over
+  the station keys. Closing it leaves you on the map, and the same is true of any screen it is
+  opened from.
 
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
-- How it comes on: "Both" (its key on the map, and by itself when idle).
+- How it comes on: "Both" (its key on the map, and by itself when idle). Since #192 there are two
+  more ways in: a row in More, and the playing station's logo on the now-playing strip.
 - The idle timer: "5 min, only while playing".
 - What it keeps: "The clock,The ticker" (the "Also on air" ticker).
+- **A tap on the ticker changes to that station** (#192), the one whose words are under the finger.
+  A tap anywhere else still only closes the screensaver.
+- **The words under the song say who is behind it** (#192), in place of the city's time and the
+  route: the person on air choosing the music, the show and when it ends, and what comes next and
+  when. Only what the page already has: a guessed schedule keeps "usually", and nobody is said to be
+  choosing when no host is known.
 - From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
   strip's short one.
 - From the sweep: under "reduce motion" the ticker stands still, and on an upright phone it puts the
@@ -227,7 +241,8 @@ and `c-stopped.jpg` show the older strip.
 
 - Order: "Streamers first".
 - Feeds: "Always list every feed". Each row opens for its details.
-- Then version, YouTube Music, and HTTPS.
+- Then version, YouTube Music, and HTTPS. Since #192 the YouTube Music row is there only when
+  there is something to do: it opens the server's own `/youtube/setup` page.
 - One button on the screen changes anything: Bring up to date, which asks twice. That rule is
   older than the redesign and stays (`AGENTS.md`, "Status page").
 - From the sweep: "as of" stands beside the heading, and is left out while the dashboard cannot be
@@ -240,14 +255,16 @@ and `c-stopped.jpg` show the older strip.
 - Removing a saved song: "No remove for now".
 - From the sweep: the count stands beside the heading, stations go by their short names, and a long
   title takes a second line before it is cut. Saving, syncing and sharing move nothing in a row.
-- The set-up screen keeps today's wording and steps.
+- The set-up screen (screen K) was built and then taken out (#192), to keep More uncluttered. Saved
+  songs keeps showing the connection and the Sync key, and when the sign-in has run out it links to
+  the server's own `/youtube/setup` page.
 
 ## 13. Full screen and HTTPS (L)
 
 - Drawn as today's five Android steps, as a list to tick off.
 - **Not being built.** On 21 Dec 2026 Miles said of today's `/https` page: "this whole page is
-  likely not needed, since we are going to start working on" the hosted site (#33). More links to
-  today's page as it is.
+  likely not needed, since we are going to start working on" the hosted site (#33). Today's page
+  stays on the server, and since #192 More no longer links to it.
 
 ## 14. Wide screens (M, N, O, #83)
 

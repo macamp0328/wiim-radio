@@ -8,7 +8,6 @@ import {
   type SampleStoreOptions,
   sampleSet,
 } from '../../api';
-import { JUST_PLAYED } from '../wide/JustPlayed';
 import MapScreen from './index';
 import { FAR_OFF, listenerAt, ON_A_PIN } from './samples';
 
@@ -61,18 +60,6 @@ describe('the signal map, playing', () => {
     expect(container.querySelector('.map-label')).toHaveTextContent('Your house');
   });
 
-  it('lights the time zone of the playing station', () => {
-    show();
-    const pills = within(screen.getByRole('list', { name: 'Time zones' })).getAllByRole('listitem');
-    expect(pills.map((p) => p.textContent)).toEqual([
-      'PT 10:17',
-      'MT 11:17',
-      'CT 12:17',
-      'ET 1:17',
-    ]);
-    expect(pills.filter((p) => p.getAttribute('aria-current'))).toEqual([pills[2]]);
-  });
-
   it('says the same in words: every station, its city and the time there', () => {
     show();
     const list = screen.getByRole('list', { name: 'Every station, its city and the time there' });
@@ -106,13 +93,12 @@ describe('the signal map, playing', () => {
 });
 
 describe('the signal map, stopped', () => {
-  it('keeps the pins and times and moves nothing', () => {
+  it('keeps the pins and moves nothing', () => {
     const { container } = show('stopped');
     expect(route(container)).toBeNull();
     expect(rings(container)).toBeNull();
     expect(words(container)).toBe('Nothing is playing. Tap a station to bring it in.');
     expect(container.querySelectorAll('.map-chip[aria-pressed="true"]')).toHaveLength(0);
-    expect(container.querySelector('[aria-current]')).toBeNull();
     // The house and everyone's faint way there stay.
     expect(container.querySelector('.map-house')).not.toBeNull();
     expect(container.querySelectorAll('.map-faint')).toHaveLength(13);
@@ -212,35 +198,35 @@ describe('the signal map and where the listener is', () => {
   });
 });
 
-describe('the signal map and what just played', () => {
-  const paper = () => screen.queryByRole('region', { name: 'Just played' });
+describe('the signal map and the way into Last 10', () => {
+  const last10 = () => screen.queryByRole('link', { name: 'Last 10' });
 
-  it('lists the last songs of the station that is on, under the strip', async () => {
-    const { container } = show();
+  it('has one key to it under the strip, and no list of its own', async () => {
+    const { server } = show();
     await act(async () => {});
-    const list = paper() as HTMLElement;
-    expect(within(list).getByRole('heading')).toHaveTextContent('The Current: just played');
-    expect(within(list).getAllByRole('listitem')).toHaveLength(JUST_PLAYED);
-    // beside the map, not in it (map.css says why)
-    expect(container.querySelector('.map')?.nextElementSibling).toContainElement(list);
+    expect(last10()).toHaveAttribute('href', '#/last10');
+    expect(screen.queryByRole('region', { name: 'Just played' })).toBeNull();
+    expect(server.calls.filter((c) => c.includes('/api/history/'))).toHaveLength(0);
   });
 
-  it('has no list when nothing plays', async () => {
+  it("opens the station's being tuned to while the house switches", () => {
+    show('switching');
+    expect(last10()).toHaveAttribute('href', '#/last10/7');
+  });
+
+  it('keeps the key when nothing plays, as the deck does', () => {
     show('stopped');
-    await act(async () => {});
-    expect(paper()).toBeNull();
+    expect(last10()).toHaveAttribute('href', '#/last10');
   });
 
-  it('leaves the list to the side panel of a wide window', async () => {
-    const { store, server } = createSampleStore({ set: 'house', clock: () => NOW });
+  it('leaves it to the deck in a wide window', () => {
+    const { store } = createSampleStore({ set: 'house', clock: () => NOW });
     render(
       <OnAirProvider store={store}>
         <MapScreen quiet />
       </OnAirProvider>,
     );
-    await act(async () => {});
-    expect(paper()).toBeNull();
-    expect(server.calls.filter((c) => c.includes('/api/history/'))).toHaveLength(0);
+    expect(last10()).toBeNull();
   });
 });
 

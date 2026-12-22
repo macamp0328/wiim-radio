@@ -1,5 +1,5 @@
-// The words and times on the signal map: the time in a station's city, the time zone pills and the
-// two sentences under the map.
+// The words and times on the signal map: the time in a station's city and the two sentences under
+// the map.
 
 export interface ZoneTime {
   /** "12:17" */
@@ -10,8 +10,6 @@ export interface ZoneTime {
   hour: number;
   /** Minutes ahead of UTC there. */
   offset: number;
-  /** "CT" for Central, else whatever the browser calls the zone. */
-  short: string;
 }
 
 const formats = new Map<string, Intl.DateTimeFormat | null>();
@@ -28,7 +26,6 @@ function formatFor(zone: string): Intl.DateTimeFormat | null {
         hour: 'numeric',
         minute: '2-digit',
         hourCycle: 'h23',
-        timeZoneName: 'short',
       });
     } catch {
       format = null; // a zone this browser does not know
@@ -59,28 +56,7 @@ export function timeIn(zone: string, seconds: number): ZoneTime | null {
     period: hour < 12 ? 'AM' : 'PM',
     hour,
     offset: Math.round((wall - Math.floor(seconds / 60) * 60_000) / 60_000),
-    short: (parts.timeZoneName ?? zone).replace(/^([A-Z]{1,2})[SD]T$/, '$1T'),
   };
-}
-
-export interface ZonePill {
-  key: string;
-  label: string;
-  time: string;
-}
-
-export const zoneKey = (t: ZoneTime) => `${t.short} ${t.offset}`;
-
-/** One pill for each time the stations keep, from west to east. */
-export function zonePills(zones: readonly string[], seconds: number): ZonePill[] {
-  const seen = new Map<string, ZoneTime>();
-  for (const zone of zones) {
-    const t = timeIn(zone, seconds);
-    if (t) seen.set(zoneKey(t), t);
-  }
-  return [...seen.entries()]
-    .sort(([, a], [, b]) => a.offset - b.offset || a.short.localeCompare(b.short))
-    .map(([key, t]) => ({ key, label: t.short, time: t.time }));
 }
 
 function partOfDay(hour: number): string {

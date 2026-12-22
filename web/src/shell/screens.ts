@@ -24,7 +24,6 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
   saved: { title: 'Saved songs', back: toMore },
-  youtube: { title: 'YouTube Music', aside: 'Set-up', back: toMore },
 };
 
 /** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */

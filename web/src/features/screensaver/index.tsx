@@ -3,23 +3,20 @@
 // (`ScreensaverWatch`, which the shell mounts). It fills whatever window it is in, phone or wide.
 //
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
-// A tap on a station's face is the one exception: it tunes that station and the screensaver stays.
-// So a keyboard can reach the faces too, Tab and the arrows move between them (and the back key)
-// without leaving, and Enter or Space presses the one in focus.
+// A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
+// and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
+// them (and the back key) without leaving, and Enter or Space presses the one in focus.
 import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react';
 import { dayLabel, isSong, type StationRow, safeHref, useServerClock } from '../../api';
 import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
-import { onTheMap, project } from '../map/geo';
-import { routeLine, timeIn, timeLine } from '../map/words';
-import { footLine } from '../strip/words';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
 import './screensaver.css';
 import { Stage } from './Stage';
 import { Ticker } from './Ticker';
 import { useDeviceClock, useDrift, useWakeLock } from './timers';
-import { ringStyle, tickerItems, titleSize } from './words';
+import { behind, ringStyle, tickerItems, titleSize } from './words';
 
 export { IDLE_MS, ScreensaverWatch } from './idle';
 
@@ -51,6 +48,7 @@ export interface ScreensaverProps {
 /** Where the back key says it goes. */
 export function backLabel(address: string | null): string {
   if (address === null || address.startsWith('#/map')) return 'Back to the map';
+  if (address.startsWith('#/more')) return 'Back to More';
   return address === '#/' || address === '#' ? 'Back to the deck' : 'Back';
 }
 
@@ -88,7 +86,7 @@ function useLeaving(preview: boolean) {
         moveFocus(root.current, step);
         return;
       }
-      const onStop = (event.target as Element).closest?.('[data-face], .saver-back');
+      const onStop = (event.target as Element).closest?.('[data-face], [data-also], .saver-back');
       if (!browsers && onStop && (event.key === 'Enter' || event.key === ' ')) {
         event.stopPropagation(); // the button's own press tunes, or goes back
         return;
@@ -101,14 +99,16 @@ function useLeaving(preview: boolean) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [preview, leave]);
 
-  const onFace = (target: EventTarget) => (target as Element).closest('[data-face]') !== null;
+  // A face and the ticker tune a station: a touch on them does not close the screensaver.
+  const tunes = (target: EventTarget) =>
+    (target as Element).closest('[data-face], .saver-ticker') !== null;
 
   return {
     ref: root,
     // It goes on the click, not on the touch going down: then nothing is left of the tap to land
     // on whatever is underneath.
     onClick: (event: MouseEvent) => {
-      if (preview || onFace(event.target)) return;
+      if (preview || tunes(event.target)) return;
       event.preventDefault();
       leave();
     },
@@ -119,7 +119,7 @@ function useLeaving(preview: boolean) {
     onPointerUp: (event: PointerEvent) => {
       const from = down.current;
       down.current = null;
-      if (!from || onFace(event.target)) return;
+      if (!from || tunes(event.target)) return;
       const moved = Math.hypot(event.clientX - from.x, event.clientY - from.y) > SWIPE_PX;
       if (moved || Date.now() - from.at > HOLD_MS) leave();
     },
@@ -176,11 +176,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
     void actions.play(st.slot);
   };
 
-  const zone = focus?.look ? timeIn(focus.look.zone, now) : null;
-  const here = -new Date(now * 1000).getTimezoneOffset();
-  const show = onNow ? footLine(onNow, now) : '';
-  // The map's own rule for a listener who is off the drawing (the house then stands at the edge).
-  const far = listener !== null && !onTheMap(project(listener.lat, listener.lon));
+  const by = onNow ? behind(onNow, now) : null;
   const title = tuned
     ? 'Tuning in'
     : onNow
@@ -241,24 +237,23 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
             <span>{title}</span>
           </p>
           {hand ? <p className="saver-hand">{hand}</p> : null}
-          {focus ? (
+          {by && (by.who || by.show || by.next) ? (
             <div className="saver-lines">
-              {show ? <p className="saver-show">{show}</p> : null}
-              <p>
-                {routeLine({
-                  station: focus,
-                  tuning: tuned !== null,
-                  to,
-                  listener,
-                  off: far,
-                })}
-              </p>
-              {zone ? <p>{timeLine(zone, here)}</p> : null}
+              {by.who ? <p className="saver-who">{by.who}</p> : null}
+              {by.show ? <p className="saver-show">{by.show}</p> : null}
+              {by.next ? <p className="saver-next">{by.next}</p> : null}
             </div>
           ) : null}
         </div>
 
-        <Ticker items={tickerItems(stations, focus?.slot ?? null)} still={held} />
+        <Ticker
+          items={tickerItems(stations, focus?.slot ?? null)}
+          still={held}
+          onTune={(slot) => {
+            const st = stations.find((s) => s.slot === slot);
+            if (st) tune(st);
+          }}
+        />
 
         <Key tone="amber" className="saver-back">
           {backLabel(preview ? null : returnAddress())}

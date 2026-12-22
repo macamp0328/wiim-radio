@@ -1,8 +1,9 @@
 // The signal map (#77, screen G): every station pinned at its city on a flat drawing of the
 // country, a chip for each to tune to it, rings and the local time for the one that plays, and the
 // route from it to the listener. The same piece sits full screen on a phone and in the side panel
-// of a wide window; it lays out from the room it is given.
-import { useEffect, useId, useMemo, useRef } from 'react';
+// of a wide window; it lays out from the room it is given. On a phone it takes the room the screen
+// has left, over the now-playing strip and the key to Last 10.
+import { type CSSProperties, useEffect, useId, useMemo, useRef } from 'react';
 import {
   type Mode,
   type PhoneState,
@@ -11,16 +12,14 @@ import {
   useOnAir,
   useServerClock,
 } from '../../api';
-import { KeyLink, Panel, stationMark, stationStyle } from '../../theme';
+import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import Strip from '../strip';
-// So is the list of songs under that: the side panel's own.
-import { JustPlayed } from '../wide/JustPlayed';
-import { LAKE, MAP_HEIGHT, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
+import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
-import { useUnit } from './measure';
+import { spareFor, unitFor, useBox } from './measure';
 import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
-import { routeLine, timeIn, timeLine, zoneKey, zonePills } from './words';
+import { routeLine, timeIn, timeLine } from './words';
 
 /**
  * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
@@ -42,12 +41,12 @@ type Home = { lat: number; lon: number } | null;
 const drawn = new Map<string, Layout>();
 
 /** The picture for these places (the stations' and the listener's, as one string) at this size. */
-function pictureFor(places: string, unit: number): Layout {
-  const key = `${unit} ${places}`;
+function pictureFor(places: string, unit: number, spare = 0): Layout {
+  const key = `${unit} ${spare} ${places}`;
   let picture = drawn.get(key);
   if (!picture) {
     const [sites, home] = JSON.parse(places) as [Site[], Home];
-    picture = layOut(sites, home, chipSizes(unit));
+    picture = layOut(sites, home, chipSizes(unit), spare);
     drawn.set(key, picture);
     if (drawn.size > 8) drawn.delete(drawn.keys().next().value as string);
   }
@@ -58,8 +57,8 @@ const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 10
 
 export interface MapScreenProps {
   /**
-   * Say nothing to a screen reader on a change: beside the deck, on a wide window, the light and
-   * the strip already do. "Just played" is left to the side panel too, which draws it itself.
+   * Beside the deck, on a wide window. Say nothing to a screen reader on a change (the light and
+   * the strip already do), and leave out the key to Last 10, which the deck has.
    */
   quiet?: boolean;
 }
@@ -81,8 +80,16 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     ),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);
-  const [stage, unit] = useUnit();
-  const { house, spots, top, height } = useMemo(() => pictureFor(places, unit), [places, unit]);
+  // The room is measured, not the drawing in it: it is as tall as the screen lets it be, and never
+  // shorter than the drawing would be by itself, so what is drawn cannot push it about.
+  const [room, box] = useBox();
+  const unit = unitFor(box.width);
+  const natural = useMemo(() => pictureFor(places, unit).height, [places, unit]);
+  const spare = spareFor(box.width, box.height, natural);
+  const { house, spots, top, height } = useMemo(
+    () => pictureFor(places, unit, spare),
+    [places, unit, spare],
+  );
 
   const placed = stations.flatMap((st) => {
     const spot = spots.get(String(st.slot));
@@ -94,10 +101,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   );
   const focusTime = focus ? (times.get(focus.slot) ?? null) : null;
   const here = -new Date(now * 1000).getTimezoneOffset();
-  const pills = zonePills(
-    stations.flatMap((s) => (s.look ? [s.look.zone] : [])),
-    now,
-  );
 
   const busy = mode === 'house' && switching !== null;
   const tune = (st: StationRow) => {
@@ -134,146 +137,141 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   // Off the drawing there is little room at the edge: the caption below says where.
   const homeWords = house?.off ? 'Far off' : `Your ${to}`;
 
-  const map = (
+  return (
     <div className="map">
       <Panel tone="panel" className="map-panel">
-        <div className="map-stage" ref={stage}>
-          <svg
-            className="map-drawing"
-            viewBox={`0 ${top} ${MAP_WIDTH} ${height}`}
-            role="img"
-            aria-label="Map of the United States with every station pinned at its city"
-          >
-            <defs>
-              <clipPath id={clip}>
-                <path d={OUTLINE_PATH} />
-              </clipPath>
-            </defs>
-            {MERIDIANS.map((x) => (
-              <path key={x} className="map-grid" d={`M${x} 8V${MAP_HEIGHT - 46}`} />
-            ))}
-            {PARALLELS.map((y) => (
-              <path key={y} className="map-grid" d={`M4 ${y}H${MAP_WIDTH - 4}`} />
-            ))}
-            <path className="map-land" d={OUTLINE_PATH} />
-            <ellipse className="map-lake" {...LAKE} />
-
-            {house
-              ? placed.map(({ st, spot }) => (
-                  <path
-                    key={st.slot}
-                    className="map-faint"
-                    stroke={st.look ? `oklch(0.55 0.16 ${st.look.hue})` : 'var(--led-off)'}
-                    d={routePath(spot.pin, house)}
-                  />
-                ))
-              : null}
-
-            {house && focus && focusSpot ? (
-              // A new station is a new element, so the route draws itself again.
-              <g
-                key={focus.slot}
-                className="map-route"
-                data-state={tuning ? 'tuning' : 'playing'}
-                data-to={focus.slot}
-              >
-                <path
-                  className="map-route-casing"
-                  pathLength={100}
-                  d={routePath(focusSpot.pin, house)}
-                />
-                <path className="map-route-signal" d={routePath(focusSpot.pin, house)} />
-              </g>
-            ) : null}
-
-            {placed.map(({ st, spot }) => (
-              <path
-                key={st.slot}
-                className="map-leader"
-                d={`M${spot.chip.x} ${spot.chip.y}L${spot.pin.x} ${spot.pin.y}`}
-              />
-            ))}
-            {placed.map(({ st, spot }) => (
-              <circle
-                key={st.slot}
-                className="map-pin"
-                data-pin={st.slot}
-                cx={spot.pin.x}
-                cy={spot.pin.y}
-                r={2.75}
-              />
-            ))}
-
-            {/* Only a station that is really on air throws rings. */}
-            {playing && !tuning && focusSpot ? (
-              <g clipPath={`url(#${clip})`} style={stationStyle(playing.look)}>
-                <g className="map-rings" data-rings={playing.slot}>
-                  <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={13} />
-                  <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={13} />
-                </g>
-              </g>
-            ) : null}
-
-            {house ? (
-              <g className="map-home" data-off={house.off ? 'true' : undefined}>
-                <path
-                  className="map-house"
-                  transform={`translate(${house.x} ${house.y + 2})`}
-                  d="M-11 2L0 -9L11 2V12H-11Z"
-                />
-                <rect className="map-door" x={house.x - 3} y={house.y + 6} width={6} height={8} />
-                <text
-                  className="map-label"
-                  x={house.labelX}
-                  y={house.above ? house.y - 14 : house.y + 27}
-                >
-                  {homeWords}
-                </text>
-              </g>
-            ) : null}
-          </svg>
-
-          {placed.map(({ st, spot }) => (
-            <button
-              key={st.slot}
-              type="button"
-              className="map-chip"
-              style={{
-                ...stationStyle(st.look),
-                left: percent(spot.chip.x, MAP_WIDTH),
-                top: percent(spot.chip.y - top, height),
-              }}
-              data-chip={st.slot}
-              data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}
-              aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}`}
-              aria-pressed={st.playing}
-              // Washed out only when it truly cannot play. While another switch is underway a
-              // chip looks as it did, and a tap says why it waits (as the keys do).
-              aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
-              onClick={() => tune(st)}
+        <div
+          className="map-room"
+          ref={room}
+          style={{ '--map-shape': natural / MAP_WIDTH } as CSSProperties}
+        >
+          <div className="map-stage">
+            <svg
+              className="map-drawing"
+              viewBox={`0 ${top} ${MAP_WIDTH} ${height}`}
+              role="img"
+              aria-label="Map of the United States with every station pinned at its city"
             >
-              <span className="map-chip-face" aria-hidden="true">
-                {stationMark(st.name)}
-              </span>
-            </button>
-          ))}
+              <defs>
+                <clipPath id={clip}>
+                  <path d={OUTLINE_PATH} />
+                </clipPath>
+              </defs>
+              {MERIDIANS.map((x) => (
+                <path key={x} className="map-grid" d={`M${x} ${top + 8}V${top + height - 8}`} />
+              ))}
+              {PARALLELS.map((y) => (
+                <path key={y} className="map-grid" d={`M4 ${y}H${MAP_WIDTH - 4}`} />
+              ))}
+              <path className="map-land" d={OUTLINE_PATH} />
+              <ellipse className="map-lake" {...LAKE} />
 
-          <KeyLink className="map-saver" tone="pink" depth="low" flush href="#/screensaver">
-            Screensaver
-          </KeyLink>
+              {house
+                ? placed.map(({ st, spot }) => (
+                    <path
+                      key={st.slot}
+                      className="map-faint"
+                      stroke={st.look ? `oklch(0.55 0.16 ${st.look.hue})` : 'var(--led-off)'}
+                      d={routePath(spot.pin, house)}
+                    />
+                  ))
+                : null}
+
+              {house && focus && focusSpot ? (
+                // A new station is a new element, so the route draws itself again.
+                <g
+                  key={focus.slot}
+                  className="map-route"
+                  data-state={tuning ? 'tuning' : 'playing'}
+                  data-to={focus.slot}
+                >
+                  <path
+                    className="map-route-casing"
+                    pathLength={100}
+                    d={routePath(focusSpot.pin, house)}
+                  />
+                  <path className="map-route-signal" d={routePath(focusSpot.pin, house)} />
+                </g>
+              ) : null}
+
+              {placed.map(({ st, spot }) => (
+                <path
+                  key={st.slot}
+                  className="map-leader"
+                  d={`M${spot.chip.x} ${spot.chip.y}L${spot.pin.x} ${spot.pin.y}`}
+                />
+              ))}
+              {placed.map(({ st, spot }) => (
+                <circle
+                  key={st.slot}
+                  className="map-pin"
+                  data-pin={st.slot}
+                  cx={spot.pin.x}
+                  cy={spot.pin.y}
+                  r={2.75}
+                />
+              ))}
+
+              {/* Only a station that is really on air throws rings. */}
+              {playing && !tuning && focusSpot ? (
+                <g clipPath={`url(#${clip})`} style={stationStyle(playing.look)}>
+                  <g className="map-rings" data-rings={playing.slot}>
+                    <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={13} />
+                    <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={13} />
+                  </g>
+                </g>
+              ) : null}
+
+              {house ? (
+                <g className="map-home" data-off={house.off ? 'true' : undefined}>
+                  <path
+                    className="map-house"
+                    transform={`translate(${house.x} ${house.y + 2})`}
+                    d="M-11 2L0 -9L11 2V12H-11Z"
+                  />
+                  <rect className="map-door" x={house.x - 3} y={house.y + 6} width={6} height={8} />
+                  <text
+                    className="map-label"
+                    x={house.labelX}
+                    y={house.above ? house.y - 14 : house.y + 27}
+                  >
+                    {homeWords}
+                  </text>
+                </g>
+              ) : null}
+            </svg>
+
+            {placed.map(({ st, spot }) => (
+              <button
+                key={st.slot}
+                type="button"
+                className="map-chip"
+                style={{
+                  ...stationStyle(st.look),
+                  left: percent(spot.chip.x, MAP_WIDTH),
+                  top: percent(spot.chip.y - top, height),
+                }}
+                data-chip={st.slot}
+                data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}
+                aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}`}
+                aria-pressed={st.playing}
+                // Washed out only when it truly cannot play. While another switch is underway a
+                // chip looks as it did, and a tap says why it waits (as the keys do).
+                aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
+                onClick={() => tune(st)}
+              >
+                <span className="map-chip-face" aria-hidden="true">
+                  {stationMark(st.name)}
+                </span>
+              </button>
+            ))}
+
+            <KeyLink className="map-saver" tone="pink" depth="low" flush href="#/screensaver">
+              Screensaver
+            </KeyLink>
+          </div>
         </div>
       </Panel>
-
-      <ul className="map-zones" aria-label="Time zones">
-        {pills.map((pill) => {
-          const on = focusTime !== null && zoneKey(focusTime) === pill.key;
-          return (
-            <li key={pill.key} aria-current={on ? 'true' : undefined}>
-              {pill.label} {pill.time}
-            </li>
-          );
-        })}
-      </ul>
 
       <div className="map-words">
         {/* Read out when it changes: a new station, not the passing minutes below. */}
@@ -305,16 +303,18 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       <div className="map-strip">
         <Strip />
       </div>
-    </div>
-  );
 
-  if (quiet) return map;
-  return (
-    <>
-      {map}
-      <div className="map-played">
-        <JustPlayed />
-      </div>
-    </>
+      {quiet ? null : (
+        <KeyLink
+          className="map-last10"
+          depth="low"
+          // Its station's while the house switches to one, as the strip's own link is.
+          href={tuning ? `#/last10/${tuning.slot}` : '#/last10'}
+        >
+          <Last10Icon size={20} />
+          Last 10
+        </KeyLink>
+      )}
+    </div>
   );
 }

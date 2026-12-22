@@ -21,7 +21,7 @@ export default defineBench({
   title: 'map',
   states: [
     { name: 'Playing', sample: 'house', render: () => map },
-    { name: 'Just played: a tall phone', sample: 'house', render: () => <Framed height={915} /> },
+    { name: 'A tall phone', sample: 'house', render: () => <Framed height={915} /> },
     { name: 'Eighteen stations', sample: 'padded', render: () => map },
     { name: 'Stopped', sample: 'stopped', render: () => map },
     { name: 'Tuning: the route draws', sample: 'switching', render: () => map },

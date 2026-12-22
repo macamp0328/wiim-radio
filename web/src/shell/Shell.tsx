@@ -2,12 +2,12 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
 import { features, slots, watchers } from './features';
-import type { Route } from './routes';
+import { parseHash, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
 import { useScreenInView } from './useScreenInView';
-import { closeSheet, useScreenNav } from './useScreenNav';
+import { closeSheet, openedFrom, useScreenNav } from './useScreenNav';
 
 const Bench = lazy(() => import('../bench/Bench'));
 
@@ -27,8 +27,6 @@ function ScreenBody({ name }: { name: StackedScreen }) {
       return <features.status />;
     case 'saved':
       return <features.saved />;
-    case 'youtube':
-      return <features.youtube />;
     case 'map':
       return <features.map />;
     case 'guide':
@@ -94,10 +92,16 @@ function Deck({ covered }: { covered: boolean }) {
   );
 }
 
+/** The screen Last 10 was opened over, if any: the sheet lies on it, and closes back to it. */
+function screenUnderSheet(): StackedScreen | null {
+  const from = openedFrom();
+  return from ? stackedScreen(parseHash(from)) : null;
+}
+
 function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
   const wide = useMediaQuery(WIDE_QUERY);
-  const screen = stackedScreen(route);
   const sheet = route.name === 'last10' ? route : null;
+  const screen = sheet ? screenUnderSheet() : stackedScreen(route);
   // Focus, Escape and the Back button, for every screen and the sheet.
   const view = sheet ? 'last10' : (screen ?? 'deck');
   useScreenNav(view);
@@ -123,7 +127,7 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
           />
         </aside>
       ) : screen ? (
-        <div className="shell-overlay" data-slot="screen">
+        <div className="shell-overlay" data-slot="screen" inert={Boolean(sheet)}>
           {/* Keyed, so each screen is a new region: focus and a screen reader start on it. */}
           <FramedScreen key={screen} name={screen} />
         </div>
@@ -149,7 +153,7 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
  *   engine      a layer over the deck for the player and the tuning-in show
  *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the side
  *               panel when the window is wide
- *   sheet       Last 10, which unfolds over the deck
+ *   sheet       Last 10, which unfolds over the deck, or over the screen it was opened from
  *   toast       the one toast of the data layer, drawn under the header (ToastHost). Raise it
  *               with useOnAir().actions.toast(message, kind); there is no second way
  */

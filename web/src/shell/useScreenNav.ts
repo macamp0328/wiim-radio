@@ -20,6 +20,12 @@ export function viewOf(hash: string): View {
 const cameFrom = (): string | null | undefined =>
   (window.history.state as { onairFrom?: string | null } | null)?.onairFrom;
 
+/**
+ * The address the page was on before the one it shows now, or null. Kept with the history entry,
+ * so a reload still knows it. Read it after the address has changed.
+ */
+export const openedFrom = (): string | null => cameFrom() ?? null;
+
 /** Writes that down on an entry that does not say yet. */
 function mark(from: string | null): void {
   if (cameFrom() === undefined) window.history.replaceState({ onairFrom: from }, '');
@@ -35,7 +41,7 @@ export function closeTo(target: string): void {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-/** The sheet closes to whatever it was opened over. */
+/** The sheet closes to whatever it was opened over: the deck, or a screen such as the map. */
 export function closeSheet(): void {
   const from = cameFrom();
   closeTo(from && viewOf(from) !== 'last10' ? from : hrefFor({ name: 'deck' }));

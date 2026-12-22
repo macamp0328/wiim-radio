@@ -46,6 +46,19 @@
   outline-offset: -6px;
 }
 
+/* The logo lies over that link, so it takes its own taps: the screensaver. */
+.strip-saver {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  border-radius: var(--radius-key);
+}
+
+.strip-saver:active > .strip-logo {
+  translate: 0 2px;
+}
+
 .strip-main {
   display: flex;
   flex: none;

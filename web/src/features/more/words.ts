@@ -2,7 +2,10 @@ import { type Device, needsLook, type SavedAnswer, type YouTubeStatus } from '..
 
 // The one line under each live row of the More screen, from what the store holds.
 
-/** What the Saved songs row says, from the count and (once it has loaded) the saved list. */
+/**
+ * What the Saved songs row says, from the count and (once it has loaded) the saved list. A sign-in
+ * that has run out is said here: nothing else on this screen would.
+ */
 export function savedLine(
   count: number,
   saved: SavedAnswer | null,
@@ -10,6 +13,7 @@ export function savedLine(
 ): string {
   if (count === 0) return 'Nothing saved yet';
   const base = `${count} saved`;
+  if (youtube?.auth_expired) return `${base}. YouTube sign-in expired`;
   // Just after a save the count is ahead of the list until the list is fetched again: say only
   // the count rather than something about songs the list does not hold yet.
   if (saved?.items.length !== count) return base;
@@ -19,14 +23,6 @@ export function savedLine(
   }
   if (saved.pending > 0 && youtube?.connected) return `${base}. ${saved.pending} waiting to sync`;
   return added === 0 ? `${base}. Not in YouTube Music yet` : `${base}. ${added} in YouTube Music`;
-}
-
-export function youtubeLine(youtube: YouTubeStatus | null): string {
-  if (!youtube) return 'Saved songs as a playlist';
-  if (youtube.auth_expired) return 'Sign-in expired. Connect it again';
-  if (!youtube.connected) return 'Not connected. Set it up to get a playlist';
-  // Not the playlist's name: it can be any length, and Saved songs and YouTube Music both show it.
-  return 'Connected. Songs go to your playlist';
 }
 
 /** "A", "A and B", "A, B and C". */

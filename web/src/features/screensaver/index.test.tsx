@@ -1,6 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleSet, type SampleSetName } from '../../api';
+import {
+  createSampleStore,
+  OnAirProvider,
+  type SampleSet,
+  type SampleSetName,
+  type Show,
+  type StationRow,
+} from '../../api';
 import { Shell } from '../../shell/Shell';
 import { REDUCED_MOTION_QUERY } from '../../theme';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
@@ -8,7 +15,7 @@ import { FAR_OFF, listenerAt, ON_A_PIN } from '../map/samples';
 import Screensaver, { backLabel } from './index';
 import { STEP_MS } from './Ticker';
 import { DRIFT, DRIFT_MS } from './timers';
-import { titleSize } from './words';
+import { behind, titleSize } from './words';
 
 const MINUTE = 60_000;
 let visibility: DocumentVisibilityState = 'visible';
@@ -44,15 +51,17 @@ const face = (name: RegExp) => within(saver()).getByRole('button', { name });
 const sent = (calls: string[]) => calls.filter((c) => c.startsWith('POST'));
 
 describe('screensaver, what it shows', () => {
-  it('shows the song large with its station, show, route and time, and the sign lit', () => {
+  it('shows the song large with its station, who is behind it, and the sign lit', () => {
     show();
     expect(saver()).toHaveAttribute('data-state', 'playing');
     expect(one('.saver-title')).toHaveTextContent('1994 - Boom Bap feat. Rapsody');
     expect(one('.saver-hand')).toHaveTextContent('Wyclef Jean');
     expect(one('.saver-pill')).toHaveTextContent('The Current');
+    expect(one('.saver-who')).toHaveTextContent('Zach McCormick is choosing the music');
     expect(one('.saver-show')).toHaveTextContent(/^.+ until .+$/);
-    expect(screen.getByText('Minneapolis to your house, over the internet.')).toBeInTheDocument();
-    expect(screen.getByText(/^It's .+ there, .+ you\.$/)).toBeInTheDocument();
+    expect(one('.saver-next')).toHaveTextContent(/^Next, usually at .+: .+ with Jessica Paxton$/);
+    // The route and the time there are on the map, not said again here.
+    expect(one('.saver-words')).not.toHaveTextContent(/over the internet|there,/);
     expect(screen.getByText('On air: The Current')).toBeInTheDocument();
   });
 
@@ -100,7 +109,6 @@ describe('screensaver, what it shows', () => {
     show('no-place');
     expect(one('.saver-house')).toBeNull();
     expect(one('.saver-route')).toBeNull();
-    expect(screen.getByText('The Current, from Minneapolis.')).toBeInTheDocument();
     expect(one('.saver-rings')).toBeInTheDocument();
   });
 
@@ -114,9 +122,6 @@ describe('screensaver, what it shows', () => {
     show(listenerAt(FAR_OFF));
     expect(one('.saver-home')).toHaveAttribute('data-off', 'true');
     expect(screen.getByText('Far off')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Your network puts you near Farville, off this map\./),
-    ).toBeInTheDocument();
   });
 
   it('rests when stopped: the clock stays and the words say nothing is on', () => {
@@ -199,6 +204,152 @@ describe('screensaver, what it shows', () => {
       const [nx, ny] = DRIFT[(i + 1) % DRIFT.length] ?? [x, y];
       expect(Math.hypot(nx - x, ny - y)).toBeGreaterThanOrEqual(4);
     });
+  });
+});
+
+describe('screensaver, tapping the ticker', () => {
+  const ticker = () =>
+    within(saver()).getByRole('region', { name: 'What the other stations are playing' });
+  const entry = (name: RegExp) => within(ticker()).getByRole('button', { name });
+  const tap = (on: Element, up: Element = on) => {
+    fireEvent.pointerDown(on, { clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(up, { clientX: 10, clientY: 10 });
+    fireEvent.click(up, { detail: 1 });
+  };
+
+  it('tunes to the station whose words are under the finger, and stays', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { server } = show();
+    tap(entry(/^Hear KEXP/));
+    await wait(100);
+    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+    expect(back).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+
+  it('gets what the finger went down on, even if other words have come under it', async () => {
+    const { server } = show();
+    tap(entry(/^Hear KEXP/), entry(/^Hear KUTX/));
+    await wait(100);
+    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+  });
+
+  it('takes the nearest words for a tap on the bar, so no tap on it closes anything', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { server } = show();
+    tap(within(ticker()).getByText('Also on air'));
+    await wait(100);
+    expect(sent(server.calls)).toHaveLength(1);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('works the same when the ticker steps under "reduce motion"', async () => {
+    stubMedia({ [REDUCED_MOTION_QUERY]: true });
+    const { server } = show();
+    const shown = entry(/^Hear /).getAttribute('data-also');
+    tap(entry(/^Hear /));
+    await wait(100);
+    expect(sent(server.calls)).toEqual([`POST /api/play/${shown}`]);
+  });
+
+  it('keeps its words out of the Tab order, and leaves Enter on them to them', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    expect(entry(/^Hear KEXP/)).toHaveAttribute('tabindex', '-1');
+    expect(fireEvent.keyDown(entry(/^Hear KEXP/), { key: 'Enter' })).toBe(true);
+    expect(back).not.toHaveBeenCalled();
+  });
+});
+
+describe('screensaver, who is behind the song', () => {
+  const NOW = new Date(2026, 11, 21, 18, 0).getTime() / 1000;
+  const at = (hour: number) => new Date(2026, 11, 21, hour, 0).getTime() / 1000;
+  const row = (more: Partial<StationRow>) =>
+    ({ name: 'KEXP 90.3', title: 'Aquemini', artist: 'OutKast', ...more }) as StationRow;
+  const on = (show: Partial<Show>): Show => ({
+    start: at(17),
+    end: at(19),
+    title: 'The Midday Show',
+    ...show,
+  });
+
+  it('says who is choosing, the show, and what comes next', () => {
+    const said = behind(
+      row({
+        on_now: on({ host: 'Cheryl Waters' }),
+        up_next: { start: at(19), title: 'The Afternoon Show', host: 'Larry Mizell, Jr.' },
+      }),
+      NOW,
+      'en-US',
+    );
+    expect(said).toEqual({
+      who: 'Cheryl Waters is choosing the music',
+      show: 'The Midday Show until 7 PM',
+      next: 'Next at 7 PM: The Afternoon Show with Larry Mizell, Jr.',
+    });
+  });
+
+  it('counts two names as two people, and "Jr." as one', () => {
+    const who = (host: string) => behind(row({ on_now: on({ host }) }), NOW).who;
+    expect(who('Raina Douris, Stephen Kallao')).toMatch(/ are choosing the music$/);
+    expect(who('Larry Mizell, Jr.')).toMatch(/ is choosing the music$/);
+  });
+
+  it('says "usually" where the schedule is a guess', () => {
+    const said = behind(
+      row({
+        on_now: on({ host: 'DJ Riz', usual: true }),
+        up_next: { start: at(19), title: 'Drive Time', usual: true },
+      }),
+      NOW,
+      'en-US',
+    );
+    expect(said.who).toBe('DJ Riz usually chooses the music at this hour');
+    expect(said.show).toBe('The Midday Show usually until 7 PM');
+    expect(said.next).toBe('Next, usually at 7 PM: Drive Time');
+  });
+
+  it('names nobody where no person is given, and adds no end it does not know', () => {
+    const said = behind(row({ on_now: on({ title: 'Laurie Gallardo', open: true }) }), NOW);
+    expect(said).toEqual({ who: '', show: 'Laurie Gallardo', next: '' });
+  });
+
+  it('claims no choosing over talk, and says the host with the show', () => {
+    const said = behind(
+      row({
+        kind: 'programme',
+        title: 'Here and Now',
+        artist: '',
+        on_now: on({ title: 'Midday News', host: 'Robin Young' }),
+      }),
+      NOW,
+      'en-US',
+    );
+    expect(said.who).toBe('');
+    expect(said.show).toBe('Midday News with Robin Young until 7 PM');
+  });
+
+  it('does not repeat a programme that already is the title', () => {
+    const said = behind(
+      row({ kind: 'programme', title: 'Fresh Air', on_now: on({ title: 'Fresh Air' }) }),
+      NOW,
+    );
+    expect(said.show).toBe('');
+  });
+
+  it("falls back on the feed's own show name, and says nothing of an all-day station", () => {
+    expect(behind(row({ show: 'Dinner Jazz' }), NOW).show).toBe('Dinner Jazz');
+    expect(behind(row({ on_now: on({ always: true }), show: 'x' }), NOW)).toEqual({
+      who: '',
+      show: '',
+      next: '',
+    });
+    expect(behind(row({}), NOW)).toEqual({ who: '', show: '', next: '' });
+  });
+
+  it('drops a next show whose time has passed', () => {
+    expect(behind(row({ up_next: { start: at(17), title: 'Old' } }), NOW).next).toBe('');
   });
 });
 
@@ -389,6 +540,7 @@ describe('screensaver, coming back', () => {
     expect(backLabel(null)).toBe('Back to the map');
     expect(backLabel('#/map')).toBe('Back to the map');
     expect(backLabel('#/')).toBe('Back to the deck');
+    expect(backLabel('#/more')).toBe('Back to More');
     expect(backLabel('#/guide')).toBe('Back');
   });
 });

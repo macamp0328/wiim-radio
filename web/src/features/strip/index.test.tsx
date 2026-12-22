@@ -481,3 +481,19 @@ describe('strip: no speakers are on', () => {
     expect(noSpeakers(o)).toBe(true);
   });
 });
+
+describe('strip: the logo opens the screensaver', () => {
+  const way = () => screen.queryByRole('link', { name: 'Open the screensaver' });
+
+  it('is a link of its own, beside the one into Last 10', () => {
+    strip('house');
+    expect(way()).toHaveAttribute('href', '#/screensaver');
+    expect(way()).toContainElement(region().querySelector<HTMLElement>('.strip-logo'));
+    expect(screen.getByRole('link', { name: /last 10 songs/ })).toHaveAttribute('href', '#/last10');
+  });
+
+  it('is not there when nothing plays, as there is no logo', () => {
+    strip('stopped');
+    expect(way()).toBeNull();
+  });
+});

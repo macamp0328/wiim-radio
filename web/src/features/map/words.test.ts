@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { stationMark } from '../../theme';
-import { routeLine, timeIn, timeLine, zonePills } from './words';
+import { routeLine, timeIn, timeLine } from './words';
 
 /** 21 Dec 2026, 18:17 UTC: 12:17 in Minneapolis, as screen G has it. */
 const NOON = Date.UTC(2026, 11, 21, 18, 17) / 1000;
@@ -22,17 +22,15 @@ describe("a station's time", () => {
       period: 'PM',
       hour: 12,
       offset: -360,
-      short: 'CT',
     });
     expect(timeIn('America/Los_Angeles', NOON)).toMatchObject({ time: '10:17', period: 'AM' });
-    expect(timeIn('America/New_York', NOON)).toMatchObject({ time: '1:17', short: 'ET' });
+    expect(timeIn('America/New_York', NOON)).toMatchObject({ time: '1:17' });
   });
 
-  it('follows summer time and keeps the short name', () => {
+  it('follows summer time', () => {
     expect(timeIn('America/Chicago', SUMMER)).toMatchObject({
       time: '12:17',
       offset: -300,
-      short: 'CT',
     });
   });
 
@@ -48,27 +46,6 @@ describe("a station's time", () => {
   it('is nothing for a zone nobody knows', () => {
     expect(timeIn('Mars/Olympus', NOON)).toBeNull();
     expect(timeIn('', NOON)).toBeNull();
-  });
-
-  it('makes one pill for each, from west to east', () => {
-    const pills = zonePills(
-      [
-        'America/New_York',
-        'America/Chicago',
-        'America/Los_Angeles',
-        'America/Detroit',
-        'America/Denver',
-        'America/Chicago',
-        'Nowhere/Town',
-      ],
-      NOON,
-    );
-    expect(pills.map((p) => `${p.label} ${p.time}`)).toEqual([
-      'PT 10:17',
-      'MT 11:17',
-      'CT 12:17',
-      'ET 1:17',
-    ]);
   });
 });
 

@@ -122,7 +122,7 @@ describe('the screensaver by itself', () => {
     expect(on()).toBe(true);
   });
 
-  it.each(['#/last10', '#/last10/7', '#/youtube'])('never comes on over %s', async (hash) => {
+  it.each(['#/last10', '#/last10/7'])('never comes on over %s', async (hash) => {
     watch();
     go(hash);
     await wait(30 * MINUTE);

@@ -5,7 +5,7 @@ import { SongKey } from './SongKey';
 import { pickSong, type SongButtonProps } from './song';
 
 /** Said when a save could only be kept here: it points to the set-up screen. */
-export const SET_UP_POINTER = 'Saved here. Connect YouTube Music: More, then YouTube Music.';
+export const SET_UP_POINTER = 'Saved here. Connect YouTube Music: More, then Saved songs.';
 
 /** Where each of the three little hearts drifts to, how far it turns, and when it starts. */
 const PUFFS = [

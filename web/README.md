@@ -61,7 +61,6 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `map` | Signal map | #77 |
 | `status` | Status | #78 |
 | `saved` | Saved songs | #79 |
-| `youtube` | YouTube Music set-up | #80 |
 | `tuning` | Tuning in | #81 |
 | `screensaver` | Screensaver | #82 |
 | `wide` | Wide screens | #83 |
@@ -81,7 +80,6 @@ all of them now; a feature never edits `src/shell`.
 | `#/more` | More |
 | `#/status` | Status |
 | `#/saved` | Saved songs |
-| `#/youtube` | YouTube Music set-up |
 | `#/map` | Signal map |
 | `#/guide` | The Guide |
 | `#/screensaver` | Screensaver |
@@ -89,7 +87,8 @@ all of them now; a feature never edits `src/shell`.
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
 | `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |
 
-An address nobody declared shows the deck. The list lives in `src/shell/routes.ts`.
+An address nobody declared shows the deck. `#/youtube`, the set-up screen that was taken out
+(#192), still opens Saved songs for an old bookmark. The list lives in `src/shell/routes.ts`.
 
 ## The slots: what the shell mounts, and from where
 
@@ -105,8 +104,8 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Strip | deck, under the tray | `features/strip` default |
 | Bottom keys | deck, last row | `features/bottom-keys` default |
 | Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
-| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/youtube`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
-| Sheet | `#/last10`, `#/last10/<slot>` unfold over the deck, on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
+| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
+| Sheet | `#/last10`, `#/last10/<slot>` unfold over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` down the right, under the strip and the bottom keys | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window every screen opens here, not over the deck, and `#/map` and `#/guide` turn its Map or Guide switch (remembered on the device) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver` |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
@@ -119,8 +118,8 @@ nothing is mounted again when the window changes width, and the tray reads `--ke
 A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
 
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
-table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
-songs and YouTube Music go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
+table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status and Saved
+songs go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
 
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
