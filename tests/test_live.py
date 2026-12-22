@@ -180,6 +180,29 @@ class SongOverTests(unittest.TestCase):
         self.assertEqual([e["title"] for e in log.recent(WWOZ.name)], ["Blue Monk"])
 
 
+class BadgeTests(unittest.TestCase):
+    def test_a_stations_row_carries_the_badges_its_log_earns(self):
+        carols = [{"title": f"Silent Night {n}", "artist": "Somebody", "started": SEEN_AT - 200 * n, "duration": 200}
+                  for n in range(6)]
+        with tempfile.TemporaryDirectory() as folder:
+            cache = live.NowPlayingCache([WWOZ], history=history.History(folder, STATIONS))
+            answers = list(reversed(carols))
+            with mock.patch.object(nowplaying, "now_playing", side_effect=[dict(a) for a in answers]), \
+                    mock.patch.object(live.time, "time", return_value=SEEN_AT):
+                for _ in answers:
+                    cache.refresh()
+                row = cache.snapshot()["stations"][0]
+        self.assertEqual([(b["id"], b["reason"]) for b in row["badges"]],
+                         [("christmas", "6 of the last 6 songs were Christmas music")])
+
+    def test_no_log_no_badges_and_a_row_always_has_the_list(self):
+        with mock.patch.object(nowplaying, "now_playing", return_value={"title": "Silent Night"}):
+            cache = live.NowPlayingCache([WWOZ])
+            cache.refresh()
+            self.assertEqual(cache.snapshot()["stations"][0]["badges"], [])
+        self.assertEqual(live.station_row(KEXP, None, {}, NOW)["badges"], [])
+
+
 class GuideStoreTests(unittest.TestCase):
     def test_a_guide_put_back_reads_only_what_is_due(self):
         guide = schedule.Guide([KEXP], clock=lambda: NOW)

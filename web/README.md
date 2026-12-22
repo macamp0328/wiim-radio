@@ -27,7 +27,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
-| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at twelve sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
@@ -290,8 +290,8 @@ The bench builds with the page (in its own chunk), so a preview can show every s
 **the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
-360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 915x412 (a phone on its side) and at
-1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
+(Miles's phone on its side), 915x412 and 1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
 | It says | It means |
@@ -302,6 +302,7 @@ so it gives the same answer at any hour. Run it before a pull request that chang
 | `SMALL PICTURE`, `LARGE PICTURE`, `STRETCHED` | A picture under 85% of its frame both ways, bigger than its frame, or out of shape. Station logos are stood in for by square, wide and tall ones. |
 | `TAP TARGET` | Under 40 by 40 px. |
 | `CONTRAST` | Text under 4.5:1, or 3:1 from 24 px (18.66 px bold). Every colour of a gradient counts. |
+| `OPENS UNSEEN` | A screen that opens with its top out of view, so that a press seems to do nothing. |
 | `OFF SCREEN`, `GESTURE BAR`, `COVERED` | Out of reach, under Android's gesture bar (24 px) when scrolled to the end, or under something else. |
 | `CUT EDGE` | A tray that scrolls ends in the middle of a line of text or on the foot of a key, so it looks cut off and not as if more is below. Whole screens and sheets are left out: there the words decide where the edge falls. |
 | `MOVES` | Something fixed changed size or place: when the song changed, when Save, Share, Sync or Bring up to date was pressed, or between two states of the house (`FIXED_PARTS`). A key that sinks when pressed is no move. |

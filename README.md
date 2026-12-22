@@ -30,6 +30,17 @@ dashboard takes the merge and its build in one restart. Until the first build th
 that accept it. Nobody edits or commits `house/static/next/` by hand. To try the
 page on your own copy before then, use `npm run dev` in `web/` (see `web/README.md`).
 
+### The Christmas tree on a station
+
+From 20 November to 6 January, a station that is playing mostly Christmas music wears a small
+tree on the top right corner of its key, on the new page (above). It goes up when 6 of the
+station's last 10 songs were Christmas music and comes down when fewer than 4 of 10 were.
+Only songs from the last 75 minutes count, and with fewer than 5 of them there is no tree, so
+a talk station does not keep last night's. A song counts by the words in its title or album
+("Christmas", "Santa Claus", "Sleigh" and so on, not "Holiday" alone), or by Apple's genre
+where the dashboard already looked the song up for its length. Every station is judged by the
+same rule.
+
 ### The menu bar item
 
 The small radio in the Mac's menu bar is the control for it. Click it for:
@@ -294,7 +305,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `hosted/` | The hosted site's backend, not deployed yet (epic #33): see [hosted/README.md](hosted/README.md). |
 | `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`26.15.1`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`, Claude Sonnet 5.6 on the Claude membership; it says so on the pull request when it cannot run), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), `Claude PR Review` on every push to a pull request (`claude-review.yml`, Claude Sonnet 5.6 on the Claude membership; it says so on the pull request when it cannot run), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
 | `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs

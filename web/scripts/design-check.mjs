@@ -55,6 +55,8 @@ const SIZES = [
   // text size changes nothing on a page in Chrome 133: measured at 1.3, same boxes to the pixel.)
   { name: '412x915 at 130%', w: 317, h: 704, dpr: 4.55 },
   { name: '915x412', w: 915, h: 412, dpr: 2.625 },
+  // Miles's phone on its side: two columns, and hardly any height.
+  { name: '897x295', w: 897, h: 295, dpr: 2.25 },
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
 ].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
 // On a phone: its own size, whatever that is (filled in when it answers).
@@ -150,6 +152,7 @@ const BREAKS = [
   ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
   ['fold', '.keys-grid', '.keys-grid { flex: none !important; height: 130px }'],
+  ['unseen', '#/more', '.shell .screen { translate: 0 100vh }', '#/more'],
 ];
 
 // ---- the work ------------------------------------------------------------------------------
@@ -188,7 +191,7 @@ const todo = jobs.filter((j) => wanted(j.page));
 for (const fault of BREAKS)
   todo.unshift({
     kind: 'prove',
-    page: '#/',
+    page: fault[3] ?? '#/',
     size: phone ? PHONE : SIZES.find((s) => s.name === SMALL),
     fault,
   });
@@ -523,6 +526,7 @@ const WORDS = {
   tap: 'TAP TARGET',
   contrast: 'CONTRAST',
   off: 'OFF SCREEN',
+  unseen: 'OPENS UNSEEN',
   safe: 'GESTURE BAR',
   covered: 'COVERED',
   fold: 'CUT EDGE',
@@ -535,7 +539,8 @@ const WORDS = {
 const known = new Map(KNOWN.map((k) => [`${k.check}|${k.sel}`, k]));
 const fresh = [];
 const old = [];
-for (const { check, sel } of ON_PURPOSE) faults.delete(`${check}|${sel}`);
+for (const { check, sel, upTo = Infinity } of ON_PURPOSE)
+  if (faults.get(`${check}|${sel}`)?.by <= upTo) faults.delete(`${check}|${sel}`);
 for (const [key, f] of faults) (known.has(key) ? old : fresh).push({ ...f, ...known.get(key) });
 const order = Object.keys(WORDS);
 const say = (f) => {

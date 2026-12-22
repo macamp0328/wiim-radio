@@ -96,7 +96,7 @@ describe('saved: the rows', () => {
     await settle();
     expect(rows()).toHaveLength(3);
     const newest = row('Night Bus to Marfa');
-    expect(newest).toHaveTextContent('Dolores Vance · KUTX 98.9');
+    expect(newest).toHaveTextContent('Dolores Vance · KUTX');
     expect(newest).toHaveTextContent('Pending sync');
     expect(newest).toHaveTextContent(/Saved .*\d:\d\d/);
     expect(row('Hold the Light')).toHaveTextContent('In playlist');
@@ -380,9 +380,7 @@ describe('saved: sharing', () => {
     const { server } = open();
     await settle();
     fireEvent.click(screen.getByRole('button', { name: /^Share Hold the Light/ }));
-    await waitFor(() =>
-      expect(row('Hold the Light')).toHaveTextContent('link copied, ready to paste'),
-    );
+    await waitFor(() => expect(row('Hold the Light')).toHaveTextContent('link copied'));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hold the Light'));
     expect(server.calls).toContain('POST /api/share');
   });

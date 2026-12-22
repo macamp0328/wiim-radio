@@ -124,8 +124,9 @@ export function spokenName(st: StationRow): string {
   }
   const lateNote = box.kind !== 'down' && st.stale ? ' The feed is late, so this may be old.' : '';
   const listeners = showsListeners(st) ? ` ${st.listeners} listening.` : '';
+  const badges = (st.badges ?? []).map((badge) => ` ${badge.name}.`).join('');
   // While tuning in there is no "now": just say so.
   return st.tuning
-    ? `${head} ${lead}${listeners}`
-    : `${head} ${lead} ${said}${lateNote}${listeners}`;
+    ? `${head} ${lead}${badges}${listeners}`
+    : `${head} ${lead} ${said}${lateNote}${badges}${listeners}`;
 }

@@ -27,6 +27,11 @@ const HELD = [
     'map',
     'screensaver',
     'wide',
+    'last10',
+    'more',
+    'status',
+    'saved',
+    'youtube',
   ].map((name) => `features/${name}/${name}.css`),
 ];
 

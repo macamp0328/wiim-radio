@@ -1,7 +1,10 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createClient,
+  createSampleAudio,
   createSampleStore,
+  createStore,
   OnAirProvider,
   OnAirSample,
   SAMPLE_SET_NAMES,
@@ -145,6 +148,30 @@ describe('the More screen in the house', () => {
     showOn('no-youtube');
     expect(link(/^Saved songs/)).toHaveTextContent('3 saved. Not in YouTube Music yet');
     expect(link(/^YouTube Music/)).toHaveTextContent('Not connected');
+  });
+});
+
+describe('the More screen before the first answer', () => {
+  it('holds the place of the streamers, so that nothing below them moves when they come', () => {
+    const { store } = createSampleStore({ set: 'house' });
+    // Never started: it has been told nothing yet.
+    const blank = createStore({
+      client: createClient({ fetch: () => new Promise(() => {}) }),
+      audio: createSampleAudio(),
+    });
+    render(
+      <OnAirProvider store={blank}>
+        <More />
+      </OnAirProvider>,
+    );
+    const panel = screen.getByRole('region', { name: 'Streamers' });
+    expect(panel.querySelectorAll('.more-streamer')).toHaveLength(
+      store.getSnapshot().devices.length,
+    );
+    expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
+    expect(within(panel).getByText('Looking for the streamers...')).toBeInTheDocument();
+    expect(link(/^Saved songs/)).not.toHaveTextContent('Nothing saved');
+    expect(hrefs()).toEqual(['#/map', '#/status', '#/saved', httpsPage(), '#/youtube']);
   });
 });
 

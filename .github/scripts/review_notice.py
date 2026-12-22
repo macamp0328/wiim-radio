@@ -50,7 +50,7 @@ def notice(pr: int, why: str, run_url: str) -> str:
     return (
         f"{NOTICE_TITLE}\n\n"
         f"Claude did not review this push. {why}\n\n"
-        "**Do not wait for a review.** Nothing will try again by itself. The next push with new code "
+        "**Do not wait for a review.** Nothing will try again by itself. The next push "
         "asks for one, or ask by hand once Claude is available:\n\n"
         f"```sh\ngh workflow run \"Claude PR Review\" -f pr_number={pr}\n```\n\n"
         f"[Run log]({run_url})\n"

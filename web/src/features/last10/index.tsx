@@ -9,6 +9,9 @@ import { Row } from './Row';
 
 export const HINT = 'Hold any station key to see its last 10.';
 
+/** The sheet's ruled lines. They are all there from the start, written on or not. */
+const LINES = 10;
+
 /** A name for each line that stays the same when a newer song arrives above it. */
 function keysFor(entries: HistoryEntry[]): string[] {
   const seen = new Map<string, number>();
@@ -56,7 +59,7 @@ export default function Last10({ slot }: { slot?: string }) {
   }, [actions, number, updated]);
 
   const past = number === undefined ? undefined : history[number];
-  const entries = past?.data?.entries.slice(0, 10);
+  const entries = past?.data?.entries.slice(0, LINES);
   const keys = keysFor(entries ?? []);
   const now = new Date(serverNow() * 1000);
   const onAir = station?.title && !station.stale ? songKey(station.title, station.artist) : null;
@@ -75,6 +78,10 @@ export default function Last10({ slot }: { slot?: string }) {
     said = 'Nothing logged yet.';
   }
 
+  const retry = Boolean(station && past?.error);
+  const ruled = !station || !entries?.length;
+  const written = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
+
   // The sheet leaves room for its close key beside the first thing here, so this returns no box
   // of its own: the first thing is the heading.
   return (
@@ -82,20 +89,22 @@ export default function Last10({ slot }: { slot?: string }) {
       <Heading text={station ? `${station.name}: the last 10` : 'The last 10'} />
       {/* Always in the page, so a screen reader hears it change. Not role="status": the shell's
           one toast owns that role. */}
-      <p className="last10-said" aria-live="polite">
+      <p className="last10-said" data-ruled={ruled || undefined} aria-live="polite">
         {said}
       </p>
-      {station && past?.error ? (
-        <Key
-          className="last10-retry"
-          depth="low"
-          aria-disabled={past.loading}
-          onClick={() => {
-            if (!past.loading) void actions.loadHistory(station.slot);
-          }}
-        >
-          {past.loading ? 'Trying...' : 'Try again'}
-        </Key>
+      {station && past && retry ? (
+        <div className="last10-try">
+          <Key
+            className="last10-retry"
+            depth="low"
+            aria-disabled={past.loading}
+            onClick={() => {
+              if (!past.loading) void actions.loadHistory(station.slot);
+            }}
+          >
+            {past.loading ? 'Trying...' : 'Try again'}
+          </Key>
+        </div>
       ) : null}
       {station && entries?.length ? (
         <ol className="last10-list" aria-label={`${station.name}, newest first`}>
@@ -111,6 +120,10 @@ export default function Last10({ slot }: { slot?: string }) {
           ))}
         </ol>
       ) : null}
+      {Array.from({ length: LINES - written }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: blank lines, all alike
+        <div key={i} className="last10-blank" aria-hidden="true" />
+      ))}
       <p className="last10-hint">{HINT}</p>
     </>
   );

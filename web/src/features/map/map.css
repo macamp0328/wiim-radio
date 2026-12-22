@@ -309,9 +309,12 @@
   }
 }
 
-/* One line, so that the title is always as tall as counted above. */
+/* One line, so that the title is always as tall as counted above. The room at the top, taken back,
+   is for the tall letters: Android draws them a little higher than the line has room for. */
 .map-played .paper-title {
   overflow: hidden;
+  margin-top: -3px;
+  padding-top: 3px;
   padding-right: 3px;
   text-overflow: ellipsis;
   white-space: nowrap;

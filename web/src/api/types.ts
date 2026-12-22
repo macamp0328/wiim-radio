@@ -34,6 +34,15 @@ export interface Show {
   open?: boolean;
 }
 
+/** Something worth showing on a station's key, such as the Christmas tree (#34). */
+export interface Badge {
+  id: 'christmas' | (string & {});
+  /** Plain words, such as "Christmas music". */
+  name: string;
+  /** Why: "7 of the last 10 songs were Christmas music". */
+  reason: string;
+}
+
 /** One station's row in `GET /api/now`: the lineup entry, its feed's answer and its programme. */
 export interface Station {
   slot: number;
@@ -67,6 +76,8 @@ export interface Station {
   note?: string;
   on_now?: Show;
   up_next?: Show;
+  /** Worked out from the station's song log. Absent from a server older than the badges. */
+  badges?: Badge[];
   /**
    * How many people are listening. The server does not send it today (issue #98), so the store
    * falls back to a sample number. Only a real number from the server is ever shown as real.

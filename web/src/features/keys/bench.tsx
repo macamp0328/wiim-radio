@@ -16,6 +16,26 @@ const tray = (height = 640) => (
   </Deck>
 );
 
+/** The sample sets carry no badge, so put the tree (#34) on the keys that test it. */
+function trees(pick: (name: string, slot: number) => boolean) {
+  const set = sampleSet('house');
+  for (const st of set.now.stations) {
+    if (pick(st.name, st.slot)) {
+      st.badges = [
+        {
+          id: 'christmas',
+          name: 'Christmas music',
+          reason: '7 of the last 10 songs were Christmas music',
+        },
+      ];
+    }
+  }
+  return set;
+}
+
+/** The slot the sample house is playing. */
+const playingSlot = () => sampleSet('house').now.devices?.find((d) => d.leader)?.slot;
+
 export default defineBench({
   title: 'keys',
   states: [
@@ -41,6 +61,20 @@ export default defineBench({
         });
         return <OnAirSample set={set}>{tray()}</OnAirSample>;
       },
+    },
+    {
+      name: 'Christmas tree: long names (The Current, KCRW Eclectic24), top row and right column',
+      render: () => (
+        <OnAirSample set={trees((name, slot) => /Current|Eclectic/.test(name) || slot <= 3)}>
+          {tray()}
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'Christmas tree on the playing key: it goes down with the key',
+      render: () => (
+        <OnAirSample set={trees((_, slot) => slot === playingSlot())}>{tray()}</OnAirSample>
+      ),
     },
     { name: 'Stale: two feeds are late', sample: 'stale', render: () => tray() },
     { name: 'Down: one feed unavailable', sample: 'down', render: () => tray() },
