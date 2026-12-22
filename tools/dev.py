@@ -32,6 +32,9 @@ HERE = Path(__file__).resolve().parent.parent
 DASHBOARD_HTML = Path("house/static/dashboard.html")
 STATUS_HTML = Path("house/static/status.html")
 STDLIB_PYTHON_DIRS = ("onair", "house", "tools", "tests", ".github/scripts")
+# The hosted site (hosted/) may use what the Lambda runtime brings (boto3), so it is not in that
+# list. It stays in the secret scan, and its tests run in `check`.
+HOSTED_TESTS = "hosted/tests"
 # The new page (web/) has its own toolchain (Node, TypeScript, React): it is not held to the
 # stdlib-only rule, but it stays in the secret scan, and what is in these folders is never scanned.
 WEB_DIR = "web"
@@ -613,7 +616,9 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: b
         ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"],
                              capture_output=True, text=True).stdout.strip()
         # runtests.py: the same tests as `unittest discover tests`, one process per test file.
-        proc = subprocess.run([py, str(HERE / "runtests.py")], cwd=HERE, capture_output=True, text=True)
+        # The hosted site's tests run here too, and not in the Mac's preflight, which runs none of its code.
+        proc = subprocess.run([py, str(HERE / "runtests.py"), "--also", HOSTED_TESTS],
+                              cwd=HERE, capture_output=True, text=True)
         if proc.returncode == 0:
             summary = [line for line in (proc.stdout or proc.stderr).splitlines() if line.startswith("Ran ")]
             detail = summary[-1] if summary else "passed"

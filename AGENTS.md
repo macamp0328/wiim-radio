@@ -5,7 +5,7 @@ This is the single standing guide for all AI coding agents (Antigravity, Claude 
 `wiim-radio` ("On Air") is a personal music and radio project:
 - A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
 - A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
-- A planned hosted internet radio website (tracked in GitHub Issue #33) that will live alongside the local code in this monorepo.
+- A hosted internet radio website (GitHub Issue #33), being built in `hosted/` alongside the local code. Nothing of it is deployed yet.
 
 `README.md` is the user guide. `CHANGELOG.md` records shipped versions (auto-stamped from `changelog.d/`). Planned features, bugs, and real-hardware testing checklists live in **GitHub Issues** (`gh issue list`), not in markdown roadmap or handoff files.
 
@@ -37,6 +37,13 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
   static/next/          The built new page (web/), written by the release job, served at /next/ (never edited by hand)
 
+hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
+  store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
+  poller.py, api.py     Lambda handlers (stubs until #91 and #92); auth.py for #93
+  package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
+  template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
+  tests/                Offline tests, run by dev.py check and not by the Mac's preflight
+
 tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
   dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
@@ -65,7 +72,8 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 - `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
 - **Single-file pages:** `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`). That rule still holds for these two pages until the swap to the new page (#85); it does not apply to `web/`.
-- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. Any future hosted backend lives in its own top-level directory (for example `apps/`) and may use a modern stack too. `dev.py` leaves them out of its stdlib-only check but keeps them in the secret scan.
+- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
+- **Nothing in a session creates anything on AWS** (no account, deploy or credentials) until going live (#94) is agreed with Miles.
 
 ## The web/ app (epic #61)
 
@@ -108,7 +116,9 @@ python3 dev.py check                     # fast (~15s) checks, offline once web/
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
-python3 runtests.py                      # full offline test suite in parallel (~10s)
+python3 runtests.py                      # offline test suite in tests/, in parallel (~10s)
+python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
+python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?

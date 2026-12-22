@@ -1,0 +1,82 @@
+"""The bundle, the template and the rules of the folder."""
+import ast
+import importlib
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from hosted import api, package, poller
+
+ROOT = Path(__file__).resolve().parents[2]
+TEMPLATE = (ROOT / "hosted" / "template.yaml").read_text(encoding="utf-8")
+
+
+class Bundle(unittest.TestCase):
+    def test_the_bundle_imports_by_itself_without_house_tests_or_boto3(self):
+        with tempfile.TemporaryDirectory() as out:
+            packed = package.build(Path(out))
+            with zipfile.ZipFile(packed) as archive:
+                names = archive.namelist()
+                archive.extractall(Path(out) / "unzipped")
+            self.assertEqual(names, package.sources())
+            self.assertIn("onair/live.py", names)
+            self.assertIn("hosted/store.py", names)
+            self.assertEqual([n for n in names if n.startswith(("house/", "hosted/tests/"))], [])
+            modules = [n[:-3].replace("/", ".").removesuffix(".__init__") for n in names]
+            # -I and -S: neither the repository nor anything installed is on the path
+            code = (f"import sys, importlib; sys.path.insert(0, '.'); "
+                    f"[importlib.import_module(m) for m in {modules!r}]; "
+                    f"assert not {{'house', 'boto3'}} & set(sys.modules)")
+            for folder in ("unzipped", "bundle"):
+                done = subprocess.run([sys.executable, "-I", "-S", "-c", code], cwd=Path(out) / folder,
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_hosted_never_imports_house_and_boto3_only_inside_a_function(self):
+        for path in (ROOT / "hosted").glob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                    tops = {name.split(".")[0] for name in names}
+                    self.assertNotIn("house", tops, path.name)
+                    if "boto3" in tops:
+                        self.assertNotIn(node, tree.body, path.name)
+
+
+class Template(unittest.TestCase):
+    """Read as text: the standard library has no YAML."""
+
+    def test_capacity_is_provisioned_inside_the_free_tier(self):
+        self.assertIn("BillingMode: PROVISIONED", TEMPLATE)
+        for unit in ("ReadCapacityUnits", "WriteCapacityUnits"):
+            found = [int(n) for n in re.findall(rf"{unit}: (\d+)", TEMPLATE)]
+            self.assertTrue(found and sum(found) <= 25, (unit, found))
+        self.assertRegex(TEMPLATE, r"AttributeName: expires\s+Enabled: true")
+
+    def test_every_handler_exists_and_every_function_has_its_log_group(self):
+        handlers = re.findall(r"Handler: (\S+)", TEMPLATE)
+        self.assertEqual(len(handlers), 3)
+        for handler in handlers:
+            module, name = handler.rsplit(".", 1)
+            self.assertTrue(callable(getattr(importlib.import_module(module), name)), handler)
+        self.assertEqual(TEMPLATE.count("Type: AWS::Logs::LogGroup"), len(handlers))
+
+    def test_the_runtime_is_the_pinned_python(self):
+        pinned = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+        self.assertIn(f"Runtime: python{pinned.rsplit('.', 1)[0]} ", TEMPLATE)
+
+
+class Stubs(unittest.TestCase):
+    def test_the_stubs_answer_without_raising(self):
+        self.assertEqual(api.handler({}, None)["statusCode"], 501)
+        self.assertFalse(poller.handler({}, None)["built"])
+        self.assertFalse(poller.refresh_guide({}, None)["built"])
+
+
+if __name__ == "__main__":
+    unittest.main()
