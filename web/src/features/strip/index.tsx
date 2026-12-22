@@ -12,6 +12,8 @@ export interface StripProps {
    * `data-state="tuning"` on itself.
    */
   sweep?: ReactNode;
+  /** The Screensaver key at the strip's foot. Left out only where the page already has one. */
+  saverKey?: boolean;
 }
 
 function Logo({ row }: { row: StationRow }) {
@@ -30,10 +32,11 @@ function Logo({ row }: { row: StationRow }) {
 
 /**
  * The now-playing strip: what is on, how far through the song, the stream's quality and the show
- * line at its foot. A tap opens the station's Last 10, and a tap on its logo the screensaver.
- * Folds to one line when nothing plays, and opens again when something does.
+ * line at its foot, with the Screensaver key at the end of it. A tap opens the station's Last 10; a
+ * tap on the key, or on the logo, the screensaver. Folds when nothing plays, and opens again when
+ * something does.
  */
-export default function Strip({ sweep }: StripProps) {
+export default function Strip({ sweep, saverKey = true }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
   const { stations, playing, actions } = onAir;
   const tuning = stations.find((s) => s.tuning) ?? null;
@@ -73,6 +76,7 @@ export default function Strip({ sweep }: StripProps) {
       className="strip"
       data-state={state}
       data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
+      data-saver={saverKey ? 'true' : undefined}
       aria-label="Now playing"
       style={stationStyle(row?.look)}
     >
@@ -86,7 +90,7 @@ export default function Strip({ sweep }: StripProps) {
         {says}
       </span>
       {row && (state === 'playing' || state === 'tuning') ? (
-        <Filled row={row} state={state} now={now} />
+        <Filled row={row} state={state} now={now} saverKey={saverKey} />
       ) : state === 'quiet' ? (
         <div className="strip-quiet">
           <Led tone="off" size={13} />
@@ -108,6 +112,12 @@ export default function Strip({ sweep }: StripProps) {
           {last ? <span>Last: {last}</span> : null}
         </div>
       )}
+      {/* The way into the screensaver, by name, in every state and in one place (#196). */}
+      {saverKey ? (
+        <a className="strip-key" href="#/screensaver">
+          <span>Screensaver</span>
+        </a>
+      ) : null}
       <div className="strip-sweep" data-slot="strip-sweep">
         {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
       </div>
@@ -115,7 +125,17 @@ export default function Strip({ sweep }: StripProps) {
   );
 }
 
-function Filled({ row, state, now }: { row: StationRow; state: StripState; now: number }) {
+function Filled({
+  row,
+  state,
+  now,
+  saverKey,
+}: {
+  row: StationRow;
+  state: StripState;
+  now: number;
+  saverKey: boolean;
+}) {
   const playing = state === 'playing';
   const song = isSong(row);
   // A stale feed shows its last good answer, whose song is long over: no bar for it.
@@ -178,7 +198,8 @@ function Filled({ row, state, now }: { row: StationRow; state: StripState; now: 
           </div>
         </div>
       </div>
-      {foot ? <div className="strip-foot">{foot}</div> : null}
+      {/* With the key at its end, the foot keeps its line when there is no show to say. */}
+      {foot || saverKey ? <div className="strip-foot">{foot || '\u00a0'}</div> : null}
       <a className="strip-open" href={href}>
         <span className="visually-hidden">{row.name}. Open its last 10 songs</span>
       </a>

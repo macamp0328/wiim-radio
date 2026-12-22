@@ -14,6 +14,7 @@ import {
 } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
+import { FaceIcon } from '../screensaver/FaceIcon';
 import Strip from '../strip';
 import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
@@ -267,6 +268,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
             ))}
 
             <KeyLink className="map-saver" tone="pink" depth="low" flush href="#/screensaver">
+              <FaceIcon />
               Screensaver
             </KeyLink>
           </div>
@@ -301,7 +303,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       </ul>
 
       <div className="map-strip">
-        <Strip />
+        {/* The Screensaver key is on the map above. */}
+        <Strip saverKey={false} />
       </div>
 
       {quiet ? null : (

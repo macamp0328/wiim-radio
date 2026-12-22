@@ -109,6 +109,8 @@ taller wide keys (section 14).
 - How the sample numbers are labelled: "Bare numbers everywhere". The sketch's "(sample)" is not
   printed, in the strip or on the keys.
 - Stopped: "collapse it, turn the on air light off."
+- Since #192 and #196 the strip also carries the Screensaver key (section 10), at the right end of
+  its foot, in every state. To hold it the folded strip is 42 px and "No speakers are on" is 76 px.
 
 ### Changed on 21 Dec 2026, after the design review of the built page
 
@@ -183,7 +185,7 @@ and `c-stopped.jpg` show the older strip.
 
 Screen F also draws a row for full screen and HTTPS, and one for the YouTube Music set-up. After
 Miles walked the page on his phone (#192), both are gone: "both pages just clutter the more menu".
-A row for the screensaver is there instead.
+A row for the screensaver is there instead, and it comes first.
 
 - "I don't think the streamer status needs to always be visible. Once they are on, they are
   stable. I think we could add an extra "settings" or "more" button and screen. This is
@@ -222,9 +224,16 @@ A row for the screensaver is there instead.
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
-- How it comes on: "Both" (its key on the map, and by itself when idle). Since #192 there are two
-  more ways in: a row in More, and the playing station's logo on the now-playing strip.
+- How it comes on: "Both" (its key on the map, and by itself when idle). Since #192 there are more
+  ways in: a row in More, and the playing station's logo on the now-playing strip.
 - The idle timer: "5 min, only while playing".
+- **On a phone it starts only when you open it** (#196, 22 Dec 2026): "sure that sounds fun".
+  Computers and tablets keep the 5 idle minutes. A phone is told by a finger for a pointer, nothing
+  that hovers, and a screen whose shorter side is under 600 px, never by its user agent.
+- **Easier to find** (#192, 22 Dec 2026): "Lets make the screensaver button easier to find." A
+  Screensaver key is at the foot of the strip on the main screen; its row in More comes first; on
+  the map its key carries a face. The place on the strip was picked from three by the session that
+  built it, and Miles can overrule it.
 - What it keeps: "The clock,The ticker" (the "Also on air" ticker).
 - **A tap on the ticker changes to that station** (#192), the one whose words are under the finger.
   A tap anywhere else still only closes the screensaver.

@@ -181,7 +181,8 @@ describe('strip: before the first answer', () => {
     );
     const before = region();
     expect(before).toHaveAttribute('data-state', 'loading');
-    expect(before).not.toHaveTextContent(/\S/);
+    // only the Screensaver key, which claims nothing
+    expect(before.textContent).toBe('Screensaver');
     await act(async () => {
       await store.getSnapshot().actions.refresh();
     });
@@ -244,7 +245,10 @@ describe('strip: stopped', () => {
     expect(r).toHaveAttribute('data-state', 'stopped');
     expect(r).toHaveTextContent('Nothing playing');
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    // nothing to open but the screensaver
+    expect(screen.getAllByRole('link')).toEqual([
+      screen.getByRole('link', { name: 'Screensaver' }),
+    ]);
     expect(r).not.toHaveTextContent('Minneapolis');
   });
 
@@ -495,5 +499,38 @@ describe('strip: the logo opens the screensaver', () => {
   it('is not there when nothing plays, as there is no logo', () => {
     strip('stopped');
     expect(way()).toBeNull();
+  });
+});
+
+describe('strip: the Screensaver key', () => {
+  const key = () => screen.queryByRole('link', { name: 'Screensaver' });
+
+  it.each(['house', 'phone', 'stopped', 'switching', 'no-speakers', 'stale'] as const)(
+    'is there by name in the %s set',
+    (set) => {
+      strip(set);
+      expect(key()).toHaveAttribute('href', '#/screensaver');
+      expect(region()).toContainElement(key());
+    },
+  );
+
+  it('keeps a foot to stand in when there is no show to say', () => {
+    const set = sampleSet('house');
+    for (const st of set.now.stations) {
+      delete st.on_now;
+      delete st.show;
+    }
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(region().querySelector('.strip-foot')).not.toBeNull();
+  });
+
+  it('is left out where the page already has one', () => {
+    strip('house', <Strip saverKey={false} />);
+    expect(key()).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the screensaver' })).toBeInTheDocument();
   });
 });

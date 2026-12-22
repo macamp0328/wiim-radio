@@ -10,34 +10,14 @@ import {
   Panel,
   StatusIcon,
 } from '../../theme';
+import { FaceIcon } from '../screensaver/FaceIcon';
 import './more.css';
 import { savedLine, streamersLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
-// A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
 // The YouTube Music set-up and the phone's HTTPS set-up have no row: they were clutter (#192).
-
-/** The screensaver's own picture: one of its faces, drawn as the icon set is. */
-function FaceIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="icon"
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      fill="none"
-      stroke="var(--ink)"
-      strokeWidth={2.4}
-      strokeLinecap="round"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8.8 9.6h.1M15.1 9.6h.1" strokeWidth={3} />
-      <ellipse cx="12" cy="15.4" rx="1.6" ry="2" />
-    </svg>
-  );
-}
 
 /** Rows held for the streamers until the server has named them, so the page below stays put. */
 const HELD = [0, 1, 2];
@@ -85,16 +65,16 @@ export default function More() {
   return (
     <>
       <LinkRow
-        icon={<MapIcon size={24} />}
-        title="Signal map"
-        sub="Where the stations are, and the time there"
-        href="#/map"
-      />
-      <LinkRow
         icon={<FaceIcon />}
         title="Screensaver"
         sub="The song, a clock and faces, full screen"
         href="#/screensaver"
+      />
+      <LinkRow
+        icon={<MapIcon size={24} />}
+        title="Signal map"
+        sub="Where the stations are, and the time there"
+        href="#/map"
       />
       {house ? (
         <Streamers

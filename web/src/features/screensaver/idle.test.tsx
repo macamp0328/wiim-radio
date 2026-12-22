@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider, type SampleSetName } from '../../api';
+import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { IDLE_MS, returnAddress, ScreensaverWatch } from './idle';
 
 const MINUTE = 60_000;
@@ -19,6 +20,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   Reflect.deleteProperty(document, 'visibilityState');
+  Reflect.deleteProperty(window.screen, 'width');
+  Reflect.deleteProperty(window.screen, 'height');
+  unstubMedia();
   document.body.innerHTML = '';
 });
 
@@ -69,6 +73,27 @@ describe('the screensaver by itself', () => {
     expect(on()).toBe(true);
     arrive();
     expect(returnAddress()).toBe('#/guide');
+  });
+
+  /** A thing worked by a finger, with a screen this big. */
+  function touchScreen(width: number, height: number) {
+    stubMedia({ '(pointer: coarse) and (hover: none)': true });
+    Object.defineProperty(window.screen, 'width', { configurable: true, value: width });
+    Object.defineProperty(window.screen, 'height', { configurable: true, value: height });
+  }
+
+  it('never comes on by itself on a phone', async () => {
+    touchScreen(427, 952);
+    watch();
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+  });
+
+  it('still comes on by itself on a tablet', async () => {
+    touchScreen(800, 1280);
+    watch();
+    await wait(IDLE_MS);
+    expect(on()).toBe(true);
   });
 
   it('never comes on while nothing is playing', async () => {

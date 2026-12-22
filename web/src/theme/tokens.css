@@ -105,8 +105,8 @@
   --space-4: 14px; /* the gap between the rows of the deck */
   --space-5: 16px; /* the edges of the wide layout */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
-  --strip-quiet: 64px; /* no speakers are on */
-  --strip-shut: 34px; /* nothing playing */
+  --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
+  --strip-shut: 42px; /* nothing playing: room for the Screensaver key */
   --tap: 44px; /* the biggest tap target; nothing is smaller than --tap-min */
   --tap-min: 40px;
 

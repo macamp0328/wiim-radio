@@ -1,6 +1,7 @@
 // The screensaver (screens H and O, issue #82): the signal map filling the window, the song large,
-// a clock and what else is on. It opens from its key on the map, and by itself when idle
-// (`ScreensaverWatch`, which the shell mounts). It fills whatever window it is in, phone or wide.
+// a clock and what else is on. It opens from its keys on the strip, in More and on the map, and, on
+// anything but a phone, by itself when idle (`ScreensaverWatch`, which the shell mounts). It fills
+// whatever window it is in, phone or wide.
 //
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
