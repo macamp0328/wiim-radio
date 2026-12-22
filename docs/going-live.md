@@ -67,7 +67,8 @@ Do them in this order. Nothing here costs anything.
    AWS_PROFILE=onair python3 -m hosted.deploy first
    ```
 
-   Every command starts by saying which account it is in.
+   *Undo:* `aws logout --profile onair`; without the name it signs out the other one. Every `hosted.deploy` command
+   starts by saying which account it is in.
 
 2. **Sign in to Cloudflare**, with the account that has the domain:
 
@@ -161,6 +162,7 @@ the typing is yours. They run from a clean copy of `main`.
 | Go back a version on AWS | `python3 -m hosted.deploy back` |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
 | Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
+| Make sure the alert counts (once, a few days after the start) | AWS: Billing and Cost Management, Cost Explorer, grouped by Service. The names it shows for Lambda, DynamoDB, CloudWatch, CloudWatch Events, S3 and Data Transfer must be those in `hosted/first.yaml`, letter for letter: the alert says nothing about a name it does not know. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
 Taking it down loses the song log and nothing else.
