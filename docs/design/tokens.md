@@ -22,6 +22,8 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 | Dark well | `#11150f` | Song boxes and readouts |
 | Readout green | `#b6ff4a` | Song titles in a dark well |
 | Readout teal | `#7fe0d4` | Artists in a dark well |
+| Readout cream | `#ffd9b0` | A programme in a dark well, where a song would be green |
+| Readout sand | `#c9b8a4` | The line under a programme |
 | Pink | `#ff7be9` | Saved, the listener bubble, the Screensaver key |
 | Pink, deep | `#b2409f` | The side of a pink key |
 | Amber | `#ffb347`, deep `#c77f1e` | The chosen side of House or This phone, tuning rings |
@@ -119,7 +121,7 @@ own 3 px outline and the gap between keys is tray, not ink.
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
-is cut under its name (34.5 px down), under its city (48.5), or between two lines of its song box (68,
+is cut under its name (34.5 px down; not while a key is down, since that one stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
 83, and 98 where the box has three lines of song), never through text, an edge or its foot. The rows
 move apart by the least that brings one of those to the tray's foot. CSS works it out
 (`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has (`shell/shell.css`):
@@ -131,6 +133,18 @@ move apart by the least that brings one of those to the tray's foot. CSS works i
 a break inside a word (9 px at the least). The size comes from the widths of the letters in
 `features/keys/what.ts`, measured from the font. Name and logo share a band 26 px high whatever the
 name, so city, lamp and song box stand on one line across a row.
+
+### The playing key
+
+It stays down, its lamp is lit, and it throws its station's light on the tray: `0 0 20px 6px` of the
+station's glow. The light lies under the neighbouring keys and never on them, and it does not move.
+
+### The key on a wide window
+
+138 px high: under the city, 14 px, the show on now without its host; and three lines of song. The
+show line stays empty where the song box already names the show. Only where the window is 1020 px wide
+and 620 high, or 900 wide and 780 high; a smaller one keeps the phone's key, so no station is pushed
+out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
 
 ### A phone on its side
 

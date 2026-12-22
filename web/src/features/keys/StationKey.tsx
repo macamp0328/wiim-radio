@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, stationMark, Well } from '../../theme';
-import { ems, nameEms, shortName, showsListeners, songBox, spokenName } from './what';
+import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
 export const LONG_PRESS_MS = 500;
@@ -71,6 +71,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
 export function StationKey(props: StationKeyProps) {
   const { station: st, onTune, onLast10, hintId, tune, waiting } = props;
   const box = songBox(st);
+  const programme = box.kind === 'programme';
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
@@ -177,12 +178,13 @@ export function StationKey(props: StationKeyProps) {
         <span className="stkey-city">{st.city}</span>
         <i className="stkey-lamp" data-lamp={lamp} aria-hidden="true" />
       </span>
+      <span className="stkey-show">{showOn(st)}</span>
       <Well as="span" className="stkey-song" data-kind={box.kind} data-stale={String(st.stale)}>
-        <Readout tone="green" className="stkey-main">
+        <Readout tone={programme ? 'cream' : 'green'} className="stkey-main">
           {box.main}
         </Readout>
         {box.sub ? (
-          <Readout tone="teal" className="stkey-sub">
+          <Readout tone={programme ? 'sand' : 'teal'} className="stkey-sub">
             {box.sub}
           </Readout>
         ) : null}

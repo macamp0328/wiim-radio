@@ -36,7 +36,7 @@ export function Readout({
   tone = 'green',
   className,
   ...rest
-}: HTMLAttributes<HTMLSpanElement> & { tone?: 'green' | 'teal' }) {
+}: HTMLAttributes<HTMLSpanElement> & { tone?: 'green' | 'teal' | 'cream' | 'sand' }) {
   return (
     <span className={className ? `readout ${className}` : 'readout'} data-tone={tone} {...rest} />
   );

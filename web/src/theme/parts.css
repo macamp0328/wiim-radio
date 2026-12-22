@@ -243,6 +243,14 @@
   color: var(--readout-teal);
 }
 
+.readout[data-tone="cream"] {
+  color: var(--readout-cream);
+}
+
+.readout[data-tone="sand"] {
+  color: var(--readout-sand);
+}
+
 .led {
   --led-size: 13px;
   --led-color: var(--led-off);
