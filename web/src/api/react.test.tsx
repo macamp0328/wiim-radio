@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSampleAudio } from './audio';
 import { apiMode, apiModeFor } from './index';
 import {
   createSampleStore,
@@ -9,7 +11,6 @@ import {
   sampleFromAddress,
   useOnAir,
   useServerClock,
-  usesSampleData,
 } from './react';
 
 // A tiny piece, the way a feature uses the hook.
@@ -28,6 +29,23 @@ function Piece({ label = 'piece' }: { label?: string }) {
         stop
       </button>
     </section>
+  );
+}
+
+function Phone() {
+  const { stations, phone, actions } = useOnAir();
+  return (
+    <>
+      <p>
+        {stations.length} stations, {phone.status}
+      </p>
+      <button type="button" onClick={() => actions.setMode('phone')}>
+        this phone
+      </button>
+      <button type="button" onClick={() => void actions.play(7)}>
+        play 7
+      </button>
+    </>
   );
 }
 
@@ -125,6 +143,21 @@ describe('<OnAirSample>', () => {
     expect(screen.getByLabelText('piece')).toHaveTextContent('playing The Current');
   });
 
+  it('still hears the speaker under StrictMode, which runs every effect cleanup once', async () => {
+    const audio = createSampleAudio();
+    render(
+      <StrictMode>
+        <OnAirSample set="stopped" audio={audio}>
+          <Phone />
+        </OnAirSample>
+      </StrictMode>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'this phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'play 7' }));
+    await waitFor(() => expect(screen.getByText('13 stations, playing')).toBeInTheDocument());
+    expect(audio.log[0]).toMatch(/^play /);
+  });
+
   it('takes a set that a test has changed', () => {
     const set = createSampleStore({ set: 'house' }).server.state;
     set.now.stations.length = 4;
@@ -184,10 +217,6 @@ describe('useServerClock', () => {
 
 describe('where the data comes from', () => {
   it('is sample data in the dev server and in tests, the server in a build and under dev:trial', () => {
-    expect(usesSampleData('development')).toBe(true);
-    expect(usesSampleData('test')).toBe(true);
-    expect(usesSampleData('production')).toBe(false);
-    expect(usesSampleData('trial')).toBe(false);
     expect(apiModeFor('development')).toBe('sample');
     expect(apiModeFor('trial')).toBe('live');
     expect(apiModeFor('production')).toBe('live');

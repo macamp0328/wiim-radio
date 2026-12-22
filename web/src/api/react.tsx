@@ -90,7 +90,8 @@ export function OnAirSample({ children, ...options }: OnAirSampleProps) {
     current = { set: options.set, ...createSampleStore(options) };
     setMade(current);
   }
-  useEffect(() => () => current.store.destroy(), [current]);
+  // No `destroy()` on the way out: the store's timers already stop when its last listener leaves, and
+  // StrictMode runs an effect's cleanup once on a store that is then used again (#128).
   return <OnAirProvider store={current.store}>{children}</OnAirProvider>;
 }
 
@@ -102,16 +103,14 @@ export function sampleFromAddress(search: string): SampleSetName {
   return isSampleSetName(name) ? name : 'house';
 }
 
+// The sample sets are used in the dev server and in tests; a build and `dev:trial` talk to `/api`.
 let shared: Store | null = null;
-
-/** The sample sets are used in the dev server and in tests; a build and `dev:trial` talk to `/api`. */
-export function usesSampleData(mode: string): boolean {
-  return mode === 'development' || mode === 'test';
-}
 
 function sharedStore(): Store {
   if (shared) return shared;
-  if (usesSampleData(import.meta.env.MODE)) {
+  // Written out, not `usesSampleData(...)`: the bundler has to see the answer before it decides what
+  // to keep, or the sample server and fixtures ship in the production build (#137, build.test.ts).
+  if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
     const set = sampleFromAddress(globalThis.location?.search ?? '');
     // Through the same client as the real thing, with a moment's delay so loading can be seen, and
     // a switch that takes a couple of seconds so Tuning in can be seen.

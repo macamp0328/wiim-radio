@@ -86,7 +86,7 @@ all of them now; a feature never edits `src/shell`.
 | `#/screensaver` | Screensaver |
 | `#/last10` | Last 10 of the playing station |
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
-| `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |
+| `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece (not in the production build) |
 
 An address nobody declared shows the deck. The list lives in `src/shell/routes.ts`.
 
@@ -207,7 +207,10 @@ progress with `useServerClock()` and `songProgress(station, now)`, which use the
 
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
-`npm run dev:trial` and a production build send the same calls to same-origin `/api`. Pick the set
+`npm run dev:trial` and a production build send the same calls to same-origin `/api`. **The
+production build carries no sample data** and so has no bench: the build stops if the sample server or
+a fixture would ship (`vite.config.ts`). In code the page draws, never use them except behind a mode
+check the bundler can see, as `sharedStore` in `src/api/react.tsx` does. Pick the set
 in dev with a query parameter, no code change: `http://localhost:5173/?sample=stopped`.
 
 | `?sample=` | The house is |
@@ -278,7 +281,9 @@ defineBench({
 A page can pass its own `provide(children, sample)` to wrap differently, and a state can wrap
 itself, since `render` returns any node. The default lives in `src/bench/provide.tsx`.
 
-The bench builds with the page (in its own chunk), so a preview can show every state.
+The production build leaves the bench out, because it runs on the sample sets: `/next/` shows the
+deck for `#/bench`. Look at it with `npm run dev`. The design check builds with `--mode design`, which
+keeps it.
 
 ## The design check
 

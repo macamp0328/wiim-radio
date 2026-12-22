@@ -21,7 +21,9 @@ import { recordedStatus } from './status';
 import { recordedVersion } from './version';
 
 /** The moment everything was recorded, in the server's clock. The sample server moves it to now. */
-export const BASE_NOW = recordedNow.now;
+// (Read inside a "pure" call: a bare property read at the top level would make the bundler keep the
+// whole recording in the production build.)
+export const BASE_NOW = /* @__PURE__ */ (() => recordedNow.now)();
 
 export const SAMPLE_SET_NAMES = [
   'house',

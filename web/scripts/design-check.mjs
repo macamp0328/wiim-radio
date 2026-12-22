@@ -156,7 +156,13 @@ const BREAKS = [
 
 const started = Date.now();
 const dist = mkdtempSync(join(tmpdir(), 'onair-dist-'));
-await build({ root: web, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+// Not `production`: that build has no bench, and this check looks at every bench state.
+await build({
+  root: web,
+  mode: 'design',
+  logLevel: 'error',
+  build: { outDir: dist, emptyOutDir: true },
+});
 const inPage = readFileSync(new URL('design-check/in-page.js', import.meta.url), 'utf8');
 
 const wanted = (page, extra = '') => {
