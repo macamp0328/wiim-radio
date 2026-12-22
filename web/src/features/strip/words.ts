@@ -97,12 +97,13 @@ export function showLine(st: Station): string {
   return lead && then ? `${lead}. ${then}` : lead || then;
 }
 
-export type StripState = 'playing' | 'tuning' | 'stopped' | 'quiet';
+/** `loading`: the first answer is not in, so the strip does not yet know, and says nothing. */
+export type StripState = 'loading' | 'playing' | 'tuning' | 'stopped' | 'quiet';
 
 /**
  * What a screen reader is told when the song changes. It is the same words for the whole of a
  * song, so the live region speaks once per song and not on every tick of the progress. It is
- * empty while tuning and when stopped.
+ * empty while tuning, when stopped and before the first answer.
  */
 export function announcement(
   state: StripState,

@@ -401,6 +401,7 @@
 
 .link-row-sub {
   overflow: hidden;
+  --may-cut: ellipsis; /* a hint: the row's title is never cut */
   font: 400 var(--text-3) / var(--lh-label-clip) var(--font-label);
   text-overflow: ellipsis;
   text-transform: uppercase;

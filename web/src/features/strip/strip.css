@@ -116,6 +116,7 @@
 .strip-city {
   min-width: 0;
   overflow: hidden;
+  --may-cut: ellipsis; /* the name and the quality come first */
   font-size: var(--text-3);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
@@ -137,6 +138,7 @@
 /* The title has the whole width of the body; the artist has a line of its own beneath it. */
 .strip-title {
   overflow: hidden;
+  --may-cut: ellipsis; /* one line of a song: the whole of it is in Last 10 */
   font: 400 var(--text-4) / var(--lh-name-clip) var(--font-name);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -145,6 +147,7 @@
 .strip-artist {
   min-height: calc(1em * var(--lh-label-clip));
   overflow: hidden;
+  --may-cut: ellipsis; /* one line, like the title */
   font: 400 var(--text-6) / var(--lh-label-clip) var(--font-label);
   text-overflow: ellipsis;
   white-space: nowrap;

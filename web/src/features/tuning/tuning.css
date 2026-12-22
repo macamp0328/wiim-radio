@@ -444,6 +444,7 @@
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
+  --may-cut: ellipsis; /* the name comes first */
   font-size: var(--text-3);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;

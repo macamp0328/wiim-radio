@@ -57,12 +57,14 @@
 .demo-song > span:first-child {
   display: -webkit-box;
   overflow: hidden;
+  --may-cut: ellipsis;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .demo-song > span:last-child {
   overflow: hidden;
+  --may-cut: ellipsis;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -180,6 +182,7 @@
 
 .demo-clip {
   overflow: hidden;
+  --may-cut: ellipsis;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -164,6 +164,34 @@ describe('strip: progress by the server clock', () => {
   });
 });
 
+describe('strip: before the first answer', () => {
+  it('claims nothing, and opens at once when a station is playing', async () => {
+    const server = createSampleServer({ set: 'house' });
+    const store = createStore({
+      client: createClient({ fetch: server.fetch }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Strip />
+      </OnAirProvider>,
+    );
+    const before = region();
+    expect(before).toHaveAttribute('data-state', 'loading');
+    expect(before).not.toHaveTextContent(/\S/);
+    await act(async () => {
+      await store.getSnapshot().actions.refresh();
+    });
+    expect(region()).toHaveAttribute('data-state', 'playing');
+    // a new box, so its height has nothing to move from
+    expect(region()).not.toBe(before);
+    store.destroy();
+  });
+});
+
 describe('strip: no timing', () => {
   it('has no bar for a station with no timing, and no empty one either', () => {
     const set = sampleSet('house');
@@ -417,7 +445,7 @@ describe('strip: no speakers are on', () => {
 
   it('is not said while the first answer is still loading', () => {
     mount({ set: 'no-speakers', ask: true });
-    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).toHaveAttribute('data-state', 'loading');
     expect(region()).not.toHaveTextContent('No speakers are on');
   });
 
