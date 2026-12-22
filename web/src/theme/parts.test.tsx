@@ -72,10 +72,16 @@ describe('ScreenFrame and LinkRow', () => {
     expect(back).toHaveAttribute('data-tone', 'amber');
   });
 
-  it('goes back to the deck unless told otherwise, and can be bare', () => {
-    render(<ScreenFrame title="Screensaver" bare />);
-    expect(screen.queryByRole('heading')).toBeNull();
+  it('goes back to the deck unless told otherwise', () => {
+    render(<ScreenFrame title="Map" />);
     expect(screen.getByRole('link', { name: 'Back to the deck' })).toHaveAttribute('href', '#/');
+  });
+
+  it('draws nothing of its own round a bare screen, not even a way back', () => {
+    render(<ScreenFrame title="Screensaver" bare />);
+    expect(screen.getByRole('region', { name: 'Screensaver' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('puts a screen\u2019s own small text beside its heading', () => {

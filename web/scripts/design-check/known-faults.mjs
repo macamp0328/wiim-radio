@@ -14,13 +14,11 @@ export const KNOWN = [
   { owner: 'sweep-views', check: 'short', sel: '.guide-sub in .guide-grid' },
   { owner: 'sweep-views', check: 'short', sel: '.guide-title' },
   { owner: 'sweep-views', check: 'short', sel: '.guide-title in .guide-grid' },
-  { owner: 'sweep-views', check: 'short', sel: '.key.screen-back in .shell-side' },
   { owner: 'sweep-views', check: 'short', sel: '.saver-lines p in .saver-words' },
   { owner: 'sweep-views', check: 'short', sel: '.saver-run b in .saver-crawl' },
   { owner: 'sweep-views', check: 'short', sel: '.saver-run li in .saver-crawl' },
   { owner: 'sweep-views', check: 'short', sel: '.saver-show in .saver-words' },
   { owner: 'sweep-views', check: 'short', sel: '.saver-step' },
-  { owner: 'sweep-views', check: 'covered', sel: '.key.screen-back' },
 ];
 
 // Looks like a fault to a ruler, and is meant. Each needs its reason. With `upTo`, only up to that

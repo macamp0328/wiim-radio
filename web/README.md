@@ -120,7 +120,7 @@ A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by
 
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
-songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
+songs and YouTube Music go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
 
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
