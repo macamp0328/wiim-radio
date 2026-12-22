@@ -1,8 +1,8 @@
 # hosted/: the radio on the internet
 
 The backend of the hosted site (epic #33): AWS Lambda, DynamoDB and EventBridge Scheduler, inside
-the permanent free tier. It imports `onair/` as it is and never `house/`. **Nothing has been
-deployed**: [`docs/going-live.md`](../docs/going-live.md) is Miles's list for it (#94), and "Deploying" below is how it works.
+the permanent free tier. It imports `onair/` as it is and never `house/`. **It is live
+since 22 Dec 2026**: [`docs/going-live.md`](../docs/going-live.md) is Miles's list for it (#94), and "Deploying" below is how it works.
 
 | File | What it is |
 | :--- | :--- |
@@ -215,13 +215,14 @@ in Chrome all 13 stations played under the page's content policy with nothing re
   GitHub later; a GitHub workflow that runs the same commands would be the way to automate it.
 - **Another domain:** `SITE` in `check_site.py`, `name` in `web/wrangler.jsonc`, and the custom domain in Cloudflare.
 
-Checked on 22 Dec 2026, without an AWS account: `cfn-lint` finds nothing in either template; SAM's own translator turns
+Checked on 22 Dec 2026, before the first deploy: `cfn-lint` finds nothing in either template; SAM's own translator turns
 `template.yaml` into the resources expected, with both permissions that
 [a public Function URL needs since October 2025](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html);
 [`python3.14` is a Lambda runtime](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html); and AWS's public image
-of it (`public.ecr.aws/lambda/python:3.14-arm64`) has the time zones in `/usr/share/zoneinfo`, and `boto3`. **Not checked, because
-only a real deploy can:** the live runtime itself, how long scrypt takes there, whether a station refuses AWS's addresses,
-and the limits of Miles's account.
+of it (`public.ecr.aws/lambda/python:3.14-arm64`) has the time zones in `/usr/share/zoneinfo`, and `boto3`. **The first deploy
+showed, the same day:** the live runtime works; signing in takes 0.8 s, scrypt included; no station refuses AWS's addresses
+(25 rounds in 25 minutes, none failed); `off` and `on` work; and the account may run only 10 functions at once, so the site
+has no cap of its own until AWS raises that.
 
 ## What it costs
 
