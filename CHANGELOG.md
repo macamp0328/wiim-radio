@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v43 (22 Dec 2026): On Air gets its own icons
+
+- New: an app icon for the new page: a cream boombox built like a station key, on amber. Add `/next/` to a phone's home screen to see it. The browser tab shows one station key with its lamp lit. Today's page keeps its old icon until the swap (#85).
+- New: a picture for when somebody shares a link to the new page.
+- Changed: every key on the new page now has an icon from one set, drawn in the same ink line: Last 10, Guide, Stop and More joined Save and Share, and the rows on More, the Map or Guide switch, Close, Back and the arrows match them.
+- New: four one-colour pictures of a small radio for the Mac menu bar (all good, worth a look, not serving, working), in place of the 📻 emoji. The menu bar item shows them once its own change, in the `helpers` folder, is merged and Hammerspoon is reloaded.
+
 ## v42 (21 Dec 2026): The radio core is ready to share with the hosted site
 
 - Changed: nothing you would notice on the Mac. The part that keeps what every station is playing, how its feed is doing and the programme guide moved out of the dashboard into the shared radio core, so the hosted site can use the same code (#89, part of #33).
