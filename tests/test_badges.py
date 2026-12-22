@@ -53,7 +53,7 @@ class WordTests(unittest.TestCase):
                       "We Three Kings (Remastered)", "Carol of the Bells - 2004 Remaster",
                       "O Tannenbaum", "It\u2019s the Most Wonderful Time of the Year",
                       "Little Saint Nick", "Run Rudolph Run", "Mele Kalikimaka (feat. Somebody)",
-                      "Jingle-Bells", "Santa\x92s on His Way", "Santa Clause Goes Straight to the Ghetto"):
+                      "Jingle-Bells", "Noel Nouvelet", "No\u00ebl Blanc", "Santa\x92s on His Way", "Santa Clause Goes Straight to the Ghetto"):
             self.assertTrue(self.merry(title=title), title)
 
     def test_an_ordinary_title_needs_the_artist_or_album_to_agree(self):

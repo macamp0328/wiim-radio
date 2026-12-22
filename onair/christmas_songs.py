@@ -41,6 +41,8 @@ Here We Come A Carolling
 Children Go Where I Send Thee
 Mary's Boy Child
 No Room at the Inn
+Noel Nouvelet
+Noel Blanc
 Joy to the World | nat king cole; bing crosby; sufjan stevens; mariah carey; andy williams
 Go Tell It on the Mountain | mahalia jackson; colossus brass; blind boys; simon garfunkel
 The First Snowfall | over the rhine; bing crosby
