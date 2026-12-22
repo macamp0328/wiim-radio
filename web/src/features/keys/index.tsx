@@ -45,6 +45,9 @@ export default function Keys() {
 
   return (
     <Panel
+      // A new box when the first answer comes, as the strip is, so that its foot is in its place at
+      // once and slides only when the strip does (keys.css). No key is in it before that.
+      key={onAir.ready ? 'ready' : 'loading'}
       tone="tray"
       as="section"
       className="keys-tray"
