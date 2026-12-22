@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 UNKNOWN = "unknown"
 PULSES = ("breathe", "beat", "swing", "swell", "shimmer", "steady")   # the light's gentle motion while a station plays
 LOOK = ("hue", "lightness", "pulse", "pulse_period", "latitude", "longitude", "time_zone")  # what makes up a station's look
+FM_BAND = (87.5, 108.0)       # MHz, the FM broadcast band in the United States
 NOT_APPLICABLE = "n/a"       # the question does not arise: a delay for a feed that gives no start times
 YES, NO, SOMETIMES = "yes", "no", "sometimes"
 NOT_SEEN = "not_seen"        # looked for and not seen. Weaker than "no": see how many looks it rests on
@@ -113,6 +114,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("longitude", "lon",
           "The longitude of the station's city in degrees, the real one.",
           None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("frequency", "MHz",
+          "The station's FM frequency in MHz, for where it sits on the page's tuning dial. Stated here, never read "
+          "out of the station's name. A web-only channel gives its parent station's; a station with none says n/a.",
+          None, UNKNOWN, read_by="Station.look, sent in /api/now"),
 ]}
 
 BUNDLES: Dict[str, Dict[str, Any]] = {
@@ -180,6 +185,9 @@ def _look_problems(name: str, plain: Any) -> List[str]:
     elif name == "pulse_period":
         if not (is_number and plain > 0) and plain != NOT_APPLICABLE:
             return [f"pulse_period cannot be {plain!r}; it is a number of seconds or {NOT_APPLICABLE!r}"]
+    elif name == "frequency":
+        if not (is_number and FM_BAND[0] <= plain <= FM_BAND[1]) and plain != NOT_APPLICABLE:
+            return [f"frequency cannot be {plain!r}; it is a number of MHz from {FM_BAND[0]} to {FM_BAND[1]}, or {NOT_APPLICABLE!r}"]
     elif name == "time_zone":
         try:
             ZoneInfo(plain)

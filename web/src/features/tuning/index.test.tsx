@@ -13,7 +13,7 @@ import Keys from '../keys';
 import Light from '../light';
 import Strip from '../strip';
 import TuningWatch, { LOCK_MS, SETTLE_MS, TUNE_MAX_MS, TUNE_MIN_MS } from './index';
-import { overshoot, pipAt } from './TuningSweep';
+import { dialAt, overshoot, PIP_ROOM, pipAt, rows } from './TuningSweep';
 
 /** How long the pretend house takes to switch. */
 const SWITCH_MS = 3000;
@@ -97,11 +97,12 @@ describe('tuning: a house switch', () => {
     expect(dial()).toHaveTextContent('Tuning the house to');
     expect(dial()).toHaveTextContent('WYEP 91.3');
     expect(dial()).toHaveTextContent('Gathering the streamers ...');
-    // one pip for every station, the needle from the old one (The Current) to the new (WYEP)
+    // one pip for every station, the needle from the old one (The Current) to the new (WYEP),
+    // each at its own place on the FM dial
     const pips = dial()?.querySelectorAll('.tune-pip') ?? [];
     expect(pips.length).toBe(document.querySelectorAll('.stkey').length);
-    expect(run()).toHaveAttribute('data-from', String(pipAt(3, pips.length)));
-    expect(run()).toHaveAttribute('data-to', String(pipAt(6, pips.length)));
+    expect(run()).toHaveAttribute('data-from', String(dialAt(89.3)));
+    expect(run()).toHaveAttribute('data-to', String(dialAt(91.3)));
 
     // well past the shortest, the switch is still underway: so is the motion
     await pass(SWITCH_MS - 500);
@@ -218,12 +219,9 @@ describe('tuning: this phone', () => {
     expect(heard()).toBe(`Tuning in: ${key(1).getAttribute('aria-label')?.split(',')[0]}`);
     expect(key(1)).toHaveAttribute('data-tune', 'tuning');
     expect(key(7)).not.toHaveAttribute('data-tune');
-    // from where the needle was heading, and the sign warms from cold again
-    expect(run()).toHaveAttribute(
-      'data-from',
-      String(pipAt(6, document.querySelectorAll('.stkey').length)),
-    );
-    expect(run()).toHaveAttribute('data-to', '0');
+    // from where the needle was heading (WYEP 91.3), to KUTX 98.9, and the sign warms from cold again
+    expect(run()).toHaveAttribute('data-from', String(dialAt(91.3)));
+    expect(run()).toHaveAttribute('data-to', String(dialAt(98.9)));
     expect(light().querySelector('.light-sign')).not.toBe(first);
     // the shortest counts from the second press
     act(() => audio.emit('playing'));
@@ -270,6 +268,96 @@ describe('tuning: reduced motion', () => {
   });
 });
 
+/** The house with its stations' frequencies changed: `null` from a station, or left out of the answer. */
+function deckWith(frequency: (slot: number) => number | null | undefined) {
+  const server = createSampleServer({ set: 'house', switchMs: SWITCH_MS });
+  for (const st of server.state.now.stations) {
+    if (!st.look) continue;
+    const mhz = frequency(st.slot);
+    if (mhz === undefined) delete st.look.frequency;
+    else st.look.frequency = mhz;
+  }
+  const store = createStore({
+    client: createClient({ fetch: server.fetch }),
+    audio: createSampleAudio(),
+    storage: null,
+    poll: false,
+    seed: server.seed(),
+  });
+  render(
+    <OnAirProvider store={store}>
+      <Keys />
+      <Strip />
+    </OnAirProvider>,
+  );
+}
+
+const pips = () => [...(dial()?.querySelectorAll<HTMLElement>('.tune-pip') ?? [])];
+const marks = () =>
+  [...(dial()?.querySelectorAll('.tune-scale span') ?? [])].map((s) => s.textContent);
+
+describe('tuning: the FM dial', () => {
+  it('puts each pip at its frequency, with the band printed under it', async () => {
+    deck();
+    await press(5); // WXPN 88.5
+    expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'fm');
+    expect(marks()).toEqual(['88', '92', '96', '100', '104', '108']);
+    // 88.5 is towards the left end, 105.9 towards the right
+    const target = dial()?.querySelector<HTMLElement>('.tune-pip[data-target="true"]');
+    expect(target?.style.left).toBe(`${dialAt(88.5)}%`);
+    expect(pips().map((p) => p.style.left)).toContain(`${dialAt(105.9)}%`);
+    // WWOZ, WFUV and WNCU share 90.7: the same place, each on a row of its own
+    const shared = pips().filter((p) => p.style.left === `${dialAt(90.7)}%`);
+    expect(shared).toHaveLength(3);
+    expect(new Set(shared.map((p) => p.dataset.row)).size).toBe(3);
+  });
+
+  it('gives a plain, even dial with no numbers when the server sends no frequency', async () => {
+    deckWith(() => undefined);
+    await press(7);
+    expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'even');
+    expect(marks()).toEqual([]);
+    expect(pips()).toHaveLength(13);
+    expect(run()).toHaveAttribute('data-from', String(pipAt(3, 13)));
+    expect(run()).toHaveAttribute('data-to', String(pipAt(6, 13)));
+  });
+
+  it('leaves a station with no frequency off the FM dial, and starts off its end from one', async () => {
+    deckWith((slot) => (slot === 4 ? null : 90 + slot));
+    await press(7);
+    expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'fm');
+    expect(pips()).toHaveLength(12);
+    expect(run()).toHaveAttribute('data-from', '-2');
+    expect(run()).toHaveAttribute('data-to', String(dialAt(97)));
+  });
+
+  it('draws the even dial when the station being tuned has no frequency', async () => {
+    deckWith((slot) => (slot === 7 ? null : 90 + slot));
+    await press(7);
+    expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'even');
+    expect(pips()).toHaveLength(13);
+  });
+
+  it('runs from 88 to 108, and holds what is off the band at its end', () => {
+    expect(dialAt(88)).toBe(0);
+    expect(dialAt(98)).toBe(50);
+    expect(dialAt(108)).toBe(100);
+    expect(dialAt(87.5)).toBe(0);
+    expect(dialAt(120)).toBe(100);
+  });
+
+  it('gives pips that would cover one another rows of their own', () => {
+    expect(rows([0, 50, 100])).toEqual([0, 0, 0]);
+    // five on one spot: the line, one up, one down, then further out
+    expect(rows([10, 10, 10, 10, 10])).toEqual([0, -1, 1, -2, 2]);
+    // back on the line as soon as there is room again, whatever order they come in
+    expect(rows([10 + PIP_ROOM, 10, 11])).toEqual([0, 0, -1]);
+    // more than the rows can part: each still has a row
+    expect(rows(Array(7).fill(10))).toHaveLength(7);
+    expect(rows(Array(7).fill(10)).every((r) => r >= -2 && r <= 2)).toBe(true);
+  });
+});
+
 describe('tuning: the words and the dial', () => {
   it('adds no status role and no em dash, and the dial is not read aloud', async () => {
     deck();
@@ -279,7 +367,7 @@ describe('tuning: the words and the dial', () => {
     expect(document.body.textContent).not.toContain('\u2014');
   });
 
-  it('spreads the pips from end to end, and never swings off the dial', () => {
+  it('spreads the even pips from end to end, and never swings off the dial', () => {
     expect(pipAt(0, 13)).toBe(0);
     expect(pipAt(12, 13)).toBe(100);
     expect(pipAt(0, 1)).toBe(50);

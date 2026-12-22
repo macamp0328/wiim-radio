@@ -57,6 +57,7 @@ describe('sample sets', () => {
       lat: 45.52,
       lon: -122.68,
       zone: 'America/Los_Angeles',
+      frequency: 89.1,
     });
     expect(status.feeds).toHaveLength(18);
     expect(guide.stations).toHaveLength(18);

@@ -249,6 +249,7 @@
   };
   const COLOURS =
     /(?:rgba?|hsla?|oklch|oklab|lab|lch|color|color-mix)\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}/gi;
+  const SPECKLE = /radial-gradient\((?:[^()]|\([^()]*\))*? 1px, [^)]*\) 1\.2px\)/g;
   /** Every plain colour that can be behind `el`: each colour of a gradient counts. */
   function grounds(el) {
     const layers = [];
@@ -257,8 +258,10 @@
     for (let up = el; up && !solid; up = up.parentElement) {
       const s = cs(up);
       const image = s.backgroundImage;
-      const stops = image.includes('gradient(') ? (image.match(COLOURS) ?? []).map(rgba) : [];
-      // The faceplate's speckle is dots of 1 px on the plain colour under it, not a ground.
+      // The faceplate's speckle is dots of 1 px on the plain colour under it, not a ground, whether
+      // it stands alone or under the fades at the faceplate's two ends (--faceplate-paint).
+      const paint = image.replace(SPECKLE, '');
+      const stops = paint.includes('gradient(') ? (paint.match(COLOURS) ?? []).map(rgba) : [];
       if (stops.length && !image.startsWith('radial-gradient')) {
         layers.push(stops);
         solid = stops.every((c) => c[3] > 0.98);

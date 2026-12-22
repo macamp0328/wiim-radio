@@ -343,9 +343,10 @@ from the audio, since the label a stream sends can be wrong: WYEP and WUNC both 
 128k. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
-and `pulse_period`), and the real `latitude`, `longitude` and `time_zone` of its city. The dashboard
+and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
+`frequency` (never read from the name; a web-only channel gives its parent station's). The dashboard
 sends them with every station in `/api/now` as one `look` object, for the redesigned page's keys,
-ON AIR light and map. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
+ON AIR light, map and tuning dial. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
 has a step to choose them.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the

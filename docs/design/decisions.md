@@ -51,6 +51,17 @@ measures most of it.
 - Dark when nothing is playing.
 - From the sweep: the unlit letters are a little lighter (`#8b7681`), so the sign can be read when it
   is off.
+- Walking through the page on his phone, 22 Dec 2026 (#189): "Tapping the ON AIR logo should play
+  some radio static, or sound like someone tapping a mic to check it." A tap gets one or the other,
+  made in the browser, quiet and under a second, and the sign moves with it. It never touches what
+  is playing.
+
+### The speckle, 22 Dec 2026 (#189)
+
+Miles, walking through the page on his phone: "The background's dots stop above Android's
+back/home/apps buttons, but the colour continues. It looks wrong." They ended the same way under
+the address bar. A page cannot paint on those bars, so the speckle now fades into the plain colour
+towards both ends and stops in no line. Where the page does reach behind a bar, the dots run through.
 
 ## 3. Station keys and the tray (A, #70)
 
@@ -90,7 +101,9 @@ measures most of it.
 Miles was shown four look changes, before and after, and said "Build all four". The two on the keys:
 
 - **The playing key glows** in its station's own colour. The light lies on the tray, under the keys
-  beside it, and does not move.
+  beside it, and does not move. Walking through the page on his phone later that day (#189): "The
+  glow of the station keys seems a bit too large and butts up against other stations." The light now
+  ends in the gap between keys.
 - **Programmes are cream in the song box,** with the line under them in sand. Songs stay green and
   teal, so talk and music can be told apart at a glance.
 
@@ -144,6 +157,9 @@ and `c-stopped.jpg` show the older strip.
 - After the first motion round: "Go further". After the second: "This is it".
 - What that is: the light warms up letter by letter and spills its glow, the dial needle sweeps
   and wobbles across a pip for every station, and the key's lamp throws rings.
+- Walking through the page on his phone, 22 Dec 2026 (#189): "The tuning animation for a new station
+  should be based on the station's actual broadcast signal: 88.9 should be towards the left, for
+  example." So the dial is an 88 to 108 FM dial.
 
 ## 6. The keys along the bottom (A, D, #73, #74)
 
