@@ -22,7 +22,7 @@ import { Led } from './Led';
 import { stationMark } from './mark';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
-import { LinkRow, ScreenFrame } from './Screen';
+import { LinkRow, ScreenAside, ScreenFrame } from './Screen';
 import { Sheet } from './Sheet';
 import { Stub } from './Stub';
 import { type StationLook, stationColours } from './station';
@@ -451,6 +451,7 @@ export default defineBench({
       render: () => (
         <div className="demo-screen">
           <ScreenFrame title="Status" backHref="#/more" backLabel="Back to More">
+            <ScreenAside>as of 3:40 PM</ScreenAside>
             <Stub name="status" issue="#78" />
           </ScreenFrame>
         </div>

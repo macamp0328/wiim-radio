@@ -433,6 +433,17 @@
   -webkit-line-clamp: var(--song-lines, 2);
 }
 
+/* The box has one line more than that, for what comes under the first text. With nothing there (a
+   feed's note, a programme with no host, a song with no artist) the first text has that line too;
+   with both an artist and a late feed's note, it gives one up. */
+.stkey-main:last-child {
+  -webkit-line-clamp: calc(var(--song-lines, 2) + 1);
+}
+
+.stkey-main:has(~ .stkey-sub ~ .stkey-note) {
+  -webkit-line-clamp: calc(var(--song-lines, 2) - 1);
+}
+
 .stkey-sub {
   display: block;
   flex: none;
@@ -442,11 +453,7 @@
   white-space: nowrap;
 }
 
-/* A late feed says so quietly in a third line, and gives the song one line. */
-.stkey-song[data-stale="true"] .stkey-main {
-  -webkit-line-clamp: calc(var(--song-lines, 2) - 1);
-}
-
+/* A late feed says so quietly in the last line. */
 .stkey-note {
   flex: none;
   overflow: hidden;

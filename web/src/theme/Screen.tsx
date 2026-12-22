@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BackIcon, ChevronIcon } from './icons';
 import { KeyLink } from './Key';
 
 export interface ScreenFrameProps {
   /** The heading, and the name of the region for screen readers. */
   title: string;
-  /** Small text at the right of the heading ("round the back"). */
+  /** Small text at the right of the heading ("round the back"). A screen whose words change with
+      its data leaves this out and draws a `ScreenAside`. */
   aside?: string;
   /** Where the back crumb goes. Default: the deck. */
   backHref?: string;
@@ -14,6 +16,19 @@ export interface ScreenFrameProps {
   /** Full bleed: no heading and no padding, only the back crumb floating at the bottom. */
   bare?: boolean;
   children?: ReactNode;
+}
+
+/** The frame's place for a `ScreenAside`: undefined outside a frame, null before it is drawn. */
+const AsideSlot = createContext<HTMLElement | null | undefined>(undefined);
+
+/**
+ * Small text at the right of the screen's own heading, from inside the screen ("9 saved"). On the
+ * bench, where a piece is drawn without its frame, it stands where it is written.
+ */
+export function ScreenAside({ children }: { children?: ReactNode }) {
+  const slot = useContext(AsideSlot);
+  if (slot === undefined) return <p className="screen-aside">{children}</p>;
+  return slot ? createPortal(children, slot) : null;
 }
 
 /**
@@ -29,6 +44,7 @@ export function ScreenFrame({
   bare,
   children,
 }: ScreenFrameProps) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     // It takes focus when it opens (shell/useScreenNav), so a screen reader hears where it is.
     <section
@@ -40,10 +56,16 @@ export function ScreenFrame({
       {bare ? null : (
         <header className="screen-head">
           <h2 className="screen-title">{title}</h2>
-          {aside ? <span className="screen-aside">{aside}</span> : null}
+          {aside ? (
+            <span className="screen-aside">{aside}</span>
+          ) : (
+            <span className="screen-aside" ref={setSlot} />
+          )}
         </header>
       )}
-      <div className="screen-body">{children}</div>
+      <div className="screen-body">
+        <AsideSlot.Provider value={slot}>{children}</AsideSlot.Provider>
+      </div>
       <KeyLink className="screen-back" tone="amber" href={backHref}>
         <BackIcon size={20} />
         {backLabel}

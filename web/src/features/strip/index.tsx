@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
-import { Key, Led, Panel, stationMark, stationStyle, Well } from '../../theme';
+import { Key, Led, Panel, stationMark, stationStyle, usePicture, Well } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
 import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
@@ -16,21 +16,13 @@ export interface StripProps {
 
 function Logo({ row }: { row: StationRow }) {
   const href = safeHref(row.logo);
-  // The drawn mark stays until the picture has really loaded, so a slow logo is never a blank box.
-  const [state, setState] = useState<{ href: string; ok: boolean } | null>(null);
-  const loaded = state?.href === href && state.ok;
-  const failed = state?.href === href && !state.ok;
+  // The drawn mark stays until the picture can be painted, so a slow logo is never a blank box.
+  const { ready, failed, img } = usePicture(href);
   return (
     <Well tone="white" className="strip-logo" aria-hidden="true">
-      {loaded ? null : stationMark(row.name)}
+      {ready ? null : stationMark(row.name)}
       {href && !failed ? (
-        <img
-          src={href}
-          alt=""
-          data-loaded={loaded ? 'true' : undefined}
-          onLoad={() => setState({ href, ok: true })}
-          onError={() => setState({ href, ok: false })}
-        />
+        <img src={href} alt="" data-loaded={ready ? 'true' : undefined} {...img} />
       ) : null}
     </Well>
   );

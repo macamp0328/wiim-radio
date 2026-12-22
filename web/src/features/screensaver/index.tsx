@@ -6,16 +6,9 @@
 // A tap on a station's face is the one exception: it tunes that station and the screensaver stays.
 // So a keyboard can reach the faces too, Tab and the arrows move between them (and the back key)
 // without leaving, and Enter or Space presses the one in focus.
-import {
-  type MouseEvent,
-  type PointerEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react';
 import { dayLabel, isSong, type StationRow, safeHref, useServerClock } from '../../api';
-import { Key, stationMark, stationStyle, useReducedMotion, Well } from '../../theme';
+import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
 import { onTheMap, project } from '../map/geo';
 import { routeLine, timeIn, timeLine } from '../map/words';
@@ -135,22 +128,13 @@ function useLeaving(preview: boolean) {
 
 function Pill({ row }: { row: StationRow }) {
   const href = safeHref(row.logo);
-  // The letters stand until the picture has come, and when it never does.
-  const [shown, setShown] = useState('');
-  const [broken, setBroken] = useState('');
+  // The letters stand until the picture can be painted, and when it never can.
+  const { ready, failed, img } = usePicture(href);
   return (
     <div className="saver-pill" style={stationStyle(row.look)}>
       <Well tone="white" className="saver-logo" aria-hidden="true">
-        {href && href === shown ? null : <span>{stationMark(row.name)}</span>}
-        {href && href !== broken ? (
-          <img
-            src={href}
-            alt=""
-            hidden={href !== shown}
-            onLoad={() => setShown(href)}
-            onError={() => setBroken(href)}
-          />
-        ) : null}
+        {ready ? null : <span>{stationMark(row.name)}</span>}
+        {href && !failed ? <img src={href} alt="" hidden={!ready} {...img} /> : null}
       </Well>
       <span className="saver-name">{row.name}</span>
       <span className="saver-city">{row.city}</span>

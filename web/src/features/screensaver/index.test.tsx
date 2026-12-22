@@ -56,13 +56,13 @@ describe('screensaver, what it shows', () => {
     expect(screen.getByText('On air: The Current')).toBeInTheDocument();
   });
 
-  it('keeps the letters in the logo square until the logo has come, or when it fails', () => {
+  it('keeps the letters in the logo square until the logo has come, or when it fails', async () => {
     show();
     const square = one('.saver-logo') as HTMLElement;
     const logo = square.querySelector('img') as HTMLImageElement;
     expect(square).toHaveTextContent('TC');
     expect(logo).not.toBeVisible();
-    fireEvent.load(logo);
+    await act(async () => void fireEvent.load(logo));
     expect(square).toHaveTextContent('');
     expect(logo).toBeVisible();
     fireEvent.error(logo);
