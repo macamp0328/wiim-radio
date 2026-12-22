@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v48 (22 Dec 2026): A station no longer shows a song that has finished
+
+- Fixed: a key no longer offers a song that played a while ago, or hours ago overnight. Within about a minute of the song ending it shows the programme from the guide instead, such as "Overnight Music" (#151).
+- Changed: where the guide names no show, the key says "Nothing reported right now". The old song stays in the last 10, and the next song shows as soon as the station reports it.
+- Changed: where a length is only looked up, a long take can leave the key while still playing. A song with no length at all is taken to run 5 minutes.
+
 ## v47 (22 Dec 2026): The new page loads a little less
 
 - Changed: the new page at `/next/` no longer loads the made-up sample data, so its first load is
