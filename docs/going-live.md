@@ -1,0 +1,152 @@
+# Going live
+
+How On Air goes on the internet at `impressivelyadequate.com` (#94), what each step makes, what it costs
+and how to undo it. **Nothing has been made yet.** How it works inside is in
+[`hosted/README.md`](../hosted/README.md).
+
+Two companies are involved. **Cloudflare** has your domain and will hand out the page. **AWS** will run
+three small programs: one asks the stations what they play every minute, one reads their schedules, one
+answers the page. The music itself never goes through either: a phone gets it straight from the station.
+
+## What it costs
+
+**Expect $0 a month.** It is not a promise:
+
+- **Cloudflare cannot send a bill** for this on its free plan. After 100,000 questions in a day the songs stop
+  changing until midnight UTC (7 PM Eastern in winter); the music goes on. That is about 400 people listening two hours each.
+- **AWS can.** It has no "stop at $0" switch. Normal use stays inside what is always free. Somewhere past 130
+  people listening two hours a day it costs cents: at most about 45 cents a month, because Cloudflare's daily limit comes first.
+- **The worst case is a stranger who finds the hidden AWS address** and floods it on purpose. A cap on how many
+  copies run at once holds that to about $2 a day, or about $5 a day on a new AWS account, where AWS sets the cap itself.
+  AWS tells the budget alert about costs only every 8 to 12 hours, so a few dollars could be gone before the
+  email comes. Then `python3 -m hosted.deploy off` stops it.
+- **On a new AWS account, that limit can grow.** AWS raises it by itself as the account is used, and then a flood
+  could cost more than $5 a day until you run `python3 -m hosted.deploy api` again, which sets the site's own caps.
+  Do that if AWS says your Lambda limit went up, and once a month or so while the deploy still says "too few to divide up".
+- The code's storage is a fraction of a cent a year. The domain costs what it does today.
+
+## Choices to make first
+
+1. **Which AWS account?** One you have, or a new one? The free amounts are for the whole account, so anything
+   else you run there shares them.
+   - *Made before 15 July 2025:* nothing to choose. What this site uses is free for good.
+   - *Made since then:* AWS asks "free plan" or "paid plan". **The free plan closes the account after 6 months**
+     (or when its credits run out), and the site goes with it. Take the **paid plan**: the always-free amounts are
+     the same, and you pay only for what goes past them.
+2. **The password** for the site: 12 characters or more. Four unrelated words are good. You will give it to people.
+3. **`www.impressivelyadequate.com` too?** Suggested: no, not now.
+
+Settled already: the site starts without a YouTube key, so Share sends the song's name, the station and the site's address.
+The table at the end says how to add one.
+
+## Part 1: only you can do these
+
+Do them in this order. Nothing here costs anything.
+
+1. **Sign in to AWS.** In a terminal, then follow the browser:
+
+   ```bash
+   aws login
+   ```
+
+   *Makes:* a sign-in on this Mac that runs out by itself. *Undo:* `aws logout`. Use a user that may manage
+   everything; if the account has only its main (root) sign-in, turn on two-step sign-in for it first.
+
+2. **Sign in to Cloudflare**, with the account that has the domain:
+
+   ```bash
+   npx wrangler@4.177.0 login
+   ```
+
+   *Makes:* a sign-in on this Mac. The tool runs from a cache and is not installed. *Undo:* the same with `logout`.
+
+## Part 2: a session can start these, and you answer
+
+Each command shows what it will do and waits for your answer. A session can open the terminal and explain;
+the typing is yours. They run from a clean copy of `main`.
+
+3. **The budget alert, before anything else:**
+
+   ```bash
+   python3 -m hosted.deploy first
+   ```
+
+   It asks for the last four digits of the AWS account number (top right in the AWS console) and the email
+   address for the alerts, which is written in no file here.
+   *Makes:* an alert at 10 cents, at $1, and when the month is heading past $1, for the whole AWS account; and an empty,
+   private storage bucket for the code. *Costs:* nothing. *Undo:* `python3 -m hosted.deploy down --everything`.
+
+4. **The site:**
+
+   ```bash
+   python3 -m hosted.deploy
+   ```
+
+   It asks for the new password twice, shows AWS's list of what will be made, and asks. Then it does the same for
+   Cloudflare. About five minutes.
+   *Makes on AWS:* a table for songs and schedules, three functions, two timers, three logs kept for 14 days, and
+   the permissions between them. *Makes on Cloudflare:* a Pages project with an address ending in `.pages.dev`.
+   *Costs:* see above. *Undo:* `python3 -m hosted.deploy down`.
+
+5. **Check it, while only we know the address.** Wait two minutes for the first round, then use the address that
+   step 4 ended with:
+
+   ```bash
+   python3 -m hosted.check_site --site https://THE-ADDRESS.pages.dev
+   ```
+
+   It only reads, asks for the password, and says `ok` or `WRONG` for each thing. "http leads to https" may be wrong
+   until step 7.
+
+## Part 3: only you again, in Cloudflare's website
+
+6. **The domain.** Workers & Pages, the project `impressivelyadequate`, Custom domains, Set up a custom domain,
+   `impressivelyadequate.com`, then confirm.
+   *Makes:* one DNS record and a certificate, in a few minutes. If the domain shows something today, this replaces
+   it: look first. *Costs:* nothing. *Undo:* remove it on the same page.
+
+7. **Always https.** The domain, SSL/TLS, Edge Certificates, Always Use HTTPS: on. *Undo:* off.
+
+8. **One brake (worth it, not needed).** The domain, Security, rate limiting rules: when the path starts with `/api/`,
+   more than 100 requests in 10 seconds from one address, block. The free plan has one such rule. It keeps one person
+   from using up the day's 100,000. *Undo:* delete the rule.
+
+9. **Check the real address:**
+
+   ```bash
+   python3 -m hosted.check_site
+   ```
+
+## On your phone: Wi-Fi off, on mobile data
+
+- [ ] Open `https://impressivelyadequate.com` in Chrome. The sleeping deck and the password field show.
+- [ ] Type a wrong password once: it says so. Type the right one: the deck wakes and no key moves.
+- [ ] Reload, then close Chrome and open it again: no password is asked.
+- [ ] Play each of the 13 stations for a few seconds. Each makes sound.
+- [ ] Play one and lock the phone. After five minutes it still plays, with the station on the lock screen.
+- [ ] Pause and play from the lock screen, and from Bluetooth earphones or the car if you have them.
+- [ ] While it plays, turn Wi-Fi on and off again. The music comes back by itself.
+- [ ] The song on the card changes within a minute or two of the music.
+- [ ] Last 10, the Guide, the Map and Status open and are filled. The map puts you roughly where you are.
+- [ ] Share a song to someone. The text names the song, the station and the address, and the address opens the site.
+- [ ] No Save key and no listener numbers show anywhere.
+- [ ] Add it to the home screen and open it from there.
+- [ ] Someone with an iPhone: play, lock for five minutes, then pause and play from the lock screen.
+- [ ] The next day: no email from AWS, and Billing in the AWS console says $0.00.
+
+## Afterwards
+
+| To | Do |
+| --- | --- |
+| Put a new version up | `python3 -m hosted.deploy`, from a clean copy of `main`. Merging changes nothing by itself. |
+| Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
+| Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
+| Go back a version on AWS | `python3 -m hosted.deploy back` |
+| Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
+| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
+| Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
+
+Taking it down loses the song log and nothing else.
+
+**Later, if you want it:** a deploy by itself after each merge. It needs GitHub to hold keys to both accounts,
+so it was left out on purpose.

@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { hostedFiles } from './vite.hosted.ts';
 import { thirdPartyNotices } from './vite.notices.ts';
 import { trialTarget } from './vite.trial.ts';
 
@@ -31,7 +32,7 @@ function noSampleData(): Plugin {
 // at / on a hosted site, and anywhere else. Routes are hash routes, so no server needs route rules.
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), noSampleData(), thirdPartyNotices()],
+  plugins: [react(), noSampleData(), thirdPartyNotices(), hostedFiles()],
   server: {
     // `npm run dev:trial` only: send /api to a trial dashboard. Plain `npm run dev` uses sample data.
     proxy: mode === 'trial' ? { '/api': { target: trialTarget(process.env) } } : undefined,

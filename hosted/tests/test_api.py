@@ -340,6 +340,19 @@ class OnThisComputer(Base):
         self.assertEqual(refused.exception.code, 404)
         refused.exception.close()
 
+    def test_without_the_proxys_part_a_caller_has_to_know_the_secret_itself(self):
+        server = local.make_server(self.api, SECRET, proxied=False)
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        address = f"http://127.0.0.1:{server.server_address[1]}/api/version"
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            urllib.request.urlopen(address, timeout=5)
+        self.assertEqual(refused.exception.code, 403)
+        refused.exception.close()
+        with urllib.request.urlopen(urllib.request.Request(address, headers={api.PROXY_HEADER: SECRET}), timeout=5) as answer:
+            self.assertEqual(answer.status, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

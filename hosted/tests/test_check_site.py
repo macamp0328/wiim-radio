@@ -1,0 +1,112 @@
+"""The check of the live site, against made-up answers."""
+import json
+import unittest
+from email.message import Message
+
+from hosted import auth, check_site
+from hosted.check_site import Reply
+from onair.stations import STATIONS
+
+SITE = "https://radio.example"
+NOW = 1_800_000_000.0
+
+
+def reply(status=200, body=b"", seconds=0.1, **headers):
+    found = Message()
+    for name, value in headers.items():
+        found[name.replace("_", "-")] = value
+    return Reply(status, found, body if isinstance(body, bytes) else json.dumps(body).encode(), seconds)
+
+
+def sound():
+    return reply(body=b"xx", Content_Type="audio/mpeg")
+
+
+class Streams(unittest.TestCase):
+    def wrong(self, answers, url="https://a.example/live"):
+        return check_site.stream(url, lambda url, **_: answers[url])
+
+    def test_https_all_the_way_or_not(self):
+        self.assertEqual(self.wrong({"https://a.example/live": sound()}), "")
+        self.assertEqual(self.wrong({"https://a.example/live": reply(302, Location="/other"),
+                                     "https://a.example/other": sound()}), "")
+        self.assertIn("http://b.example", self.wrong({"https://a.example/live": reply(302, Location="http://b.example/x")}))
+        self.assertIn("http://a.example", self.wrong({}, "http://a.example/live"))
+
+    def test_what_is_not_sound(self):
+        for answer in (reply(404), reply(body=b"<html>", Content_Type="text/html"), reply(Content_Type="audio/mpeg"),
+                       reply(302, Location="/live")):
+            self.assertTrue(self.wrong({"https://a.example/live": answer}))
+
+        def silent(url, **_):
+            raise TimeoutError
+        self.assertIn("did not answer", check_site.stream("https://a.example/live", silent))
+
+
+class Site(unittest.TestCase):
+    def setUp(self):
+        self.lines = []
+        self.report = check_site.Report(self.lines.append)
+        self.calls = []
+
+    def bad(self):
+        return [line for line in self.lines if line.startswith("WRONG")]
+
+    def get(self, answers):
+        def get(url, method="GET", body=None, headers=None, most=0):
+            self.calls.append((method, url, body, dict(headers or {})))
+            found = answers.get(url.removeprefix(SITE), reply(401, {"ok": False}))
+            return found
+        return get
+
+    def test_a_shut_lock_is_well_and_an_open_or_talkative_one_is_not(self):
+        asleep = reply(401, {"asleep": [{"slot": 1}]})
+        self.assertTrue(check_site.check_lock(self.report, SITE, self.get({"/api/now": asleep})))
+        self.assertEqual(self.bad(), [])
+        check_site.check_lock(self.report, SITE, self.get({"/api/now": asleep, "/api/guide": reply(200, {})}))
+        self.assertEqual(len(self.bad()), 1)
+        named = reply(401, {"asleep": [{"slot": 1, "name": STATIONS[0].name}]})
+        check_site.check_lock(self.report, SITE, self.get({"/api/now": named}))
+        self.assertEqual(len(self.bad()), 2)
+        self.assertFalse(check_site.check_lock(self.report, SITE, self.get({"/api/now": reply(200, {"stations": []})})))
+
+    def test_only_the_apis_own_refusal_counts(self):
+        def after(answer):
+            self.report.wrong = 0
+            check_site.check_direct(self.report, "https://aws.example/", lambda url, **_: answer)
+            return self.report.wrong
+        self.assertEqual(after(reply(403, {"ok": False, "error": "Not allowed"})), 0)
+        self.assertEqual(after(reply(403, {"Message": "Forbidden"})), 2)    # AWS shuts Cloudflare out too
+        self.assertEqual(after(reply(200, {})), 2)
+
+    def answers(self, updated=NOW - 40, state="ok", shows=5):
+        return {
+            "/api/auth/login": reply(200, {"ok": True}, Set_Cookie=f"{auth.COOKIE}=1.x; Path=/"),
+            "/api/auth/logout": reply(200, {"ok": True}),
+            "/api/now": reply(200, {"updated": updated, "stations": [{"name": s.name, "url": s.url} for s in STATIONS]}),
+            "/api/status": reply(200, {"feeds": [{"name": s.name, "state": state,
+                                                  "guide": {"state": "ok", "shows": shows, "error": ""}} for s in STATIONS]})}
+
+    def radio(self, **how):
+        return check_site.check_radio(self.report, SITE, "a password", self.get(self.answers(**how)), lambda: NOW)
+
+    def test_a_radio_that_is_well(self):
+        self.assertEqual(self.radio(), [(s.name, s.url) for s in STATIONS])
+        self.assertEqual(self.bad(), [])
+        self.assertTrue(self.calls[-1][1].endswith("/api/auth/logout"))
+        self.assertNotIn("a password", "\n".join(self.lines))
+
+    def test_a_poller_that_stopped_and_stations_without_data(self):
+        self.radio(updated=NOW - 600)
+        self.assertEqual(len(self.bad()), 1)
+        self.radio(state="failing", shows=0)
+        self.assertEqual(len(self.bad()), 1 + 2 * len(STATIONS))
+        self.assertTrue(self.calls[-1][1].endswith("/api/auth/logout"))
+
+    def test_a_wrong_password_ends_it(self):
+        self.assertEqual(check_site.check_radio(self.report, SITE, "x", self.get({}), lambda: NOW), [])
+        self.assertEqual(len(self.calls), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

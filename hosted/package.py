@@ -2,8 +2,8 @@
 
     python3 -m hosted.package
 
-writes hosted/build/bundle/ (what template.yaml deploys) and the same files as
-hosted/build/onair-hosted.zip. boto3 is not in it: the Lambda runtime has it.
+writes hosted/build/onair-hosted.zip (what deploy.py uploads) and the same files, to look at, in
+hosted/build/bundle/. boto3 is not in it: the Lambda runtime has it.
 """
 import json
 import shutil
@@ -18,7 +18,8 @@ from tools import release
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "hosted" / "build"
 PACKAGES = ("onair", "hosted")
-LEFT_OUT = ("hosted/tests/", "hosted/build/", "hosted/package.py", "hosted/local.py")
+LEFT_OUT = ("hosted/tests/", "hosted/build/", "hosted/package.py", "hosted/local.py", "hosted/deploy.py",
+            "hosted/check_site.py")
 VERSION = "hosted/version.json"        # written into the bundle: what /api/version says
 
 

@@ -37,6 +37,9 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   poller.py             The one-minute station poller and the guide refresher (`python3 -m hosted.poller` runs one real round)
   api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
   local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
+  deploy.py             Makes, updates, rolls back and deletes the site on AWS and Cloudflare, asking first (`python3 -m hosted.deploy --help`; only Miles answers it)
+  check_site.py         Read-only check of the live site and every stream (`python3 -m hosted.check_site`; `--streams` needs no site)
+  first.yaml            The $1 budget alert and the bucket for the code, made before template.yaml
   package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
   template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
   tests/                Offline tests, run by dev.py check and not by the Mac's preflight
@@ -56,6 +59,8 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, and inspiration.md for open design questions (epic #61; not shipped code)
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
+  functions/api/        the public site's proxy: a Cloudflare Pages Function from /api/* to the Lambda Function URL (tests in proxy.test.ts)
+  hosted/, wrangler.jsonc  what only the public site's build has (headers, routes, 404), and its Pages project
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
   src/api/              types, client, store, sample data
@@ -76,6 +81,7 @@ python3 runtests.py                      # offline test suite in tests/, in para
 python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
+python3 -m hosted.check_site --streams   # is every stream https all the way? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?

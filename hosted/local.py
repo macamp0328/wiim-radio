@@ -10,7 +10,7 @@ schedule as on AWS, and hosted/api.py answers. Then, in web/:
     ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial
 
 This server also plays the part of the site's proxy: it adds a secret made at start and, with
---place, a listener's city. Song links need YOUTUBE_API_KEY in the environment; without it Share
+--place, a listener's city. With --no-proxy it leaves that to the real one (README.md, "The proxy"). Song links need YOUTUBE_API_KEY in the environment; without it Share
 says it is not set up.
 
 Without --lock anyone is let in. The class that does so is here and not in auth.py on purpose: this
@@ -53,17 +53,21 @@ def throwaway_gate(store: storage.Store) -> Tuple[auth.Gate, str]:
     return auth.Gate(store, auth.hash_password(password), secrets.token_urlsafe(48)), password
 
 
-def make_server(app: api.Api, secret: str, port: int = 0,
-                added: Optional[Dict[str, str]] = None) -> ThreadingHTTPServer:
+def make_server(app: api.Api, secret: str, port: int = 0, added: Optional[Dict[str, str]] = None,
+                proxied: bool = True) -> ThreadingHTTPServer:
     """A server on 127.0.0.1 that hands each request to `app` as a Function URL would, with the
-    proxy's headers on it. Any of those a caller sends itself are dropped, as the proxy must."""
+    proxy's headers on it. Any of those a caller sends itself are dropped, as the proxy must.
+    With `proxied` off it hands requests on as they came: the caller is the real proxy."""
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 30
 
         def _answer(self) -> None:
-            headers = {k.lower(): v for k, v in self.headers.items() if not k.lower().startswith("x-onair-")}
-            headers.update({api.PROXY_HEADER: secret, api.ADDRESS_HEADER: self.client_address[0], **(added or {})})
+            headers = {k.lower(): v for k, v in self.headers.items()}
+            if proxied:
+                headers = {k: v for k, v in headers.items() if not k.startswith("x-onair-")}
+                headers.update({api.PROXY_HEADER: secret, api.ADDRESS_HEADER: self.client_address[0],
+                                **(added or {})})
             try:
                 length = max(0, int(headers.get("content-length") or 0))
             except ValueError:
@@ -113,13 +117,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="default: a free one")
     parser.add_argument("--place", type=place_headers, help='the listener, as "lat,lon,City"')
     parser.add_argument("--lock", action="store_true", help="put the password gate up")
+    parser.add_argument("--no-proxy", action="store_true",
+                        help="leave the proxy's part to the real one (web/functions/), and print the secret to give it")
     args = parser.parse_args(argv)
     store = storage.Store(storage.MemoryTable())
     secret = secrets.token_urlsafe(32)
     gate, password = throwaway_gate(store) if args.lock else (NoGate(), "")
     server = make_server(api.Api(store, gate, secret=secret, api_key=os.environ.get("YOUTUBE_API_KEY", "")),
-                         secret, args.port, args.place)
+                         secret, args.port, args.place, proxied=not args.no_proxy)
     print(f"http://127.0.0.1:{server.server_address[1]}", flush=True)
+    if args.no_proxy:
+        print(f"The proxy's secret, until this stops: {secret}", flush=True)
     if password:
         print(f"The password, until this stops: {password}", flush=True)
     threading.Thread(target=keep_fresh, args=(store,), daemon=True).start()
