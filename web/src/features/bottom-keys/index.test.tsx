@@ -114,6 +114,54 @@ describe('the row of keys', () => {
   });
 });
 
+describe('the row of keys on the public site', () => {
+  const words = () =>
+    [...(document.querySelector('.bottom-keys') as HTMLElement).children].map(
+      (key) => key.textContent,
+    );
+
+  it('has four keys and no Save: saved songs do not exist there yet', () => {
+    mount({ set: 'hosted' });
+    expect(words()).toEqual(['LAST 10', 'SHARE', 'GUIDE', 'STOP']);
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/save|later/i);
+  });
+
+  it('keeps the same four under the lock and after it, so that none moves', async () => {
+    const { store } = mount({ set: 'locked' });
+    await act(() => store.getSnapshot().actions.refresh());
+    const before = [...(document.querySelector('.bottom-keys') as HTMLElement).children];
+    expect(before).toHaveLength(4);
+    await act(() => store.getSnapshot().actions.unlock('right'));
+    const after = [...(document.querySelector('.bottom-keys') as HTMLElement).children];
+    expect(after).toHaveLength(4);
+    for (const [i, key] of after.entries()) expect(key).toBe(before[i]);
+  });
+
+  it('draws no Save key on a list row either', () => {
+    mount({ set: 'hosted' }, <SaveButton size="row" song={{ title: 'T', station: 'S' }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shares the words and the address, with no pointer to any set-up', async () => {
+    const share = vi.fn(async (_: ShareData) => {});
+    browser({ share });
+    const { store, server } = mount({ set: 'hosted' });
+    await act(async () => {
+      await store.getSnapshot().actions.play(4);
+    });
+    await tap(button(/^Share /));
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: expect.stringContaining('heard on The Current. Found with On Air:'),
+        url: `${window.location.origin}/`,
+      }),
+    );
+    expect(posts(server.calls)).toEqual([]);
+    expect(said(store)).toBeUndefined();
+  });
+});
+
 // ---- Stop ----
 
 describe('Stop', () => {

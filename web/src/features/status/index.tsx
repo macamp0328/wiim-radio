@@ -1,8 +1,9 @@
 // The Status screen (#78): the engine room, under More. Streamers first, then every station feed,
 // then the version, YouTube Music and HTTPS. It reads `GET /api/status` through the store, and
-// changes one thing only: Bring up to date (see useBringUpToDate.ts).
+// changes one thing only: Bring up to date (see useBringUpToDate.ts). The public site has no house,
+// so there it shows the station feeds and the version (#186).
 import { useEffect } from 'react';
-import { formatWhen, useOnAir } from '../../api';
+import { formatWhen, SITE_NAME, useOnAir } from '../../api';
 import { ScreenAside } from '../../theme';
 import { Https, Version, YouTubeMusic } from './About';
 import { Feeds } from './Feeds';
@@ -13,12 +14,9 @@ import './status.css';
 export const STATUS_EVERY_MS = 30_000;
 
 export default function Status() {
-  const { status, actions, ready, connection, inHouse } = useOnAir();
-  // A hosted server has no streamers, and no status to give.
-  const hosted = ready && connection === 'ok' && !inHouse;
+  const { status, actions, publicSite } = useOnAir();
 
   useEffect(() => {
-    if (hosted) return;
     void actions.loadStatus();
     const look = () => {
       if (!document.hidden) void actions.loadStatus();
@@ -29,22 +27,16 @@ export default function Status() {
       clearInterval(every);
       document.removeEventListener('visibilitychange', look);
     };
-  }, [hosted, actions]);
+  }, [actions]);
 
-  if (hosted) {
-    return (
-      <div className="status">
-        <p>Status is only drawn in the house.</p>
-      </div>
-    );
-  }
+  const lost = publicSite ? `Could not reach ${SITE_NAME}.` : 'Dashboard server not reachable.';
   const d = status.data;
   if (!d) {
     return (
       <div className="status">
         <p aria-live="polite" className={status.error ? 'status-bad' : undefined}>
           {status.error
-            ? 'Dashboard server not reachable. Is it still running on the Mac?'
+            ? `${lost} ${publicSite ? 'Trying again in a moment.' : 'Is it still running on the Mac?'}`
             : 'Loading'}
         </p>
       </div>
@@ -58,15 +50,13 @@ export default function Status() {
         <ScreenAside>{`As of ${formatWhen(d.now)} \u00b7 every 30 s`}</ScreenAside>
       )}
       <p className="status-failed status-bad" aria-live="polite">
-        {status.error
-          ? `Dashboard server not reachable. This is what it said at ${formatWhen(d.now)}.`
-          : ''}
+        {status.error ? `${lost} This is what it said at ${formatWhen(d.now)}.` : ''}
       </p>
-      <Streamers status={d} />
+      {publicSite ? null : <Streamers status={d} />}
       <Feeds status={d} />
       <Version status={d} />
-      <YouTubeMusic status={d} />
-      <Https status={d} />
+      {publicSite ? null : <YouTubeMusic status={d} />}
+      {publicSite ? null : <Https status={d} />}
     </div>
   );
 }

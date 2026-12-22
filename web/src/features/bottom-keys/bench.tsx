@@ -41,7 +41,15 @@ export function savedSet(): SampleSet {
   return set;
 }
 
+/** The public site with this phone playing The Current: four keys, and no Save. */
+function publicSet(): SampleSet {
+  const set = sampleSet('hosted');
+  set.phone = { slot: 4, status: 'playing' };
+  return set;
+}
+
 // Made once: `OnAirSample` starts a new store whenever it is handed a different set.
+const PUBLIC = publicSet();
 const PROGRAMME = programmeSet();
 const SAVED = savedSet();
 
@@ -124,6 +132,16 @@ export default defineBench({
     { name: 'Nothing playing (Stop faded)', sample: 'stopped', render: () => <BottomKeys /> },
     { name: 'No speakers are on', sample: 'no-speakers', render: () => <BottomKeys /> },
     { name: 'No YouTube Music yet', sample: 'no-youtube', render: () => <BottomKeys /> },
+    {
+      name: 'On the public site',
+      render: () => (
+        <OnAirSample set={PUBLIC}>
+          <BottomKeys />
+        </OnAirSample>
+      ),
+    },
+    { name: 'On the public site, nothing playing', sample: 'hosted', render: () => <BottomKeys /> },
     { name: 'Row size, on paper', sample: 'house', render: () => <Rows /> },
+    { name: 'Row size, on the public site', sample: 'hosted', render: () => <Rows /> },
   ],
 });

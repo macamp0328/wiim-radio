@@ -85,7 +85,8 @@ const FIXED_PARTS = {
   '[data-slot="light"]': {},
   '[data-slot="more-key"]': { not: ['hosted', 'locked'] },
   '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
-  '.bottom-keys > *': {},
+  // The public site has no Save key, so its four keys are wider (#186).
+  '.bottom-keys > *': { not: ['hosted', 'locked'] },
   // Folds to one line when nothing plays; says so when no speaker answers.
   '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
   '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
@@ -167,6 +168,7 @@ for (const size of sizes) {
     if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set === 'locked' && page !== '#/') continue; // a locked site shows the deck, whatever the address
+      if (set === 'hosted' && page === '#/saved') continue; // the public site has none: it shows the deck
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
   }

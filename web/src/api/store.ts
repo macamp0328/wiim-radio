@@ -8,7 +8,8 @@ import type { ApiError, Client, Result } from './client';
 import { isSong, leaderOf, songKey } from './helpers';
 import { sampleListeners } from './listeners';
 import type { StoreSeed } from './sample';
-import { buildSharePayload, copyText, nativeShare } from './share';
+import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayload } from './share';
+import { hostedBuild, siteAddress } from './site';
 import type {
   ApplyResult,
   Device,
@@ -154,6 +155,12 @@ export interface OnAir {
   locked: boolean;
   /** The server has streamers (`/api/now` has `devices`). A hosted server has none. Never read the address bar. */
   inHouse: boolean;
+  /**
+   * This is the public site: it has no house and no saved songs. Not the same as `!inHouse`, which
+   * is also true before the first answer. Known from a server with no streamers, from a lock (the
+   * Mac never asks for a password) and, before either, from a hosted build.
+   */
+  publicSite: boolean;
   /** House or This phone. Always `phone` when the page is not in the house. */
   mode: Mode;
   /** Every station in the lineup, in order, with what the page knows about each. */
@@ -379,6 +386,7 @@ export function createStore(options: StoreOptions): Store {
       connection: s.connection,
       locked: s.locked,
       inHouse,
+      publicSite: now ? !inHouse : s.locked || hostedBuild(),
       mode,
       stations,
       playing,
@@ -854,11 +862,47 @@ export function createStore(options: StoreOptions): Store {
     return outcome;
   }
 
+  /** The phone's share sheet if the browser has one, else the clipboard, else a box to copy from. */
+  async function handOver(payload: SharePayload, text: string): Promise<ShareDone> {
+    const shared = await nativeShare(payload);
+    if (shared === 'shared' || shared === 'cancelled') return { kind: shared };
+    if (await copyText(text)) {
+      toast('Link copied to clipboard', 'ok');
+      return { kind: 'copied' };
+    }
+    return { kind: 'copy-dialog', text };
+  }
+
+  /**
+   * Share on the public site, which never ends in an error: with no song link to be had, the words
+   * and the site's own address are shared all the same.
+   */
+  async function sharePublic(song: {
+    station: string;
+    title: string;
+    artist?: string;
+  }): Promise<ShareDone> {
+    let link = '';
+    // With no YouTube key there is no link to ask for. Not asking also keeps the tap fresh: a
+    // browser opens its share sheet only right after one.
+    if (state.now?.youtube?.has_search !== false) {
+      const result = await client.share(song);
+      if (!result.ok) {
+        if (result.error.kind === 'locked') void refresh(); // which finds the page locked
+      } else if (result.data.ok) {
+        link = result.data.link || result.data.music_link || '';
+      }
+    }
+    const { payload, text } = publicShare(song, siteAddress(), link);
+    return handOver(payload, text);
+  }
+
   async function share(song: {
     station: string;
     title: string;
     artist?: string;
   }): Promise<ShareDone> {
+    if (derive(state).publicSite) return sharePublic(song);
     const result = await client.share(song);
     if (!result.ok) {
       fail(result.error);
@@ -876,15 +920,10 @@ export function createStore(options: StoreOptions): Store {
       toast('No share link returned');
       return { kind: 'failed', message: 'No share link returned' };
     }
-    const shared = await nativeShare(
+    return handOver(
       buildSharePayload(song.title, song.artist ?? '', body.message || '', link),
+      text,
     );
-    if (shared === 'shared' || shared === 'cancelled') return { kind: shared };
-    if (await copyText(text)) {
-      toast('Link copied to clipboard', 'ok');
-      return { kind: 'copied' };
-    }
-    return { kind: 'copy-dialog', text };
   }
 
   async function syncSaved(): Promise<SyncResult | null> {

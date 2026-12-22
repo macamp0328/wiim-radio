@@ -203,12 +203,31 @@ describe('the More screen before the first answer', () => {
   });
 });
 
-describe('the More screen away from the house', () => {
-  it('draws no Status row, and keeps the rest', () => {
+describe('the More screen on the public site', () => {
+  it('has a row for Status, and none for the streamers or saved songs', () => {
     showOn('hosted');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/saved']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status']);
+    expect(link(/^Status/)).toHaveTextContent('StatusHow each station is answering');
     expect(screen.queryByRole('region', { name: 'Streamers' })).toBeNull();
-    expect(screen.queryByText(/status page/i)).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /streamer|house|Mac\b|saved|YouTube|status page|comes later/i,
+    );
+  });
+
+  it('says what is behind the More key without promising saved songs', () => {
+    render(
+      <OnAirSample set="hosted">
+        <MoreKey />
+      </OnAirSample>,
+    );
+    expect(link(/^More/)).toHaveAccessibleName('More: the map, the screensaver and status');
+    cleanup();
+    render(
+      <OnAirSample set="house">
+        <MoreKey />
+      </OnAirSample>,
+    );
+    expect(link(/^More/)).toHaveAccessibleName('More: the map, the screensaver and saved songs');
   });
 });
 

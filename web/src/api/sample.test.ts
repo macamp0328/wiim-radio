@@ -69,6 +69,18 @@ describe('sample sets', () => {
     expect(sampleSet('house').now.devices).toHaveLength(3);
   });
 
+  it('answers the hosted sets as the public server does today', () => {
+    for (const name of ['hosted', 'locked'] as const) {
+      const { now, saved, status } = sampleSet(name);
+      expect(now.youtube?.has_search).toBe(false);
+      expect(now.saved_count).toBe(0);
+      expect(saved.items).toEqual([]);
+      expect(status.streamers).toEqual([]);
+      expect('updates' in status).toBe(false);
+      expect(status.https.mode).toBe('proxy');
+    }
+  });
+
   it('gives each caller its own copy', () => {
     const a = sampleSet('house');
     const b = sampleSet('house');

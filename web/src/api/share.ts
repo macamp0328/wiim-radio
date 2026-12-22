@@ -1,6 +1,8 @@
 // What happens after the server has made a share link: the phone's own share sheet if it has one,
 // else the clipboard, else the person copies it by hand. Ported from today's page (`shareSong`).
 
+import { SITE_NAME } from './site';
+
 export interface SharePayload {
   title: string;
   text?: string;
@@ -14,11 +16,32 @@ export function buildSharePayload(
   message: string,
   link: string,
 ): SharePayload {
-  const heading = artist ? `${title} - ${artist}` : title || 'On Air';
+  const heading = artist ? `${title} - ${artist}` : title || SITE_NAME;
   if (!link) return { title: heading, text: message || heading };
   let intro = message || '';
   if (intro.endsWith(link)) intro = intro.slice(0, -link.length).replace(/[\s:]+$/, '');
   return intro ? { title: heading, text: intro, url: link } : { title: heading, url: link };
+}
+
+/**
+ * What Share hands on from the public site: the song, the station, and the site's name and address
+ * (Miles, 22 Dec 2026), with the song's own link when there is one. `payload` is for the share
+ * sheet, which puts `url` after `text`, so no address is in both; `text` is the whole of it, to copy.
+ */
+export function publicShare(
+  song: { station: string; title: string; artist?: string },
+  address: string,
+  link = '',
+): { payload: SharePayload; text: string } {
+  const { station, title, artist = '' } = song;
+  // A title that brings its own quotes, such as "Heroes", is not given a second pair.
+  const quoted = /^["\u201c].*["\u201d]$/.test(title) ? title : `"${title}"`;
+  const by = artist ? ` by ${artist}` : '';
+  const heading = artist ? `${title} - ${artist}` : title;
+  const words = `${quoted}${by}, heard on ${station}. Found with ${SITE_NAME}:`;
+  const said = link ? `${words} ${address}\nListen:` : words;
+  const url = link || address;
+  return { payload: { title: heading, text: said, url }, text: `${said} ${url}` };
 }
 
 export type ShareOutcome = 'shared' | 'cancelled' | 'unsupported' | 'failed';
