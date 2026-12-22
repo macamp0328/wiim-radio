@@ -47,6 +47,16 @@ const routes = [
   ...benchIds.map((name) => `#/bench/${name}`),
 ];
 
+// Without this, Chrome's own "cannot be reached" page is measured, and that one is never too wide.
+const there = await fetch(base).then(
+  (r) => r.ok,
+  () => false,
+);
+if (!there) {
+  console.error(`Nothing answers at ${base}. Start \`npm run dev\` first, or give the address.`);
+  process.exit(2);
+}
+
 const profile = mkdtempSync(join(tmpdir(), 'onair-overflow-'));
 const proc = spawn(
   chrome,
