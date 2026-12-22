@@ -128,7 +128,8 @@ is cut under its name (34.5 px down; only on short pages, since a key that is do
 move apart by the least that brings one of those to the tray's foot. CSS works it out
 (`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has **while the strip is
 open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter, so nothing moves
-when a station starts or stops (#189); the taller tray then cuts wherever it falls. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+when a station starts or stops (#189). Where the stations do not all fit, the tray then grows only as
+far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
 
 ### A name on a key
 

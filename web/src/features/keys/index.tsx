@@ -44,14 +44,19 @@ export default function Keys() {
   };
 
   return (
-    <Panel tone="tray" as="section" className="keys-tray" aria-label="Stations">
+    <Panel
+      tone="tray"
+      as="section"
+      className="keys-tray"
+      aria-label="Stations"
+      style={{ '--keys-count': stations.length } as CSSProperties}
+    >
       <span id={hintId} className="visually-hidden">
         Press and hold, or press Shift and Enter, to see its last 10 songs.
       </span>
       <ul
         className="keys-grid"
         data-scroll-in={reduced ? 'false' : 'true'}
-        style={{ '--keys-count': stations.length } as CSSProperties}
         data-busy={mode === 'house' && switching ? 'true' : undefined}
       >
         {stations.map((st) => (
