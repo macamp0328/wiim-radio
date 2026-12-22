@@ -6,6 +6,12 @@ import { join } from 'node:path';
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
+/** Chrome that is already running, on a phone: its DevTools port, forwarded to this Mac by adb. */
+export async function joinChrome(port) {
+  const about = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  return drive(about.webSocketDebuggerUrl, async () => {});
+}
+
 export async function startChrome() {
   const profile = mkdtempSync(join(tmpdir(), 'onair-design-'));
   const flags = [
@@ -44,6 +50,17 @@ export async function startChrome() {
     proc.on('exit', () => reject(new Error(`Chrome stopped: ${text}`)));
   });
 
+  return drive(address, async () => {
+    if (proc.exitCode === null) {
+      const gone = new Promise((resolve) => proc.once('exit', resolve));
+      proc.kill('SIGKILL'); // it sometimes ignores the polite signal
+      await gone;
+    }
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+}
+
+async function drive(address, end) {
   const ws = new WebSocket(address);
   await new Promise((resolve, reject) => {
     ws.onopen = resolve;
@@ -68,13 +85,16 @@ export async function startChrome() {
       ws.send(JSON.stringify({ id: n, method, params, sessionId }));
     });
 
-  /** A new tab. `logos`: 'load' (pictures of awkward shapes), 'late' (after 0.9 s) or 'fail'. */
-  async function tab() {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow: true });
+  /** A new tab. `logos`: 'load' (pictures of awkward shapes), 'late' (when `pictures` is resolved) or 'fail'. */
+  const opened = [];
+  async function tab({ newWindow = true } = {}) {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow });
+    opened.push(targetId);
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params) => send(method, params, sessionId);
     const self = {
       logos: 'load',
+      pictures: Promise.withResolvers(), // resolved when the logos may come
       errors: [],
       send: call,
       async evaluate(expression) {
@@ -98,7 +118,7 @@ export async function startChrome() {
       const reply =
         self.logos === 'fail'
           ? call('Fetch.failRequest', { requestId, errorReason: 'NameNotResolved' })
-          : new Promise((r) => setTimeout(r, self.logos === 'late' ? 900 : 0)).then(() =>
+          : self.pictures.promise.then(() =>
               call('Fetch.fulfillRequest', {
                 requestId,
                 responseCode: 200,
@@ -116,13 +136,9 @@ export async function startChrome() {
   }
 
   async function stop() {
+    for (const targetId of opened) await send('Target.closeTarget', { targetId }).catch(() => {});
     ws.close();
-    if (proc.exitCode === null) {
-      const gone = new Promise((resolve) => proc.once('exit', resolve));
-      proc.kill();
-      await gone;
-    }
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await end();
   }
   return { tab, stop };
 }

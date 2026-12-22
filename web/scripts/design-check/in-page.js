@@ -606,7 +606,7 @@
     changed = performance.now();
   }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
 
-  design.settle = async (quiet = 90, atMost = 4000) => {
+  design.settle = async (quiet = 90, atMost = 20000) => {
     const until = performance.now() + atMost;
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     await frame();
@@ -627,8 +627,12 @@
             a.effect?.getComputedTiming().endTime < 5000,
         );
       const pictures = [...document.images].every((i) => i.complete || i.loading === 'lazy');
+      // Never measure the stand-in font: on a busy Mac the real one can come well after the page.
+      const fonts = [...document.fonts].map((f) => f.status);
+      if (fonts.includes('loading') || !fonts.includes('loaded')) changed = now;
       if (drawn && pictures && !running && now - changed > quiet) break;
-      if (now > until) break;
+      // A page measured half drawn gives faults that are not there, so better no answer at all.
+      if (now > until) throw new Error('the page never came to rest');
     }
   };
   /** Settles, then measures in the same breath, so nothing can start in between. */
@@ -653,10 +657,14 @@
   };
   /** Every question this screen asked the dashboard has its answer. */
   design.answered = () => asked > 0 && asking === 0;
-  /** Resolves `more` ms after `done()` first says yes (or after 4 s of no). */
+  design.waiting = () => asking > 0 && Boolean(document.querySelector('.shell'));
+  /** Resolves `more` ms after `done()` first says yes. */
   design.until = async (done, more) => {
-    const end = performance.now() + 4000;
-    while (!done() && performance.now() < end) await new Promise((r) => setTimeout(r, 25));
+    const end = performance.now() + 20000;
+    while (!done()) {
+      if (performance.now() > end) throw new Error(`waited 20 s for ${done}`);
+      await new Promise((r) => setTimeout(r, 25));
+    }
     await new Promise((r) => setTimeout(r, more));
   };
 
@@ -714,7 +722,7 @@
   let marks = new Map();
   design.mark = () => {
     marks = new Map(fixedThings().map((el) => [el, place(el)]));
-    return marks.size;
+    return performance.now();
   };
   /** What is not where it was at mark(), outermost first: a box that only rode along is left out. */
   design.moved = () => {

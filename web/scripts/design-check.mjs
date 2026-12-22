@@ -8,6 +8,7 @@
 //   npm run check:design -- --size=360x640        only this size
 //   npm run check:design -- --shots               also a contact sheet per size in .shots/design/
 //   npm run check:design -- --known               list the known faults too, each with its numbers
+//   npm run check:design -- --port=9360           on a phone instead (web/README.md says how)
 //   npm run check:design -- --values              list colours and type sizes that are not tokens
 //
 // Needs Google Chrome (or CHROME=/path/to/chrome) and the Node in .node-version. No dependency, no
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build } from 'vite';
 import { SCREEN_NAMES } from '../src/shell/routes.ts';
-import { startChrome } from './design-check/chrome.mjs';
+import { joinChrome, startChrome } from './design-check/chrome.mjs';
 import { KNOWN, ON_PURPOSE } from './design-check/known-faults.mjs';
 import { CLOCK_OFFSET_MS, SAMPLE_SET_NAMES, serve, TIME_ZONE } from './design-check/server.mjs';
 import { valuesReport } from './design-check/values.mjs';
@@ -31,10 +32,12 @@ const { values: args } = parseArgs({
     shots: { type: 'boolean' },
     known: { type: 'boolean' },
     values: { type: 'boolean' },
+    port: { type: 'string' },
   },
 });
 const web = fileURLToPath(new URL('..', import.meta.url));
-const TABS = 6;
+const phone = Boolean(args.port);
+const TABS = phone ? 1 : 6; // a phone draws only the tab in front
 
 // The phones, as their browser reports them. `inset` is Android's gesture bar.
 const SIZES = [
@@ -42,17 +45,25 @@ const SIZES = [
   { name: '360x800', w: 360, h: 800, dpr: 3 },
   { name: '384x832', w: 384, h: 832, dpr: 2.8125 },
   { name: '412x780', w: 412, h: 780, dpr: 2.625 },
+  { name: '412x790', w: 412, h: 790, dpr: 2.625 }, // measured: a Pixel 9 with Chrome's bar showing
   { name: '412x915', w: 412, h: 915, dpr: 3.5 },
   { name: '320x568', w: 320, h: 568, dpr: 2 },
-  // 412x915 with everything enlarged to 130%: Android zooms the page, so it has fewer px to fill.
+  // 412x915 enlarged to 130% with a browser's zoom: the page has fewer px to fill. (Android's own
+  // text size changes nothing on a page in Chrome 133: measured at 1.3, same boxes to the pixel.)
   { name: '412x915 at 130%', w: 317, h: 704, dpr: 4.55 },
   { name: '915x412', w: 915, h: 412, dpr: 2.625 },
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
 ].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
-const sizes = args.size ? SIZES.filter((s) => s.name.startsWith(args.size)) : SIZES;
+// On a phone: its own size, whatever that is (filled in when it answers).
+const PHONE = { name: 'phone', w: 0, h: 0, dpr: 1, inset: 0, phone: true };
+const sizes = phone
+  ? [PHONE]
+  : args.size
+    ? SIZES.filter((s) => s.name.startsWith(args.size))
+    : SIZES;
 // The other sample sets, and the moving checks, are looked at here only.
 const SMALL = '360x640';
-const FLOW_SIZES = [SMALL, '412x915', '1180x820'];
+const FLOW_SIZES = ['phone', SMALL, '412x915', '1180x820'];
 
 const ROUTES = ['#/', ...SCREEN_NAMES.map((name) => `#/${name}`), '#/last10/7'];
 const BENCHES = [
@@ -131,7 +142,7 @@ const BREAKS = [
     '.player-key',
     '.shell { overflow: visible !important } .shell-switch { translate: 60px }',
   ],
-  ['spill', '.bk-stop', '.bk-stop span { font-size: 40px !important }'],
+  ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
 ];
 
@@ -153,7 +164,7 @@ for (const size of sizes) {
   for (const page of BENCHES) jobs.push({ kind: 'look', page, set: 'house', size });
   for (const page of ROUTES) {
     jobs.push({ kind: 'look', page, set: 'house', size });
-    if (size.name !== SMALL) continue;
+    if (size.name !== SMALL && !(phone && page === '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
@@ -171,7 +182,8 @@ for (const size of sizes) {
   }
 }
 const todo = jobs.filter((j) => wanted(j.page));
-for (const fault of BREAKS) todo.unshift({ kind: 'prove', page: '#/', size: SIZES[0], fault });
+for (const fault of BREAKS)
+  todo.unshift({ kind: 'prove', page: '#/', size: phone ? PHONE : SIZES[0], fault });
 const faults = new Map(); // check + selector -> { check, sel, places: [...] }
 function add(check, sel, text, by, place) {
   const key = `${check}|${sel}`;
@@ -193,13 +205,15 @@ const SONGS = { long: LONG, short: ['Go', 'Ty'], bare: ['Studio session', ''] };
 
 async function open(tab, job, name) {
   const { size } = job;
-  await tab.send('Emulation.setDeviceMetricsOverride', {
-    width: size.w,
-    height: size.h,
-    deviceScaleFactor: size.dpr,
-    mobile: !size.desktop,
-  });
-  await tab.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: size.inset } });
+  if (!size.phone) {
+    await tab.send('Emulation.setDeviceMetricsOverride', {
+      width: size.w,
+      height: size.h,
+      deviceScaleFactor: size.dpr,
+      mobile: !size.desktop,
+    });
+    await tab.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: size.inset } });
+  }
   await tab.send('Emulation.setEmulatedMedia', {
     features: [
       { name: 'prefers-reduced-motion', value: job.motion ? 'no-preference' : 'reduce' },
@@ -208,6 +222,8 @@ async function open(tab, job, name) {
   });
   await tab.send('Emulation.setTimezoneOverride', { timezoneId: TIME_ZONE });
   tab.logos = job.logos ?? 'load';
+  tab.pictures = Promise.withResolvers();
+  if (tab.logos !== 'late') tab.pictures.resolve();
   // Another host name each time, so it is always a new document and never a hash change.
   await tab.send('Page.navigate', { url: server.url(name, job.page) });
 }
@@ -270,18 +286,22 @@ async function flow(tab, job, n) {
         dx || dy ? `moved ${dx},${dy} px` : '',
       ];
       const by = Math.max(...[dx, dy, dw, dh].map(Math.abs));
-      return { sel, by, text: said.filter(Boolean).join(', ') };
+      const grew =
+        sel.startsWith('.panel') && was[2] * was[3] > 0 && Math.max(Math.abs(dw), Math.abs(dh)) > 1;
+      return { sel, by, grew, text: said.filter(Boolean).join(', ') };
     });
   if (job.late) {
-    let moves;
+    const page = (call) => tab.evaluate(`window.__design.${call}`);
+    let moves = [];
     if (job.late === 'answers') {
-      // The page is drawn empty and then fills in. Chrome's own list says what jumped then.
-      await tab.evaluate(`window.__design.until(() => window.__design.answered(), 400)`);
-      const { shifts, fontsAt } = await tab.evaluate(
-        '({ shifts: window.__design.shifts, fontsAt: Math.min(window.__design.fontsAt, 500) })',
-      );
-      moves = shifts
-        .filter((s) => s.at > fontsAt + 60 && s.to[2] > 0)
+      // The page stands there with nothing to show yet; then the answers come.
+      await page(`until(() => window.__design.waiting(), 250)`);
+      const from = await page('mark()');
+      server.release(host);
+      await page('until(() => window.__design.answered(), 450)');
+      // What was there before and is not where it was, and what Chrome saw jump on the way.
+      moves = (await tab.evaluate('window.__design.shifts'))
+        .filter((s) => s.at > from && s.to[2] > 0)
         .map(({ sel, from, to }) => ({
           sel,
           by: Math.max(...to.map((v, i) => Math.abs(v - from[i]))),
@@ -290,16 +310,23 @@ async function flow(tab, job, n) {
     } else {
       // Once the first answer is drawn, nothing may move: not for a font, not for a logo.
       // (Half a second for what opens with a motion of its own, the strip.)
-      await tab.evaluate('window.__design.until(() => window.__design.answered(), 450)');
-      await tab.evaluate('window.__design.mark()');
-      await tab.evaluate(
-        job.late === 'fonts'
-          ? 'window.__design.until(() => window.__design.fontsAt < Infinity, 200)'
-          : 'window.__design.until(() => [...document.images].every((i) => i.complete || i.loading === "lazy"), 700)',
-      );
-      moves = await moved();
+      await page('until(() => window.__design.answered(), 450)');
+      await page('mark()');
+      if (job.late === 'fonts') {
+        server.release(host);
+        await page('until(() => window.__design.fontsAt < Infinity, 200)');
+      } else {
+        tab.pictures.resolve();
+        await page('settle(200)');
+      }
     }
-    // One cause, so one line for each screen, with the three that move most.
+    const after = await moved();
+    moves.push(...after);
+    // A panel that stood there already and takes another size: a line of its own for each.
+    if (job.late === 'answers')
+      for (const m of after)
+        if (m.grew) add('grows', m.sel, `${m.text} (when the first answer comes)`, m.by, place);
+    // One cause, so one line for each screen, with those that move most.
     const worst = [...new Map(moves.sort((a, b) => a.by - b.by).map((m) => [m.sel, m])).values()];
     worst.reverse();
     if (worst.length)
@@ -307,7 +334,7 @@ async function flow(tab, job, n) {
         job.late,
         job.page,
         `${worst.length} things move, most of all ${worst
-          .slice(0, 3)
+          .slice(0, 12)
           .map((m) => `${m.sel} ${m.text}`)
           .join('; ')}`,
         worst[0].by,
@@ -346,33 +373,43 @@ async function flow(tab, job, n) {
   await compare('afterwards');
 }
 
-async function prove(tab, [check, sel, css], n) {
-  await open(tab, { page: '#/', size: SIZES[0] }, `prove${n}--house`);
+async function prove(tab, job, n) {
+  const [check, sel, css] = job.fault;
+  // A phone that keeps its gesture bar out of the page cannot show this one.
+  if (check === 'safe' && !job.size.inset) return;
+  await open(tab, job, `prove${n}--house`);
   await tab.evaluate('window.__design.settle()');
   await tab.evaluate(
     `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(css)} }))`,
   );
-  const found = await tab.evaluate(`window.__design.look({ inset: ${SIZES[0].inset} })`);
+  const found = await tab.evaluate(`window.__design.look({ inset: ${job.size.inset} })`);
   if (!found.some((f) => f.check === check && f.sel.includes(sel)))
     throw new Error(`the check is broken: it does not find "${check}" on ${sel} with ${css}`);
 }
 
-const server = await serve(dist);
-const chrome = await startChrome();
+const server = await serve(dist, phone ? 5183 : 0); // a phone reaches this Mac by one known port
+const chrome = phone ? await joinChrome(args.port) : await startChrome();
 let broken = null;
 try {
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(TABS, todo.length) }, async () => {
-      const tab = await chrome.tab();
+      const tab = await chrome.tab({ newWindow: !phone });
       await tab.send('Page.addScriptToEvaluateOnNewDocument', {
         source: `window.__clockOffset = ${CLOCK_OFFSET_MS};${inPage}`,
       });
+      if (phone) {
+        await open(tab, { page: '#/', size: PHONE }, 'size--house');
+        await tab.evaluate('window.__design.settle()');
+        const [w, h, dpr] = await tab.evaluate('[innerWidth, innerHeight, devicePixelRatio]');
+        Object.assign(PHONE, { w, h, dpr });
+        console.log(`phone: ${w}x${h} at ${dpr}`);
+      }
       while (next < todo.length) {
         const n = next++;
         const job = todo[n];
         try {
-          if (job.kind === 'prove') await prove(tab, job.fault, n);
+          if (job.kind === 'prove') await prove(tab, job, n);
           else await (job.kind === 'flow' ? flow : look)(tab, job, n);
         } catch (error) {
           error.message = `${job.page} @${job.size.name}: ${error.message}`;
@@ -382,7 +419,11 @@ try {
       }
     }),
   );
-  if (args.shots) await contactSheets(await chrome.tab());
+  if (args.shots) {
+    const artist = phone ? await startChrome() : chrome;
+    await contactSheets(await artist.tab());
+    if (phone) await artist.stop();
+  }
 } catch (error) {
   broken = error;
 } finally {
@@ -477,6 +518,7 @@ const WORDS = {
   safe: 'GESTURE BAR',
   covered: 'COVERED',
   moves: 'MOVES',
+  grows: 'GROWS',
   answers: 'FILLS IN',
   fonts: 'LATE FONTS',
   logos: 'LATE LOGOS',
@@ -507,8 +549,8 @@ if (old.length) {
     if (args.known) for (const f of sorted(list)) say(f);
   }
 }
-if (!args.only && !args.size) {
-  const gone = KNOWN.filter((k) => !faults.has(`${k.check}|${k.sel}`));
+if (!args.only && !args.size && !phone) {
+  const gone = KNOWN.filter((k) => !k.phone && !faults.has(`${k.check}|${k.sel}`));
   for (const k of gone)
     console.log(`fixed: take it out of known-faults.mjs: ${k.check} ${k.sel} (${k.owner})`);
 }

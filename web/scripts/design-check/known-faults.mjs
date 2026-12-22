@@ -6,6 +6,7 @@
 //
 //   check   what kind of fault (the headings are in ../design-check.mjs, WORDS)
 //   sel     the selector as the check prints it, or the page for a whole-page fault
+//   phone   true: only a real phone shows it (--port), so a run on the Mac does not miss it
 export const KNOWN = [
   // ---- sweep-deck ----
   { owner: 'sweep-deck', check: 'letters', sel: '.stkey-name' },
@@ -24,6 +25,8 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'spill', sel: '.demo-station-name out of .key.demo-station' },
   { owner: 'sweep-deck', check: 'large', sel: '.well.stkey-logo img' },
   { owner: 'sweep-deck', check: 'moves', sel: '[data-slot="light"]' },
+  { owner: 'sweep-deck', check: 'grows', sel: '.panel.keys-tray' },
+  { owner: 'sweep-deck', check: 'grows', sel: '.panel.strip' },
   { owner: 'sweep-deck', check: 'answers', sel: '#/' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/guide' },
@@ -35,6 +38,7 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'fonts', sel: '#/youtube' },
   { owner: 'sweep-deck', check: 'logos', sel: '#/' },
   // ---- sweep-views ----
+  { owner: 'sweep-views', check: 'short', sel: '.saver-name', phone: true },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-plate-head' },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-title' },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-title in .guide-label' },
@@ -58,6 +62,8 @@ export const KNOWN = [
   { owner: 'sweep-views', check: 'answers', sel: '#/guide' },
   { owner: 'sweep-views', check: 'answers', sel: '#/map' },
   // ---- sweep-screens ----
+  { owner: 'sweep-screens', check: 'letters', sel: '.more-streamer-name', phone: true },
+  { owner: 'sweep-screens', check: 'letters', sel: '.saved-title', phone: true },
   { owner: 'sweep-screens', check: 'letters', sel: '.last10-artist' },
   { owner: 'sweep-screens', check: 'letters', sel: '.last10-title' },
   { owner: 'sweep-screens', check: 'letters', sel: '.status-link-title' },

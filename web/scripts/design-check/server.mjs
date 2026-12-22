@@ -3,7 +3,7 @@
 //
 // The host name says what to answer: http://<anything>--<set>.localhost:<port>/. Each host has a
 // pretend dashboard of its own, so a key pressed in one tab changes nothing in another. A name that
-// starts with "answers" or "fonts" gets those late.
+// starts with "answers" or "fonts" is made to wait for those until release().
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
@@ -37,9 +37,13 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
 };
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function serve(dist) {
+export async function serve(dist, port = 0) {
+  const gates = new Map(); // host name -> what it waits for
+  const gateFor = (name) => {
+    if (!gates.has(name)) gates.set(name, Promise.withResolvers());
+    return gates.get(name);
+  };
   const houses = new Map();
   const houseFor = (name) => {
     let house = houses.get(name);
@@ -47,7 +51,6 @@ export async function serve(dist) {
       house = createSampleServer({
         set: name.split('--')[1] ?? 'house',
         clock,
-        latencyMs: name.startsWith('answers') ? 700 : 0,
       });
       houses.set(name, house);
     }
@@ -60,6 +63,7 @@ export async function serve(dist) {
     if (path.startsWith('/api/')) {
       let body = '';
       for await (const chunk of req) body += chunk;
+      if (name.startsWith('answers')) await gateFor(name).promise;
       const answer = await houseFor(name).fetch(path, {
         method: req.method,
         ...(body ? { body } : {}),
@@ -68,7 +72,7 @@ export async function serve(dist) {
       res.end(await answer.text());
       return;
     }
-    if (name.startsWith('fonts') && extname(path) === '.woff2') await wait(900);
+    if (name.startsWith('fonts') && extname(path) === '.woff2') await gateFor(name).promise;
     try {
       const file = join(dist, normalize(path === '/' ? '/index.html' : path));
       const data = await readFile(file);
@@ -78,11 +82,12 @@ export async function serve(dist) {
       res.writeHead(404).end();
     }
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address();
+  await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+  const at = server.address().port;
   return {
-    url: (name, hash) => `http://${name}.localhost:${port}/${hash}`,
+    url: (name, hash) => `http://${name}.localhost:${at}/${hash}`,
     house: houseFor,
+    release: (name) => gateFor(name).resolve(),
     stop: () => {
       server.closeAllConnections();
       server.close();
