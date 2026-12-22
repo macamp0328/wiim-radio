@@ -15,7 +15,7 @@ import {
 } from '../../api';
 import { TUNE_MIN_MS } from '../tuning';
 import Strip from './index';
-import { announcement, footLine, mmss, noSpeakers, showLine } from './words';
+import { announcement, footLine, mmss, noSpeakers } from './words';
 
 function strip(set: SampleSetName, node: ReactNode = <Strip />) {
   return render(<OnAirSample set={set}>{node}</OnAirSample>);
@@ -385,18 +385,6 @@ describe('strip: words', () => {
     expect(line(on('World Cafe', undefined, { usual: true }))).toBe('World Cafe');
     // A station that is one programme around the clock has no show to name.
     expect(line(on('KEXP', at(21), { always: true }))).toBe('');
-  });
-
-  it('keeps the long form for the screensaver', () => {
-    const st = sampleSet('house').now.stations.find((s) => s.slot === 4);
-    if (!st) throw new Error('no slot 4');
-    expect(
-      showLine({
-        ...st,
-        on_now: { start: 0, end: 4_000_000_000, title: 'Radio Heartland' },
-        up_next: { start: 4_000_000_000, title: 'The Local Show' },
-      }),
-    ).toMatch(/^Radio Heartland\. Until .*, then The Local Show$/);
   });
 });
 

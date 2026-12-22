@@ -12,7 +12,6 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'fold', sel: '.keys-grid' },
   { owner: 'sweep-deck', check: 'letters', sel: '.stkey-name', phone: true },
   { owner: 'sweep-deck', check: 'short', sel: '.stkey-name' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/guide' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/last10' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/map' },

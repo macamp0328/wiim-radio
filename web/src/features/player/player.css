@@ -17,10 +17,13 @@
   --raised:
     0 round(8px, var(--px)) 0 var(--key-cream-side), inset 0 round(2px, var(--px)) 0 var(--light-2);
   --sunk: inset 0 round(5px, var(--px)) 0 var(--shade-3);
+  --pad: 12px;
   position: relative;
+  /* five letters of 0.4 em, said outright: the stand-in font is a hair wider, and would push More */
+  width: calc(5 * 0.4em + 2 * var(--pad));
   min-width: 0;
   min-height: 41px; /* with its housing, the 56 px of the header */
-  padding: 0 12px;
+  padding: 0 var(--pad);
   border: 0;
   border-radius: 10px 4px 4px 10px;
   background: var(--faceplate);
@@ -41,7 +44,7 @@
 
 @media (max-width: 340px) {
   .player-key {
-    padding: 0 7px; /* the word keeps equal room on both sides */
+    --pad: 7px; /* the word keeps equal room on both sides */
   }
 }
 

@@ -208,6 +208,9 @@
   left: 3px;
   z-index: 4;
   height: var(--tap-min);
+  /* its word's own width, said outright: the stand-in font is narrower */
+  display: grid;
+  grid-template-columns: minmax(5.808em, auto);
   padding: 0 9px;
   font-size: 12px;
 }

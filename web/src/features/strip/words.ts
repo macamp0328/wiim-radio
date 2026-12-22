@@ -1,5 +1,5 @@
 // The strip's small pure helpers: what it says, kept apart from how it looks so tests can ask.
-import { isSong, type OnAir, type Progress, type Station, showName, thenLine } from '../../api';
+import { isSong, type OnAir, type Progress, type Station } from '../../api';
 
 /** "2:08": minutes and seconds, for the time under the bar. */
 export function mmss(seconds: number): string {
@@ -11,9 +11,6 @@ export function mmss(seconds: number): string {
 export function timeText(p: Progress, duration: number): string {
   return `${mmss(Math.min(duration, Math.max(0, p.elapsed)))} / ${mmss(duration)}`;
 }
-
-/** The screensaver still asks for the letters here; new code takes `stationMark` from the theme. */
-export { stationMark as markOf } from '../../theme';
 
 const DAY = 24 * 60 * 60;
 
@@ -82,19 +79,6 @@ export function noSpeakers(
     o.stations.length > 0 &&
     o.stations.every((s) => !s.canPlay && !s.tuning)
   );
-}
-
-/**
- * The long form, with the host and what follows: "Radio Heartland. Until 5:00 PM, then The Local
- * Show". The strip no longer says this (see `footLine`); the screensaver still does.
- */
-export function showLine(st: Station): string {
-  const on = st.on_now;
-  let lead = '';
-  if (on && !on.always) lead = showName(on);
-  else if (!on && st.kind !== 'programme' && isSong(st) && st.show) lead = st.show;
-  const then = thenLine(st);
-  return lead && then ? `${lead}. ${then}` : lead || then;
 }
 
 /** `loading`: the first answer is not in, so the strip does not yet know, and says nothing. */
