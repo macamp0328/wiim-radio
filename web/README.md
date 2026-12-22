@@ -5,7 +5,7 @@ Vite, React and TypeScript. It is the hosted site's front end ([#33](https://git
 and is served by the Mac too, side by side with today's page until the swap (#85). The design is
 in [`docs/design/`](../docs/design/README.md); where it is silent, use
 [`inspiration.md`](../docs/design/inspiration.md). The rules for working here are in
-[`AGENTS.md`](../AGENTS.md).
+[`AGENTS.md`](../AGENTS.md) and [`docs/agents/web.md`](../docs/agents/web.md).
 
 ## The five-minute start
 

@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v59 (22 Dec 2026): A shorter guide for coding sessions
+
+- Changed: coding sessions now load a much shorter AGENTS.md and read the detail for one area in docs/agents/ when they need it.
+- New: AGENTS.md says where new information goes, so it does not grow back.
+
 ## v58 (22 Dec 2026): The hosted site has a password
 
 - New: the hosted site (not live yet) asks for one shared password before it shows anything, and remembers each browser for 30 days (#93). Too many wrong tries from one place have to wait a quarter of an hour.

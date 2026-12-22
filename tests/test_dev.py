@@ -513,6 +513,7 @@ class CommandMentionTests(unittest.TestCase):
         # tests/ is left out: these tests have to name the old command to say it must not come back.
         for folder, patterns in (("onair", ("*.py",)), ("house", ("*.py", "*.html")), ("tools", ("*.py",)),
                                  (".agents/skills", ("*.md",)), (".claude/commands", ("*.md",)),
+                                 ("docs/agents", ("*.md",)),
                                  (".github", ("*.yml", "*.md", "*.py"))):
             for pattern in patterns:
                 files.extend(sorted((root / folder).rglob(pattern)))
