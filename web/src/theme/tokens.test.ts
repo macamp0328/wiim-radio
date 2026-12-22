@@ -225,9 +225,9 @@ describe('text that is cut to its box keeps its tails and accents', () => {
       const line = height.endsWith('px')
         ? Number.parseFloat(height) / size
         : Number(token ? value(token) : height);
-      // a px on top of the em, as `calc(0.075em + 1px)`, is spare: Android rounds a font's height
+      // what is added to the em, as in `calc(0.075em + 1px)`, is spare: Android rounds a font's height
       const pad = body
-        .replace(/calc\(([\d.]+em) \+ [\d.]+px\)/g, '$1')
+        .replace(/calc\(([\d.]+em) \+ (?:[\d.]+px|var\(--spare\))\)/g, '$1')
         .match(/padding-block:\s*([\d.]+)em(?:\s+([\d.]+)em)?/);
       // a box with a height of its own is a frame round several lines, not a line cut to itself
       if (/(^|\s)height:/.test(body)) continue;
