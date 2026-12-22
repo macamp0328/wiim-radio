@@ -78,6 +78,8 @@ export default function Last10({ slot }: { slot?: string }) {
     said = 'Nothing logged yet.';
   }
 
+  // Why the station's key wears a badge (the Christmas tree, #34). The server's own words.
+  const why = station?.badges?.map((badge) => badge.reason).join('. ');
   const retry = Boolean(station && past?.error);
   const ruled = !station || !entries?.length;
   const written = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
@@ -124,7 +126,10 @@ export default function Last10({ slot }: { slot?: string }) {
         // biome-ignore lint/suspicious/noArrayIndexKey: blank lines, all alike
         <div key={i} className="last10-blank" aria-hidden="true" />
       ))}
-      <p className="last10-hint">{HINT}</p>
+      {/* The reason takes the hint's place, so the sheet is the same height with and without it. */}
+      <p className="last10-hint" data-why={why ? 'true' : undefined}>
+        {why || HINT}
+      </p>
     </>
   );
 }
