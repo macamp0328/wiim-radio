@@ -331,6 +331,64 @@ class WebFolderTests(unittest.TestCase):
                 (root / rel).write_text("x", encoding="utf-8")
             self.assertEqual(dev.repo_files(root), ["web/src/main.tsx"])
 
+    def test_a_bare_copy_walk_never_enters_the_unscanned_folders(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            kept = ["a/z.txt", "a-b.txt", "web/node_modules_notes.md", "web/src/main.tsx"]
+            skipped = ["web/node_modules/a/index.js", "web/dist/index.html", "web/.shots/a.png",
+                       "house/static/next/index.html", "onair/__pycache__/x.cpython-314.pyc", "onair/x.pyc"]
+            for rel in kept + skipped:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("x", encoding="utf-8")
+            walked = []
+            real_walk = os.walk
+
+            def spy(top):
+                for folder, subfolders, names in real_walk(top):
+                    walked.append(Path(folder).relative_to(root).as_posix())
+                    yield folder, subfolders, names
+            with mock.patch.object(dev.os, "walk", spy):
+                found = dev.repo_files(root)
+            self.assertEqual(found, ["a/z.txt", "a-b.txt", "web/node_modules_notes.md", "web/src/main.tsx"])
+            self.assertIn("web/src", walked)
+            for folder in ("web/node_modules", "web/dist", "web/.shots", "house/static/next", "onair/__pycache__"):
+                self.assertNotIn(folder, walked)
+
+    def test_packages_are_installed_again_when_the_lockfile_has_moved_on(self):
+        locked = {
+            "": {"name": "web"},
+            "node_modules/react": {"version": "1.0.0", "resolved": "r", "integrity": "i"},
+            "node_modules/other-platform": {"version": "1.0.0", "optional": True, "os": ["aix"]},
+        }
+        installed = {"node_modules/react": dict(locked["node_modules/react"])}
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp)
+
+            def write(rel, packages):
+                (web / rel).write_text(json.dumps({"lockfileVersion": 3, "packages": packages}), encoding="utf-8")
+            write("package-lock.json", locked)
+            self.assertTrue(dev._web_install_stale(web), "nothing installed")
+            (web / "node_modules").mkdir()
+            self.assertTrue(dev._web_install_stale(web), "npm left no record of what it installed")
+            write("node_modules/.package-lock.json", installed)
+            self.assertFalse(dev._web_install_stale(web), "no root entry and no other platform's package is normal")
+            write("package-lock.json", {**locked, "node_modules/react": {**installed["node_modules/react"],
+                                                                         "version": "1.0.1"}})
+            self.assertTrue(dev._web_install_stale(web), "a locked version changed")
+            write("package-lock.json", {**locked, "node_modules/new": {"version": "2.0.0"}})
+            self.assertTrue(dev._web_install_stale(web), "a package was added")
+            write("package-lock.json", {"": locked[""]})
+            self.assertTrue(dev._web_install_stale(web), "a package was removed")
+            write("package-lock.json", locked)
+            (web / "node_modules" / ".package-lock.json").write_text("{half", encoding="utf-8")
+            self.assertTrue(dev._web_install_stale(web), "a broken record")
+
+    def test_a_backslash_path_to_the_kept_built_file_is_still_kept(self):
+        from unittest import mock
+        with mock.patch.object(dev, "staged_files", return_value=["house\\static\\next\\.gitkeep"]):
+            self.assertEqual(dev.scan_secrets(staged=True, root=dev.HERE), [])
+
     def test_no_em_dashes_in_the_words_on_screen(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -392,11 +450,11 @@ class WebFolderTests(unittest.TestCase):
             def node_version(text):
                 return lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, text, "")
             with mock.patch.object(dev.subprocess, "run", node_version("v24.5.0\n")):
-                self.assertIn("older than the pinned 26.15.1", dev._node_too_old(root))
+                self.assertIn("older than the pinned 26.15.1", dev._node_too_old("/usr/bin/fake", root))
             with mock.patch.object(dev.subprocess, "run", node_version("v26.15.1\n")):
-                self.assertEqual(dev._node_too_old(root), "")
+                self.assertEqual(dev._node_too_old("/usr/bin/fake", root), "")
             with mock.patch.object(dev.subprocess, "run", node_version("v27.0.0\n")):
-                self.assertEqual(dev._node_too_old(root), "")
+                self.assertEqual(dev._node_too_old("/usr/bin/fake", root), "")
             with mock.patch.object(dev.shutil, "which", return_value="/usr/bin/fake"), \
                     mock.patch.object(dev.subprocess, "run", node_version("v24.5.0\n")):
                 label, problems = dev.web_checks(root)                      # too old: stops with a clear sentence

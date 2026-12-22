@@ -30,7 +30,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
 
-`python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing, then
+`python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
 `npm run check`, and says it skipped the `web/` checks only when Node is not installed. It also refuses an
 em dash anywhere in `web/src`.
 

@@ -13,6 +13,8 @@ Standard library only. Serves on the local network; there is no login, so do not
 expose the port to the internet.
 """
 import argparse
+import gzip
+import hashlib
 import html
 import ipaddress
 import json
@@ -26,6 +28,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -83,6 +86,7 @@ NEXT_TYPES = {                # what /next/ serves, by extension: fixed here, no
     ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/vnd.microsoft.icon",
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
 }
+NEXT_TEXT = (".html", ".js", ".mjs", ".css", ".json", ".map", ".webmanifest", ".txt", ".svg")   # worth gzipping
 NEXT_HASHED = re.compile(r"^assets/[^/]+[-.][A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")   # the build's names that change with their content
 NEXT_NOT_BUILT = (
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
@@ -94,6 +98,52 @@ NEXT_NOT_BUILT = (
     "<p>It appears here after the next release builds it. Today's page is untouched.</p>"
     "<a href=\"/\">Open On Air</a></div></body></html>"
 )
+
+
+def _accepts_gzip(header: str) -> bool:
+    """Does this Accept-Encoding ask for gzip? "" (no header) does not, and neither does `gzip;q=0`.
+    `*` speaks for gzip only when gzip is not named; a weight that cannot be read counts as 0; and a client
+    that puts plain (`identity`) above gzip gets plain."""
+    weights: Dict[str, float] = {}
+    for item in header.lower().split(","):
+        name, *params = [part.strip() for part in item.split(";")]
+        weight = 1.0
+        for param in params:
+            key, _, value = param.partition("=")
+            if key.strip() == "q":
+                value = value.strip()
+                weight = float(value) if re.fullmatch(r"0(\.\d*)?|1(\.0*)?", value) else 0.0
+        if name:
+            weights[name] = weight
+    wanted = weights.get("gzip", weights.get("x-gzip", weights.get("*", 0.0)))
+    return wanted > 0 and wanted >= weights.get("identity", 0.0)
+
+
+class GzipCache:
+    """Gzipped copies of the last few files served, in memory only, so each is compressed once.
+
+    A copy is found by the checksum of the file's bytes, never by its name or time, so a file that
+    changed on disk (an update, a build copied in by hand) can never be answered with its old copy."""
+
+    def __init__(self, limit: int = 32):
+        self.limit = limit
+        self._lock = threading.Lock()
+        self._packed: "OrderedDict[bytes, Optional[bytes]]" = OrderedDict()
+
+    def pack(self, data: bytes) -> Optional[bytes]:
+        """`data` gzipped, or None when that would not make it smaller."""
+        key = hashlib.sha256(data).digest()
+        with self._lock:         # held while compressing (some 10 ms), so two phones at once do the work once
+            if key not in self._packed:
+                packed = gzip.compress(data, mtime=0)
+                self._packed[key] = packed if len(packed) < len(data) else None
+                if len(self._packed) > self.limit:
+                    self._packed.popitem(last=False)
+            self._packed.move_to_end(key)
+            return self._packed[key]
+
+
+NEXT_GZIP = GzipCache()
 
 
 class NowPlayingCache:
@@ -1540,10 +1590,11 @@ class Handler(BaseHTTPRequestHandler):
         """Serve the built new page (`NEXT`) at /next/: reads only, and nothing outside that folder.
 
         `rest` is the path after /next/, still percent-encoded. It is decoded once and every piece of
-        it checked: no empty, dot or dotted-name piece (so no `..`, no hidden `build.json`-style
-        surprises, no `%2e%2e`), no backslash or NUL; then the real path (symlinks followed) must still
+        it checked: no empty, dot or dotted-name piece (so no `..`, no dotfiles, no
+        `%2e%2e`), no backslash or NUL; then the real path (symlinks followed) must still
         be a file inside the folder. Anything else is a plain 404 that says nothing about why.
         The entry page is never cached; the build's hashed files (`assets/name-hash.ext`) for a year.
+        Text files (`NEXT_TEXT`) go out gzipped to a client that accepts it, when that is smaller.
         """
         wanted = unquote(rest)
         if wanted:
@@ -1568,7 +1619,16 @@ class Handler(BaseHTTPRequestHandler):
         rel = target.relative_to(root).as_posix()
         kind = NEXT_TYPES.get(target.suffix.lower(), "application/octet-stream")
         cache = "public, max-age=31536000, immutable" if NEXT_HASHED.match(rel) else "no-cache"
-        self._send(200, target.read_bytes(), kind, cache=cache, extra_headers={"X-Content-Type-Options": "nosniff"})
+        data = target.read_bytes()
+        headers = {"X-Content-Type-Options": "nosniff"}
+        if target.suffix.lower() in NEXT_TEXT:
+            headers["Vary"] = "Accept-Encoding"      # on the plain answer too: a cache must keep the two apart
+            if _accepts_gzip(",".join(self.headers.get_all("Accept-Encoding") or [])):
+                packed = NEXT_GZIP.pack(data)
+                if packed is not None:
+                    data = packed
+                    headers["Content-Encoding"] = "gzip"
+        self._send(200, data, kind, cache=cache, extra_headers=headers)
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
