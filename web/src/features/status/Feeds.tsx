@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { Feed, StatusAnswer } from '../../api';
-import { Led, type LedTone, Panel } from '../../theme';
+import { ChevronIcon, Led, type LedTone, Panel } from '../../theme';
 import { feedAge, feedDetails, feedSaid, feedsSummary } from './words';
 
 function lamp(f: Feed): LedTone {
@@ -34,8 +34,8 @@ function Row({
         <span className="status-feed-name">{feed.name}</span>
         <span className="status-feed-said">{feedSaid(feed)}</span>
         <span className="status-feed-age">{feedAge(feed, now)}</span>
-        <span className="status-chevron" aria-hidden="true">
-          &gt;
+        <span className="status-chevron">
+          <ChevronIcon size={13} />
         </span>
       </button>
       {open ? (

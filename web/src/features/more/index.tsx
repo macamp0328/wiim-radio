@@ -1,6 +1,17 @@
 import { useId } from 'react';
 import { type Device, needsLook, safeHref, useOnAir } from '../../api';
-import { KeyLink, Led, LinkRow, Panel } from '../../theme';
+import {
+  HeartIcon,
+  KeyLink,
+  Led,
+  LinkRow,
+  MapIcon,
+  MoreIcon,
+  NoteIcon,
+  Panel,
+  PhoneIcon,
+  StatusIcon,
+} from '../../theme';
 import './more.css';
 import { savedLine, streamersLine, youtubeLine } from './words';
 
@@ -31,6 +42,7 @@ function Streamers({ devices }: { devices: readonly Device[] }) {
         })}
       </ul>
       <KeyLink className="more-status-key" href="#/status">
+        <StatusIcon size={21} />
         Open the status page
       </KeyLink>
       <p className="more-note">{streamersLine(devices)}</p>
@@ -44,21 +56,33 @@ export default function More() {
   const https = safeHref(new URL('/https', window.location.href).href);
   return (
     <>
-      <LinkRow title="Signal map" sub="Where the stations are, and the time there" href="#/map" />
+      <LinkRow
+        icon={<MapIcon size={24} />}
+        title="Signal map"
+        sub="Where the stations are, and the time there"
+        href="#/map"
+      />
       {inHouse ? <Streamers devices={devices} /> : null}
       <LinkRow
+        icon={<HeartIcon size={24} />}
         title="Saved songs"
         sub={savedLine(savedCount, saved.data, youtube)}
         href="#/saved"
       />
       {inHouse && https ? (
         <LinkRow
+          icon={<PhoneIcon size={24} />}
           title="Full screen and HTTPS"
           sub="Set this phone up to open On Air like an app"
           href={https}
         />
       ) : null}
-      <LinkRow title="YouTube Music" sub={youtubeLine(youtube)} href="#/youtube" />
+      <LinkRow
+        icon={<NoteIcon size={24} />}
+        title="YouTube Music"
+        sub={youtubeLine(youtube)}
+        href="#/youtube"
+      />
     </>
   );
 }
@@ -73,8 +97,11 @@ export function MoreKey() {
       depth="low"
       href="#/more"
       aria-label="More: the map, saved songs and set-up"
+      stack
+      font="label"
     >
-      More
+      <MoreIcon />
+      <span>MORE</span>
     </KeyLink>
   );
 }

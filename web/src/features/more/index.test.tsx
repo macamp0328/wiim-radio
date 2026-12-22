@@ -107,9 +107,7 @@ describe('the More screen in the house', () => {
   it('counts the saved songs and the ones waiting to sync', () => {
     showOn('house');
     expect(link(/^Saved songs/)).toHaveTextContent('3 saved. 1 waiting to sync');
-    expect(link(/^YouTube Music/)).toHaveTextContent(
-      'Connected. Saved songs go to your On Air playlist',
-    );
+    expect(link(/^YouTube Music/)).toHaveTextContent('Connected. Songs go to your On Air playlist');
   });
 
   it('says when every saved song is in YouTube Music, and when none is saved', () => {
@@ -168,8 +166,9 @@ describe('the More key', () => {
     );
     const key = link(/^More/);
     expect(key).toHaveAttribute('href', '#/more');
-    expect(key.textContent).toBe('More');
-    expect(key.children).toHaveLength(0);
+    expect(key.textContent).toBe('MORE');
+    // Its icon and its word, and nothing else.
+    expect([...key.children].map((part) => part.localName)).toEqual(['svg', 'span']);
   });
 
   it('opens the More screen, and the back crumb closes it', async () => {

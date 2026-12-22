@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BackIcon, ChevronIcon } from './icons';
 import { KeyLink } from './Key';
 
 export interface ScreenFrameProps {
@@ -44,6 +45,7 @@ export function ScreenFrame({
       )}
       <div className="screen-body">{children}</div>
       <KeyLink className="screen-back" tone="amber" href={backHref}>
+        <BackIcon size={20} />
         {backLabel}
       </KeyLink>
     </section>
@@ -55,19 +57,22 @@ export interface LinkRowProps {
   title: string;
   /** One line under it, in the terminal face (shown in capitals). */
   sub?: string;
+  /** The picture at the left, from the icon set. */
+  icon?: ReactNode;
   href: string;
 }
 
-/** The row that leads to another screen: a cream key with a title, a line under it, and ">". */
-export function LinkRow({ title, sub, href }: LinkRowProps) {
+/** The row that leads to another screen: a cream key with an icon, a title, a line under it, and an arrow. */
+export function LinkRow({ title, sub, icon, href }: LinkRowProps) {
   return (
     <KeyLink className="link-row" href={href}>
+      {icon ? <span className="link-row-icon">{icon}</span> : null}
       <span className="link-row-text">
         <span className="link-row-title">{title}</span>
         {sub ? <span className="link-row-sub">{sub}</span> : null}
       </span>
-      <span className="link-row-go" aria-hidden="true">
-        &gt;
+      <span className="link-row-go">
+        <ChevronIcon size={16} />
       </span>
     </KeyLink>
   );

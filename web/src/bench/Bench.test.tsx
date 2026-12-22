@@ -28,7 +28,8 @@ describe('bench discovery', () => {
     unmount();
     render(<Bench id="nope" />);
     expect(screen.getByRole('alert')).toHaveTextContent('nope');
-  });
+    // Drawing every piece in every state takes about 4 s here, too near the usual 5 s limit.
+  }, 15_000);
 });
 
 const Data = createContext('none');

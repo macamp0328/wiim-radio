@@ -14,14 +14,6 @@
   white-space: nowrap;
 }
 
-.bottom-keys > .bk-last10 {
-  flex-grow: 1.25;
-}
-
-.bottom-keys > .bk-stop {
-  flex-grow: 0.95;
-}
-
 /* Save and Share, wherever they sit. The doubled class beats the key's own sizes. */
 .key.bk-deck {
   height: 46px;

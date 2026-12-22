@@ -183,9 +183,6 @@
 
 .status-chevron {
   flex: none;
-  width: 12px;
-  font: 400 13px / 1 var(--font-name);
-  text-align: center;
   transition: transform 0.15s;
 }
 

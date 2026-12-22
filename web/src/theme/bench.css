@@ -183,3 +183,21 @@
   font-size: 16px;
   text-transform: uppercase;
 }
+
+.demo-icons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.demo-icons > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.demo-icons p {
+  width: 100%;
+  font: 400 15px / 1 var(--font-label);
+}

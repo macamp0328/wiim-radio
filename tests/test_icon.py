@@ -3,12 +3,14 @@ Run from the project folder:  python3 -m unittest discover tests
 """
 import json
 import os
+import re
 import struct
 import sys
 import threading
 import unittest
 import urllib.request
 import zlib
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -91,6 +93,51 @@ class ManifestTests(unittest.TestCase):
         page = (dashboard.STATIC / "dashboard.html").read_text()
         for address in ('href="/manifest.webmanifest"', 'href="/icon-192.png"', 'href="/apple-touch-icon.png"'):
             self.assertIn(address, page)
+
+
+class PackTests(unittest.TestCase):
+    """The new page's icon pack: drawn from web/icons/ by `npm run icons`, and committed."""
+    PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
+
+    def shape(self, path):
+        """(width, height, has see-through parts) of a PNG, from its header."""
+        data = path.read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", path.name)
+        width, height, _, colour = struct.unpack(">IIBB", data[16:26])
+        return width, height, colour in (4, 6)
+
+    def test_every_icon_the_manifest_names_is_there_at_its_size(self):
+        manifest = json.loads((self.PUBLIC / "manifest.webmanifest").read_text())
+        self.assertEqual({i["purpose"] for i in manifest["icons"]}, {"any", "maskable"})
+        for entry in manifest["icons"]:
+            width, height, _ = self.shape(self.PUBLIC / entry["src"])
+            self.assertEqual(f"{width}x{height}", entry["sizes"], entry["src"])
+
+    def test_the_manifest_works_at_any_address(self):
+        """The same build is served at /next/ and, after the swap, at /."""
+        manifest = json.loads((self.PUBLIC / "manifest.webmanifest").read_text())
+        for address in [manifest["start_url"], manifest["scope"], *(i["src"] for i in manifest["icons"])]:
+            self.assertFalse(address.startswith("/"), address)
+
+    def test_every_picture_the_page_links_to_is_there(self):
+        page = (self.PUBLIC.parent / "index.html").read_text()
+        named = re.findall(r'(?:href|content)="/([^"/]+\.(?:svg|png|webmanifest))"', page)
+        self.assertEqual(sorted(named), ["apple-touch-icon.png", "favicon-32.png", "favicon.svg", "link-card.png",
+                                         "manifest.webmanifest"])
+        for name in named:
+            self.assertTrue((self.PUBLIC / name).is_file(), name)
+        self.assertEqual(self.shape(self.PUBLIC / "apple-touch-icon.png")[:2], (180, 180))
+        self.assertEqual(self.shape(self.PUBLIC / "link-card.png")[:2], (1200, 630))
+
+    def test_the_tab_icon_is_its_source(self):
+        self.assertEqual((self.PUBLIC / "favicon.svg").read_text(),
+                         (self.PUBLIC.parent / "icons" / "tab.svg").read_text())
+
+    def test_the_menu_bar_has_a_see_through_picture_for_each_state(self):
+        folder = dashboard.STATIC / "menubar"
+        self.assertEqual({p.stem for p in folder.glob("*.png")}, {"ok", "look", "down", "busy"})
+        for path in folder.glob("*.png"):
+            self.assertEqual(self.shape(path), (72, 72, True), path.name)
 
 
 class ServedTests(unittest.TestCase):

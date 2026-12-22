@@ -25,7 +25,7 @@ export function youtubeLine(youtube: YouTubeStatus | null): string {
   if (!youtube) return 'Saved songs as a playlist';
   if (youtube.auth_expired) return 'Sign-in expired. Connect it again';
   if (!youtube.connected) return 'Not connected. Set it up to get a playlist';
-  return `Connected. Saved songs go to your ${youtube.playlist_name || 'On Air'} playlist`;
+  return `Connected. Songs go to your ${youtube.playlist_name || 'On Air'} playlist`;
 }
 
 /** "A", "A and B", "A, B and C". */

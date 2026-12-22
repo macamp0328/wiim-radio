@@ -6,6 +6,7 @@
 // More (#/map) are plain links, and on a wide window they turn this panel to that view.
 import { type ReactNode, useEffect, useState } from 'react';
 import { SCREENS, type StackedScreen } from '../../shell/screens';
+import { GuideIcon, MapIcon } from '../../theme';
 import Guide from '../guide';
 import MapScreen from '../map';
 import { JustPlayed } from './JustPlayed';
@@ -23,9 +24,9 @@ export interface WideProps {
   preview?: View;
 }
 
-const VIEWS: readonly { view: View; word: string }[] = [
-  { view: 'map', word: 'MAP' },
-  { view: 'guide', word: 'GUIDE' },
+const VIEWS: readonly { view: View; word: string; Icon: typeof MapIcon }[] = [
+  { view: 'map', word: 'MAP', Icon: MapIcon },
+  { view: 'guide', word: 'GUIDE', Icon: GuideIcon },
 ];
 
 export default function Wide({ screen = null, renderScreen, preview }: WideProps) {
@@ -66,6 +67,7 @@ export default function Wide({ screen = null, renderScreen, preview }: WideProps
             aria-pressed={view === v.view}
             onClick={() => choose(v.view)}
           >
+            <v.Icon size={18} />
             {v.word}
           </button>
         ))}

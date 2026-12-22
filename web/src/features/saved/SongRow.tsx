@@ -1,21 +1,7 @@
 import { formatWhen, type SavedSong } from '../../api';
-import { KeyLink } from '../../theme';
+import { KeyLink, PlayIcon } from '../../theme';
 import { ShareButton } from '../bottom-keys';
 import { badgeFor, errorWords, savedDay, songLink } from './words';
-
-function PlayIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
-      <path
-        d="M8 5.5v13l11-6.5Z"
-        fill="var(--red-hot)"
-        stroke="var(--ink)"
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export interface SongRowProps {
   item: SavedSong;

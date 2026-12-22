@@ -95,12 +95,14 @@ describe('the row of keys', () => {
     mount();
     const row = document.querySelector('.bottom-keys') as HTMLElement;
     expect([...row.children].map((key) => key.textContent)).toEqual([
-      'Last 10',
+      'LAST 10',
       'SAVE',
       'SHARE',
-      'Guide',
-      'Stop',
+      'GUIDE',
+      'STOP',
     ]);
+    // One icon each, over its word.
+    for (const key of row.children) expect(key.querySelectorAll('svg.icon')).toHaveLength(1);
   });
 
   it('opens Last 10 and the Guide, and sends nothing to do it', () => {
