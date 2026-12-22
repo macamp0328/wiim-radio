@@ -30,7 +30,9 @@ answers the page. The music itself never goes through either: a phone gets it st
 ## Choices to make first
 
 1. **Which AWS account?** One you have, or a new one? The free amounts are for the whole account, so anything
-   else you run there shares them.
+   else you run there shares them. The budget alert counts only the kinds of service On Air uses, so other things in the
+   account do not set it off, unless they cost money for the same kinds. Look at last month's bill first
+   (Billing and Cost Management, Bills): Lambda, DynamoDB, CloudWatch, CloudWatch Events, S3, Data Transfer.
    - *Made before 15 July 2025:* nothing to choose. What this site uses is free for good.
    - *Made since then:* AWS asks "free plan" or "paid plan". **The free plan closes the account after 6 months**
      (or when its credits run out), and the site goes with it. Take the **paid plan**: the always-free amounts are
@@ -54,6 +56,20 @@ Do them in this order. Nothing here costs anything.
    *Makes:* a sign-in on this Mac that runs out by itself. *Undo:* `aws logout`. Use a user that may manage
    everything; if the account has only its main (root) sign-in, turn on two-step sign-in for it first.
 
+   *If this Mac already has AWS keys for something else,* give this sign-in a name of its own, and put
+   `AWS_PROFILE=onair` before every `python3 -m hosted.` command below:
+
+   ```bash
+   aws login --profile onair
+   ```
+
+   ```bash
+   AWS_PROFILE=onair python3 -m hosted.deploy first
+   ```
+
+   *Undo:* `aws logout --profile onair`; without the name it signs out the other one. Every `hosted.deploy` command
+   starts by saying which account it is in.
+
 2. **Sign in to Cloudflare**, with the account that has the domain:
 
    ```bash
@@ -75,8 +91,8 @@ the typing is yours. They run from a clean copy of `main`.
 
    It asks for the last four digits of the AWS account number (top right in the AWS console) and the email
    address for the alerts, which is written in no file here.
-   *Makes:* an alert at 10 cents, at $1, and when the month is heading past $1, for the whole AWS account; and an empty,
-   private storage bucket for the code. *Costs:* nothing. *Undo:* `python3 -m hosted.deploy down --everything`.
+   *Makes:* an alert at 10 cents, at $1, and when the month is heading past $1, for the kinds of service On Air uses; and an
+   empty, private storage bucket for the code. Run again later, it brings the alert up to date and asks for no address. *Costs:* nothing. *Undo:* `python3 -m hosted.deploy down --everything`.
 
 4. **The site:**
 
@@ -146,6 +162,7 @@ the typing is yours. They run from a clean copy of `main`.
 | Go back a version on AWS | `python3 -m hosted.deploy back` |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
 | Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
+| Make sure the alert counts (once, a few days after the start) | AWS: Billing and Cost Management, Cost Explorer, grouped by Service. The names it shows for Lambda, DynamoDB, CloudWatch, CloudWatch Events, S3 and Data Transfer must be those in `hosted/first.yaml`, letter for letter: the alert says nothing about a name it does not know. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
 Taking it down loses the song log and nothing else.
