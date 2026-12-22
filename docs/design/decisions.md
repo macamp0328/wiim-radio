@@ -245,7 +245,12 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
 - It is for what this page, the pictures and `tokens.md` leave open. It changes nothing above.
 - What the page is for, in his words the same day: "On Air's job is to get the user excited to listen to
   radio stations and explore new music and help open peoples eyes that a human DJ and supported
-  independent radio can play music just as well as the megafunded tech company algorithm".
+  independent radio can play music just as well as the megafunded tech company algorithm thats
+  filled with AI slop".
+- Why it matters to him: "I feel strongly about the idea that the streaming services are playing ai
+  music to listeners, instead of real art." And: "I also feel strongly about where the highest paid
+  individuals of these streaming companies are investing and donating. Even more so when you compare
+  it to the radio."
 - And how: "I think a good way to acheive that is through creative UI and UX decisions. Its not supposed
   to feel like every other website. User should have to explore, and they may miss things."
 

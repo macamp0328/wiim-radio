@@ -147,8 +147,13 @@ If it fails, change the thing before you add a hint. If it still needs a hint, o
 On Air can be as playful and as beautiful as his sites. It also has a job, and Miles named it (22 Dec
 2026): "get the user excited to listen to radio stations and explore new music", and "help open peoples
 eyes that a human DJ and supported independent radio can play music just as well as the megafunded
-tech company algorithm". How it gets there, in his words: "through creative UI and UX decisions. Its not
-supposed to feel like every other website. User should have to explore, and they may miss things."
+tech company algorithm thats filled with AI slop". How it gets there, in his words: "through creative UI
+and UX decisions. Its not supposed to feel like every other website. User should have to explore, and
+they may miss things."
+
+Two things he feels strongly about sit under that. Streaming services play AI music to listeners
+"instead of real art". And the money: where the highest paid people at those companies invest and donate
+it, "even more so when you compare it to the radio", which its listeners keep on air.
 
 - **Do not reach for the usual website.** If a piece would look and behave the same on any other site,
   that is a reason to think again, not a safe choice.
@@ -159,6 +164,9 @@ supposed to feel like every other website. User should have to explore, and they
 - **When two designs are equally good,** take the one that makes someone want to try another station.
 - **Let the people show.** A person chose this record. Where a feed says who is on air or which show it
   is, give that room. Where it does not, say nothing: never make a DJ up.
+- **Make the case by showing it.** The page wins people over with real music, picked by real people. These
+  views are the reason for the work, not words for the screen: anything on the page about a company or a
+  person is Miles's to write, and has to be checked first.
 
 And it has to work for someone who just wants the radio on:
 
