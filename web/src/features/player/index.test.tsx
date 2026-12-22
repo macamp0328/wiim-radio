@@ -285,6 +285,7 @@ describe('the Media Session', () => {
     const s = {
       metadata: null as unknown,
       playbackState: 'none',
+      setPositionState: vi.fn(),
       setActionHandler: vi.fn(
         (name: string, fn: (() => void) | null) => void handlers.set(name, fn),
       ),
@@ -317,6 +318,7 @@ describe('the Media Session', () => {
       artist: `${kexp?.artist} · ${kexp?.name} · On Air`,
       album: `${kexp?.name} · On Air`,
     });
+    expect(s.setPositionState).toHaveBeenLastCalledWith({ duration: Number.POSITIVE_INFINITY });
     // Never an empty picture: the app's own until the cover or the logo has been seen.
     expect((s.metadata as { artwork: unknown[] }).artwork).toEqual([
       expect.objectContaining({ src: expect.stringContaining('icon-512.png') }),
@@ -383,6 +385,7 @@ describe('the Media Session', () => {
     });
     expect(s.metadata).toBeNull();
     expect(s.playbackState).toBe('none');
+    expect(s.setPositionState).toHaveBeenLastCalledWith();
   });
 
   it('Stop on the lock screen takes it off, and Play brings the last station back', async () => {

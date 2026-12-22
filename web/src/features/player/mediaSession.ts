@@ -8,6 +8,7 @@ export interface MediaSessionLike {
   metadata: MediaMetadata | null;
   playbackState: MediaSessionPlaybackState;
   setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null): void;
+  setPositionState?(state?: MediaPositionState): void;
 }
 
 export interface MediaFields {
@@ -59,6 +60,7 @@ export function writeMetadata(
     if (!station || status === 'stopped') {
       session.metadata = null;
       session.playbackState = 'none';
+      session.setPositionState?.();
       return;
     }
     if (typeof MediaMetadata !== 'undefined') {
@@ -66,6 +68,8 @@ export function writeMetadata(
     }
     // A stream that is still loading is on its way; a paused or failed one waits for Play.
     session.playbackState = status === 'paused' || status === 'error' ? 'paused' : 'playing';
+    // Radio has no length. Unsaid, the silence that covers a drop shows as a file with a bar.
+    session.setPositionState?.({ duration: Number.POSITIVE_INFINITY });
   } catch {
     // A browser that refuses one of these is no reason to break the page.
   }

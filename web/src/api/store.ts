@@ -632,6 +632,7 @@ export function createStore(options: StoreOptions): Store {
     // One hiccup is not worth a word. A second failure, or no network at all, is the signal gone.
     const gone = lost || tries > 1 || globalThis.navigator?.onLine === false;
     set({ phone: { slot, status: 'loading', ...(gone ? { lost: true } : {}) } });
+    audio.bridge(); // before the next try lets go of the stream: see PhoneAudio
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       void connect();

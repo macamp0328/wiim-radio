@@ -397,6 +397,8 @@ describe('getting a dropped stream back on this phone', () => {
     const { s, audio, plays } = await dropped(event);
     expect(view(s).phone).toEqual({ slot: 5, status: 'loading' }); // one hiccup says nothing
     expect(plays()).toBe(1);
+    // Silence starts at once: the browser must still have a player when the next try replaces this one.
+    expect(audio.log.at(-1)).toBe('bridge');
     await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0);
     expect(plays()).toBe(2);
     audio.emit('playing');
@@ -416,6 +418,7 @@ describe('getting a dropped stream back on this phone', () => {
       }
     }
     expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    expect(audio.log.at(-1)).toBe('pause'); // which also ends the silence
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(plays()).toBe(RETRY_MS.length + 1); // an end to it
   });

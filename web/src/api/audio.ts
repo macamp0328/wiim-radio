@@ -6,6 +6,13 @@ export type AudioEvent = 'playing' | 'waiting' | 'error' | 'paused' | 'ended';
 export interface PhoneAudio {
   /** Start a stream. Rejects when the browser refuses (an `AbortError` means another call replaced it). */
   play(url: string): Promise<void>;
+  /**
+   * Play silence while a dropped stream is got back. Starting a stream again empties the browser's
+   * player for a moment; with nothing playing Chrome takes the player off the lock screen, Android
+   * then cuts a locked browser off the network, and no later try can reach the station. The stream
+   * `playing`, `pause()` and `stop()` all end the silence.
+   */
+  bridge(): void;
   /** Fall silent but keep the stream in hand, so the lock screen keeps its player. */
   pause(): void;
   /** Stop and let go of the stream. */
@@ -14,18 +21,73 @@ export interface PhoneAudio {
   subscribe(listener: (event: AudioEvent) => void): () => void;
 }
 
-/** The real speaker: one audio element that is made on first use and lives as long as the page. */
+/**
+ * Silence as a WAV file: 8 bit mono, where every sample at 128 is no sound. Ten seconds, because a
+ * browser gives a player a place on the lock screen only when it is longer than five.
+ */
+export function silence(seconds = 10, rate = 8000): Blob {
+  const samples = seconds * rate;
+  const bytes = new Uint8Array(44 + samples).fill(128, 44);
+  const view = new DataView(bytes.buffer);
+  const name = (at: number, text: string) => bytes.set(new TextEncoder().encode(text), at);
+  name(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  name(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); // the length of the format block
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // one channel
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate, true); // bytes a second
+  view.setUint16(32, 1, true); // bytes a sample
+  view.setUint16(34, 8, true); // bits a sample
+  name(36, 'data');
+  view.setUint32(40, samples, true);
+  return new Blob([bytes], { type: 'audio/wav' });
+}
+
+/**
+ * The real speaker: one audio element for the stream, made on first use and living as long as the
+ * page, and a second one that only ever plays silence, for `bridge()`.
+ */
 export function createBrowserAudio(): PhoneAudio {
   let element: HTMLAudioElement | null = null;
+  let quiet: HTMLAudioElement | null = null;
+  let bridging = false;
   const listeners = new Set<(event: AudioEvent) => void>();
   const emit = (event: AudioEvent) => {
     for (const l of listeners) l(event);
+  };
+  /** End the silence, if there is any. */
+  const hush = () => {
+    bridging = false;
+    quiet?.pause();
+  };
+  const getQuiet = (): HTMLAudioElement => {
+    if (quiet) return quiet;
+    const q = new Audio(URL.createObjectURL(silence()));
+    q.loop = true;
+    q.addEventListener('pause', () => {
+      // Not by us: a call or another app wants the sound while the stream is being got back.
+      if (!bridging || !q.paused) return;
+      bridging = false;
+      element?.pause(); // a try already on its way must not start up over the call
+      emit('paused');
+    });
+    // The browser hands the sound back after a call: silence nobody asked for is stopped again.
+    q.addEventListener('playing', () => {
+      if (!bridging) q.pause();
+    });
+    quiet = q;
+    return q;
   };
   const get = (): HTMLAudioElement => {
     if (element) return element;
     const audio = new Audio();
     audio.preload = 'none';
-    audio.addEventListener('playing', () => emit('playing'));
+    audio.addEventListener('playing', () => {
+      hush();
+      emit('playing');
+    });
     audio.addEventListener('waiting', () => emit('waiting'));
     audio.addEventListener('error', () => {
       // Taking the stream away on purpose raises an error too: only a stream that was set counts.
@@ -46,10 +108,21 @@ export function createBrowserAudio(): PhoneAudio {
       audio.load();
       return audio.play();
     },
+    bridge() {
+      if (bridging) return;
+      bridging = true;
+      getQuiet()
+        .play()
+        .catch(() => {
+          bridging = false;
+        });
+    },
     pause() {
+      hush();
       element?.pause();
     },
     stop() {
+      hush();
       if (!element) return;
       element.pause();
       element.removeAttribute('src');
@@ -86,6 +159,9 @@ export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } 
       log.push(`play ${url}`);
       if (options.start === 'fail') throw new DOMException('not allowed', 'NotAllowedError');
       if (options.start !== 'hold') queueMicrotask(() => emit('playing'));
+    },
+    bridge() {
+      log.push('bridge');
     },
     pause() {
       log.push('pause');
