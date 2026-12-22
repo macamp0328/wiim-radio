@@ -299,6 +299,7 @@ so it gives the same answer at any hour. Run it before a pull request that chang
 | `SMALL PICTURE`, `LARGE PICTURE`, `STRETCHED` | A picture under 85% of its frame both ways, bigger than its frame, or out of shape. Station logos are stood in for by square, wide and tall ones. |
 | `TAP TARGET` | Under 40 by 40 px. |
 | `CONTRAST` | Text under 4.5:1, or 3:1 from 24 px (18.66 px bold). Every colour of a gradient counts. |
+| `OPENS UNSEEN` | A screen that opens with its top out of view, so that a press seems to do nothing. |
 | `OFF SCREEN`, `GESTURE BAR`, `COVERED` | Out of reach, under Android's gesture bar (24 px) when scrolled to the end, or under something else. |
 | `CUT EDGE` | A tray that scrolls ends in the middle of a line of text or on the foot of a key, so it looks cut off and not as if more is below. Whole screens and sheets are left out: there the words decide where the edge falls. |
 | `MOVES` | Something fixed changed size or place: when the song changed, when Save, Share, Sync or Bring up to date was pressed, or between two states of the house (`FIXED_PARTS`). A key that sinks when pressed is no move. |

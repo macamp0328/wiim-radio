@@ -17,6 +17,12 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'fonts', sel: '#/saved' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/status' },
   { owner: 'sweep-deck', check: 'fonts', sel: '#/youtube' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/guide' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/map' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/more' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/saved' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/status' },
+  { owner: 'sweep-deck', check: 'unseen', sel: '#/youtube' },
   // ---- sweep-views ----
   { owner: 'sweep-views', check: 'short', sel: '.guide-hour in .guide-grid' },
   { owner: 'sweep-views', check: 'short', sel: '.guide-sub' },

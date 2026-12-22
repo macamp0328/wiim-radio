@@ -152,6 +152,7 @@ const BREAKS = [
   ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
   ['fold', '.keys-grid', '.keys-grid { flex: none !important; height: 130px }'],
+  ['unseen', '#/more', '.shell .screen { translate: 0 100vh }', '#/more'],
 ];
 
 // ---- the work ------------------------------------------------------------------------------
@@ -190,7 +191,7 @@ const todo = jobs.filter((j) => wanted(j.page));
 for (const fault of BREAKS)
   todo.unshift({
     kind: 'prove',
-    page: '#/',
+    page: fault[3] ?? '#/',
     size: phone ? PHONE : SIZES.find((s) => s.name === SMALL),
     fault,
   });
@@ -525,6 +526,7 @@ const WORDS = {
   tap: 'TAP TARGET',
   contrast: 'CONTRAST',
   off: 'OFF SCREEN',
+  unseen: 'OPENS UNSEEN',
   safe: 'GESTURE BAR',
   covered: 'COVERED',
   fold: 'CUT EDGE',
