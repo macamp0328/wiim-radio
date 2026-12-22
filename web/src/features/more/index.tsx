@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { type Device, leaderOf, needsLook, safeHref, stateOf, useOnAir } from '../../api';
+import { type Device, leaderOf, needsLook, stateOf, useOnAir } from '../../api';
 import {
   HeartIcon,
   KeyLink,
@@ -7,17 +7,17 @@ import {
   LinkRow,
   MapIcon,
   MoreIcon,
-  NoteIcon,
   Panel,
-  PhoneIcon,
   StatusIcon,
 } from '../../theme';
+import { FaceIcon } from '../screensaver/FaceIcon';
 import './more.css';
-import { savedLine, streamersLine, youtubeLine } from './words';
+import { savedLine, streamersLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
-// A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The YouTube Music set-up and the phone's HTTPS set-up have no row: they were clutter (#192).
 
 /** Rows held for the streamers until the server has named them, so the page below stays put. */
 const HELD = [0, 1, 2];
@@ -62,14 +62,18 @@ export default function More() {
   // Until the first answer the page is taken for the house, which is the only place it runs today.
   const answered = ready && (connection !== 'down' || stations.length > 0);
   const house = inHouse || !answered;
-  // Today's own set-up page, on the server this page came from (decision 13: it is not rebuilt).
-  const https = safeHref(new URL('/https', window.location.href).href);
   return (
     <>
       <LinkRow
+        icon={<FaceIcon />}
+        title="Screensaver"
+        sub="The song, a clock and faces, full screen"
+        href="#/screensaver"
+      />
+      <LinkRow
         icon={<MapIcon size={24} />}
         title="Signal map"
-        sub="Where the stations are, and the time there"
+        sub="Where the stations are"
         href="#/map"
       />
       {house ? (
@@ -90,20 +94,6 @@ export default function More() {
         sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
         href="#/saved"
       />
-      {house && https ? (
-        <LinkRow
-          icon={<PhoneIcon size={24} />}
-          title="Full screen and HTTPS"
-          sub="Set this phone up to open On Air like an app"
-          href={https}
-        />
-      ) : null}
-      <LinkRow
-        icon={<NoteIcon size={24} />}
-        title="YouTube Music"
-        sub={youtubeLine(youtube)}
-        href="#/youtube"
-      />
     </>
   );
 }
@@ -117,7 +107,7 @@ export function MoreKey() {
       className="more-key"
       depth="low"
       href="#/more"
-      aria-label="More: the map, saved songs and set-up"
+      aria-label="More: the map, the screensaver and saved songs"
       stack
       font="label"
     >

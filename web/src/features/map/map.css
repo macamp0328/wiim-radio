@@ -6,7 +6,7 @@
   /* holds its own words for screen readers: placed on the page, they would make the window scroll */
   position: relative;
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
@@ -15,14 +15,37 @@
 }
 
 .panel.map-panel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   padding: 6px;
+}
+
+/*
+ * As tall as the screen has room for, and never shorter than the drawing by itself (--map-shape is
+ * its height over its width). The drawing lies on it, out of the flow, so it cannot stretch it.
+ */
+.map-room {
+  position: relative;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.map-room::before {
+  display: block;
+  padding-top: calc(var(--map-shape, 0.76) * 100%);
+  content: "";
 }
 
 /* The drawing and what sits on it share one box, so a percentage means the same in both. */
 .map-stage {
-  position: relative;
-  max-width: 520px;
-  margin: 0 auto;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  translate: 0 -50%;
 }
 
 .map-drawing {
@@ -209,120 +232,64 @@
   bottom: 9px;
   left: 3px;
   z-index: 4;
-  height: var(--tap-min);
+  height: 46px;
   /* its word's own width, said outright: the stand-in font is narrower */
   display: grid;
-  grid-template-columns: minmax(5.808em, auto);
-  padding: 0 9px;
-  font-size: 12px;
-}
-
-.map-zones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.map-zones li {
-  flex: 1;
-  padding: 3px 6px;
-  border: var(--border-mid) solid var(--ink);
-  border-radius: 9px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.map-zones li[aria-current="true"] {
-  background: var(--ink);
-  color: var(--key-cream);
+  grid-template-columns: auto minmax(5.808em, auto);
+  column-gap: 7px;
+  align-items: center;
+  padding: 0 11px 0 9px;
+  font-size: var(--text-4);
 }
 
 .map-words {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   text-transform: uppercase;
   text-wrap: pretty;
 }
 
 /*
- * It keeps the room of the most it says, so that what is under it does not jump from station to
- * station or when the music stops: the route, then the time, which needs two lines on the narrower
- * phones (and in the side panel: wide.css).
+ * It keeps the room of the longest route line, so that what is under it does not jump from station
+ * to station or when the music stops.
  */
 .map-words {
-  min-height: calc(2lh + 3px);
+  min-height: 1lh;
 }
 
-@media (max-width: 399px) {
-  .map-words {
-    min-height: calc(3lh + 3px);
-  }
+/* Off the drawing, every station's line goes on to say where the network puts you. */
+.map-words[data-off] {
+  min-height: 2lh;
 }
 
-/* The smallest phones: "Philadelphia to your house, over the internet." still fits on its line. */
-@media (max-width: 339px) {
-  .map-words {
-    font-size: var(--text-3);
-  }
-
-  .map-zones {
-    gap: 4px;
-  }
-
-  .map-zones li {
-    padding: 3px 1px;
+@media (max-width: 389px) {
+  .map-words[data-off] {
+    min-height: 3lh;
   }
 }
 
 /*
- * "Just played" on a phone takes only what the map and the strip leave above the back key. The box
- * asks for no height of its own (the screen's gap is taken back), so nothing moves and nothing
- * scrolls because of it. It is beside the map in the screen, never inside it: a box that is measured
- * inside a column that grows is tried at no height first, on every layout, and the songs would fade
- * in again each time. Songs show whole or not at all: the title with its rule and the paper's edges
- * is 46.4 px and a song 53. The paper's shadow falls in the room the screen keeps round its body.
+ * The smallest phones: "Philadelphia to your house, over the internet." still fits on its line, and
+ * only "Nothing is playing" takes two.
  */
-.map-played {
-  container: map-played / size;
-  flex: 1 1 0;
-  min-height: 0;
-  margin-top: calc(-1 * var(--space-3));
-}
-
-.map-played > .just-played {
-  margin-top: var(--space-3);
-}
-
-@container map-played (max-height: 165px) {
-  .map-played .last10-row:nth-child(2) {
-    display: none;
+@media (max-width: 339px) {
+  .map-words {
+    min-height: 2lh;
+    font-size: var(--text-3);
   }
 }
 
-@container map-played (max-height: 112px) {
-  .map-played > .just-played {
-    display: none;
-  }
+/*
+ * The strip keeps the room it has while something plays, so that the map above does not grow and
+ * shift when the music stops.
+ */
+.map-strip {
+  min-height: var(--strip-open);
 }
 
-/* One line, so that the title is always as tall as counted above. The room at the top, taken back,
-   is for the tall letters: Android draws them a little higher than the line has room for. */
-.map-played .paper-title {
-  overflow: hidden;
-  margin-top: -3px;
-  padding-top: 3px;
-  padding-right: 3px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Only a list to read here: Save and Share are on the deck and in Last 10. */
-.map-played .last10-keys {
-  display: none;
+.key.map-last10 {
+  flex: none;
+  gap: 9px;
+  height: 46px;
+  font-size: var(--text-5);
 }
 
 @keyframes map-draw {

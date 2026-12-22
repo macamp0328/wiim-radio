@@ -23,6 +23,16 @@ function PhoneIdle({ children }: { children: ReactNode }) {
   return mode === 'phone' ? children : null;
 }
 
+/** This phone with its stream paused: the station is kept, and the sign goes out. */
+function Paused({ children }: { children: ReactNode }) {
+  const { phone, actions } = useOnAir();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pause once, on the sample
+  useEffect(() => {
+    actions.pausePhone();
+  }, []);
+  return phone.status === 'paused' ? children : null;
+}
+
 export default defineBench({
   title: 'light',
   states: [
@@ -83,6 +93,15 @@ export default defineBench({
         <PhoneIdle>
           <Light />
         </PhoneIdle>
+      ),
+    },
+    {
+      name: 'Dark: paused on this phone',
+      sample: 'phone',
+      render: () => (
+        <Paused>
+          <Light />
+        </Paused>
       ),
     },
     { name: 'Reduced motion: lit, held still', sample: 'house', render: () => <Light still /> },

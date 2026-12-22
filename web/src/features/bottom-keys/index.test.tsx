@@ -455,6 +455,10 @@ describe('Share', () => {
     await tap(button(/^Share /));
     expect(share).not.toHaveBeenCalled();
     expect(said(store)).toBe(SHARE_SET_UP_POINTER);
+    // the way there as it is now: the YouTube Music screen is gone (#192)
+    expect(SHARE_SET_UP_POINTER).toBe(
+      'To share song links, connect YouTube Music: More, then Saved songs.',
+    );
   });
 
   it('keeps the words of any other failure, set up or not', async () => {

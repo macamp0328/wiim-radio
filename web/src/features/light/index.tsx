@@ -24,8 +24,8 @@ const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
 /**
  * The ON AIR sign. A status, not a control (a polite live region; it has no `role="status"` because the page's one toast owns that role): it glows in the playing station's colour and pulses
  * its own pulse while something plays where the page is pointed, flickers while one is tuned, and
- * is dark otherwise. Screen readers hear "On air: <station>", "Tuning in: <station>" or "Off air"
- * once per change: the words only change when the state or the station does, never on a poll.
+ * is dark otherwise, a paused phone included. Screen readers hear "On air: <station>",
+ * "Tuning in: <station>", "Paused: <station>" or "Off air" once per change: the words only change when the state or the station does, never on a poll.
  *
  * A tap on it is for fun (#189): it knocks or crackles (knock.ts) and moves with the sound. It
  * does nothing else: what is playing is not touched, nothing on the page needs it, it is no button

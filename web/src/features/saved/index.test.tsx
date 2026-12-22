@@ -242,7 +242,7 @@ describe('saved: the Sync key', () => {
     );
   });
 
-  it('points to the set-up screen when the connection went away meanwhile', async () => {
+  it("points to the server's set-up page when the connection went away meanwhile", async () => {
     let gone = false;
     const server = createSampleServer({ set: 'no-youtube' });
     openAnswering((method, path) => {
@@ -258,7 +258,7 @@ describe('saved: the Sync key', () => {
     expect(said()).toHaveTextContent('Connect YouTube Music first.');
     expect(within(panel()).getByRole('link', { name: 'Set up YouTube Music' })).toHaveAttribute(
       'href',
-      '#/youtube',
+      '/youtube/setup',
     );
   });
 
@@ -268,13 +268,10 @@ describe('saved: the Sync key', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('goes to the settings', async () => {
+  it('has no key to a set-up page while it is connected', async () => {
     open();
     await settle();
-    expect(within(panel()).getByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '#/youtube',
-    );
+    expect(within(panel()).queryByRole('link', { name: /Settings|Set up|Reconnect/ })).toBeNull();
   });
 });
 
@@ -286,7 +283,7 @@ describe('saved: without YouTube Music', () => {
     expect(panel()).toHaveTextContent('YouTube Music is not connected');
     expect(within(panel()).getByRole('link', { name: 'Set up YouTube Music' })).toHaveAttribute(
       'href',
-      '#/youtube',
+      '/youtube/setup',
     );
     expect(within(panel()).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -302,8 +299,19 @@ describe('saved: without YouTube Music', () => {
     expect(panel()).toHaveTextContent('YouTube sign-in expired');
     expect(within(panel()).getByRole('link', { name: 'Reconnect' })).toHaveAttribute(
       'href',
-      '#/youtube',
+      '/youtube/setup',
     );
+  });
+});
+
+describe('saved: on a hosted site', () => {
+  it('has no set-up page to send anybody to', async () => {
+    const set = sampleSet('hosted');
+    youtube(set, { connected: false, auth_expired: true });
+    open(set);
+    await settle();
+    expect(panel()).toHaveTextContent('YouTube sign-in expired');
+    expect(within(panel()).queryByRole('link', { name: 'Reconnect' })).toBeNull();
   });
 });
 

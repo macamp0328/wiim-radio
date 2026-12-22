@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider, type SampleSetName } from '../../api';
+import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { IDLE_MS, returnAddress, ScreensaverWatch } from './idle';
 
 const MINUTE = 60_000;
@@ -19,6 +20,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   Reflect.deleteProperty(document, 'visibilityState');
+  Reflect.deleteProperty(window.screen, 'width');
+  Reflect.deleteProperty(window.screen, 'height');
+  unstubMedia();
   document.body.innerHTML = '';
 });
 
@@ -71,6 +75,27 @@ describe('the screensaver by itself', () => {
     expect(returnAddress()).toBe('#/guide');
   });
 
+  /** A thing worked by a finger, with a screen this big. */
+  function touchScreen(width: number, height: number) {
+    stubMedia({ '(pointer: coarse) and (hover: none)': true });
+    Object.defineProperty(window.screen, 'width', { configurable: true, value: width });
+    Object.defineProperty(window.screen, 'height', { configurable: true, value: height });
+  }
+
+  it('never comes on by itself on a phone', async () => {
+    touchScreen(427, 952);
+    watch();
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+  });
+
+  it('still comes on by itself on a tablet', async () => {
+    touchScreen(800, 1280);
+    watch();
+    await wait(IDLE_MS);
+    expect(on()).toBe(true);
+  });
+
   it('never comes on while nothing is playing', async () => {
     watch('stopped');
     await wait(60 * MINUTE);
@@ -80,6 +105,37 @@ describe('the screensaver by itself', () => {
   it('counts this phone playing as playing', async () => {
     watch('phone');
     await wait(IDLE_MS);
+    expect(on()).toBe(true);
+  });
+
+  it('never comes on over a paused stream, and waits afresh once it plays again', async () => {
+    const { store } = watch('phone');
+    act(() => store.getSnapshot().actions.pausePhone());
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+    await act(() => store.getSnapshot().actions.resumePhone());
+    await wait(IDLE_MS - 1);
+    expect(on()).toBe(false);
+    await wait(1);
+    expect(on()).toBe(true);
+  });
+
+  it('never comes on behind the lock, though this phone still plays', async () => {
+    const { store, server } = watch('phone');
+    server.state.locked = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(store.getSnapshot().locked).toBe(true);
+    expect(store.getSnapshot().playing).not.toBeNull();
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+  });
+
+  it('stays on when the stream is paused while it shows', async () => {
+    const { store } = watch('phone');
+    await wait(IDLE_MS);
+    arrive();
+    act(() => store.getSnapshot().actions.pausePhone());
+    await wait(MINUTE);
     expect(on()).toBe(true);
   });
 
@@ -122,7 +178,7 @@ describe('the screensaver by itself', () => {
     expect(on()).toBe(true);
   });
 
-  it.each(['#/last10', '#/last10/7', '#/youtube'])('never comes on over %s', async (hash) => {
+  it.each(['#/last10', '#/last10/7'])('never comes on over %s', async (hash) => {
     watch();
     go(hash);
     await wait(30 * MINUTE);

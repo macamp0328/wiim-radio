@@ -13,18 +13,13 @@ export const KNOWN = [];
 // many px: more is a fault again. With `at`, only in the places that hold one of these words (a place
 // reads `#/bench/screensaver "A short phone" @427x817`): anywhere else it is a fault again.
 export const ON_PURPOSE = [
-  {
+  // The screensaver's lines under the song, in the order they are given up.
+  ...['.saver-who', '.saver-show', '.saver-next'].map((line) => ({
     check: 'short',
-    sel: '.saver-show in .saver-words',
-    at: ['@320x568'],
-    why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The Guide says the show.',
-  },
-  {
-    check: 'short',
-    sel: '.saver-lines p in .saver-words',
+    sel: `${line} in .saver-words`,
     at: ['@320x568', '@360x640', '@897x295', '"A short phone"'],
-    why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The signal map says both lines.',
-  },
+    why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The Guide says the show and what is next.',
+  })),
   {
     check: 'answers',
     sel: '#/last10',

@@ -66,11 +66,14 @@ export function YouTubeMusic({ status }: { status: StatusAnswer }) {
       <Words line={savedLine(y)} />
       {y.connected && y.playlist_name ? <p>Playlist: {y.playlist_name}</p> : null}
       <Row href="#/saved" title="Saved songs" aside={`${y.saved} saved`} />
-      <Row
-        href="#/youtube"
-        title={y.connected ? 'Set-up and sign-in' : 'Connect YouTube Music'}
-        aside="Google"
-      />
+      {/* The server's own set-up page, offered only while there is something to sign in to. */}
+      {y.connected && !y.auth_expired ? null : (
+        <Row
+          href="/youtube/setup"
+          title={y.auth_expired ? 'Sign in to YouTube Music again' : 'Connect YouTube Music'}
+          aside="Google"
+        />
+      )}
     </Panel>
   );
 }

@@ -1,7 +1,7 @@
 // "Just played" under the map (screen M): the last few songs of the station that is on, on the same
-// paper as Last 10, with the same lines. The one on now is left to the strip above. The side panel
-// of a wide window and the map on a phone (../map) both draw this one; each says in its own CSS how
-// many of the songs it has room for.
+// paper as Last 10, with the same lines. The one on now is left to the strip above. Only the side
+// panel of a wide window draws it (a phone has Last 10 for this, #192), and wide.css says how many
+// of the songs there is room for.
 import { useEffect } from 'react';
 import { type HistoryEntry, songKey, useOnAir } from '../../api';
 import { Paper } from '../../theme';

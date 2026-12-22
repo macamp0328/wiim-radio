@@ -545,7 +545,7 @@ describe('the rest of the screen', () => {
     ).toBeInTheDocument();
     expect(youtube.getByRole('link', { name: /Connect YouTube Music/ })).toHaveAttribute(
       'href',
-      '#/youtube',
+      '/youtube/setup',
     );
     expect(youtube.getByRole('link', { name: /Saved songs/ })).toHaveAttribute('href', '#/saved');
     const https = within(panel('HTTPS and full screen'));

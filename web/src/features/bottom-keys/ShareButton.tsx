@@ -10,7 +10,7 @@ export const COPIED_MS = 3000;
 
 /** Said when the server cannot make a link until YouTube Music is set up. */
 export const SHARE_SET_UP_POINTER =
-  'To share song links, connect YouTube Music: More, then YouTube Music.';
+  'To share song links, connect YouTube Music: More, then Saved songs.';
 
 export interface ShareButtonProps extends SongButtonProps {
   /** The link went to the clipboard: for a row that says so beside its song. */

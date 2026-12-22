@@ -101,7 +101,7 @@ describe('wide: an address that names a view', () => {
 describe('wide: a tucked-away screen', () => {
   const renderScreen = (name: StackedScreen) => <p>the {name} screen</p>;
 
-  it.each(['more', 'status', 'saved', 'youtube'] as const)(
+  it.each(['more', 'status', 'saved'] as const)(
     'draws %s as the shell frames it, with no switch',
     (name) => {
       render(panel({ screen: name, renderScreen }));
