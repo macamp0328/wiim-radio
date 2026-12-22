@@ -32,6 +32,9 @@ export interface Show {
   always?: boolean;
   /** The end is not known. */
   open?: boolean;
+  /** The station's own few words about the programme, plain text and short. Only on
+      `/api/guide`: the cards' `on_now` and `up_next` never carry it. */
+  about?: string;
 }
 
 /** Something worth showing on a station's key, such as the Christmas tree (#34). */

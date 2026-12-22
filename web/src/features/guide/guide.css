@@ -1,8 +1,9 @@
 /* The Guide (screen E). Sizes are the sketch's (docs/design/source/phone.dc.html); the station
    colours come from each row's stationStyle(). --guide-names matches NAMES_PX in scale.ts. */
 .guide {
-  --guide-names: 86px;
+  --guide-names: 92px;
   --guide-ruler: 30px;
+  --guide-play-width: 96px;
   /* The hour lines and the lines between the rows. */
   --guide-line: var(--shade-2);
 
@@ -160,7 +161,7 @@
   position: relative;
   display: flex;
   flex: none;
-  height: 46px;
+  height: 48px;
   border-bottom: var(--border-hair) solid var(--guide-line);
 }
 
@@ -170,26 +171,29 @@
   z-index: 3;
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
   width: var(--guide-names);
-  overflow: hidden;
   /* cover the row's own bottom line too, or a show's ring shows through under the name */
   margin-bottom: calc(-1 * var(--border-hair));
-  /* narrow sides, so a ten-letter word ("Eclectic24") keeps to one line */
-  padding: 0 2px 0 4px;
+  padding: 1px 3px 0;
   border-right: var(--border-mid) solid var(--ink);
   /* The row's line. A shadow, not a border: a border's corner would nick the line at the side in
      every row. */
   box-shadow: inset 0 calc(-1 * var(--border-hair)) 0 var(--guide-line);
   background: var(--faceplate);
-  font: 400 var(--text-1) / 1 var(--font-name);
-  overflow-wrap: anywhere;
 }
 
-.guide-name[data-playing] {
-  /* Paler than the light itself: ink on the darkest stations' own neon is only 3.4 to 1. */
-  background: color-mix(in oklab, var(--st-neon) 65%, var(--well-white));
+/* A station's name is a small key in its colour: it tunes, and stays down while it plays. */
+.guide-name .guide-tune {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  height: var(--tap-min);
+  padding: 0 1px 0 3px;
+  font: 400 var(--text-1) / 1 var(--font-name);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .guide-lamp {
@@ -201,8 +205,12 @@
   background: var(--led-off);
 }
 
-.guide-name[data-playing] .guide-lamp {
+.guide-tune[data-playing] .guide-lamp {
   background: var(--red-hot);
+}
+
+.guide-tune[data-tuning] .guide-lamp {
+  background: var(--amber);
 }
 
 .guide-empty {
@@ -216,7 +224,7 @@
 
 .guide-show {
   position: absolute;
-  top: 3px;
+  top: 4px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -338,15 +346,17 @@
 }
 
 /*
- * As tall as the most it says on a phone (a name of two lines, and three of when), so the grid does
- * not change size under the finger that taps a show.
+ * The box keeps one height whatever is tapped, so that the grid never changes size under the finger.
+ * It holds a name of two lines, when, who, and three or four lines more. A longer description
+ * scrolls inside it.
  */
 .guide-plate {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 4px;
-  min-height: 111px;
+  gap: 6px;
+  height: 192px;
+  overflow: hidden;
   padding: 8px 12px;
   border: var(--border) solid var(--ink);
   border-radius: var(--radius-key);
@@ -357,6 +367,7 @@
 
 .guide-plate-head {
   display: -webkit-box;
+  flex: none;
   /* room for an accent (Android draws it higher) and for a tail under the last line, both taken
      back; a third line would start lower */
   margin-block: -0.09em -0.125em;
@@ -364,18 +375,67 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  --may-cut: ellipsis; /* a show's name past two lines: its block in the grid says it all */
   font: 400 var(--text-4) / 1.15 var(--font-name);
 }
 
-.guide-plate-text {
-  font-size: var(--text-4);
-  line-height: 1;
-  text-wrap: pretty;
+/* When and who, with the Play key at their right. */
+.guide-plate-row {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-/* A phone on its side has no height to keep free. */
-@media (max-height: 500px) {
+.guide-plate-meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: var(--text-4);
+  line-height: 1.1;
+}
+
+/* A time and how long is left each keep to a line: the break falls between them. */
+.guide-plate-fact {
+  display: inline-block;
+}
+
+.guide-plate-text {
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--text-4);
+  line-height: 1.1;
+  text-wrap: pretty;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-faded) transparent;
+}
+
+.guide-plate .guide-play {
+  flex: none;
+  gap: 4px;
+  width: var(--guide-play-width);
+  margin-block: 0 var(--depth-low);
+  padding: 0;
+}
+
+/* A short phone: a line less in the box, and a row more in the grid. */
+@media (max-height: 700px) {
   .guide-plate {
-    min-height: 76px;
+    height: 156px;
+  }
+}
+
+/* A phone on its side has little height: less for the box, and fewer rows before it. */
+@media (max-height: 500px) {
+  .guide-grid {
+    min-height: 120px;
+  }
+
+  .guide-plate {
+    height: 144px;
   }
 }

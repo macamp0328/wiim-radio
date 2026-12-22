@@ -962,6 +962,167 @@ class GuideTests(unittest.TestCase):
 
 
 
+class AboutTests(unittest.TestCase):
+    """`about`: a station's own few words about a programme, shown in the guide."""
+
+    KEXP_SLOTS = {"results": [
+        {"program_name": "The Roadhouse", "program_tags": "Blues,Country,Roots", "weekday": 7,
+         "start_time": "09:00:00", "end_time": "12:00:00"},
+        {"program_name": "Drive Time", "program_tags": "Rock,Eclectic", "weekday": 7,
+         "start_time": "12:00:00", "end_time": "15:00:00"},
+        {"program_name": "Pacific Notions", "program_tags": "KEXP", "weekday": 7,
+         "start_time": "15:00:00", "end_time": "18:00:00"},
+    ]}
+    KEXP_PROGRAMS = {"results": [
+        {"name": "The Roadhouse", "tags": "Blues,Country,Roots",
+         "description": "A roots programme.<br /><br />\r\nThe blues &amp; more."},
+        {"name": "Drive Time", "tags": "Rock,Eclectic", "description": ""},
+        {"name": "Pacific Notions", "tags": "KEXP", "description": "KEXP"},
+    ]}
+    WNCU_SHOWS = [
+        {"title": {"rendered": "Wink Moody&#8217;s Party"}, "content": {"rendered": "<p>Newest.</p>\n"}},
+        {"title": {"rendered": "Wink Moody\u2019s Party"}, "content": {"rendered": "<p>Older.</p>"}},
+        {"title": {"rendered": "Blank"}, "content": {"rendered": "<p>&nbsp;</p>"}},
+    ]
+
+    def test_markup_entities_comments_and_scripts_go(self):
+        said = schedule.about_text('<p>Music &amp; <em>news</em>.</p>\n<!--<p>old</p>--><script>alert(1)</script>'
+                                   '<div>More&nbsp;\u2014 daily</div><!-- never closed')
+        self.assertEqual(said, "Music & news . More \u2013 daily")
+
+    def test_what_is_not_words_is_nothing(self):
+        for given in (None, False, 0, [], {}, "", "  ", "<p>&nbsp;</p>", "\u2014", "<!-- x -->"):
+            self.assertEqual(schedule.about_text(given), "", repr(given))
+
+    def test_it_is_cut_at_a_sentence_or_else_a_word(self):
+        sentences = "A first sentence that goes on for a while and then stops. " * 6
+        cut = schedule.about_text(sentences)
+        self.assertLessEqual(len(cut), schedule.ABOUT_MAX)
+        self.assertTrue(cut.endswith("stops."), cut)
+        words = schedule.about_text("lovely records " * 40)
+        self.assertLessEqual(len(words), schedule.ABOUT_MAX)
+        self.assertRegex(words, r"(lovely|records)\u2026$")
+        self.assertLessEqual(len(schedule.about_text("a" * 500)), schedule.ABOUT_MAX)
+
+    def test_composer_and_cadence_keep_what_the_station_filled_in(self):
+        composer = {"onToday": [
+            {"date": "2026-12-20", "start_time": "10:00", "end_time": "11:00",
+             "program": {"name": "With", "program_desc": "<p>Deep cuts.</p>"}},
+            {"date": "2026-12-20", "start_time": "11:00", "end_time": "12:00",
+             "program": {"name": "Without", "program_desc": ""}}]}
+        shows = schedule.parse_composer_day(composer, "America/Chicago")
+        self.assertEqual([s.get("about") for s in shows], ["Deep cuts.", None])
+        times = {"start": {"utc": "2026-12-20T19:00:00Z"}, "end": {"utc": "2026-12-20T22:00:00Z"}}
+        cadence = {"episodes": [{"episode": {"programName": "With", **times}, "programDescription": "Stay up late."},
+                                {"episode": {"programName": "Without", **times}}]}
+        self.assertEqual([s.get("about") for s in schedule.parse_cadence_day(cadence)], ["Stay up late.", None])
+
+    def test_wxpn_gives_its_short_line_and_else_its_description(self):
+        day = {"schedule": [{"day_of_the_week": ["Sunday"], "start": "10:00:00", "end": "12:00:00"}]}
+        rows = [{"title": {"rendered": "Both"}, "acf": {**day, "header_paragraph": "Short.", "description": "<p>Long.</p>"}},
+                {"title": {"rendered": "One"}, "acf": {**day, "header_paragraph": "", "description": "<p>Long.</p>"}},
+                {"title": {"rendered": "None"}, "acf": {**day, "header_paragraph": False}}]
+        self.assertEqual([s.get("about") for s in schedule.parse_wxpn_programs(rows)], ["Short.", "Long.", None])
+
+    def test_wqxr_reads_the_teaser_without_what_is_commented_out(self):
+        page = ('<div class="event"><div class="time">10:00 AM</div><div class="program">Exploring Music</div>'
+                '<div class="tease"><div class="no-object"><p>Topics in classical music.</p>\n'
+                '<!--<p><a href="x">Playlist</a></p>--></div></div></div>')
+        shows = schedule.parse_wqxr_day(page, date(2026, 12, 20), "America/New_York")
+        self.assertEqual(shows[0]["about"], "Topics in classical music.")
+
+    def test_kexp_describes_a_programme_and_else_tags_it(self):
+        notes = schedule.parse_kexp_programs(self.KEXP_PROGRAMS)
+        self.assertEqual(notes, {"the roadhouse": "A roots programme. The blues & more.",
+                                 "drive time": "Rock \u00b7 Eclectic"})
+
+    def fetch(self, reader, st, answers, now=NOW):
+        """Read a schedule with `answers`, by a word in the address: what was asked for."""
+        asked = []
+
+        def answer(url, wait):
+            asked.append(url)
+            found = next(value for word, value in answers.items() if word in url)
+            if isinstance(found, Exception):
+                raise found
+            return found
+
+        with mock.patch.object(schedule.nowplaying, "http_json", side_effect=answer):
+            shows = reader(st, now)
+        return shows, asked
+
+    def test_the_second_list_is_asked_for_once_a_day(self):
+        kexp = station("kexp", "America/Los_Angeles")
+        answers = {"timeslots": self.KEXP_SLOTS, "programs": self.KEXP_PROGRAMS}
+        now = utc("2026-12-20 17:00")
+        with mock.patch.dict(schedule._ABOUT, clear=True):
+            shows, asked = self.fetch(schedule.fetch_kexp, kexp, answers, now)
+            self.assertEqual(len(asked), 2)
+            about = {s["title"]: s.get("about") for s in shows}
+            self.assertEqual(about, {"The Roadhouse": "A roots programme. The blues & more.",
+                                     "Drive Time": "Rock \u00b7 Eclectic", "Pacific Notions": None})
+            self.assertEqual(len(self.fetch(schedule.fetch_kexp, kexp, answers, now + 6 * HOUR)[1]), 1)
+            self.assertEqual(len(self.fetch(schedule.fetch_kexp, kexp, answers, now + 24 * HOUR)[1]), 2)
+
+    def test_a_second_list_that_fails_costs_no_show_and_is_left_for_the_day(self):
+        kexp = station("kexp", "America/Los_Angeles")
+        answers = {"timeslots": self.KEXP_SLOTS, "programs": OSError("down")}
+        now = utc("2026-12-20 17:00")
+        with mock.patch.dict(schedule._ABOUT, clear=True):
+            shows, asked = self.fetch(schedule.fetch_kexp, kexp, answers, now)
+            self.assertEqual((len(shows) > 0, len(asked)), (True, 2))
+            self.assertEqual(shows[0]["about"], "Blues \u00b7 Country \u00b7 Roots")      # the slot's own tags
+            self.assertEqual(len(self.fetch(schedule.fetch_kexp, kexp, answers, now + HOUR)[1]), 1)
+
+    def test_a_reader_started_afresh_takes_today_s_descriptions_from_the_schedule_it_held(self):
+        kexp = station("kexp", "America/Los_Angeles")
+        answers = {"timeslots": self.KEXP_SLOTS, "programs": self.KEXP_PROGRAMS}
+        now = utc("2026-12-20 17:00")
+        held = {"shows": [{"start": now, "end": now + HOUR, "title": "Drive Time", "about": "Kept from before."}],
+                "tried": now, "good": now, "error": ""}
+        with mock.patch.dict(schedule._ABOUT, clear=True):
+            schedule.Guide([kexp], clock=lambda: now).put_back(kexp, held)
+            shows, asked = self.fetch(schedule.fetch_kexp, kexp, answers, now + HOUR)
+            self.assertEqual(len(asked), 1)
+            self.assertIn("Kept from before.", [s.get("about") for s in shows])
+        with mock.patch.dict(schedule._ABOUT, clear=True):              # and yesterday's are asked for again
+            schedule.Guide([kexp], clock=lambda: now).put_back(kexp, {**held, "good": now - 24 * HOUR})
+            self.assertEqual(len(self.fetch(schedule.fetch_kexp, kexp, answers, now)[1]), 2)
+
+    def test_wncu_describes_a_show_by_its_name(self):
+        self.assertEqual(schedule.parse_wncu_shows(self.WNCU_SHOWS), {"wink moody\u2019s party": "Newest."})
+        week = {"tz": "America/New_York", "shows": [
+            {"title": "Wink Moody\u2019s Party", "slots": [{"day": 0, "start": "1400", "end": "1800"}]}]}
+        with mock.patch.dict(schedule._ABOUT, clear=True):
+            shows, asked = self.fetch(schedule.fetch_wncu, station("wncu"),
+                                      {"schedule": week, "wp/v2/onair": self.WNCU_SHOWS})
+        self.assertEqual((shows[0]["about"], len(asked)), ("Newest.", 2))
+
+    def test_the_grid_is_told_and_the_cards_are_not(self):
+        def fetch(st, now):
+            return [{"start": NOW, "end": NOW + HOUR, "title": "Now", "about": "What it is."},
+                    {"start": NOW + HOUR, "end": NOW + 2 * HOUR, "title": "Next", "about": "And then."}]
+
+        with mock.patch.dict(schedule.GUIDES, {"said": schedule.Reader(fetch, "Somewhere with words")}):
+            st = station("said")
+            guide = schedule.Guide([st], clock=lambda: NOW)
+            guide.refresh()
+            on, coming = guide.now_and_next(st)
+            self.assertNotIn("about", on)
+            self.assertNotIn("about", coming)
+            rows = guide.window(NOW, NOW + 3 * HOUR)
+        self.assertEqual([s["about"] for s in rows[0]["shows"]], ["What it is.", "And then."])
+        self.assertEqual(guide.held(st)["shows"][0]["about"], "What it is.")
+
+    def test_a_second_list_with_anything_in_it_never_raises(self):
+        damage = DamagedAnswerTests()
+        for parse, sample in ((schedule.parse_kexp_programs, self.KEXP_PROGRAMS),
+                              (schedule.parse_wncu_shows, self.WNCU_SHOWS)):
+            for answer in damage.damaged_answers(sample):
+                for name, said in parse(answer).items():
+                    self.assertTrue(name and said and len(said) <= schedule.ABOUT_MAX)
+
+
 class ReaderListTests(unittest.TestCase):
     def test_every_reader_says_where_its_schedule_comes_from(self):
         for name, reader in schedule.GUIDES.items():

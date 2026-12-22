@@ -36,6 +36,8 @@ const blocks = (root: ParentNode, slot: number) =>
   Array.from(root.querySelectorAll<HTMLElement>(`[data-slot-row="${slot}"] .guide-show`));
 
 const plate = () => document.querySelector('.guide-plate') as HTMLElement;
+const nameKey = (name: string) => screen.getByRole('button', { name: `Play ${name}` });
+const played = (calls: string[]) => calls.filter((c) => c.startsWith('POST'));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -45,9 +47,9 @@ describe('the grid', () => {
   it('has a row for every station, named, with the playing one marked', () => {
     const { container } = show('padded');
     expect(container.querySelectorAll('.guide-row')).toHaveLength(18);
-    const playing = container.querySelector('.guide-name[data-playing]');
-    expect(playing?.textContent).toContain('The Current');
-    expect(playing?.textContent).toContain('playing');
+    const playing = container.querySelector('.guide-tune[data-playing]');
+    expect(playing).toHaveAccessibleName('Play The Current');
+    expect(playing).toHaveAttribute('aria-pressed', 'true');
     // Each row wears its station's own colours.
     const row = container.querySelector<HTMLElement>('[data-slot-row="1"]');
     expect(row?.style.getPropertyValue('--st-face')).toContain('oklch');
@@ -55,9 +57,9 @@ describe('the grid', () => {
 
   it('draws a name without its frequency, as its key does, and reads it out whole', () => {
     const { container } = show(twoShows());
-    const name = container.querySelector('[data-slot-row="2"] .guide-name');
-    expect(name?.querySelector('[aria-hidden="true"]:not(i)')?.textContent).toBe('KEXP');
-    expect(name?.querySelector('.visually-hidden')?.textContent).toBe('KEXP 90.3');
+    const name = container.querySelector('[data-slot-row="2"] .guide-tune');
+    expect(name?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('KEXP');
+    expect(name).toHaveAccessibleName('Play KEXP 90.3');
   });
 
   it('puts a show where its hours are, and the now line at now', () => {
@@ -94,8 +96,9 @@ describe('tapping', () => {
     expect(plate().textContent).toContain("Times are your phone's own");
     const [, next] = blocks(container, 2);
     await act(async () => fireEvent.click(next as HTMLElement));
-    expect(plate().textContent).toMatch(/KEXP.*: Drive Time with DJ Riz/);
-    expect(plate().textContent).toMatch(/(4:00\sPM|16:00) to (6:00\sPM|18:00)/);
+    expect(plate().textContent).toMatch(/KEXP: Drive Time/);
+    expect(plate().textContent).toMatch(/(4:00\sPM|16:00) to (6:00\sPM|18:00) · in 20 min/);
+    expect(plate().textContent).toContain('With DJ Riz');
     expect(next).toHaveAttribute('aria-current', 'true');
     // It only shows: nothing was asked to play, here or in the house.
     expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
@@ -104,22 +107,138 @@ describe('tapping', () => {
 
   it('announces politely, and leaves the status role to the toast', () => {
     show();
-    expect(plate()).toHaveAttribute('aria-live', 'polite');
+    expect(document.querySelector('.guide-said')).toHaveAttribute('aria-live', 'polite');
     expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('wraps a name before its number, not inside it', () => {
     const { container } = show();
-    const name = container.querySelector('[data-slot-row="3"] .guide-name > span');
+    const name = container.querySelector('[data-slot-row="3"] .guide-tune > span');
     expect(name?.innerHTML).toBe('KCRW Eclectic<wbr>24');
   });
+});
 
-  it('has no button on a station name', () => {
-    const { container } = show();
-    expect(container.querySelector('.guide-name button')).toBeNull();
-    expect(screen.getAllByRole('button').every((b) => b.classList.contains('guide-show'))).toBe(
-      true,
+describe('the box', () => {
+  const tap = async (block: HTMLElement | undefined) =>
+    act(async () => fireEvent.click(block as HTMLElement));
+
+  const told = () =>
+    sampleWith((guide) => {
+      const row = guide.stations[1];
+      if (!row) return;
+      row.shows = [
+        {
+          start: mins(-40),
+          end: mins(100),
+          title: 'The Afternoon Show',
+          host: 'Larry Mizell',
+          about: 'New releases beside old favourites.',
+        },
+        { start: mins(100), end: mins(160), title: 'Drive Time', host: 'DJ Riz' },
+      ];
+    });
+
+  it("says who is on, when, how long is left and the station's own words", async () => {
+    const { container } = show(told());
+    await tap(blocks(container, 2)[0]);
+    expect(plate().textContent).toContain('KEXP: The Afternoon Show');
+    expect(plate().textContent).toContain('1 hr 40 min left');
+    expect(plate().textContent).toContain('With Larry Mizell');
+    expect(plate().textContent).toContain('New releases beside old favourites.');
+  });
+
+  it('reads the box out once, and not again as the time left ticks', async () => {
+    vi.useFakeTimers();
+    let time = NOW;
+    const s = createSampleStore({ set: told(), clock: () => time });
+    const view = render(
+      <OnAirProvider store={s.store}>
+        <Guide />
+      </OnAirProvider>,
     );
+    await tap(blocks(view.container, 2)[0]);
+    const said = () => document.querySelector('.guide-said')?.textContent;
+    const first = said();
+    expect(first).toMatch(/^KEXP: The Afternoon Show\. .*With Larry Mizell\. New releases/);
+    expect(first).not.toContain('left');
+    time += 120;
+    await act(() => vi.advanceTimersByTimeAsync(16_000));
+    expect(plate().textContent).toContain('1 hr 38 min left');
+    expect(said()).toBe(first);
+  });
+
+  it('says what follows where the station says nothing about a show', async () => {
+    const { container } = show(twoShows());
+    await tap(blocks(container, 2)[0]);
+    expect(plate().textContent).toContain('20 min left');
+    expect(plate().textContent).toContain('Then Drive Time with DJ Riz.');
+  });
+
+  it('has a Play key only once a show is tapped, which tunes to its station', async () => {
+    const { container, server } = show(told());
+    expect(plate().querySelector('button')).toBeNull();
+    await tap(blocks(container, 2)[0]);
+    const key = within(plate()).getByRole('button', { name: 'Play KEXP 90.3' });
+    expect(key.textContent).toBe('Play');
+    await tap(key);
+    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+  });
+
+  it('shows the Play key latched on the station that is playing', async () => {
+    const { container } = show();
+    await tap(blocks(container, 4)[0]);
+    const key = within(plate()).getByRole('button', { name: 'Playing The Current' });
+    expect(key).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe("a station's name is its key", () => {
+  const tap = async (key: HTMLElement) => act(async () => fireEvent.click(key));
+
+  it('tunes to it, with the same action as the deck', async () => {
+    const { server } = show();
+    await tap(nameKey('KEXP 90.3'));
+    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+  });
+
+  it('never tunes when the grid was dragged from it', async () => {
+    const { container, server } = show();
+    const key = nameKey('KEXP 90.3');
+    const drag = (to: { clientX: number; clientY: number }) => {
+      fireEvent.pointerDown(key, { clientX: 20, clientY: 100 });
+      fireEvent.click(key, { detail: 1, ...to });
+    };
+    await act(async () => drag({ clientX: 20, clientY: 160 }));
+    await act(async () => drag({ clientX: 90, clientY: 100 }));
+    // The finger stood still and the grid moved under it.
+    const grid = container.querySelector('.guide-grid') as HTMLElement;
+    await act(async () => {
+      fireEvent.pointerDown(key, { clientX: 20, clientY: 100 });
+      grid.scrollTop += 40;
+      fireEvent.click(key, { detail: 1, clientX: 20, clientY: 100 });
+    });
+    expect(played(server.calls)).toEqual([]);
+    // A finger that barely trembled is a tap.
+    await act(async () => drag({ clientX: 23, clientY: 102 }));
+    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+  });
+
+  it('says why when it cannot play, and asks nothing', async () => {
+    const { server, store } = show('no-speakers');
+    const key = nameKey('KEXP 90.3');
+    expect(key).toHaveAttribute('aria-disabled', 'true');
+    await tap(key);
+    expect(store.getSnapshot().toast?.message).toBe('The speakers are off or not answering');
+    expect(played(server.calls)).toEqual([]);
+  });
+
+  it('waits its turn while the house is switching, and says to what', async () => {
+    const { server, store } = show('switching');
+    const key = nameKey('KEXP 90.3');
+    expect(key).not.toHaveAttribute('aria-disabled');
+    await tap(key);
+    expect(store.getSnapshot().toast?.message).toMatch(/^Switching to /);
+    expect(played(server.calls)).toEqual([]);
   });
 });
 
@@ -141,6 +260,24 @@ describe('by keyboard', () => {
       '1',
     );
   });
+
+  it('has one Tab stop for the names, on what is playing, and arrows move between them', () => {
+    const { container } = show(twoShows());
+    const stops = () => container.querySelectorAll('.guide-tune[tabindex="0"]');
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]).toHaveAccessibleName('Play The Current');
+    const kexp = nameKey('KEXP 90.3');
+    act(() => kexp.focus());
+    fireEvent.keyDown(kexp, { key: 'ArrowDown' });
+    expect(document.activeElement).toHaveAccessibleName('Play KCRW Eclectic24');
+    expect(stops()).toHaveLength(1);
+    // Right goes into the row at what is on, and left from its first show comes back.
+    act(() => kexp.focus());
+    fireEvent.keyDown(kexp, { key: 'ArrowRight' });
+    expect(blocks(container, 2)[0]).toHaveFocus();
+    fireEvent.keyDown(blocks(container, 2)[0] as HTMLElement, { key: 'ArrowLeft' });
+    expect(kexp).toHaveFocus();
+  });
 });
 
 describe('a station with no schedule', () => {
@@ -154,8 +291,8 @@ describe('a station with no schedule', () => {
       const row = container.querySelector(`[data-slot-row="${slot}"]`);
       expect(row?.querySelector('.guide-show')).toBeNull();
       expect(row?.querySelector('.guide-empty')).toBeNull();
-      expect(row?.querySelector('.visually-hidden')?.textContent).toBe(
-        set.guide.stations[slot - 1]?.name,
+      expect(row?.querySelector('.guide-tune')).toHaveAccessibleName(
+        `Play ${set.guide.stations[slot - 1]?.name}`,
       );
     }
     expect(plate().textContent).toContain('Tap a show for more');

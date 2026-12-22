@@ -6,9 +6,11 @@ thin `fetch_*` that does the network call. A reader returns a list of shows:
     {"start": 1797786000, "end": 1797804000, "title": "The Roadhouse", "host": "Greg Vandy"}
 
 `start` and `end` are seconds since 1970, so the page can show them in the phone's own time zone.
-`host` is there only when the source names one. `usual` marks a guess: the station publishes
-nothing ahead, so this is what it had on at the same time last week. `open` marks an end nobody
-gave. `always` marks a station that is one programme around the clock.
+`host` is there only when the source names one, and `about`, the station's own few words about the
+programme (plain text, at most `ABOUT_MAX` characters), only when the source says something. It is
+for the guide grid: `now_and_next`, which feeds the cards, leaves it out. `usual` marks a guess: the
+station publishes nothing ahead, so this is what it had on at the same time last week. `open` marks
+an end nobody gave. `always` marks a station that is one programme around the clock.
 
 Every station publishes its schedule its own way (README, "Where the programme guide comes
 from"). Which reader a station uses is its `guide` trait. Whether a schedule is read from a web
@@ -42,6 +44,7 @@ GUIDE_SLOW_SECONDS = 6 * 3600  # and one given as a weekly pattern, which hardly
 RETRY_SECONDS = 300            # how soon a failed read is tried again
 LOOK_SECONDS = 60              # how often the guide looks for a schedule that is due
 PAGE_WAIT = 15                 # seconds allowed for a large page
+ABOUT_MAX = 240                # a show's `about` is cut to this many characters
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
@@ -109,8 +112,28 @@ def weekly(slots: List[Slot], zone: str, start: float, end: float) -> List[Show]
                 last += 1440
             begin, finish = at(day, first, zone), at(day, last, zone)
             if finish > begin and finish > start and begin < end:
-                shows.append(_show(begin, finish, slot.get("title"), slot.get("host")))
+                shows.append(_show(begin, finish, slot.get("title"), slot.get("host"), about=slot.get("about")))
     return shows
+
+
+def about_text(markup) -> str:
+    """A station's few words about a programme as plain text: no markup, one line, and cut short at
+    the end of a sentence, or else of a word. Anything that is not words is ""."""
+    if not isinstance(markup, str):
+        return ""
+    words = re.sub(r"(?is)<!--.*?(?:-->|$)|<(script|style)\b.*?(?:</\1\s*>|$)", " ", markup)
+    # The page draws no em dashes, whatever a station writes.
+    words = " ".join(_text(words).replace("\u2014", " \u2013 ").split())
+    if not any(c.isalnum() for c in words):
+        return ""
+    if len(words) <= ABOUT_MAX:
+        return words
+    cut = words[:ABOUT_MAX]
+    stop = max(cut.rfind(mark) for mark in (". ", "! ", "? "))
+    if stop >= ABOUT_MAX // 2:
+        return cut[:stop + 1]
+    space = cut.rfind(" ")
+    return cut[:space if space > 0 else -1].rstrip(" ,;:-\u2013") + "\u2026"
 
 
 def _show(start, end, title, host=None, **extra) -> Show:
@@ -207,7 +230,8 @@ def parse_composer_day(data: dict, zone: str) -> List[Show]:
         if last <= first:
             last += 1440
         hosts = [_words(h) or _words(_dict(h).get("name")) for h in _list(programme.get("hosts"))]
-        shows.append(_show(at(day, first, zone), at(day, last, zone), name, ", ".join(filter(None, hosts))))
+        shows.append(_show(at(day, first, zone), at(day, last, zone), name, ", ".join(filter(None, hosts)),
+                           about=about_text(programme.get("program_desc"))))
     return shows
 
 
@@ -222,12 +246,13 @@ def fetch_composer(st: Station, now: float) -> List[Show]:
 
 def parse_cadence_day(data: dict) -> List[Show]:
     shows = []
-    for item in _list(_dict(data).get("episodes")):
-        episode = _dict(_dict(item).get("episode"))
+    for item in map(_dict, _list(_dict(data).get("episodes"))):
+        episode = _dict(item.get("episode"))
         start = nowplaying.to_epoch(_words(_dict(episode.get("start")).get("utc")))
         end = nowplaying.to_epoch(_words(_dict(episode.get("end")).get("utc")))
         if start and end and _words(episode.get("programName")):
-            shows.append(_show(round(start), round(end), _words(episode["programName"])))
+            shows.append(_show(round(start), round(end), _words(episode["programName"]),
+                               about=about_text(item.get("programDescription"))))
     return shows
 
 
@@ -239,7 +264,77 @@ def fetch_cadence(st: Station, now: float) -> List[Show]:
     return shows
 
 
+def _say(slot: Slot, about: Optional[str]) -> None:
+    """Give a slot its programme's description, where there is one."""
+    if about:
+        slot["about"] = about
+
+
+# ---- Descriptions that are a request of their own ------------------------------------
+# What a few stations say about their programmes is in a second list, not in the schedule. It hardly
+# ever changes, so it is asked for once a day at most: station slot -> (the day, name -> about).
+_REMEMBERED = threading.Lock()     # held while anything a reader remembers between reads is changed
+_ABOUT: Dict[int, Tuple[str, Dict[str, str]]] = {}
+
+
+def _key(title) -> str:
+    """A programme's name as two lists of one station would both write it."""
+    return " ".join(html.unescape(str(title or "")).split()).lower()
+
+
+def _day(st: Station, when: float) -> str:
+    return local_days(st.trait("feed_zone") or "America/New_York", when, when)[0].isoformat()
+
+
+def programme_notes(st: Station, now: float, ask: Callable[[], Dict[str, str]]) -> Dict[str, str]:
+    """A station's descriptions by programme name, from `ask` the first time each day. A list that
+    cannot be read keeps yesterday's and is not asked for again before tomorrow: the schedule is
+    worth having without it."""
+    today = _day(st, now)
+    with _REMEMBERED:
+        day, notes = _ABOUT.get(st.slot, ("", {}))
+    if day != today:
+        try:
+            notes = ask() or notes
+        except Exception:
+            pass
+        with _REMEMBERED:
+            _ABOUT[st.slot] = (today, notes)
+    return notes
+
+
+def recall_about(st: Station, shows: List[Show], good: Optional[float] = None) -> None:
+    """Take the descriptions back out of a schedule held from before, so that a reader started
+    afresh (the hosted site's) does not ask again for what was read today."""
+    notes = {_key(s.get("title")): s["about"] for s in shows if s.get("about")}
+    if not notes or not good:
+        return
+    day = _day(st, good)
+    with _REMEMBERED:
+        if _ABOUT.get(st.slot, ("", {}))[0] < day:
+            _ABOUT[st.slot] = (day, notes)
+
+
 # ---- Stations that publish a weekly pattern ----------------------------------------
+def _kexp_tags(tags) -> str:
+    """ "Rock,Eclectic" as "Rock \u00b7 Eclectic". The station's own name as a tag says nothing."""
+    return about_text(" \u00b7 ".join(t.strip() for t in _words(tags).split(",") if t.strip() not in ("", "KEXP")))
+
+
+def parse_kexp_programs(data: dict) -> Dict[str, str]:
+    """What KEXP says about each programme, by name. Where its description is only the list of tags
+    again, or the station's name, the tags stand for it."""
+    notes: Dict[str, str] = {}
+    for row in map(_dict, _list(_dict(data).get("results"))):
+        said = about_text(row.get("description"))
+        if said == "KEXP" or said == _words(row.get("tags")):
+            said = ""
+        said = said or _kexp_tags(row.get("tags"))
+        if said and _words(row.get("name")):
+            notes[_key(row["name"])] = said
+    return notes
+
+
 def parse_kexp_slots(data: dict) -> List[Slot]:
     """KEXP's time slots: weekday 1 is Monday, times are Seattle's. A slot that is about to end,
     or has not begun, says which days it applies to, and `weekly` keeps it to those."""
@@ -252,6 +347,7 @@ def parse_kexp_slots(data: dict) -> List[Slot]:
         if _words(row.get("program_name")):
             slot = {"day": weekday - 1, "start": first, "end": last, "title": _words(row["program_name"]),
                     "host": ", ".join(filter(None, map(_words, _list(row.get("host_names")))))}
+            _say(slot, _kexp_tags(row.get("program_tags")))
             for key, field in (("from", "start_date"), ("to", "end_date")):
                 if isinstance(row.get(field), str) and row[field]:
                     slot[key] = row[field][:10]
@@ -259,9 +355,20 @@ def parse_kexp_slots(data: dict) -> List[Slot]:
     return slots
 
 
+def _noted(st: Station, now: float, slots: List[Slot], ask: Callable[[], Dict[str, str]]) -> List[Slot]:
+    """The slots with the descriptions from the station's second list, where it has one for them."""
+    if slots:
+        notes = programme_notes(st, now, ask)
+        for slot in slots:
+            _say(slot, notes.get(_key(slot["title"])))
+    return slots
+
+
 def fetch_kexp(st: Station, now: float) -> List[Show]:
-    return weekly(parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT)),
-                  st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+    slots = parse_kexp_slots(nowplaying.http_json("https://api.kexp.org/v2/timeslots/?limit=200", PAGE_WAIT))
+    _noted(st, now, slots, lambda: parse_kexp_programs(
+        nowplaying.http_json("https://api.kexp.org/v2/programs/?limit=200", PAGE_WAIT)))
+    return weekly(slots, st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wxpn_programs(rows) -> List[Slot]:
@@ -271,12 +378,15 @@ def parse_wxpn_programs(rows) -> List[Slot]:
         fields = _dict(row.get("acf"))
         title = _words(_dict(row.get("title")).get("rendered"))
         hosts = [_words(_dict(h).get("post_title")) for h in _list(fields.get("host"))]
+        about = about_text(fields.get("header_paragraph")) or about_text(fields.get("description"))
         for airing in map(_dict, _list(fields.get("schedule"))):
             first, last = clock_minutes(airing.get("start")), clock_minutes(airing.get("end"), end=True)
             for name in _list(airing.get("day_of_the_week")):
                 if title and first is not None and last is not None and str(name).lower() in DAYS:
-                    slots.append({"day": DAYS.index(str(name).lower()), "start": first, "end": last, "title": title,
-                                  "host": ", ".join(filter(None, hosts))})
+                    slot = {"day": DAYS.index(str(name).lower()), "start": first, "end": last, "title": title,
+                            "host": ", ".join(filter(None, hosts))}
+                    _say(slot, about)
+                    slots.append(slot)
     return slots
 
 
@@ -299,8 +409,21 @@ def parse_wncu(data: dict) -> Tuple[List[Slot], str]:
     return slots, _words(_dict(data).get("tz"))
 
 
+def parse_wncu_shows(rows) -> Dict[str, str]:
+    """What WNCU's page for each show says, by the show's name. The newest page of a name wins."""
+    notes: Dict[str, str] = {}
+    for row in map(_dict, _list(rows)):
+        name = _key(_words(_dict(row.get("title")).get("rendered")))
+        said = about_text(_dict(row.get("content")).get("rendered"))
+        if name and said:
+            notes.setdefault(name, said)
+    return notes
+
+
 def fetch_wncu(st: Station, now: float) -> List[Show]:
     slots, zone = parse_wncu(nowplaying.http_json("https://www.wncu.org/wp-json/onair/v1/schedule", PAGE_WAIT))
+    _noted(st, now, slots, lambda: parse_wncu_shows(
+        nowplaying.http_json("https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content", PAGE_WAIT)))
     try:
         ZoneInfo(zone)
     except Exception:                           # no zone given, or one this Mac does not know
@@ -354,17 +477,21 @@ def parse_wqxr_day(page: str, day: date, zone: str) -> List[Show]:
     """WQXR's page for one day gives each show's start. A show ends when the next begins, and the
     last one at midnight."""
     found = []
-    for event in re.split(r'<div class="event"', page)[1:]:
+    # Comments go first: the site keeps old markup in them, inside a show's description.
+    for event in re.split(r'<div class="event"', re.sub(r"(?s)<!--.*?-->", " ", page))[1:]:
         when = re.search(r'<div class="time">(.*?)</div>', event, re.S)
         name = re.search(r'<div class="program">(.*?)</div>', event, re.S)
         first = clock_minutes(_text(when.group(1))) if when else None
         if first is None or not name or not _text(name.group(1)):
             continue
         hosts = [_text(h) for h in re.findall(r'<li>\s*<a href="/people/[^"]*">(.*?)</a>\s*</li>', event, re.S)]
-        found.append((first, _text(name.group(1)), ", ".join(filter(None, hosts))))
+        tease = re.search(r'<div class="no-object">(.*?)</div>', event, re.S)
+        found.append((first, _text(name.group(1)), ", ".join(filter(None, hosts)),
+                      about_text(tease.group(1)) if tease else ""))
     found.sort()
-    return [_show(at(day, first, zone), at(day, found[i + 1][0] if i + 1 < len(found) else 1440, zone), title, host)
-            for i, (first, title, host) in enumerate(found)]
+    return [_show(at(day, first, zone), at(day, found[i + 1][0] if i + 1 < len(found) else 1440, zone), title, host,
+                  about=about)
+            for i, (first, title, host, about) in enumerate(found)]
 
 
 def fetch_wqxr(st: Station, now: float) -> List[Show]:
@@ -405,11 +532,10 @@ def parse_wfuv(page: str, now: float, zone: str) -> List[Show]:
 
 # What two readers remember between reads. Each station has its own, and `_REMEMBERED` is held
 # while one is changed, so a second station on the same reader, or two reads at once, is safe.
-_REMEMBERED = threading.Lock()
 _WFUV_STARTS: Dict[int, Dict[str, List[int]]] = {}   # station slot -> show -> the starts the site gave while they were still to come
 
 
-def recall_wfuv(st: Station, shows: List[Show]) -> None:
+def recall_wfuv(st: Station, shows: List[Show], good: Optional[float] = None) -> None:
     """Remember the starts in a schedule held from before, so that a reader started afresh still
     knows when the show on air began."""
     with _REMEMBERED:
@@ -526,7 +652,8 @@ class Reader:
     scraped: bool = False            # read from a web page, so it breaks when the site is redesigned
     every: int = GUIDE_SECONDS       # how often it is read again
     limit: str = ""                  # what this schedule cannot show, one plain sentence
-    recall: Optional[Callable[[Station, List[Show]], None]] = None   # hand a fresh reader the shows held before
+    # hand a fresh reader the shows held before, and when they were read
+    recall: Optional[Callable[[Station, List[Show], Optional[float]], None]] = None
 
 
 REGULAR_WEEK = "It is the station's regular week, so a guest host or a special is not shown."
@@ -534,10 +661,12 @@ REGULAR_WEEK = "It is the station's regular week, so a guest host or a special i
 GUIDES: Dict[str, Reader] = {
     "composer": Reader(fetch_composer, "NPR Composer, day by day"),
     "cadence": Reader(fetch_cadence, "NPR Cadence, day by day"),
-    "kexp": Reader(fetch_kexp, "The station's weekly time slots", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK),
+    "kexp": Reader(fetch_kexp, "The station's weekly time slots", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK,
+                   recall=recall_about),
     "wxpn": Reader(fetch_wxpn, "The station's list of programmes, a weekly pattern", every=GUIDE_SLOW_SECONDS,
                    limit=REGULAR_WEEK),
-    "wncu": Reader(fetch_wncu, "The station's weekly schedule", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK),
+    "wncu": Reader(fetch_wncu, "The station's weekly schedule", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK,
+                   recall=recall_about),
     "wwoz": Reader(fetch_wwoz, "The weekly table on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
                    limit=REGULAR_WEEK),
     "wqxr": Reader(fetch_wqxr, "The station's schedule page for each day", scraped=True),
@@ -610,7 +739,7 @@ class Guide:
             self._shows[st.slot] = [dict(s) for s in held.get("shows") or []]
         reader = self.reader(st)
         if reader and reader.recall:
-            reader.recall(st, held.get("shows") or [])
+            reader.recall(st, held.get("shows") or [], held.get("good"))
 
     def _due(self, st: Station, now: float) -> bool:
         reader = self.reader(st)
@@ -661,7 +790,8 @@ class Guide:
     def now_and_next(self, st: Station, when: Optional[float] = None) -> Tuple[Optional[Show], Optional[Show]]:
         """The show on air and the one after it, from one look at the station's shows. The one
         after is the first to start from now on, but not across a gap of more than a few minutes
-        after the show on air, where nobody knows what fills it."""
+        after the show on air, where nobody knows what fills it. Neither carries `about`: these
+        go to the cards, which do not draw it, every few seconds."""
         when = self._clock() if when is None else when
         on = coming = None
         for show in self.shows(st):                 # in order of start
@@ -672,6 +802,9 @@ class Guide:
                 break
         if coming and on and coming["start"] - on["end"] > GAP:
             coming = None
+        for show in (on, coming):
+            if show:
+                show.pop("about", None)         # `shows` gave copies, so the held ones keep it
         return on, coming
 
     def on_now(self, st: Station, when: Optional[float] = None) -> Optional[Show]:

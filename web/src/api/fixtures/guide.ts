@@ -1,6 +1,7 @@
 // Recorded from `python3 dashboard.py --trial` on 21 Dec 2026, then scrubbed: streamer names and
 // addresses are invented (192.0.2.x is reserved for documentation), there are no playlist links,
 // and nothing came from config.json. Times are as recorded: the sample server moves them to now.
+// The `about` lines were written for the sample: they are not the stations' words.
 import type { GuideAnswer } from '../types';
 
 export const recordedGuide: GuideAnswer = {
@@ -101,12 +102,15 @@ export const recordedGuide: GuideAnswer = {
           start: 1797876000,
           end: 1797886800,
           title: 'The Midday Show',
+          about: 'Rock · Eclectic · Variety Mix',
           host: 'Cheryl Waters',
         },
         {
           start: 1797886800,
           end: 1797897600,
           title: 'The Afternoon Show',
+          about:
+            'Hand-picked records for the drive home, with new releases beside old favourites and a guest in the studio now and then.',
           host: 'Larry Mizell, Jr.',
         },
         {
@@ -149,12 +153,15 @@ export const recordedGuide: GuideAnswer = {
           start: 1797962400,
           end: 1797973200,
           title: 'The Midday Show',
+          about: 'Rock · Eclectic · Variety Mix',
           host: 'Cheryl Waters',
         },
         {
           start: 1797973200,
           end: 1797984000,
           title: 'The Afternoon Show',
+          about:
+            'Hand-picked records for the drive home, with new releases beside old favourites and a guest in the studio now and then.',
           host: 'Larry Mizell, Jr.',
         },
         {
@@ -197,6 +204,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1798048800,
           end: 1798059600,
           title: 'The Midday Show',
+          about: 'Rock · Eclectic · Variety Mix',
           host: 'Cheryl Waters',
         },
       ],
@@ -315,6 +323,8 @@ export const recordedGuide: GuideAnswer = {
           start: 1797879600,
           end: 1797886800,
           title: 'World Cafe',
+          about:
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
           host: 'Raina Douris, Stephen Kallao',
         },
         {
@@ -380,6 +390,8 @@ export const recordedGuide: GuideAnswer = {
           start: 1797966000,
           end: 1797973200,
           title: 'World Cafe',
+          about:
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
           host: 'Raina Douris, Stephen Kallao',
         },
         {
@@ -445,6 +457,8 @@ export const recordedGuide: GuideAnswer = {
           start: 1798052400,
           end: 1798059600,
           title: 'World Cafe',
+          about:
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
           host: 'Raina Douris, Stephen Kallao',
         },
       ],
@@ -679,6 +693,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1797868800,
           end: 1797883200,
           title: 'Favorite Things From WBGO',
+          about: 'Favourite songs and artists, chosen around a theme.',
         },
         {
           start: 1797883200,
@@ -704,6 +719,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1797955200,
           end: 1797969600,
           title: 'Favorite Things From WBGO',
+          about: 'Favourite songs and artists, chosen around a theme.',
         },
         {
           start: 1797969600,
@@ -729,6 +745,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1798041600,
           end: 1798056000,
           title: 'Favorite Things From WBGO',
+          about: 'Favourite songs and artists, chosen around a theme.',
         },
       ],
     },
@@ -747,6 +764,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1797876000,
           end: 1797883200,
           title: 'The Afternoon Jam',
+          about: 'Grooves and laid-back jazz to see the afternoon out.',
         },
         {
           start: 1797883200,
@@ -782,6 +800,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1797962400,
           end: 1797969600,
           title: 'The Afternoon Jam',
+          about: 'Grooves and laid-back jazz to see the afternoon out.',
         },
         {
           start: 1797969600,
@@ -817,6 +836,7 @@ export const recordedGuide: GuideAnswer = {
           start: 1798048800,
           end: 1798056000,
           title: 'The Afternoon Jam',
+          about: 'Grooves and laid-back jazz to see the afternoon out.',
         },
       ],
     },
