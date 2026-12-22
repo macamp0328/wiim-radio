@@ -54,9 +54,9 @@ describe('a hosted site that wants its password', () => {
       ]);
     }
     expect(await view().actions.unlock('right')).toBe('in');
-    expect(view().stations.map((st) => [st.slot, st.look])).toEqual(
-      asleep.map((st) => [st.slot, st.look]),
-    );
+    const paint = (rows: typeof asleep) =>
+      rows.map((st) => [st.slot, st.look?.hue, st.look?.lightness]);
+    expect(paint(view().stations)).toEqual(paint(asleep));
     expect(view().stations.every((st) => st.name && (st.title || st.show || st.on_now))).toBe(true);
   });
 

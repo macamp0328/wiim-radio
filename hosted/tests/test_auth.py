@@ -127,7 +127,8 @@ class Locked(Base):
         asleep = json.loads(self.ask("/api/now")["body"])["asleep"]
         self.assertEqual([key["slot"] for key in asleep], [st.slot for st in self.api.stations])
         for key, st in zip(asleep, self.api.stations):
-            self.assertEqual(key, {"slot": st.slot, "look": st.look()})
+            look = st.look()
+            self.assertEqual(key, {"slot": st.slot, "hue": look["hue"], "lightness": look["lightness"]})
 
     def test_the_right_password_lets_this_browser_in_for_thirty_days(self):
         out = self.login()

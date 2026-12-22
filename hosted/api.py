@@ -224,10 +224,13 @@ class Api:
 
     def _asleep(self, path: str) -> dict:
         """What the lock screen draws: how many keys, in which order and colour, so that they are in
-        their places before the password is given. Nothing of what a station plays."""
+        their places before the password is given. Never the whole look: its position on the
+        map and its time zone would say which station it is."""
         if path != "/api/now":
             return {}
-        return {"asleep": [{"slot": st.slot, "look": st.look()} for st in self.stations]}
+        looks = [(st.slot, st.look() or {}) for st in self.stations]
+        return {"asleep": [{"slot": slot, "hue": look.get("hue"), "lightness": look.get("lightness")}
+                           for slot, look in looks]}
 
     # ---- the request -------------------------------------------------------------
     def _from_proxy(self, headers: Mapping[str, str]) -> bool:

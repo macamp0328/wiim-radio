@@ -424,7 +424,11 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
       return json({ ok: true });
     }
     if (state.locked) {
-      const asleep = state.now.stations.map(({ slot, look }) => ({ slot, look }));
+      const asleep = state.now.stations.map(({ slot, look }) => ({
+        slot,
+        hue: look?.hue ?? null,
+        lightness: look?.lightness ?? null,
+      }));
       return json({ ok: false, error: 'The password is needed', asleep }, 401);
     }
     if (method === 'GET') {

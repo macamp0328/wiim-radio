@@ -46,7 +46,9 @@ export interface Badge {
 /** A key of a hosted site that is still locked: its place and its colours, and nothing it plays. */
 export interface SleepingKey {
   slot: number;
-  look: Look | null;
+  /** Null for a station with no look. */
+  hue: number | null;
+  lightness: number | null;
 }
 
 /** One station's row in `GET /api/now`: the lineup entry, its feed's answer and its programme. */

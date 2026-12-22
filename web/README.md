@@ -295,7 +295,7 @@ A hosted site answers 401 until it is given its password (`hosted/README.md`). `
 true, and the page shows the deck asleep (`?sample=locked`). The Mac never answers 401, so its page never
 has any of this.
 
-- **The sleeping keys are the real ones.** The 401 brings each key's slot and colours, and the store
+- **The sleeping keys are the real ones.** The 401 brings each key's slot and colours (never its place on the map or time zone, which would name it), and the store
   makes blank rows of them, so the tray lays itself out as it will stay. The first real answer fills the
   same elements in. `locked: false` and the songs come in one update.
 - **The look is one number.** `useLock()` gives a phase, the shell writes it as `data-lock`, and

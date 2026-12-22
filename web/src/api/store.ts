@@ -299,9 +299,13 @@ export function createStore(options: StoreOptions): Store {
   // ---- derived view ----
 
   /** A key with nothing on it yet. Its slot is the real one, so the page keeps the element when it wakes. */
-  const sleeping = ({ slot, look }: SleepingKey): Station => ({
+  const sleeping = ({ slot, hue, lightness }: SleepingKey): Station => ({
     slot,
-    look,
+    // Only the colours are known. The rest is filler: no screen that reads it is up while locked.
+    look:
+      hue === null || lightness === null
+        ? null
+        : { hue, lightness, pulse: { kind: 'steady', period: null }, lat: 0, lon: 0, zone: 'UTC' },
     preset: false,
     name: '',
     city: '',
