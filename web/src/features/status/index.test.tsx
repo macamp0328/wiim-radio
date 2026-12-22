@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
@@ -211,8 +211,13 @@ describe('streamers', () => {
     if (!kitchen) throw new Error('sample house is missing streamers');
     kitchen.synced = false;
     await show(set);
-    expect(streamer('Kitchen').getByText('On its own')).toBeInTheDocument();
+    expect(streamer('Kitchen').getByText('In another group')).toBeInTheDocument();
     expect(streamer('Kitchen').queryByText(/playing|stopped/)).toBeNull();
+    cleanup();
+
+    kitchen.grouped = false;
+    await show(set);
+    expect(streamer('Kitchen').getByText('On its own \u00b7 stopped')).toBeInTheDocument();
   });
 
   it('says a changed firmware plainly and offers no key that clears it', async () => {

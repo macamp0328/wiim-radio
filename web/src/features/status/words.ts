@@ -54,7 +54,14 @@ export const DOING: Readonly<Record<string, string>> = {
 /** "Leads the house · playing The Current". A streamer that is off is normal, and said plainly. */
 export function streamerLine(s: Device, leader: Device | null, feeds: readonly Feed[]): string {
   if (!s.ok) return 'Off, or not answering';
-  const bits = [s.leader ? 'Leads the house' : s.synced ? 'Following the leader' : 'On its own'];
+  const place = s.leader
+    ? 'Leads the house'
+    : s.synced
+      ? 'Following the leader'
+      : s.grouped
+        ? 'In another group'
+        : 'On its own';
+  const bits = [place];
   const state = stateOf(s, leader);
   if (state !== undefined) {
     const doing = DOING[state] ?? 'stopped';
