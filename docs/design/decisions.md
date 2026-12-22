@@ -83,6 +83,18 @@ measures most of it.
 - **Names:** 15 px at most on one line, 13 px at most on two, and always small enough not to break
   inside a word. City, lamp and song box line up along a row either way.
 
+### Chosen from pictures, 22 Dec 2026
+
+Miles was shown four look changes, before and after, and said "Build all four". The two on the keys:
+
+- **The playing key glows** in its station's own colour. The light lies on the tray, under the keys
+  beside it, and does not move.
+- **Programmes are cream in the song box,** with the line under them in sand. Songs stay green and
+  teal, so talk and music can be told apart at a glance.
+
+The other two are "just played" under the phone's map (section 9) and the taller wide keys
+(section 14).
+
 ## 4. The now-playing strip (A, C, #71)
 
 - "And then lets keep the slim strip idea. tahts the cleanest".
@@ -180,6 +192,8 @@ and `c-stopped.jpg` show the older strip.
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 - From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and
   a small, crowded map grows taller instead. The words under the map keep room for their longest text.
+- **"Just played" under the map on the phone** (22 Dec 2026, one of the four in section 3): the
+  playing station's last songs on paper, whole songs only, as many as fit.
 
 ## 10. Screensaver (H, O, #82)
 
@@ -215,6 +229,10 @@ and `c-stopped.jpg` show the older strip.
 
 - "Lets make it a toggle to switch between the map and the guide. Default to the map".
 - Five keys across. The tucked-away screens open in the side panel.
+- **The wide keys are taller,** with the show on now under the city and three lines of song (22 Dec
+  2026, one of the four in section 3). The show line is empty where the song box already names the
+  show. A smaller wide window keeps the phone's key, so no station is pushed out of sight. This
+  replaces the next line.
 - **The wide keys stay the phone's keys for now** (21 Dec 2026, after the design review). The
   taller keys with the show line that screen M draws wait: the review ranks them as work that can
   come after the swap, unless the page is used daily on a laptop or tablet.
