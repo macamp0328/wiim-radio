@@ -503,9 +503,14 @@ none. The sleeves were looked at where the same one had come up in a first pass 
 were judged by the album's name, and none seemed wrong. Four show a real release of the song that
 is not the album the station named. Apple's iTunes search would have found about 73 of the same
 87, faster and more reliably, but Apple only allows its artwork to be used to promote its own
-store. MusicBrainz is often too busy to answer (about two searches in five that day, even at one a
-second), so a sleeve can take a minute to appear, and some songs end before it does.
-`tests/test_art.py` holds the plays and the answers.
+store. `tests/test_art.py`
+holds the plays and the answers.
+
+MusicBrainz is often too busy to answer, for everyone at once (two searches in three on the
+afternoon of 22 Dec, even well under one a second). On Air waits as long as it asks and tries again
+for as long as the song is on, a little less often each time. Measured that afternoon on the 34 songs
+that started without art over 20 minutes, 20 had a sleeve within a minute and 25 within three; before
+this waiting, 5 and 11.
 
 ## Where the programme guide comes from
 

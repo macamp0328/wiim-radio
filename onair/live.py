@@ -201,9 +201,11 @@ class NowPlayingCache:
             self._badges_now(st, at)                # kept up while nobody is looking, too
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
-            song = art.subject(st, self._entries[st.slot]["info"])
+            entry = self._entries[st.slot]
+            over = song_is_over(entry["info"], entry.get("since"), time.time())
+            song = None if over else art.subject(st, entry["info"])
         if self.finder:
-            self.finder.want(song)
+            self.finder.want(st.name, song)
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
         """Call it with the lock held."""

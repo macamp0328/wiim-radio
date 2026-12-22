@@ -93,6 +93,17 @@ class Rounds(unittest.TestCase):
         self.assertEqual(len(looked), art.LOOKUPS)
         self.assertEqual(self.entry()["info"]["title"], "Puppet")
 
+    def test_a_busy_catalogue_does_not_cost_a_song_its_sleeve(self):
+        self.says["One FM"] = song("Puppet")
+
+        def busy(found):
+            raise art.Busy(1)
+
+        for _ in range(art.LOOKUPS + 1):
+            self.round(look=busy)
+        self.round(look=lambda found: "https://example.org/a.jpg")
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/a.jpg")
+
     def test_a_slow_catalogue_is_left_behind(self):
         self.says["One FM"] = song("Puppet")
         hang = threading.Event()
@@ -100,7 +111,7 @@ class Rounds(unittest.TestCase):
         done = self.round(look=lambda found: hang.wait(5) and "late", art_patience=0.05)
         self.assertEqual(done["unwritten"], [])
         self.assertIsNone(self.store.art(art.subject(self.one, self.entry()["info"]).key))
-        self.assertEqual(self.store.station("One FM")["art"]["tries"], 1)       # so others go first
+        self.assertEqual(self.store.station("One FM")["art"]["busy"], 1)        # so others go first
 
     def test_the_same_answer_twice_logs_one_song_and_keeps_when_it_was_first_heard(self):
         self.says["One FM"] = song("Puppet")
