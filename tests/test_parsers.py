@@ -137,6 +137,24 @@ class StationApiTests(unittest.TestCase):
         self.assertEqual(np.parse_wxpn(rows), {"title": "Taxi", "artist": "Michigander", "album": "Over", "art": "http://x/a.jpg"})
         self.assertEqual(np.parse_wxpn([]), {})
 
+    WWOZ = {"id": 469643857, "start": "2026-12-21T22:05:23-0600", "end": "2026-12-21T22:08:23-0600", "duration": 180,
+            "artist": "Otis Redding", "release": "HOLLYWOOD 45", "song": "Merry Christmas baby"}
+
+    def test_wwoz_song_and_timing(self):
+        self.assertEqual(np.parse_wwoz(self.WWOZ), {"title": "Merry Christmas baby", "artist": "Otis Redding",
+                                                    "album": "HOLLYWOOD 45", "started": 1797912323, "duration": 180})
+
+    def test_wwoz_is_asked_at_a_new_address_each_minute(self):
+        # Its site hands out one stored answer per address for 30 minutes (seen 21 Dec 2026).
+        st = Station(8, "WWOZ 90.7", "New Orleans", "Jazz", "128k MP3", "https://example.org/wwoz", "wwoz")
+        asked = []
+        for now in (1797912000, 1797912059, 1797912060):
+            with mock.patch.object(np.time, "time", return_value=now), \
+                    mock.patch.object(np, "http_json", side_effect=lambda url: asked.append(url) or self.WWOZ):
+                self.assertEqual(np.fetch_wwoz(st)["title"], "Merry Christmas baby")
+        self.assertEqual(asked[0], asked[1])        # within a minute the site may answer from its own copy
+        self.assertNotEqual(asked[1], asked[2])
+
     def test_wxpn_talk_segment_is_not_a_song(self):
         # As the playlist had it on 18 Dec 2026, during a World Cafe interview.
         rows = [{"artist": "|World Cafe|", "song": "Personal Records with Oobah Butler 12-18-2026 Hour 2, Part 3",

@@ -189,8 +189,11 @@ from how the stations report:
   but not shown. WUNC plays no songs, so its list shows programmes instead.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
-- A station whose website falls behind (WWOZ does, sometimes by hours) shows the last song it
-  reported, at that song's real, old time.
+- A station that falls behind with its own playlist shows the last song it reported, at that
+  song's real, old time.
+- WWOZ's site stores each answer for 30 minutes per address, so the dashboard puts the minute in
+  the address it asks. Without that, WWOZ showed one song for half an hour and most of the rest
+  never reached its list.
 - Songs played while the Mac was off or asleep are not in the list.
 - WNCU's song title is read from the audio stream itself, so the dashboard opens that stream for
   a moment about 1,400 times a day.
