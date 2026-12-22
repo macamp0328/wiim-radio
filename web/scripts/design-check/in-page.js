@@ -575,6 +575,26 @@
     }
   }
 
+  /** The screen the address asks for has to be in view when it opens, without any scrolling. */
+  function checkOpens(add) {
+    const { hash } = location;
+    if (!hash || hash === '#/') return;
+    const top = [...document.querySelectorAll('.sheet, .saver, .shell .screen, .shell .wide-key')]
+      .filter((el) => shown(el) && (!el.matches('.wide-key') || el.ariaPressed === 'true'))
+      .map((el) => el.getBoundingClientRect());
+    // Two may be open, one over the other: it is enough that one is in view.
+    const under = Math.min(
+      ...top.map((r) => Math.max(-r.top, r.top + Math.min(r.height, 40) - window.innerHeight)),
+    );
+    if (under > 0.75)
+      add(
+        'unseen',
+        hash,
+        Number.isFinite(under) ? `its top is ${round(under)} px out of view` : 'it is not there',
+        under,
+      );
+  }
+
   /** Words with something painted over them. */
   function checkCovered(lines, add) {
     for (const line of lines) {
@@ -654,6 +674,7 @@
       checkContrast(lines, add);
       if (!bench) {
         checkEdges(root, lines, inset, add);
+        checkOpens(add);
         checkCovered(lines, add);
         checkFold(root, lines, add);
       }

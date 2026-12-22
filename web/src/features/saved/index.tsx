@@ -2,7 +2,7 @@
 // YouTube Music playlist. Nothing here removes a song ("No remove for now", 21 Dec 2026).
 import { useEffect, useRef, useState } from 'react';
 import { type SyncResult, safeHref, useOnAir, type YouTubeStatus } from '../../api';
-import { Key, KeyLink, Led, type LedTone, Panel, Paper, PaperRow } from '../../theme';
+import { Key, KeyLink, Led, type LedTone, Panel, Paper, PaperRow, ScreenAside } from '../../theme';
 import './saved.css';
 import { SongRow } from './SongRow';
 import { syncWords, waitingWords } from './words';
@@ -160,6 +160,7 @@ export default function Saved() {
 
   return (
     <div className="saved">
+      <ScreenAside>{items.length} saved</ScreenAside>
       {status ? (
         <YouTubePanel youtube={status} waiting={data.pending} saved={items.length} />
       ) : null}
@@ -172,10 +173,7 @@ export default function Saved() {
         </div>
       ) : null}
       <Paper aria-label="Saved songs list">
-        <div className="saved-head">
-          <h3 className="paper-title">Saved, from every station</h3>
-          <span className="saved-count">{items.length} saved</span>
-        </div>
+        <h3 className="paper-title">Saved, from every station</h3>
         {items.length ? (
           <ul className="saved-list">
             {items.map((item) => (

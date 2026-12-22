@@ -1,6 +1,7 @@
 import { formatWhen, type SavedSong } from '../../api';
 import { KeyLink, PlayIcon } from '../../theme';
 import { ShareButton } from '../bottom-keys';
+import { shortName } from '../keys/what';
 import { badgeFor, errorWords, savedDay, songLink } from './words';
 
 export interface SongRowProps {
@@ -19,7 +20,7 @@ export function SongRow({ item, now, connected, copied, onCopied }: SongRowProps
   const badge = badgeFor(item);
   const link = songLink(item);
   const day = savedDay(item.saved_at, now);
-  const who = [item.artist, item.station].filter(Boolean).join(' · ');
+  const who = [item.artist, shortName(item.station)].filter(Boolean).join(' · ');
   const problem = badge.kind === 'error' ? errorWords(item.error, connected) : '';
 
   return (
@@ -39,11 +40,10 @@ export function SongRow({ item, now, connected, copied, onCopied }: SongRowProps
             <span className="saved-badge" data-kind={badge.kind}>
               {badge.label}
             </span>
-            {copied ? (
-              <span className="saved-who saved-copied">link copied, ready to paste</span>
-            ) : (
-              <span className="saved-who">{who}</span>
-            )}
+            <span className="saved-who" data-copied={copied || undefined}>
+              <span>{who}</span>
+              {copied ? <span className="saved-copied">link copied</span> : null}
+            </span>
           </span>
         </span>
         {link ? (
@@ -57,6 +57,8 @@ export function SongRow({ item, now, connected, copied, onCopied }: SongRowProps
           >
             <PlayIcon />
           </KeyLink>
+        ) : badge.kind === 'pending' ? (
+          <span className="saved-key-room" />
         ) : null}
         <ShareButton size="row" song={item} onCopied={() => onCopied(item.id)} />
       </div>

@@ -1,13 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleStore } from '../../api';
+import {
+  createClient,
+  createSampleAudio,
+  createSampleStore,
+  createStore,
+  OnAirProvider,
+  type SampleStore,
+} from '../../api';
 import { provideSample } from '../../bench/provide';
 import bench, { Scene, shows } from './bench';
 import Last10, { HINT } from './index';
 import { marginTime } from './when';
 
 /** The sheet on a sample store, once the history it asks for has come back. */
-async function open(sample: SampleStore, slot?: string) {
+async function open(sample: Pick<SampleStore, 'store'>, slot?: string) {
   const view = render(
     <OnAirProvider store={sample.store}>
       <Last10 slot={slot} />
@@ -21,6 +28,9 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 
 const rows = () => screen.queryAllByRole('listitem');
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
+/** The sheet has ten ruled lines whatever is on it, so it never changes height. */
+const lines = (view: { container: HTMLElement }) =>
+  view.container.querySelectorAll('[data-ruled], .last10-try, .last10-row, .last10-blank').length;
 const said = (view: { container: HTMLElement }) =>
   view.container.querySelector('[aria-live="polite"]')?.textContent;
 
@@ -32,6 +42,7 @@ describe('last10', () => {
     expect(playing?.slot).toBe(4);
     expect(heading()).toBe('The Current: the last 10');
     expect(rows()).toHaveLength(10);
+    expect(document.querySelectorAll('.last10-blank')).toHaveLength(0);
     expect(rows()[0]).toHaveTextContent('now');
     expect(rows()[0]).toHaveTextContent(playing?.title ?? '');
     expect(rows()[1]).not.toHaveTextContent('now');
@@ -75,6 +86,7 @@ describe('last10', () => {
     const view = await open(sample);
     expect(heading()).toBe('The last 10');
     expect(said(view)).toBe('Nothing is playing right now.');
+    expect(lines(view)).toBe(10);
     expect(rows()).toHaveLength(0);
     expect(view.container.lastElementChild).toHaveTextContent(HINT);
     expect(sample.server.calls.filter((c) => c.includes('history'))).toHaveLength(0);
@@ -83,6 +95,20 @@ describe('last10', () => {
   it('says so for a slot with no station', async () => {
     const view = await open(createSampleStore(), '99');
     expect(said(view)).toBe('There is no station on that key.');
+    expect(lines(view)).toBe(10);
+  });
+
+  it('says so when the radio cannot be reached', async () => {
+    const store = createStore({
+      client: createClient({ fetch: () => Promise.reject(new TypeError('offline')) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    const view = await open({ store });
+    await act(async () => void (await store.getSnapshot().actions.refresh()));
+    expect(said(view)).toBe('Could not reach the radio.');
+    expect(lines(view)).toBe(10);
   });
 
   it('puts the heading first and the hint last, with the list', async () => {
@@ -113,6 +139,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Nothing logged yet.');
+    expect(lines(view)).toBe(10);
   });
 
   it('says it is looking until the list comes', async () => {
@@ -123,6 +150,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Looking...');
+    expect(lines(view)).toBe(10);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
@@ -134,6 +162,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Could not load the last 10.');
+    expect(lines(view)).toBe(10);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     });

@@ -40,7 +40,7 @@ export function Row({ entry, station, onNow, now, place }: RowProps) {
       </span>
       <span className="last10-text">
         <span className="last10-title">{entry.title}</span>
-        {entry.artist || saved ? (
+        {entry.artist || song ? (
           <span className="last10-sub">
             {entry.artist ? <span className="last10-artist">{entry.artist}</span> : null}
             {saved ? <span className="last10-saved">(saved)</span> : null}

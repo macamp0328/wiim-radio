@@ -1,6 +1,13 @@
 // What the Status screen says, as plain functions. The wording is a port of today's page
 // (house/static/status.html): the look changed, what it tells you did not.
-import { type Device, type Feed, type FeedGuide, formatWhen, type StatusAnswer } from '../../api';
+import {
+  type Device,
+  type Feed,
+  type FeedGuide,
+  formatWhen,
+  type Station,
+  type StatusAnswer,
+} from '../../api';
 
 /** How long a feed may answer and name nothing before it gets a line saying so (seconds). */
 export const QUIET_AFTER_S = 1800;
@@ -112,6 +119,20 @@ export function feedsSummary(feeds: readonly Feed[]): Line {
   const unread = feeds.filter((f) => f.guide?.state === 'failing').length;
   const text = `${answering} of ${feeds.length} answering${unread ? `, ${count(unread, 'schedule')} not read` : ''}`;
   return answering === feeds.length && !unread ? plain(text) : bad(text);
+}
+
+/**
+ * The server says "artist / title" as one text; the screen says "title, artist", the title first
+ * as everywhere else. `on` is what the store holds for the same station: while it is the same
+ * song it says for certain which part is which, and that a programme's name is not two parts.
+ */
+export function titleFirst(said: string, on?: Pick<Station, 'title' | 'artist' | 'note'>): string {
+  if (on?.title && on.artist && said === `${on.artist} / ${on.title}`) {
+    return `${on.title}, ${on.artist}`;
+  }
+  if (said === on?.note || said === on?.title) return said;
+  const at = said.indexOf(' / ');
+  return at < 0 ? said : `${said.slice(at + 3)}, ${said.slice(0, at)}`;
 }
 
 /** The middle of a feed's row. */

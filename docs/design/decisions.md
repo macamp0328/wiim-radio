@@ -83,6 +83,18 @@ measures most of it.
 - **Names:** 15 px at most on one line, 13 px at most on two, and always small enough not to break
   inside a word. City, lamp and song box line up along a row either way.
 
+### Chosen from pictures, 22 Dec 2026
+
+Miles was shown four look changes, before and after, and said "Build all four". The two on the keys:
+
+- **The playing key glows** in its station's own colour. The light lies on the tray, under the keys
+  beside it, and does not move.
+- **Programmes are cream in the song box,** with the line under them in sand. Songs stay green and
+  teal, so talk and music can be told apart at a glance.
+
+The other two are "just played" under the phone's map (section 9) and the taller wide keys
+(section 14).
+
 ## 4. The now-playing strip (A, C, #71)
 
 - "And then lets keep the slim strip idea. tahts the cleanest".
@@ -150,12 +162,19 @@ and `c-stopped.jpg` show the older strip.
   that is old). A Stop that cannot be pressed while there is sound would be the worst outcome, so
   a faded Stop still sends if it is pressed.
 
+### From the sweep, 22 Dec 2026
+
+- **Last 10 has its ten ruled lines from the start** and is written on when the songs come, so the
+  paper does not grow. A long list runs off the foot of the paper.
+
 ## 7. The Guide (E, N, #75)
 
 - What is on across every station, in this style. It scrolls both ways.
 - It only shows. Nothing in it starts playback.
 - From the sweep: the playing station's name has a paler tint than its lamp. A show too narrow for a
   few letters shows none. The plate at the foot keeps room for its longest text.
+  With a mouse it has slim scrollbars in ink, each only beside what it moves; a touch screen shows
+  none.
 
 ## 8. More, round the back (F, #76)
 
@@ -166,6 +185,8 @@ and `c-stopped.jpg` show the older strip.
 - An attention dot on the More key: "No dot at all".
 - On the More screen itself, a streamer that needs a look is flagged as screen F draws it (amber
   lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
+- From the sweep: the streamers' panel keeps its place while the first answer is awaited, and no line
+  claims anything before it ("Every song you saved", not "Nothing saved yet").
 
 ## 9. Signal map (G, M, #77)
 
@@ -180,6 +201,11 @@ and `c-stopped.jpg` show the older strip.
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 - From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and
   a small, crowded map grows taller instead. The words under the map keep room for their longest text.
+- **"Just played" under the map on the phone** (22 Dec 2026, one of the four in section 3): the
+  playing station's last songs on paper, whole songs only, as many as fit.
+  Two at most, and fewer where the map is tall (its height follows where the stations and the
+  listener are) or the screen short. There is no Save or Share on these rows, as in the picture:
+  those are on the deck and in Last 10.
 
 ## 10. Screensaver (H, O, #82)
 
@@ -197,11 +223,16 @@ and `c-stopped.jpg` show the older strip.
 - Then version, YouTube Music, and HTTPS.
 - One button on the screen changes anything: Bring up to date, which asks twice. That rule is
   older than the redesign and stays (`AGENTS.md`, "Status page").
+- From the sweep: "as of" stands beside the heading, and is left out while the dashboard cannot be
+  reached. A feed's song is title first. Only a feed in trouble has a glowing lamp. Bring up to date
+  has the room of its longest words, so it does not change size when it asks twice.
 
 ## 12. Saved songs and YouTube Music (J, K, #79, #80)
 
 - The Save key stays on the deck. The list of saved songs lives in More.
 - Removing a saved song: "No remove for now".
+- From the sweep: the count stands beside the heading, stations go by their short names, and a long
+  title takes a second line before it is cut. Saving, syncing and sharing move nothing in a row.
 - The set-up screen keeps today's wording and steps.
 
 ## 13. Full screen and HTTPS (L)
@@ -215,12 +246,17 @@ and `c-stopped.jpg` show the older strip.
 
 - "Lets make it a toggle to switch between the map and the guide. Default to the map".
 - Five keys across. The tucked-away screens open in the side panel.
+- **The wide keys are taller,** with the show on now under the city and three lines of song (22 Dec
+  2026, one of the four in section 3). The show line is empty where the song box already names the
+  show. A smaller wide window keeps the phone's key, so no station is pushed out of sight. This
+  replaces the next line.
 - **The wide keys stay the phone's keys for now** (21 Dec 2026, after the design review). The
   taller keys with the show line that screen M draws wait: the review ranks them as work that can
   come after the swap, unless the page is used daily on a laptop or tablet.
 - From the sweep: **a phone on its side gets this layout too** (700 px wide or more and up to 480 px
   high), with the keys on the left and everything else in one column on the right that scrolls.
-  "Just played" shows whole songs only.
+  "Just played" shows whole songs only. A screen that opens there scrolls into view, and closing it
+  goes back to the top.
 
 ## 15. Icons
 
