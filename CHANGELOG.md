@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v71 (22 Dec 2026): Hold a station key and its last 10 come out of it
+
+- New: hold a station key and a slip of paper slides out of it, comes free, rolls up, flies over and unrolls as that station's last 10 songs, as one piece of paper. Closing sends it back into its key (#169).
+- New: every tap shows a sliver of that paper for a moment, so the hold is there to be found. A phone gives a small buzz when the hold is done.
+- Changed: a key let go after 0.3 seconds but before the list opens no longer starts the station, and neither does a finger that slid off the key.
+- Fixed: lifting the finger that opened the list could press a Save or Share key that had come to lie under it.
+
 ## v70 (22 Dec 2026): The page says when it cannot reach its server
 
 - Fixed: a first visit to the public site while its server does not answer now says "Could not reach On Air." under the dark ON AIR sign, not an empty page, and comes to life by itself when the server is back (#232).
