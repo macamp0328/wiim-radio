@@ -8,9 +8,7 @@ import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
 import { closeSheet, useScreenNav } from './useScreenNav';
 
-// The bench shows every piece on the sample sets, so the production build leaves it out and no sample
-// data ships (#137). `npm run dev`, the tests and the design check's `--mode design` build have it.
-const Bench = import.meta.env.MODE === 'production' ? null : lazy(() => import('../bench/Bench'));
+const Bench = lazy(() => import('../bench/Bench'));
 
 /**
  * From this width up the page is the wide layout: the header and tray on the left; the strip, the
@@ -95,7 +93,7 @@ function Deck({ covered }: { covered: boolean }) {
   );
 }
 
-function Page({ route }: { route: Route }) {
+function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const screen = stackedScreen(route);
   const sheet = route.name === 'last10' ? route : null;
@@ -158,7 +156,7 @@ export function Shell() {
   const route = useHashRoute();
   return (
     <>
-      {Bench && route.name === 'bench' ? (
+      {route.name === 'bench' ? (
         <Suspense fallback={<p className="shell-loading">Loading the bench...</p>}>
           <Bench id={route.id} />
         </Suspense>

@@ -4,14 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio } from './audio';
 import { apiMode, apiModeFor } from './index';
 import {
-  createSampleStore,
   OnAirProvider,
-  OnAirSample,
   resetSharedStore,
   sampleFromAddress,
   useOnAir,
   useServerClock,
 } from './react';
+import { createSampleStore, OnAirSample } from './sampleStore';
 
 // A tiny piece, the way a feature uses the hook.
 function Piece({ label = 'piece' }: { label?: string }) {

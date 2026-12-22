@@ -1,6 +1,6 @@
 # The new page loads a little less
 
-- Changed: the new page at `/next/` no longer carries the made-up sample data, so its first load is
-  about 14 KB smaller when compressed (#137). Its test bench of pieces (`#/bench`) is no longer there;
-  it stays in the development server.
-- Fixed: on that bench, a station played on This phone no longer stays on "Tuning in" for good (#128).
+- Changed: the new page at `/next/` no longer loads the made-up sample data, so its first load is
+  about 12 KB smaller when compressed (#137).
+- Fixed: on the new page's test bench of pieces, a station played on This phone no longer stays on
+  "Tuning in" for good in the development server (#128).
