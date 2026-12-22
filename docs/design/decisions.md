@@ -56,6 +56,13 @@ measures most of it.
   made in the browser, quiet and under a second, and the sign moves with it. It never touches what
   is playing.
 
+### The speckle, 22 Dec 2026 (#189)
+
+Miles, walking through the page on his phone: "The background's dots stop above Android's
+back/home/apps buttons, but the colour continues. It looks wrong." They ended the same way under
+the address bar. A page cannot paint on those bars, so the speckle now fades into the plain colour
+towards both ends and stops in no line. Where the page does reach behind a bar, the dots run through.
+
 ## 3. Station keys and the tray (A, #70)
 
 - Three columns of deep keys ("I like the three column one the best."), each with the logo, name,

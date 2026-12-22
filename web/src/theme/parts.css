@@ -316,8 +316,7 @@
   height: 100%;
   min-height: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
-  background:
-    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
+  background: var(--faceplate-paint);
   color: var(--ink);
   font: 400 var(--text-6) / 1.1 var(--font-label);
   animation: grow var(--dur-grow) var(--ease-out) backwards;

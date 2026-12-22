@@ -14,8 +14,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
+  background: var(--faceplate-paint);
   color: var(--ink);
   font: 400 var(--text-6) / 1 var(--font-label);
   -webkit-tap-highlight-color: transparent;

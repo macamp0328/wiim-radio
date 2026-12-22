@@ -12,7 +12,7 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 
 | Name | Value | Where |
 | --- | --- | --- |
-| Faceplate | `#efe2c4` with a speckle: `radial-gradient(#dccba3 1px, transparent 1.2px) 0 0 / 9px 9px` | The whole page |
+| Faceplate | `#efe2c4` with a speckle: `radial-gradient(#dccba3 1px, transparent 1.2px) 0 0 / 9px 9px`. The speckle fades into the plain colour over 64 px at the top and the foot, except where the page reaches behind a phone's bar (`--faceplate-paint`, #189) | The whole page |
 | Ink | `#2a1a2e` | Every outline and all type on cream |
 | Tray | `#d9c79f` | The well the station keys sit in |
 | Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |

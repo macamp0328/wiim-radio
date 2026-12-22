@@ -154,6 +154,12 @@
   height: auto;
 }
 
+/* Beside the deck it is part of the page, whose own speckle shows through: a fade of its own would
+   leave a plain band across the middle of the window. */
+.shell[data-wide="true"] .shell-side > .screen {
+  background: none;
+}
+
 /*
  * The wide layout (screens M, N, O). Two columns: the header over the tray on the left; the strip,
  * the bottom keys and the side panel down the right. The page is built the same as on a phone, so
