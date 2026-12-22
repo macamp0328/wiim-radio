@@ -1,13 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleStore } from '../../api';
+import {
+  createClient,
+  createSampleAudio,
+  createSampleStore,
+  createStore,
+  OnAirProvider,
+  type SampleStore,
+} from '../../api';
 import { provideSample } from '../../bench/provide';
 import bench, { Scene, shows } from './bench';
 import Last10, { HINT } from './index';
 import { marginTime } from './when';
 
 /** The sheet on a sample store, once the history it asks for has come back. */
-async function open(sample: SampleStore, slot?: string) {
+async function open(sample: Pick<SampleStore, 'store'>, slot?: string) {
   const view = render(
     <OnAirProvider store={sample.store}>
       <Last10 slot={slot} />
@@ -88,6 +95,19 @@ describe('last10', () => {
   it('says so for a slot with no station', async () => {
     const view = await open(createSampleStore(), '99');
     expect(said(view)).toBe('There is no station on that key.');
+    expect(lines(view)).toBe(10);
+  });
+
+  it('says so when the radio cannot be reached', async () => {
+    const store = createStore({
+      client: createClient({ fetch: () => Promise.reject(new TypeError('offline')) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    const view = await open({ store });
+    await act(async () => void (await store.getSnapshot().actions.refresh()));
+    expect(said(view)).toBe('Could not reach the radio.');
     expect(lines(view)).toBe(10);
   });
 
