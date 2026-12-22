@@ -19,7 +19,7 @@ import { Key, stationStyle, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
 import { onTheMap, project } from '../map/geo';
 import { routeLine, timeIn, timeLine } from '../map/words';
-import { markOf, showLine } from '../strip/words';
+import { footLine, markOf } from '../strip/words';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
 import './screensaver.css';
@@ -135,15 +135,22 @@ function useLeaving(preview: boolean) {
 
 function Pill({ row }: { row: StationRow }) {
   const href = safeHref(row.logo);
+  // The letters stand until the picture has come, and when it never does.
+  const [shown, setShown] = useState('');
   const [broken, setBroken] = useState('');
   return (
     <div className="saver-pill" style={stationStyle(row.look)}>
       <Well tone="white" className="saver-logo" aria-hidden="true">
+        {href && href === shown ? null : <span>{markOf(row.name)}</span>}
         {href && href !== broken ? (
-          <img src={href} alt="" onError={() => setBroken(href)} />
-        ) : (
-          markOf(row.name)
-        )}
+          <img
+            src={href}
+            alt=""
+            hidden={href !== shown}
+            onLoad={() => setShown(href)}
+            onError={() => setBroken(href)}
+          />
+        ) : null}
       </Well>
       <span className="saver-name">{row.name}</span>
       <span className="saver-city">{row.city}</span>
@@ -187,7 +194,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
 
   const zone = focus?.look ? timeIn(focus.look.zone, now) : null;
   const here = -new Date(now * 1000).getTimezoneOffset();
-  const show = onNow ? showLine(onNow) : '';
+  const show = onNow ? footLine(onNow, now) : '';
   // The map's own rule for a listener who is off the drawing (the house then stands at the edge).
   const far = listener !== null && !onTheMap(project(listener.lat, listener.lon));
   const title = tuned
@@ -247,7 +254,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
         <div className="saver-words">
           {focus ? <Pill row={focus} /> : null}
           <p className="saver-title" data-size={titleSize(title)}>
-            {title}
+            <span>{title}</span>
           </p>
           {hand ? <p className="saver-hand">{hand}</p> : null}
           {focus ? (

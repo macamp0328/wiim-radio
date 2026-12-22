@@ -29,19 +29,83 @@ import {
   toEdge,
 } from './geo';
 
-/** A chip's tap box, and the face drawn inside it. */
+/** A chip's tap box, and the face drawn inside it, in CSS pixels. */
 export const CHIP = 40;
 export const FACE = 28;
 /** Pins closer than this are one dot to the eye: they are a knot, and get fanned. */
 export const KNOT = 5;
 /** How far a fanned pin stands from the middle of its knot (more in a big knot). */
 const FAN = 4;
-/** A chip's centre keeps this far from every pin, so the face never covers one. */
-const PIN_CLEAR = FACE / 2 + 3;
-/** And this far from its own: the playing chip is drawn bigger, and its pin and rings must show. */
-const OWN_CLEAR = 24;
-/** Where a chip's centre may go. */
-export const CHIP_AREA = { left: 16, top: 14, right: MAP_WIDTH - 17, bottom: STAGE_HEIGHT - 32 };
+
+/**
+ * The room things take, in map units. Chips and faces keep their size in CSS pixels while the
+ * drawing shrinks and grows with the screen, so on a small phone they take more of the map: every
+ * size here is so many pixels times `unit`, the map units in one CSS pixel.
+ */
+export interface Sizes {
+  /** Two chips' middles are this far apart side by side, or that far one over the other. */
+  across: number;
+  down: number;
+  /** The room is an oval, not a box: round faces may sit closer corner to corner. */
+  round: boolean;
+  /** Half the face. */
+  half: number;
+  /** A chip's middle keeps this far from every pin, so the face never covers one. */
+  pin: number;
+  /** And this far from its own: on air it is drawn bigger, and its pin and rings must show. */
+  own: number;
+  /** A chip's middle keeps this far inside the drawing, so that nothing of it on air is cut. */
+  edge: { x: number; top: number; bottom: number };
+  /** What a leader line costs for its length: the more, the nearer the chips stay. */
+  pull: number;
+  unit: number;
+}
+
+/**
+ * The map's chips. One over the other needs more than the 40 px tap box: the upper one's side hangs
+ * 5 px under its face (19 from its middle), and the lower one may be on air, 24 px from its middle
+ * to the edge of its ring. The panel's padding (6 px) is room too, so the edge is 24 less 6, and 1 to spare.
+ */
+export function chipSizes(unit = 1): Sizes {
+  return {
+    across: CHIP * unit,
+    down: (CHIP + 4) * unit,
+    round: false,
+    half: (FACE / 2) * unit,
+    pin: (FACE / 2 + 3) * unit,
+    own: 27 * unit,
+    edge: { x: 19 * unit, top: 19 * unit, bottom: 32 * unit },
+    pull: 1 / 200,
+    unit,
+  };
+}
+
+/**
+ * The screensaver's faces: no letters and no side, so they are smaller, round, and pulled hard to
+ * their own cities. They grow with a big map and keep their pixels on a small one, as
+ * screensaver.css draws them. Under 275 px wide (the smallest phones) their 40 px tap circles may
+ * share a rim: kept whole they would push the faces away from their cities.
+ */
+export function faceSizes(unit = 1): Sizes {
+  const px = Math.max(1, unit);
+  const room = Math.min(px, 1.25);
+  return {
+    across: CHIP * room,
+    down: (CHIP + 3) * room,
+    round: true,
+    half: 11 * px,
+    pin: 14 * px,
+    // a small map's face on air is as big as a tap circle allows, so it asks for a little more
+    own: 26 * room + 5 * (px - room),
+    // The one on air jumps 5 px and wears a 5 px ring; the window's own padding is room too.
+    edge: { x: 16 * px, top: 26 * px, bottom: 22 * px },
+    pull: 1 / 40,
+    unit: room,
+  };
+}
+
+/** Where a chip's centre may go, on the tall stage at a phone's usual width. */
+export const CHIP_AREA = { left: 19, top: 19, right: MAP_WIDTH - 19, bottom: STAGE_HEIGHT - 32 };
 /** Where the house's centre may go. */
 export const HOUSE_AREA = { left: 24, top: 16, right: MAP_WIDTH - 24, bottom: MAP_HEIGHT - 18 };
 
@@ -52,16 +116,21 @@ export interface Rect {
   bottom: number;
 }
 
-/** The corner the pink Screensaver key sits in. */
+/** The room of the pink Screensaver key in its corner, in CSS pixels. */
+const KEY_ROOM = { width: 112, height: 50 };
+/** The corner it sits in. */
 export const KEY_CORNER: Rect = {
   left: 0,
-  top: STAGE_HEIGHT - 50,
-  right: 112,
+  top: STAGE_HEIGHT - KEY_ROOM.height,
+  right: KEY_ROOM.width,
   bottom: STAGE_HEIGHT,
 };
 
 /** The height of the stage, and where things may go on it. */
 export interface Frame {
+  /** The top edge: 0, or above it (less than 0) when the map is given more room. */
+  top: number;
+  /** The bottom edge. */
   height: number;
   chipArea: Rect;
   houseArea: Rect;
@@ -69,6 +138,7 @@ export interface Frame {
 }
 
 export const TALL: Frame = {
+  top: 0,
   height: STAGE_HEIGHT,
   chipArea: CHIP_AREA,
   houseArea: HOUSE_AREA,
@@ -82,6 +152,7 @@ export const TALL: Frame = {
 export const KEY_AT_320 = { width: 127, height: 64 };
 
 export const SHORT: Frame = {
+  top: 0,
   height: STAGE_SHORT,
   chipArea: { ...CHIP_AREA, bottom: STAGE_SHORT - 32 },
   houseArea: { ...HOUSE_AREA, bottom: STAGE_SHORT - 32 },
@@ -107,6 +178,31 @@ export function frameFor(listener: Place): Frame {
   if (!known(listener)) return SHORT;
   const real = project(listener.lat, listener.lon);
   return onTheMap(real) && real.y <= SHORT.houseArea.bottom ? SHORT : TALL;
+}
+
+/** The same stage with this much more room round the country: two fifths over it, the rest under. */
+export function roomier(frame: Frame, extra: number): Frame {
+  if (extra <= 0) return frame;
+  const top = -Math.round(extra * 0.4);
+  const under = Math.round(extra) + top;
+  const lower = (r: Rect): Rect => ({ ...r, bottom: r.bottom + under });
+  return {
+    top,
+    height: frame.height + under,
+    chipArea: { ...lower(frame.chipArea), top: frame.chipArea.top + top },
+    houseArea: frame.houseArea,
+    keyCorner: { ...lower(frame.keyCorner), top: frame.keyCorner.top + under },
+  };
+}
+
+/** Where the middle of a chip of this size may go on a stage. */
+export function chipAreaIn(frame: Frame, { edge }: Sizes): Rect {
+  return {
+    left: edge.x,
+    top: frame.top + edge.top,
+    right: MAP_WIDTH - edge.x,
+    bottom: frame.height - edge.bottom,
+  };
 }
 
 export interface Site {
@@ -139,6 +235,8 @@ export interface Layout {
   spots: Map<string, Spot>;
   /** Null when no place is known for the listener: no house, no route. */
   house: House | null;
+  /** The stage's top edge in map units: 0, or less when a crowded map is given more room. */
+  top: number;
   /** The stage's height in map units. */
   height: number;
 }
@@ -219,9 +317,12 @@ const OFFSETS: readonly Point[] = RADII.flatMap((r) =>
   }),
 );
 
-/** Do two chips' tap boxes overlap? */
-export const chipsCollide = (a: Point, b: Point) =>
-  Math.abs(a.x - b.x) < CHIP && Math.abs(a.y - b.y) < CHIP;
+/** Do two chips take each other's room? */
+export function chipsCollide(a: Point, b: Point, sizes: Sizes = chipSizes()): boolean {
+  const x = Math.abs(a.x - b.x) / sizes.across;
+  const y = Math.abs(a.y - b.y) / sizes.down;
+  return sizes.round ? x * x + y * y < 1 : x < 1 && y < 1;
+}
 
 const boxHits = (c: Point, half: number, r: Rect) =>
   c.x + half > r.left && c.x - half < r.right && c.y + half > r.top && c.y - half < r.bottom;
@@ -251,6 +352,7 @@ interface Candidate {
 }
 
 interface Field {
+  sizes: Sizes;
   all: readonly Pinned[];
   area: Rect;
   blocked: readonly Rect[];
@@ -267,9 +369,9 @@ interface Field {
 function open(item: Pinned, at: Point, field: Field): boolean {
   if (at.x < field.area.left || at.x > field.area.right) return false;
   if (at.y < field.area.top || at.y > field.area.bottom) return false;
-  if (field.blocked.some((r) => boxHits(at, CHIP / 2, r))) return false;
+  if (field.blocked.some((r) => boxHits(at, field.sizes.across / 2, r))) return false;
   return field.all.every((other) => {
-    const clear = other.id === item.id ? OWN_CLEAR : PIN_CLEAR;
+    const clear = other.id === item.id ? field.sizes.own : field.sizes.pin;
     return Math.abs(at.x - other.pin.x) >= clear || Math.abs(at.y - other.pin.y) >= clear;
   });
 }
@@ -277,7 +379,7 @@ function open(item: Pinned, at: Point, field: Field): boolean {
 /** Is the spot clear of every other chip as they stand now? */
 function uncrowded(item: Pinned, at: Point, field: Field): boolean {
   for (const [id, chip] of field.chips) {
-    if (id !== item.id && chipsCollide(at, chip)) return false;
+    if (id !== item.id && chipsCollide(at, chip, field.sizes)) return false;
   }
   return true;
 }
@@ -286,8 +388,7 @@ const free = (item: Pinned, at: Point, field: Field) =>
   open(item, at, field) && uncrowded(item, at, field);
 
 /** Are two leader lines too far apart to cross, or for either chip to sit on the other's? */
-function apart(a: Point, aPin: Point, b: Point, bPin: Point): boolean {
-  const room = FACE / 2;
+function apart(a: Point, aPin: Point, b: Point, bPin: Point, room: number): boolean {
   return (
     (a.x > b.x + room && a.x > bPin.x + room && aPin.x > b.x + room && aPin.x > bPin.x + room) ||
     (b.x > a.x + room && b.x > aPin.x + room && bPin.x > a.x + room && bPin.x > aPin.x + room) ||
@@ -297,13 +398,13 @@ function apart(a: Point, aPin: Point, b: Point, bPin: Point): boolean {
 }
 
 /** How bad two leader lines and their chips are together. */
-function clash(a: Point, aPin: Point, b: Point, bPin: Point): number {
+function clash(a: Point, aPin: Point, b: Point, bPin: Point, half: number): number {
   // Most pairs are nowhere near each other: this answers them without the sums below.
-  if (apart(a, aPin, b, bPin)) return 0;
+  if (apart(a, aPin, b, bPin, half)) return 0;
   return (
     (cross(a, aPin, b, bPin) ? 90 : 0) +
-    (nearSegment(b, a, aPin) < FACE / 2 ? 60 : 0) +
-    (nearSegment(a, b, bPin) < FACE / 2 ? 60 : 0)
+    (nearSegment(b, a, aPin) < half ? 60 : 0) +
+    (nearSegment(a, b, bPin) < half ? 60 : 0)
   );
 }
 
@@ -332,7 +433,7 @@ function alone(item: Pinned, at: Point, field: Field): number {
   }
   // Long leaders cost more than their length: better two chips move a little than one a long way.
   const astray = stranger + 15 * strangers + mate + onDots;
-  return length + (length * length) / 200 + 10 * (1 - along) + astray;
+  return length + length * length * field.sizes.pull + 10 * (1 - along) + astray;
 }
 
 /** What this spot costs against the other chips where they are. */
@@ -340,7 +441,7 @@ function clashes(item: Pinned, at: Point, field: Field): number {
   let sum = 0;
   for (const other of field.all) {
     const chip = other.id === item.id ? undefined : field.chips.get(other.id);
-    if (chip) sum += clash(at, item.pin, chip, other.pin);
+    if (chip) sum += clash(at, item.pin, chip, other.pin, field.sizes.half);
   }
   return sum;
 }
@@ -352,9 +453,11 @@ const cost = (item: Pinned, at: Point, field: Field) =>
   aloneAt(item, at, field) + clashes(item, at, field);
 
 function candidates(item: Pinned, field: Field): Candidate[] {
-  const near = OFFSETS.map((o) => ({ x: item.pin.x + o.x, y: item.pin.y + o.y })).filter((at) =>
-    open(item, at, field),
-  );
+  const { unit } = field.sizes;
+  const near = OFFSETS.map((o) => ({
+    x: item.pin.x + o.x * unit,
+    y: item.pin.y + o.y * unit,
+  })).filter((at) => open(item, at, field));
   return near
     .map((at) => ({ at, alone: alone(item, at, field) }))
     .sort((a, b) => a.alone - b.alone);
@@ -387,11 +490,12 @@ function best(item: Pinned, field: Field, anywhere = false): { at: Point; cost: 
 function swap(a: Pinned, b: Pinned, field: Field): boolean {
   const atA = field.chips.get(a.id) as Point;
   const atB = field.chips.get(b.id) as Point;
-  const before = cost(a, atA, field) + cost(b, atB, field) - clash(atA, a.pin, atB, b.pin);
+  const { half } = field.sizes;
+  const before = cost(a, atA, field) + cost(b, atB, field) - clash(atA, a.pin, atB, b.pin, half);
   field.chips.set(a.id, atB);
   field.chips.set(b.id, atA);
   if (free(a, atB, field) && free(b, atA, field)) {
-    const after = cost(a, atB, field) + cost(b, atA, field) - clash(atB, a.pin, atA, b.pin);
+    const after = cost(a, atB, field) + cost(b, atA, field) - clash(atB, a.pin, atA, b.pin, half);
     if (after < before - 0.5) return true;
   }
   field.chips.set(a.id, atA);
@@ -430,7 +534,7 @@ function tangle(these: readonly Pinned[], field: Field): number {
     const at = field.chips.get(item.id) as Point;
     for (const other of field.all) {
       if (counted.has(other)) continue;
-      sum += clash(at, item.pin, field.chips.get(other.id) as Point, other.pin);
+      sum += clash(at, item.pin, field.chips.get(other.id) as Point, other.pin, field.sizes.half);
     }
   }
   return sum;
@@ -449,7 +553,7 @@ function evict(item: Pinned, field: Field): boolean {
   const kept = new Map(field.chips);
   for (const { at } of wanted) {
     const inTheWay = field.all.filter(
-      (o) => o.id !== item.id && chipsCollide(at, field.chips.get(o.id) as Point),
+      (o) => o.id !== item.id && chipsCollide(at, field.chips.get(o.id) as Point, field.sizes),
     );
     // With nothing in the way, choosing again has already seen this spot.
     if (inTheWay.length === 0 || inTheWay.length > 2) continue;
@@ -498,8 +602,10 @@ function placeChips(
   all: readonly Pinned[],
   area: Rect,
   blocked: readonly Rect[],
+  sizes: Sizes,
 ): Map<string, Point> {
   const shared: Field = {
+    sizes,
     all,
     area,
     blocked,
@@ -552,13 +658,18 @@ export function wordsRect(house: House, half: number): Rect {
   return { left: house.labelX - half, top, right: house.labelX + half, bottom: top + 16 };
 }
 
-const meetsKey = (r: Rect, height: number) =>
-  r.left < KEY_AT_320.width && r.bottom > height - KEY_AT_320.height;
+/** 1 up to a 320 px phone, and more when the page is zoomed in past that, where the key is bigger. */
+const beyond320 = (unit: number) => Math.max(1, (unit * 272) / MAP_WIDTH);
+
+const meetsKey = (r: Rect, height: number, unit: number) =>
+  r.left < KEY_AT_320.width * beyond320(unit) &&
+  r.bottom > height - KEY_AT_320.height * beyond320(unit);
 
 export function placeHouse(
   listener: Place,
   pins: readonly Point[],
   frame: Frame = TALL,
+  unit = 1,
 ): House | null {
   if (!known(listener)) return null;
   const real = project(listener.lat, listener.lon);
@@ -598,11 +709,10 @@ export function placeHouse(
   };
   // On the tall stage the words have the strip to themselves. On the short one the key is beside
   // the country, so near it they go over the house, or failing that a little to the right.
-  if (frame.height === SHORT.height && meetsKey(wordsRect(house, WORDS_HALF), frame.height)) {
-    house.above = true;
-    if (meetsKey(wordsRect(house, WORDS_HALF), frame.height)) {
-      house.labelX = KEY_AT_320.width + WORDS_HALF;
-    }
+  const inTheWay = () => meetsKey(wordsRect(house, WORDS_HALF), frame.height, unit);
+  if (inTheWay()) {
+    house.above = frame.height < STAGE_HEIGHT;
+    if (inTheWay()) house.labelX = KEY_AT_320.width * beyond320(unit) + WORDS_HALF;
   }
   return house;
 }
@@ -627,20 +737,54 @@ function houseRects(house: House): Rect[] {
   ];
 }
 
-/** The whole picture, from the stations' places and the listener's. */
+/** How much taller a crowded stage may get, in map units. Thirteen stations never need it. */
+const EXTRA_ROOM = [0, 24, 48, 72, 96];
+
+/**
+ * The whole picture, from the stations' places, the listener's, and how much room a chip takes.
+ * When the chips do not all fit (many stations on a very small phone) the stage gets taller.
+ */
 export function layOut(
   sites: readonly Site[],
   listener: { lat: number; lon: number } | null,
+  sizes: Sizes = chipSizes(),
 ): Layout {
-  const frame = frameFor(listener);
+  let picture: Layout | null = null;
+  for (const extra of EXTRA_ROOM) {
+    picture = layOutOn(roomier(frameFor(listener), extra), sites, listener, sizes);
+    if (allApart(picture, sizes)) break;
+  }
+  return picture as Layout;
+}
+
+function allApart({ spots }: Layout, sizes: Sizes): boolean {
+  const chips = [...spots.values()].map((s) => s.chip);
+  return chips.every((a, i) => chips.slice(i + 1).every((b) => !chipsCollide(a, b, sizes)));
+}
+
+function layOutOn(
+  frame: Frame,
+  sites: readonly Site[],
+  listener: { lat: number; lon: number } | null,
+  sizes: Sizes,
+): Layout {
+  const area = chipAreaIn(frame, sizes);
   const pinned = fanPins(sites, frame.chipArea);
   const house = placeHouse(
     listener,
     pinned.map((p) => p.pin),
     frame,
+    sizes.round ? 0 : sizes.unit,
   );
-  const blocked = house ? [frame.keyCorner, ...houseRects(house)] : [frame.keyCorner];
-  const chips = placeChips(pinned, frame.chipArea, blocked);
+  // The key keeps its pixels too, and the screensaver has none.
+  const { keyCorner } = frame;
+  const key = {
+    ...keyCorner,
+    top: Math.min(keyCorner.top, keyCorner.bottom - KEY_ROOM.height * sizes.unit),
+    right: Math.max(keyCorner.right, KEY_ROOM.width * sizes.unit),
+  };
+  const blocked = [...(sizes.round ? [] : [key]), ...(house ? houseRects(house) : [])];
+  const chips = placeChips(pinned, area, blocked, sizes);
   return {
     spots: new Map(
       pinned.map((p) => [
@@ -649,7 +793,8 @@ export function layOut(
       ]),
     ),
     house,
-    height: frame.height,
+    top: frame.top,
+    height: frame.height - frame.top,
   };
 }
 

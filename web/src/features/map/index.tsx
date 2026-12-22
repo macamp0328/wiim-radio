@@ -16,7 +16,8 @@ import { KeyLink, Panel, stationStyle } from '../../theme';
 import Strip from '../strip';
 import { LAKE, MAP_HEIGHT, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
-import { type Layout, layOut, routePath, type Site } from './spread';
+import { useUnit } from './measure';
+import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
 import { chipMark, routeLine, timeIn, timeLine, zoneKey, zonePills } from './words';
 
 /**
@@ -38,13 +39,14 @@ type Home = { lat: number; lon: number } | null;
 // The last few pictures, so opening the screen again costs nothing on a slow phone.
 const drawn = new Map<string, Layout>();
 
-/** The picture for these places (the stations' and the listener's, as one string). */
-function pictureFor(places: string): Layout {
-  let picture = drawn.get(places);
+/** The picture for these places (the stations' and the listener's, as one string) at this size. */
+function pictureFor(places: string, unit: number): Layout {
+  const key = `${unit} ${places}`;
+  let picture = drawn.get(key);
   if (!picture) {
     const [sites, home] = JSON.parse(places) as [Site[], Home];
-    picture = layOut(sites, home);
-    drawn.set(places, picture);
+    picture = layOut(sites, home, chipSizes(unit));
+    drawn.set(key, picture);
     if (drawn.size > 8) drawn.delete(drawn.keys().next().value as string);
   }
   return picture;
@@ -77,7 +79,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     ),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);
-  const { house, spots, height } = useMemo(() => pictureFor(places), [places]);
+  const [stage, unit] = useUnit();
+  const { house, spots, top, height } = useMemo(() => pictureFor(places, unit), [places, unit]);
 
   const placed = stations.flatMap((st) => {
     const spot = spots.get(String(st.slot));
@@ -132,10 +135,10 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   return (
     <div className="map">
       <Panel tone="panel" className="map-panel">
-        <div className="map-stage">
+        <div className="map-stage" ref={stage}>
           <svg
             className="map-drawing"
-            viewBox={`0 0 ${MAP_WIDTH} ${height}`}
+            viewBox={`0 ${top} ${MAP_WIDTH} ${height}`}
             role="img"
             aria-label="Map of the United States with every station pinned at its city"
           >
@@ -236,7 +239,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               style={{
                 ...stationStyle(st.look),
                 left: percent(spot.chip.x, MAP_WIDTH),
-                top: percent(spot.chip.y, height),
+                top: percent(spot.chip.y - top, height),
               }}
               data-chip={st.slot}
               data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}

@@ -8,6 +8,7 @@ import { FAR_OFF, listenerAt, ON_A_PIN } from '../map/samples';
 import Screensaver, { backLabel } from './index';
 import { STEP_MS } from './Ticker';
 import { DRIFT, DRIFT_MS } from './timers';
+import { titleSize } from './words';
 
 const MINUTE = 60_000;
 let visibility: DocumentVisibilityState = 'visible';
@@ -49,10 +50,32 @@ describe('screensaver, what it shows', () => {
     expect(one('.saver-title')).toHaveTextContent('1994 - Boom Bap feat. Rapsody');
     expect(one('.saver-hand')).toHaveTextContent('Wyclef Jean');
     expect(one('.saver-pill')).toHaveTextContent('The Current');
-    expect(one('.saver-show')).toHaveTextContent(/Until .+, then/);
+    expect(one('.saver-show')).toHaveTextContent(/^.+ until .+$/);
     expect(screen.getByText('Minneapolis to your house, over the internet.')).toBeInTheDocument();
     expect(screen.getByText(/^It's .+ there, .+ you\.$/)).toBeInTheDocument();
     expect(screen.getByText('On air: The Current')).toBeInTheDocument();
+  });
+
+  it('keeps the letters in the logo square until the logo has come, or when it fails', () => {
+    show();
+    const square = one('.saver-logo') as HTMLElement;
+    const logo = square.querySelector('img') as HTMLImageElement;
+    expect(square).toHaveTextContent('TC');
+    expect(logo).not.toBeVisible();
+    fireEvent.load(logo);
+    expect(square).toHaveTextContent('');
+    expect(logo).toBeVisible();
+    fireEvent.error(logo);
+    expect(square.querySelector('img')).toBeNull();
+  });
+
+  it('sets a longer title smaller', () => {
+    expect(['Gypsy', 'x'.repeat(18), 'x'.repeat(41), 'x'.repeat(61)].map(titleSize)).toEqual([
+      'short',
+      'long',
+      'longer',
+      'longest',
+    ]);
   });
 
   it("has a face for every station, with rings out of the playing one's city", () => {

@@ -53,6 +53,13 @@ describe('the grid', () => {
     expect(row?.style.getPropertyValue('--st-face')).toContain('oklch');
   });
 
+  it('draws a name without its frequency, as its key does, and reads it out whole', () => {
+    const { container } = show(twoShows());
+    const name = container.querySelector('[data-slot-row="2"] .guide-name');
+    expect(name?.querySelector('[aria-hidden="true"]:not(i)')?.textContent).toBe('KEXP');
+    expect(name?.querySelector('.visually-hidden')?.textContent).toBe('KEXP 90.3');
+  });
+
   it('puts a show where its hours are, and the now line at now', () => {
     const { container } = show(twoShows());
     // The grid starts at 2 PM, so a show from 3:00 to 4:00 starts an hour in.
@@ -147,7 +154,9 @@ describe('a station with no schedule', () => {
       const row = container.querySelector(`[data-slot-row="${slot}"]`);
       expect(row?.querySelector('.guide-show')).toBeNull();
       expect(row?.querySelector('.guide-empty')).toBeNull();
-      expect(row?.textContent).toBe(set.guide.stations[slot - 1]?.name);
+      expect(row?.querySelector('.visually-hidden')?.textContent).toBe(
+        set.guide.stations[slot - 1]?.name,
+      );
     }
     expect(plate().textContent).toContain('Tap a show for more');
   });

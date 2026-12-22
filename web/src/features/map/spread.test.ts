@@ -4,8 +4,10 @@ import { inOutline, onTheMap, type Point, project, STAGE_HEIGHT, STAGE_SHORT } f
 import {
   CHIP,
   CHIP_AREA,
+  chipSizes,
   chipsCollide,
   FACE,
+  faceSizes,
   fanPins,
   frameFor,
   HOUSE_AREA,
@@ -174,6 +176,84 @@ describe('spreading any lineup', () => {
   it('shows a station that is off the drawing at its edge', () => {
     const { spots } = layOut([{ id: 'London', lat: 51.5, lon: -0.1 }], null);
     expect(spots.get('London')?.pin.x).toBe(CHIP_AREA.right);
+  });
+});
+
+describe('on every size of screen', () => {
+  const AUSTIN = { lat: 30.3, lon: -97.7 };
+  const homes = [
+    ['the sample house', SAMPLE_PLACE],
+    ['Austin', AUSTIN],
+    ['New York', { lat: 40.7, lon: -74 }],
+    ['no place', null],
+  ] as const;
+
+  // How wide the drawing is on a 320, 360, 384 and 412 px phone, and in the side panel at 900.
+  describe.each([272, 312, 336, 360, 320])('with the map %i px wide', (width) => {
+    const px = width / 344;
+    it.each(homes)('no chip touches another, the edge or the key, with %s', (_, home) => {
+      for (const set of ['house', 'padded'] as const) {
+        const { spots, top, height } = layOut(sitesOf(set), home, chipSizes(1 / px));
+        const all = [...spots].map(([id, s]) => ({
+          id,
+          // In real pixels from the drawing's own corner.
+          x: s.chip.x * px,
+          y: (s.chip.y - top) * px,
+        }));
+        expect(all).toHaveLength(sitesOf(set).length);
+        for (const [i, a] of all.entries()) {
+          // On air a chip reaches 24 px from its middle; the panel has 6 px round the drawing.
+          expect(Math.min(a.x, width - a.x, a.y), a.id).toBeGreaterThanOrEqual(24 - 6);
+          expect(height * px - a.y, a.id).toBeGreaterThanOrEqual(24 - 6);
+          // The key: 3 px in, 9 px up, 40 px high and under 102 px wide.
+          expect(a.x - 20 >= 102 || a.y + 20 <= height * px - 49, `${a.id} on the key`).toBe(true);
+          for (const b of all.slice(i + 1)) {
+            const [dx, dy] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)];
+            expect(dx >= 39.9 || dy >= 43.9, `${a.id} on ${b.id}`).toBe(true);
+          }
+        }
+      }
+    });
+  });
+
+  it('makes the stage taller only when the chips do not fit', () => {
+    const tiny = chipSizes(344 / 272);
+    expect(layOut(sitesOf('house'), AUSTIN, tiny)).toMatchObject({ top: 0, height: STAGE_SHORT });
+    const crowded = layOut(sitesOf('padded'), AUSTIN, tiny);
+    expect(crowded.top).toBeLessThan(0);
+    expect(crowded.height).toBeGreaterThan(STAGE_SHORT);
+  });
+
+  it.each([224, 252, 332, 660])('keeps the faces apart on a %i px screensaver map', (width) => {
+    const px = width / 344;
+    const { spots, top } = layOut(sitesOf('house'), SAMPLE_PLACE, faceSizes(1 / px));
+    const big = Math.max(32, 0.116 * width) / 2 + Math.max(4, 0.015 * width);
+    const small = Math.max(20, 0.064 * width) / 2;
+    // Room beside the map: the window's padding, 14 px on a phone and 16 or more on a wide window.
+    const beside = width > 400 ? 16 : 14;
+    const all = [...spots.values()].map((s) => ({ x: s.chip.x * px, y: (s.chip.y - top) * px }));
+    for (const [i, a] of all.entries()) {
+      expect(a.x, 'the left edge').toBeGreaterThanOrEqual(big - beside - 0.5);
+      expect(width - a.x, 'the right edge').toBeGreaterThanOrEqual(big - beside - 0.5);
+      for (const b of all.slice(i + 1)) expect(distance(a, b)).toBeGreaterThan(big + small - 1);
+    }
+  });
+
+  it('holds New York close to New York on the screensaver', () => {
+    const { spots } = layOut(sitesOf('house'), SAMPLE_PLACE, faceSizes(344 / 332));
+    for (const name of NEW_YORK) {
+      const spot = spots.get(name);
+      if (!spot) throw new Error(`no ${name}`);
+      expect(distance(spot.chip, spot.pin), name).toBeLessThan(45);
+    }
+  });
+
+  it('keeps the words by the house off the key when the page is zoomed in', () => {
+    // 360 px at 130 percent: the drawing is 229 px wide, and the key covers much more of it.
+    const unit = 344 / 224;
+    const { house } = layOut(sitesOf('house'), SAMPLE_PLACE, chipSizes(unit));
+    if (!house) throw new Error('a house');
+    expect(wordsRect(house, WORDS_HALF).left / unit).toBeGreaterThanOrEqual(100);
   });
 });
 

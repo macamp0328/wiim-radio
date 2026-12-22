@@ -75,7 +75,7 @@
   gap: 12px;
   min-width: 0;
   min-height: 0;
-  margin: -6px -6px 0;
+  margin: -6px;
   padding: 6px;
   scroll-padding-block: 8px;
   overflow-y: auto;
@@ -94,9 +94,33 @@
   margin: 0 auto;
 }
 
-/* "Just played" takes what the map leaves. */
+/*
+ * "Just played" takes what the map leaves, down to the tray's bottom edge. Where only one of its two
+ * songs fits, the second is left out whole instead of being cut through; with room for less than
+ * one, the panel scrolls.
+ */
 .paper.wide-played {
-  flex: 1 0 auto;
+  container: just-played / size;
+  flex: 1 0 104px;
+}
+
+@container just-played (max-height: 134px) {
+  .wide-played .last10-list > :nth-child(2) {
+    display: none;
+  }
+}
+
+/* One line each, so that two songs always take the same room; Last 10 has the whole title. */
+.wide-played .last10-title {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+/* A short window (a phone on its side) scrolls: the guide keeps enough height for three rows. */
+@media (max-height: 560px) {
+  .wide-body > .guide {
+    flex: 1 0 290px;
+  }
 }
 
 .wide-played .paper-title {

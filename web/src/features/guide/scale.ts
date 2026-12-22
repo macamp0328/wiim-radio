@@ -78,6 +78,16 @@ export function shortClock(seconds: number): string {
     .replace(/\s*[ap]\.?\s?m\.?/i, '');
 }
 
+/**
+ * What the corner says about the day: nothing while the now line is in view (the corner then has
+ * the time), so that just after midnight, when the left edge is still in yesterday, it says the
+ * time it is. `view` is how much of the hours can be seen, in pixels, from `at` on.
+ */
+export function cornerDay(at: number, now: number, view: number): ReturnType<typeof dayWord> {
+  const x = xOf(now, at);
+  return x >= 0 && x <= view ? '' : dayWord(at, now);
+}
+
 /** The day at the left edge when it is not today: the corner says it in place of the time. */
 export function dayWord(at: number, now: number): '' | 'Yesterday' | 'Tomorrow' {
   // Noon to noon, so a 23 hour day still counts as one.

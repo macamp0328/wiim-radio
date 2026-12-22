@@ -30,10 +30,11 @@
 }
 
 .map-grid {
-  stroke: rgb(42 26 46 / 0.09);
+  stroke: color-mix(in srgb, var(--ink) 9%, transparent);
   stroke-width: 1;
 }
 
+/* The land is the only thing of this colour: between the page's tan and the panel's cream. */
 .map-land {
   fill: #e6d6ad;
   stroke: var(--ink);
@@ -47,7 +48,10 @@
   stroke-width: 1.5;
 }
 
-/* Every station's own way home, faint and still. */
+/*
+ * Every station's own way home, faint and still. Decoration, so it may be under 3 to 1: the pin,
+ * the chip and the line between them say where a station is, in ink.
+ */
 .map-faint {
   fill: none;
   stroke-width: 2;
@@ -198,7 +202,7 @@
   /* The Screensaver key is the bright pink, not the pale one of a saved song. */
   --key-face: var(--pink);
   --key-lip: var(--pink);
-  --key-side: #b2409f;
+  --key-side: #b2409f; /* the pink key's own side, darker than the theme's pale one */
   position: absolute;
   bottom: 9px;
   left: 3px;
@@ -236,6 +240,37 @@
   flex-direction: column;
   gap: 3px;
   text-transform: uppercase;
+  text-wrap: pretty;
+}
+
+/*
+ * It keeps the room of the most it says, so that what is under it does not jump from station to
+ * station or when the music stops: the route, then the time, which needs two lines on most phones
+ * and in the side panel.
+ */
+.map-words {
+  min-height: calc(2lh + 3px);
+}
+
+@media (max-width: 399px), (min-width: 900px) {
+  .map-words {
+    min-height: calc(3lh + 3px);
+  }
+}
+
+/* The smallest phones: "Philadelphia to your house, over the internet." still fits on its line. */
+@media (max-width: 339px) {
+  .map-words {
+    font-size: 15px;
+  }
+
+  .map-zones {
+    gap: 4px;
+  }
+
+  .map-zones li {
+    padding: 3px 1px;
+  }
 }
 
 /* The wide layout already shows the strip beside the map. */

@@ -46,7 +46,8 @@ export function ringStyle(hue: number | null): Record<`--saver-${string}`, strin
 }
 
 /** A long title is set smaller, so it still fits in two or three lines. */
-export function titleSize(title: string): 'short' | 'long' | 'longer' {
+export function titleSize(title: string): 'short' | 'long' | 'longer' | 'longest' {
+  if (title.length > 60) return 'longest';
   if (title.length > 40) return 'longer';
   return title.length > 17 ? 'long' : 'short';
 }
