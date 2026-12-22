@@ -325,13 +325,13 @@ describe('strip: announced once per song', () => {
 });
 
 describe('strip: logo', () => {
-  it('keeps the drawn mark until the picture has loaded, and after it fails', () => {
+  it('keeps the drawn mark until the picture has loaded', async () => {
     strip('house');
     const logo = region().querySelector('.strip-logo');
     const img = logo?.querySelector('img');
     if (!logo || !img) throw new Error('no logo');
     expect(logo).toHaveTextContent('TC');
-    fireEvent.load(img);
+    await act(async () => void fireEvent.load(img));
     expect(logo).not.toHaveTextContent('TC');
     expect(img).toHaveAttribute('data-loaded', 'true');
   });

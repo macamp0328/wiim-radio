@@ -37,7 +37,13 @@ export {
   type WellTone,
 } from './Panel';
 export { Paper, type PaperProps, PaperRow } from './Paper';
-export { LinkRow, type LinkRowProps, ScreenFrame, type ScreenFrameProps } from './Screen';
+export {
+  LinkRow,
+  type LinkRowProps,
+  ScreenAside,
+  ScreenFrame,
+  type ScreenFrameProps,
+} from './Screen';
 export { Sheet, type SheetProps } from './Sheet';
 export { Stub } from './Stub';
 export {
@@ -47,3 +53,4 @@ export {
   stationStyle,
 } from './station';
 export { Toast, type ToastTone } from './Toast';
+export { usePicture } from './usePicture';

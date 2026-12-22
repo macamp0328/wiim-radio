@@ -416,12 +416,12 @@ describe('the logo', () => {
   const draw = (st: StationRow) =>
     render(<StationKey station={st} onTune={() => {}} onLast10={() => {}} />);
 
-  it('shows the drawn mark until the logo loads, then the logo', () => {
+  it('shows the drawn mark until the logo loads, then the logo', async () => {
     const { container } = draw(row());
     const img = container.querySelector('img') as HTMLImageElement;
     expect(img).toHaveAttribute('src', 'https://example.test/logo.png');
     expect(container.querySelector('[data-mark]')).toHaveTextContent('TC');
-    fireEvent.load(img);
+    await act(async () => void fireEvent.load(img));
     expect(container.querySelector('[data-mark]')).toBeNull();
     expect(container.querySelector('img')).toHaveAttribute('data-loaded', 'true');
   });

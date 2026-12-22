@@ -261,6 +261,7 @@
     grid-template-rows: repeat(4, max-content);
     overflow: hidden auto;
     overscroll-behavior: contain;
+    scroll-padding-block: var(--edge-top) var(--edge-bottom);
     scrollbar-width: none;
   }
 
@@ -286,6 +287,8 @@
 
   .shell[data-wide="true"] .shell-side {
     grid-area: 4 / 2;
+    /* a whole page of its own, so that it can be scrolled to the top (useScreenInView) */
+    min-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
   }
 
   .shell[data-wide="true"] .shell-engine {

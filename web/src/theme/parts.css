@@ -341,6 +341,11 @@
   text-transform: uppercase;
 }
 
+/* the place of a ScreenAside that no screen has filled */
+.screen-aside:empty {
+  display: none;
+}
+
 .screen-body {
   display: flex;
   flex: 1;
@@ -474,7 +479,7 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  padding: 6px 12px 10px 14px;
+  padding: 6px 12px 0 14px;
   /* the sheet itself never scrolls: .sheet-body does, so the close key stays put */
   overflow: hidden;
   border: var(--border) solid var(--ink);
@@ -506,8 +511,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* room for a focus ring, as in .screen-body */
-  padding: 6px 6px 2px;
+  /* room for a focus ring, as in .screen-body. The sheet's own room at the foot is in here, so that
+     a long list runs down to the paper's edge instead of stopping short of it. */
+  padding: 6px 6px 12px;
   margin: -6px -6px 0;
   scroll-padding-block: 8px;
 }

@@ -5,10 +5,9 @@ import {
   type PointerEvent,
   useEffect,
   useRef,
-  useState,
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
-import { Key, Readout, stationMark, Well } from '../../theme';
+import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
@@ -30,15 +29,13 @@ export interface StationKeyProps {
   waiting?: boolean;
 }
 
-/** The logo square: the station's own logo once it has loaded, else its drawn mark. */
+/** The logo square: the station's own logo once it can be painted, else its drawn mark. */
 function Logo({ logo, name }: { logo: string; name: string }) {
   const src = safeHref(logo);
-  const [seen, setSeen] = useState<{ src: string; ok: boolean } | null>(null);
-  const failed = seen?.src === src && !seen.ok;
-  const loaded = seen?.src === src && seen.ok;
+  const { ready, failed, img } = usePicture(src);
   return (
     <Well tone="white" as="span" className="stkey-logo" aria-hidden="true">
-      {loaded ? null : (
+      {ready ? null : (
         <span className="stkey-mark" data-mark="true" data-len={stationMark(name).length}>
           {stationMark(name)}
         </span>
@@ -48,12 +45,10 @@ function Logo({ logo, name }: { logo: string; name: string }) {
           src={src}
           alt=""
           loading="lazy"
-          decoding="async"
           draggable={false}
           referrerPolicy="no-referrer"
-          data-loaded={String(loaded)}
-          onLoad={() => setSeen({ src, ok: true })}
-          onError={() => setSeen({ src, ok: false })}
+          data-loaded={String(ready)}
+          {...img}
         />
       ) : null}
     </Well>
