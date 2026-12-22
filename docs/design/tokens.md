@@ -99,22 +99,44 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 | --- | --- |
 | Phone screen | 390 by 844, padding 10 px 12 px, 14 px between rows |
 | Header | 56 px high: the sign (126 by 44, radius 9, 27 px letters), the More key (42 px high), the switch |
-| Station key | 106 px high, border 3 px ink, radius 14; three columns with gaps of 20 px down and 7 px across |
+| Station key | 106 px high, border 3 px ink, radius 14; three columns, 7 px apart and at least 20 px down (see "The row that peeks in") |
 | Key at rest | Deep, a station key: a 17 px side, the first 8 px of it the bright lip; the outline round both; a soft shadow under it, `0 27px 12px`; light on the top edge, 3 px; shade at the foot of the face, 4 px |
 | Key while pressed | The face goes down 12 px, in 0.07 s (4 px on the low and flat keys) |
 | Key latched (playing) | The face stays down 12 px (the sketch: 13, which left the foot of the key 2 px too low), its top 7 px in shade |
 | Key faded (cannot be pressed now) | Pale plastic and soft ink, not see-through: with no speakers on the whole deck looks like this, and what each station plays still has to be read |
-| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines |
-| Logo square | 24 px on a key, 50 px in the strip; border 2 px, radius 7 |
+| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. 62 px and three lines of song at the page heights where that keeps the rows close |
+| Logo square | 24 px on a key, radius 7; 50 px in the strip, radius 12; border 2 px. The inside corner is 22% of the inside width, the corner an app icon is drawn with, so a logo with corners of its own nests |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
 | Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner |
 | Plain keys | Border 3 px, radius 12. The More key has a 9 px side and presses 4 px; the small keys in a list row have a 2 px border, radius 10 and a 5 px side; the bottom keys have a 13 px side and a soft shadow under them |
-| Tray | Border 3 px, radius 18; scrolls with no scrollbar; a soft shadow at its top edge |
+| Tray | Border 3 px, radius 18; scrolls with no scrollbar; 10 px above the first row, 8 at the sides; a shade 10 px deep at its top edge and 30 px at its foot |
 | Bottom keys | 46 px high, five across |
 | Tap targets | 40 px or more everywhere, 44 px for Bring up to date |
 
 The single even outline: neighbouring keys never share or double a border. Each key draws its
 own 3 px outline and the gap between keys is tray, not ink.
+
+### The row that peeks in
+
+The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
+is cut under its name (34.5 px down), under its city (48.5), or between two lines of its song box (68,
+83, and 98 where the box has three lines of song), never through text, an edge or its foot. The rows
+move apart by the least that brings one of those to the tray's foot. CSS works it out
+(`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has (`shell/shell.css`):
+**whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+
+### A name on a key
+
+15 px on one line where the whole name fits; else two lines of 13 px or less, as large as fits without
+a break inside a word (9 px at the least). The size comes from the widths of the letters in
+`features/keys/what.ts`, measured from the font. Name and logo share a band 26 px high whatever the
+name, so city, lamp and song box stand on one line across a row.
+
+### A phone on its side
+
+From 700 px wide and up to 480 px high the page is laid out in two columns like the wide layout: the
+tray has the whole height on the left and stays, and the header, the strip, the keys and the side
+panel scroll on the right.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
@@ -210,4 +232,4 @@ about a third of a second apart.
 | A sheet opens | `unfold` | 0.35 s, `ease-out` |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
-| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can | No clock |
+| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest | No clock |

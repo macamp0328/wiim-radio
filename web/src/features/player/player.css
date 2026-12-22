@@ -19,7 +19,7 @@
   --sunk: inset 0 round(5px, var(--px)) 0 var(--shade-3);
   position: relative;
   min-width: 0;
-  min-height: var(--tap);
+  min-height: 41px; /* with its housing, the 56 px of the header */
   padding: 0 12px;
   border: 0;
   border-radius: 10px 4px 4px 10px;
@@ -37,6 +37,12 @@
 
 .player-key[data-side="phone"] {
   border-radius: 4px 10px 10px 4px;
+}
+
+@media (max-width: 340px) {
+  .player-key {
+    padding: 0 7px; /* the word keeps equal room on both sides */
+  }
 }
 
 /* The chosen side stays down, in amber. */

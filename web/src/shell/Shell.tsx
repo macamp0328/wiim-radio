@@ -13,8 +13,9 @@ const Bench = lazy(() => import('../bench/Bench'));
 /**
  * From this width up the page is the wide layout: the header and tray on the left; the strip, the
  * bottom keys and a side panel on the right (shell.css places them; the slots are the same).
+ * A phone on its side is too short for one column, so it is laid out that way too.
  */
-export const WIDE_QUERY = '(min-width: 900px)';
+export const WIDE_QUERY = '(min-width: 900px), (min-width: 700px) and (max-height: 480px)';
 
 /** The feature that draws the body of a stacked screen. */
 function ScreenBody({ name }: { name: StackedScreen }) {
