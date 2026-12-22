@@ -120,6 +120,11 @@
   }
 }
 
+/* Its times are also spelled out for screen readers: held here, so the window never scrolls to them. */
+.just-played {
+  position: relative;
+}
+
 /* One line each, so that two songs always take the same room; Last 10 has the whole title. */
 .just-played .last10-title {
   /* room for a tail and an accent, taken back; a second line would start lower */

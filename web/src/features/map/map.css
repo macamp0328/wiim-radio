@@ -3,6 +3,8 @@
  * colours come from stationStyle(look) on the element that uses them.
  */
 .map {
+  /* holds its own words for screen readers: placed on the page, they would make the window scroll */
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
