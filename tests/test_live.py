@@ -142,6 +142,13 @@ class SongOverTests(unittest.TestCase):
         # a feed that fails for a moment does not start the count again
         failed = live.settle(entry, edge + 2, {}, {}, DOWN)
         self.assertEqual((failed["since"], failed["stale"]), (NOW, True))
+        # nor does an empty answer, or an outage long enough to lose the card
+        gone = live.settle(entry, edge + 3, {"note": nowplaying.NOTHING}, {"note": nowplaying.NOTHING})
+        down = live.settle(gone, edge + 3 + live.STALE_AFTER, {}, {}, DOWN)
+        self.assertEqual(down["info"], {"note": "Feed unavailable"})
+        back = live.settle(json.loads(json.dumps(down)), edge + 500, dict(said), dict(said))
+        self.assertEqual(back["since"], NOW)
+        self.assertEqual(self.row(edge + 500, st=WNCU, entry=back)["title"], "Overnight Music")
         # the next song is on the card at once
         entry = live.settle(failed, edge + 60, {"title": "Next"}, {"title": "Next"})
         self.assertEqual((entry["since"], self.row(edge + 60, st=WNCU, entry=entry)["title"]), (edge + 60, "Next"))

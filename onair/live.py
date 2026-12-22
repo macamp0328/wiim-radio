@@ -8,7 +8,7 @@ store of its own (the hosted poller and API). For each station that state is two
 `settle` and `settle_health` return them, with times as ordinary numbers:
 
     entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
-             "since": when this title and artist were first heard}
+             "song": the last song's title and artist, "since": when that song was first heard}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
@@ -51,20 +51,21 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 
 def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
-    same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER."""
+    same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
+
+    The last song and when it was first heard outlast an empty answer and a failing feed, so
+    that a title a station is stuck on does not come back as a new song after either."""
+    before = previous or {}
+    last = {"song": before.get("song"), "since": before.get("since")}
     if error is None:
-        since = at
-        if previous and "since" in previous and _named(previous["heard"]) == _named(heard):
-            since = previous["since"]
-        return {"info": info, "heard": heard, "at": at, "stale": False, "since": since}
+        if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
+            song = [heard["title"], heard.get("artist")]        # a list, as a store gives it back
+            if song != last["song"]:
+                last = {"song": song, "since": at}
+        return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
-    return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
-
-
-def _named(heard: dict) -> tuple:
-    """The song or programme a feed's answer names."""
-    return heard.get("title"), heard.get("artist")
+    return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
 
 
 def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
