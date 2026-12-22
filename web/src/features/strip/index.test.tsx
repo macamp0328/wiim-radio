@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -10,11 +10,12 @@ import {
   OnAirProvider,
   OnAirSample,
   type SampleSetName,
+  type Station,
   sampleSet,
 } from '../../api';
 import { TUNE_MIN_MS } from '../tuning';
 import Strip from './index';
-import { announcement, markOf, mmss, showLine } from './words';
+import { announcement, footLine, markOf, mmss, noSpeakers, showLine } from './words';
 
 function strip(set: SampleSetName, node: ReactNode = <Strip />) {
   return render(<OnAirSample set={set}>{node}</OnAirSample>);
@@ -36,19 +37,76 @@ describe('strip: playing', () => {
     expect(r).toHaveTextContent('128k AAC');
   });
 
-  it('shows the listener count as a bare number, and where the sound goes', () => {
+  it('has no HOUSE or PHONE tag: the switch at the top says where it plays', () => {
     strip('house');
-    expect(screen.getByLabelText(/listening$/)).toHaveTextContent(/^\d+ in$/);
-    expect(region()).not.toHaveTextContent('sample');
-    expect(region()).toHaveTextContent(/house/i);
-  });
-
-  it('says This phone when the sound goes to the phone', () => {
+    expect(region().querySelector('.strip-where')).toBeNull();
+    expect(region()).not.toHaveTextContent(/house|phone/i);
+    cleanup();
     strip('phone');
     expect(region()).toHaveTextContent('KEXP');
-    expect(region()).toHaveTextContent(/phone/i);
+    expect(region().querySelector('.strip-where')).toBeNull();
   });
 
+  it('gives the title and the artist a line each, and never drops the artist', () => {
+    const long = [
+      ['Cumbia espantamuertos', 'Sonido Gallo Negro'],
+      ['It Serves You Right to Suffer (The Avener rework)', 'John Lee Hooker'],
+    ] as const;
+    for (const [title, artist] of long) {
+      const set = sampleSet('house');
+      const st = set.now.stations.find((s) => s.slot === 4);
+      if (!st) throw new Error('no slot 4');
+      st.title = title;
+      st.artist = artist;
+      const { unmount } = render(
+        <OnAirSample set={set}>
+          <Strip />
+        </OnAirSample>,
+      );
+      expect(region().querySelector('.strip-title')).toHaveTextContent(title);
+      expect(region().querySelector('.strip-artist')).toHaveTextContent(artist);
+      expect(region().querySelector('.strip-title')).not.toContainElement(
+        region().querySelector('.strip-artist'),
+      );
+      unmount();
+    }
+  });
+
+  it('keeps an artist line for a programme or a feed with no artist, so the height holds', () => {
+    const set = sampleSet('house');
+    for (const d of set.now.devices ?? []) if (d.leader) d.slot = 5;
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(region().querySelector('.strip-artist')).toBeEmptyDOMElement();
+  });
+});
+
+describe('strip: listener count', () => {
+  it('hides the made-up number', () => {
+    strip('house');
+    expect(region().querySelector('.strip-listeners')).toBeNull();
+    expect(screen.queryByLabelText(/listening$/)).toBeNull();
+  });
+
+  it('shows a real number, as a bare number, when the server sends one', () => {
+    const set = sampleSet('house');
+    const st = set.now.stations.find((s) => s.slot === 4);
+    if (!st) throw new Error('no slot 4');
+    st.listeners = 7;
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(screen.getByLabelText('7 listening')).toHaveTextContent(/^7 in$/);
+    expect(region()).not.toHaveTextContent('sample');
+  });
+});
+
+describe('strip: playing, links', () => {
   it('opens Last 10 from the whole strip', () => {
     strip('house');
     expect(screen.getByRole('link', { name: /Open its last 10/ })).toHaveAttribute(
@@ -275,10 +333,42 @@ describe('strip: words', () => {
     expect(markOf('104.5 Dave FM')).toBe('DF');
   });
 
-  it('writes the foot line from the show and what follows', () => {
+  it('writes the foot line: the show and when it ends, nothing else', () => {
     const st = sampleSet('house').now.stations.find((s) => s.slot === 4);
     if (!st) throw new Error('no slot 4');
-    expect(showLine({ ...st, on_now: undefined, up_next: undefined, show: undefined })).toBe('');
+    const base: Station = { ...st, on_now: undefined, up_next: undefined, show: undefined };
+    const at = (h: number, m = 0, plusDays = 0) =>
+      new Date(2026, 11, 21 + plusDays, h, m).getTime() / 1000;
+    const now = at(20, 0);
+    const on = (title: string, end: number | undefined, more = {}) => ({
+      ...base,
+      on_now: { start: at(18), end, title, ...more },
+      up_next: { start: end ?? 0, title: 'The Next One', host: 'Somebody' },
+    });
+    const line = (s: Station) => footLine(s, now, 'en-US');
+    expect(line(base)).toBe('');
+    expect(line(on('World Cafe', at(21)))).toBe('World Cafe until 9 PM');
+    expect(line(on('World Cafe', at(21, 30)))).toBe('World Cafe until 9:30 PM');
+    expect(line(on('El Sonido', at(24)))).toBe('El Sonido until midnight');
+    expect(line(on('Midday Mix', at(12, 0, 1)))).toBe('Midday Mix until noon');
+    // Hosts and the next show are the Guide's.
+    expect(line(on('El Sonido with Albina Cabrera', at(22)))).toBe('El Sonido until 10 PM');
+    expect(line(on('El Sonido', at(22)))).not.toMatch(/then|Next|Somebody/);
+    // The day only when the end is more than 24 hours away.
+    expect(line(on('Big Show', at(20, 0, 1)))).toBe('Big Show until 8 PM');
+    expect(line(on('Big Show', at(21, 0, 1)))).toMatch(/^Big Show until (Mon|Tue) 9 PM$/);
+    // A guessed schedule says so; no end is never made up.
+    expect(line(on('World Cafe', at(21), { usual: true }))).toBe('World Cafe usually until 9 PM');
+    expect(line(on('World Cafe', undefined))).toBe('World Cafe');
+    expect(line(on('World Cafe', at(21), { open: true }))).toBe('World Cafe');
+    expect(line(on('World Cafe', undefined, { usual: true }))).toBe('World Cafe');
+    // A station that is one programme around the clock has no show to name.
+    expect(line(on('KEXP', at(21), { always: true }))).toBe('');
+  });
+
+  it('keeps the long form for the screensaver', () => {
+    const st = sampleSet('house').now.stations.find((s) => s.slot === 4);
+    if (!st) throw new Error('no slot 4');
     expect(
       showLine({
         ...st,
@@ -286,5 +376,99 @@ describe('strip: words', () => {
         up_next: { start: 4_000_000_000, title: 'The Local Show' },
       }),
     ).toMatch(/^Radio Heartland\. Until .*, then The Local Show$/);
+  });
+});
+
+describe('strip: no speakers are on', () => {
+  const calls = (server: { calls: string[] }) => server.calls.filter((c) => c.startsWith('POST'));
+
+  function mount(options: Parameters<typeof createSampleStore>[0]) {
+    const sample = createSampleStore(options);
+    render(
+      <OnAirProvider store={sample.store}>
+        <Strip />
+      </OnAirProvider>,
+    );
+    return sample;
+  }
+
+  it('says so, calmly, in place of "Nothing playing", with a key for This phone', () => {
+    mount({ set: 'no-speakers' });
+    const r = region();
+    expect(r).toHaveAttribute('data-state', 'quiet');
+    expect(r).toHaveTextContent('No speakers are on');
+    expect(r).not.toHaveTextContent('Nothing playing');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'This phone' })).toBeInTheDocument();
+  });
+
+  it('only chooses This phone: nothing is sent, nothing plays', async () => {
+    const { store, server, audio } = mount({ set: 'no-speakers' });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'This phone' }));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(store.getSnapshot().mode).toBe('phone');
+    expect(calls(server)).toEqual([]);
+    expect(audio.log).toEqual([]);
+    expect(store.getSnapshot().phone).toEqual({ slot: null, status: 'stopped' });
+    // The house is no longer chosen, so the strip folds as an ordinary stopped one.
+    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).toHaveTextContent('Nothing playing');
+  });
+
+  it('is announced once', () => {
+    mount({ set: 'no-speakers' });
+    expect(region().querySelector('[aria-live="polite"]')).toHaveTextContent('No speakers are on');
+  });
+
+  it('is not said while the first answer is still loading', () => {
+    mount({ set: 'no-speakers', ask: true });
+    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).not.toHaveTextContent('No speakers are on');
+  });
+
+  it('is not said when the server cannot be reached', async () => {
+    const server = createSampleServer({ set: 'no-speakers' });
+    const store = createStore({
+      client: createClient({ fetch: () => Promise.reject(new Error('offline')) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
+      seed: server.seed(),
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Strip />
+      </OnAirProvider>,
+    );
+    expect(region()).toHaveAttribute('data-state', 'quiet');
+    await act(async () => {
+      await store.getSnapshot().actions.refresh();
+      await store.getSnapshot().actions.refresh();
+    });
+    expect(store.getSnapshot().connection).toBe('down');
+    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).not.toHaveTextContent('No speakers are on');
+    store.destroy();
+  });
+
+  it('is not said when This phone is chosen, on a hosted page, or while a speaker plays', () => {
+    const phone = createSampleStore({ set: 'no-speakers' });
+    phone.store.getSnapshot().actions.setMode('phone');
+    expect(noSpeakers(phone.store.getSnapshot())).toBe(false);
+    for (const set of ['hosted', 'stopped', 'house', 'switching', 'mini-off', 'phone'] as const) {
+      const { store } = createSampleStore({ set });
+      expect(noSpeakers(store.getSnapshot()), set).toBe(false);
+    }
+    expect(noSpeakers(createSampleStore({ set: 'no-speakers' }).store.getSnapshot())).toBe(true);
+  });
+
+  it('uses the same fact as the station keys: no key can play', () => {
+    const { store } = createSampleStore({ set: 'no-speakers' });
+    const o = store.getSnapshot();
+    expect(o.stations.every((s) => !s.canPlay)).toBe(true);
+    expect(noSpeakers(o)).toBe(true);
   });
 });

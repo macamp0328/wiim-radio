@@ -5,7 +5,9 @@ Every line in quotation marks is Miles's own answer or message from the design r
 screens in [`README.md`](README.md); the issue numbers are the pieces of epic
 [#61](https://github.com/macamp0328/wiim-radio/issues/61).
 
-Where a picture and this page disagree, this page wins.
+Where a picture and this page disagree, this page wins. The pictures in
+[`screens/`](screens/) show the older version of the strip, the keys and Stop: sections 3, 4, 6 and
+14 record what Miles decided on 21 Dec 2026 after a design review of the built page.
 
 ## 1. The look (all screens, #66)
 
@@ -50,7 +52,9 @@ Where a picture and this page disagree, this page wins.
 - Today's genre filter chips are not in the design, and they go.
 - Another station's last songs stay reachable ("Keep other stations' songs"), by "Long press on a
   key": press and hold a key to open that station's Last 10 without tuning to it.
-- The listener bubble on a key is a bare number (see section 4).
+- The listener bubble on a key is a bare number (see section 4). **Changed 21 Dec 2026, after the
+  design review:** the numbers are hidden on the keys as well, until the real count exists (#98);
+  see section 4.
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -64,6 +68,30 @@ Where a picture and this page disagree, this page wins.
 - How the sample numbers are labelled: "Bare numbers everywhere". The sketch's "(sample)" is not
   printed, in the strip or on the keys.
 - Stopped: "collapse it, turn the on air light off."
+
+### Changed on 21 Dec 2026, after the design review of the built page
+
+Decided by Miles, after the review in the comment on issue #61. The pictures `a-deck-playing.jpg`
+and `c-stopped.jpg` show the older strip.
+
+- **The song has room.** The artist gets a line of its own under the title, and the title has the
+  strip's whole width. The artist is never left out when there is one. The strip keeps one height
+  from song to song so the page does not jump (it grew from 108 to 132 px to fit the extra line).
+- **No HOUSE or PHONE tag in the strip.** The switch at the top already says where it plays.
+- **A shorter show line:** the show and when it ends ("El Sonido until midnight", "World Cafe until
+  9 PM"). No host and no next show; those are in the Guide. A guessed schedule keeps "usually", and
+  an end that is not known is never made up (just the show's name). No ":00", "noon" and
+  "midnight", and the day is named only when the end is more than 24 hours away. Descenders are
+  not cut: the show line and the station name get room for their commas and tails.
+- **"No speakers are on".** When House is chosen and no streamer answers, the strip says so in
+  place of "Nothing playing", calmly (switched-off streamers are normal in this house), with a key
+  that chooses This phone. That key only changes where it plays; it never starts sound. It is not
+  shown while the first answer is loading, when the page cannot reach the server, when This phone is
+  chosen, or on a hosted page with no house. It rests on the same fact as the station keys' "The
+  speakers are off or not answering".
+- **Listener numbers are hidden** in the strip and on the keys until they are real (#98): they are
+  drawn only when the server sends a count. They are made up today, and beside real songs a made-up
+  "8 in" reads as a fact. This replaces "show sample numbers" above.
 
 ## 5. Tuning in (B, #81)
 
@@ -84,6 +112,12 @@ Where a picture and this page disagree, this page wins.
   station's list (see section 3).
 - The hint for that long press: "A line in the Last 10 sheet". A small handwritten line at the
   foot of the sheet, "Hold any station key to see its last 10."
+- **Stop fades when there is nothing to stop** (21 Dec 2026, after the design review), like Save
+  and Share without a song, instead of staying pressed in and bright red. It stays lit and working
+  whenever something plays, while a switch or tuning is underway, while this phone is connecting,
+  and whenever the page is not sure (the first answer loading, the server not answering, an answer
+  that is old). A Stop that cannot be pressed while there is sound would be the worst outcome, so
+  a faded Stop still sends if it is pressed.
 
 ## 7. The Guide (E, N, #75)
 
@@ -144,6 +178,9 @@ Where a picture and this page disagree, this page wins.
 
 - "Lets make it a toggle to switch between the map and the guide. Default to the map".
 - Five keys across. The tucked-away screens open in the side panel.
+- **The wide keys stay the phone's keys for now** (21 Dec 2026, after the design review). The
+  taller keys with the show line that screen M draws wait: the review ranks them as work that can
+  come after the swap, unless the page is used daily on a laptop or tablet.
 
 ## How it is being built
 

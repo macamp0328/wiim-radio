@@ -31,6 +31,7 @@ export const SAMPLE_SET_NAMES = [
   'stale',
   'down',
   'mini-off',
+  'no-speakers',
   'needs-look',
   'no-youtube',
   'padded',
@@ -353,6 +354,18 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       error: `${mini.name} did not answer: <urlopen error [Errno 64] Host is down>`,
     };
     return build({ about: 'One Mini is switched off at its outlet', now: nowWith(devices) });
+  },
+
+  'no-speakers': () => {
+    // Every streamer is switched off at its outlet: a normal evening in this house.
+    const devices: Device[] = house(null).map((d) => ({
+      ip: d.ip,
+      name: d.name,
+      ok: false,
+      leader: false,
+      error: `${d.name} did not answer: <urlopen error [Errno 64] Host is down>`,
+    }));
+    return build({ about: 'Every streamer is switched off', now: nowWith(devices) });
   },
 
   'needs-look': () => {
