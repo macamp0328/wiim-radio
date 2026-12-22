@@ -1,6 +1,6 @@
 """The song log: what each station played, kept for a month.
 
-The dashboard asks every station what is on air (see NowPlayingCache in dashboard.py) and hands
+The dashboard asks every station what is on air (see NowPlayingCache in live.py) and hands
 each answer to History.note. A song or programme not seen before becomes one line of JSON in
 history/YYYY-MM-DD.jsonl, a file per day, in the folder that also holds config.json:
 
@@ -12,6 +12,9 @@ start time, present only when its feed gives one, moved later by the station's `
 where one is known, so it is roughly when the house heard the song begin. `kind` is "programme" for a show, a DJ or a
 talk segment; a line without it is a song. Stations are recorded by name, not slot, so moving
 a station to another preset does not rewrite its past.
+
+What makes an answer a new play is worked out by `entry_for` and `is_new_play` alone, from plain
+dicts, so a song log kept anywhere else (the hosted poller's database) can follow the same rules.
 
 Standard library only.
 """
@@ -73,6 +76,22 @@ def same_play(old: dict, new: dict) -> bool:
     return not (a and b and abs(a - b) > REPLAY_GAP)
 
 
+def kind_of(entry: dict) -> str:
+    """SONG or PROGRAMME: a log line says only the second."""
+    return entry.get("kind") or SONG
+
+
+def is_new_play(entry: dict, recent: Iterable[dict]) -> bool:
+    """Is `entry` (from `entry_for`) a play the log does not have yet? `recent` is the end of the
+    same station's log, oldest first. Songs and programmes are told apart here, so it may hold
+    both, but it must reach back over the last three entries of the entry's own kind."""
+    last = [old for old in recent if kind_of(old) == kind_of(entry)][-3:]
+    if last and same_play(last[-1], entry):
+        return False
+    # the two before it: feeds sometimes flip back and forth
+    return not any(same_play(old, entry) and entry["seen"] - old["seen"] < FLAP_WINDOW for old in last[:-1])
+
+
 def _day(when: float) -> str:
     return time.strftime("%Y-%m-%d", time.localtime(when))
 
@@ -116,7 +135,7 @@ class History:
             for line in reversed(lines):
                 try:
                     entry = json.loads(line)
-                    name, kind = entry["station"], entry.get("kind") or SONG
+                    name, kind = entry["station"], kind_of(entry)
                     entry["seen"], entry["title"]                # a line without these is not one of ours
                 except (ValueError, KeyError, TypeError):
                     continue                                     # half a line after a crash: skip it
@@ -148,12 +167,9 @@ class History:
             if not entry:
                 return None
             with self._lock:
-                recent = self._list(station.name, entry.get("kind", SONG))
-                if recent and same_play(recent[-1], entry):
+                recent = self._list(station.name, kind_of(entry))
+                if not is_new_play(entry, recent):
                     return None
-                for old in list(recent)[-3:-1]:     # the two before it: feeds sometimes flip back and forth
-                    if same_play(old, entry) and entry["seen"] - old["seen"] < FLAP_WINDOW:
-                        return None
                 recent.append(entry)
                 self._write(entry)
             return entry
