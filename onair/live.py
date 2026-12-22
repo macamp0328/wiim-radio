@@ -33,6 +33,15 @@ TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
 
 
 # ---- the rules, one station at a time ----------------------------------------------
+def ask(st: Station) -> dict:
+    """The feed's own answer. Tried twice, since most failures are a dropped connection; raises when
+    both tries fail."""
+    try:
+        return nowplaying.now_playing(st)
+    except Exception:
+        return nowplaying.now_playing(st)
+
+
 def with_guide_show(guide: Optional["schedule.Guide"], st: Station, info: dict, at: float) -> dict:
     """The feed's answer with the guide's show on air added, for a feed that names none."""
     on = guide.on_now(st, at) if guide else None
@@ -171,10 +180,7 @@ class NowPlayingCache:
         heard: dict = {}
         error: Optional[Exception] = None
         try:
-            try:
-                info = nowplaying.now_playing(st)
-            except Exception:
-                info = nowplaying.now_playing(st)   # one retry: most failures are a dropped connection
+            info = ask(st)
             at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
             if self.history:

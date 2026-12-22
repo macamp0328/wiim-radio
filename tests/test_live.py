@@ -47,6 +47,14 @@ class RoundTests(unittest.TestCase):
         return (live.station_row(KEXP, self.store.get("entry"), live.on_and_next(guide, KEXP, at), at),
                 live.health_row(KEXP, self.store.get("entry"), self.store.get("health")))
 
+    def test_a_look_is_tried_twice_before_it_counts_as_failed(self):
+        with mock.patch.object(nowplaying, "now_playing", side_effect=[DOWN, {"title": "Puppet"}]):
+            self.assertEqual(live.ask(KEXP), {"title": "Puppet"})
+        with mock.patch.object(nowplaying, "now_playing", side_effect=[DOWN, DOWN]) as asked:
+            with self.assertRaises(OSError):
+                live.ask(KEXP)
+        self.assertEqual(asked.call_count, 2)
+
     def test_ok_then_stale_then_failing_then_ok(self):
         row, health = self.look(NOW, {"artist": "SAULT", "title": "Puppet"})
         self.assertEqual((row["title"], row["stale"], health["state"], health["said"]), ("Puppet", False, "ok", "SAULT / Puppet"))

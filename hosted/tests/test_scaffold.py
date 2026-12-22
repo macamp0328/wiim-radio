@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from hosted import api, package, poller
+from hosted import api, package
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = (ROOT / "hosted" / "template.yaml").read_text(encoding="utf-8")
@@ -74,8 +74,6 @@ class Template(unittest.TestCase):
 class Stubs(unittest.TestCase):
     def test_the_stubs_answer_without_raising(self):
         self.assertEqual(api.handler({}, None)["statusCode"], 501)
-        self.assertFalse(poller.handler({}, None)["built"])
-        self.assertFalse(poller.refresh_guide({}, None)["built"])
 
 
 if __name__ == "__main__":

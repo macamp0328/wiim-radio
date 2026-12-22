@@ -527,6 +527,13 @@ class ScrapedDayTests(unittest.TestCase):
                 shows = schedule.fetch_wfuv(st, utc("2026-12-21 05:20"))        # 12:20 AM, the next day there
         self.assertEqual((shows[0]["title"], shows[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-21 04:00")))
 
+    def test_wfuv_reader_started_afresh_is_told_when_the_show_on_air_began(self):
+        st = station("wfuv")
+        held = {"shows": [{"start": NOW - HOUR, "end": NOW + HOUR, "title": "Ceol na nGael"}], "tried": NOW, "good": NOW}
+        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
+            schedule.Guide([st]).put_back(st, held)
+            self.assertEqual(schedule.fetch_wfuv(st, NOW + 20 * 60)[0]["start"], NOW - HOUR)   # not the top of the hour
+
     def test_two_stations_on_one_reader_do_not_share_what_they_remember(self):
         one, two = station("wfuv", slot=6), station("wfuv", slot=13)
         with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
@@ -796,6 +803,22 @@ class GuideTests(unittest.TestCase):
     def shows(self, *spans):
         return [{"start": NOW + start * HOUR, "end": None if end is None else NOW + end * HOUR, "title": title}
                 for start, end, title in spans]
+
+    def test_a_read_that_is_given_up_on_counts_as_a_failed_one(self):
+        self.answers[1] = self.shows((-1, 1, "Morning"))
+        self.guide.read(self.a)
+        self.now += schedule.GUIDE_SECONDS
+        self.assertEqual(self.guide.due(), [self.a, self.b])
+        self.guide.give_up(self.a, "no answer in time")
+        held = self.guide.held(self.a)
+        self.assertEqual((held["error"], held["good"], held["shows"]),
+                         ("no answer in time", NOW, self.shows((-1, 1, "Morning"))))
+        self.assertEqual(self.guide.due(), [self.b])
+        self.now += schedule.RETRY_SECONDS
+        self.assertEqual(self.guide.due(), [self.a, self.b])
+        self.assertEqual(self.guide.due(everything=True), [self.a, self.b])        # "C" has no schedule
+        self.now -= 30
+        self.assertEqual((self.guide.due(), self.guide.due(early=60)), ([self.b], [self.a, self.b]))
 
     def test_nothing_is_asked_until_told_to(self):
         self.assertEqual(self.asked, [])

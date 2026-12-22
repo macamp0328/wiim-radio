@@ -70,10 +70,10 @@ Resources:
               Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
               Resource: !GetAtt Table.Arn
       Events:
-        EverySixHours:
+        EveryFiveMinutes:        # reads only what is due (schedule.Guide.due): mostly nothing
           Type: ScheduleV2
           Properties:
-            ScheduleExpression: rate(6 hours)
+            ScheduleExpression: rate(5 minutes)
             RetryPolicy:
               MaximumRetryAttempts: 0
 
