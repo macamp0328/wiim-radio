@@ -47,7 +47,8 @@ export { createSampleServer, sampleHistory, sampleListeners } from './sample';
 export type { OnAirSampleProps, SampleStore, SampleStoreOptions } from './sampleStore';
 export { createSampleStore, OnAirSample } from './sampleStore';
 export type { SharePayload } from './share';
-export { buildSharePayload, copyText, nativeShare } from './share';
+export { buildSharePayload, copyText, nativeShare, publicShare } from './share';
+export { hostedBuild, SITE_NAME, siteAddress } from './site';
 export type {
   Actions,
   Connection,

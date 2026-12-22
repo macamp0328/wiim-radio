@@ -28,6 +28,6 @@ export default defineBench({
     { name: 'A Mini off', sample: 'mini-off', render: screen },
     { name: 'A streamer needs a look', sample: 'needs-look', render: screen },
     { name: 'Without YouTube', sample: 'no-youtube', render: screen },
-    { name: 'Away from the house', sample: 'hosted', render: screen },
+    { name: 'On the public site', sample: 'hosted', render: screen },
   ],
 });

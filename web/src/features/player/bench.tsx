@@ -69,7 +69,7 @@ function engine(
   );
 }
 
-// What the phone shows when a stream is held or gone, set up as it stands rather than played out.
+// What the phone shows when the stream is gone, set up as it stands rather than played out.
 function held(phone: PhoneState) {
   const set = { ...sampleSet('phone'), phone };
   return () => (
@@ -121,7 +121,6 @@ export default defineBench({
       sample: 'hosted',
       render: engine('hosted', 'fail', 'phone'),
     },
-    { name: 'Paused', sample: 'phone', render: held({ slot: 2, status: 'paused' }) },
     {
       name: 'Signal lost, trying again',
       sample: 'phone',

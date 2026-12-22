@@ -1,4 +1,5 @@
 import { lazy, type ReactNode, Suspense } from 'react';
+import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
@@ -105,7 +106,10 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // A hosted site that wants its password (features/auth) shows the deck asleep, whatever the address.
   const lock = useLock();
   useHouseWorker();
-  const route: typeof asked = lock.phase === 'locked' ? { name: 'deck' } : asked;
+  const { publicSite } = useOnAir();
+  // The public site has no saved songs yet (#95), so their address shows the deck there.
+  const toDeck = lock.phase === 'locked' || (publicSite && asked.name === 'saved');
+  const route: typeof asked = toDeck ? { name: 'deck' } : asked;
   const wide = useMediaQuery(WIDE_QUERY);
   const sheet = route.name === 'last10' ? route : null;
   const screen = sheet ? screenUnderSheet() : stackedScreen(route);

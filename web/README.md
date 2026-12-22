@@ -208,13 +208,14 @@ const { stations, playing, mode, inHouse, actions } = useOnAir();
 This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
 and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
 `loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`, `saveYouTubeConfig`). The page is "in the
-house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. Measure song
+house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. To hide or
+reword something the public site does not have, ask `publicSite` instead (see "The public site"). Measure song
 progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.
 `src/api/index.ts` lists everything exported.
 
 **This phone** (`phone.slot`, `phone.status`) is `loading`, `playing`, `paused` or `error`. A paused
-station stays latched and on the lock screen, and Play joins the live stream again: that is what a
-lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
+station stays latched and on the lock screen, and Play (in the strip, in the square the station's
+picture leaves) joins the live stream again: that is what a lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
 `stopPhone` act on the phone whatever the mode). A stream that drops or goes quiet is tried again
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
 says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
@@ -241,7 +242,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `needs-look` | One streamer with presets behind, one with a changed firmware |
 | `no-youtube` | YouTube Music not connected |
 | `padded` | Eighteen stations, so the tray scrolls |
-| `hosted` | A hosted server: no streamers, only This phone |
+| `hosted` | The public site as it answers today: no streamers (only This phone), no YouTube key, nothing saved |
 | `locked` | A hosted server that wants its password: any word opens it but `wrong` |
 | `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
 
@@ -271,6 +272,27 @@ Listener counts are **sample numbers** (`sampleListeners(slot)`) until the real 
 (#98); `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
 `python3 dashboard.py --trial`, then scrubbed (streamer names and addresses invented, no playlist
 links); they pass `python3 dev.py secrets`.
+
+## The public site
+
+The same page serves Miles's Mac and the public site (`hosted/`). The public one has no house, no
+saved songs (accounts are #95) and, at launch, no YouTube key. Nothing there talks as if it had them,
+offers them, or says they come later:
+
+- **`useOnAir().publicSite`** is the one thing to ask. It is true once a server answers with no
+  streamers, while the lock is up (the Mac never asks for a password) and, before either, in a build
+  made with `VITE_ONAIR_HOSTED=1`. `!inHouse` is not the same: it is also true before the first
+  answer, on the Mac too.
+- **Share** sends the song, the station, the site's name and the page's own address, with the song's
+  link too when `/api/share` gives one. It never ends in an error, and with no key it asks the server
+  nothing, so the share sheet opens on the tap. The words are `publicShare` in `src/api/share.ts`.
+- **The name** is `SITE_NAME` in `src/api/site.ts`. It is written again, and would have to be changed
+  by hand, in `index.html`, `public/manifest.webmanifest`, `icons/`, `src/features/player/mediaSession.ts`
+  and `src/features/auth/index.tsx`.
+- **No Save:** `SaveButton` draws nothing, so the deck has four keys and a Last 10 line only Share.
+  More has no Saved songs row, and `#/saved` shows the deck.
+- **Status** shows the station feeds and the version. More has a plain Status row in place of the
+  streamers.
 
 ## The bench
 
@@ -318,10 +340,11 @@ has any of this.
 - **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
-- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every key on
+- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every station key and bottom key on
   every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
   motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
-  element, or is awake without its song. It also plants four faults and fails if it misses one.
+  element, or is awake without its song, or if the bottom keys are not as many asleep as awake. It also
+  plants five faults and fails if it misses one.
 
 ## The design check
 

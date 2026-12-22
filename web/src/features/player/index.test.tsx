@@ -240,9 +240,9 @@ describe('the phone audio states', () => {
       expect(hasDial(name)).toBe(false);
   });
 
-  it('offers Play while paused, on the page and on the PHONE key', async () => {
+  it('leaves Play to the strip while paused, and the PHONE key plays too', async () => {
     const h = setup('phone');
-    render(
+    const view = render(
       h.ui(
         <>
           <PlayerSwitch />
@@ -251,17 +251,12 @@ describe('the phone audio states', () => {
       ),
     );
     act(() => h.view().actions.pausePhone());
-    expect(screen.getByRole('button', { name: /this phone, paused, tap to play/i })).toBeEnabled();
+    // Nothing floats over the station keys: the layer draws nothing at all.
+    expect(view.container.querySelectorAll('button')).toHaveLength(2); // HOUSE and PHONE
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^play kexp/i }));
+      fireEvent.click(screen.getByRole('button', { name: /this phone, paused, tap to play/i }));
     });
     expect(h.view().phone.status).toBe('playing');
-    act(() => h.view().actions.pausePhone());
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /this phone, paused/i }));
-    });
-    expect(h.view().phone.status).toBe('playing');
-    expect(screen.queryByRole('button', { name: /^play kexp/i })).toBeNull();
   });
 
   it('the PHONE key tries again too while the phone has failed', async () => {

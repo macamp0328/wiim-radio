@@ -92,10 +92,12 @@ export type StripState = 'loading' | 'playing' | 'tuning' | 'stopped' | 'quiet';
 export function announcement(
   state: StripState,
   st: Pick<Station, 'name' | 'title' | 'artist' | 'kind' | 'note'> | null,
+  paused = false,
 ): string {
   // The ON AIR light says "Off air" and "Tuning in" itself: saying them here too reads them twice.
   if (state === 'quiet') return 'No speakers are on';
   if (state !== 'playing' || !st) return '';
+  if (paused) return `Paused on ${st.name}`;
   if (!st.title) return `${st.name} is on`;
   if (isSong(st)) {
     return `Now playing ${st.title}${st.artist ? ` by ${st.artist}` : ''} on ${st.name}`;

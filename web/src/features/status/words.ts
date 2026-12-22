@@ -5,6 +5,7 @@ import {
   type Feed,
   type FeedGuide,
   formatWhen,
+  SITE_NAME,
   type Station,
   type StatusAnswer,
   stateOf,
@@ -101,7 +102,7 @@ export function firmwareWords(s: Device, now: number): FirmwareWords {
   if (f.problems?.length) {
     return {
       kind: 'refused',
-      text: `Its firmware changed from ${f.was} to ${f.now}, and its preset table no longer reads the way On Air writes it. Presets will not be written to it until that has been looked at on the Mac.`,
+      text: `Its firmware changed from ${f.was} to ${f.now}, and its preset table no longer reads the way ${SITE_NAME} writes it. Presets will not be written to it until that has been looked at on the Mac.`,
       problems: f.problems,
     };
   }
@@ -109,7 +110,7 @@ export function firmwareWords(s: Device, now: number): FirmwareWords {
   if (f.was && now - changed < CHANGE_DAYS * 86400) {
     return {
       kind: 'changed',
-      text: `Firmware changed on ${shortDay(f.since)}, from ${f.was} to ${f.now}. Its preset table still reads the way On Air writes it, so presets are safe to write.`,
+      text: `Firmware changed on ${shortDay(f.since)}, from ${f.was} to ${f.now}. Its preset table still reads the way ${SITE_NAME} writes it, so presets are safe to write.`,
     };
   }
   return { kind: 'same', text: `Firmware ${f.now}` };
@@ -170,7 +171,7 @@ function guideLines(g: FeedGuide, now: number): Line[] {
 }
 
 /** What an opened feed row says: its trouble, its last answer, its source, notes and schedule. */
-export function feedDetails(f: Feed, now: number): Line[] {
+export function feedDetails(f: Feed, now: number, publicSite = false): Line[] {
   const lines: Line[] = [];
   if (f.failing_since) {
     lines.push(bad(`Failing since ${formatWhen(f.failing_since)}. ${f.error || ''}`.trim()));
@@ -185,9 +186,10 @@ export function feedDetails(f: Feed, now: number): Line[] {
   }
   if (f.state === 'ok') {
     if (f.said) lines.push(plain(`Says: ${f.said}${f.good ? ` (${ago(now - f.good)})` : ''}`));
-    if (!f.heard)
-      lines.push(bad('Answering, but it has named nothing since the dashboard started.'));
-    else if (now - f.heard > QUIET_AFTER_S) {
+    if (!f.heard) {
+      const since = publicSite ? 'yet' : 'since the dashboard started';
+      lines.push(bad(`Answering, but it has named nothing ${since}.`));
+    } else if (now - f.heard > QUIET_AFTER_S) {
       lines.push(bad(`Answering, but it last named anything ${ago(now - f.heard)}.`));
     }
   }

@@ -14,9 +14,9 @@ const PUFFS = [
   { dx: 27, turn: 24, delay: 0.14 },
 ];
 
-/** The Save key. Its props are described at the top of `index.tsx`. */
+/** The Save key. Its props are described at the top of `index.tsx`. The public site has none. */
 export function SaveButton({ song, station, size = 'deck', className }: SongButtonProps) {
-  const { actions, isSaved, isSaving } = useOnAir();
+  const { actions, isSaved, isSaving, publicSite } = useOnAir();
   // The tap whose heart is popping: which song it was for, and a count so each tap plays again.
   const [tap, setTap] = useState({ id: '', n: 0 });
 
@@ -33,6 +33,9 @@ export function SaveButton({ song, station, size = 'deck', className }: SongButt
     const result = await actions.save(picked.song);
     if (result?.needs_setup) actions.toast(SET_UP_POINTER, 'warn');
   };
+
+  // Saved songs do not exist on the public site until there are accounts (#95).
+  if (publicSite) return null;
 
   let name: string;
   if (!picked.ok) name = `Save: ${picked.why}`;

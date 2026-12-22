@@ -1,6 +1,15 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
-import { Key, Led, Panel, stationMark, stationStyle, usePicture, Well } from '../../theme';
+import {
+  Key,
+  Led,
+  Panel,
+  PlayIcon,
+  stationMark,
+  stationStyle,
+  usePicture,
+  Well,
+} from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
 import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
@@ -34,7 +43,7 @@ function Logo({ row }: { row: StationRow }) {
  * The now-playing strip: what is on, how far through the song, the stream's quality and the show
  * line at its foot, with the Screensaver key at the end of it. A tap opens the station's Last 10; a
  * tap on the key, or on the logo, the screensaver. Folds when nothing plays, and opens again when
- * something does.
+ * something does. While This phone is paused the logo's square is a Play key.
  */
 export default function Strip({ sweep, saverKey = true }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
@@ -64,7 +73,14 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
     if (playing) lastName.current = playing.name;
   }, [playing]);
 
-  const says = announcement(state, row);
+  // This phone holding its station without a sound: there is nothing to measure, and Play is wanted.
+  const paused =
+    state === 'playing' &&
+    onAir.mode === 'phone' &&
+    onAir.phone.status === 'paused' &&
+    onAir.phone.slot === row?.slot;
+
+  const says = announcement(state, row, paused);
 
   return (
     <Panel
@@ -90,7 +106,13 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
         {says}
       </span>
       {row && (state === 'playing' || state === 'tuning') ? (
-        <Filled row={row} state={state} now={now} saverKey={saverKey} />
+        <Filled
+          row={row}
+          state={state}
+          now={now}
+          saverKey={saverKey}
+          play={paused ? () => void actions.resumePhone() : null}
+        />
       ) : state === 'quiet' ? (
         <div className="strip-quiet">
           <Led tone="off" size={13} />
@@ -130,16 +152,19 @@ function Filled({
   state,
   now,
   saverKey,
+  play,
 }: {
   row: StationRow;
   state: StripState;
   now: number;
   saverKey: boolean;
+  /** Given while This phone is paused: what Play does. */
+  play: (() => void) | null;
 }) {
   const playing = state === 'playing';
   const song = isSong(row);
   // A stale feed shows its last good answer, whose song is long over: no bar for it.
-  const p = playing && song && !row.stale ? songProgress(row, now) : null;
+  const p = playing && song && !row.stale && !play ? songProgress(row, now) : null;
   const bar = p && !p.hidden && row.duration ? { p, duration: row.duration } : null;
   const foot = playing ? footLine(row, now) : '';
   const href = state === 'tuning' ? `#/last10/${row.slot}` : '#/last10';
@@ -151,10 +176,28 @@ function Filled({
   return (
     <>
       <div className="strip-main">
-        {/* The station's own picture is a way into the screensaver (#192); the rest is Last 10. */}
-        <a className="strip-saver" href="#/screensaver" aria-label="Open the screensaver">
-          <Logo row={row} />
-        </a>
+        {play ? (
+          // Where the station's picture was: the one place on the strip where a key of 40 px or
+          // more lies on no words, and nothing has to move for it.
+          <Key
+            className="strip-play"
+            tone="amber"
+            depth="flat"
+            stack
+            flush
+            font="label"
+            onClick={play}
+            aria-label={`Play ${row.name} on this phone`}
+          >
+            <PlayIcon size={18} />
+            Play
+          </Key>
+        ) : (
+          // The station's own picture is a way into the screensaver (#192); the rest is Last 10.
+          <a className="strip-saver" href="#/screensaver" aria-label="Open the screensaver">
+            <Logo row={row} />
+          </a>
+        )}
         <div className="strip-body">
           <div className="strip-id">
             <span className="strip-name">{row.name}</span>
@@ -185,6 +228,8 @@ function Filled({
                   {timeText(bar.p, bar.duration)}
                 </span>
               </>
+            ) : play ? (
+              <span className="strip-late">Paused</span>
             ) : row.stale && playing ? (
               <span className="strip-late">Feed is late</span>
             ) : null}
