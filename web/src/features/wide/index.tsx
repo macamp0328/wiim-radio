@@ -1,9 +1,17 @@
-import type { ReactNode } from 'react';
-import type { StackedScreen } from '../../shell/screens';
-import { Stub } from '../../theme';
-
-// Stub from #63. The session that builds this piece (#83) replaces the files in this folder.
+// The side panel of a wide window (#83, screens M and N): a Map or Guide switch, map first, the
+// choice remembered on the device. The tucked-away screens (More, Status, Saved songs, YouTube
+// Music) and the screensaver open here too, so the deck stays in view.
 //
+// The address wins while it names a view: the deck's Guide key (#/guide) and the Signal map row in
+// More (#/map) are plain links, and on a wide window they turn this panel to that view.
+import { type ReactNode, useEffect, useState } from 'react';
+import { SCREENS, type StackedScreen } from '../../shell/screens';
+import Guide from '../guide';
+import MapScreen from '../map';
+import { JustPlayed } from './JustPlayed';
+import { isView, readView, type View, writeView } from './view';
+import './wide.css';
+
 // The shell mounts this as the side panel, and only when the window is wide (900 px and up).
 // Narrow, it is not mounted at all.
 export interface WideProps {
@@ -11,13 +19,69 @@ export interface WideProps {
   screen?: StackedScreen | null;
   /** Draws a screen framed exactly as the narrow layout would, to show it in the side panel. */
   renderScreen?: (name: StackedScreen) => ReactNode;
+  /** Only draw this view (the bench): nothing is read from the device or written to it. */
+  preview?: View;
 }
 
-export default function Wide({ screen, renderScreen }: WideProps) {
+const VIEWS: readonly { view: View; word: string }[] = [
+  { view: 'map', word: 'MAP' },
+  { view: 'guide', word: 'GUIDE' },
+];
+
+export default function Wide({ screen = null, renderScreen, preview }: WideProps) {
+  const [kept, setKept] = useState<View>(() => preview ?? readView());
+  const named = isView(screen) ? screen : null;
+
+  // A view named by the address is a choice too.
+  useEffect(() => {
+    if (!named || preview) return;
+    setKept(named);
+    writeView(named);
+  }, [named, preview]);
+
+  if (screen && !named) {
+    const drawn = renderScreen?.(screen) ?? null;
+    // The screensaver covers the whole window from here; this puts it over the deck's own layers.
+    return screen === 'screensaver' ? <div className="wide-cover">{drawn}</div> : drawn;
+  }
+
+  const view = named ?? kept;
+
+  const choose = (next: View) => {
+    setKept(next);
+    if (!preview) writeView(next);
+    // The address still names the other view and would win: go back to the deck's address,
+    // without adding a step for the Back button.
+    if (named && named !== next) window.location.replace('#/');
+  };
+
   return (
-    <>
-      <Stub name="wide" issue="#83" />
-      {screen && renderScreen ? renderScreen(screen) : null}
-    </>
+    <div className="wide">
+      <fieldset className="wide-switch" aria-label="What the side shows">
+        {VIEWS.map((v) => (
+          <button
+            key={v.view}
+            type="button"
+            className="wide-key"
+            aria-pressed={view === v.view}
+            onClick={() => choose(v.view)}
+          >
+            {v.word}
+          </button>
+        ))}
+      </fieldset>
+      <section className="wide-body" data-view={view} aria-label={SCREENS[view].title}>
+        {view === 'map' ? (
+          <>
+            <div className="wide-map">
+              <MapScreen />
+            </div>
+            <JustPlayed />
+          </>
+        ) : (
+          <Guide />
+        )}
+      </section>
+    </div>
   );
 }

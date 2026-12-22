@@ -115,6 +115,17 @@ describe('shell, wide', () => {
     expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
   });
 
+  it('moves no piece of the deck to another box, so none is mounted again', () => {
+    const media = stubMedia({ [WIDE_QUERY]: false });
+    openAt('#/');
+    const pieces = () => ['keys', 'strip', 'bottom-keys', 'light', 'player'].map(slot);
+    const narrow = pieces();
+    act(() => media.set(WIDE_QUERY, true));
+    expect(screen.getByRole('complementary', { name: 'Side panel' })).toBeInTheDocument();
+    // the same elements: the wide layout is the stylesheet's work (shell.css)
+    expect(pieces().every((el, i) => el === narrow[i])).toBe(true);
+  });
+
   it('opens a screen in the side panel, not over the deck', () => {
     stubMedia({ [WIDE_QUERY]: true });
     openAt('#/map');
