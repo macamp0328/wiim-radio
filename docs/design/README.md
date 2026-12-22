@@ -12,6 +12,7 @@ Nothing here is shipped code. The build is tracked in the epic,
 | --- | --- |
 | [`decisions.md`](decisions.md) | What Miles chose, in his words, grouped by component and page |
 | [`tokens.md`](tokens.md) | Colours, type, key and panel shapes, each station's colour and place, and the timing of every motion |
+| [`inspiration.md`](inspiration.md) | Where to look when the rest is silent: Rafaël Rozendaal's websites, and how things explain themselves without words |
 | [`screens/`](screens) | A picture of every settled screen, A to O |
 | [`source/`](source) | The sketch sources: the exact markup, CSS and keyframes behind the pictures |
 
@@ -27,8 +28,9 @@ for history only: do not build from them.
 2. Look at the pictures, then read your section of `decisions.md`. Where a picture and the
    decisions disagree, the decisions win.
 3. Take values from `tokens.md`, and exact CSS from `source/` when a picture is not enough.
-4. Build what is drawn. Anything unclear goes under "Open questions" in your pull request, not
-   into a guess.
+4. Build what is drawn. A small gap the design leaves open (an empty state, an easing) is settled
+   with [`inspiration.md`](inspiration.md), and the pull request says so in one line. Anything that
+   would change the agreed look goes under "Open questions" there, not into a guess.
 
 ## What in the pictures is not real
 

@@ -5,7 +5,9 @@ This is the single standing guide for all AI coding agents (Antigravity, Claude 
 `wiim-radio` ("On Air") is a personal music and radio project:
 - A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
 - A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
-- A planned hosted internet radio website (tracked in GitHub Issue #33) that will live alongside the local code in this monorepo.
+- A hosted internet radio website (GitHub Issue #33), being built in `hosted/` alongside the local code. Nothing of it is deployed yet.
+
+**What On Air is for** (Miles, 22 Dec 2026): to get people excited to listen to radio stations and explore new music, and to show them that human DJs and listener-supported independent radio can play music just as well as a big tech company's algorithm "filled with AI slop". He feels strongly that listeners should hear real art made by people, not AI music, and about where the money goes: to listener-supported radio, rather than to streaming companies whose highest paid people invest and donate it in ways he objects to. It gets there through creative UI and UX: it should not feel like every other website, people should have to explore, and they may miss things. When two choices are otherwise equal, take the one that serves that.
 
 `README.md` is the user guide. `CHANGELOG.md` records shipped versions (auto-stamped from `changelog.d/`). Planned features, bugs, and real-hardware testing checklists live in **GitHub Issues** (`gh issue list`), not in markdown roadmap or handoff files.
 
@@ -37,6 +39,13 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
   static/next/          The built new page (web/), written by the release job, served at /next/ (never edited by hand)
 
+hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
+  store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
+  poller.py, api.py     Lambda handlers (stubs until #91 and #92); auth.py for #93
+  package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
+  template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
+  tests/                Offline tests, run by dev.py check and not by the Mac's preflight
+
 tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
   dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
@@ -49,7 +58,7 @@ release.py              Thin root CLI shim -> tools.release
 runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
-docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources (epic #61; not shipped code)
+docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, and inspiration.md for open design questions (epic #61; not shipped code)
 
 web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see "The web/ app")
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
@@ -65,7 +74,8 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 - `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
 - **Single-file pages:** `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`). That rule still holds for these two pages until the swap to the new page (#85); it does not apply to `web/`.
-- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. Any future hosted backend lives in its own top-level directory (for example `apps/`) and may use a modern stack too. `dev.py` leaves them out of its stdlib-only check but keeps them in the secret scan.
+- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
+- **Nothing in a session creates anything on AWS** (no account, deploy or credentials) until going live (#94) is agreed with Miles.
 
 ## The web/ app (epic #61)
 
@@ -108,7 +118,9 @@ python3 dev.py check                     # fast (~15s) checks, offline once web/
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
-python3 runtests.py                      # full offline test suite in parallel (~10s)
+python3 runtests.py                      # offline test suite in tests/, in parallel (~10s)
+python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
+python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?
@@ -150,6 +162,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 - **A finished song leaves the card within a minute (Miles, 22 Dec 2026):** `live.station_row` (so every `/api/now`) replaces it with the guide's show, or with `nowplaying.NOTHING`, once `live.song_is_over` says so. It goes by start time and length, never a station's name; do not add margins that leave a finished song up. The pages draw the row as sent and keep no rule of their own, and the song log is not told.
 - **Streamers come and go:** both WiiM Minis (`old funk`, `newnewnew`) are on switched Wi-Fi outlets, while `BeatBaton` (WiiM Pro) is the group leader. Offline streamers are normal, never an error. Never wait long on silent devices (`STATE_WAIT`, `JOIN_PATIENCE`), never auto-write presets without a tap/command, and keep `auto_join` gentle (once per power-on, never hijacking a grouped or playing room). Note: WiiM Minis reject `reboot` with `unknown command`.
 - **Safe fast exits (`house.dashboard._leave`):** restarts leave the page unanswered for about half a second (0.41 s measured on the Mac, 21 Dec 2026: the old copy is gone in 0.03 s, the menu bar item starts the next after its 0.1 s pause, and it answers 0.2 s later) because `_leave` exits without waiting on read requests in flight (it does wait up to `LEAVE_PATIENCE` for in-flight preset writes, station switches, and song-log writes). Any new disk write in the dashboard must either use atomic temp-file + rename (`saved.jsonl`/`config.json` pattern) or wait in `_leave`. The script Hammerspoon runs is the top-level `dashboard.py`, so that file must end with `_leave(main())`, never `sys.exit(main())`: v26 lost the fast exit that way until `tests/test_offline_streamers.py` learned to check the script itself.
+- **Design, when in doubt: Rafaël Rozendaal's websites** (Miles, 22 Dec 2026), above all the interactions nobody explains but everybody gets. Read `docs/design/inspiration.md` before designing anything the settled design does not cover: a new screen, a gesture, how a key answers, an empty or loading state, a motion. In short: it looks like what it does, it leans towards you, the first touch always works and shows the rule, weight does the talking, no dead ends. Run its first touch test, and change the thing before adding a hint. It ranks below what Miles says, `docs/design/decisions.md` and the rules here, so it never reopens the boombox look. The basics (tuning, Stop, Save, House or This phone) are always labelled and never only behind a found gesture; anything else may be left for people to find, and some will miss it. Playing about never changes what is playing. Settle small gaps with it and name the lesson in the pull request; for anything larger, draw options for Miles and make one of them the most reduced. Never copy his works, palettes or code.
 - **UI and HTTPS:** mobile-first (verify at 390px width, tap targets >= 40px). Never send HSTS on `onair.local` so LAN guests can keep using plain HTTP. Service worker (`/sw.js`) is network-first navigation fallback only (never cache `/api/*`, OAuth, or streams). `/next/` registers no service worker of its own before the swap (#85); `/sw.js`, registered by today's page at scope `/`, sees `/next/` navigations like any other and passes them to the network, caching nothing.
 - **Status page:** `house/static/status.html` is read-only except for the Bring up to date button (`/api/presets/apply`, enforced by `tests/test_status.py`). Do not add other mutating actions without asking Miles.
 - **No em dashes** (`\u2014`) in docs, changelog fragments, or user-facing HTML/UI (enforced by `dev.py check`).
