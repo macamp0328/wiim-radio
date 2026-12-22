@@ -80,6 +80,9 @@ export function Last10Sheet({ at, onClose, children }: Last10SheetProps) {
     // The paper of another list is still on its way home: it goes on, with a copy of its sheet.
     if (old?.parted) old.release();
     else old?.end(true);
+    // The same sheet may still be on the page from the list before: this one starts at its top.
+    const body = parts.current.sheet.querySelector('.sheet-body');
+    if (body) body.scrollTop = 0;
     paper.current = came?.land(parts.current) ? came : null;
     from.current = came?.from ?? null;
   }, [open, slot]);

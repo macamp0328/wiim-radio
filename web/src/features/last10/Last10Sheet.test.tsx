@@ -154,6 +154,8 @@ describe('the paper between a key and the Last 10 (#169)', () => {
     await pass(ALL + 100);
     close();
     await pass(50);
+    const body = document.querySelector('.sheet-body') as HTMLElement;
+    body.scrollTop = 40;
     fireEvent.keyDown(key(7), { key: 'Enter', shiftKey: true });
     // Both are on their way: the first with a copy of its own sheet.
     expect(slips.size).toBe(2);
@@ -163,6 +165,10 @@ describe('the paper between a key and the Last 10 (#169)', () => {
     act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')));
     expect(copy.isConnected).toBe(true);
     expect(copy.textContent).toBe(first);
+    // The first list goes as it was left, and the second starts at its top.
+    expect(copy.querySelector('.sheet-body')?.scrollTop).toBe(40);
+    expect(body.isConnected).toBe(true);
+    expect(body.scrollTop).toBe(0);
     expect(screen.getByRole('dialog', { name: 'Last 10' }).textContent).not.toBe(first);
     await pass(700);
     expect(copy.isConnected).toBe(false);
