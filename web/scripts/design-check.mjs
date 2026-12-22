@@ -1,0 +1,521 @@
+// Is the page pixel perfect? Builds web/, opens every screen and every bench state of the BUILT page
+// in headless Chrome at each phone size, and measures what the eye misses: letters cut off, things
+// that change size, pictures that do not fit their frame, small tap targets, weak contrast, and
+// anything off the screen or under the phone's gesture bar. web/README.md, "The design check".
+//
+//   npm run check:design                          about a minute; exits 1 on a new fault
+//   npm run check:design -- --only=status,saved   only these screens and bench pages (words match)
+//   npm run check:design -- --size=360x640        only this size
+//   npm run check:design -- --shots               also a contact sheet per size in .shots/design/
+//   npm run check:design -- --known               list the known faults too, each with its numbers
+//   npm run check:design -- --values              list colours and type sizes that are not tokens
+//
+// Needs Google Chrome (or CHROME=/path/to/chrome) and the Node in .node-version. No dependency, no
+// server to start, and nothing leaves this machine. Not part of `npm run check`, which has no browser.
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { build } from 'vite';
+import { SCREEN_NAMES } from '../src/shell/routes.ts';
+import { startChrome } from './design-check/chrome.mjs';
+import { KNOWN, ON_PURPOSE } from './design-check/known-faults.mjs';
+import { CLOCK_OFFSET_MS, SAMPLE_SET_NAMES, serve, TIME_ZONE } from './design-check/server.mjs';
+import { valuesReport } from './design-check/values.mjs';
+
+const { values: args } = parseArgs({
+  options: {
+    only: { type: 'string' },
+    size: { type: 'string' },
+    shots: { type: 'boolean' },
+    known: { type: 'boolean' },
+    values: { type: 'boolean' },
+  },
+});
+const web = fileURLToPath(new URL('..', import.meta.url));
+const TABS = 6;
+
+// The phones, as their browser reports them. `inset` is Android's gesture bar.
+const SIZES = [
+  { name: '360x640', w: 360, h: 640, dpr: 3 },
+  { name: '360x800', w: 360, h: 800, dpr: 3 },
+  { name: '384x832', w: 384, h: 832, dpr: 2.8125 },
+  { name: '412x780', w: 412, h: 780, dpr: 2.625 },
+  { name: '412x915', w: 412, h: 915, dpr: 3.5 },
+  { name: '320x568', w: 320, h: 568, dpr: 2 },
+  // 412x915 with everything enlarged to 130%: Android zooms the page, so it has fewer px to fill.
+  { name: '412x915 at 130%', w: 317, h: 704, dpr: 4.55 },
+  { name: '915x412', w: 915, h: 412, dpr: 2.625 },
+  { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
+].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
+const sizes = args.size ? SIZES.filter((s) => s.name.startsWith(args.size)) : SIZES;
+// The other sample sets, and the moving checks, are looked at here only.
+const SMALL = '360x640';
+const FLOW_SIZES = [SMALL, '412x915', '1180x820'];
+
+const ROUTES = ['#/', ...SCREEN_NAMES.map((name) => `#/${name}`), '#/last10/7'];
+const BENCHES = [
+  ...readdirSync(join(web, 'src/features')).map((name) => `#/bench/${name}`),
+  '#/bench/theme',
+];
+
+// Parts that are one size, in one place, whatever the house is doing. `not`: sample sets where the
+// design itself says otherwise (docs/design/decisions.md).
+const FIXED_PARTS = {
+  '.shell-header': {},
+  '[data-slot="light"]': {},
+  '[data-slot="more-key"]': { not: ['hosted'] },
+  '[data-slot="player-switch"]': { not: ['hosted'] },
+  '.bottom-keys > *': {},
+  // Folds to one line when nothing plays; says so when no speaker answers.
+  '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
+  '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
+  '.stkey': { first: true, not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
+};
+
+// What a person does, and what must not move when they do it. `press` is a selector; `song` is
+// what the pretend dashboard does. Layout is compared, so a key that sinks when pressed is no move.
+const FILLING = [
+  '#/',
+  '#/last10',
+  '#/status',
+  '#/saved',
+  '#/more',
+  '#/youtube',
+  '#/guide',
+  '#/map',
+];
+const FLOWS = [
+  // A slow first load, one slow thing at a time.
+  ...FILLING.flatMap((page) => [
+    { name: 'answers late', page, late: 'answers' },
+    { name: 'fonts late', page, late: 'fonts' },
+  ]),
+  { name: 'logos late', page: '#/', late: 'logos' },
+  { name: 'every song changes to a long one', page: '#/', song: 'long' },
+  { name: 'every song changes to a short one', page: '#/', song: 'short' },
+  { name: 'the song has no artist or length', page: '#/', song: 'bare' },
+  { name: 'Save pressed', page: '#/', press: '.bottom-keys .bk-song' },
+  { name: 'Share pressed', page: '#/', press: '.bottom-keys .bk-song + .bk-song' },
+  { name: 'Save pressed on a row', page: '#/last10', press: '.last10-row:nth-child(2) .bk-song' },
+  {
+    name: 'Share pressed on a row',
+    page: '#/last10',
+    press: '.last10-row:nth-child(2) .bk-song + .bk-song',
+  },
+  { name: 'Sync pressed', page: '#/saved', press: '[data-action="sync"]' },
+  { name: 'Share pressed on a row', page: '#/saved', press: '.screen-body li .bk-song' },
+  {
+    name: 'Bring up to date pressed once',
+    page: '#/status',
+    set: 'needs-look',
+    press: '.status .key',
+  },
+];
+
+// The check checks itself: each of these faults is put into the page and has to be found. The first
+// two are the ones that an earlier review looked straight at and missed.
+const BREAKS = [
+  ['small', '.stkey-logo', '.well.stkey-logo[data-tone="white"] { padding: 1px 5px !important }'],
+  [
+    'letters',
+    '.strip-foot',
+    '.panel.strip[data-tone="strip"] { height: 124px } .strip-foot { flex: 0 1 auto; padding-top: 5px; line-height: 1 }',
+  ],
+  ['tap', '.more-key', '.more-key { height: 30px !important; min-height: 0 !important }'],
+  ['contrast', '.strip-artist', '.strip-artist { color: #b9a77f !important }'],
+  ['safe', '.bk-stop', '.shell-deck-col { padding-bottom: 0 !important }'],
+  [
+    'off',
+    '.player-key',
+    '.shell { overflow: visible !important } .shell-switch { translate: 60px }',
+  ],
+  ['spill', '.bk-stop', '.bk-stop span { font-size: 40px !important }'],
+  ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
+];
+
+// ---- the work ------------------------------------------------------------------------------
+
+const started = Date.now();
+const dist = mkdtempSync(join(tmpdir(), 'onair-dist-'));
+await build({ root: web, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+const inPage = readFileSync(new URL('design-check/in-page.js', import.meta.url), 'utf8');
+
+const wanted = (page, extra = '') => {
+  if (!args.only) return true;
+  const name = page === '#/' ? 'deck' : page.replace('#/', '').replace('bench/', '');
+  return args.only.split(',').some((w) => w === name.split('/')[0] || extra === w);
+};
+
+const jobs = [];
+for (const size of sizes) {
+  for (const page of BENCHES) jobs.push({ kind: 'look', page, set: 'house', size });
+  for (const page of ROUTES) {
+    jobs.push({ kind: 'look', page, set: 'house', size });
+    if (size.name !== SMALL) continue;
+    for (const set of SAMPLE_SET_NAMES) {
+      if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
+    }
+  }
+  if (size.name === SMALL) {
+    jobs.push({ kind: 'look', page: '#/', set: 'house', size, logos: 'fail', note: 'no logos' });
+    for (const page of ['#/', '#/last10', '#/screensaver'])
+      jobs.push({ kind: 'look', page, set: 'house', size, motion: true, note: 'with motion' });
+  }
+  if (FLOW_SIZES.includes(size.name)) {
+    for (const flow of FLOWS) {
+      // What a late font or answer moves on one phone it moves on the other.
+      if (!flow.late || size.name !== '412x915') jobs.push({ kind: 'flow', ...flow, size });
+    }
+  }
+}
+const todo = jobs.filter((j) => wanted(j.page));
+for (const fault of BREAKS) todo.unshift({ kind: 'prove', page: '#/', size: SIZES[0], fault });
+const faults = new Map(); // check + selector -> { check, sel, places: [...] }
+function add(check, sel, text, by, place) {
+  const key = `${check}|${sel}`;
+  const fault = faults.get(key) ?? { check, sel, text, by: 0, places: [] };
+  if (by > fault.by || !fault.places.length) Object.assign(fault, { text, by });
+  if (!fault.places.includes(place)) fault.places.push(place);
+  faults.set(key, fault);
+}
+
+const shots = new Map(); // size name -> [{ title, w, h, data }]
+const partSizes = new Map(); // size name + part -> [{ set, places }]
+const pageErrors = new Set();
+
+const LONG = [
+  'Cumbia espantamuertos de la medianoche (The Avener rework)',
+  'Sonido Gallo Negro y Los Ángeles Azules',
+];
+const SONGS = { long: LONG, short: ['Go', 'Ty'], bare: ['Studio session', ''] };
+
+async function open(tab, job, name) {
+  const { size } = job;
+  await tab.send('Emulation.setDeviceMetricsOverride', {
+    width: size.w,
+    height: size.h,
+    deviceScaleFactor: size.dpr,
+    mobile: !size.desktop,
+  });
+  await tab.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: size.inset } });
+  await tab.send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-reduced-motion', value: job.motion ? 'no-preference' : 'reduce' },
+      { name: 'pointer', value: size.desktop ? 'fine' : 'coarse' },
+    ],
+  });
+  await tab.send('Emulation.setTimezoneOverride', { timezoneId: TIME_ZONE });
+  tab.logos = job.logos ?? 'load';
+  // Another host name each time, so it is always a new document and never a hash change.
+  await tab.send('Page.navigate', { url: server.url(name, job.page) });
+}
+
+async function look(tab, job, n) {
+  await open(tab, job, `look${n}--${job.set}`);
+  const place = `${job.page}${job.set === 'house' ? '' : ` ${job.set}`}${job.note ? ` ${job.note}` : ''}`;
+  const found = await tab.evaluate(`window.__design.look({ inset: ${job.size.inset} })`);
+  for (const f of found) {
+    add(
+      f.check,
+      f.sel,
+      f.text,
+      f.by,
+      `${place}${f.state ? ` "${f.state}"` : ''} @${job.size.name}`,
+    );
+  }
+  if (job.page === '#/' && !job.note) {
+    const parts = await tab.evaluate(
+      `window.__design.parts(${JSON.stringify(Object.keys(FIXED_PARTS))})`,
+    );
+    for (const [sel, places] of parts) {
+      const key = `${job.size.name}|${sel}`;
+      if (!partSizes.has(key)) partSizes.set(key, []);
+      partSizes.get(key).push({ set: job.set, places });
+    }
+  }
+  if (args.shots) await shoot(tab, job, place);
+}
+
+async function shoot(tab, job, place) {
+  const frames = job.page.startsWith('#/bench')
+    ? await tab.evaluate(`[...document.querySelectorAll('.bench-state')].map((f) => {
+        const r = f.getBoundingClientRect();
+        return { title: f.querySelector('figcaption').textContent, x: r.x, y: r.y + scrollY, width: r.width, height: Math.min(r.height, 1400) };
+      })`)
+    : [{ title: '', x: 0, y: 0, width: job.size.w, height: job.size.h }];
+  const list = shots.get(job.size.name) ?? [];
+  shots.set(job.size.name, list);
+  for (const { title, ...clip } of frames) {
+    const { data } = await tab.send('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 82,
+      captureBeyondViewport: true,
+      clip: { ...clip, scale: 1 / job.size.dpr },
+    });
+    list.push({ title: `${place} ${title}`, w: clip.width, h: clip.height, data });
+  }
+}
+
+async function flow(tab, job, n) {
+  const host = `${job.late ?? 'flow'}${n}--${job.set ?? 'house'}`;
+  await open(tab, { ...job, motion: true, logos: job.late === 'logos' ? 'late' : 'load' }, host);
+  const place = `${job.page} ${job.name} @${job.size.name}`;
+  const moved = async () =>
+    (await tab.evaluate('window.__design.moved()')).map(({ sel, was, now }) => {
+      const [dx, dy, dw, dh] = now.map((v, i) => v - was[i]);
+      const said = [
+        dw || dh ? `size ${was[2]}x${was[3]} became ${now[2]}x${now[3]}` : '',
+        dx || dy ? `moved ${dx},${dy} px` : '',
+      ];
+      const by = Math.max(...[dx, dy, dw, dh].map(Math.abs));
+      return { sel, by, text: said.filter(Boolean).join(', ') };
+    });
+  if (job.late) {
+    let moves;
+    if (job.late === 'answers') {
+      // The page is drawn empty and then fills in. Chrome's own list says what jumped then.
+      await tab.evaluate(`window.__design.until(() => window.__design.answered(), 400)`);
+      const { shifts, fontsAt } = await tab.evaluate(
+        '({ shifts: window.__design.shifts, fontsAt: Math.min(window.__design.fontsAt, 500) })',
+      );
+      moves = shifts
+        .filter((s) => s.at > fontsAt + 60 && s.to[2] > 0)
+        .map(({ sel, from, to }) => ({
+          sel,
+          by: Math.max(...to.map((v, i) => Math.abs(v - from[i]))),
+          text: `${from.map(Math.round)} became ${to.map(Math.round)} (x, y, w, h)`,
+        }));
+    } else {
+      // Once the first answer is drawn, nothing may move: not for a font, not for a logo.
+      // (Half a second for what opens with a motion of its own, the strip.)
+      await tab.evaluate('window.__design.until(() => window.__design.answered(), 450)');
+      await tab.evaluate('window.__design.mark()');
+      await tab.evaluate(
+        job.late === 'fonts'
+          ? 'window.__design.until(() => window.__design.fontsAt < Infinity, 200)'
+          : 'window.__design.until(() => [...document.images].every((i) => i.complete || i.loading === "lazy"), 700)',
+      );
+      moves = await moved();
+    }
+    // One cause, so one line for each screen, with the three that move most.
+    const worst = [...new Map(moves.sort((a, b) => a.by - b.by).map((m) => [m.sel, m])).values()];
+    worst.reverse();
+    if (worst.length)
+      add(
+        job.late,
+        job.page,
+        `${worst.length} things move, most of all ${worst
+          .slice(0, 3)
+          .map((m) => `${m.sel} ${m.text}`)
+          .join('; ')}`,
+        worst[0].by,
+        place,
+      );
+    return;
+  }
+  const compare = async (when) => {
+    for (const m of await moved()) add('moves', m.sel, `${m.text} (${when})`, m.by, place);
+  };
+  await tab.evaluate('window.__design.settle()');
+  await tab.evaluate('window.__design.mark()');
+  if (job.press) {
+    const hit = await tab.evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(job.press)});
+      el?.click();
+      return Boolean(el);
+    })()`);
+    if (!hit) throw new Error(`${place}: nothing matches ${job.press}`);
+    await tab.evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    await compare('just after');
+  } else {
+    const [title, artist] = SONGS[job.song];
+    for (const st of server.house(host).state.now.stations) {
+      if (st.kind === 'programme' || !st.title) continue;
+      Object.assign(st, { title, artist });
+      if (job.song === 'bare') {
+        delete st.started;
+        delete st.duration;
+      }
+    }
+    // The page asks again when it comes back into view.
+    await tab.evaluate(`document.dispatchEvent(new Event('visibilitychange'))`);
+  }
+  await tab.evaluate('window.__design.settle(250)');
+  await compare('afterwards');
+}
+
+async function prove(tab, [check, sel, css], n) {
+  await open(tab, { page: '#/', size: SIZES[0] }, `prove${n}--house`);
+  await tab.evaluate('window.__design.settle()');
+  await tab.evaluate(
+    `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(css)} }))`,
+  );
+  const found = await tab.evaluate(`window.__design.look({ inset: ${SIZES[0].inset} })`);
+  if (!found.some((f) => f.check === check && f.sel.includes(sel)))
+    throw new Error(`the check is broken: it does not find "${check}" on ${sel} with ${css}`);
+}
+
+const server = await serve(dist);
+const chrome = await startChrome();
+let broken = null;
+try {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(TABS, todo.length) }, async () => {
+      const tab = await chrome.tab();
+      await tab.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `window.__clockOffset = ${CLOCK_OFFSET_MS};${inPage}`,
+      });
+      while (next < todo.length) {
+        const n = next++;
+        const job = todo[n];
+        try {
+          if (job.kind === 'prove') await prove(tab, job.fault, n);
+          else await (job.kind === 'flow' ? flow : look)(tab, job, n);
+        } catch (error) {
+          error.message = `${job.page} @${job.size.name}: ${error.message}`;
+          throw error;
+        }
+        for (const e of tab.errors.splice(0)) pageErrors.add(`${job.page}: ${e.split('\n')[0]}`);
+      }
+    }),
+  );
+  if (args.shots) await contactSheets(await chrome.tab());
+} catch (error) {
+  broken = error;
+} finally {
+  await chrome.stop();
+  server.stop();
+  rmSync(dist, { recursive: true, force: true });
+}
+if (broken) {
+  console.error(broken);
+  process.exit(2);
+}
+
+/** Everything at one size on one picture. */
+async function contactSheets(tab) {
+  const dir = join(web, '.shots/design');
+  mkdirSync(dir, { recursive: true });
+  const esc = (s) => s.replace(/[&<]/g, (c) => (c === '&' ? '&amp;' : '&lt;'));
+  for (const [size, list] of shots) {
+    list.sort((a, b) => a.title.localeCompare(b.title));
+    const wide = Math.max(...list.map((s) => s.w));
+    const area = list.reduce((sum, s) => sum + (s.w + 12) * (s.h + 34), 0);
+    const width = Math.min(8000, Math.max(wide + 24, Math.round(Math.sqrt(area * 1.6))));
+    const html = `<!doctype html><style>
+      body { margin: 12px; background: #777; font: 13px/16px system-ui; columns: auto ${wide}px; column-gap: 12px; }
+      figure { margin: 0 0 12px; break-inside: avoid; } figcaption { color: #fff; height: 18px; overflow: hidden; }
+      img { display: block; }</style>${list
+        .map(
+          (s) =>
+            `<figure><figcaption>${esc(s.title)}</figcaption><img width="${s.w}" src="data:image/jpeg;base64,${s.data}"></figure>`,
+        )
+        .join('')}`;
+    await tab.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const { frameTree } = await tab.send('Page.getFrameTree');
+    await tab.send('Page.setDocumentContent', { frameId: frameTree.frame.id, html });
+    const height = await tab.evaluate(
+      'Promise.all([...document.images].map((i) => i.decode())).then(() => document.documentElement.scrollHeight)',
+    );
+    const { data } = await tab.send('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 80,
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height, scale: Math.min(1, 16000 / height) },
+    });
+    const file = join(dir, `${size.replaceAll(' ', '-').replace('%', '')}.jpg`);
+    writeFileSync(file, Buffer.from(data, 'base64'));
+    console.log(`contact sheet ${file} (${list.length} pictures)`);
+  }
+}
+
+// ---- parts that differ from one state of the house to another -------------------------------
+
+for (const [key, seen] of partSizes) {
+  const [size, sel] = key.split('|');
+  const { not = [], first } = FIXED_PARTS[sel];
+  const same = seen.filter((s) => !not.includes(s.set));
+  const base = same.find((s) => s.set === 'house');
+  if (!base) continue;
+  for (const { set, places } of same) {
+    const n = first ? 1 : Math.min(places.length, base.places.length);
+    for (let i = 0; i < n; i++) {
+      const [was, now] = [base.places[i], places[i]];
+      const by = Math.max(...now.map((v, k) => Math.abs(v - was[k])));
+      if (by >= 1)
+        add(
+          'moves',
+          sel,
+          `at ${was} (x, y, w, h) in "house" and ${now} in "${set}"`,
+          by,
+          `#/ ${set} @${size}`,
+        );
+    }
+  }
+}
+
+// ---- the report ----------------------------------------------------------------------------
+
+const WORDS = {
+  letters: 'LETTERS CUT',
+  short: 'SHORTENED',
+  spill: 'SPILLS OUT',
+  small: 'SMALL PICTURE',
+  large: 'LARGE PICTURE',
+  stretched: 'STRETCHED',
+  tap: 'TAP TARGET',
+  contrast: 'CONTRAST',
+  off: 'OFF SCREEN',
+  safe: 'GESTURE BAR',
+  covered: 'COVERED',
+  moves: 'MOVES',
+  answers: 'FILLS IN',
+  fonts: 'LATE FONTS',
+  logos: 'LATE LOGOS',
+};
+const known = new Map(KNOWN.map((k) => [`${k.check}|${k.sel}`, k]));
+const fresh = [];
+const old = [];
+for (const { check, sel } of ON_PURPOSE) faults.delete(`${check}|${sel}`);
+for (const [key, f] of faults) (known.has(key) ? old : fresh).push({ ...f, ...known.get(key) });
+const order = Object.keys(WORDS);
+const say = (f) => {
+  const more = f.places.length - 1;
+  console.log(`${WORDS[f.check].padEnd(14)} ${f.sel}`);
+  console.log(`               ${f.text}`);
+  console.log(`               ${f.places[0]}${more ? ` and ${more} more` : ''}`);
+};
+const sorted = (list) =>
+  list.sort(
+    (a, b) => order.indexOf(a.check) - order.indexOf(b.check) || a.sel.localeCompare(b.sel),
+  );
+
+for (const e of pageErrors) console.log(`PAGE ERROR     ${e}`);
+for (const f of sorted(fresh)) say(f);
+if (old.length) {
+  const by = Map.groupBy(old, (f) => f.owner);
+  for (const [owner, list] of by) {
+    console.log(`known: ${list.length} for ${owner} (design-check/known-faults.mjs)`);
+    if (args.known) for (const f of sorted(list)) say(f);
+  }
+}
+if (!args.only && !args.size) {
+  const gone = KNOWN.filter((k) => !faults.has(`${k.check}|${k.sel}`));
+  for (const k of gone)
+    console.log(`fixed: take it out of known-faults.mjs: ${k.check} ${k.sel} (${k.owner})`);
+}
+valuesReport(web, args.values);
+const seconds = Math.round((Date.now() - started) / 1000);
+const failed = fresh.length > 0 || pageErrors.size > 0;
+console.log(
+  `${failed ? 'FAILED' : 'ok'}: ${fresh.length} new faults, ${old.length} known, ${todo.length} pages in ${seconds} s`,
+);
+process.exit(failed ? 1 : 0);

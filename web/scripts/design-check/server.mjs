@@ -1,0 +1,91 @@
+// Serves the built page, and answers its /api calls from the page's own sample sets, so what is
+// checked is the real build and nothing reaches a speaker, a playlist or the internet.
+//
+// The host name says what to answer: http://<anything>--<set>.localhost:<port>/. Each host has a
+// pretend dashboard of its own, so a key pressed in one tab changes nothing in another. A name that
+// starts with "answers" or "fonts" gets those late.
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { registerHooks } from 'node:module';
+import { extname, join, normalize } from 'node:path';
+
+// The page's sources import each other without ".ts", which a bundler finds and Node does not.
+const API = new URL('../../src/api/', import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, next) {
+    const ours = context.parentURL?.startsWith(API);
+    if (ours && /^\.\.?\//.test(specifier) && !/\.\w+$/.test(specifier)) {
+      return next(`${specifier}.ts`, context);
+    }
+    return next(specifier, context);
+  },
+});
+const { createSampleServer } = await import('../../src/api/sample.ts');
+export const { SAMPLE_SET_NAMES } = await import('../../src/api/fixtures/sets.ts');
+
+// It is always the same evening here, so a run gives the same answer at any hour. (10:48 PM: times
+// at their widest, and a schedule that crosses midnight.) The page's own clock is set to match.
+export const CLOCK_OFFSET_MS = Date.parse('2026-12-22T22:48:00-05:00') - Date.now();
+export const TIME_ZONE = 'America/New_York';
+const clock = () => (Date.now() + CLOCK_OFFSET_MS) / 1000;
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function serve(dist) {
+  const houses = new Map();
+  const houseFor = (name) => {
+    let house = houses.get(name);
+    if (!house) {
+      house = createSampleServer({
+        set: name.split('--')[1] ?? 'house',
+        clock,
+        latencyMs: name.startsWith('answers') ? 700 : 0,
+      });
+      houses.set(name, house);
+    }
+    return house;
+  };
+
+  const server = createServer(async (req, res) => {
+    const name = (req.headers.host ?? '').split('.')[0];
+    const path = new URL(req.url, 'http://x').pathname;
+    if (path.startsWith('/api/')) {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      const answer = await houseFor(name).fetch(path, {
+        method: req.method,
+        ...(body ? { body } : {}),
+      });
+      res.writeHead(answer.status, { 'Content-Type': 'application/json' });
+      res.end(await answer.text());
+      return;
+    }
+    if (name.startsWith('fonts') && extname(path) === '.woff2') await wait(900);
+    try {
+      const file = join(dist, normalize(path === '/' ? '/index.html' : path));
+      const data = await readFile(file);
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  return {
+    url: (name, hash) => `http://${name}.localhost:${port}/${hash}`,
+    house: houseFor,
+    stop: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}

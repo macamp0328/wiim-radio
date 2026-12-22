@@ -26,6 +26,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at nine sizes in headless Chrome and measures them. About 40 seconds, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
@@ -276,6 +277,57 @@ A page can pass its own `provide(children, sample)` to wrap differently, and a s
 itself, since `render` returns any node. The default lives in `src/bench/provide.tsx`.
 
 The bench builds with the page (in its own chunk), so a preview can show every state.
+
+## The design check
+
+`npm run check:design` looks at what a person looking at the layout misses. It builds the page, serves
+**the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
+`/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
+phone sizes 360x640, 360x800, 384x832, 412x780, 412x915 and 320x568, at 412x915 enlarged to 130%
+(Android zooms the page, so that is a 317 px wide one), at 915x412 (a phone on its side) and at
+1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
+
+| It says | It means |
+| --- | --- |
+| `LETTERS CUT` | A box that hides its overflow slices through the letters. It measures the ink, not the line, and also tries `Égjpqy,` in the same place: the next song may have the tails and accents that the sample does not. |
+| `SHORTENED` | Text that does not fit is hidden, and nobody said that was meant (see the marker below). |
+| `SPILLS OUT` | Letters run out of the box they sit on. |
+| `SMALL PICTURE`, `LARGE PICTURE`, `STRETCHED` | A picture under 85% of its frame both ways, bigger than its frame, or out of shape. Station logos are stood in for by square, wide and tall ones. |
+| `TAP TARGET` | Under 40 by 40 px. |
+| `CONTRAST` | Text under 4.5:1, or 3:1 from 24 px (18.66 px bold). Every colour of a gradient counts. |
+| `OFF SCREEN`, `GESTURE BAR`, `COVERED` | Out of reach, under Android's gesture bar (24 px) when scrolled to the end, or under something else. |
+| `MOVES` | Something fixed changed size or place: when the song changed, when Save, Share, Sync or Bring up to date was pressed, or between two states of the house (`FIXED_PARTS`). A key that sinks when pressed is no move. |
+| `FILLS IN`, `LATE FONTS`, `LATE LOGOS` | What jumps on a slow first load, one line for each screen. |
+
+It exits 1 on a new fault. Faults that were there before are in `scripts/design-check/known-faults.mjs`,
+each with its owner: fix one and take its line out. That file also holds the few things that are meant.
+
+**The marker.** Text that may be shortened says so beside the rule that hides it:
+
+```css
+.saved-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  --may-cut: ellipsis; /* one line of a song's title: the whole of it is in Last 10 */
+}
+```
+
+It lets whole lines go, and lets a line end in an ellipsis. It never excuses letters cut in half.
+Use `--may-cut: moving` for words that travel through a window (a ticker), and `--may-cut: scrolls` on a box
+that is meant to scroll sideways. The marker is not inherited: put it on the box that hides.
+
+| Option (after `--`) | |
+| --- | --- |
+| `--only=status,saved` | Only these screens and bench pages (`deck` is `#/`) |
+| `--size=360x640` | Only this size: a few seconds with `--only`, for while you work |
+| `--shots` | Also a contact sheet for each size in `.shots/design/`, with every state on it. Look at it |
+| `--known` | The known faults too, with their numbers and places |
+| `--values` | Every colour and type size in a stylesheet that is not a token, by file and line. A report, not a fault. A line (or the one above it) with a comment saying `not a token: why` is left out |
+
+It also checks itself: every full or partial run first puts eight old faults back into the page and
+stops if it does not find each of them.
 
 ## Rules that hold here
 
