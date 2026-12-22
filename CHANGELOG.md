@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v55 (22 Dec 2026): The hosted site can now answer the page
+
+- New: the hosted backend answers the same questions as the Mac dashboard (stations, now playing, Last 10, Guide, Status and Share), so the new page can run against it (#92). Nothing is on the internet yet.
+- New: the hosted site works out the Christmas tree badge for each station, as the Mac does (#183).
+- New: `python3 -m hosted.local` tries the hosted backend on this computer.
+
 ## v54 (22 Dec 2026): Claude review check no longer goes red on a GitHub hiccup
 
 - Fixed: when GitHub failed to list a pull request's comments, the Claude review check could fail after Claude had already posted its review (#170). It now tries three times, and if GitHub still will not say, it logs that and passes without posting a notice.
