@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v64 (22 Dec 2026): The Christmas tree knows more Christmas songs
+
+- Changed: the tree on a station's key now counts carols and songs that never say Christmas, such as "Carol of the Bells", "What Child Is This" and "Little Saint Nick" (#219).
+- Changed: a title that is also an ordinary song, such as "River" or "Joy to the World", counts only when the artist or album agrees.
+- Fixed: an album by someone called Noel no longer counts as Christmas music.
+
 ## v63 (22 Dec 2026): Cover art for stations that send none
 
 - New: when a station names a song but sends no picture, On Air looks the sleeve up in MusicBrainz and the Cover Art Archive and shows it on the lock screen. It shows nothing when it is not sure, and it can take a minute to arrive (#174).

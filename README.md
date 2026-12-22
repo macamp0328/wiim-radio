@@ -65,9 +65,11 @@ tree on the top right corner of its key. It goes up when 6 of the
 station's last 10 songs were Christmas music and comes down when fewer than 4 of 10 were.
 Only songs from the last 75 minutes count, and with fewer than 5 of them there is no tree, so
 a talk station does not keep last night's. A song counts by the words in its title or album
-("Christmas", "Santa Claus", "Sleigh" and so on, not "Holiday" alone), or by Apple's genre
-where the dashboard already looked the song up for its length. Every station is judged by the
-same rule.
+("Christmas", "Santa Claus", "Sleigh Ride" and so on, not "Holiday" alone), by being in a list
+of known carols and songs (where a title is also an ordinary song, such as "River" or "Joy to
+the World", only when a named artist or album agrees), or by Apple's genre where the dashboard
+already looked the song up for its length. Every station is judged by the same rule. To add a
+song, add its line to `onair/christmas_songs.py`.
 
 ### The menu bar item
 
@@ -500,14 +502,14 @@ none. The sleeves were looked at where the same one had come up in a first pass 
 were judged by the album's name, and none seemed wrong. Four show a real release of the song that
 is not the album the station named. Apple's iTunes search would have found about 73 of the same
 87, faster and more reliably, but Apple only allows its artwork to be used to promote its own
-store.
+store. `tests/test_art.py`
+holds the plays and the answers.
 
 MusicBrainz is often too busy to answer, for everyone at once (two searches in three on the
 afternoon of 22 Dec, even well under one a second). On Air waits as long as it asks and tries again
 for as long as the song is on, a little less often each time. Measured that afternoon on the 34 songs
 that started without art over 20 minutes, 20 had a sleeve within a minute and 25 within three; before
 this waiting, 5 and 11.
-`tests/test_art.py` holds the plays and the answers.
 
 ## Where the programme guide comes from
 

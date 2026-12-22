@@ -31,7 +31,8 @@ from typing import Callable, Dict, List, NamedTuple, Optional
 from onair import nowplaying
 from onair.stations import Station
 
-USER_AGENT = "OnAir/1.0 (internet radio cover art lookup)"
+# MusicBrainz wants a way to reach whoever asks: the project's address, never a person's (Miles, 22 Dec 2026)
+USER_AGENT = "OnAir/1.0 ( https://github.com/macamp0328/wiim-radio )"
 SEARCH = "https://musicbrainz.org/ws/2/recording?"
 COVER = "https://coverartarchive.org/release-group/{}/front-500"    # 500 px: enough for a lock screen
 GAP = 1.1                   # seconds between two requests to MusicBrainz
