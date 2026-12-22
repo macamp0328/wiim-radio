@@ -21,8 +21,9 @@ answers the page. The music itself never goes through either: a phone gets it st
   AWS tells the budget alert about costs only every 8 to 12 hours, so a few dollars could be gone before the
   email comes. Then `python3 -m hosted.deploy off` stops it.
 - **On a new AWS account, that limit can grow.** AWS raises it by itself as the account is used, and then a flood
-  could cost more than $5 a day until you run `python3 -m hosted.deploy api` again, which sets the site's own caps.
-  Do that if AWS says your Lambda limit went up, and once a month or so while the deploy still says "too few to divide up".
+  could cost more than $5 a day. The site can have its own, lower caps once the limit is 108 or more: ask AWS for a
+  higher one (free: Service Quotas, AWS Lambda, Concurrent executions), then run `python3 -m hosted.deploy api` again.
+  It says "too few to divide up" for as long as the limit is too low. In a flood, use `off`.
 - The code's storage is a fraction of a cent a year. The domain costs what it does today.
 
 ## Choices to make first
