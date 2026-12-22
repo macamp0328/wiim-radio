@@ -9,6 +9,7 @@
     python3 -m hosted.deploy down       delete the site (--everything: the budget and the bucket too)
 
     --new-password                      also ask for a new password, which logs everyone out
+    --youtube-key                       also ask for a YouTube search key, so that Share sends a song's link
     --new-secret                        also make a new secret between Cloudflare and AWS
 
 docs/going-live.md is the list to follow; README.md ("Deploying") says how it works. It uses the `aws`
@@ -18,15 +19,17 @@ command as it is signed in, and Cloudflare's `wrangler` through npx, which insta
 shown before any of them is made. Answers are typed in a terminal, so nothing can say yes for Miles.
 
 **The right account.** The region is fixed here. `first` wants the account's last four digits typed;
-every other command wants the stack that `first` made, and refuses an account without it.
+every other command wants the stack that `first` made, and refuses an account without it. `down` wants the
+digits too, and is content with either stack.
 
-**Secrets.** The password is typed and only its hash is used. The keys are made here. Each goes to a
+**Secrets.** The password is typed and only its hash is used. The other keys are made here. Each goes to a
 command through its standard input and never in its arguments, where `ps` and the shell's history
 would have it, and none is printed or written to a file. AWS keeps them as settings of the API's
 function, and `page` reads the one it needs from there, so a deploy that stopped half way can simply
 be run again.
 """
 import argparse
+import getpass
 import hashlib
 import json
 import os
@@ -66,14 +69,15 @@ def project() -> str:
 class Deploy:
     def __init__(self, run: Run = subprocess.run, ask: Callable[[str], str] = input,
                  say: Callable[..., None] = print, nap: Callable[[float], None] = time.sleep,
-                 new_password: Callable[[], Any] = auth._ask):
-        self.run, self.ask, self.say, self.nap, self.new_password = run, ask, say, nap, new_password
+                 new_password: Callable[[], Any] = auth._ask, hidden: Callable[[str], str] = getpass.getpass):
+        self.run, self.ask, self.say, self.nap = run, ask, say, nap
+        self.new_password, self.hidden = new_password, hidden
         self._secrets: List[str] = []       # what must never be printed, whoever says it
 
     # ---- the two command line tools ------------------------------------------------
     def _clean(self, text: str) -> str:
         for secret in self._secrets:
-            text = text.replace(secret, "(secret)")
+            text = text.replace(secret, "(secret)") if secret else text
         return text.strip()
 
     def aws(self, *args: str, parameters: Optional[List[dict]] = None) -> dict:
@@ -137,7 +141,7 @@ class Deploy:
             if "does not exist" in str(e):
                 return None
             raise
-        return {"status": found["StackStatus"],
+        return {"status": found["StackStatus"], "id": found.get("StackId", name),
                 "outputs": {o["OutputKey"]: o["OutputValue"] for o in found.get("Outputs", [])},
                 "parameters": {p["ParameterKey"]: p.get("ParameterValue", "") for p in found.get("Parameters", [])}}
 
@@ -166,11 +170,11 @@ class Deploy:
         this = ("--stack-name", name, "--change-set-name", change)
         # a first try that fails leaves nothing behind
         kind = ("--change-set-type", "CREATE", "--on-stack-failure", "DELETE") if new else ("--change-set-type", "UPDATE")
-        self.aws("cloudformation", "create-change-set", *this, *kind,
-                 "--capabilities", "CAPABILITY_IAM", "CAPABILITY_AUTO_EXPAND",
-                 *(("--use-previous-template",) if template is None else ("--template-body", f"file://{HERE / template}")),
-                 parameters=[{"ParameterKey": k, "ParameterValue": v} for k, v in parameters.items()]
-                 + [{"ParameterKey": k, "UsePreviousValue": True} for k in kept])
+        made = self.aws("cloudformation", "create-change-set", *this, *kind,
+                        "--capabilities", "CAPABILITY_IAM", "CAPABILITY_AUTO_EXPAND",
+                        *(("--use-previous-template",) if template is None else ("--template-body", f"file://{HERE / template}")),
+                        parameters=[{"ParameterKey": k, "ParameterValue": v} for k, v in parameters.items()]
+                        + [{"ParameterKey": k, "UsePreviousValue": True} for k in kept])
 
         def drop() -> None:
             self.aws("cloudformation", "delete-stack", "--stack-name", name) if new else \
@@ -203,10 +207,12 @@ class Deploy:
             raise
         self.aws("cloudformation", "execute-change-set", *this)
         self.say("Working on it. A minute or three.")
-        self.settled(name)
+        self.settled(name, made.get("StackId", name))
         return True
 
-    def settled(self, name: str, gone: bool = False) -> None:
+    def settled(self, name: str, known_as: str = "", gone: bool = False) -> None:
+        """Wait until AWS is done. `known_as` is the stack's full id, which still finds what happened to
+        one that failed and was removed."""
         def looked() -> Optional[str]:
             held = self.stack(name)
             if held is None:
@@ -216,13 +222,13 @@ class Deploy:
         state = self._until(looked, name)
         if state in (("gone",) if gone else ("CREATE_COMPLETE", "UPDATE_COMPLETE")):
             return
-        why = ""
-        if state != "gone":
-            events = self.aws("cloudformation", "describe-stack-events", "--stack-name", name,
-                              "--max-items", "60").get("StackEvents", [])
-            why = "\n".join(f"  {e['LogicalResourceId']}: {e.get('ResourceStatusReason', '')}"
-                            for e in reversed(events) if e["ResourceStatus"].endswith("_FAILED"))
-        raise Stop(f"That did not work ({name}: {state}); AWS put back what was there before.\n{self._clean(why)}")
+        events = self.aws("cloudformation", "describe-stack-events", "--stack-name", known_as or name,
+                          "--max-items", "60").get("StackEvents", [])
+        why = "\n".join(f"  {e['LogicalResourceId']}: {e.get('ResourceStatusReason', '')}"
+                        for e in reversed(events) if e["ResourceStatus"].endswith("_FAILED"))
+        after = {"gone": "AWS removed what it had made", "UPDATE_ROLLBACK_COMPLETE": "AWS put back what was there before"}.get(
+            state, "look at the stack in the AWS console")
+        raise Stop(f"That did not work ({name}: {state}); {after}.\n{self._clean(why)}")
 
     # ---- the commands --------------------------------------------------------------
     def first(self) -> None:
@@ -231,8 +237,11 @@ class Deploy:
                  "on its way to a dollar, and a private bucket for the site's code. Both are free or under a cent a year.")
         self.typed_digits(account, "Is this the account the site should live in?")
         parameters = {}
-        if not self.stack(FIRST):
+        held = self.stack(FIRST)
+        if not held or held["status"] == "REVIEW_IN_PROGRESS":      # a try that was left at the question
             email = self.ask("Where should the alerts go? Your email address: ").strip()
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                raise Stop("That is not an email address. Nothing was changed.")
             self._secrets.append(email)
             parameters["AlertEmail"] = email
         self.change(FIRST, "first.yaml", parameters)
@@ -247,7 +256,7 @@ class Deploy:
         self.say(f"Commit {commit}" + ("." if merged else ", which is NOT in main yet."))
         return commit
 
-    def api(self, new_password: bool = False, new_secret: bool = False) -> None:
+    def api(self, new_password: bool = False, new_secret: bool = False, youtube_key: bool = False) -> None:
         bucket = self.right_account()["Bucket"]
         commit = self._commit()
         held = self.stack(SITE)
@@ -260,6 +269,8 @@ class Deploy:
             parameters.update(PasswordHash=auth.hash_password(password), CookieKey=secrets.token_urlsafe(48))
         if new or new_secret:
             parameters["ProxySecret"] = secrets.token_urlsafe(48)
+        if youtube_key:
+            parameters["YouTubeApiKey"] = self.hidden("The YouTube search key (nothing shows; Enter for none): ").strip()
         self._secrets += parameters.values()
         packed = package.build()
         key = f"{commit}-{hashlib.sha256(packed.read_bytes()).hexdigest()[:12]}.zip"
@@ -323,7 +334,7 @@ class Deploy:
         listed = self.aws("s3api", "list-objects-v2", "--bucket", bucket).get("Contents", [])
         older = sorted((o for o in listed if o["Key"] != running), key=lambda o: o["LastModified"], reverse=True)[:9]
         if not older:
-            raise Stop("There is no other code to go back to. Code is kept for 90 days.")
+            raise Stop("There is no other code to go back to.")
         self.say(f"Running now: {running}\nEarlier:")
         for n, item in enumerate(older, 1):
             self.say(f"  {n}  {item['Key']}  put there {item['LastModified'][:16].replace('T', ' ')}")
@@ -361,11 +372,11 @@ class Deploy:
         self.typed_digits(account, "Delete it?")
         if site:
             self.aws("cloudformation", "delete-stack", "--stack-name", SITE)
-            self.settled(SITE, gone=True)
+            self.settled(SITE, site["id"], gone=True)
         if first and everything:
             self.aws("s3", "rm", f"s3://{first['outputs']['Bucket']}", "--recursive", "--only-show-errors")
             self.aws("cloudformation", "delete-stack", "--stack-name", FIRST)
-            self.settled(FIRST, gone=True)
+            self.settled(FIRST, first["id"], gone=True)
         self.say("Gone from AWS. The page is still on Cloudflare and says it cannot reach the radio. To delete it: Workers\n"
                  f"& Pages, {project()}, Custom domains (remove the domain), then Settings, Delete project.")
 
@@ -377,11 +388,12 @@ def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) 
                         choices=["first", "all", "api", "page", "back", "off", "on", "down"])
     parser.add_argument("--new-password", action="store_true")
     parser.add_argument("--new-secret", action="store_true")
+    parser.add_argument("--youtube-key", action="store_true")
     parser.add_argument("--everything", action="store_true")
     args = parser.parse_args(argv)
     if args.new_secret and args.what != "all":
         parser.error("--new-secret needs both sides changed: python3 -m hosted.deploy --new-secret")
-    if args.new_password and args.what not in ("all", "api") or args.everything and args.what != "down":
+    if (args.new_password or args.youtube_key) and args.what not in ("all", "api") or args.everything and args.what != "down":
         parser.error("that option does not go with that command")
     if deploy is None:
         if not sys.stdin.isatty():
@@ -396,7 +408,7 @@ def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) 
         if args.what == "first":
             deploy.first()
         if args.what in ("all", "api"):
-            deploy.api(args.new_password, args.new_secret)
+            deploy.api(args.new_password, args.new_secret, args.youtube_key)
         if args.what in ("all", "page"):
             deploy.page()
         if args.what == "back":

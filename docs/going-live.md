@@ -33,6 +33,9 @@ answers the page. The music itself never goes through either: a phone gets it st
 2. **The password** for the site: 12 characters or more. Four unrelated words are good. You will give it to people.
 3. **`www.impressivelyadequate.com` too?** Suggested: no, not now.
 
+Settled already: the site starts without a YouTube key, so Share sends the song's name, the station and the site's address.
+The table at the end says how to add one.
+
 ## Part 1: only you can do these
 
 Do them in this order. Nothing here costs anything.
@@ -134,6 +137,7 @@ the typing is yours. They run from a clean copy of `main`.
 | --- | --- |
 | Put a new version up | `python3 -m hosted.deploy`, from a clean copy of `main`. Merging changes nothing by itself. |
 | Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
+| Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back` |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
 | Stop AWS at once | `python3 -m hosted.deploy off`, and `on` to undo it |

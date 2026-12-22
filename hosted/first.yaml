@@ -33,7 +33,8 @@ Resources:
             {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE}
           Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
 
-  Bundles:                       # about 100 KB a deploy: under a cent a year, and gone after 90 days
+  Bundles:                       # about 100 KB a deploy: under a cent a year. None is
+                                 # thrown away: AWS fetches the running one again when a change has to be put back
     Type: AWS::S3::Bucket
     Properties:
       PublicAccessBlockConfiguration:
@@ -41,9 +42,6 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
-      LifecycleConfiguration:
-        Rules:
-          - {Id: old-code, Status: Enabled, ExpirationInDays: 90}
 
 Outputs:
   Bucket:

@@ -198,7 +198,7 @@ in Chrome all 13 stations played under the page's content policy with nothing re
 - **AWS** is two CloudFormation stacks in `us-east-1`: `onair-first` (`first.yaml`) and `onair-site`
   (`template.yaml`). Every change is a change set, so AWS's own list of what will be made, changed or deleted is
   shown before the yes. A first try that fails is removed again, and a failed change is put back.
-- **The right account** is one that has `onair-first`; every command but `first` refuses any other. No account
+- **The right account** is one that has `onair-first`; every command but `first` refuses any other (`down` also takes one with only `onair-site`, and wants the account's digits). No account
   number is in the repository.
 - **Secrets** go to `aws` and `wrangler` through their standard input, never as arguments, and are never printed.
   They are kept as settings of the API's function, which anyone who can sign in to the AWS account can read. The proxy's
@@ -206,7 +206,8 @@ in Chrome all 13 stations played under the page's content policy with nothing re
 - **The order matters twice.** The code is uploaded after the yes and before the change. Cloudflare gives a deployment the
   secrets that exist when it is made, so they are set before the page goes up. After `--new-secret` the site is shut for the
   minute between the two halves, and an older deployment of the page no longer fits.
-- **`back`** runs an earlier bundle with today's template. Bundles are kept for 90 days.
+- **`back`** runs an earlier bundle with the template that is live. Every bundle is kept, for that and because AWS fetches
+  the running one again when a change has to be put back.
 - **The page** is uploaded by wrangler to a "direct upload" Pages project. Cloudflare does not let such a project be tied to
   GitHub later; a GitHub workflow that runs the same commands would be the way to automate it.
 - **Another domain:** `SITE` in `check_site.py`, `name` in `web/wrangler.jsonc`, and the custom domain in Cloudflare.

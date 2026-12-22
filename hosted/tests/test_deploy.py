@@ -20,10 +20,10 @@ CHANGES_AWS = ("execute-change-set", "delete-stack", "cp", "rm", "put-function-c
 class Machine:
     """What `subprocess.run` is given, and an AWS account that remembers its stacks."""
 
-    def __init__(self, stacks=(), unreserved=1000, dirty="", projects=(), accounts=1, changed=True):
+    def __init__(self, stacks=(), unreserved=1000, dirty="", projects=(), accounts=1, changed=True, fails=False):
         self.stacks = {name: dict(found) for name, found in dict(stacks).items()}
         self.unreserved, self.dirty, self.projects, self.changed = unreserved, dirty, list(projects), changed
-        self.accounts, self.calls, self.pending = accounts, [], None
+        self.accounts, self.calls, self.pending, self.fails = accounts, [], None, fails
 
     def __call__(self, command, input=None, **_):
         self.calls.append((list(command), input))
@@ -63,6 +63,12 @@ class Machine:
                 "Parameters": [{"ParameterKey": k, "ParameterValue": v} for k, v in found["parameters"].items()]}]})
         if action == "create-change-set":
             self.pending = {p["ParameterKey"]: p.get("ParameterValue") for p in json.loads(given)}
+            return json.dumps({"StackId": f"arn:{option('--stack-name')}/1"})
+        if action == "describe-stack-events":
+            if not option("--stack-name").startswith("arn:"):
+                raise KeyError(option("--stack-name"))      # a stack that is gone is found by its id only
+            return json.dumps({"StackEvents": [
+                {"LogicalResourceId": "Table", "ResourceStatus": "CREATE_FAILED", "ResourceStatusReason": "no room"}]})
         if action == "describe-change-set":
             if not self.changed:
                 return json.dumps({"Status": "FAILED", "StatusReason": "The submitted information didn't contain changes."})
@@ -70,6 +76,9 @@ class Machine:
                 "Action": "Modify", "Replacement": "True", "LogicalResourceId": "Table", "ResourceType": "AWS::DynamoDB::Table"}}]})
         if action == "execute-change-set":
             name = option("--stack-name")
+            if self.fails:
+                self.stacks.pop(name, None)     # as --on-stack-failure DELETE does
+                return ""
             self.stacks[name] = {"parameters": {}, "outputs": {"Bucket": "b"} if name == deploy.FIRST
                                  else {"ApiUrl": URL, "ApiName": "api"}}
         if action == "delete-stack":
@@ -103,7 +112,7 @@ class Deploys(unittest.TestCase):
             return left.pop(0)
 
         hand = deploy.Deploy(machine, ask, lambda *a: said.append(" ".join(map(str, a))), lambda s: None,
-                             lambda: (password, ""))
+                             lambda: (password, ""), lambda question: "a-youtube-key")
         err = io.StringIO()
         with redirect_stderr(err):
             code = deploy.main(list(argv), hand)
@@ -228,6 +237,26 @@ class Deploys(unittest.TestCase):
             self.assertEqual(self.go(machine, "back", answers=[answer])[0], 1)
             self.assertFalse(machine.ran("create-change-set"))
 
+    def test_a_first_try_that_fails_says_why(self):
+        code, said = self.go(Machine(READY, fails=True))
+        self.assertEqual(code, 1)
+        self.assertIn("Table: no room", said)
+        self.assertIn("removed what it had made", said)
+
+    def test_first_wants_an_address_even_after_a_try_that_was_left_at_the_question(self):
+        left = {deploy.FIRST: {"status": "REVIEW_IN_PROGRESS", "outputs": {}, "parameters": {}}}
+        machine = Machine(left)
+        self.assertEqual(self.go(machine, "first", answers=["3333", ""])[0], 1)
+        self.assertFalse(machine.ran("create-change-set"))
+        self.assertEqual(self.go(machine, "first", answers=["3333", "miles@example.org", "y"])[0], 0)
+        self.assertEqual(machine.pending, {"AlertEmail": "miles@example.org"})
+
+    def test_a_youtube_key_can_be_added_later_and_is_not_shown(self):
+        machine = Machine(LIVE)
+        said = self.go(machine, "api", "--youtube-key")[1]
+        self.assertEqual(machine.pending["YouTubeApiKey"], "a-youtube-key")
+        self.assertNotIn("a-youtube-key", said + json.dumps([c for c, _ in machine.calls]))
+
     def test_off_and_on(self):
         machine = Machine(LIVE)
         self.go(machine, "off")
@@ -269,6 +298,7 @@ class Files(unittest.TestCase):
         self.assertIn("BudgetLimit: {Amount: 1, Unit: USD}", first)
         self.assertIn("IncludeCredit: false", first)
         self.assertNotIn("Default:", first)
+        self.assertNotIn("Expiration", first)       # the bundle that runs has to stay
         self.assertNotRegex(first, r"[\w.]+@[\w]+\.[a-z]+")
 
 
