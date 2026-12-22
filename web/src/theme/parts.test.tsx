@@ -72,22 +72,29 @@ describe('ScreenFrame and LinkRow', () => {
     expect(back).toHaveAttribute('data-tone', 'amber');
   });
 
-  it('lets a screen fill the small text beside its heading, or draws it in place without a frame', () => {
-    const { unmount } = render(
-      <ScreenFrame title="Saved songs">
-        <ScreenAside>9 saved</ScreenAside>
-      </ScreenFrame>,
-    );
-    expect(screen.getByRole('banner')).toHaveTextContent('Saved songs9 saved');
-    unmount();
-    render(<ScreenAside>9 saved</ScreenAside>);
-    expect(screen.getByText('9 saved')).toBeInTheDocument();
-  });
-
   it('goes back to the deck unless told otherwise, and can be bare', () => {
     render(<ScreenFrame title="Screensaver" bare />);
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to the deck' })).toHaveAttribute('href', '#/');
+  });
+
+  it('puts a screen\u2019s own small text beside its heading', () => {
+    const page = (words: string) => (
+      <ScreenFrame title="Saved songs">
+        <ScreenAside>{words}</ScreenAside>
+      </ScreenFrame>
+    );
+    const { container, rerender } = render(page('9 saved'));
+    const aside = container.querySelector('.screen-head > .screen-aside');
+    expect(aside).toHaveTextContent('9 saved');
+    expect(container.querySelector('.screen-body')).toBeEmptyDOMElement();
+    rerender(page('10 saved'));
+    expect(aside).toHaveTextContent('10 saved');
+  });
+
+  it('draws that text where it is written when there is no frame', () => {
+    render(<ScreenAside>9 saved</ScreenAside>);
+    expect(screen.getByText('9 saved')).toHaveClass('screen-aside');
   });
 
   it('leads to another screen with a row that reads as one link', () => {

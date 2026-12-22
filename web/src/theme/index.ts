@@ -53,3 +53,4 @@ export {
   stationStyle,
 } from './station';
 export { Toast, type ToastTone } from './Toast';
+export { usePicture } from './usePicture';

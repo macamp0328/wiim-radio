@@ -3,13 +3,11 @@ import { createPortal } from 'react-dom';
 import { BackIcon, ChevronIcon } from './icons';
 import { KeyLink } from './Key';
 
-/** The place at the right of the heading: null until it is drawn, undefined outside a frame. */
-const AsideSlot = createContext<HTMLElement | null | undefined>(undefined);
-
 export interface ScreenFrameProps {
   /** The heading, and the name of the region for screen readers. */
   title: string;
-  /** Small text at the right of the heading ("round the back"). */
+  /** Small text at the right of the heading ("round the back"). A screen whose words change with
+      its data leaves this out and draws a `ScreenAside`. */
   aside?: string;
   /** Where the back crumb goes. Default: the deck. */
   backHref?: string;
@@ -18,6 +16,19 @@ export interface ScreenFrameProps {
   /** Full bleed: no heading and no padding, only the back crumb floating at the bottom. */
   bare?: boolean;
   children?: ReactNode;
+}
+
+/** The frame's place for a `ScreenAside`: undefined outside a frame, null before it is drawn. */
+const AsideSlot = createContext<HTMLElement | null | undefined>(undefined);
+
+/**
+ * Small text at the right of the screen's own heading, from inside the screen ("9 saved"). On the
+ * bench, where a piece is drawn without its frame, it stands where it is written.
+ */
+export function ScreenAside({ children }: { children?: ReactNode }) {
+  const slot = useContext(AsideSlot);
+  if (slot === undefined) return <p className="screen-aside">{children}</p>;
+  return slot ? createPortal(children, slot) : null;
 }
 
 /**
@@ -61,17 +72,6 @@ export function ScreenFrame({
       </KeyLink>
     </section>
   );
-}
-
-/**
- * Small text at the right of the screen's own heading, for a screen that has something to say there
- * that changes ("9 saved"). For one without a fixed `aside`. On the bench, outside a frame, it is
- * drawn where it stands.
- */
-export function ScreenAside({ children }: { children: ReactNode }) {
-  const slot = useContext(AsideSlot);
-  if (slot === undefined) return <p className="screen-aside">{children}</p>;
-  return slot ? createPortal(children, slot) : null;
 }
 
 export interface LinkRowProps {
