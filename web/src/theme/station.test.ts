@@ -46,6 +46,7 @@ describe('station colours', () => {
       [
         '--st-deep',
         '--st-face',
+        '--st-face-faded',
         '--st-glow',
         '--st-halo',
         '--st-lip',

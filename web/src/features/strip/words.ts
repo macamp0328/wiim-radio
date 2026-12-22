@@ -12,26 +12,8 @@ export function timeText(p: Progress, duration: number): string {
   return `${mmss(Math.min(duration, Math.max(0, p.elapsed)))} / ${mmss(duration)}`;
 }
 
-/**
- * Two or three letters for the logo square when a station has no logo (or it will not load):
- * "The Current" is TC, "KUTX" is KU, "WYEP 91.3" is WY.
- */
-export function markOf(name: string): string {
-  const words = name
-    .replace(/[^\p{L}\p{N} ]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  const named = words.filter((w) => !/^\d+$/.test(w));
-  const use = named.length ? named : words;
-  if (use.length > 1) {
-    return use
-      .slice(0, 3)
-      .map((w) => w.charAt(0))
-      .join('')
-      .toUpperCase();
-  }
-  return (use[0] ?? '?').slice(0, 2).toUpperCase();
-}
+/** The screensaver still asks for the letters here; new code takes `stationMark` from the theme. */
+export { stationMark as markOf } from '../../theme';
 
 const DAY = 24 * 60 * 60;
 
@@ -115,12 +97,13 @@ export function showLine(st: Station): string {
   return lead && then ? `${lead}. ${then}` : lead || then;
 }
 
-export type StripState = 'playing' | 'tuning' | 'stopped' | 'quiet';
+/** `loading`: the first answer is not in, so the strip does not yet know, and says nothing. */
+export type StripState = 'loading' | 'playing' | 'tuning' | 'stopped' | 'quiet';
 
 /**
  * What a screen reader is told when the song changes. It is the same words for the whole of a
  * song, so the live region speaks once per song and not on every tick of the progress. It is
- * empty while tuning and when stopped.
+ * empty while tuning, when stopped and before the first answer.
  */
 export function announcement(
   state: StripState,

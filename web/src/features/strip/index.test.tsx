@@ -15,7 +15,7 @@ import {
 } from '../../api';
 import { TUNE_MIN_MS } from '../tuning';
 import Strip from './index';
-import { announcement, footLine, markOf, mmss, noSpeakers, showLine } from './words';
+import { announcement, footLine, mmss, noSpeakers, showLine } from './words';
 
 function strip(set: SampleSetName, node: ReactNode = <Strip />) {
   return render(<OnAirSample set={set}>{node}</OnAirSample>);
@@ -160,6 +160,34 @@ describe('strip: progress by the server clock', () => {
     });
     expect(Number(bar().getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(89);
     expect(region()).toHaveTextContent(/1:[3]\d \/ 4:00/);
+    store.destroy();
+  });
+});
+
+describe('strip: before the first answer', () => {
+  it('claims nothing, and opens at once when a station is playing', async () => {
+    const server = createSampleServer({ set: 'house' });
+    const store = createStore({
+      client: createClient({ fetch: server.fetch }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Strip />
+      </OnAirProvider>,
+    );
+    const before = region();
+    expect(before).toHaveAttribute('data-state', 'loading');
+    expect(before).not.toHaveTextContent(/\S/);
+    await act(async () => {
+      await store.getSnapshot().actions.refresh();
+    });
+    expect(region()).toHaveAttribute('data-state', 'playing');
+    // a new box, so its height has nothing to move from
+    expect(region()).not.toBe(before);
     store.destroy();
   });
 });
@@ -326,13 +354,6 @@ describe('strip: words', () => {
     expect(mmss(-4)).toBe('0:00');
   });
 
-  it('makes a mark for a station with no logo', () => {
-    expect(markOf('The Current')).toBe('TC');
-    expect(markOf('KUTX')).toBe('KU');
-    expect(markOf('WYEP 91.3')).toBe('WY');
-    expect(markOf('104.5 Dave FM')).toBe('DF');
-  });
-
   it('writes the foot line: the show and when it ends, nothing else', () => {
     const st = sampleSet('house').now.stations.find((s) => s.slot === 4);
     if (!st) throw new Error('no slot 4');
@@ -424,7 +445,7 @@ describe('strip: no speakers are on', () => {
 
   it('is not said while the first answer is still loading', () => {
     mount({ set: 'no-speakers', ask: true });
-    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).toHaveAttribute('data-state', 'loading');
     expect(region()).not.toHaveTextContent('No speakers are on');
   });
 

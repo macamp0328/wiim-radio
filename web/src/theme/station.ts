@@ -14,6 +14,8 @@ export type StationLook = Pick<Look, 'hue' | 'lightness'>;
 export interface StationColours {
   /** The key's face: a gradient from pale to full. */
   face: string;
+  /** The same face on a key that is faded: the hue is still there, most of the colour is not. */
+  faceFaded: string;
   /** The bright edge under the key's face. */
   lip: string;
   /** The key's side (its depth). */
@@ -43,6 +45,7 @@ const lightOf = (l: number) => (Number.isFinite(l) ? clamp(l, 0.3, 0.95) : 0.75)
 /** What a station with no look wears: cream plastic and an unlit sign. */
 export const NEUTRAL_COLOURS: StationColours = {
   face: 'var(--key-cream)',
+  faceFaded: 'color-mix(in srgb, var(--key-cream) 35%, var(--faceplate))',
   lip: 'var(--key-cream)',
   side: 'var(--key-cream-side)',
   deep: 'var(--ink)',
@@ -62,6 +65,7 @@ export function stationColours(look: StationLook | null | undefined): StationCol
   const neon = `oklch(${L} 0.26 ${h})`;
   return {
     face: `linear-gradient(oklch(0.91 0.09 ${h}), oklch(0.85 0.13 ${h}) 45%, oklch(0.79 0.14 ${h}))`,
+    faceFaded: `linear-gradient(oklch(0.91 0.035 ${h}), oklch(0.86 0.05 ${h}))`,
     lip: `oklch(0.68 0.15 ${h})`,
     side: `oklch(0.56 0.15 ${h})`,
     deep: `oklch(0.45 0.17 ${h})`,
@@ -84,6 +88,7 @@ export function stationStyle(look: StationLook | null | undefined): CSSPropertie
   const c = stationColours(look);
   return {
     '--st-face': c.face,
+    '--st-face-faded': c.faceFaded,
     '--st-lip': c.lip,
     '--st-side': c.side,
     '--st-deep': c.deep,

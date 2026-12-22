@@ -11,7 +11,7 @@ import {
 } from '../../api';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, StationKey } from './StationKey';
-import { longWord, markOf, shortName, songBox, spokenName } from './what';
+import { longWord, shortName, songBox, spokenName } from './what';
 
 function Toasts() {
   const { toast } = useOnAir();
@@ -447,11 +447,7 @@ describe('the logo', () => {
 });
 
 describe('words', () => {
-  it('makes a mark from a name', () => {
-    expect(markOf('The Current')).toBe('TC');
-    expect(markOf('KEXP 90.3')).toBe('KEX');
-    expect(markOf('104.5 Dave FM')).toBe('DF');
-    expect(markOf('WNCU')).toBe('WNC');
+  it('prints the name without its frequency', () => {
     expect(shortName('KEXP 90.3')).toBe('KEXP');
     expect(shortName('104.5 Dave FM')).toBe('104.5 Dave FM');
   });
