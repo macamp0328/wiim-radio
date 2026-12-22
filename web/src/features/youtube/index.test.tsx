@@ -130,7 +130,7 @@ describe('the three cases', () => {
       set.now.youtube = { ...set.now.youtube, playlist_url: 'https://music.youtube.com/playlist' };
     show(createSampleStore({ set }).store);
     await act(async () => {});
-    expect(screen.getByRole('link', { name: 'On Air' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'On Air, late evenings' })).toHaveAttribute(
       'href',
       'https://music.youtube.com/playlist',
     );

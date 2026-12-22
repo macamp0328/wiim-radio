@@ -64,6 +64,20 @@ describe('the More screen in the house', () => {
     expect(screen.getByText('2 of 3 streamers are on')).toBeInTheDocument();
   });
 
+  it('does not say a streamer in some other group is playing', () => {
+    const set = sampleSet('house');
+    const kitchen = set.now.devices?.[1];
+    if (!kitchen) throw new Error('sample house is missing streamers');
+    kitchen.synced = false;
+    render(
+      <OnAirSample set={set}>
+        <More />
+      </OnAirSample>,
+    );
+    expect(screen.getByText('Kitchen').closest('li')).toHaveTextContent('Kitchenready');
+    expect(screen.getAllByText('playing')).toHaveLength(2);
+  });
+
   it('says ready when nothing plays', () => {
     showOn('stopped');
     expect(screen.getAllByText('ready')).toHaveLength(3);
@@ -110,7 +124,8 @@ describe('the More screen in the house', () => {
   it('counts the saved songs and the ones waiting to sync', () => {
     showOn('house');
     expect(link(/^Saved songs/)).toHaveTextContent('3 saved. 1 waiting to sync');
-    expect(link(/^YouTube Music/)).toHaveTextContent('Connected. Songs go to your On Air playlist');
+    // Never the playlist's name, which can be too long for the line.
+    expect(link(/^YouTube Music/)).toHaveTextContent('Connected. Songs go to your playlist');
   });
 
   it('says when every saved song is in YouTube Music, and when none is saved', () => {

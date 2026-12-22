@@ -37,6 +37,7 @@ export {
   songKey,
   songProgress,
   songWords,
+  stateOf,
   thenLine,
 } from './helpers';
 export type { OnAirProviderProps } from './react';

@@ -412,7 +412,7 @@ describe('saving, sharing and the saved list', () => {
     expect(view(s).savedCount).toBe(4);
     expect(view(s).toast).toMatchObject({
       kind: 'ok',
-      message: 'Added to "On Air" on YouTube Music',
+      message: 'Added to "On Air, late evenings" on YouTube Music',
     });
     expect(view(s).isSaving(row.title, row.artist)).toBe(false);
     await vi.waitFor(() => expect(view(s).saved.data?.items).toHaveLength(4));
@@ -441,7 +441,7 @@ describe('saving, sharing and the saved list', () => {
     };
     const first = await view(s).actions.save(song);
     expect(first?.status).toBe('already_saved');
-    expect(view(s).toast?.message).toBe('Already in "On Air"');
+    expect(view(s).toast?.message).toBe('Already in "On Air, late evenings"');
     expect(view(s).savedCount).toBe(3);
   });
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deckFonts } from './fonts';
 import { readCss } from './readCss';
 
 const files = import.meta.glob('./fonts/*', { query: '?url', import: 'default' });
@@ -25,10 +26,32 @@ describe('fonts', () => {
     expect(faces).not.toBe('');
     const urls = [...faces.matchAll(/url\(["']?([^)"']+)["']?\)/g)].map((m) => m[1]);
     expect(urls).toHaveLength(4);
-    for (const url of urls) expect(url).toMatch(/^\.\/fonts\/[\w-]+\.woff2$/);
+    for (const url of urls) expect(url).toMatch(/^\.\/fonts\/[\w-]+\.woff2(\?inline)?$/);
     expect(faces).toMatch(/Bagel Fat One/);
     expect(faces).toMatch(/VT323/);
     expect(faces).toMatch(/Caveat/);
+  });
+
+  it('come with the style sheet where the page is set in them, so no heading is drawn without', () => {
+    const inline = [...(css['theme/fonts.css'] ?? '').matchAll(/fonts\/([\w-]+)\.woff2\?inline/g)];
+    expect(inline.map((m) => m[1])).toEqual([
+      'bagel-fat-one-latin-400-normal',
+      'vt323-latin-400-normal',
+    ]);
+  });
+
+  it('are waited for before the page is drawn, and a browser that has no say in it still draws', async () => {
+    const asked: string[] = [];
+    const load = (font: string) => {
+      asked.push(font);
+      return font.includes('VT323') ? Promise.reject(new Error('no')) : Promise.resolve([]);
+    };
+    vi.stubGlobal('document', { fonts: { load } });
+    await deckFonts();
+    expect(asked).toEqual(['16px "Bagel Fat One"', '16px "VT323"']);
+    vi.stubGlobal('document', {});
+    await deckFonts();
+    vi.unstubAllGlobals();
   });
 
   it('are the only thing in any stylesheet that names a font file; no stylesheet reaches an outside host', () => {

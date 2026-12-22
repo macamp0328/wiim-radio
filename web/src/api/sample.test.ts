@@ -174,6 +174,20 @@ describe('sample server', () => {
     expect((await server.fetch('/api/play/1', { method: 'POST' })).status).toBe(502);
   });
 
+  it('has followers that say "stop" and "Unknown" for themselves, as real ones do', async () => {
+    let t = BASE_NOW;
+    const server = createSampleServer({ set: 'stopped', clock: () => t });
+    const devices = async () => (await (await server.fetch('/api/now')).json()).devices;
+    const own = { state: 'stop', title: 'Unknown', artist: 'Unknown', grouped: true, synced: true };
+    expect((await devices()).slice(1)).toMatchObject([own, own]);
+    await server.fetch('/api/play/4', { method: 'POST' });
+    t += 60;
+    const playing = await devices();
+    expect(playing[0]).toMatchObject({ state: 'play', slot: 4 });
+    expect(playing.slice(1)).toMatchObject([own, own]);
+    for (const d of sampleSet('house').now.devices?.slice(1) ?? []) expect(d).toMatchObject(own);
+  });
+
   it('will not write presets to a streamer whose firmware changed', async () => {
     const server = createSampleServer({ set: 'needs-look', clock });
     const devices = (await (await server.fetch('/api/now')).json()).devices;

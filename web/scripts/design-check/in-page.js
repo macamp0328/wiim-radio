@@ -114,10 +114,16 @@
       pen.font = font;
       pen.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
       const t = pen.measureText(said);
+      // The letters are measured large and scaled back: a phone rounds each one to a whole px, which
+      // made É 16 px tall where it is drawn 14.8. (The line's own box really is rounded.)
+      const large = 20;
+      pen.font = font.replace(s.fontSize, `${Number.parseFloat(s.fontSize) * large}px`);
+      pen.letterSpacing = `${Number.parseFloat(pen.letterSpacing) * large}px`;
+      const drawn = pen.measureText(said);
       m = {
-        up: t.actualBoundingBoxAscent,
-        down: t.actualBoundingBoxDescent,
-        right: t.actualBoundingBoxRight,
+        up: drawn.actualBoundingBoxAscent / large,
+        down: drawn.actualBoundingBoxDescent / large,
+        right: drawn.actualBoundingBoxRight / large,
         ascent: Math.round(t.fontBoundingBoxAscent),
         height: Math.round(t.fontBoundingBoxAscent) + Math.round(t.fontBoundingBoxDescent),
       };

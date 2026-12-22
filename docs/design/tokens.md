@@ -88,8 +88,10 @@ HOUSE and PHONE), 20 (a heading inside a sheet), 26 (the heading of a screen), a
 accents unless its line is tall enough: 1.32 for Bagel Fat One, 1.16 for VT323, 1.2 for Caveat
 (`--lh-name-clip`, `--lh-label-clip`, `--lh-hand-clip`). Text that is never cut may sit tighter.
 
-**While a font loads** the page draws a font the device has, stretched to the same width and given
-the same box (`fonts.css`), so nothing changes size when the real one comes.
+**While a font loads.** Bagel Fat One and VT323 come inside the style sheet, and the page waits the
+few milliseconds it takes to read them, so no word is ever drawn in another font first. The
+handwriting is fetched once the deck is up. Until it is there the page draws a font the device has,
+stretched to the same width and given the same box (`fonts.css`).
 
 **Stand-in letters.** A station with no logo, or whose logo has not come, shows up to three letters
 of its name: call letters lose their first (KUTX is UTX), a name in words gives its initials (The
