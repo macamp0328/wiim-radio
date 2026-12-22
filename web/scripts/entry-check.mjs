@@ -10,7 +10,7 @@
 // the bottom row are measured one by one, and must be as many asleep as awake (#186). The same for
 // someone who is let in already: no lock on any frame, and every key where it stays. And both again
 // for a page whose server does not answer at first (#232): the sign and the words, then the deck by
-// itself, the sign where it was. A server that is only slow must show no words. Under a minute.
+// itself, the sign where it was. A server that is only slow must show no words. About a minute.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
