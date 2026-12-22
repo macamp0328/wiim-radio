@@ -27,6 +27,12 @@ export const ON_PURPOSE = [
     why: 'The sheet opens with its ten ruled lines and is written on. A title that needs two lines makes its own line one line of writing taller.',
   },
   {
+    check: 'letters',
+    sel: '.slip-line in .slip-window',
+    at: ['"The paper: '],
+    why: 'The slip is on its way out of its key (#169), so its last line is half out too. The bench holds the film still; on the page it is there for a moment.',
+  },
+  {
     check: 'contrast',
     sel: '.light-letters span',
     why: 'The ON AIR sign is dark when nothing plays (decisions.md, section 2). Its state is said in words for a screen reader.',

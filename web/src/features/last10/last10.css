@@ -193,6 +193,7 @@
 
 .slip-window {
   overflow: hidden;
+  --may-cut: moving; /* the paper comes out of the key line by line, and all of it is on the sheet */
 }
 
 .slip {
