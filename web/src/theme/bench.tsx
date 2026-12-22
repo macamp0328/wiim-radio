@@ -19,6 +19,7 @@ import {
 } from './icons';
 import { Key, KeyLink } from './Key';
 import { Led } from './Led';
+import { stationMark } from './mark';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
 import { LinkRow, ScreenFrame } from './Screen';
@@ -48,7 +49,6 @@ const ICONS = [
 // composition to judge the look by (screen A); the real ones are built in features/keys (#70).
 const SAMPLE: Array<{
   name: string;
-  mark: string;
   city: string;
   look: StationLook;
   song: string;
@@ -56,7 +56,6 @@ const SAMPLE: Array<{
 }> = [
   {
     name: 'KUTX',
-    mark: 'KU',
     city: 'Austin',
     look: { hue: 28, lightness: 0.74 },
     song: 'Texas Sun',
@@ -64,7 +63,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'KEXP',
-    mark: 'KX',
     city: 'Seattle',
     look: { hue: 58, lightness: 0.78 },
     song: 'Not Strong Enough',
@@ -72,7 +70,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'KCRW',
-    mark: 'KC',
     city: 'Los Angeles',
     look: { hue: 88, lightness: 0.85 },
     song: 'Nightrider',
@@ -80,7 +77,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'The Current',
-    mark: 'TC',
     city: 'Minneapolis',
     look: { hue: 128, lightness: 0.8 },
     song: 'Right Back to It',
@@ -88,7 +84,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WXPN',
-    mark: 'XPN',
     city: 'Philadelphia',
     look: { hue: 165, lightness: 0.78 },
     song: 'Cranes in the Sky',
@@ -96,7 +91,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WFUV',
-    mark: 'FUV',
     city: 'New York',
     look: { hue: 195, lightness: 0.78 },
     song: 'Bright Future',
@@ -104,7 +98,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WYEP',
-    mark: 'YEP',
     city: 'Pittsburgh',
     look: { hue: 225, lightness: 0.7 },
     song: 'Good Luck, Babe!',
@@ -112,7 +105,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WWOZ',
-    mark: 'OZ',
     city: 'New Orleans',
     look: { hue: 262, lightness: 0.64 },
     song: 'Hey Pocky A-Way',
@@ -120,7 +112,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WBGO',
-    mark: 'BGO',
     city: 'Newark',
     look: { hue: 295, lightness: 0.64 },
     song: 'So What',
@@ -128,7 +119,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WNCU',
-    mark: 'NCU',
     city: 'Durham',
     look: { hue: 325, lightness: 0.68 },
     song: "Moanin'",
@@ -136,7 +126,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WQXR',
-    mark: 'QXR',
     city: 'New York',
     look: { hue: 350, lightness: 0.68 },
     song: 'Symphony No. 7',
@@ -144,7 +133,6 @@ const SAMPLE: Array<{
   },
   {
     name: 'WUNC',
-    mark: 'UNC',
     city: 'Chapel Hill',
     look: { hue: 12, lightness: 0.59 },
     song: 'All Things Considered',
@@ -152,13 +140,28 @@ const SAMPLE: Array<{
   },
 ];
 
-function StationKey({ s, latched }: { s: (typeof SAMPLE)[number]; latched?: boolean }) {
+function StationKey({
+  s,
+  latched,
+  disabled,
+}: {
+  s: (typeof SAMPLE)[number];
+  latched?: boolean;
+  disabled?: boolean;
+}) {
   return (
     <div>
-      <Key station={s.look} depth="deep" latched={latched} className="demo-station" flush>
+      <Key
+        station={s.look}
+        depth="deep"
+        latched={latched}
+        disabled={disabled}
+        className="demo-station"
+        flush
+      >
         <span className="demo-station-name">
           <Well tone="white" className="demo-mark" aria-hidden="true">
-            {s.mark}
+            {stationMark(s.name)}
           </Well>
           {s.name}
         </span>
@@ -175,12 +178,12 @@ function StationKey({ s, latched }: { s: (typeof SAMPLE)[number]; latched?: bool
   );
 }
 
-function Tray({ latch }: { latch?: string }) {
+function Tray({ latch, faded }: { latch?: string; faded?: boolean }) {
   return (
     <Panel tone="tray" className="demo-tray" aria-label="Stations">
       <div className="demo-tray-grid">
         {SAMPLE.slice(0, 9).map((s) => (
-          <StationKey key={s.name} s={s} latched={s.name === latch} />
+          <StationKey key={s.name} s={s} latched={s.name === latch} disabled={faded} />
         ))}
       </div>
     </Panel>
@@ -224,7 +227,7 @@ function BottomKeys({ stopped }: { stopped?: boolean }) {
         <span>SHARE</span>
       </Key>
       <Key tone="teal">Guide</Key>
-      <Key tone="red" latched={stopped}>
+      <Key tone="red" disabled={stopped}>
         Stop
       </Key>
     </div>
@@ -240,6 +243,26 @@ const swatchRows = [
   ['WUNC', 12, 0.59],
 ] as const;
 
+// Every step of the type scale (tokens.css), with something that is really set in it.
+const TYPE = [
+  ['text-sign', 'name', 'ON AIR'],
+  ['text-8', 'name', 'Saved songs'],
+  ['text-7', 'name', 'No speakers are on'],
+  ['text-6', 'label', 'HOUSE, PHONE, NOTHING PLAYING'],
+  ['text-5', 'name', 'The Current'],
+  ['text-4', 'label', 'Times are your own phone clock'],
+  ['text-3', 'name', 'WQXR'],
+  ['text-2', 'label', 'Minneapolis, SAVE, SHARE'],
+  ['text-1', 'label', '128K AAC'],
+] as const;
+
+const COLOURS = [
+  ...['faceplate', 'tray', 'panel', 'paper', 'key-cream', 'groove', 'well-white', 'well-dark'],
+  ...['well-faded', 'ink', 'ink-soft', 'ink-faded', 'amber', 'amber-deep', 'amber-pale', 'teal'],
+  ...['teal-deep', 'red', 'red-deep', 'red-hot', 'red-pale', 'pink', 'pink-deep', 'saved-pink'],
+  ...['ok-green', 'led-green', 'led-off', 'shade-1', 'shade-2', 'shade-3', 'shade-4', 'shade-dark'],
+];
+
 const longList = Array.from({ length: 14 }, (_, i) => `Song ${i + 1}, and who plays it`);
 
 export default defineBench({
@@ -248,6 +271,10 @@ export default defineBench({
     {
       name: 'Station keys in the tray, one latched (screen A)',
       render: () => <Tray latch="The Current" />,
+    },
+    {
+      name: 'Station keys faded: no speakers are on (pale, and still readable)',
+      render: () => <Tray faded />,
     },
     {
       name: 'Real stations, house playing (the default sample)',
@@ -395,7 +422,9 @@ export default defineBench({
               <p>STREAMERS</p>
               <p style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42 }}>
                 <Led tone="green" label="On" />
-                <strong style={{ font: '400 17px/1 var(--font-name)' }}>BeatBaton</strong>
+                <strong style={{ font: '400 var(--text-5)/var(--lh-name-clip) var(--font-name)' }}>
+                  BeatBaton
+                </strong>
               </p>
               <KeyLink href="#/status" style={{ width: '100%' }}>
                 Open the status page
@@ -442,8 +471,8 @@ export default defineBench({
           <Sheet label="The Current: last 10" onClose={() => undefined}>
             <h2
               style={{
-                font: '700 26px/1.1 var(--font-hand)',
-                borderBottom: '2px solid var(--ink)',
+                font: '700 var(--text-8)/var(--lh-hand-clip) var(--font-hand)',
+                borderBottom: 'var(--border-mid) solid var(--ink)',
               }}
             >
               The Current: last 10
@@ -460,14 +489,17 @@ export default defineBench({
           <Sheet label="The Current: last 10" onClose={() => undefined}>
             <h2
               style={{
-                font: '700 26px/1.1 var(--font-hand)',
-                borderBottom: '2px solid var(--ink)',
+                font: '700 var(--text-8)/var(--lh-hand-clip) var(--font-hand)',
+                borderBottom: 'var(--border-mid) solid var(--ink)',
               }}
             >
               The Current: last 10
             </h2>
             {longList.map((title, i) => (
-              <p key={title} style={{ padding: '9px 0', borderBottom: '1px dashed var(--ink)' }}>
+              <p
+                key={title}
+                style={{ padding: '9px 0', borderBottom: 'var(--border-hair) dashed var(--ink)' }}
+              >
                 {i + 1}. {title}
               </p>
             ))}
@@ -515,15 +547,53 @@ export default defineBench({
       ),
     },
     {
-      name: 'Type: names, labels, handwriting',
+      name: 'Type: every step, in the face that uses it most',
       render: () => (
         <div className="demo-stack">
-          <p style={{ font: '400 27px/1 var(--font-name)' }}>ON AIR, Last 10</p>
-          <p style={{ font: '400 18px/1.1 var(--font-label)' }}>
-            NOTHING PLAYING. LAST: THE CURRENT
+          {TYPE.map(([size, face, words]) => (
+            <p key={size} style={{ font: `400 var(--${size})/1.2 var(--font-${face})` }}>
+              {words}
+            </p>
+          ))}
+          <p style={{ font: '700 var(--text-paper)/1.2 var(--font-hand)' }}>
+            Saved, from every station
           </p>
-          <p style={{ font: '700 24px/1.2 var(--font-hand)' }}>Saved, from every station</p>
-          <p style={{ font: '600 18px/1.2 var(--font-hand)' }}>Bull Believer, Wednesday</p>
+          <p style={{ font: '600 var(--text-6)/1.2 var(--font-hand)' }}>Bull Believer, Wednesday</p>
+        </div>
+      ),
+    },
+    {
+      name: 'Tails and accents, cut to their box at the safe line heights',
+      render: () => (
+        <div className="demo-stack">
+          {(['name', 'label', 'hand'] as const).map((face) => (
+            <p
+              key={face}
+              className="demo-clip"
+              style={{ font: `600 var(--text-8)/var(--lh-${face}-clip) var(--font-${face})` }}
+            >
+              WQXR Ågy Éjp Çq, and on past the edge of the box
+            </p>
+          ))}
+        </div>
+      ),
+    },
+    {
+      name: 'Colours, shades and lines',
+      render: () => (
+        <div className="demo-tokens">
+          {COLOURS.map((name) => (
+            <div key={name}>
+              <i style={{ background: `var(--${name})` }} />
+              {name}
+            </div>
+          ))}
+          {['border', 'border-mid', 'border-fine', 'border-hair'].map((name) => (
+            <div key={name}>
+              <b style={{ borderTop: `var(--${name}) solid var(--ink)` }} />
+              {name}
+            </div>
+          ))}
         </div>
       ),
     },

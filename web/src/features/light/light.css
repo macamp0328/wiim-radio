@@ -8,9 +8,6 @@
  * rests as lit, half-warm or dark.
  */
 .light {
-  --light-ink-on: #fffef2;
-  --light-ink-warm: #a8929c;
-  --light-ink-off: #6b5661;
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -20,8 +17,8 @@
   border-radius: 13px;
   background: var(--ink);
   box-shadow:
-    0 4px 0 rgba(42, 26, 46, 0.3),
-    0 0 0 2px rgba(255, 255, 255, 0.55);
+    0 4px 0 var(--shade-3),
+    0 0 0 var(--border-mid) var(--light-1);
 }
 
 .light-sign {
@@ -35,9 +32,9 @@
   border-radius: 9px;
   background: var(--sign-unlit);
   box-shadow:
-    inset 0 0 0 2px var(--sign-rim),
-    inset 0 3px 8px rgba(0, 0, 0, 0.6);
-  font: 400 27px / 1 var(--font-name);
+    inset 0 0 0 var(--border-mid) var(--sign-rim),
+    inset 0 3px 8px var(--shade-dark);
+  font: 400 var(--text-sign) / 1 var(--font-name);
   letter-spacing: 0.05em;
 }
 
@@ -51,12 +48,12 @@
   border-radius: 9px;
   background: var(--st-sign);
   box-shadow:
-    inset 0 0 0 2px var(--rim),
-    inset 0 0 14px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 var(--border-mid) var(--rim),
+    inset 0 0 14px var(--light-1),
     0 0 9px 1px var(--g),
     0 0 26px 6px var(--h);
   opacity: 0;
-  transition: opacity 0.35s;
+  transition: opacity var(--dur-fade);
 }
 
 .light-letters {
@@ -75,8 +72,8 @@
 }
 
 .light-letters > span {
-  color: var(--light-ink-off);
-  transition: color 0.35s;
+  color: var(--sign-letter-off);
+  transition: color var(--dur-fade);
 }
 
 .light-letters > .light-gap {
@@ -89,7 +86,7 @@
 }
 
 .light[data-state="lit"] .light-letters > span {
-  color: var(--light-ink-on);
+  color: var(--sign-letter-on);
 }
 
 /* The pulse is the only thing on the deck that moves at rest. `steady` has none. */
@@ -128,7 +125,7 @@
 }
 
 .light[data-state="warming"] .light-letters > span {
-  color: var(--light-ink-warm);
+  color: var(--sign-letter-warm);
   animation: light-flicker-ink 2.2s linear infinite;
 }
 
@@ -160,16 +157,16 @@
   100% {
     filter: brightness(1);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 9px 1px var(--g),
       0 0 26px 6px var(--h);
   }
   50% {
     filter: brightness(1.05);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 11px 2px var(--g),
       0 0 32px 9px var(--h);
   }
@@ -180,16 +177,16 @@
   100% {
     filter: brightness(0.97);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 8px 1px var(--g),
       0 0 22px 4px var(--h);
   }
   50% {
     filter: brightness(1.06);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 12px 2px var(--g),
       0 0 36px 11px var(--h);
   }
@@ -201,16 +198,16 @@
   100% {
     filter: brightness(1);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 9px 1px var(--g),
       0 0 26px 6px var(--h);
   }
   12% {
     filter: brightness(1.07);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 11px 2px var(--g),
       0 0 32px 9px var(--h);
   }
@@ -223,24 +220,24 @@
   100% {
     filter: brightness(1);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 9px 1px var(--g),
       0 0 26px 6px var(--h);
   }
   10% {
     filter: brightness(1.07);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 11px 2px var(--g),
       0 0 32px 9px var(--h);
   }
   38% {
     filter: brightness(1.04);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 10px 1px var(--g),
       0 0 29px 7px var(--h);
   }
@@ -251,16 +248,16 @@
   100% {
     filter: hue-rotate(-10deg) brightness(1);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 9px 1px var(--g),
       0 0 26px 6px var(--h);
   }
   50% {
     filter: hue-rotate(10deg) brightness(1.04);
     box-shadow:
-      inset 0 0 0 2px var(--rim),
-      inset 0 0 14px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 var(--border-mid) var(--rim),
+      inset 0 0 14px var(--light-1),
       0 0 10px 1px var(--g),
       0 0 29px 7px var(--h);
   }
@@ -323,16 +320,16 @@
   50%,
   70%,
   100% {
-    color: var(--light-ink-off);
+    color: var(--sign-letter-off);
   }
   14%,
   34%,
   56%,
   80% {
-    color: var(--light-ink-on);
+    color: var(--sign-letter-on);
   }
   20%,
   60% {
-    color: var(--light-ink-warm);
+    color: var(--sign-letter-warm);
   }
 }

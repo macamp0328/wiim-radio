@@ -58,6 +58,23 @@ const slotOf = (s: { view(): { stations: { slot: number; name: string }[] } }, n
 };
 
 describe('the switch', () => {
+  it('keeps its room before the first answer, out of reach', () => {
+    const store = createStore({
+      client: createClient({ fetch: () => new Promise(() => {}) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    made.push(store);
+    const { container } = render(
+      <OnAirProvider store={store}>
+        <PlayerSwitch />
+      </OnAirProvider>,
+    );
+    expect(container.querySelector('.player-switch')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /House/ })).toBeNull();
+  });
+
   it('shows House chosen in the house, and This phone when the page starts there', () => {
     const h = setup('house');
     const { unmount } = render(h.ui(<PlayerSwitch />));

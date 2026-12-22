@@ -148,13 +148,13 @@ describe('Sheet and Key rules (CSS)', () => {
     expect(rule('.sheet')).not.toMatch(/overflow-y:\s*auto/);
     expect(rule('.sheet-body')).toMatch(/overflow-y:\s*auto/);
     expect(rule('.sheet-close')).toMatch(/position:\s*absolute/);
-    expect(rule('.sheet-close')).toMatch(/width:\s*44px/);
-    expect(rule('.sheet-close')).toMatch(/height:\s*44px/);
+    expect(rule('.sheet-close')).toMatch(/width:\s*var\(--tap\)/);
+    expect(rule('.sheet-close')).toMatch(/height:\s*var\(--tap\)/);
   });
 
   it('leaves room for the close key beside the heading only, with or without the shell wrapper', () => {
     expect(css).toMatch(
-      /\.sheet-body > :first-child:not\(\[data-slot\]\),\s*\.sheet-body > \[data-slot\] > :first-child \{[^}]*padding-right:\s*44px/,
+      /\.sheet-body > :first-child:not\(\[data-slot\]\),\s*\.sheet-body > \[data-slot\] > :first-child \{[^}]*padding-right:\s*var\(--tap\)/,
     );
     expect(css).not.toMatch(/\.sheet-body > :first-child \{/);
   });

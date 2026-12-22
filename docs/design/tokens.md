@@ -4,6 +4,10 @@ The colours, type, shapes and timings the sketches use, gathered from
 [`source/phone.dc.html`](source/phone.dc.html). Where this page is silent, the source has the
 exact number. Line numbers below are in that file.
 
+In the page every value here has one home, [`web/src/theme/tokens.css`](../../web/src/theme/tokens.css),
+and `web/src/theme/tokens.test.ts` keeps the deck and the shared parts to it. Where the page
+departs from the sketch on purpose, this page gives the page's value and says why.
+
 ## Colours
 
 | Name | Value | Where |
@@ -19,11 +23,31 @@ exact number. Line numbers below are in that file.
 | Readout green | `#b6ff4a` | Song titles in a dark well |
 | Readout teal | `#7fe0d4` | Artists in a dark well |
 | Pink | `#ff7be9` | Saved, the listener bubble, the Screensaver key |
-| Amber | `#ffb347` | The chosen side of House or This phone, tuning rings |
+| Pink, deep | `#b2409f` | The side of a pink key |
+| Amber | `#ffb347`, deep `#c77f1e` | The chosen side of House or This phone, tuning rings |
 | Teal | `#8fe3d6`, deep `#3f9c90` | The Guide key |
 | Red | `#ff6a4d`, deep `#b3321c`, hot `#ff3b1f` | Stop, the lamp of the playing key |
-| Sign, unlit | `#3d2c36`, rim `#56424d` | The ON AIR light when dark |
-| LED | green `#35d46a`, amber `#ffb347`, red `#ff3b1f`, off `#6a5560` | Status lamps |
+| Sign, unlit | `#3d2c36`, rim `#56424d`, letters `#8b7681` | The ON AIR light when dark. The sketch's letters (`#6b5661`) were 1.9 to 1 on the plate; these are 3 to 1 |
+| LED | green `#35d46a`, amber `#ffb347`, red `#ff3b1f`, off `#6a5560` | Status lamps (amber and red are the page's own) |
+| Soft ink | `#4a3a2e` | Small type that is not quite ink: the show line, hints |
+| Faded ink | `#5a4a55` | Type on a key that cannot be pressed now |
+| Faded well | `#45443a` | The song box of such a key |
+| Groove | `#ece2c4` | An empty progress bar |
+| Pale notes | amber `#ffe2ad`, red `#ffd0c4`, green `#c9efcf` | A note that something needs a look, failed, or is well |
+| Saved | `#ffc2dc`, side `#c96a94`, heart `#ff3b6b` | A latched Save key |
+| Focus | `#1f5fff` | The ring round what the keyboard is on (the sketches draw none) |
+
+### Shades
+
+Shadows, hollows and quiet lines are the ink laid thin, in four strengths: `--shade-1` to
+`--shade-4`, 10, 20, 30 and 40 per cent. The sketches used fourteen values between .09 and .42;
+these are the nearest. On something already dark the shade is black at 60 per cent
+(`--shade-dark`). Light on plastic is white at 50 or 70 per cent (`--light-1`, `--light-2`).
+
+### What can be read
+
+Type is at least 4.5 to 1 on what it sits on, and big letters, outlines and the focus ring at
+least 3 to 1 (WCAG AA), for every hue a station can have. `tokens.test.ts` measures 72 hues.
 
 ### Colours made from a station's hue
 
@@ -35,6 +59,7 @@ rest is computed, never listed per station (line 706 on):
 | Key face | `linear-gradient(oklch(0.91 0.09 h), oklch(0.85 0.13 h) 45%, oklch(0.79 0.14 h))` |
 | Key lip (the bright edge under the face) | `oklch(0.68 0.15 h)` |
 | Key side (the depth) | `oklch(0.56 0.15 h)` |
+| Face of a faded key | `linear-gradient(oklch(0.91 0.035 h), oklch(0.86 0.05 h))` |
 | Deep (type on a white well) | `oklch(0.45 0.17 h)` |
 | Neon (the light, the map rings) | `oklch(L 0.26 h)` |
 | Glow | `oklch(L+0.04 0.27 h / .95)` |
@@ -52,27 +77,54 @@ rest is computed, never listed per station (line 706 on):
 All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
 no outside host for anything.
 
+The steps, in px: 13 (a plate), 14 (a city, a word on a bottom key), 15 (a name on a key, the song
+box), 16 (running text), 17 (a name in the strip, the title of a row), 18 (the page's own size,
+HOUSE and PHONE), 20 (a heading inside a sheet), 26 (the heading of a screen), and two of their own:
+24 for the handwritten title of a paper sheet and 27 for the sign.
+
+**Line heights.** Text that is cut to its box (an ellipsis, a line clamp) loses its tails and
+accents unless its line is tall enough: 1.32 for Bagel Fat One, 1.16 for VT323, 1.2 for Caveat
+(`--lh-name-clip`, `--lh-label-clip`, `--lh-hand-clip`). Text that is never cut may sit tighter.
+
+**While a font loads** the page draws a font the device has, stretched to the same width and given
+the same box (`fonts.css`), so nothing changes size when the real one comes.
+
+**Stand-in letters.** A station with no logo, or whose logo has not come, shows up to three letters
+of its name: call letters lose their first (KUTX is UTX), a name in words gives its initials (The
+Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, the strip and the map.
+
 ## Shapes
 
 | Piece | Shape |
 | --- | --- |
 | Phone screen | 390 by 844, padding 10 px 12 px, 14 px between rows |
-| Header | 56 px high: the sign (126 by 44, radius 9), the More key (42 px high), the switch |
+| Header | 56 px high: the sign (126 by 44, radius 9, 27 px letters), the More key (42 px high), the switch |
 | Station key | 106 px high, border 3 px ink, radius 14; three columns with gaps of 20 px down and 7 px across |
-| Key at rest | `box-shadow: 0 8px 0 -3px lip, 0 17px 0 -3px side, 0 17px 0 0 ink, 0 27px 12px rgba(42,26,46,.38), inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(42,26,46,.1)` |
-| Key latched (playing) | `transform: translateY(13px)`; `box-shadow: 0 6px 0 -3px side, 0 6px 0 0 ink, inset 0 7px 0 rgba(42,26,46,.26)` |
-| Key while pressed | `translateY(12px)`, in 0.07 s |
+| Key at rest | Deep, a station key: a 17 px side, the first 8 px of it the bright lip; the outline round both; a soft shadow under it, `0 27px 12px`; light on the top edge, 3 px; shade at the foot of the face, 4 px |
+| Key while pressed | The face goes down 12 px, in 0.07 s (4 px on the low and flat keys) |
+| Key latched (playing) | The face stays down 12 px (the sketch: 13, which left the foot of the key 2 px too low), its top 7 px in shade |
+| Key faded (cannot be pressed now) | Pale plastic and soft ink, not see-through: with no speakers on the whole deck looks like this, and what each station plays still has to be read |
 | Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines |
 | Logo square | 24 px on a key, 50 px in the strip; border 2 px, radius 7 |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
 | Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner |
-| Plain keys | Border 3 px, radius 12. The More key has a 9 px side (`0 9px 0 -3px`) and presses 4 px; the bottom keys have a 13 px side and a soft shadow under them |
+| Plain keys | Border 3 px, radius 12. The More key has a 9 px side and presses 4 px; the small keys in a list row have a 2 px border, radius 10 and a 5 px side; the bottom keys have a 13 px side and a soft shadow under them |
 | Tray | Border 3 px, radius 18; scrolls with no scrollbar; a soft shadow at its top edge |
 | Bottom keys | 46 px high, five across |
 | Tap targets | 40 px or more everywhere, 44 px for Bring up to date |
 
 The single even outline: neighbouring keys never share or double a border. Each key draws its
 own 3 px outline and the gap between keys is tray, not ink.
+
+**The foot of a key never moves.** The side that shows is the depth less how far the face is down,
+so a key goes into its place and no neighbour, gap or row shifts.
+
+**Lines stay even.** Phones have 2.625 or 3.5 device pixels to the px. A browser rounds a border
+down to whole device pixels but not a shadow, so an outline made of both changes width round a key.
+Borders, spreads and depths are rounded the same way (`--border` and friends; `pixel.ts` keeps the
+ratio). Never write a border width in raw px.
+
+**Corners nest.** A part inside another takes the outer corner less the gap between them.
 
 ## Per-station values
 

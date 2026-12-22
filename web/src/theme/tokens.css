@@ -1,39 +1,54 @@
 /*
- * The values of the boombox look, as CSS custom properties. Names follow docs/design/tokens.md.
- * Only the per-station colours are computed, and they come from the station's look (hue and
- * lightness) through stationStyle() in station.ts, never from a list of names.
+ * The values of the boombox look, as CSS custom properties: the one place for every colour,
+ * shade, line, corner, depth, type size, line height, layer and timing. Names follow
+ * docs/design/tokens.md. Only the per-station colours are computed, and they come from the
+ * station's look (hue and lightness) through stationStyle() in station.ts, never from a list of
+ * names.
+ *
+ * tokens.test.ts holds the page to it: the shared parts and the deck write no colour, layer
+ * or line width of their own, and every pair of type and background below is measured there.
  */
 :root {
-  /* Colours */
+  /* ---- Colours ------------------------------------------------------------------------- */
   --faceplate: #efe2c4;
   --faceplate-speckle: #dccba3;
   --ink: #2a1a2e;
   --ink-soft: #4a3a2e; /* small type that is not quite ink: the show line, hints */
+  --ink-faded: #5a4a55; /* type on a faded key: pale, and still 4.5 to 1 on its plastic */
   --tray: #d9c79f;
   --panel: #f7f0df;
   --paper: #fbf4dc;
+  --groove: #ece2c4; /* an empty bar, waiting to fill */
   --key-cream: #fff8e6;
   --key-cream-side: #b9a77f;
   --well-white: #fffdf6;
   --well-dark: #11150f;
+  --well-faded: #45443a; /* the readout of a faded key */
   --readout-green: #b6ff4a;
   --readout-teal: #7fe0d4;
   --pink: #ff7be9;
+  --pink-deep: #b2409f;
   --amber: #ffb347;
-  --amber-deep: #c77f1e; /* the side of an amber key (read from the sketch, not named in tokens.md) */
+  --amber-deep: #c77f1e; /* the side of an amber key */
+  --amber-pale: #ffe2ad; /* a note that something needs a look */
   --teal: #8fe3d6;
   --teal-deep: #3f9c90;
   --red: #ff6a4d;
   --red-deep: #b3321c;
   --red-hot: #ff3b1f;
-  --sign-unlit: #3d2c36;
-  --sign-rim: #56424d;
+  --red-pale: #ffd0c4; /* a note that something failed */
   --led-green: #35d46a;
-  --led-amber: #ffb347;
-  --led-red: #ff3b1f;
+  --led-amber: var(--amber);
+  --led-red: var(--red-hot);
   --led-off: #6a5560;
 
-  /* Used by the sketches but not named in tokens.md */
+  /* The ON AIR sign: its plate, and its letters lit, warming and dark */
+  --sign-unlit: #3d2c36;
+  --sign-rim: #56424d;
+  --sign-letter-on: #fffef2;
+  --sign-letter-warm: #a8929c;
+  --sign-letter-off: #8b7681;
+
   --saved-pink: #ffc2dc; /* a latched Save key */
   --saved-pink-side: #c96a94;
   --heart: #ff3b6b;
@@ -42,28 +57,100 @@
   --ok-green: #c9efcf;
   --focus: #1f5fff; /* the keyboard focus ring (new: the sketches do not draw one) */
 
-  /* Type */
-  --font-name: "Bagel Fat One", system-ui, sans-serif;
-  --font-label: "VT323", ui-monospace, monospace;
-  --font-hand: "Caveat", cursive;
+  /* Shades: ink laid thin for shadow, hollows and quiet lines; white for light on plastic */
+  --shade-1: rgb(42 26 46 / 0.1); /* the foot of a key's face */
+  --shade-2: rgb(42 26 46 / 0.2); /* the hollow of a panel, a quiet dividing line */
+  --shade-3: rgb(42 26 46 / 0.3); /* the shadow under a part, the hollow of a pressed key */
+  --shade-4: rgb(42 26 46 / 0.4); /* the scrim, a deep key's shadow, a dotted rule */
+  --shade-dark: rgb(0 0 0 / 0.6); /* the hollow of something already dark: the switch, the sign */
+  --light-1: rgb(255 255 255 / 0.5); /* a pale rim, the haze inside the lit tube */
+  --light-2: rgb(255 255 255 / 0.7); /* the light on a key's top edge, the edge under a panel */
+  --hilite: var(--light-2);
+  --drop: var(--shade-3);
 
-  /* Shapes */
-  --border: 3px;
+  /* ---- Lines and corners ----------------------------------------------------------------
+   * A border is always drawn a whole number of device pixels wide, but a shadow or an offset is
+   * not: on a phone with 2.625 device pixels to the px, a 3px border is 7 of them and a 3px
+   * shadow 7.9, so an outline changes width half way round a key. These round the same way the
+   * border does. --dpr is kept by pixel.ts; use the lines below for borders, spreads and hairlines.
+   */
+  --px: calc(1px / var(--dpr, 1));
+  --border: round(down, 3px, var(--px)); /* every part: a key, a panel, a sheet */
+  --border-mid: round(down, 2px, var(--px)); /* a small part: a logo square, a lamp, a row key */
+  --border-fine: round(down, 1.5px, var(--px)); /* the smallest: a plate, a bar */
+  --border-hair: max(var(--px), round(down, 1px, var(--px))); /* a dividing line */
+
+  /* Corners. A part inside another takes the outer corner less the gap between them. */
   --radius-key: 12px;
   --radius-station: 14px;
   --radius-panel: 16px;
   --radius-tray: 18px;
   --radius-paper: 6px;
+  --radius-small: 10px; /* a row key, a half of the switch (14 less its 4 px of housing) */
+  --radius-well: 6px;
+  --radius-logo: 7px;
+
+  /* Depth: how much of a key's side shows, and how far the key goes down */
+  --depth-deep: round(17px, var(--px));
+  --depth-tall: round(13px, var(--px));
+  --depth-low: round(9px, var(--px));
+  --depth-flat: round(5px, var(--px));
+
+  /* ---- Room ------------------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px; /* the sides of the deck, the gap between blocks on a screen */
+  --space-4: 14px; /* the gap between the rows of the deck */
+  --space-5: 16px; /* the edges of the wide layout */
   --tap: 44px; /* the biggest tap target; nothing is smaller than --tap-min */
   --tap-min: 40px;
-  --hilite: rgb(255 255 255 / 0.7); /* the pale edge under a panel or a key's top light */
-  --drop: rgb(42 26 46 / 0.3);
 
-  /* Timing (docs/design/tokens.md, "Motion"). Reduce motion shortens all of them in motion.css. */
+  /* ---- Type ------------------------------------------------------------------------------ */
+  --font-name: "Bagel Fat One", "Bagel Fallback", system-ui, sans-serif;
+  --font-label: "VT323", "VT323 Fallback", ui-monospace, monospace;
+  --font-hand: "Caveat", "Caveat Fallback", cursive;
+
+  --text-1: 13px; /* a plate, a tag */
+  --text-2: 14px; /* a word on a bottom key, a city on a station key, a time */
+  --text-3: 15px; /* a name on a station key, the song box */
+  --text-4: 16px; /* running text on a screen, a song in the strip */
+  --text-5: 17px; /* a station's name in the strip, the title of a row */
+  --text-6: 18px; /* the page's own size: labels, HOUSE and PHONE, an artist */
+  --text-7: 20px; /* a heading inside a sheet or a box */
+  --text-paper: 24px; /* the title of a paper sheet, in handwriting */
+  --text-8: 26px; /* the heading of a screen or a sheet */
+  --text-sign: 27px; /* ON AIR */
+
+  /*
+   * Line heights. Measured from the fonts (glyphs over 1em, above and below the baseline):
+   *   Bagel Fat One  1.01 up (the ring on A), 0.22 down (Q, g, y)   inside a 1.16 + 0.29 box
+   *   VT323          0.88 up (the ring; other accents 0.80), 0.16 down   inside 0.80 + 0.20
+   *   Caveat         0.92 up, 0.27 down                              inside 0.96 + 0.30
+   * Text that is cut to its box (overflow: hidden, an ellipsis, a line clamp) needs at least the
+   * --lh-*-clip of its face, or its tails and accents are cut too. Text that is never cut may sit
+   * tighter.
+   */
+  --lh-name-clip: 1.32;
+  --lh-label-clip: 1.16;
+  --lh-hand-clip: 1.2;
+
+  /* ---- Layers ---------------------------------------------------------------------------- */
+  --z-engine: 5; /* the player and the tuning-in show, over the deck */
+  --z-screen: 6; /* a stacked screen, over the deck and its engine layer */
+  --z-scrim: 20; /* the dim behind a sheet */
+  --z-sheet: 21;
+  --z-toast: 40; /* over everything, a sheet too */
+  --z-retry: 41; /* "Try again", which must stay pressable beside a toast */
+
+  /* ---- Timing (docs/design/tokens.md, "Motion"). Reduce motion shortens all of them in motion.css. */
   --dur-press: 0.07s;
   --dur-sheet: 0.35s;
   --dur-grow: 0.45s;
   --dur-row: 0.3s;
   --dur-toast: 0.3s;
+  --dur-open: 0.3s; /* the strip rises */
+  --dur-fold: 0.45s; /* the strip folds away */
+  --dur-fade: 0.35s; /* the light comes on or goes out */
   --ease-out: ease-out;
+  --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
 }

@@ -64,8 +64,10 @@ export default function Player() {
  * This phone exists and the switch is not drawn.
  */
 export function PlayerSwitch() {
-  const { inHouse, mode, houseLive, phoneLive, phone, actions } = useOnAir();
-  if (!inHouse) return null;
+  const { ready, inHouse, mode, houseLive, phoneLive, phone, actions } = useOnAir();
+  // Before the first answer nobody knows if there is a house. Its room is kept, out of sight and out
+  // of reach, so the More key does not jump when the switch comes.
+  if (ready && !inHouse) return null;
 
   const failed = mode === 'phone' && phone.slot !== null && phone.status === 'error';
   const side = (
@@ -94,7 +96,11 @@ export function PlayerSwitch() {
   );
 
   return (
-    <fieldset className="player-switch" aria-label="Where it plays">
+    <fieldset
+      className="player-switch"
+      aria-label="Where it plays"
+      style={ready ? undefined : { visibility: 'hidden' }}
+    >
       {side('house', 'HOUSE', 'House', houseLive, houseLive ? 'playing' : null)}
       {side(
         'phone',

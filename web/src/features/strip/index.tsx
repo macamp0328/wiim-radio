@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
-import { Key, Led, Panel, stationStyle, Well } from '../../theme';
+import { Key, Led, Panel, stationMark, stationStyle, Well } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
-import { announcement, footLine, markOf, noSpeakers, type StripState, timeText } from './words';
+import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
 
 export interface StripProps {
   /**
@@ -22,7 +22,7 @@ function Logo({ row }: { row: StationRow }) {
   const failed = state?.href === href && !state.ok;
   return (
     <Well tone="white" className="strip-logo" aria-hidden="true">
-      {loaded ? null : markOf(row.name)}
+      {loaded ? null : stationMark(row.name)}
       {href && !failed ? (
         <img
           src={href}
@@ -49,9 +49,11 @@ export default function Strip({ sweep }: StripProps) {
     ? 'tuning'
     : playing
       ? 'playing'
-      : noSpeakers(onAir)
-        ? 'quiet'
-        : 'stopped';
+      : !onAir.ready
+        ? 'loading'
+        : noSpeakers(onAir)
+          ? 'quiet'
+          : 'stopped';
 
   // Progress is measured by the server's clock, never the phone's.
   // It only needs to tick while a song plays: a folded strip has no bar to move.
@@ -70,6 +72,9 @@ export default function Strip({ sweep }: StripProps) {
 
   return (
     <Panel
+      // A new box when the first answer comes, so that it takes its height at once. Opening and
+      // folding are for a real change, not for the page loading.
+      key={state === 'loading' ? 'loading' : 'known'}
       tone="strip"
       as="section"
       className="strip"
@@ -103,7 +108,7 @@ export default function Strip({ sweep }: StripProps) {
             This phone
           </Key>
         </div>
-      ) : (
+      ) : state === 'loading' ? null : (
         <div className="strip-idle">
           <Led tone="off" size={13} />
           <span>Nothing playing</span>
