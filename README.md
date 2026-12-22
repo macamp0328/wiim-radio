@@ -26,7 +26,8 @@ While the redesigned page (`web/`, epic #61) is being built, it is served at
 exactly as it is. The Mac never builds anything: when a merge changes `web/`, GitHub's release job
 builds it and commits the result in `house/static/next/` together with the release commit, and the
 dashboard takes the merge and its build in one restart. Until the first build there, `/next/` says
-"The new page is not built yet". Nobody edits or commits `house/static/next/` by hand. To try the
+"The new page is not built yet". Its text files (page, scripts, styles) are sent gzipped to browsers
+that accept it. Nobody edits or commits `house/static/next/` by hand. To try the
 page on your own copy before then, use `npm run dev` in `web/` (see `web/README.md`).
 
 ### The menu bar item

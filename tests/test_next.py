@@ -2,13 +2,16 @@
 build is whole (house/webbuild.py), which service.preflight runs before the Mac takes an update.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import gzip
 import hashlib
 import http.client
 import json
+import os
 import sys
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -206,10 +209,13 @@ class ServingTests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def get(self, path, method="GET"):
+    def get(self, path, method="GET", accept=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
-            conn.request(method, path)           # http.client sends the path as written: no tidying up of ../
+            conn.putrequest(method, path, skip_accept_encoding=True)   # no Accept-Encoding unless a test gives one
+            for value in [accept] if isinstance(accept, str) else accept or []:
+                conn.putheader("Accept-Encoding", value)
+            conn.endheaders()                    # http.client sends the path as written: no tidying up of ../
             response = conn.getresponse()
             return response.status, {k.lower(): v for k, v in response.getheaders()}, response.read()
         finally:
@@ -276,6 +282,61 @@ class ServingTests(unittest.TestCase):
         with mock.patch.object(dashboard, "NEXT", self.empty / "missing"):
             self.assertIn(b"not built yet", self.get("/next/")[2])
 
+    def add(self, rel, data):
+        path = self.folder / rel
+        path.write_bytes(data)
+        self.addCleanup(path.unlink)
+
+    def test_text_files_go_out_gzipped_to_a_client_that_accepts_it(self):
+        data = b"body { margin: 0 }\n" * 200
+        for name in ("big.html", "big.js", "big.css", "big.svg", "big.json", "big.webmanifest", "assets/big-AbCd1234.js"):
+            self.add(name, data)
+            _, plain, body = self.get("/next/" + name)
+            self.assertEqual((body, plain["content-length"]), (data, str(len(data))), name)
+            self.assertNotIn("content-encoding", plain, name)
+            status, packed, body = self.get("/next/" + name, accept="gzip, deflate, br")
+            self.assertEqual((status, packed["content-encoding"], gzip.decompress(body)), (200, "gzip", data), name)
+            self.assertEqual(packed["content-length"], str(len(body)), name)
+            self.assertLess(len(body), len(data), name)
+            for header in ("content-type", "cache-control", "x-content-type-options", "vary"):
+                self.assertEqual(packed[header], plain[header], f"{name}: {header} is the same either way")
+            self.assertEqual(plain["vary"], "Accept-Encoding", name)
+
+    def test_refusing_gzip_gets_the_plain_file(self):
+        data = b"on air " * 500
+        self.add("plain.js", data)
+        for accept in (None, "", "identity", "br", "gzip;q=0", "gzip; q=0.0, *", ["br", "gzip;q=0"]):
+            _, headers, body = self.get("/next/plain.js", accept=accept)
+            self.assertEqual((body, headers["vary"]), (data, "Accept-Encoding"), accept)
+            self.assertNotIn("content-encoding", headers, accept)
+        self.assertEqual(self.get("/next/plain.js", accept=["br", "gzip"])[1]["content-encoding"], "gzip", "two header lines")
+
+    def test_packed_kinds_and_files_that_would_not_shrink_go_out_as_they_are(self):
+        data = b"a" * 5000
+        for name in ("font.woff2", "font.woff", "pic.png", "pic.jpg", "pic.webp", "thing.bin"):
+            self.add(name, data)
+            _, headers, body = self.get("/next/" + name, accept="gzip")
+            self.assertEqual(body, data, name)
+            self.assertNotIn("content-encoding", headers, name)
+            self.assertNotIn("vary", headers, name)
+        _, headers, body = self.get("/next/assets/data.map", accept="gzip")      # two bytes: gzip would make it 22
+        self.assertEqual((body, headers["vary"]), (b"{}", "Accept-Encoding"))
+        self.assertNotIn("content-encoding", headers)
+
+    def test_a_file_that_changes_is_never_answered_with_its_old_copy(self):
+        self.add("same.js", b"old " * 500)
+        self.assertEqual(gzip.decompress(self.get("/next/same.js", accept="gzip")[2]), b"old " * 500)
+        stat = (self.folder / "same.js").stat()
+        (self.folder / "same.js").write_bytes(b"new " * 500)                     # same name, size and time
+        os.utime(self.folder / "same.js", ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        self.assertEqual(gzip.decompress(self.get("/next/same.js", accept="gzip")[2]), b"new " * 500)
+
+    def test_only_next_is_gzipped(self):
+        for path in ("/", "/sw.js", "/api/saved", "/next/nope.js"):
+            headers = self.get(path, accept="gzip")[1]
+            self.assertNotIn("content-encoding", headers, path)
+            self.assertNotIn("vary", headers, path)
+
     def test_no_hsts_and_nothing_here_sets_a_service_worker(self):
         for path in ("/next/", "/next", "/next/assets/index-AbCd1234.js", "/next/nope"):
             headers = self.get(path)[1]
@@ -301,6 +362,37 @@ class ServingTests(unittest.TestCase):
         self.assertIn('event.request.mode !== "navigate"', script)
         self.assertNotIn("caches", script)
         self.assertNotIn("cache.put", script)
+
+
+class GzipTests(unittest.TestCase):
+    def test_what_an_accept_encoding_asks_for(self):
+        for header in ("gzip", "GZIP", "x-gzip", "deflate, gzip;q=0.5", "br;q=1.0, gzip;q=0.8, *;q=0.1", "*", "gzip ; q=0.001",
+                       "gzip, identity", "*;q=0, gzip"):
+            self.assertTrue(dashboard._accepts_gzip(header), header)
+        for header in ("", " , ", "identity", "br", "gzip;q=0", "gzip;q=0.000", "gzip;Q=0", "*;q=0", "*, gzip;q=0", "gzip;q=x",
+                       "gzip;q=nan", "gzip;q=-1", "gzipped", "identity, gzip;q=0.5"):
+            self.assertFalse(dashboard._accepts_gzip(header), header)
+
+    def test_each_content_is_compressed_once_even_when_asked_for_all_at_once(self):
+        cache, real = dashboard.GzipCache(), gzip.compress
+        with mock.patch.object(dashboard.gzip, "compress", side_effect=real) as compress:
+            with ThreadPoolExecutor(8) as pool:
+                answers = list(pool.map(cache.pack, [b"on air " * 500] * 40))
+            self.assertEqual(compress.call_count, 1)
+            self.assertEqual({gzip.decompress(a) for a in answers}, {b"on air " * 500})
+            self.assertIsNone(cache.pack(b"{}"))
+            self.assertIsNone(cache.pack(b"{}"))
+            self.assertEqual(compress.call_count, 2, "a file that would not shrink is remembered too")
+
+    def test_it_keeps_only_the_last_few_used(self):
+        cache, real = dashboard.GzipCache(limit=2), gzip.compress
+        a, b, c = b"a" * 500, b"b" * 500, b"c" * 500
+        with mock.patch.object(dashboard.gzip, "compress", side_effect=real) as compress:
+            for data in (a, b, a, c, a):          # c pushes out b, the one unused for longest
+                cache.pack(data)
+            self.assertEqual((len(cache._packed), compress.call_count), (2, 3))
+            cache.pack(b)
+            self.assertEqual((len(cache._packed), compress.call_count), (2, 4))
 
 
 class RulesTests(unittest.TestCase):
