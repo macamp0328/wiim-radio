@@ -9,6 +9,7 @@ import {
   CATCH_UP_MS,
   CATCH_UP_TRIES,
   createStore,
+  FIRST_STALL_MS,
   MODE_KEY,
   type OnAir,
   REFRESH_MS,
@@ -466,6 +467,17 @@ describe('getting a dropped stream back on this phone', () => {
     expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(audio.log.filter((l) => l.startsWith('play '))).toHaveLength(1);
+  });
+
+  it('gives a first start longer than a stream that has been heard', async () => {
+    vi.useFakeTimers();
+    const audio = createSampleAudio({ start: 'hold' });
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    await vi.advanceTimersByTimeAsync(FIRST_STALL_MS - 1);
+    expect(view(s).phone).toEqual({ slot: 5, status: 'loading' });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
   });
 
   it('does not sit out the wait when the network comes back', async () => {

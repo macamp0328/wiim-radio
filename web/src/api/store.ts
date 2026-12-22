@@ -51,6 +51,8 @@ export const MODE_KEY = 'mode';
 export const RETRY_MS = [1000, 2000, 5000, 10_000, 20_000, 30_000, 60_000, 60_000];
 /** A stream that has made no sound for this long is gone, whatever the browser says. */
 export const STALL_MS = 15_000;
+/** Longer for a station that has not made a sound yet: a slow start is not tried again. */
+export const FIRST_STALL_MS = 45_000;
 /** Sound for this long and the signal is good again: the next drop starts from the first wait. */
 export const STEADY_MS = 20_000;
 
@@ -578,10 +580,13 @@ export function createStore(options: StoreOptions): Store {
 
   function watchForSilence(): void {
     if (stallTimer !== undefined) return;
-    stallTimer = setTimeout(() => {
-      stallTimer = undefined;
-      if (state.phone.status === 'loading') lose();
-    }, STALL_MS);
+    stallTimer = setTimeout(
+      () => {
+        stallTimer = undefined;
+        if (state.phone.status === 'loading') lose();
+      },
+      heard ? STALL_MS : FIRST_STALL_MS,
+    );
   }
 
   function stopPhone(): void {
