@@ -8,7 +8,7 @@ import { createStore } from './store';
 /** The hosted sample server behind a gate that `gate.open` controls. */
 function hosted() {
   const server = createSampleServer({ set: 'hosted' });
-  const gate = { open: false, login: 200, down: false };
+  const gate = { open: false, login: 200, down: false, asked: () => {} };
   const say = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
   const fetch: Fetch = async (path, init) => {
     if (gate.down) throw new TypeError('no network');
@@ -16,6 +16,7 @@ function hosted() {
       if (gate.login === 200) gate.open = true;
       return say(gate.login, { ok: gate.login === 200 });
     }
+    if (path === '/api/now') gate.asked();
     return gate.open
       ? server.fetch(path, init)
       : say(401, { ok: false, error: 'The password is needed' });
@@ -65,6 +66,21 @@ describe('a hosted site that wants its password', () => {
     expect(await view().actions.unlock('right')).toBe('in');
     expect(view().locked).toBe(false);
     expect(view().stations.length).toBeGreaterThan(0);
+  });
+
+  it('is in with the right password when another ask overtakes its own', async () => {
+    const { gate, store, view } = hosted();
+    await view().actions.refresh();
+    let overtaken = false;
+    // The moment the first answer after the login is asked for, the poll asks too.
+    gate.asked = () => {
+      if (!gate.open || overtaken) return;
+      overtaken = true;
+      queueMicrotask(() => void store.getSnapshot().actions.refresh());
+    };
+    expect(await view().actions.unlock('right')).toBe('in');
+    expect(overtaken).toBe(true);
+    expect(view().locked).toBe(false);
   });
 
   it('says what went wrong and stays locked', async () => {

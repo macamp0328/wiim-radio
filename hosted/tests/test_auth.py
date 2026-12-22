@@ -249,6 +249,12 @@ class Guessing(Base):
         with mock.patch.object(self.store, "take", side_effect=AssertionError("asked the table")):
             self.assertEqual(self.wrong(5), [429] * 5)
 
+    def test_nor_does_one_from_ever_new_addresses_once_everyones_tries_are_used_up(self):
+        with mock.patch.object(auth, "TRIES_BY_ALL", 3):
+            self.wrong(4)
+            with mock.patch.object(self.store, "take", side_effect=AssertionError("asked the table")):
+                self.assertEqual([self.wrong(1, f"198.51.100.{n}") for n in range(5)], [[429]] * 5)
+
 
 class OnThisComputer(Base):
     def test_the_local_server_passes_the_cookie_on_and_gives_the_callers_address(self):

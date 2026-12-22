@@ -444,10 +444,17 @@ export function createStore(options: StoreOptions): Store {
     }
   }
 
-  async function refresh(): Promise<void> {
+  /** Settles once the newest ask has, so whoever waits for it reads the state that came of it. */
+  function refresh(): Promise<void> {
+    newestAsk = askNow();
+    return newestAsk;
+  }
+
+  let newestAsk: Promise<void> = Promise.resolve();
+  async function askNow(): Promise<void> {
     const seq = ++loadSeq;
     const result = await client.now();
-    if (seq !== loadSeq) return; // a newer ask is on its way
+    if (seq !== loadSeq) return newestAsk; // a newer ask is on its way
     if (!result.ok && result.error.kind === 'locked') {
       // Whatever this phone plays goes on: its sound comes from the station, not from this server.
       // The keys to draw asleep come with it, so they stand in their places before the password.

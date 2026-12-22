@@ -121,7 +121,8 @@ class Gate:
             raise WrongPassword         # it cannot be right, so nothing was learned and none is counted
         window = int(self.clock() // WINDOW)
         mine, everyone = f"login#{self._who(address, window)}", "login"
-        if not self._take(mine, window, TRIES):
+        # everyone's first, if it is known to be used up: asking for `mine` would cost two writes
+        if self._used_up.get(everyone) == window or not self._take(mine, window, TRIES):
             raise TooManyTries
         if not self._take(everyone, window, TRIES_BY_ALL):
             self.store.give_back(mine, str(window))
