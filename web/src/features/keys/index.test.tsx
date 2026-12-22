@@ -475,17 +475,6 @@ describe('a long station name', () => {
 });
 
 describe('the tray and its keys (keys.css, shell.css)', () => {
-  it('lets the foot slide only once the stations are up, so their arriving moves no key', async () => {
-    sample('house');
-    const tray = screen.getByRole('region', { name: 'Stations' });
-    expect(tray).not.toHaveAttribute('data-settled');
-    await waitFor(() => expect(tray).toHaveAttribute('data-settled', 'true'));
-    // no rule slides it before that
-    const sliding = [...keysCss.matchAll(/([^{}]+)\{[^{}]*transition: margin-bottom/g)];
-    expect(sliding).toHaveLength(2);
-    for (const [, selector] of sliding) expect(selector).toContain('[data-settled]');
-  });
-
   it('has a place for every row gap: the shell says how high the tray is', () => {
     // the rows are spaced by --tray-h, so it has to come from the shell, for every layout
     expect(shellCss.match(/--tray-h:/g)).toHaveLength(3);

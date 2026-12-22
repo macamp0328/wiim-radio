@@ -286,14 +286,14 @@
   align-items: flex-end;
   box-sizing: border-box;
   height: var(--tap-min);
-  padding-bottom: 7px;
+  padding-bottom: 4px;
   border-radius: 9px;
   color: var(--ink);
   text-decoration: none;
 }
 
 .strip-key > span {
-  padding: 5px 9px;
+  padding: 2px 9px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 7px;
   background: var(--pink);
@@ -315,12 +315,22 @@
   --may-cut: ellipsis; /* a long show on a narrow phone: the Guide says it whole */
 }
 
+/*
+ * Folded, the strip is lower than the key's 40 px, and stays so: a taller one moves the tray's clean
+ * cut and, at some sizes, leaves a wide gap under it. What takes the tap reaches up past its edge.
+ */
+.panel.strip[data-saver][data-state="stopped"] {
+  overflow: visible;
+}
+
 /* Folded, the two facts stand one over the other, beside the key. */
 .panel.strip[data-saver] .strip-idle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   row-gap: 0;
   padding-right: 96px;
+  font-size: var(--text-3);
+  line-height: 1;
 }
 
 .panel.strip[data-saver] .strip-idle > :first-child {
@@ -331,6 +341,8 @@
 .panel.strip[data-saver] .strip-idle > :nth-child(3) {
   grid-column: 2;
   margin-left: 0;
+  font-size: var(--text-1);
+  line-height: 1;
   --may-cut: ellipsis; /* the station's name is on its own key */
 }
 

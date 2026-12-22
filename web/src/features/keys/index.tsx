@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useState } from 'react';
+import { type CSSProperties, useId } from 'react';
 import type { StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
 import { useTunedOnAir } from '../tuning';
@@ -13,24 +13,6 @@ function openLast10(st: StationRow) {
 }
 
 /**
- * The tray's foot slides with the strip (keys.css). The stations arriving move it too, and that is
- * no strip folding: it may slide only once they have been painted, so that it is in its place when
- * they first show and no key shifts under a finger, the hosted site's included (#93).
- */
-function useSettled(count: number): boolean {
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (!count) return;
-    // Two frames: the first is asked for before the stations are painted, the second after.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => setSettled(true));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [count]);
-  return settled;
-}
-
-/**
  * The tray of station keys: three to a row, one deep key per station, scrolling inside the deck
  * (no rail; the row peeking in at the bottom is the hint). Tap tunes, long press or Shift+Enter
  * shows that station's last songs.
@@ -41,7 +23,6 @@ export default function Keys() {
   // The tuning-in show (#81) on the one key it is about. Nothing under "reduce motion".
   const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
-  const settled = useSettled(stations.length);
   const hintId = useId();
   const tuneTo = (st: StationRow) => {
     // One switch at a time: the server answers 409 busy, and the page says so without asking.
@@ -68,7 +49,6 @@ export default function Keys() {
       as="section"
       className="keys-tray"
       aria-label="Stations"
-      data-settled={settled ? 'true' : undefined}
       style={{ '--keys-count': stations.length } as CSSProperties}
     >
       <span id={hintId} className="visually-hidden">

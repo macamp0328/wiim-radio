@@ -123,7 +123,8 @@ taller wide keys (section 14).
   printed, in the strip or on the keys.
 - Stopped: "collapse it, turn the on air light off."
 - Since #192 and #196 the strip also carries the Screensaver key (section 10), at the right end of
-  its foot, in every state. To hold it the folded strip is 42 px and "No speakers are on" is 76 px.
+  its foot, in every state. The folded strip stays 34 px, and the key's tap area reaches above it;
+  "No speakers are on" is 76 px to hold it.
 
 ### Changed on 21 Dec 2026, after the design review of the built page
 

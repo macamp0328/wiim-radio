@@ -106,7 +106,7 @@
   --space-5: 16px; /* the edges of the wide layout */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
   --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
-  --strip-shut: 42px; /* nothing playing: room for the Screensaver key */
+  --strip-shut: 34px; /* nothing playing */
 
   /* ---- The faceplate, painted on the page and on every screen over it ----------------------
      The speckle fades into the plain colour towards the top and the foot (#189). A phone draws
