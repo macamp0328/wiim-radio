@@ -82,12 +82,11 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 - **Sound quality comes first:** always pick each station's highest-quality direct stream (prefer lossless over compressed, AAC over MP3 at equal bitrate). Never re-encode or resample audio on its way to streamers. Measure bitrates from audio frames or `afinfo`, never trust `icy-br` headers (WYEP and WUNC report 56k while sending 128k).
 - **No em dashes** (`\u2014`) in docs, changelog fragments, or user-facing HTML/UI (enforced by `dev.py check`).
-
-- **Feed parsers** (`parse_*`) return `{}` or `[]` on layout changes and never raise.
-- **Streamers are often switched off.** That is normal, never an error. Never auto-write presets or hijack a playing room.
+- **Scraped parsers** (The Current, WFUV, scraped schedules) return `{}` or `[]` on layout changes and never raise.
+- **Streamers are often switched off.** That is normal, never an error. Never auto-write presets or hijack a grouped or playing room.
 - **Python 3.9:** root `service.py`, `house/service.py`, `house/wiim.py` and `onair/config.py` must still parse on it.
 - **Status page** (`house/static/status.html`) stays read-only apart from Bring up to date. Ask Miles before adding actions.
-- **UI:** mobile-first at 390px, tap targets 40px or more. Never send HSTS on `onair.local`.
+- **UI:** mobile-first at 390px, tap targets 40px or more, motion stops under "reduce motion". The service worker (`/sw.js`) never caches `/api/*`, OAuth or streams. Never send HSTS on `onair.local`.
 - **The `helpers` repo** (Hammerspoon menu bar): ask before editing it.
 
 ## Shipping
@@ -96,4 +95,4 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 - **Never** push to `main`, force-push, use `--no-verify`, merge a pull request or enable auto-merge unless Miles asks (the `/orchestrate` conductor is the one exception, see its skill).
 - Keep `README.md`, `AGENTS.md`, `docs/agents/`, `config.example.json` and `.agents/skills/` current in the same pull request.
 - A change to behaviour, operations or rules adds one unnumbered fragment in `changelog.d/` (a pull request that only changes `web/` adds none). Never edit `CHANGELOG.md` or pick a version number.
-- After a merge, run `python3 service.py wait`, then smoke-test the live dashboard read-only before calling it shipped.
+- After a merge, run `python3 service.py wait`, then smoke-test the live dashboard read-only before calling it shipped. Never force a refused version through.
