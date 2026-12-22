@@ -309,6 +309,10 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   and nothing else.
 - A login that runs out while someone listens leaves the music on: the panel then names the station and
   has a Stop key, and the key that plays stays lit.
+- And the same day: "as a fun added benefit, lets add some "waking up" affects as the user types in
+  characters into the password bar, regardless if they are right or wrong." So a key comes up in its
+  colour and dozes off, a small screen gleams or the sign glows, by chance. It never goes by which
+  character was typed or whether it is right. The full waking is kept for the right password.
 - Not his words, settled while building: a sleeping key gives a little under a finger and hands you the
   password field; the ON AIR sign flickers while a password is tried.
 

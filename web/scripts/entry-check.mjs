@@ -3,8 +3,8 @@
 //
 //   npm run check:entry
 //
-// Builds the page as the hosted site has it, opens it locked in headless Chrome, gives the password
-// and writes down the box of every station key on every frame, from before Open is pressed until half
+// Builds the page as the hosted site has it, opens it locked in headless Chrome, types the password
+// and writes down the box of every station key on every frame, from the first character until half
 // a second after the lock is gone. It fails if a key moves or changes size by more than 0.01 px, if a
 // key is not the very same element, or if a frame shows an awake deck without its songs. The same for
 // someone who is let in already: no lock on any frame, and every key where it stays. Under a minute.
@@ -49,6 +49,7 @@ const RECORDER = `(() => {
         t: performance.now(), lock: shell.dataset.lock ?? 'open', keys: keys.map(box),
         same: !first || (keys.length === first.length && keys.every((k, i) => k === first[i])),
         songs: keys.length > 0 && keys.every((k) => k.querySelector('.stkey-name').textContent && k.querySelector('.stkey-song').textContent),
+        stirs: document.getAnimations().filter((a) => a.id === 'stir').length,
         sleep: Number(getComputedStyle(shell).getPropertyValue('--sleep')),
         parts: ['.keys-tray', '.shell-light', '.shell-more', '.shell-strip', '.shell-bottom'].map((s) => box(document.querySelector(s))),
       });
@@ -72,7 +73,8 @@ for (const size of SIZES)
   }
 for (const size of [SIZES[3], SIZES[5]]) {
   jobs.push({ size, speed: 'fast', kind: 'enter', reduce: true });
-  jobs.push({ size, speed: 'fast', kind: 'enter', wrongFirst: true, go: true });
+  jobs.push({ size, speed: 'fast', kind: 'enter', wrongFirst: true, go: true, rest: true });
+  jobs.push({ size, speed: 'fast', kind: 'enter', fill: true });
 }
 
 const server = await serve(dist);
@@ -84,6 +86,7 @@ let failed = 0;
 const BREAKS = [
   ['a key moved', `.shell[data-lock="waking"] .keys-grid { padding-top: 1px !important }`],
   ['a part of the deck moved', `.shell[data-lock="waking"] .shell-strip { translate: 0 1px }`],
+  ['a key moved', `.shell[data-lock="locked"] .stkey { translate: 0 calc(var(--stir) * 1px) }`],
   ['not the same elements', null],
 ];
 for (const [finds, css] of BREAKS)
@@ -100,9 +103,33 @@ async function until(tab, what, expression) {
 const LOCKED = `document.querySelector('.shell')?.dataset.lock === 'locked' && document.querySelectorAll('.stkey').length > 0`;
 const OPEN = `document.querySelector('.shell') && !document.querySelector('.shell').dataset.lock && document.querySelectorAll('.stkey').length > 0`;
 
-async function type(tab, password, go) {
+async function type(tab, password, { go, fill, rest }) {
   await tab.evaluate(`document.getElementById('lock-password').select()`);
-  await tab.send('Input.insertText', { text: password });
+  // Two characters too many, taken away again. `fill`: all at once, as a password manager does.
+  if (fill) await tab.send('Input.insertText', { text: password });
+  else {
+    for (const text of `${password}zz`) {
+      await tab.send('Input.insertText', { text });
+      await wait(110);
+    }
+    for (let i = 0; i < 2; i++) {
+      for (const kind of ['rawKeyDown', 'keyUp'])
+        await tab.send('Input.dispatchKeyEvent', {
+          type: kind,
+          key: 'Backspace',
+          code: 'Backspace',
+          windowsVirtualKeyCode: 8,
+        });
+      await wait(60);
+    }
+  }
+  if (rest) {
+    await wait(1700);
+    const still = await tab.evaluate(
+      `document.getAnimations().filter((a) => a.id === 'stir' || a.transitionProperty === '--warm').length`,
+    );
+    if (still) throw new Error('something still stirs after the typing has stopped');
+  }
   if (go) {
     for (const kind of ['rawKeyDown', 'char', 'keyUp'])
       await tab.send('Input.dispatchKeyEvent', {
@@ -157,10 +184,10 @@ async function run(tab, job, n) {
     await tab.evaluate('window.__entry.clear()');
     await wait(60);
     if (job.wrongFirst) {
-      await type(tab, 'wrong', job.go);
+      await type(tab, 'wrong', job);
       await until(tab, 'Wrong password', `document.querySelector('.lock-says').textContent !== ''`);
     }
-    await type(tab, 'open sesame', job.go);
+    await type(tab, 'sesame', job);
   }
   await until(tab, 'the deck', OPEN);
   await wait(500);
@@ -186,8 +213,11 @@ async function run(tab, job, n) {
     if (frames.some((f) => f.lock === 'locked' || f.lock === 'waking'))
       wrong.push('the lock showed');
     if (frames.some((f) => f.lock === 'open' && !f.keys.length)) wrong.push('an empty deck showed');
-  } else if (!job.reduce) {
+  } else if (job.reduce) {
+    if (seen.some((f) => f.stirs)) wrong.push('it stirred with reduced motion');
+  } else {
     const between = seen.filter((f) => f.sleep > 0.02 && f.sleep < 0.98).length;
+    if (!seen.some((f) => f.stirs)) wrong.push('typing did not stir the deck');
     if (between < 5) wrong.push(`it did not wake by degrees (${between} frames)`);
   }
   if (job.finds) {
@@ -202,6 +232,7 @@ async function run(tab, job, n) {
     job.speed,
     job.kind === 'inside' ? 'already in' : 'password',
     job.scrolled ? `scrolled ${job.at}` : '',
+    job.fill ? 'filled in at once' : '',
     job.reduce ? 'reduced motion' : '',
     job.wrongFirst ? 'wrong first, Enter key' : '',
   ].filter(Boolean);

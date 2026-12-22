@@ -2,8 +2,9 @@
 // their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
 import { type FormEvent, useEffect, useRef } from 'react';
 import { useOnAir } from '../../api';
-import { Key, Panel } from '../../theme';
+import { Key, Panel, useReducedMotion } from '../../theme';
 import './auth.css';
+import { createStirrer, type Stirrer } from './stir';
 import { FIELD_ID, type Lock, type LockSays } from './useLock';
 
 const WORDS: Record<LockSays, string> = {
@@ -23,8 +24,25 @@ function LockPanel({ lock }: { lock: Lock }) {
   const { playing, actions } = useOnAir();
   const field = useRef<HTMLInputElement>(null);
   const leaving = phase === 'waking';
+  const reduced = useReducedMotion();
+  const stirrer = useRef<Stirrer>(null);
 
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    const shell = field.current?.closest<HTMLElement>('.shell');
+    if (!shell) return; // on its bench page there is no deck to stir
+    const made = createStirrer(shell, { reduced });
+    stirrer.current = made;
+    return () => {
+      made.stop();
+      stirrer.current = null;
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    if (says !== 'nothing') stirrer.current?.sleep();
+  }, [says]);
 
   // Ready to be typed over.
   useEffect(() => {
@@ -78,6 +96,10 @@ function LockPanel({ lock }: { lock: Lock }) {
             spellCheck={false}
             enterKeyHint="go"
             maxLength={200}
+            onInput={({ currentTarget, nativeEvent }) => {
+              const how = (nativeEvent as InputEvent).inputType ?? '';
+              stirrer.current?.typed(currentTarget.value.length, how.startsWith('delete'));
+            }}
             readOnly={busy}
             aria-invalid={says === 'wrong' || undefined}
             aria-describedby="lock-says"

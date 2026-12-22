@@ -300,13 +300,18 @@ has any of this.
   same elements in. `locked: false` and the songs come in one update.
 - **The look is one number.** `useLock()` gives a phase, the shell writes it as `data-lock`, and
   `auth.css` runs `--sleep` from 1 to 0. None of its rules may change a size or a place.
+- **Typing stirs it** (`stir.ts`): one sleeping key, its small screen or the sign for a character, the whole
+  deck once for a password filled in whole, and a little lighter the more there is in the field. It is told
+  only how long the password is. At most one stir every 340 ms, so nothing flashes 3 times in a second, and
+  none with "reduce motion", where only the deck's colour changes. It sets `--warm`, `--stir` and `--gleam`,
+  past React.
 - **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
 - **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every key on
-  every painted frame while the lock opens: six sizes, a quick and a slow server, a scrolled tray, reduced
-  motion, a wrong password first, and someone already let in. It fails if a key moves, is not the same
-  element, or is awake without its song. It also plants three faults and fails if it misses one.
+  every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
+  motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
+  element, or is awake without its song. It also plants four faults and fails if it misses one.
 
 ## The design check
 

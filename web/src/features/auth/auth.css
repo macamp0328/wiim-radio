@@ -10,8 +10,29 @@
   initial-value: 0;
 }
 
+/* Typing in the field stirs it (stir.ts): --warm is how much lighter the whole deck lies, --stir one
+   key coming up in its colour and dozing off again, --gleam its small screen. */
+@property --warm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --stir {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --gleam {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 .shell[data-lock="locked"] {
   --sleep: 1;
+  transition: --warm 0.4s var(--ease-out);
 }
 
 .shell[data-lock="waking"] {
@@ -27,8 +48,9 @@
 /* ---- the keys. One that plays (the session ran out meanwhile) stays awake ---- */
 .shell[data-lock="locked"] .key.stkey:not([data-playing="true"]),
 .shell[data-lock="waking"] .key.stkey:not([data-playing="true"], [aria-disabled="true"]) {
-  --pale: calc(var(--sleep) * 65%);
-  --line: color-mix(in srgb, var(--faceplate) calc(var(--sleep) * 45%), var(--ink));
+  --doze: calc(var(--sleep) * (1 - max(var(--warm), var(--stir))));
+  --pale: calc(var(--doze) * 65%);
+  --line: color-mix(in srgb, var(--faceplate) calc(var(--doze) * 45%), var(--ink));
   --veil: color-mix(in srgb, var(--faceplate) var(--pale), transparent);
   border-color: var(--line);
   background:
@@ -42,13 +64,17 @@
     0 var(--edge) 0 0 var(--line),
     0 var(--edge) 0 0 var(--line),
     0 var(--edge) 0 0 var(--line),
-    0 27px 12px color-mix(in srgb, var(--shade-4) calc((1 - var(--sleep)) * 100%), transparent),
+    0 27px 12px color-mix(in srgb, var(--shade-4) calc((1 - var(--doze)) * 100%), transparent),
     var(--top);
   transition: none;
 }
 
 .shell[data-lock] .key.stkey:not([data-playing="true"]) .well.stkey-song {
-  background: color-mix(in srgb, var(--well-faded) calc(var(--sleep) * 100%), var(--well-dark));
+  background: color-mix(
+    in srgb,
+    var(--readout-green) calc(var(--gleam) * 30%),
+    color-mix(in srgb, var(--well-faded) calc(var(--doze, var(--sleep)) * 100%), var(--well-dark))
+  );
 }
 
 /* Names and songs come once most of the colour has. */
