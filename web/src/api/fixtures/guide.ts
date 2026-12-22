@@ -324,7 +324,7 @@ export const recordedGuide: GuideAnswer = {
           end: 1797886800,
           title: 'World Cafe',
           about:
-            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room, and then the phones open for whoever has a song they want to hear once more\u2026',
           host: 'Raina Douris, Stephen Kallao',
         },
         {
@@ -391,7 +391,7 @@ export const recordedGuide: GuideAnswer = {
           end: 1797973200,
           title: 'World Cafe',
           about:
-            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room, and then the phones open for whoever has a song they want to hear once more\u2026',
           host: 'Raina Douris, Stephen Kallao',
         },
         {
@@ -458,7 +458,7 @@ export const recordedGuide: GuideAnswer = {
           end: 1798059600,
           title: 'World Cafe',
           about:
-            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room.',
+            'Interviews and live sessions with musicians old and new, from a first single to a fiftieth year on the road, mixed in with the records they say made them. Some days the whole hour is one band, playing in the room, and then the phones open for whoever has a song they want to hear once more\u2026',
           host: 'Raina Douris, Stephen Kallao',
         },
       ],

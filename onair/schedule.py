@@ -44,7 +44,7 @@ GUIDE_SLOW_SECONDS = 6 * 3600  # and one given as a weekly pattern, which hardly
 RETRY_SECONDS = 300            # how soon a failed read is tried again
 LOOK_SECONDS = 60              # how often the guide looks for a schedule that is due
 PAGE_WAIT = 15                 # seconds allowed for a large page
-ABOUT_MAX = 240                # a show's `about` is cut to this many characters
+ABOUT_MAX = 300                # a show's `about` is cut to this many characters
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")

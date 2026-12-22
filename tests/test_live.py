@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime
 from unittest import mock
@@ -215,6 +216,28 @@ class GuideStoreTests(unittest.TestCase):
         guide.put_back(KEXP, {"shows": [], "tried": NOW - schedule.RETRY_SECONDS, "good": None, "error": "down"})
         self.assertTrue(guide._due(KEXP, NOW))
         self.assertEqual(guide.health()[0]["state"], "failing")
+
+    def test_about_is_in_the_guide_and_never_in_api_now(self):
+        """Every open page asks for /api/now every 30 seconds, so `about` stays out of it."""
+        def fetch(st, at):
+            return [{"start": at - 600, "end": at + 600, "title": "On", "about": "Said of this one."},
+                    {"start": at + 600, "end": at + 1200, "title": "Next", "about": "Said of the next."}]
+
+        with mock.patch.dict(schedule.GUIDES, {KEXP.trait("guide"): schedule.Reader(fetch, "Words")}):
+            guide = schedule.Guide([KEXP])
+            guide.refresh()
+            with mock.patch.object(nowplaying, "now_playing", return_value={"title": "Puppet"}):
+                cache = live.NowPlayingCache([KEXP], guide=guide)
+                cache.refresh()
+                row = cache.snapshot()["stations"][0]                # what the Mac sends
+            stored = live.on_and_next(guide, KEXP, time.time())      # what the hosted poller writes
+            grid = live.guide_payload(guide)["stations"][0]["shows"]
+        self.assertEqual((row["on_now"]["title"], row["up_next"]["title"]), ("On", "Next"))
+        for answer in (row, stored):
+            self.assertNotIn("about", answer["on_now"])
+            self.assertNotIn("about", answer["up_next"])
+            self.assertNotIn("Said of", json.dumps(answer))
+        self.assertEqual([show["about"] for show in grid], ["Said of this one.", "Said of the next."])
 
     def test_payload_and_feed_rows_from_any_guide(self):
         guide = schedule.Guide(STATIONS)

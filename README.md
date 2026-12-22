@@ -460,7 +460,7 @@ and where a station's now-playing feed names its show the two agreed.
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
 | KCRW Eclectic24, 104.5 Dave FM | Nothing to read | One programme around the clock. |
 
-Where a station says something about a programme, the new page's Guide shows it (at most 240
+Where a station says something about a programme, the new page's Guide shows it (at most 300
 characters, as plain text). WUNC, WYEP, WBGO and KUTX send it with the schedule, only for the
 programmes they have written one for, and so do WQXR and WXPN. KEXP (its programme list, else the
 slot's tags) and WNCU (its show pages) each take one more request, once a day. WWOZ, WFUV, The

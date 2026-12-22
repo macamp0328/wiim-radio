@@ -347,15 +347,15 @@
 
 /*
  * The box keeps one height whatever is tapped, so that the grid never changes size under the finger.
- * It holds a name of two lines, when, who, and three or four lines more. A longer description
- * scrolls inside it.
+ * On a tall phone it holds a name, when, who and the longest description there is (six lines at
+ * 427px wide). Where there is less room, or the name takes two lines, the text scrolls inside it.
  */
 .guide-plate {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 6px;
-  height: 192px;
+  height: 208px;
   overflow: hidden;
   padding: 8px 12px;
   border: var(--border) solid var(--ink);

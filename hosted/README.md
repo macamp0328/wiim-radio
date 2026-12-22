@@ -132,8 +132,10 @@ consistently, or 8 KB eventually consistent. A query is rounded up as a whole. U
 banked for up to 300 seconds, which is 6,000 units.
 
 Item sizes below are from real runs over all 13 stations on 22 Dec 2026: a station's snapshot 437
-to 1070 bytes, a line of the song log at most 286, a station's guide at most 5.6 KB (33 KB for all
-of them, about half of it the programmes' descriptions).
+to 1070 bytes, a line of the song log at most 286, a station's guide at most 6.1 KB (35 KB for all
+of them: 197 shows, 16 KB without their descriptions). With a description of the full 300 characters
+on every show, which is the most the parser keeps, a station's guide would be 11 KB and all of them
+77 KB.
 
 **Writes, one round of the poller a minute:**
 
@@ -146,27 +148,28 @@ of them, about half of it the programmes' descriptions).
 
 41 units a minute is **0.7 a second on average, against 20 provisioned**. All in the same second,
 it is 21 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
-schedules) and about 20 more every six hours.
+schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each
 station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1): about
 **20 units a minute, 0.3 a second**. In the badge season (20 Nov to 6 Jan) a station that named no
 song, or a programme, has one read more, so at worst **33 a minute, 0.55 a second**. The refresher
-reads the guide every five minutes (4.5 units).
+reads the guide every five minutes (4.5 units). A guide of 77 KB is 10 units rather than 4.5, which
+puts the poller's worst at 39 a minute, 0.65 a second.
 
 **Reads by the API**, per warm instance (measured 22 Dec 2026: `/api/now` 9.8 KB, the stored guide
-33 KB):
+35 KB):
 
 | Asked | Units |
 | :--- | :--- |
 | `/api/now`, `/api/status`: the 13 snapshots, kept for 5 seconds | 1.5, at most 0.3 a second |
-| The guide, for any of those and `/api/guide`, kept for 60 seconds | 4.5, at most 0.08 a second |
+| The guide, for any of those and `/api/guide`, kept for 60 seconds | 4.5 (10 at 77 KB), at most 0.17 a second |
 | `/api/history/<slot>`: a station's last 10 songs | 0.5 (1 for a station with programmes only) |
 | `/api/share`: up to 30 songs and the kept answer | 2 |
 
 So the number of pages open does not matter to `/api/now`, only the number of instances: AWS gives
-a new account 10 at once, which would read 3 units a second at the very most, against 20
-provisioned. `/api/history` is asked when someone opens Last 10.
+a new account 10 at once, which would read 5 units a second at the very most, guide and all, against
+20 provisioned. `/api/history` is asked when someone opens Last 10.
 
 **Writes by the API** are Share's alone: a count and the kept answer, at most 60 of each a day. The
 API also needs `dynamodb:UpdateItem`, for the count.

@@ -1003,6 +1003,7 @@ class AboutTests(unittest.TestCase):
         self.assertLessEqual(len(words), schedule.ABOUT_MAX)
         self.assertRegex(words, r"(lovely|records)\u2026$")
         self.assertLessEqual(len(schedule.about_text("a" * 500)), schedule.ABOUT_MAX)
+        self.assertEqual(schedule.ABOUT_MAX, 300)       # the hosted site's sizes are worked out from it
 
     def test_composer_and_cadence_keep_what_the_station_filled_in(self):
         composer = {"onToday": [
