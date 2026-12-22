@@ -269,6 +269,14 @@ class Share(Base):
         self.share()
         self.assertTrue(self.share(station="Two News")[1]["ok"])       # cached now: it costs nothing
 
+    def test_a_kept_answer_that_is_not_sure_is_never_searched_again_for_an_unplayed_song(self):
+        key = api.normalize_song_key("Old Song", "Someone")
+        for entry in ({"found": False, "cached_at": NOW},
+                      {"found": True, "cached_at": NOW - 7 * 3600, "result": {"url": "u", "confident": False}}):
+            self.store.videos.put(key, entry)
+            self.assertFalse(self.share("Old Song", "Someone")[1]["ok"])
+        self.assertEqual(self.youtube.asked, [])
+
     def test_a_song_on_the_card_but_not_in_the_log_counts(self):
         self.on_air({"title": "Puppet", "artist": "SAULT"}, st=self.two, log=False)
         self.assertTrue(self.share(station="Two News")[1]["ok"])

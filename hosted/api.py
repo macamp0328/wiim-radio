@@ -193,7 +193,8 @@ class Api:
         played = self._played(station, key)
         if played:                          # the log's own spelling, not the caller's
             title, artist = played.get("title", ""), played.get("artist", "")
-        elif not self.store.videos.get(key):
+        # an unplayed song gets only a kept answer that is sure: any other could be searched for again
+        elif not ((self.store.videos.get(key) or {}).get("result") or {}).get("confident"):
             return 200, {"ok": False, "uncertain": True,
                          "error": "Only a song a station has played lately can be shared"}
         try:
