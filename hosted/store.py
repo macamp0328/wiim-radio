@@ -7,10 +7,12 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
 `expires` (seconds since 1970: DynamoDB's TTL attribute, see template.yaml).
 
     pk                              sk              data                            kept
-    NOW                             <station>       {"entry", "health", "on"}       until replaced
+    NOW                             <station>       {"entry", "health", "on",       until replaced
+                                                     "looked"}
     HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days
     GUIDE                           <station>       what `Guide.held` gives         until replaced
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
+    LEASE#<job>                     LEASE           who is at work on the job       until it says so
 
 Room for what is not built yet (#93, #95, #96):
 
@@ -27,7 +29,9 @@ its tests run without it.
 import hashlib
 import json
 import os
+import threading
 import time
+import uuid
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from onair import history, youtube
@@ -36,6 +40,7 @@ HISTORY_SECONDS = history.KEEP_DAYS * 24 * 3600
 NOW = "NOW"
 GUIDE = "GUIDE"
 VIDEO = "VIDEO"
+LEASE = "LEASE"
 
 Item = Dict[str, Any]       # {"sk": str, "data": str, "expires": int or None}
 
@@ -45,24 +50,36 @@ class MemoryTable:
 
     def __init__(self):
         self._items: Dict[str, Dict[str, Item]] = {}
+        self._lock = threading.Lock()
 
-    def get(self, pk: str, sk: str) -> Optional[Item]:
+    def get(self, pk: str, sk: str, consistent: bool = False) -> Optional[Item]:
         item = self._items.get(pk, {}).get(sk)
         return dict(item) if item else None
 
     def put(self, pk: str, sk: str, data: str, expires: Optional[int] = None) -> None:
         self._items.setdefault(pk, {})[sk] = {"sk": sk, "data": data, "expires": expires}
 
-    def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None) -> List[Item]:
-        """The items under `pk` in the order of `sk`, at most `limit` of them."""
+    def put_if_free(self, pk: str, sk: str, data: str, expires: int, now: int) -> bool:
+        """Put the item only where there is none, or one that has run out by `now`. One step that
+        nothing can come between."""
+        with self._lock:
+            held = self._items.get(pk, {}).get(sk)
+            if held and (held["expires"] is None or held["expires"] > now):
+                return False
+            self.put(pk, sk, data, expires)
+            return True
+
+    def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
+              consistent: bool = False) -> List[Item]:
+        """The items under `pk` in the order of `sk`, at most `limit` of them. `consistent` is
+        what a table on AWS needs to be asked for; here every read is."""
         items = sorted(self._items.get(pk, {}).values(), key=lambda item: item["sk"], reverse=newest_first)
         return [dict(item) for item in items[:limit]]
 
 
 class DynamoTable:
     """The same on a DynamoDB table, through boto3's low-level client (which threads may share).
-    Reads are eventually consistent, at half the price: the poller writes a minute before it reads
-    its own writes back."""
+    Reads are eventually consistent, at half the price, unless one asks for `consistent`."""
 
     def __init__(self, client, name: str):
         self.client, self.name = client, name
@@ -72,20 +89,30 @@ class DynamoTable:
         expires = found.get("expires")
         return {"sk": found["sk"]["S"], "data": found["data"]["S"], "expires": int(expires["N"]) if expires else None}
 
-    def get(self, pk: str, sk: str) -> Optional[Item]:
-        found = self.client.get_item(TableName=self.name, Key={"pk": {"S": pk}, "sk": {"S": sk}}).get("Item")
+    def get(self, pk: str, sk: str, consistent: bool = False) -> Optional[Item]:
+        found = self.client.get_item(TableName=self.name, Key={"pk": {"S": pk}, "sk": {"S": sk}},
+                                     ConsistentRead=consistent).get("Item")
         return self._item(found) if found else None
 
-    def put(self, pk: str, sk: str, data: str, expires: Optional[int] = None) -> None:
+    def put(self, pk: str, sk: str, data: str, expires: Optional[int] = None, **more) -> None:
         item = {"pk": {"S": pk}, "sk": {"S": sk}, "data": {"S": data}}
         if expires is not None:
             item["expires"] = {"N": str(int(expires))}
-        self.client.put_item(TableName=self.name, Item=item)
+        self.client.put_item(TableName=self.name, Item=item, **more)
 
-    def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None) -> List[Item]:
+    def put_if_free(self, pk: str, sk: str, data: str, expires: int, now: int) -> bool:
+        try:
+            self.put(pk, sk, data, expires, ConditionExpression="attribute_not_exists(pk) OR expires <= :now",
+                     ExpressionAttributeValues={":now": {"N": str(int(now))}})
+        except self.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
+    def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
+              consistent: bool = False) -> List[Item]:
         ask: Dict[str, Any] = {"TableName": self.name, "KeyConditionExpression": "pk = :pk",
                                "ExpressionAttributeValues": {":pk": {"S": pk}},
-                               "ScanIndexForward": not newest_first}
+                               "ScanIndexForward": not newest_first, "ConsistentRead": consistent}
         items: List[Item] = []
         while limit is None or len(items) < limit:
             if limit is not None:
@@ -106,8 +133,8 @@ class Store:
     def _live(self, item: Optional[Item]) -> bool:
         return bool(item) and (item["expires"] is None or item["expires"] > self._clock())
 
-    def _get(self, pk: str, sk: str) -> Optional[dict]:
-        item = self.table.get(pk, sk)
+    def _get(self, pk: str, sk: str, consistent: bool = False):
+        item = self.table.get(pk, sk, consistent=consistent)
         return json.loads(item["data"]) if self._live(item) else None
 
     def _put(self, pk: str, sk: str, value: dict, expires: Optional[float] = None) -> None:
@@ -115,10 +142,12 @@ class Store:
         self.table.put(pk, sk, data, None if expires is None else int(expires))
 
     # ---- what is on air, one item a station --------------------------------------
-    def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None) -> None:
+    def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None,
+                    looked: Optional[float] = None) -> None:
         """`entry` and `health` as `live.settle` and `live.settle_health` return them, and `on` as
-        `live.on_and_next` does, kept here so that /api/now need not read the whole guide."""
-        self._put(NOW, name, {"entry": entry, "health": health, "on": on or {}})
+        `live.on_and_next` does, kept here so that /api/now need not read the whole guide. `looked`
+        is when the poller asked, whether or not the feed answered."""
+        self._put(NOW, name, {"entry": entry, "health": health, "on": on or {}, "looked": looked})
 
     def station(self, name: str) -> Optional[dict]:
         return self._get(NOW, name)
@@ -134,10 +163,25 @@ class Store:
         self._put(f"HISTORY#{entry['station']}#{history.kind_of(entry)}", f"{entry['seen']:010d}", entry,
                   expires=entry["seen"] + HISTORY_SECONDS)
 
-    def recent_plays(self, name: str, kind: str = history.SONG, limit: int = history.PER_STATION) -> List[dict]:
-        """A station's last `limit` songs (or programmes), oldest first."""
-        items = self.table.query(f"HISTORY#{name}#{kind}", newest_first=True, limit=limit)
+    def recent_plays(self, name: str, kind: str = history.SONG, limit: int = history.PER_STATION,
+                     consistent: bool = False) -> List[dict]:
+        """A station's last `limit` songs (or programmes), oldest first. `consistent` also sees a
+        line written a moment ago, at twice the price."""
+        items = self.table.query(f"HISTORY#{name}#{kind}", newest_first=True, limit=limit, consistent=consistent)
         return [json.loads(item["data"]) for item in reversed(items) if self._live(item)]
+
+    # ---- one run at a time -------------------------------------------------------
+    def claim(self, job: str, seconds: float) -> Optional[str]:
+        """Take `job` for `seconds`: a token for `release`, or None while someone else has it. A run
+        that dies without releasing holds it until the seconds are over."""
+        token, now = uuid.uuid4().hex, self._clock()
+        free = self.table.put_if_free(f"{LEASE}#{job}", LEASE, json.dumps(token), int(now + seconds) + 1, int(now))
+        return token if free else None
+
+    def release(self, job: str, token: str) -> None:
+        """Give `job` back, unless the claim ran out and another run has it by now."""
+        if self._get(f"{LEASE}#{job}", LEASE, consistent=True) == token:
+            self._put(f"{LEASE}#{job}", LEASE, token, expires=self._clock() - 1)
 
     # ---- the programme guide -----------------------------------------------------
     def put_guide(self, name: str, held: dict) -> None:
@@ -173,7 +217,10 @@ class _Videos:
 
 def dynamo_table(name: str) -> DynamoTable:
     import boto3            # in the Lambda runtime, and nowhere else it has to be
-    return DynamoTable(boto3.client("dynamodb"), name)
+    from botocore.config import Config
+    # its own patience is a minute a try, longer than the poller's whole run
+    patience = Config(connect_timeout=2, read_timeout=3, retries={"mode": "standard", "max_attempts": 3})
+    return DynamoTable(boto3.client("dynamodb", config=patience), name)
 
 
 def open_store(env: Mapping[str, str] = os.environ) -> Store:

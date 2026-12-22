@@ -409,6 +409,16 @@ _REMEMBERED = threading.Lock()
 _WFUV_STARTS: Dict[int, Dict[str, List[int]]] = {}   # station slot -> show -> the starts the site gave while they were still to come
 
 
+def recall_wfuv(st: Station, shows: List[Show]) -> None:
+    """Remember the starts in a schedule held from before, so that a reader started afresh still
+    knows when the show on air began."""
+    with _REMEMBERED:
+        known = _WFUV_STARTS.setdefault(st.slot, {})
+        for show in shows:
+            if show.get("start") and show["start"] not in known.setdefault(show["title"], []):
+                known[show["title"]].append(show["start"])
+
+
 def fetch_wfuv(st: Station, now: float) -> List[Show]:
     shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
     with _REMEMBERED:
@@ -516,6 +526,7 @@ class Reader:
     scraped: bool = False            # read from a web page, so it breaks when the site is redesigned
     every: int = GUIDE_SECONDS       # how often it is read again
     limit: str = ""                  # what this schedule cannot show, one plain sentence
+    recall: Optional[Callable[[Station, List[Show]], None]] = None   # hand a fresh reader the shows held before
 
 
 REGULAR_WEEK = "It is the station's regular week, so a guest host or a special is not shown."
@@ -530,7 +541,7 @@ GUIDES: Dict[str, Reader] = {
     "wwoz": Reader(fetch_wwoz, "The weekly table on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
                    limit=REGULAR_WEEK),
     "wqxr": Reader(fetch_wqxr, "The station's schedule page for each day", scraped=True),
-    "wfuv": Reader(fetch_wfuv, "The next few shows on the station's home page", scraped=True,
+    "wfuv": Reader(fetch_wfuv, "The next few shows on the station's home page", scraped=True, recall=recall_wfuv,
                    limit="The station lists only its next few shows, about ten hours ahead."),
     "current": Reader(fetch_current, "The station's schedule page", scraped=True,
                       limit="The station publishes nothing ahead, so its later hours are what it had on a week before, marked usually."),
@@ -569,13 +580,21 @@ class Guide:
             error = "" if shows else "no shows found"
         except Exception as e:
             shows, error = [], " ".join(f"{type(e).__name__}: {e}".split())[:160]
+        self._note(st, now, shows, error)
+        return bool(shows)
+
+    def _note(self, st: Station, now: float, shows: List[Show], error: str) -> None:
         with self._lock:
             health = self._health.setdefault(st.slot, {"tried": None, "good": None, "error": ""})
             health.update(tried=now, error=error)
             if shows:
                 health["good"] = now
                 self._shows[st.slot] = shows
-        return bool(shows)
+
+    def give_up(self, st: Station, why: str) -> None:
+        """Count a read that has not come back as a failed one, for a server that cannot wait for it.
+        The shows held before stay, as after any failed read."""
+        self._note(st, self._clock(), [], why[:160])
 
     def held(self, st: Station) -> dict:
         """All that is held for one station, as plain data to keep in a store and `put_back` later:
@@ -589,6 +608,9 @@ class Guide:
         with self._lock:
             self._health[st.slot] = {"tried": held.get("tried"), "good": held.get("good"), "error": held.get("error") or ""}
             self._shows[st.slot] = [dict(s) for s in held.get("shows") or []]
+        reader = self.reader(st)
+        if reader and reader.recall:
+            reader.recall(st, held.get("shows") or [])
 
     def _due(self, st: Station, now: float) -> bool:
         reader = self.reader(st)
@@ -600,10 +622,17 @@ class Guide:
             return True
         return now - health["tried"] >= (RETRY_SECONDS if health["error"] else reader.every)
 
+    def due(self, everything: bool = False, early: float = 0) -> List[Station]:
+        """The stations whose schedule should be read now: never tried, `every` seconds old, or
+        RETRY_SECONDS after a failed read. `everything` gives every station that has a schedule.
+        `early` also takes those due within that many seconds, for a server that only looks now
+        and then."""
+        now = self._clock() + early
+        return [st for st in self.stations if self.reader(st) and (everything or self._due(st, now))]
+
     def refresh(self, everything: bool = False) -> None:
         """Read every schedule that is due, a few at a time. `everything` reads them all."""
-        now = self._clock()
-        due = [st for st in self.stations if self.reader(st) and (everything or self._due(st, now))]
+        due = self.due(everything)
         if due:
             with ThreadPoolExecutor(max_workers=4) as pool:
                 list(pool.map(self.read, due))

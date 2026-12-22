@@ -14,8 +14,13 @@ class FakeClient:
     """get_item, put_item and query as DynamoDB takes and gives them, for one table. It refuses
     anything DynamoTable has no business sending."""
 
+    class exceptions:
+        class ConditionalCheckFailedException(Exception):
+            pass
+
     def __init__(self, page: int = 2):
         self.items = {}
+        self.consistent = []        # which reads asked for it
         self.page = page
         self.queries = 0
 
@@ -27,22 +32,31 @@ class FakeClient:
             assert kind in ("S", "N") and isinstance(held, str), (name, value)
             assert held or kind != "S" or name not in ("pk", "sk"), "a key cannot be empty"
 
-    def get_item(self, TableName, Key):
+    def get_item(self, TableName, Key, ConsistentRead):
         self._check(TableName, Key)
         assert set(Key) == {"pk", "sk"}
+        self.consistent.append(ConsistentRead)
         item = self.items.get((Key["pk"]["S"], Key["sk"]["S"]))
         return {"Item": dict(item)} if item else {}
 
-    def put_item(self, TableName, Item):
+    def put_item(self, TableName, Item, ConditionExpression=None, ExpressionAttributeValues=None):
         self._check(TableName, Item)
+        if ConditionExpression:
+            assert ConditionExpression == "attribute_not_exists(pk) OR expires <= :now", ConditionExpression
+            self._check(TableName, ExpressionAttributeValues)
+            held = self.items.get((Item["pk"]["S"], Item["sk"]["S"]))
+            now = int(ExpressionAttributeValues[":now"]["N"])
+            if held and ("expires" not in held or int(held["expires"]["N"]) > now):
+                raise self.exceptions.ConditionalCheckFailedException()
         self.items[(Item["pk"]["S"], Item["sk"]["S"])] = dict(Item)
         return {}
 
     def query(self, TableName, KeyConditionExpression, ExpressionAttributeValues, ScanIndexForward,
-              Limit=None, ExclusiveStartKey=None):
+              ConsistentRead, Limit=None, ExclusiveStartKey=None):
         assert KeyConditionExpression == "pk = :pk" and (Limit is None or Limit > 0)
         self._check(TableName, ExpressionAttributeValues)
         self.queries += 1
+        self.consistent.append(ConsistentRead)
         pk = ExpressionAttributeValues[":pk"]["S"]
         keys = sorted((k for k in self.items if k[0] == pk), reverse=not ScanIndexForward)
         if ExclusiveStartKey:
@@ -75,7 +89,7 @@ class StoreContract:
         self.assertIsNone(self.store.station("KEXP"))
         self.store.put_station("KEXP", entry, health, on)
         self.store.put_station("WYEP", entry, health)
-        self.assertEqual(self.store.station("KEXP"), {"entry": entry, "health": health, "on": on})
+        self.assertEqual(self.store.station("KEXP"), {"entry": entry, "health": health, "on": on, "looked": None})
         self.assertEqual(sorted(self.store.stations()), ["KEXP", "WYEP"])
         self.assertEqual(self.store.stations()["WYEP"]["on"], {})
 
@@ -84,6 +98,20 @@ class StoreContract:
         for name in names:
             self.store.put_station(name, {}, {})
         self.assertEqual(sorted(self.store.stations()), names)
+
+    def test_a_job_is_one_runs_at_a_time_until_it_gives_it_back_or_runs_out(self):
+        first = self.store.claim("poller", 40)
+        self.assertTrue(first)
+        self.assertIsNone(self.store.claim("poller", 40))
+        self.assertTrue(self.store.claim("another", 40))
+        self.store.release("poller", first)
+        second = self.store.claim("poller", 40)
+        self.assertTrue(second)
+        self.now += 42                              # it died without giving it back
+        third = self.store.claim("poller", 40)
+        self.assertTrue(third)
+        self.store.release("poller", second)        # too late: the job is someone else's
+        self.assertIsNone(self.store.claim("poller", 40))
 
     def test_history_gives_the_newest_plays_oldest_first(self):
         for n in range(15):
@@ -173,6 +201,11 @@ class OnDynamoTable(StoreContract, unittest.TestCase):
         self.store.add_play(play("Puppet"))
         item, = self.client.items.values()
         self.assertEqual(item["expires"], {"N": str(NOW + 31 * DAY)})
+
+    def test_a_read_is_consistent_only_when_asked(self):
+        self.store.recent_plays("KEXP")
+        self.store.recent_plays("KEXP", consistent=True)
+        self.assertEqual(self.client.consistent, [False, True])
 
     def test_a_store_without_a_table_name_is_not_opened(self):
         with self.assertRaises(KeyError):
