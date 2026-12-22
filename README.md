@@ -182,8 +182,12 @@ Use the **House** / **Phone** switch at the top to choose where a station plays.
 start or stop anything, and the choice is remembered. On **Phone** your phone or computer plays
 each station's best stream directly in the browser with no re-encoding, with lock-screen controls
 (station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
-acts on whichever is chosen. After a call or unplugged headphones it waits with a **Play** key, and
-a dropped stream is tried again by itself before it says the signal is lost.
+acts on whichever is chosen.
+
+**Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
+is paused and has a **Play** key where the station's picture was (the station's key and **Phone**
+start it again too). A dropped stream is tried again by itself, and only if that fails does the
+page say the signal is lost, with **Try again**.
 
 ### Saving and sharing songs
 
