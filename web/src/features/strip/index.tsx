@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
-import { Key, Led, Panel, stationStyle, Well } from '../../theme';
+import { Key, Led, Panel, stationMark, stationStyle, Well } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import './strip.css';
-import { announcement, footLine, markOf, noSpeakers, type StripState, timeText } from './words';
+import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
 
 export interface StripProps {
   /**
@@ -22,7 +22,7 @@ function Logo({ row }: { row: StationRow }) {
   const failed = state?.href === href && !state.ok;
   return (
     <Well tone="white" className="strip-logo" aria-hidden="true">
-      {loaded ? null : markOf(row.name)}
+      {loaded ? null : stationMark(row.name)}
       {href && !failed ? (
         <img
           src={href}

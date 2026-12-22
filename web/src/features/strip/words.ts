@@ -12,26 +12,8 @@ export function timeText(p: Progress, duration: number): string {
   return `${mmss(Math.min(duration, Math.max(0, p.elapsed)))} / ${mmss(duration)}`;
 }
 
-/**
- * Two or three letters for the logo square when a station has no logo (or it will not load):
- * "The Current" is TC, "KUTX" is KU, "WYEP 91.3" is WY.
- */
-export function markOf(name: string): string {
-  const words = name
-    .replace(/[^\p{L}\p{N} ]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  const named = words.filter((w) => !/^\d+$/.test(w));
-  const use = named.length ? named : words;
-  if (use.length > 1) {
-    return use
-      .slice(0, 3)
-      .map((w) => w.charAt(0))
-      .join('')
-      .toUpperCase();
-  }
-  return (use[0] ?? '?').slice(0, 2).toUpperCase();
-}
+/** The screensaver still asks for the letters here; new code takes `stationMark` from the theme. */
+export { stationMark as markOf } from '../../theme';
 
 const DAY = 24 * 60 * 60;
 

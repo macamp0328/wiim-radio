@@ -68,7 +68,7 @@
   height: 106px;
   padding: 4px 6px;
   text-align: left;
-  font: 400 18px / 1 var(--font-label);
+  font: 400 var(--text-6) / 1 var(--font-label);
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -117,7 +117,7 @@
 /* The drawn mark: up to three capitals, centred, and sized to fit the 20 px inside the border. */
 .stkey-mark {
   max-width: 100%;
-  font: 400 9px / 1 var(--font-name);
+  font: 400 9px / 1 var(--font-name); /* smaller than any type: a mark, not a word to read */
   letter-spacing: -0.4px;
   text-align: center;
   white-space: nowrap;
@@ -131,7 +131,12 @@
   display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  font: 400 15px / 0.92 var(--font-name);
+  /* Two lines sit tight beside the logo. A tail (the Q of WQXR) reaches 0.22em down and the letters
+     of a hidden third line 0.78em up, so at a line height of 1 the box can end between the two. The
+     padding is the room for tails and accents; the margin takes it back from the layout. */
+  margin-block: -0.155em -0.235em;
+  padding-block: 0.075em 0.155em;
+  font: 400 var(--text-3) / 1 var(--font-name);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -147,11 +152,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--text-2);
 }
 
 .stkey-city {
   min-width: 0;
+  margin-block: -0.1em;
+  padding-block: 0.1em; /* room for an accent, which the ellipsis would cut */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -164,7 +171,7 @@
   box-sizing: border-box;
   width: 10px;
   height: 10px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 50%;
   background: var(--led-off);
 }
@@ -178,7 +185,7 @@
   /* a live ring: only the playing station's lamp moves at rest */
   position: absolute;
   inset: -4px;
-  border: 2px solid var(--red-hot);
+  border: var(--border-mid) solid var(--red-hot);
   border-radius: 50%;
   content: "";
   opacity: 0;
@@ -209,7 +216,14 @@
   height: 47px;
   margin-top: auto;
   overflow: hidden;
-  font: 400 15px / 15px var(--font-label);
+  font: 400 var(--text-3) / 1 var(--font-label);
+}
+
+/* Each line keeps the 15 px it has. The room above it is for an accent on a capital. */
+.stkey-main,
+.stkey-sub {
+  margin-top: -0.1em;
+  padding-top: 0.1em;
 }
 
 .stkey-main {
@@ -258,10 +272,10 @@
   min-width: 22px;
   height: 22px;
   padding: 0 4px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 11px;
   background: var(--pink);
-  font: 400 17px / 18px var(--font-label);
+  font: 400 var(--text-5) / 18px var(--font-label);
   text-align: center;
   pointer-events: none;
 }

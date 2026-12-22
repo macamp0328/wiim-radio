@@ -15,7 +15,7 @@ import {
 } from '../../api';
 import { TUNE_MIN_MS } from '../tuning';
 import Strip from './index';
-import { announcement, footLine, markOf, mmss, noSpeakers, showLine } from './words';
+import { announcement, footLine, mmss, noSpeakers, showLine } from './words';
 
 function strip(set: SampleSetName, node: ReactNode = <Strip />) {
   return render(<OnAirSample set={set}>{node}</OnAirSample>);
@@ -324,13 +324,6 @@ describe('strip: words', () => {
     expect(mmss(0)).toBe('0:00');
     expect(mmss(127.9)).toBe('2:07');
     expect(mmss(-4)).toBe('0:00');
-  });
-
-  it('makes a mark for a station with no logo', () => {
-    expect(markOf('The Current')).toBe('TC');
-    expect(markOf('KUTX')).toBe('KU');
-    expect(markOf('WYEP 91.3')).toBe('WY');
-    expect(markOf('104.5 Dave FM')).toBe('DF');
   });
 
   it('writes the foot line: the show and when it ends, nothing else', () => {

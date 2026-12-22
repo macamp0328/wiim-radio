@@ -6,7 +6,7 @@ export type KeyTone = 'cream' | 'teal' | 'red' | 'amber' | 'pink';
 
 /**
  * How deep the key is.
- *   deep  a station key: 17 px of side, latches 13 px down
+ *   deep  a station key: 17 px of side, latches 12 px down
  *   tall  the default: bottom keys, list rows, Back (13 px of side, latches 9 px)
  *   low   the More key, inline buttons (9 px of side, presses 4 px)
  *   flat  the small square keys on a list row: Save, Share, Play (5 px of side)
@@ -69,7 +69,7 @@ export type KeyProps = KeyLook & Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
 
 /**
  * The 3D key: a real `<button>`. Raised at rest, pressed in while a finger is on it, latched
- * down when `latched`, washed out when `disabled`. Always shows a focus ring from the keyboard.
+ * down when `latched`, faded when `disabled`. Always shows a focus ring from the keyboard.
  */
 export function Key({
   tone,
