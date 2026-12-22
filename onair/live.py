@@ -25,8 +25,8 @@ from onair.stations import Station
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
-SONG_GRACE = 30 * 60     # how long past its end a song stays on the card
-ROUGH_LENGTH = 15 * 60   # a song whose length is not the station's own is taken to be at least this long
+SONG_GRACE = 30          # how long past its end a song stays on the card; a page asks again every 30 s
+TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
 
 
 # ---- the rules, one station at a time ----------------------------------------------
@@ -67,26 +67,20 @@ def _named(heard: dict) -> tuple:
     return heard.get("title"), heard.get("artist")
 
 
-def song_is_over(st: Station, info: dict, since: Optional[float], at: float) -> bool:
-    """Is the song in `info` so long past its end that the card must stop presenting it as on now?
+def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
+    """Is the song in `info` over, so that the card must stop presenting it as on now?
 
-    It is counted from the feed's start time, or where the feed gives none from `since`, when
-    this server first heard it. The length is trusted only when the feed gave it, at a station
-    whose `timing` trait says it gives start and length. A looked-up or missing one counts as
-    ROUGH_LENGTH or more, so that a long take with a radio edit's length in the catalogue is not
-    taken off early. Either way SONG_GRACE is added, for a song logged late and for the stream
-    running behind the feed."""
+    Nobody should pick a station for a song that has finished, so it goes SONG_GRACE after its
+    end. It is counted from the feed's start time, or where the feed gives none from `since`,
+    when this server first heard it. The length is the feed's or the one looked up, and
+    TYPICAL_LENGTH where there is neither. A take longer than that length leaves the card while
+    it is still playing: the lesser fault of the two."""
     if info.get("note") or not info.get("title") or info.get("kind") == nowplaying.PROGRAMME:
         return False
-    started = info.get("started")
-    began = started or since
+    began = info.get("started") or since
     if not began:
         return False
-    length = info.get("duration") or 0
-    own = st.trait("timing") == "start_and_length" and not info.get(nowplaying.LOOKED_UP)
-    if not (started and length and own):
-        length = max(length, ROUGH_LENGTH)
-    return at > began + length + SONG_GRACE
+    return at > began + (info.get("duration") or TYPICAL_LENGTH) + SONG_GRACE
 
 
 def after_the_song(on: dict) -> dict:
@@ -132,9 +126,8 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict
     is for (now). A song long over (`song_is_over`) gives way to `after_the_song`."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
-    if song_is_over(st, info, entry.get("since"), at):
+    if song_is_over(info, entry.get("since"), at):
         info = after_the_song(on)
-    info = {key: value for key, value in info.items() if key != nowplaying.LOOKED_UP}    # not the pages' business
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),

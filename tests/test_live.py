@@ -111,43 +111,29 @@ class SongOverTests(unittest.TestCase):
                          ("Overnight Music", nowplaying.PROGRAMME, "Overnight Music"))
         self.assertFalse({"artist", "album", "art", "started", "duration", "note", "show"} & set(row))
 
-    def test_it_stays_until_half_an_hour_past_its_end(self):
+    def test_it_stays_only_half_a_minute_past_its_end(self):
         end = BEGAN + SONG["duration"]
         self.assertEqual(self.row(end + live.SONG_GRACE)["title"], "Blue Monk")
         self.assertEqual(self.row(end + live.SONG_GRACE + 1)["title"], "Overnight Music")
+        # within a minute on screen, with a page's 30 seconds between looks
+        self.assertLessEqual(live.SONG_GRACE + 30, 60)
 
     def test_with_no_show_on_it_says_nothing_is_reported(self):
         row = self.row(SEEN_AT, on={})
         self.assertEqual(row["note"], nowplaying.NOTHING)
         self.assertFalse({"title", "artist", "started", "kind"} & set(row))
 
-    def test_a_length_that_is_not_the_stations_own_is_given_more_room(self):
-        short = {"title": "T", "artist": "A", "started": NOW, "duration": 180}      # looked up
-        bare = {"title": "T", "artist": "A", "started": NOW}
-        edge = NOW + live.ROUGH_LENGTH + live.SONG_GRACE
-        for info, st in ((short, KEXP), (bare, KEXP), (bare, WWOZ)):
-            self.assertEqual(self.row(edge, info, st=st)["title"], "T")
-            self.assertEqual(self.row(edge + 1, info, st=st)["title"], "Overnight Music")
-
-    def test_a_length_looked_up_for_a_station_that_left_it_out_is_rough_too(self):
-        wbgo = BY_SLOT[9]                                       # gives a start and a length, as a rule
-        said = {"title": "T", "artist": "A", "started": NOW}
-        with mock.patch.dict(nowplaying.FEEDS, {wbgo.feed: lambda st: dict(said)}), \
-                mock.patch.object(nowplaying, "song_length", return_value=300):
-            info = nowplaying.now_playing(wbgo)
-        edge = info["started"] + live.ROUGH_LENGTH + live.SONG_GRACE
-        row = self.row(edge, info, st=wbgo)
-        self.assertEqual((row["title"], row["duration"]), ("T", 300))
-        self.assertNotIn(nowplaying.LOOKED_UP, row)
-        self.assertEqual(self.row(edge + 1, info, st=wbgo)["title"], "Overnight Music")
-
-    def test_a_long_piece_is_timed_by_its_own_length(self):
-        long = {**SONG, "duration": 2400}
-        self.assertEqual(self.row(BEGAN + 2400 + live.SONG_GRACE, long)["title"], "Blue Monk")
+    def test_the_length_is_the_songs_own_and_a_typical_one_where_there_is_none(self):
+        for info, length in (({"started": NOW, "duration": 180}, 180), ({"started": NOW, "duration": 2400}, 2400),
+                             ({"started": NOW}, live.TYPICAL_LENGTH)):
+            said = {"title": "T", "artist": "A", **info}
+            edge = NOW + length + live.SONG_GRACE
+            self.assertEqual(self.row(edge, said, st=KEXP)["title"], "T")
+            self.assertEqual(self.row(edge + 1, said, st=KEXP)["title"], "Overnight Music")
 
     def test_with_no_start_it_is_counted_from_when_it_was_first_heard(self):
         said = {"title": "T", "artist": "A"}
-        edge = NOW + live.ROUGH_LENGTH + live.SONG_GRACE
+        edge = NOW + live.TYPICAL_LENGTH + live.SONG_GRACE
         entry = live.settle(None, NOW, dict(said), dict(said))
         entry = live.settle(entry, edge + 1, dict(said), dict(said))
         self.assertEqual(entry["since"], NOW)

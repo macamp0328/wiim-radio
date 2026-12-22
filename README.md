@@ -167,21 +167,24 @@ group or playing something of its own, so a room you take out of the group in th
 out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
 The small pie next to a song shows roughly how far through it is. It turns red for the last
-stretch, and disappears once a song is well past its length (the station has usually moved on
-and not said so yet). It is an estimate. On the eight stations timed against their audio it is
-usually within 20 seconds (WFUV within 30); on KCRW, WWOZ and 104.5 Dave FM it may run about a
-minute early.
+stretch, and goes with the song once that has finished (see below). It is an estimate. On the
+eight stations timed against their audio it is usually within 20 seconds (WFUV within 30); on
+KCRW, WWOZ and 104.5 Dave FM it may run about a minute early.
 
-Some stations stop reporting songs for hours, overnight above all, and keep naming the last one.
-So that a key never offers a song that played long ago, a song gives way to the programme from
-the guide ("Overnight Music") half an hour after it should have ended. Where the guide names no
-show, the key says "Nothing reported right now". There is no Save or Share then, the next song
-shows as soon as the station reports it, and the old one keeps its place in the last 10.
+So that a key never offers a song that has finished, a song gives way to the programme from the
+guide ("Overnight Music") half a minute after it ends. An open page asks every 30 seconds, so
+the key is right within about a minute. Where the guide names no show, the key says "Nothing
+reported right now". This happens between songs while a DJ talks, and for hours where a station
+stops reporting songs overnight. There is no Save or Share then (the song is still in the last
+10), and the next song shows as soon as the station reports it.
 
-It errs on the side of leaving a song up. A length counts as it stands only from a station that
-gives its own (KUTX, The Current, WYEP, WBGO, WWOZ, WQXR). A looked-up or missing length counts as
-15 minutes at least, so those songs stay up for 45 minutes or more. A song with no start time
-(WNCU) is counted from when the dashboard first heard it, so a restart starts that count again.
+How close it can be depends on what the station says:
+
+- KUTX, The Current, WYEP, WBGO, WWOZ and WQXR give each song's length.
+- For KEXP, KCRW, WXPN, WFUV and 104.5 Dave FM the length is looked up. A longer take than the
+  one found leaves the key while still playing, and a shorter one stays up after it has ended.
+- A song with no length is taken to run 5 minutes. One with no start time either (WNCU) is
+  counted from when the dashboard first heard it, so a restart starts that count again.
 
 ### The last 10 songs
 
