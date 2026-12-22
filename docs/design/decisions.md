@@ -235,6 +235,15 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
 - Drawn since the pictures here: on screens A, D and F the Last 10, Guide, Stop and More keys show
   their word alone. They now carry an icon over it, as Save and Share always did.
 
+## 16. When in doubt (all screens)
+
+- Miles, 22 Dec 2026: "When in doubt, I want us to draw design and UI and UX inspriation from the
+  works of Rafaël Rozendaal." What that means in practice is in [`inspiration.md`](inspiration.md).
+- Which part of it: "I am most interested in all of the websites and domains he created. Most of this
+  was at least 10 years ago. And the creative interactions that aren't explained but become obvious
+  to the user rather quickly".
+- It is for what this page, the pictures and `tokens.md` leave open. It changes nothing above.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
