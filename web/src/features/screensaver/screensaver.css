@@ -479,6 +479,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  --may-cut: ellipsis; /* the Guide says it whole */
 }
 
 /* ---- the ticker and the way back -------------------------------------------------------- */
@@ -521,6 +522,7 @@
 /* The words come out of the dark and go back into it, instead of being cut through a letter. */
 .saver-crawl:has(.saver-run) {
   mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
+  --may-cut: moving; /* the ticker: every word comes by */
 }
 
 .saver-crawl b {
@@ -544,10 +546,20 @@
   padding: 0 13px;
 }
 
+/* Standing still, a station has the bar to itself: its name over its song, so more of the song fits. */
 .saver .saver-step {
   overflow: hidden;
-  padding: 0 12px;
+  padding-inline: 10px;
+  /* room for an accent on a capital */
+  padding-block: 0.08em 0;
+  font-size: var(--text-2);
+  line-height: 1;
   text-overflow: ellipsis;
+  --may-cut: ellipsis; /* the station's own Last 10 says the song whole */
+}
+
+.saver-step b {
+  display: block;
 }
 
 .key.saver-back {
@@ -651,6 +663,16 @@
     align-self: start;
     height: 52px;
     font-size: clamp(18px, 1.9cqw, 34px);
+  }
+
+  /* a wide bar has room for both on one line, large enough to read from across the room */
+  .saver .saver-step {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .saver-step b {
+    display: inline;
   }
 
   .saver-also {
