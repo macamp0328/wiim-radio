@@ -1,15 +1,18 @@
 // "Just played" under the map (screen M): the last few songs of the station that is on, on the same
-// paper as Last 10, with the same lines. The one on now is left to the strip above.
+// paper as Last 10, with the same lines. The one on now is left to the strip above. The side panel
+// of a wide window and the map on a phone (../map) both draw this one; each says in its own CSS how
+// many of the songs it has room for.
 import { useEffect } from 'react';
 import { type HistoryEntry, songKey, useOnAir } from '../../api';
 import { Paper } from '../../theme';
 import '../last10/last10.css';
 import { Row } from '../last10/Row';
+import './wide.css';
 
-/** How many earlier songs are listed, as screen M draws. The panel scrolls in a short window. */
+/** The most earlier songs that are listed, as screen M draws. */
 export const JUST_PLAYED = 2;
 
-export function JustPlayed() {
+export function JustPlayed({ className }: { className?: string }) {
   const { playing, history, updated, serverNow, actions } = useOnAir();
   const slot = playing?.slot;
 
@@ -30,7 +33,11 @@ export function JustPlayed() {
 
   const now = new Date(serverNow() * 1000);
   return (
-    <Paper className="wide-played" title={`${playing.name}: just played`} aria-label="Just played">
+    <Paper
+      className={className ? `just-played ${className}` : 'just-played'}
+      title={`${playing.name}: just played`}
+      aria-label="Just played"
+    >
       <ol className="last10-list">
         {earlier.map((entry, i) => (
           <Row

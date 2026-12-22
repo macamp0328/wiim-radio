@@ -8,6 +8,7 @@ import {
   type SampleStoreOptions,
   sampleSet,
 } from '../../api';
+import { JUST_PLAYED } from '../wide/JustPlayed';
 import MapScreen from './index';
 import { FAR_OFF, listenerAt, ON_A_PIN } from './samples';
 
@@ -208,6 +209,38 @@ describe('the signal map and where the listener is', () => {
     expect(container.querySelector('.map-label')).toHaveTextContent('Far off');
     expect(words(container)).toContain('Your network puts you near Farville, off this map.');
     expect(route(container)).not.toBeNull();
+  });
+});
+
+describe('the signal map and what just played', () => {
+  const paper = () => screen.queryByRole('region', { name: 'Just played' });
+
+  it('lists the last songs of the station that is on, under the strip', async () => {
+    const { container } = show();
+    await act(async () => {});
+    const list = paper() as HTMLElement;
+    expect(within(list).getByRole('heading')).toHaveTextContent('The Current: just played');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(JUST_PLAYED);
+    // beside the map, not in it (map.css says why)
+    expect(container.querySelector('.map')?.nextElementSibling).toContainElement(list);
+  });
+
+  it('has no list when nothing plays', async () => {
+    show('stopped');
+    await act(async () => {});
+    expect(paper()).toBeNull();
+  });
+
+  it('leaves the list to the side panel of a wide window', async () => {
+    const { store, server } = createSampleStore({ set: 'house', clock: () => NOW });
+    render(
+      <OnAirProvider store={store}>
+        <MapScreen quiet />
+      </OnAirProvider>,
+    );
+    await act(async () => {});
+    expect(paper()).toBeNull();
+    expect(server.calls.filter((c) => c.includes('/api/history/'))).toHaveLength(0);
   });
 });
 
