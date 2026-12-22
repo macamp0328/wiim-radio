@@ -12,14 +12,17 @@ store of its own (the hosted poller and API). For each station that state is two
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
+A third thing to keep is the station's badges: hand what `badges.station_badges` returned last
+time back to it, with the end of the station's song log.
+
 Standard library only.
 """
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional
+from typing import Dict, Iterable, List, Optional
 
-from onair import history, nowplaying, schedule, traits
+from onair import badges, history, nowplaying, schedule, traits
 from onair.stations import Station
 
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -122,9 +125,10 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
     return {"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})}
 
 
-def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict:
+def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: Iterable[dict] = ()) -> dict:
     """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
-    is for (now). A song long over (`song_is_over`) gives way to `after_the_song`."""
+    is for (now). A song long over (`song_is_over`) gives way to `after_the_song`. `worn` is the
+    station's badges, as `badges.station_badges` said from its song log."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
     if song_is_over(info, entry.get("since"), at):
@@ -132,7 +136,7 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **info, **on}
+            "stale": entry["stale"], **info, **on, "badges": list(worn)}
 
 
 # ---- the store ---------------------------------------------------------------------
@@ -142,7 +146,8 @@ class NowPlayingCache:
     Requests never wait on station websites (except the very first), and one slow or
     broken feed cannot hold up the others or blank its own card straight away.
 
-    Every good answer is also offered to `history` (the song log), when there is one.
+    Every good answer is also offered to `history` (the song log), when there is one. The log is
+    also where each station's badges come from (badges.py), so with no log there are none.
 
     `guide` (the programme guide) names the show on air for the feeds that do not, before the
     answer reaches the card or the log. It is asked from memory: no station is contacted for it.
@@ -159,6 +164,7 @@ class NowPlayingCache:
         self._updated = 0.0
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
         self._guide_said = ""                  # the guide's last fault as logged, so it is said once
+        self._badges: Dict[int, list] = {}     # per station: the badges it had at the last look
 
     def _fetch(self, st: Station) -> None:
         info: dict = {}
@@ -177,6 +183,7 @@ class NowPlayingCache:
             error, at = e, time.time()
         with self._lock:                            # the card and its health change together, so the
                                                     # status page never sees one without the other
+            self._badges_now(st, at)                # kept up while nobody is looking, too
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
 
@@ -217,6 +224,16 @@ class NowPlayingCache:
             except Exception:
                 pass                    # a bad round must not end the log
 
+    def _badges_now(self, st: Station, at: float) -> list:
+        """The station's badges as of `at`, going by its song log. Call it with the lock held.
+        A badge is a nicety: whatever goes wrong, the card goes without it."""
+        try:
+            entries = self.history.recent(st.name) if self.history else []
+            self._badges[st.slot] = badges.station_badges(entries, at, self._badges.get(st.slot, ()))
+        except Exception:
+            self._badges[st.slot] = []
+        return self._badges[st.slot]
+
     def _with_show(self, st: Station, info: dict, at: float) -> dict:
         """The feed's answer with the guide's show on air added. A fault in the guide costs the
         show and nothing else: the card and the song log still get what the feed said."""
@@ -253,7 +270,8 @@ class NowPlayingCache:
             threading.Thread(target=self.refresh, daemon=True).start()
         with self._lock:
             now = time.time()
-            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now) for st in self.stations]
+            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now, self._badges_now(st, now))
+                    for st in self.stations]
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
