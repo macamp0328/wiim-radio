@@ -155,10 +155,11 @@ def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
 
 def _post_with_retries(
     url: str, headers: Dict[str, str], payload: dict, timeout: int = HTTP_TIMEOUT,
+    retry_on: Tuple[int, ...] = TRANSIENT_STATUSES,
 ) -> Tuple[int, dict]:
     status, data = _http_json(url, headers, payload, timeout=timeout)
     for delay in RETRY_DELAYS:
-        if status not in TRANSIENT_STATUSES:
+        if status not in retry_on:
             break
         time.sleep(delay)
         status, data = _http_json(url, headers, payload, timeout=timeout)
@@ -239,8 +240,10 @@ def call_anthropic(api_key: str, model: str, user_prompt: str) -> Tuple[str, str
         "system": SYSTEM_PROMPT,
         "messages": [{"role": "user", "content": user_prompt}],
     }
+    # 504 is also what _http_json calls a timeout: asking again could wait, and pay, three times over.
     status, data = _post_with_retries(
-        "https://api.anthropic.com/v1/messages", headers, payload, timeout=ANTHROPIC_TIMEOUT)
+        "https://api.anthropic.com/v1/messages", headers, payload, timeout=ANTHROPIC_TIMEOUT,
+        retry_on=tuple(s for s in TRANSIENT_STATUSES if s != 504))
     if status != 200:
         raise RuntimeError(f"Anthropic API error ({status}): {json.dumps(data)[:400]}")
     if data.get("stop_reason") in ("refusal", "max_tokens"):

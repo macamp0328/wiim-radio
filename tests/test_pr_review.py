@@ -175,6 +175,14 @@ class AnthropicAndCommentTests(unittest.TestCase):
         self.assertEqual(label, "Claude (claude-sonnet-5-6)")
         self.assertIn("Looks good to merge", text)
 
+    def test_call_anthropic_asks_again_when_busy_but_not_after_a_timeout(self):
+        for status, asked in ((503, 3), (504, 1)):
+            with mock.patch.object(pr_review, "_http_json", return_value=(status, {})) as http, \
+                    mock.patch.object(pr_review.time, "sleep"), \
+                    self.assertRaisesRegex(RuntimeError, str(status)):
+                pr_review.call_anthropic("anth-key", pr_review.DEFAULT_ANTHROPIC_MODEL, "diff")
+            self.assertEqual(http.call_count, asked, status)
+
     def test_call_anthropic_never_posts_half_a_review(self):
         for reason in ("refusal", "max_tokens"):
             answer = (200, {"stop_reason": reason, "content": [{"type": "text", "text": "**Looks"}]})
