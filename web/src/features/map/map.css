@@ -3,6 +3,8 @@
  * colours come from stationStyle(look) on the element that uses them.
  */
 .map {
+  /* holds its own words for screen readers: placed on the page, they would make the window scroll */
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
@@ -274,6 +276,50 @@
   .map-zones li {
     padding: 3px 1px;
   }
+}
+
+/*
+ * "Just played" on a phone takes only what the map and the strip leave above the back key. The box
+ * asks for no height of its own (the screen's gap is taken back), so nothing moves and nothing
+ * scrolls because of it. It is beside the map in the screen, never inside it: a box that is measured
+ * inside a column that grows is tried at no height first, on every layout, and the songs would fade
+ * in again each time. Songs show whole or not at all: the title with its rule and the paper's edges
+ * is 46.4 px and a song 53. The paper's shadow falls in the room the screen keeps round its body.
+ */
+.map-played {
+  container: map-played / size;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.map-played > .just-played {
+  margin-top: var(--space-3);
+}
+
+@container map-played (max-height: 165px) {
+  .map-played .last10-row:nth-child(2) {
+    display: none;
+  }
+}
+
+@container map-played (max-height: 112px) {
+  .map-played > .just-played {
+    display: none;
+  }
+}
+
+/* One line, so that the title is always as tall as counted above. */
+.map-played .paper-title {
+  overflow: hidden;
+  padding-right: 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only a list to read here: Save and Share are on the deck and in Last 10. */
+.map-played .last10-keys {
+  display: none;
 }
 
 @keyframes map-draw {
