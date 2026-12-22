@@ -54,7 +54,9 @@ export default function Status() {
     <div className="status">
       {/* Never role="status": the shell's toast owns that one. Only a failure is read out, not
           the time every 30 seconds. */}
-      <ScreenAside>{`As of ${formatWhen(d.now)} \u00b7 every 30 s`}</ScreenAside>
+      {status.error ? null : (
+        <ScreenAside>{`As of ${formatWhen(d.now)} \u00b7 every 30 s`}</ScreenAside>
+      )}
       <p className="status-failed status-bad" aria-live="polite">
         {status.error
           ? `Dashboard server not reachable. This is what it said at ${formatWhen(d.now)}.`

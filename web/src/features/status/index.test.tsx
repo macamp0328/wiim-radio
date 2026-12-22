@@ -502,6 +502,8 @@ describe('reading', () => {
     expect(
       screen.getByText(/^Dashboard server not reachable\. This is what it said at/),
     ).toBeInTheDocument();
+    // It is not being read every 30 s now, and the line above has the time.
+    expect(screen.queryByText(/^As of/)).toBeNull();
     expect(panel('Station feeds')).toBeInTheDocument();
   });
 
