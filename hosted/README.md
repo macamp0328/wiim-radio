@@ -2,7 +2,7 @@
 
 The backend of the hosted site (epic #33): AWS Lambda, DynamoDB and EventBridge Scheduler, inside
 the permanent free tier. It imports `onair/` as it is and never `house/`. **Nothing has been
-deployed**; that is #94.
+deployed**: [`docs/going-live.md`](../docs/going-live.md) is Miles's list for it (#94), and "Deploying" below is how it works.
 
 | File | What it is |
 | :--- | :--- |
@@ -13,6 +13,9 @@ deployed**; that is #94.
 | `auth.py` | The password gate, and the command that makes its settings; later Google Sign-In (#95) |
 | `package.py` | Makes the Lambda bundle |
 | `template.yaml` | The AWS SAM template: one table, three functions, two schedules, their roles and logs |
+| `first.yaml` | What is made before it: the budget alert and the bucket for the code |
+| `deploy.py` | Makes, changes, takes back and deletes all of it, asking first (not bundled) |
+| `check_site.py` | Is the live site well? Reads only (not bundled) |
 | `tests/` | Offline tests, run by `python3 dev.py check` |
 
 ## Working on it
@@ -37,7 +40,7 @@ A function on AWS opens its store with `store.open_store()`, which needs `TABLE_
 
 `hosted.local` serves the API on 127.0.0.1 from a memory store that a real poller keeps filled. It
 plays the site's proxy too (it adds a secret of its own, and with `--place "lat,lon,City"` a
-listener). To see the page against it, in `web/`:
+listener; `--no-proxy` leaves that part to the real one, see "The proxy"). To see the page against it, in `web/`:
 
 ```sh
 ONAIR_TRIAL_URL=http://127.0.0.1:8787 npm run dev:trial
@@ -97,7 +100,7 @@ card as on the Mac, and the show on air is worked out then from the stored guide
 The page asks again within seconds when `age` is large, which suits the Mac (it fetches when asked)
 and would only cost reads here.
 
-**The proxy (#94 builds it)** sends every request with:
+**The proxy** is `web/functions/api/[[path]].ts`, a Cloudflare Pages Function. It sends every request with:
 
 | Header | Value |
 | :--- | :--- |
@@ -106,7 +109,11 @@ and would only cost reads here.
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
 | `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords |
 
-It must pass `Content-Type`, `Cookie` and `Set-Cookie` on and must not pass on any `x-onair-*` header a visitor sends. A request
+It makes its request afresh: of a visitor's own headers only `Content-Type` and `Cookie` go through, so nobody can
+write an `x-onair-*` one, and of the answer's only `Set-Cookie`. It takes GET and POST, paths of letters, digits and dashes, and
+4 KB of body; it drops what follows a question mark, follows no redirect, gives up after 14 seconds (20 for a POST) and logs
+nothing. An answer that is not `api.py`'s own (AWS out of room, or switched off) becomes a 502 in plain words. Its settings
+are two secrets of the Pages project, `ONAIR_API_URL` and `ONAIR_PROXY_SECRET`: without good ones it answers 503. A request
 without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
 it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
 
@@ -117,7 +124,7 @@ answers 401 without a good session cookie. The 401 of `/api/now` also has `aslee
 colours, so that the page can draw its keys in their places before the password (`web/README.md`, "The
 lock"). No name, song or listener is in it.
 
-The page for this site is built with `VITE_ONAIR_HOSTED=1 npm run build` in `web/` (for #94), so that it
+The page for this site is built with `npm run build:hosted` in `web/` (which sets `VITE_ONAIR_HOSTED=1`), so that it
 never shows an empty deck before it knows whether it is locked.
 
 | Asked | Answered |
@@ -126,7 +133,7 @@ never shows an empty deck before it knows whether it is locked.
 | `POST /api/auth/logout` with `{}` | 200, and this browser's cookie is cleared |
 | `GET /api/auth/me` | `{"authenticated": true or false, "mode": "passphrase"}` |
 
-**Setting it** (for #94). Both commands run on Miles's own computer. The first asks for the password
+**Setting it.** `python3 -m hosted.deploy` asks for the password and makes both settings by itself. By hand, on Miles's own computer: the first of these asks for the password
 twice without showing it, and takes it from nowhere else, so it is in no shell history, file or log:
 
 ```sh
@@ -137,8 +144,7 @@ python3 -m hosted.auth key           # prints the CookieKey parameter
 Treat both as secrets: they belong in the deployment's parameters only. If either is missing or makes
 no sense the site answers 503 to everything.
 
-**Changing it, or logging everyone out:** run `python3 -m hosted.auth password` again and deploy with
-the new `PasswordHash`. The cookies are signed with a key made from both settings, so every old one
+**Changing it, or logging everyone out:** `python3 -m hosted.deploy api --new-password`. The cookies are signed with a key made from both settings, so every old one
 stops working at once, even if the password typed was the same. A new `CookieKey` does it too.
 Logging out clears one browser's cookie; nothing about sessions is stored, so a copied cookie works
 until it runs out or everyone is logged out.
@@ -154,8 +160,8 @@ a keyed hash that changes every window. All IPv6 addresses of one /56 count as o
 that is 19,200 guesses a day, so the password has to be long: the command wants 12 characters.
 
 **scrypt** is set to 32 MB and one pass (`n` 2^15, `r` 8): 0.05 s on the Mac. A 256 MB function has
-about a seventh of a processor, so it should take most of a second there. That is an estimate, to be
-measured in #94; the function's limit is 15 seconds. A login is 2 writes, and 2 more when it is right.
+about a seventh of a processor, so it should take most of a second there. That is an estimate: `check_site`
+says how long a login took on the live site; the function's limit is 15 seconds. A login is 2 writes, and 2 more when it is right.
 
 ## Cover art
 
@@ -165,6 +171,89 @@ and writes what it finds to the station's item and to an `ART#` item shared by e
 no time for is tried by the next round while it is still on; a catalogue that fails is tried three
 times. MusicBrainz allows one request a second per address and is often busy, and Lambda's addresses
 are shared with strangers, so expect fewer sleeves here than on the Mac until #94 measures it.
+
+## Trying the whole of it here
+
+The page, the real proxy and the API with its lock, as they will be, with throwaway secrets. In one terminal:
+
+```sh
+python3 -m hosted.local --lock --no-proxy --port 8787      # prints a secret and a password for this run
+```
+
+In another, in `web/` (wrangler runs from npx's cache, signs in nowhere and is no dependency of the page):
+
+```sh
+npm run build:hosted
+WRANGLER_SEND_METRICS=false npx wrangler@4.177.0 pages dev --port 8788 \
+  -b ONAIR_API_URL=http://127.0.0.1:8787 -b ONAIR_PROXY_SECRET=<the secret it printed>
+```
+
+Then `python3 -m hosted.check_site --site http://127.0.0.1:8788 --no-aws`. Tried so on 22 Dec 2026: every check was well, and
+in Chrome all 13 stations played under the page's content policy with nothing refused.
+
+## Deploying
+
+`python3 -m hosted.deploy --help` lists the commands. What is behind them:
+
+- **AWS** is two CloudFormation stacks in `us-east-1`: `onair-first` (`first.yaml`) and `onair-site`
+  (`template.yaml`). Every change is a change set, so AWS's own list of what will be made, changed or deleted is
+  shown before the yes. A first try that fails is removed again, and a failed change is put back.
+- **The right account** is one that has `onair-first`; every command but `first` refuses any other. No account
+  number is in the repository.
+- **Secrets** go to `aws` and `wrangler` through their standard input, never as arguments, and are never printed.
+  They are kept as settings of the API's function, which anyone who can sign in to the AWS account can read. The proxy's
+  copy is read from there at each deploy of the page.
+- **The order matters twice.** The code is uploaded after the yes and before the change. Cloudflare gives a deployment the
+  secrets that exist when it is made, so they are set before the page goes up. After `--new-secret` the site is shut for the
+  minute between the two halves, and an older deployment of the page no longer fits.
+- **`back`** runs an earlier bundle with today's template. Bundles are kept for 90 days.
+- **The page** is uploaded by wrangler to a "direct upload" Pages project. Cloudflare does not let such a project be tied to
+  GitHub later; a GitHub workflow that runs the same commands would be the way to automate it.
+- **Another domain:** `SITE` in `check_site.py`, `name` in `web/wrangler.jsonc`, and the custom domain in Cloudflare.
+
+Checked on 22 Dec 2026, without an AWS account: `cfn-lint` finds nothing in either template; SAM's own translator turns
+`template.yaml` into the resources expected, with both permissions that
+[a public Function URL needs since October 2025](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html);
+[`python3.14` is a Lambda runtime](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html); and AWS's public image
+of it (`public.ecr.aws/lambda/python:3.14-arm64`) has the time zones in `/usr/share/zoneinfo`, and `boto3`. **Not checked, because
+only a real deploy can:** the live runtime itself, how long scrypt takes there, whether a station refuses AWS's addresses,
+and the limits of Miles's account.
+
+## What it costs
+
+Looked up on 22 Dec 2026; prices are for `us-east-1`, from [AWS's public price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json).
+
+| | Free each month | This site, normally | Beyond it |
+| :--- | :--- | :--- | :--- |
+| [Lambda](https://aws.amazon.com/lambda/pricing/) requests | 1 million | 53,000 for the poller and the guide, and 2 a minute for each page that is open or playing | $0.20 a million |
+| Lambda time | 400,000 GB-s | about 60,000; 346,000 if every round were at its slowest | $0.0000133 a GB-s |
+| [DynamoDB](https://aws.amazon.com/dynamodb/pricing/provisioned/) | 25 and 25 units, 25 GB, for each region | 20 and 20, under 1 GB | the units are a ceiling: more is refused, not billed |
+| [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/) | 14 million | 52,000 | |
+| [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | 5 GB | well under 0.1 GB | $0.50 a GB |
+| [Data out](https://aws.amazon.com/ec2/pricing/on-demand/) | 100 GB | 10 KB for each `/api/now` | $0.09 a GB |
+| [Budget alerts](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/), [CloudFormation](https://aws.amazon.com/cloudformation/pricing/) | free | | |
+| S3, for the bundles | nothing for an older account | 100 KB a deploy | $0.023 a GB: well under a cent a year |
+| [Pages Functions](https://developers.cloudflare.com/pages/functions/pricing/) | 100,000 a **day**, shared with any Workers of the account | 2 a minute for each open page | refused until midnight UTC, never billed |
+
+The page and its files are free on Cloudflare without a limit: `_routes.json` sends only `/api/*` to the proxy.
+
+- **Listeners.** A page asks every 30 seconds while it is open or playing. The free Lambda requests are 11 pages around the
+  clock, or 130 people for two hours a day; Cloudflare's day is 34 pages, or 400 people.
+- **A flood through Cloudflare** stops at 100,000 a day: 3.1 million a month, **$0.43**, and 31 of the 100 free GB.
+- **A flood on the Function URL itself**, whose address is random and in no file or page. An API with a cap of 5 copies answers
+  [at most 50 requests a second](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html): $27 a month for
+  requests, and up to $39 more if all five copies were busy all the time (a refusal takes milliseconds, so nearer nothing). **About $2 a
+  day.** The API writes no log line for each request, since those would have doubled it.
+- **A new AWS account** may be allowed only [10 copies of everything at once](https://repost.aws/questions/QUto8jBkZtQfSL-Qr3XEHybg/what-can-i-do-about-lambda-concurrency-being-set-to-10-in-new-accounts-even-though-default-is-1000).
+  AWS lets nobody reserve any of so few, so `deploy.py` leaves the caps out (`Reserve`) and those 10 are the cap: about twice the
+  cost, **under $5 a day**, and a flood could also crowd out the poller. Asking AWS for a higher limit is free, and the next deploy then sets the caps.
+- **The alert is late.** AWS updates budgets [every 8 to 12 hours](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
+  and the alert stops nothing. `python3 -m hosted.deploy off` does. No AWS page found says in words that requests
+  turned away then are free.
+- **Old and new accounts.** The amounts above are [always free on both](https://aws.amazon.com/free/). An account made since
+  15 July 2025 can be on a free plan, which [closes it after 6 months](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
+  or when its credits are gone: choose the paid plan. The budget counts use before credits, so credits cannot hide a cost.
+- **Shared.** Every free amount is for the whole account, so other things in it count too.
 
 ## Share and badges
 
@@ -235,7 +324,7 @@ puts the poller's worst at 39 a minute, 0.65 a second.
 | `/api/share`: up to 30 songs and the kept answer | 2 |
 
 So the number of pages open does not matter to `/api/now`, only the number of instances: AWS gives
-a new account 10 at once, which would read 5 units a second at the very most, guide and all, against
+a new account 10 at once (an older one is held to 5, see "What it costs"), which would read 5 units a second at the very most, guide and all, against
 20 provisioned. `/api/history` is asked when someone opens Last 10.
 
 **Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the

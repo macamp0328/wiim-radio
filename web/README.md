@@ -31,6 +31,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
+| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) and Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address). The Mac's build has none of those. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
 `python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
@@ -44,6 +45,8 @@ src/shell/       the frame: header, screen stack, wide-layout slots; mounts ever
 src/theme/       tokens, fonts, shared parts (keys, panels, lights)                  -> #66
 src/api/         types, client, store, sample data (see "The data layer")            -> #67
 src/features/    one folder per piece (below)
+functions/       the public site's proxy, a Cloudflare Pages Function (hosted/README.md, "The proxy")
+hosted/          files only the public site's build has: _headers, _routes.json, 404.html
 src/bench/       a page that shows one piece at a time, in each of its states
 ```
 
@@ -337,7 +340,7 @@ has any of this.
   only how long the password is. At most one stir every 340 ms, so nothing flashes 3 times in a second, and
   none with "reduce motion", where only the deck's colour changes. It sets `--warm`, `--stir` and `--gleam`,
   past React.
-- **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
+- **A hosted build** is made with `npm run build:hosted` (`VITE_ONAIR_HOSTED=1`). Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
 - **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every station key and bottom key on

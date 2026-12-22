@@ -1,0 +1,50 @@
+# What comes before the site itself (#94): an alert by email when this AWS account starts to cost
+# money, and a bucket for the code. `python3 -m hosted.deploy first` makes it. deploy.py takes an
+# account that has this stack to be the right one, and refuses any other.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: On Air, before the site - the budget alert and the bucket for its code (issue 94)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    NoEcho: true                 # typed by Miles when asked, and written in no file
+    AllowedPattern: "[^@ ]+@[^@ ]+[.][^@ ]+"
+    Description: Where the budget alerts go
+
+Resources:
+  Budget:                        # free: alerts cost nothing. It warns and stops nothing by itself.
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: 1, Unit: USD}
+        CostTypes:               # what is used, not what is left to pay: a new account's credits would hide it
+          IncludeCredit: false
+          IncludeRefund: false
+      NotificationsWithSubscribers:
+        - Notification:          # the first ten cents: on a site meant to cost nothing that is news already
+            {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 10, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
+        - Notification:
+            {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
+        - Notification:          # on its way past a dollar by the end of the month
+            {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
+
+  Bundles:                       # about 100 KB a deploy: under a cent a year, and gone after 90 days
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - {Id: old-code, Status: Enabled, ExpirationInDays: 90}
+
+Outputs:
+  Bucket:
+    Value: !Ref Bundles
