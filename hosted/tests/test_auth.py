@@ -118,9 +118,16 @@ class Locked(Base):
         cookie = self.cookie()
         for method, path in routes:
             out = self.ask(path, method)
-            self.assertEqual((out["statusCode"], json.loads(out["body"])), (401, {"ok": False, "error": "The password is needed"}),
-                             (method, path))
+            answer = json.loads(out["body"])
+            answer.pop("asleep", None) if path == "/api/now" else None
+            self.assertEqual((out["statusCode"], answer), (401, {"ok": False, "error": "The password is needed"}), (method, path))
             self.assertNotEqual(self.ask(path, method, cookie=cookie)["statusCode"], 401, (method, path))
+
+    def test_the_locked_page_is_told_the_place_and_colour_of_every_key_and_no_more(self):
+        asleep = json.loads(self.ask("/api/now")["body"])["asleep"]
+        self.assertEqual([key["slot"] for key in asleep], [st.slot for st in self.api.stations])
+        for key, st in zip(asleep, self.api.stations):
+            self.assertEqual(key, {"slot": st.slot, "look": st.look()})
 
     def test_the_right_password_lets_this_browser_in_for_thirty_days(self):
         out = self.login()

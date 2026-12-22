@@ -68,9 +68,9 @@ Answer = Tuple[int, dict]
 class Refused(Exception):
     """A request that is turned down, with the words to say so."""
 
-    def __init__(self, status: int, error: str):
+    def __init__(self, status: int, error: str, **more):
         super().__init__(error)
-        self.status, self.error = status, error
+        self.status, self.error, self.more = status, error, more
 
 
 class _ServerKey:
@@ -222,6 +222,13 @@ class Api:
                 return line
         return None
 
+    def _asleep(self, path: str) -> dict:
+        """What the lock screen draws: how many keys, in which order and colour, so that they are in
+        their places before the password is given. Nothing of what a station plays."""
+        if path != "/api/now":
+            return {}
+        return {"asleep": [{"slot": st.slot, "look": st.look()} for st in self.stations]}
+
     # ---- the request -------------------------------------------------------------
     def _from_proxy(self, headers: Mapping[str, str]) -> bool:
         return bool(self._secret) and hmac.compare_digest(
@@ -312,11 +319,11 @@ class Api:
             if answered:
                 status, answer, cookies = answered
             elif not inside:
-                raise Refused(401, "The password is needed")
+                raise Refused(401, "The password is needed", **self._asleep(path))
             else:
                 status, answer = self._route(method, path, event, headers)
         except Refused as e:
-            status, answer = e.status, {"ok": False, "error": e.error}
+            status, answer = e.status, {"ok": False, "error": e.error, **e.more}
         except Exception as e:
             poller._fault("A request went wrong", e)
             status, answer = 500, {"ok": False, "error": "Something went wrong"}

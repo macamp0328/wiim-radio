@@ -36,6 +36,7 @@ export const SAMPLE_SET_NAMES = [
   'no-youtube',
   'padded',
   'hosted',
+  'locked',
   'no-place',
 ] as const;
 
@@ -52,6 +53,8 @@ export interface SampleSet {
   /** Where the page starts: the remembered mode and what this phone is playing. */
   mode: Mode;
   phone: PhoneState;
+  /** Answers nothing until a password is given: any but "wrong". */
+  locked?: boolean;
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
@@ -410,6 +413,15 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       now: nowWith(undefined),
       mode: 'phone',
     }),
+
+  locked: () => ({
+    ...build({
+      about: 'A hosted server that wants its password. Any opens it but the word "wrong"',
+      now: nowWith(undefined),
+      mode: 'phone',
+    }),
+    locked: true,
+  }),
 
   'no-place': () => {
     const now = nowWith(house(PLAYING));

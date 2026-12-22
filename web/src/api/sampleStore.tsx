@@ -44,7 +44,7 @@ export function createSampleStore(options: SampleStoreOptions = {}): SampleStore
     poll: false,
     clock: options.clock,
     initial: { mode, phone },
-    ...(options.ask ? {} : { seed: server.seed() }),
+    ...(options.ask || server.state.locked ? {} : { seed: server.seed() }),
   });
   return { store, server, audio };
 }

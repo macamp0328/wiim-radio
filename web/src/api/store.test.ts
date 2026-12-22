@@ -36,48 +36,52 @@ afterEach(() => {
 
 const view = (s: { store: Store }): OnAir => s.store.getSnapshot();
 
-describe.each(SAMPLE_SET_NAMES)('sample set %s', (name: SampleSetName) => {
-  it('shows at once, already filled in', () => {
-    const v = view(sample(name));
-    expect(v.ready).toBe(true);
-    expect(v.connection).toBe('ok');
-    expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
-    expect(v.inHouse).toBe(name !== 'hosted');
-    expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
-    expect(v.saved.data?.items).toHaveLength(3);
-    expect(v.guide.data?.stations).toHaveLength(v.stations.length);
-    expect(v.status.data?.feeds).toHaveLength(v.stations.length);
-    expect(Object.keys(v.history)).toHaveLength(v.stations.length);
-  });
+// `locked` answers nothing: locked.test.ts
+describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
+  'sample set %s',
+  (name: SampleSetName) => {
+    it('shows at once, already filled in', () => {
+      const v = view(sample(name));
+      expect(v.ready).toBe(true);
+      expect(v.connection).toBe('ok');
+      expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
+      expect(v.inHouse).toBe(name !== 'hosted');
+      expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
+      expect(v.saved.data?.items).toHaveLength(3);
+      expect(v.guide.data?.stations).toHaveLength(v.stations.length);
+      expect(v.status.data?.feeds).toHaveLength(v.stations.length);
+      expect(Object.keys(v.history)).toHaveLength(v.stations.length);
+    });
 
-  it('gives every station a look and a listener count', () => {
-    for (const st of view(sample(name)).stations) {
-      expect(st.look, st.name).toBeTruthy();
-      expect(st.listeners).toBe(sampleListeners(st.slot));
-      expect(st.listenersAreSample).toBe(true);
-    }
-  });
+    it('gives every station a look and a listener count', () => {
+      for (const st of view(sample(name)).stations) {
+        expect(st.look, st.name).toBeTruthy();
+        expect(st.listeners).toBe(sampleListeners(st.slot));
+        expect(st.listenersAreSample).toBe(true);
+      }
+    });
 
-  it('latches at most one key', () => {
-    expect(view(sample(name)).stations.filter((s) => s.playing).length).toBeLessThanOrEqual(1);
-  });
+    it('latches at most one key', () => {
+      expect(view(sample(name)).stations.filter((s) => s.playing).length).toBeLessThanOrEqual(1);
+    });
 
-  it('reaches the same place when it asks the sample server, as a real page would', async () => {
-    const s = sample(name, { ask: true });
-    expect(view(s).ready).toBe(false);
-    const unsubscribe = s.store.subscribe(() => {});
-    await vi.waitFor(() => expect(view(s).ready).toBe(true));
-    await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
-    const v = view(s);
-    expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
-    expect(v.inHouse).toBe(name !== 'hosted');
-    expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
-    expect(v.mode).toBe(
-      sample(name).server.state.mode === 'phone' || name === 'hosted' ? 'phone' : 'house',
-    );
-    unsubscribe();
-  });
-});
+    it('reaches the same place when it asks the sample server, as a real page would', async () => {
+      const s = sample(name, { ask: true });
+      expect(view(s).ready).toBe(false);
+      const unsubscribe = s.store.subscribe(() => {});
+      await vi.waitFor(() => expect(view(s).ready).toBe(true));
+      await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
+      const v = view(s);
+      expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
+      expect(v.inHouse).toBe(name !== 'hosted');
+      expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
+      expect(v.mode).toBe(
+        sample(name).server.state.mode === 'phone' || name === 'hosted' ? 'phone' : 'house',
+      );
+      unsubscribe();
+    });
+  },
+);
 
 describe('what is playing, where', () => {
   it('house: The Current is latched on every streamer', () => {

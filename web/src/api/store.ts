@@ -20,6 +20,7 @@ import type {
   SavedAnswer,
   SaveResult,
   ShareResult,
+  SleepingKey,
   Station,
   StatusAnswer,
   Switching,
@@ -211,6 +212,7 @@ interface State {
   now: NowAnswer | null;
   connection: Connection;
   locked: boolean;
+  asleep: SleepingKey[];
   failures: number;
   skew: number;
   mode: Mode;
@@ -268,6 +270,7 @@ export function createStore(options: StoreOptions): Store {
     now: seed?.now ?? null,
     connection: seed ? 'ok' : 'loading',
     locked: false,
+    asleep: [],
     failures: 0,
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
@@ -295,6 +298,20 @@ export function createStore(options: StoreOptions): Store {
 
   // ---- derived view ----
 
+  /** A key with nothing on it yet. Its slot is the real one, so the page keeps the element when it wakes. */
+  const sleeping = ({ slot, look }: SleepingKey): Station => ({
+    slot,
+    look,
+    preset: false,
+    name: '',
+    city: '',
+    tag: '',
+    quality: '',
+    url: '',
+    logo: '',
+    stale: false,
+  });
+
   function derive(s: State): Omit<OnAir, 'actions'> {
     const now = s.now;
     const devices = now?.devices ?? [];
@@ -308,7 +325,7 @@ export function createStore(options: StoreOptions): Store {
     const phoneLive =
       s.phone.slot !== null && (s.phone.status === 'playing' || s.phone.status === 'loading');
 
-    const stations: StationRow[] = (now?.stations ?? []).map((st) => {
+    const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((st) => {
       const switchingHere = mode === 'house' && switching?.slot === st.slot;
       const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
       const phoneLoading = phoneHere && s.phone.status === 'loading';
@@ -322,7 +339,7 @@ export function createStore(options: StoreOptions): Store {
         ...st,
         playing,
         tuning: switchingHere || phoneLoading,
-        canPlay: mode === 'house' ? leaderOn && !switching : Boolean(st.url),
+        canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
         listenersAreSample: st.listeners === undefined,
         songSaved: song && s.savedKeys.has(key),
@@ -433,7 +450,13 @@ export function createStore(options: StoreOptions): Store {
     if (seq !== loadSeq) return; // a newer ask is on its way
     if (!result.ok && result.error.kind === 'locked') {
       // Whatever this phone plays goes on: its sound comes from the station, not from this server.
-      set({ locked: true, failures: 0 });
+      // The keys to draw asleep come with it, so they stand in their places before the password.
+      set({
+        locked: true,
+        asleep: result.error.asleep ?? state.asleep,
+        connection: 'ok',
+        failures: 0,
+      });
       return;
     }
     if (!result.ok) {

@@ -113,7 +113,12 @@ it shuts the site, it does not open it. The listener is kept nowhere and logged 
 ## The password
 
 One password for everyone (#93). After the proxy's secret, every route but the three `/api/auth` ones
-answers 401 without a good session cookie.
+answers 401 without a good session cookie. The 401 of `/api/now` also has `asleep`: each station's slot and
+colours, so that the page can draw its keys in their places before the password (`web/README.md`, "The
+lock"). No name, song or listener is in it.
+
+The page for this site is built with `VITE_ONAIR_HOSTED=1 npm run build` in `web/` (for #94), so that it
+never shows an empty deck before it knows whether it is locked.
 
 | Asked | Answered |
 | :--- | :--- |

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSampleAudio } from './audio';
 import { createClient, type Fetch } from './client';
 import { createSampleServer } from './sample';
+import { createSampleStore } from './sampleStore';
 import { createStore } from './store';
 
 /** The hosted sample server behind a gate that `gate.open` controls. */
@@ -32,6 +33,30 @@ describe('a hosted site that wants its password', () => {
     await view().actions.refresh();
     expect(view()).toMatchObject({ locked: true, stations: [] });
     expect(view().connection).not.toBe('down');
+  });
+
+  it('keeps the slot and colours of the sleeping keys, and wakes the same rows', async () => {
+    const { store } = createSampleStore({ set: 'locked' });
+    const view = () => store.getSnapshot();
+    await view().actions.refresh();
+    const asleep = view().stations;
+    expect(view()).toMatchObject({ locked: true, ready: true, playing: null });
+    expect(asleep.length).toBeGreaterThan(0);
+    for (const st of asleep) {
+      expect(st.look).toBeTruthy();
+      expect([st.name, st.url, st.city, st.title, st.canPlay]).toEqual([
+        '',
+        '',
+        '',
+        undefined,
+        false,
+      ]);
+    }
+    expect(await view().actions.unlock('right')).toBe('in');
+    expect(view().stations.map((st) => [st.slot, st.look])).toEqual(
+      asleep.map((st) => [st.slot, st.look]),
+    );
+    expect(view().stations.every((st) => st.name && (st.title || st.show || st.on_now))).toBe(true);
   });
 
   it('opens with the right password and has the stations at once', async () => {

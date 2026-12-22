@@ -416,6 +416,17 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
     calls.push(`${method} ${path}`);
     if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
     if (method === 'GET') await wait(latencyMs, init?.signal);
+    if (path === '/api/auth/login') {
+      await wait(latencyMs, init?.signal);
+      const { password } = JSON.parse(String(init?.body ?? '{}')) as { password?: string };
+      if (password === 'wrong') return json({ ok: false, error: 'Wrong password' }, 401);
+      state.locked = false;
+      return json({ ok: true });
+    }
+    if (state.locked) {
+      const asleep = state.now.stations.map(({ slot, look }) => ({ slot, look }));
+      return json({ ok: false, error: 'The password is needed', asleep }, 401);
+    }
     if (method === 'GET') {
       const past = /^\/api\/history\/(\d{1,3})$/.exec(path);
       if (path === '/api/now') return json(nowAnswer());

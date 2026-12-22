@@ -9,6 +9,7 @@ import type {
   SavedAnswer,
   SaveResult,
   ShareResult,
+  SleepingKey,
   StatusAnswer,
   Switching,
   SyncResult,
@@ -30,6 +31,8 @@ export interface ApiError {
   status?: number;
   /** For `busy`: the switch that is underway. */
   switching?: Switching;
+  /** For `locked`: the keys to draw asleep. */
+  asleep?: SleepingKey[];
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -103,7 +106,13 @@ export function createClient(options: ClientOptions = {}) {
         busy?: boolean;
         switching?: Switching;
         needs_setup?: boolean;
+        asleep?: SleepingKey[];
       };
+      if (response.status === 401) {
+        const message = messageOf(parsed, 'The password is needed');
+        const asleep = Array.isArray(b.asleep) ? b.asleep : undefined;
+        return { ok: false, error: { kind: 'locked', message, status: 401, asleep } };
+      }
       if (response.status === 409 && b.busy) {
         return {
           ok: false,
@@ -118,7 +127,7 @@ export function createClient(options: ClientOptions = {}) {
       return {
         ok: false,
         error: {
-          kind: response.status === 401 ? 'locked' : b.needs_setup ? 'setup' : 'http',
+          kind: b.needs_setup ? 'setup' : 'http',
           message: messageOf(parsed, 'That did not work'),
           status: response.status,
         },
