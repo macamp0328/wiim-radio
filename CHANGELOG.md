@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v69 (22 Dec 2026): The orchestrate runbook learns from its first run
+
+- Changed: `/orchestrate` now says how to take over from another conductor, when a worker can be started, to test two page changes together before merging, and how to go about the public site.
+
 ## v68 (22 Dec 2026): The budget alert counts only what On Air uses
 
 - Fixed: in an AWS account with other things in it, the $1 alert went off for those and then said nothing about On Air. It
