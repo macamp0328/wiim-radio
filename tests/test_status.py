@@ -13,7 +13,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard                           # noqa: E402
-from onair import traits                              # noqa: E402
+from onair import live, traits                        # noqa: E402
 from onair.stations import BY_SLOT, STATIONS, Station     # noqa: E402
 
 
@@ -71,7 +71,7 @@ class FeedHealthTests(unittest.TestCase):
     def test_a_feed_that_has_failed_for_too_long_no_longer_says_anything(self):
         self.cache.refresh()
         self.error = OSError("down")
-        with mock.patch.object(dashboard, "STALE_AFTER", 0):
+        with mock.patch.object(live, "STALE_AFTER", 0):
             self.cache.refresh()
         row = self.row()
         self.assertEqual((row["state"], row["said"]), ("failing", ""))
@@ -119,33 +119,33 @@ class FeedWordsTests(unittest.TestCase):
     """What the status page says about a station comes from its traits, never its name."""
 
     def test_source(self):
-        self.assertEqual(dashboard.feed_source(BY_SLOT[1]), "NPR Composer")
-        self.assertEqual(dashboard.feed_source(BY_SLOT[7]), "NPR Cadence")
-        self.assertEqual(dashboard.feed_source(BY_SLOT[4]), "A web page")
-        self.assertEqual(dashboard.feed_source(BY_SLOT[10]), "Text in the audio stream")
-        self.assertEqual(dashboard.feed_source(BY_SLOT[2]), "The station's own feed")
+        self.assertEqual(live.feed_source(BY_SLOT[1]), "NPR Composer")
+        self.assertEqual(live.feed_source(BY_SLOT[7]), "NPR Cadence")
+        self.assertEqual(live.feed_source(BY_SLOT[4]), "A web page")
+        self.assertEqual(live.feed_source(BY_SLOT[10]), "Text in the audio stream")
+        self.assertEqual(live.feed_source(BY_SLOT[2]), "The station's own feed")
 
     def test_notes(self):
-        wfuv = " ".join(dashboard.feed_notes(BY_SLOT[6]))
+        wfuv = " ".join(live.feed_notes(BY_SLOT[6]))
         for part in ("Read from a web page", "no song lengths", "60 s behind the feed (measured 18 Dec 2026)",
                      "advert (seen on 1 of 3 looks, 18 Dec 2026)"):
             self.assertIn(part, wfuv)
-        self.assertIn("Nobody has measured", " ".join(dashboard.feed_notes(BY_SLOT[3])))     # KCRW: unknown, not 0
-        wncu = " ".join(dashboard.feed_notes(BY_SLOT[10]))
+        self.assertIn("Nobody has measured", " ".join(live.feed_notes(BY_SLOT[3])))     # KCRW: unknown, not 0
+        wncu = " ".join(live.feed_notes(BY_SLOT[10]))
         self.assertIn("no pie", wncu)
         self.assertNotIn("measured", wncu)                # a delay does not apply, which is not "unknown"
-        self.assertNotIn("advert", " ".join(dashboard.feed_notes(BY_SLOT[1])))               # not seen: nothing to say
+        self.assertNotIn("advert", " ".join(live.feed_notes(BY_SLOT[1])))               # not seen: nothing to say
 
     def test_no_em_dashes_and_every_note_is_a_sentence(self):
         for st in STATIONS:
-            for note in dashboard.feed_notes(st):
+            for note in live.feed_notes(st):
                 self.assertNotIn("\u2014", note)
                 self.assertTrue(note.endswith("."), note)
 
     def test_days_read_plainly(self):
-        self.assertEqual(dashboard._day("2026-12-18"), "18 Dec 2026")
-        self.assertEqual(dashboard._day("2026-12-08"), "8 Dec 2026")
-        self.assertEqual(dashboard._day("soon"), "soon")
+        self.assertEqual(live._day("2026-12-18"), "18 Dec 2026")
+        self.assertEqual(live._day("2026-12-08"), "8 Dec 2026")
+        self.assertEqual(live._day("soon"), "soon")
 
 
 class ScheduleWordsTests(unittest.TestCase):
@@ -179,10 +179,10 @@ class ScheduleWordsTests(unittest.TestCase):
 
     def test_notes(self):
         rows = self.guide.health()
-        self.assertEqual(dashboard.guide_notes(rows[0]), [])
-        self.assertEqual(dashboard.guide_notes(rows[1]),
+        self.assertEqual(live.guide_notes(rows[0]), [])
+        self.assertEqual(live.guide_notes(rows[1]),
                          ["The schedule is read from a web page, so it stops working when the site is redesigned.", "It reaches a day ahead."])
-        self.assertEqual(dashboard.guide_notes(rows[2]), ["It has no programme schedule to read."])
+        self.assertEqual(live.guide_notes(rows[2]), ["It has no programme schedule to read."])
 
     def test_every_real_reader_says_plainly_what_it_cannot_show(self):
         for name, reader in dashboard.schedule.GUIDES.items():
@@ -303,7 +303,7 @@ class StatusEndpointTests(unittest.TestCase):
         feeds = {f["slot"]: f for f in self.status()["feeds"]}
         self.assertEqual((feeds[4]["state"], feeds[4]["said"], feeds[4]["source"], feeds[4]["scraped"]), ("ok", "A / T", "A web page", True))
         self.assertFalse(feeds[1]["scraped"])
-        self.assertEqual(feeds[6]["notes"], dashboard.feed_notes(BY_SLOT[6]))
+        self.assertEqual(feeds[6]["notes"], live.feed_notes(BY_SLOT[6]))
 
     def test_feeds_carry_their_programme_schedule(self):
         guide = {f["slot"]: f["guide"] for f in self.status()["feeds"]}
@@ -392,7 +392,7 @@ class PageTests(unittest.TestCase):
         self.assertRegex(page, r"#status-link\{[^}]*min-height:40px")
 
     def test_every_trait_the_status_page_is_said_to_read_is_read(self):
-        source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
+        source = (dashboard.HERE / "onair" / "live.py").read_text(encoding="utf-8")
         for name, trait in traits.TRAITS.items():
             if "status page" in trait.read_by:
                 self.assertIn(f'"{name}"', source, name)

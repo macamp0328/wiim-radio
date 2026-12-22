@@ -18,14 +18,15 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
   nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
   schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
-  history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`)
+  live.py               Now-playing cache, its rules one station at a time (`settle*`, `*_row`), guide payload, feed health
+  history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`); `entry_for` + `is_new_play` are its rules for any store
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)
   place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
-  youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync
+  youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
   icon.py               Pure-Python PNG app icon generator
 
 house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
-  dashboard.py          HTTP/HTTPS server, cache, device switching, Bonjour, auto-updater
+  dashboard.py          HTTP/HTTPS server, device switching, Bonjour, auto-updater
   wiim.py               WiiM HTTPS API, UPnP PlayQueue/AVTransport client, grouping, discovery
   presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
   upkeep.py             Preset drift and firmware change monitor

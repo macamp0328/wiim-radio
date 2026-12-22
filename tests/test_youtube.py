@@ -760,13 +760,97 @@ class YouTubeClientTests(unittest.TestCase):
         self._connected_config()
         opener = FakeOpener(lambda req: json_resp({"items": [yt_item("v-new", "Newest", "Artist - Topic")]}))
         client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
-        client._cache = {f"old-{i}": {"found": False, "cached_at": i} for i in range(10)}
+        client.cache._entries = {f"old-{i}": {"found": False, "cached_at": i} for i in range(10)}
         with mock.patch.object(youtube, "MAX_CACHE_ENTRIES", 5):
             client.find_video("Artist", "Newest")
         saved_cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
         self.assertEqual(len(saved_cache), 5)
         self.assertIn(youtube.normalize_song_key("Newest", "Artist"), saved_cache)
         self.assertNotIn("old-0", saved_cache)
+
+
+class MemoryCredentials:
+    """One user's settings, as a database row would hold them."""
+
+    def __init__(self, **values):
+        self.values = values
+
+    def read(self):
+        return dict(self.values)
+
+    def update(self, change):
+        change(self.values)
+
+
+class MemoryCache(dict):
+    def put(self, key, entry):
+        self[key] = entry
+
+
+class InjectedStoresTests(unittest.TestCase):
+    """The client with its credentials and cache held elsewhere: no config.json, no youtube_cache.json."""
+
+    def setUp(self):
+        for name in ("read_config", "update_config"):
+            patcher = mock.patch.object(youtube.config, name, side_effect=AssertionError("a file was touched"))
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(youtube, "_atomic_write_json", side_effect=AssertionError("a file was written"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_server_key_searches_and_two_clients_share_the_lookup(self):
+        cache = MemoryCache()
+        opener = FakeOpener(lambda req: json_resp({"items": [yt_item("v1", "Puppet", "SAULT - Topic")]}))
+        client = youtube.YouTubeClient(credentials=MemoryCredentials(api_key="k"), cache=cache, opener=opener)
+        self.assertEqual(client.find_video("SAULT", "Puppet")["video_id"], "v1")
+        other = youtube.YouTubeClient(credentials=MemoryCredentials(), cache=cache, opener=opener)
+        self.assertEqual(other.find_video("SAULT", "Puppet")["video_id"], "v1")
+        self.assertEqual(len(opener.calls), 1)
+        entry = cache[youtube.normalize_song_key("Puppet", "SAULT")]
+        self.assertEqual((entry["found"], entry["result"]["video_id"]), (True, "v1"))
+
+    def test_a_miss_is_kept_as_a_miss(self):
+        cache = MemoryCache()
+        client = youtube.YouTubeClient(credentials=MemoryCredentials(api_key="k"), cache=cache,
+                                       opener=FakeOpener(lambda req: json_resp({"items": []})))
+        self.assertIsNone(client.find_video("SAULT", "Puppet"))
+        self.assertEqual([entry["found"] for entry in cache.values()], [False])
+
+    def test_refresh_and_playlist_are_saved_to_the_users_own_record(self):
+        def answer(req):
+            if req["url"] == youtube.TOKEN_URL:
+                return json_resp({"access_token": "fresh", "expires_in": 3600, "refresh_token": "rotated"})
+            if req["url"].startswith(youtube.API_BASE + "/playlistItems"):
+                return json_resp({"id": "item-1"})
+            if req["method"] == "POST":
+                return json_resp({"id": "PL-new"})
+            return json_resp({"items": []})
+
+        mine = MemoryCredentials(client_id="c", client_secret="s", access_token="old", refresh_token="r", expires_at=1)
+        yours = MemoryCredentials(client_id="c", client_secret="s", refresh_token="yours")
+        client = youtube.YouTubeClient(credentials=mine, cache=MemoryCache(), opener=FakeOpener(answer))
+        self.assertEqual(client.add_to_playlist("v1")["playlist_item_id"], "item-1")
+        self.assertEqual((mine.values["access_token"], mine.values["refresh_token"], mine.values["playlist_id"]),
+                         ("fresh", "rotated", "PL-new"))
+        self.assertGreater(mine.values["expires_at"], time.time())
+        self.assertEqual(client.ensure_playlist()[0], "PL-new")
+        self.assertEqual(yours.values, {"client_id": "c", "client_secret": "s", "refresh_token": "yours"})
+
+    def test_a_refused_refresh_is_remembered_there_too(self):
+        mine = MemoryCredentials(client_id="c", client_secret="s", refresh_token="r")
+        client = youtube.YouTubeClient(credentials=mine, cache=MemoryCache(),
+                                       opener=FakeOpener(lambda req: json_resp({"error": "invalid_grant"}, 400)))
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.ensure_playlist()
+        self.assertEqual(ctx.exception.code, "auth_expired")
+        self.assertTrue(client.status()["auth_expired"])
+
+    def test_leaving_the_cache_out_is_an_error_and_not_a_file(self):
+        with self.assertRaises(TypeError):
+            youtube.YouTubeClient(credentials=MemoryCredentials())
+        with self.assertRaises(TypeError):
+            youtube.YouTubeClient()
 
 
 if __name__ == "__main__":

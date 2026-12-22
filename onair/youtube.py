@@ -4,6 +4,9 @@ Works with OAuth 2.0 (for adding tracks to a personal playlist and searching) or
 (for search-only lookup). Credentials and tokens live under the "youtube" key in config.json
 and are never returned by status(). Search results are cached in youtube_cache.json.
 
+Those two files are only the defaults. `YouTubeClient` takes any `Credentials` (one user's
+tokens from a database) and any `VideoCache` (one shared by every user) in their place.
+
 Standard library only.
 """
 import html
@@ -23,7 +26,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
 
 from onair import config, nowplaying
 from onair.saved import SavedSongs, normalize_song_key
@@ -279,62 +282,121 @@ def _parse_api_error(status: int, body: bytes) -> Tuple[str, str]:
     return "api_error", message
 
 
-class YouTubeClient:
-    def __init__(
-        self,
-        config_path,
-        cache_path=None,
-        opener: Optional[Callable[[urllib.request.Request, float], Tuple[int, bytes]]] = None,
-    ):
-        self.config_path = Path(config_path)
-        self.cache_path = Path(cache_path) if cache_path is not None else self.config_path.parent / "youtube_cache.json"
-        self._opener = opener
-        self._refresh_lock = threading.Lock()
-        self._playlist_lock = threading.Lock()
-        self._cache_lock = threading.Lock()
-        self._cache: Optional[Dict[str, dict]] = None
+class Credentials(Protocol):
+    """Where one YouTube account's settings live, as one flat dict. All keys are optional:
+    client_id, client_secret, api_key, access_token, refresh_token, expires_at (seconds since
+    1970), auth_expired, playlist_id, playlist_name."""
 
-    # ---- config & cache persistence -----------------------------------------
-    def _yt_config(self) -> dict:
-        yt = config.read_config(self.config_path).get("youtube")
+    def read(self) -> dict:
+        """A copy of the settings as they are now, {} when there are none."""
+
+    def update(self, change: Callable[[dict], None]) -> None:
+        """Read the settings, let `change` edit the dict in place, and save it, as one step that no
+        other update can come between."""
+
+
+class VideoCache(Protocol):
+    """Song-to-video lookups already made. Entries are {"found": True, "cached_at": int,
+    "result": {...}} or {"found": False, "cached_at": int}. The client decides how old an entry
+    may be; a cache may drop any entry at any time."""
+
+    def get(self, key: str) -> Optional[dict]:
+        """The entry kept under `key`, or None."""
+
+    def put(self, key: str, entry: dict) -> None:
+        """Keep `entry` under `key`, replacing what was there."""
+
+
+class ConfigCredentials:
+    """The "youtube" key of config.json. Every other key in the file is left as it is."""
+
+    def __init__(self, config_path):
+        self.path = Path(config_path)
+
+    def read(self) -> dict:
+        yt = config.read_config(self.path).get("youtube")
         return dict(yt) if isinstance(yt, dict) else {}
 
-    def _update_yt_config(self, updates: dict) -> dict:
-        result: Dict[str, Any] = {}
-
+    def update(self, change: Callable[[dict], None]) -> None:
         def _apply(cfg: dict) -> None:
             yt = dict(cfg.get("youtube")) if isinstance(cfg.get("youtube"), dict) else {}
-            yt.update(updates)
+            change(yt)
             cfg["youtube"] = yt
-            result.update(yt)
 
-        config.update_config(self.config_path, _apply)
-        return result
+        config.update_config(self.path, _apply)
 
-    def _load_cache_unlocked(self) -> Dict[str, dict]:
-        if self._cache is not None:
-            return self._cache
+
+class FileVideoCache:
+    """youtube_cache.json: read once, held in memory, and written whole after every new lookup."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self._lock = threading.Lock()
+        self._entries: Optional[Dict[str, dict]] = None
+
+    def get(self, key: str) -> Optional[dict]:
+        with self._lock:
+            return self._load_unlocked().get(key)
+
+    def put(self, key: str, entry: dict) -> None:
+        with self._lock:
+            self._load_unlocked()[key] = entry
+            self._save_unlocked()
+
+    def _load_unlocked(self) -> Dict[str, dict]:
+        if self._entries is not None:
+            return self._entries
         loaded: Dict[str, dict] = {}
-        if self.cache_path.exists():
+        if self.path.exists():
             try:
-                raw = json.loads(self.cache_path.read_text(encoding="utf-8"))
+                raw = json.loads(self.path.read_text(encoding="utf-8"))
                 if isinstance(raw, dict):
                     loaded = raw
             except (OSError, ValueError):
                 loaded = {}
-        self._cache = loaded
-        return self._cache
+        self._entries = loaded
+        return self._entries
 
-    def _save_cache_unlocked(self) -> None:
-        if self._cache is not None:
-            if len(self._cache) > MAX_CACHE_ENTRIES:
+    def _save_unlocked(self) -> None:
+        if self._entries is not None:
+            if len(self._entries) > MAX_CACHE_ENTRIES:
                 keep = sorted(
-                    self._cache.items(),
+                    self._entries.items(),
                     key=lambda kv: float((kv[1] or {}).get("cached_at") or 0) if isinstance(kv[1], dict) else 0.0,
                     reverse=True,
                 )[:MAX_CACHE_ENTRIES]
-                self._cache = dict(keep)
-            _atomic_write_json(self.cache_path, self._cache)
+                self._entries = dict(keep)
+            _atomic_write_json(self.path, self._entries)
+
+
+class YouTubeClient:
+    """`YouTubeClient(config_path, cache_path)` keeps everything in those two files.
+    `YouTubeClient(credentials=..., cache=...)` touches no file at all."""
+
+    def __init__(
+        self,
+        config_path=None,
+        cache_path=None,
+        opener: Optional[Callable[[urllib.request.Request, float], Tuple[int, bytes]]] = None,
+        *,
+        credentials: Optional[Credentials] = None,
+        cache: Optional[VideoCache] = None,
+    ):
+        if config_path is None and (credentials is None or (cache is None and cache_path is None)):
+            raise TypeError("YouTubeClient needs a config_path, or both credentials and a cache")
+        self.credentials: Credentials = credentials if credentials is not None else ConfigCredentials(config_path)
+        if cache is None:
+            cache = FileVideoCache(cache_path if cache_path is not None else Path(config_path).parent / "youtube_cache.json")
+        self.cache: VideoCache = cache
+        self._opener = opener
+        self._refresh_lock = threading.Lock()
+        self._playlist_lock = threading.Lock()
+
+    def _yt_config(self) -> dict:
+        return self.credentials.read()
+
+    def _update_yt_config(self, updates: dict) -> None:
+        self.credentials.update(lambda yt: yt.update(updates))
 
     # ---- HTTP transport -----------------------------------------------------
     def _http(
@@ -432,8 +494,7 @@ class YouTubeClient:
         akey = (api_key or "").strip()
         pname = (playlist_name or "").strip()
         if any((cid, csec, akey, pname)):
-            def _apply(cfg: dict) -> None:
-                yt = dict(cfg.get("youtube")) if isinstance(cfg.get("youtube"), dict) else {}
+            def _apply(yt: dict) -> None:
                 if cid:
                     yt["client_id"] = cid
                 if csec:
@@ -445,9 +506,8 @@ class YouTubeClient:
                     yt["playlist_name"] = pname
                     if pname.lower() != old_name.lower():
                         yt["playlist_id"] = ""
-                cfg["youtube"] = yt
 
-            config.update_config(self.config_path, _apply)
+            self.credentials.update(_apply)
         return self.status()
 
     # ---- OAuth 2.0 ----------------------------------------------------------
@@ -593,17 +653,15 @@ class YouTubeClient:
     def find_video(self, artist: str, title: str) -> Optional[dict]:
         key = normalize_song_key(title, artist)
         now = time.time()
-        with self._cache_lock:
-            cache = self._load_cache_unlocked()
-            cached = cache.get(key)
-            if isinstance(cached, dict):
-                cached_at = float(cached.get("cached_at") or 0)
-                if cached.get("found") and isinstance(cached.get("result"), dict):
-                    res = cached["result"]
-                    if res.get("confident") or (now - cached_at) < MISS_CACHE_TTL:
-                        return dict(res)
-                elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
-                    return None
+        cached = self.cache.get(key)
+        if isinstance(cached, dict):
+            cached_at = float(cached.get("cached_at") or 0)
+            if cached.get("found") and isinstance(cached.get("result"), dict):
+                res = cached["result"]
+                if res.get("confident") or (now - cached_at) < MISS_CACHE_TTL:
+                    return dict(res)
+            elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
+                return None
 
         yt = self._yt_config()
         auth_expired = bool(yt.get("auth_expired"))
@@ -649,10 +707,7 @@ class YouTubeClient:
                 best_vid = vid
 
         if best_item is None or best_score < MIN_SAVE_SCORE:
-            with self._cache_lock:
-                cache = self._load_cache_unlocked()
-                cache[key] = {"found": False, "cached_at": int(time.time())}
-                self._save_cache_unlocked()
+            self.cache.put(key, {"found": False, "cached_at": int(time.time())})
             return None
 
         snippet = best_item.get("snippet") or {}
@@ -665,10 +720,7 @@ class YouTubeClient:
             "confident": bool(best_confident),
             "score": round(float(best_score), 3),
         }
-        with self._cache_lock:
-            cache = self._load_cache_unlocked()
-            cache[key] = {"found": True, "cached_at": int(time.time()), "result": dict(result)}
-            self._save_cache_unlocked()
+        self.cache.put(key, {"found": True, "cached_at": int(time.time()), "result": dict(result)})
         return result
 
     def _ensure_playlist_unlocked(self) -> Tuple[str, str]:

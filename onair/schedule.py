@@ -577,6 +577,19 @@ class Guide:
                 self._shows[st.slot] = shows
         return bool(shows)
 
+    def held(self, st: Station) -> dict:
+        """All that is held for one station, as plain data to keep in a store and `put_back` later:
+        {"shows": [...], "tried", "good", "error"}."""
+        with self._lock:
+            health = self._health.get(st.slot) or {"tried": None, "good": None, "error": ""}
+            return {"shows": [dict(s) for s in self._shows.get(st.slot, [])], **health}
+
+    def put_back(self, st: Station, held: dict) -> None:
+        """Start from what an earlier guide held, for a server that starts afresh for every round."""
+        with self._lock:
+            self._health[st.slot] = {"tried": held.get("tried"), "good": held.get("good"), "error": held.get("error") or ""}
+            self._shows[st.slot] = [dict(s) for s in held.get("shows") or []]
+
     def _due(self, st: Station, now: float) -> bool:
         reader = self.reader(st)
         with self._lock:
