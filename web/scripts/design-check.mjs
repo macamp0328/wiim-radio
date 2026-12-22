@@ -197,12 +197,16 @@ for (const fault of BREAKS)
   });
 const faults = new Map(); // check + selector -> { check, sel, places: [...] }
 /** Meant, but only in the places it names: anywhere else it is a fault like any other. */
-const meantHere = (check, sel, place) =>
+const meantHere = (check, sel, by, place) =>
   ON_PURPOSE.some(
-    (p) => p.check === check && p.sel === sel && p.at?.some((where) => place.includes(where)),
+    (p) =>
+      p.check === check &&
+      p.sel === sel &&
+      by <= (p.upTo ?? Infinity) &&
+      p.at?.some((where) => place.includes(where)),
   );
 function add(check, sel, text, by, place) {
-  if (meantHere(check, sel, place)) return;
+  if (meantHere(check, sel, by, place)) return;
   const key = `${check}|${sel}`;
   const fault = faults.get(key) ?? { check, sel, text, by: 0, places: [] };
   if (by > fault.by || !fault.places.length) Object.assign(fault, { text, by });
