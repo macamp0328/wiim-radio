@@ -296,8 +296,8 @@ class Deploy:
         if limits["UnreservedConcurrentExecutions"] >= NEEDED:
             return "yes"
         self.say(f"This account may run {limits['ConcurrentExecutions']} copies of all functions at once, too few to "
-                 "divide up: that number is the cap.\nAWS may raise it by itself. Deploy again when it does, so that "
-                 "the site gets its own, lower caps.")
+                 f"divide up: that number is the cap.\nAWS may raise it by itself. From {NEEDED} on, the next deploy "
+                 "gives the site its own, lower caps;\nuntil then a raise makes a flood dearer. Asking AWS for a higher limit is free.")
         return "no"
 
     def page(self) -> None:

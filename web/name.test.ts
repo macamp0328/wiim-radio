@@ -12,6 +12,7 @@ describe("the site's name in the plain files", () => {
     ['index.html', /<title>(.*)<\/title>/, SITE_NAME],
     ['index.html', /name="apple-mobile-web-app-title" content="(.*?)"/, SITE_NAME],
     ['index.html', /property="og:title" content="(.*?)"/, SITE_NAME],
+    ['hosted/404.html', /<title>(.*)<\/title>/, SITE_NAME],
     ['public/favicon.svg', /<title>(.*)<\/title>/, SITE_NAME],
     ['icons/tab.svg', /<title>(.*)<\/title>/, SITE_NAME],
     ['icons/link-card.html', /<title>(.*) link card<\/title>/, SITE_NAME],
