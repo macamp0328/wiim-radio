@@ -15,8 +15,10 @@ CHANGELOG = "# Change log\n\n## v1 (18 Dec 2026): First version\n\n- It exists.\
 
 def git(cwd, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    done = subprocess.run(["git", "-C", str(cwd), "-c", "user.name=Test", "-c", "user.email=t@example.invalid", *args],
-                          capture_output=True, text=True, env=env)
+    # The tests look into their bare origin from inside it, which a global `safe.bareRepository = explicit`
+    # refuses (the review runner has that setting). These repositories are the tests' own, so allow it.
+    done = subprocess.run(["git", "-C", str(cwd), "-c", "user.name=Test", "-c", "user.email=t@example.invalid",
+                           "-c", "safe.bareRepository=all", *args], capture_output=True, text=True, env=env)
     if done.returncode:
         raise AssertionError(f"git {' '.join(args)}: {done.stderr or done.stdout}")
     return done.stdout.strip()
