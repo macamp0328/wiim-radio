@@ -11,6 +11,24 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v61 (22 Dec 2026): A license, and notices for what the page is built from
+
+- New: On Air is now licensed under the GNU AGPL, version 3.0, and the README says so.
+- New: the built page carries `THIRD-PARTY-NOTICES.txt`, with the licenses of the code and fonts inside it.
+
+## v60 (22 Dec 2026): Safer to make the repository public
+
+- New: agents take work only from your own issues and comments (and the station health check), and leave pull requests from forks alone.
+- Changed: Claude Code now asks before checking out a pull request, starting a workflow by hand, editing repository settings or fetching a pull request's code.
+- Changed: the automatic review refuses pull requests from forks.
+- Fixed: a comment by anyone can no longer pass as the automatic review, and a station title can no longer break out of the health check's issue text.
+- Removed: the workflow that would have merged Dependabot updates by itself.
+
+## v59 (22 Dec 2026): A shorter guide for coding sessions
+
+- Changed: coding sessions now load a much shorter AGENTS.md and read the detail for one area in docs/agents/ when they need it.
+- New: AGENTS.md says where new information goes, so it does not grow back.
+
 ## v58 (22 Dec 2026): The hosted site has a password
 
 - New: the hosted site (not live yet) asks for one shared password before it shows anything, and remembers each browser for 30 days (#93). Too many wrong tries from one place have to wait a quarter of an hour.

@@ -5,7 +5,7 @@ Vite, React and TypeScript. It is the hosted site's front end ([#33](https://git
 and is served by the Mac too, side by side with today's page until the swap (#85). The design is
 in [`docs/design/`](../docs/design/README.md); where it is silent, use
 [`inspiration.md`](../docs/design/inspiration.md). The rules for working here are in
-[`AGENTS.md`](../AGENTS.md).
+[`AGENTS.md`](../AGENTS.md) and [`docs/agents/web.md`](../docs/agents/web.md).
 
 ## The five-minute start
 
@@ -61,7 +61,6 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `map` | Signal map | #77 |
 | `status` | Status | #78 |
 | `saved` | Saved songs | #79 |
-| `youtube` | YouTube Music set-up | #80 |
 | `tuning` | Tuning in | #81 |
 | `screensaver` | Screensaver | #82 |
 | `wide` | Wide screens | #83 |
@@ -82,7 +81,6 @@ all of them now; a feature never edits `src/shell`.
 | `#/more` | More |
 | `#/status` | Status |
 | `#/saved` | Saved songs |
-| `#/youtube` | YouTube Music set-up |
 | `#/map` | Signal map |
 | `#/guide` | The Guide |
 | `#/screensaver` | Screensaver |
@@ -90,7 +88,8 @@ all of them now; a feature never edits `src/shell`.
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
 | `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |
 
-An address nobody declared shows the deck. The list lives in `src/shell/routes.ts`.
+An address nobody declared shows the deck. `#/youtube`, the set-up screen that was taken out
+(#192), still opens Saved songs for an old bookmark. The list lives in `src/shell/routes.ts`.
 
 ## The slots: what the shell mounts, and from where
 
@@ -107,10 +106,10 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Bottom keys | deck, last row | `features/bottom-keys` default |
 | Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
-| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/youtube`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
-| Sheet | `#/last10`, `#/last10/<slot>` unfold over the deck, on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
+| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
+| Sheet | `#/last10`, `#/last10/<slot>` unfold over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` down the right, under the strip and the bottom keys | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window every screen opens here, not over the deck, and `#/map` and `#/guide` turn its Map or Guide switch (remembered on the device) |
-| Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver` |
+| Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`phone.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 On a wide window (screens M and N) the same slots are only placed differently, by `shell.css`: the
@@ -121,8 +120,8 @@ nothing is mounted again when the window changes width, and the tray reads `--ke
 A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
 
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
-table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
-songs and YouTube Music go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
+table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status and Saved
+songs go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
 
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
@@ -208,13 +207,14 @@ const { stations, playing, mode, inHouse, actions } = useOnAir();
 This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
 and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
 `loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`, `saveYouTubeConfig`). The page is "in the
-house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. Measure song
+house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. To hide or
+reword something the public site does not have, ask `publicSite` instead (see "The public site"). Measure song
 progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.
 `src/api/index.ts` lists everything exported.
 
 **This phone** (`phone.slot`, `phone.status`) is `loading`, `playing`, `paused` or `error`. A paused
-station stays latched and on the lock screen, and Play joins the live stream again: that is what a
-lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
+station stays latched and on the lock screen, and Play (in the strip, in the square the station's
+picture leaves) joins the live stream again: that is what a lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
 `stopPhone` act on the phone whatever the mode). A stream that drops or goes quiet is tried again
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
 says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
@@ -241,7 +241,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `needs-look` | One streamer with presets behind, one with a changed firmware |
 | `no-youtube` | YouTube Music not connected |
 | `padded` | Eighteen stations, so the tray scrolls |
-| `hosted` | A hosted server: no streamers, only This phone |
+| `hosted` | The public site as it answers today: no streamers (only This phone), no YouTube key, nothing saved |
 | `locked` | A hosted server that wants its password: any word opens it but `wrong` |
 | `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
 
@@ -271,6 +271,27 @@ Listener counts are **sample numbers** (`sampleListeners(slot)`) until the real 
 (#98); `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
 `python3 dashboard.py --trial`, then scrubbed (streamer names and addresses invented, no playlist
 links); they pass `python3 dev.py secrets`.
+
+## The public site
+
+The same page serves Miles's Mac and the public site (`hosted/`). The public one has no house, no
+saved songs (accounts are #95) and, at launch, no YouTube key. Nothing there talks as if it had them,
+offers them, or says they come later:
+
+- **`useOnAir().publicSite`** is the one thing to ask. It is true once a server answers with no
+  streamers, while the lock is up (the Mac never asks for a password) and, before either, in a build
+  made with `VITE_ONAIR_HOSTED=1`. `!inHouse` is not the same: it is also true before the first
+  answer, on the Mac too.
+- **Share** sends the song, the station, the site's name and the page's own address, with the song's
+  link too when `/api/share` gives one. It never ends in an error, and with no key it asks the server
+  nothing, so the share sheet opens on the tap. The words are `publicShare` in `src/api/share.ts`.
+- **The name** is `SITE_NAME` in `src/api/site.ts`. It is written again, and would have to be changed
+  by hand, in `index.html`, `public/manifest.webmanifest`, `icons/`, `src/features/player/mediaSession.ts`
+  and `src/features/auth/index.tsx`.
+- **No Save:** `SaveButton` draws nothing, so the deck has four keys and a Last 10 line only Share.
+  More has no Saved songs row, and `#/saved` shows the deck.
+- **Status** shows the station feeds and the version. More has a plain Status row in place of the
+  streamers.
 
 ## The bench
 
@@ -318,10 +339,11 @@ has any of this.
 - **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
   the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
   The Mac's build is made without it.
-- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every key on
+- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every station key and bottom key on
   every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
   motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
-  element, or is awake without its song. It also plants four faults and fails if it misses one.
+  element, or is awake without its song, or if the bottom keys are not as many asleep as awake. It also
+  plants five faults and fails if it misses one.
 
 ## The design check
 

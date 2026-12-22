@@ -415,11 +415,7 @@ export default defineBench({
       render: () => (
         <div className="demo-screen">
           <ScreenFrame title="More" aside="Round the back">
-            <LinkRow
-              title="Signal map"
-              sub="Where the stations are, and the time there"
-              href="#/map"
-            />
+            <LinkRow title="Signal map" sub="Where the stations are" href="#/map" />
             <Panel>
               <p>STREAMERS</p>
               <p style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42 }}>
@@ -436,11 +432,6 @@ export default defineBench({
               title="Saved songs"
               sub="9 saved. They are in YouTube Music too"
               href="#/saved"
-            />
-            <LinkRow
-              title="YouTube Music"
-              sub="Connected. Songs go to your On Air playlist"
-              href="#/youtube"
             />
           </ScreenFrame>
         </div>

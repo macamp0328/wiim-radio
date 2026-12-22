@@ -2,7 +2,7 @@
 // edits the shell: it replaces the files in its own folder (src/features/<name>/).
 //
 //   #/                 the deck
-//   #/more  #/status  #/saved  #/youtube  #/map  #/guide  #/screensaver
+//   #/more  #/status  #/saved  #/map  #/guide  #/screensaver
 //   #/last10           Last 10 of the playing station;  #/last10/<slot>  of one station
 //   #/bench            the bench (every piece in each state), #/bench/<id>, #/bench/all
 
@@ -10,7 +10,6 @@ export const SCREEN_NAMES = [
   'more',
   'status',
   'saved',
-  'youtube',
   'map',
   'guide',
   'screensaver',
@@ -34,6 +33,9 @@ export function parseHash(hash: string): Route {
     return second ? { name: 'last10', slot: decodeURIComponent(second) } : { name: 'last10' };
   if (first === 'bench')
     return second ? { name: 'bench', id: decodeURIComponent(second) } : { name: 'bench' };
+  // The YouTube Music set-up page is gone (#192). An old bookmark to it lands where the connection
+  // shows now.
+  if (first === 'youtube') return { name: 'saved' };
   const screen = SCREEN_NAMES.find((name) => name === first);
   if (screen && screen !== 'last10') return { name: screen };
   return { name: 'deck' };

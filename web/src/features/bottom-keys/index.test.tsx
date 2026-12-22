@@ -114,6 +114,97 @@ describe('the row of keys', () => {
   });
 });
 
+describe('the row of keys on the public site', () => {
+  const words = () =>
+    [...(document.querySelector('.bottom-keys') as HTMLElement).children].map(
+      (key) => key.textContent,
+    );
+
+  it('has four keys and no Save: saved songs do not exist there yet', () => {
+    mount({ set: 'hosted' });
+    expect(words()).toEqual(['LAST 10', 'SHARE', 'GUIDE', 'STOP']);
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/save|later/i);
+  });
+
+  it('keeps the same four under the lock and after it, so that none moves', async () => {
+    const { store } = mount({ set: 'locked' });
+    await act(() => store.getSnapshot().actions.refresh());
+    const before = [...(document.querySelector('.bottom-keys') as HTMLElement).children];
+    expect(before).toHaveLength(4);
+    await act(() => store.getSnapshot().actions.unlock('right'));
+    const after = [...(document.querySelector('.bottom-keys') as HTMLElement).children];
+    expect(after).toHaveLength(4);
+    for (const [i, key] of after.entries()) expect(key).toBe(before[i]);
+  });
+
+  it('keeps them four when a login runs out while listening', async () => {
+    const server = createSampleServer({ set: 'hosted' });
+    let shut = false;
+    const store = createStore({
+      client: createClient({
+        fetch: (input, init) =>
+          shut
+            ? json({ ok: false, error: 'The password is needed' }, 401)
+            : server.fetch(input, init),
+      }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <BottomKeys />
+      </OnAirProvider>,
+    );
+    await act(() => store.getSnapshot().actions.refresh());
+    const before = words();
+    shut = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(store.getSnapshot().locked).toBe(true);
+    expect(words()).toEqual(before);
+    expect(words()).toHaveLength(4);
+  });
+
+  it('leaves the Mac its five keys at once, before the first answer', () => {
+    const store = createStore({
+      client: createClient({ fetch: () => new Promise(() => {}) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <BottomKeys />
+      </OnAirProvider>,
+    );
+    expect(words()).toEqual(['LAST 10', 'SAVE', 'SHARE', 'GUIDE', 'STOP']);
+  });
+
+  it('draws no Save key on a list row either', () => {
+    mount({ set: 'hosted' }, <SaveButton size="row" song={{ title: 'T', station: 'S' }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shares the words and the address, with no pointer to any set-up', async () => {
+    const share = vi.fn(async (_: ShareData) => {});
+    browser({ share });
+    const { store, server } = mount({ set: 'hosted' });
+    await act(async () => {
+      await store.getSnapshot().actions.play(4);
+    });
+    await tap(button(/^Share /));
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: expect.stringContaining('heard on The Current. Found with On Air:'),
+        url: `${window.location.origin}/`,
+      }),
+    );
+    expect(posts(server.calls)).toEqual([]);
+    expect(said(store)).toBeUndefined();
+  });
+});
+
 // ---- Stop ----
 
 describe('Stop', () => {
@@ -455,6 +546,10 @@ describe('Share', () => {
     await tap(button(/^Share /));
     expect(share).not.toHaveBeenCalled();
     expect(said(store)).toBe(SHARE_SET_UP_POINTER);
+    // the way there as it is now: the YouTube Music screen is gone (#192)
+    expect(SHARE_SET_UP_POINTER).toBe(
+      'To share song links, connect YouTube Music: More, then Saved songs.',
+    );
   });
 
   it('keeps the words of any other failure, set up or not', async () => {

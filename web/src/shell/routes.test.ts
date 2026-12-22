@@ -27,6 +27,10 @@ describe('hash routes', () => {
     expect(parseHash('#/nowhere')).toEqual({ name: 'deck' });
   });
 
+  it('sends an old bookmark to the YouTube Music set-up to Saved songs', () => {
+    expect(parseHash('#/youtube')).toEqual({ name: 'saved' });
+  });
+
   it('writes the address back the way it reads it', () => {
     for (const hash of ['#/', '#/more', '#/last10', '#/last10/7', '#/bench', '#/bench/all']) {
       expect(hrefFor(parseHash(hash))).toBe(hash);

@@ -46,6 +46,29 @@
   outline-offset: -6px;
 }
 
+/* The logo lies over that link, so it takes its own taps: the screensaver. */
+.strip-saver {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  border-radius: var(--radius-key);
+}
+
+.strip-saver:active > .strip-logo {
+  translate: 0 2px;
+}
+
+/* Paused: Play, in the logo's own square, and over the Last 10 link as the logo is. */
+.key.strip-play {
+  z-index: 2;
+  flex: none;
+  gap: 4px;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+}
+
 .strip-main {
   display: flex;
   flex: none;
@@ -257,6 +280,90 @@
   font-size: var(--text-4);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
+}
+
+/*
+ * The Screensaver key, by name (#196): at the foot, on the right. It stands on the strip's bottom
+ * edge, which stays where it is when the strip folds or opens, so it never moves. The key is drawn
+ * small; what takes the tap is 40 px high.
+ */
+.strip-key {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  height: var(--tap-min);
+  padding-bottom: 4px;
+  border-radius: 9px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.strip-key > span {
+  padding: 2px 9px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 7px;
+  background: var(--pink);
+  box-shadow: 0 3px 0 var(--drop);
+  font: 400 var(--text-2) / 1 var(--font-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.strip-key:active > span {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--drop);
+}
+
+/* Room for the key at the end of whatever line stands beside it. */
+/* A margin, so the line and its dotted rule both end before the key. */
+.panel.strip[data-saver] .strip-foot {
+  margin-right: 96px;
+  --may-cut: ellipsis; /* a long show on a narrow phone: the Guide says it whole */
+}
+
+/*
+ * Folded, the strip is lower than the key's 40 px, and stays so: a taller one moves the tray's clean
+ * cut and, at some sizes, leaves a wide gap under it. What takes the tap reaches up past its edge.
+ */
+.panel.strip[data-saver][data-state="stopped"] {
+  overflow: visible;
+}
+
+/* Folded, the two facts stand one over the other, beside the key. */
+.panel.strip[data-saver] .strip-idle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0;
+  padding-right: 96px;
+  font-size: var(--text-3);
+  line-height: 1;
+}
+
+.panel.strip[data-saver] .strip-idle > :first-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.panel.strip[data-saver] .strip-idle > :nth-child(3) {
+  grid-column: 2;
+  margin-left: 0;
+  font-size: var(--text-1);
+  line-height: 1;
+  --may-cut: ellipsis; /* the station's name is on its own key */
+}
+
+/* No speakers: the line on top, This phone under it, and the Screensaver key in its own place. */
+.panel.strip[data-saver] .strip-quiet {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.panel.strip[data-saver] .strip-quiet > .strip-phone {
+  margin: 0 100% 8px 0;
 }
 
 /* The slot the dial sweep (#81) draws into: over the strip's content, out of the way of taps. */

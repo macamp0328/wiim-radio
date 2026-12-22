@@ -521,3 +521,14 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 - Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
 - Planned ideas, bugs, and real-hardware testing checklists live in **GitHub Issues**. What changed and when
   is in `CHANGELOG.md`.
+
+## License
+
+Copyright (C) 2026 Miles Camp.
+
+On Air is free software under the [GNU Affero General Public License, version 3.0](LICENSE)
+(AGPL-3.0).
+
+Station names, logos, streams and song data belong to their owners. This project is not
+affiliated with, or endorsed by, any of them. The third-party code and fonts in the built page
+keep their own licenses, listed in the `THIRD-PARTY-NOTICES.txt` the build puts beside it.

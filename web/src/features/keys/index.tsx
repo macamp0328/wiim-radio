@@ -45,6 +45,10 @@ export default function Keys() {
 
   return (
     <Panel
+      // A new box when the first keys come, much as the strip is, so that its foot is in its place at
+      // once and slides only when the strip does (keys.css). Not `ready`: that is true without any
+      // key when the first ask fails.
+      key={stations.length ? 'keys' : 'empty'}
       tone="tray"
       as="section"
       className="keys-tray"

@@ -76,10 +76,6 @@
   flex: 1.5;
 }
 
-.key.saved-key-settings {
-  flex: 0.9;
-}
-
 /* ---- the paper list ---------------------------------------------------------------------- */
 .saved-list {
   margin: 0;

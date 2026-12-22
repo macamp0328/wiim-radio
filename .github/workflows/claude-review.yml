@@ -33,6 +33,16 @@ jobs:
     runs-on: ubuntu-24.04
     if: github.actor != 'dependabot[bot]'
     steps:
+      # A hand-run review has Miles's token and a write token, so a fork's diff must never reach it.
+      - name: Refuse a pull request from a fork
+        id: guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}
+        run: |
+          fork=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)
+          [ "$fork" = "false" ] || { echo "::error::Fork pull requests are not reviewed here"; exit 1; }
+
       - name: Check for the Claude membership token
         id: check
         env:
@@ -86,7 +96,7 @@ jobs:
 
       - name: Say so on the pull request if there is no review
         # Not when cancelled: a newer push took over, and its own run reviews it.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}

@@ -1,6 +1,6 @@
 // The side panel of a wide window (#83, screens M and N): a Map or Guide switch, map first, the
-// choice remembered on the device. The tucked-away screens (More, Status, Saved songs, YouTube
-// Music) and the screensaver open here too, so the deck stays in view.
+// choice remembered on the device. The tucked-away screens (More, Status, Saved songs) and the
+// screensaver open here too, so the deck stays in view.
 //
 // The address wins while it names a view: the deck's Guide key (#/guide) and the Signal map row in
 // More (#/map) are plain links, and on a wide window they turn this panel to that view.

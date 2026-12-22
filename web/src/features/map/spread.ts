@@ -743,15 +743,17 @@ const EXTRA_ROOM = [0, 24, 48, 72, 96];
 /**
  * The whole picture, from the stations' places, the listener's, and how much room a chip takes.
  * When the chips do not all fit (many stations on a very small phone) the stage gets taller.
+ * `spare` is room the screen has to give it anyway, in map units.
  */
 export function layOut(
   sites: readonly Site[],
   listener: { lat: number; lon: number } | null,
   sizes: Sizes = chipSizes(),
+  spare = 0,
 ): Layout {
   let picture: Layout | null = null;
   for (const extra of EXTRA_ROOM) {
-    picture = layOutOn(roomier(frameFor(listener), extra), sites, listener, sizes);
+    picture = layOutOn(roomier(frameFor(listener), Math.max(extra, spare)), sites, listener, sizes);
     if (allApart(picture, sizes)) break;
   }
   return picture as Layout;

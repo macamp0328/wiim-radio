@@ -17,7 +17,6 @@ import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
 import Wide from '../features/wide';
-import YouTube from '../features/youtube';
 
 export const features = {
   auth: Auth,
@@ -35,7 +34,6 @@ export const features = {
   screensaver: Screensaver,
   status: Status,
   saved: Saved,
-  youtube: YouTube,
 };
 
 /** Named exports a feature adds for a slot of the header. */

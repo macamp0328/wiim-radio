@@ -85,7 +85,8 @@ const FIXED_PARTS = {
   '[data-slot="light"]': {},
   '[data-slot="more-key"]': { not: ['hosted', 'locked'] },
   '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
-  '.bottom-keys > *': {},
+  // The public site has no Save key, so its four keys are wider (#186).
+  '.bottom-keys > *': { not: ['hosted', 'locked'] },
   // Folds to one line when nothing plays; says so when no speaker answers.
   '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
   '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
@@ -94,16 +95,7 @@ const FIXED_PARTS = {
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
 // what the pretend dashboard does. Layout is compared, so a key that sinks when pressed is no move.
-const FILLING = [
-  '#/',
-  '#/last10',
-  '#/status',
-  '#/saved',
-  '#/more',
-  '#/youtube',
-  '#/guide',
-  '#/map',
-];
+const FILLING = ['#/', '#/last10', '#/status', '#/saved', '#/more', '#/guide', '#/map'];
 const FLOWS = [
   // A slow first load, one slow thing at a time.
   ...FILLING.flatMap((page) => [
@@ -176,6 +168,7 @@ for (const size of sizes) {
     if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set === 'locked' && page !== '#/') continue; // a locked site shows the deck, whatever the address
+      if (set === 'hosted' && page === '#/saved') continue; // the public site has none: it shows the deck
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
   }

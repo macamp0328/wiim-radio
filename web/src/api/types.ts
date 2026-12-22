@@ -303,7 +303,8 @@ export interface HttpsStatus {
 export interface StatusAnswer {
   now: number;
   version: Release;
-  updates: Updates;
+  /** Left out by a hosted server, which does not update itself. */
+  updates?: Updates;
   https: HttpsStatus;
   feeds: Feed[];
   streamers: Device[];

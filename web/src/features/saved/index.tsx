@@ -19,7 +19,7 @@ function YouTubePanel({
   waiting: number;
   saved: number;
 }) {
-  const { actions } = useOnAir();
+  const { actions, inHouse } = useOnAir();
   const [sync, setSync] = useState<Sync>(null);
   const sending = useRef(false);
 
@@ -82,28 +82,25 @@ function YouTubePanel({
           </KeyLink>
         ) : null}
         {connected ? (
-          <>
-            <Key
-              className="saved-key saved-key-sync"
-              depth="low"
-              tone={waiting > 0 ? 'amber' : 'cream'}
-              // Not `disabled`, which would throw a keyboard user off the key.
-              aria-disabled={busy || waiting === 0}
-              aria-busy={busy}
-              data-action="sync"
-              onClick={() => void syncNow()}
-            >
-              {busy ? 'Syncing...' : waiting > 0 ? `Sync pending (${waiting})` : 'All synced'}
-            </Key>
-            <KeyLink className="saved-key saved-key-settings" depth="low" href="#/youtube">
-              Settings
-            </KeyLink>
-          </>
-        ) : (
-          <KeyLink className="saved-key saved-key-setup" depth="low" href="#/youtube">
+          <Key
+            className="saved-key saved-key-sync"
+            depth="low"
+            tone={waiting > 0 ? 'amber' : 'cream'}
+            // Not `disabled`, which would throw a keyboard user off the key.
+            aria-disabled={busy || waiting === 0}
+            aria-busy={busy}
+            data-action="sync"
+            onClick={() => void syncNow()}
+          >
+            {busy ? 'Syncing...' : waiting > 0 ? `Sync pending (${waiting})` : 'All synced'}
+          </Key>
+        ) : inHouse ? (
+          // The server's own set-up page: the page has none of its own. A hosted site has no such
+          // thing yet, so it gets no key.
+          <KeyLink className="saved-key saved-key-setup" depth="low" href="/youtube/setup">
             {expired ? 'Reconnect' : 'Set up YouTube Music'}
           </KeyLink>
-        )}
+        ) : null}
       </div>
       {/* Always in the page, so a screen reader hears what a sync said. A live region without
           role="status": the shell's one toast owns that role. */}

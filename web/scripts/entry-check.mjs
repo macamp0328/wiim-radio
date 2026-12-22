@@ -6,7 +6,8 @@
 // Builds the page as the hosted site has it, opens it locked in headless Chrome, types the password
 // and writes down the box of every station key on every frame, from the first character until half
 // a second after the lock is gone. It fails if a key moves or changes size by more than 0.01 px, if a
-// key is not the very same element, or if a frame shows an awake deck without its songs. The same for
+// key is not the very same element, or if a frame shows an awake deck without its songs. The keys of
+// the bottom row are measured one by one, and must be as many asleep as awake (#186). The same for
 // someone who is let in already: no lock on any frame, and every key where it stays. Under a minute.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,7 @@ const RECORDER = `(() => {
         stirs: document.getAnimations().filter((a) => a.id === 'stir').length,
         sleep: Number(getComputedStyle(shell).getPropertyValue('--sleep')),
         parts: ['.keys-tray', '.shell-light', '.shell-more', '.shell-strip', '.shell-bottom'].map((s) => box(document.querySelector(s))),
+        bottom: [...document.querySelectorAll('.bottom-keys > *')].map(box),
       });
     }
   };
@@ -82,15 +84,29 @@ const chrome = await startChrome();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 
+// A fifth bottom key while locked and gone once it opens, which is what the public site would do if
+// its lock took it for the house. The row's own box never changes, so only the keys can tell.
+const FIVE_THEN_FOUR = `(() => {
+  const row = document.querySelector('.bottom-keys'), fifth = row.lastElementChild.cloneNode(true);
+  row.append(fifth);
+  const shell = document.querySelector('.shell');
+  new MutationObserver((_, watch) => {
+    if (shell.dataset.lock === 'locked') return;
+    fifth.remove();
+    watch.disconnect();
+  }).observe(shell, { attributes: true, attributeFilter: ['data-lock'] });
+})()`;
+
 // The check checks itself: each of these is put into the page and has to be found.
 const BREAKS = [
   ['a key moved', `.shell[data-lock="waking"] .keys-grid { padding-top: 1px !important }`],
   ['a part of the deck moved', `.shell[data-lock="waking"] .shell-strip { translate: 0 1px }`],
   ['a key moved', `.shell[data-lock="locked"] .stkey { translate: 0 calc(var(--stir) * 1px) }`],
   ['not the same elements', null],
+  ['the bottom keys were not as many', null, FIVE_THEN_FOUR],
 ];
-for (const [finds, css] of BREAKS)
-  jobs.unshift({ size: SIZES[1], speed: 'fast', kind: 'enter', finds, css });
+for (const [finds, css, script] of BREAKS)
+  jobs.unshift({ size: SIZES[1], speed: 'fast', kind: 'enter', finds, css, script });
 
 async function until(tab, what, expression) {
   for (let i = 0; i < 400; i++) {
@@ -173,7 +189,8 @@ async function run(tab, job, n) {
       job.at = at;
       await wait(100);
     }
-    if (job.css)
+    if (job.script) await tab.evaluate(job.script);
+    else if (job.css)
       await tab.evaluate(
         `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(job.css)} }))`,
       );
@@ -207,6 +224,11 @@ async function run(tab, job, n) {
   if (by > 0.01) wrong.push(`a key moved or changed by ${by.toFixed(2)} px`);
   const parts = moved('parts');
   if (parts > 0.01) wrong.push(`a part of the deck moved or changed by ${parts.toFixed(2)} px`);
+  const row = first?.bottom.length ?? 0;
+  if (!row || seen.some((f) => f.bottom.length !== row))
+    wrong.push('the bottom keys were not as many on every frame');
+  const low = moved('bottom');
+  if (low > 0.01) wrong.push(`a bottom key moved or changed by ${low.toFixed(2)} px`);
   if (seen.some((f) => !f.same)) wrong.push('the keys are not the same elements');
   if (seen.some((f) => f.lock !== 'locked' && !f.songs)) wrong.push('awake before the songs');
   if (job.kind === 'inside') {
@@ -238,7 +260,7 @@ async function run(tab, job, n) {
   ].filter(Boolean);
   if (wrong.length) failed++;
   console.log(
-    `${wrong.length ? 'FAIL' : ' ok '} ${what.join(', ')}: ${seen.length} frames, ${first?.keys.length} keys, moved ${by.toFixed(3)} px${wrong.length ? `. ${wrong.join('; ')}` : ''}`,
+    `${wrong.length ? 'FAIL' : ' ok '} ${what.join(', ')}: ${seen.length} frames, ${first?.keys.length} keys and ${row} below, moved ${by.toFixed(3)} px${wrong.length ? `. ${wrong.join('; ')}` : ''}`,
   );
 }
 

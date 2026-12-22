@@ -105,7 +105,7 @@
   --space-4: 14px; /* the gap between the rows of the deck */
   --space-5: 16px; /* the edges of the wide layout */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
-  --strip-quiet: 64px; /* no speakers are on */
+  --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
   --strip-shut: 34px; /* nothing playing */
 
   /* ---- The faceplate, painted on the page and on every screen over it ----------------------

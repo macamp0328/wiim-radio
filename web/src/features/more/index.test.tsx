@@ -9,6 +9,7 @@ import {
   OnAirSample,
   SAMPLE_SET_NAMES,
   sampleSet,
+  type YouTubeStatus,
 } from '../../api';
 import { Shell } from '../../shell/Shell';
 import More, { MoreKey } from './index';
@@ -27,25 +28,20 @@ const showOn = (set: Parameters<typeof sampleSet>[0]) =>
 
 const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'));
 const link = (name: RegExp) => screen.getByRole('link', { name });
-const httpsPage = () => `${window.location.origin}/https`;
 
 describe('the More screen in the house', () => {
-  it('has a row for each screen behind it, in the order of screen F', () => {
+  it('has a row for each screen behind it, the screensaver first', () => {
     showOn('house');
-    expect(hrefs()).toEqual(['#/map', '#/status', '#/saved', httpsPage(), '#/youtube']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '#/saved']);
     expect(link(/^Signal map/)).toHaveAttribute('href', '#/map');
+    expect(link(/^Screensaver/)).toHaveAttribute('href', '#/screensaver');
     expect(link(/^Open the status page/)).toHaveAttribute('href', '#/status');
     expect(link(/^Saved songs/)).toHaveAttribute('href', '#/saved');
-    expect(link(/^Full screen and HTTPS/)).toHaveAttribute('href', httpsPage());
-    expect(link(/^YouTube Music/)).toHaveAttribute('href', '#/youtube');
   });
 
-  it("opens today's /https page, not one under the preview's own folder", () => {
-    window.history.replaceState(null, '', '/next/#/more');
+  it('has no row for the set-up pages that only cluttered it', () => {
     showOn('house');
-    const href = link(/^Full screen and HTTPS/).getAttribute('href');
-    expect(href).toBe(httpsPage());
-    expect(href).toMatch(/^https?:\/\/[^/#]+\/https$/);
+    expect(screen.queryByText(/HTTPS|YouTube Music/)).toBeNull();
   });
 
   it('lists the streamers and says how many are on', () => {
@@ -124,8 +120,19 @@ describe('the More screen in the house', () => {
   it('counts the saved songs and the ones waiting to sync', () => {
     showOn('house');
     expect(link(/^Saved songs/)).toHaveTextContent('3 saved. 1 waiting to sync');
-    // Never the playlist's name, which can be too long for the line.
-    expect(link(/^YouTube Music/)).toHaveTextContent('Connected. Songs go to your playlist');
+  });
+
+  it('says when the YouTube Music sign-in has run out', () => {
+    const set = sampleSet('house');
+    const status = { ...set.saved.youtube, connected: false, auth_expired: true };
+    set.saved.youtube = status;
+    set.now.youtube = status;
+    render(
+      <OnAirSample set={set}>
+        <More />
+      </OnAirSample>,
+    );
+    expect(link(/^Saved songs/)).toHaveTextContent('3 saved. YouTube sign-in expired');
   });
 
   it('says when every saved song is in YouTube Music, and when none is saved', () => {
@@ -152,6 +159,13 @@ describe('the More screen in the house', () => {
     expect(link(/^Saved songs/)).toHaveTextContent('Nothing saved yet');
   });
 
+  it('says the sign-in has run out with nothing saved too', () => {
+    const { now } = sampleSet('house');
+    const status = { ...(now.youtube as YouTubeStatus), connected: false, auth_expired: true };
+    expect(savedLine(0, null, status)).toBe('Nothing saved yet. YouTube sign-in expired');
+    expect(savedLine(0, null, now.youtube ?? null)).toBe('Nothing saved yet');
+  });
+
   it('says only the count while the saved list is behind it, just after a save', () => {
     const { saved, now } = sampleSet('house');
     const all = saved.items.map((song) => ({ ...song, playlist_status: 'added' }));
@@ -159,10 +173,9 @@ describe('the More screen in the house', () => {
     expect(savedLine(all.length + 1, stale, now.youtube ?? null)).toBe('4 saved');
   });
 
-  it('says YouTube Music is not connected', () => {
+  it('says the saved songs are not in YouTube Music when it is not connected', () => {
     showOn('no-youtube');
     expect(link(/^Saved songs/)).toHaveTextContent('3 saved. Not in YouTube Music yet');
-    expect(link(/^YouTube Music/)).toHaveTextContent('Not connected');
   });
 });
 
@@ -186,16 +199,35 @@ describe('the More screen before the first answer', () => {
     expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(panel).getByText('Looking for the streamers...')).toBeInTheDocument();
     expect(link(/^Saved songs/)).not.toHaveTextContent('Nothing saved');
-    expect(hrefs()).toEqual(['#/map', '#/status', '#/saved', httpsPage(), '#/youtube']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '#/saved']);
   });
 });
 
-describe('the More screen away from the house', () => {
-  it('draws no Status or HTTPS row, and keeps the rest', () => {
+describe('the More screen on the public site', () => {
+  it('has a row for Status, and none for the streamers or saved songs', () => {
     showOn('hosted');
-    expect(hrefs()).toEqual(['#/map', '#/saved', '#/youtube']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status']);
+    expect(link(/^Status/)).toHaveTextContent('StatusHow each station is answering');
     expect(screen.queryByRole('region', { name: 'Streamers' })).toBeNull();
-    expect(screen.queryByText(/status page|HTTPS/i)).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /streamer|house|Mac\b|saved|YouTube|status page|comes later/i,
+    );
+  });
+
+  it('says what is behind the More key without promising saved songs', () => {
+    render(
+      <OnAirSample set="hosted">
+        <MoreKey />
+      </OnAirSample>,
+    );
+    expect(link(/^More/)).toHaveAccessibleName('More: the map, the screensaver and status');
+    cleanup();
+    render(
+      <OnAirSample set="house">
+        <MoreKey />
+      </OnAirSample>,
+    );
+    expect(link(/^More/)).toHaveAccessibleName('More: the map, the screensaver and saved songs');
   });
 });
 

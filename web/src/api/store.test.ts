@@ -51,7 +51,8 @@ describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
       expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
       expect(v.inHouse).toBe(name !== 'hosted');
       expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
-      expect(v.saved.data?.items).toHaveLength(3);
+      // A public site has no saved songs.
+      expect(v.saved.data?.items).toHaveLength(name === 'hosted' ? 0 : 3);
       expect(v.guide.data?.stations).toHaveLength(v.stations.length);
       expect(v.status.data?.feeds).toHaveLength(v.stations.length);
       expect(Object.keys(v.history)).toHaveLength(v.stations.length);

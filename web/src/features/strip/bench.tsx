@@ -54,6 +54,20 @@ const stale = (() => {
 /** A programme name where the song would be (WXPN, slot 5). */
 const programme = playingSlot(sampleSet('house'), 5);
 
+/** This phone holding a station without a sound: the logo's square is Play. */
+function paused(slot: number, change?: (st: SampleSet['now']['stations'][number]) => void) {
+  const set = { ...sampleSet('phone'), phone: { slot, status: 'paused' as const } };
+  const st = set.now.stations.find((s) => s.slot === slot);
+  if (st) change?.(st);
+  return set;
+}
+const pausedSong = paused(2);
+const pausedNoTiming = paused(4, (st) => {
+  delete st.started;
+  delete st.duration;
+});
+const pausedProgramme = paused(5);
+
 export default defineBench({
   title: 'strip',
   states: [
@@ -104,6 +118,38 @@ export default defineBench({
       render: () => (
         <OnAirSample set={stale}>
           <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'Paused on this phone',
+      render: () => (
+        <OnAirSample set={pausedSong}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'Paused, no song times',
+      render: () => (
+        <OnAirSample set={pausedNoTiming}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'Paused, a programme',
+      render: () => (
+        <OnAirSample set={pausedProgramme}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'Paused, on the map (no Screensaver key)',
+      render: () => (
+        <OnAirSample set={pausedSong}>
+          <Strip saverKey={false} />
         </OnAirSample>
       ),
     },

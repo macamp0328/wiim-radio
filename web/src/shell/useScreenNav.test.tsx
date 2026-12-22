@@ -76,14 +76,14 @@ describe('a screen and the keyboard', () => {
   });
 
   it('leaves Escape to a field being filled in', async () => {
-    window.history.pushState(null, '', '#/youtube');
+    window.history.pushState(null, '', '#/saved');
     page();
     const field = document.createElement('input');
-    region('YouTube Music').append(field);
+    region('Saved songs').append(field);
     const back = vi.spyOn(window.history, 'back');
     pressEsc(field);
     // the page started here, so closing would have changed the address at once
-    expect(window.location.hash).toBe('#/youtube');
+    expect(window.location.hash).toBe('#/saved');
     expect(back).not.toHaveBeenCalled();
   });
 });
@@ -118,6 +118,59 @@ describe('closing and the Back button', () => {
     expect(window.history.length).toBe(entries);
     expect(window.location.hash).toBe('#/');
     expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
+  });
+});
+
+describe('Last 10 over the screen it was opened from', () => {
+  const sheet = () => screen.queryByRole('dialog', { name: 'Last 10' });
+  const stripLink = () => within(region('Signal map')).getByRole('link', { name: 'Last 10' });
+
+  async function fromTheMap() {
+    page();
+    await follow(moreKey());
+    await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
+    await follow(stripLink());
+  }
+
+  it('lies on the map, and the X goes a step back to it', async () => {
+    await fromTheMap();
+    expect(sheet()).toBeInTheDocument();
+    // The map is still there under the sheet, and out of reach.
+    const map = document.querySelector('.shell .screen[aria-label="Signal map"]');
+    expect(map?.closest('[inert]')).not.toBeNull();
+    const back = vi.spyOn(window.history, 'back');
+    await follow(screen.getByRole('button', { name: 'Close' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/map');
+    expect(sheet()).toBeNull();
+    expect(map?.closest('[inert]')).toBeNull();
+    expect(stripLink()).toHaveFocus();
+  });
+
+  it('is left by the Back button onto the map', async () => {
+    await fromTheMap();
+    await toNewAddress(() => window.history.back());
+    expect(window.location.hash).toBe('#/map');
+    expect(sheet()).toBeNull();
+    expect(region('Signal map')).toBeInTheDocument();
+  });
+
+  it('still lies on the map after a reload, and closes to it', async () => {
+    window.history.pushState(null, '', '#/map');
+    window.history.pushState({ onairFrom: '#/map' }, '', '#/last10');
+    page();
+    expect(sheet()).toBeInTheDocument();
+    expect(document.querySelector('.shell .screen[aria-label="Signal map"]')).not.toBeNull();
+    await follow(screen.getByRole('button', { name: 'Close' }));
+    expect(window.location.hash).toBe('#/map');
+    expect(sheet()).toBeNull();
+  });
+
+  it('lies on the deck when it was opened by its address', () => {
+    window.history.pushState(null, '', '#/last10');
+    page();
+    expect(sheet()).toBeInTheDocument();
+    expect(document.querySelector('.shell .screen')).toBeNull();
   });
 });
 

@@ -31,7 +31,6 @@ const HELD = [
     'more',
     'status',
     'saved',
-    'youtube',
   ].map((name) => `features/${name}/${name}.css`),
 ];
 

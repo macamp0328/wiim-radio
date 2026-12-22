@@ -50,10 +50,10 @@ function Block({
   );
 }
 
-/** A house whose status never comes, or comes as no answer at all. Everything else answers. */
-function Unanswered({ fails }: { fails?: boolean }) {
+/** A server whose status never comes, or comes as no answer at all. Everything else answers. */
+function Unanswered({ fails, set = 'house' }: { fails?: boolean; set?: 'house' | 'hosted' }) {
   const [store] = useState(() => {
-    const server = createSampleServer({ set: 'house' });
+    const server = createSampleServer({ set });
     const fetch: Fetch = (input, init) => {
       if (input !== '/api/status') return server.fetch(input, init);
       return fails ? Promise.reject(new TypeError('sample: no answer')) : new Promise(() => {});
@@ -98,6 +98,12 @@ export default defineBench({
     { name: 'No YouTube Music', sample: 'no-youtube', render: () => <Block part="youtube" /> },
     { name: 'Loading', render: () => <Unanswered /> },
     { name: 'Failed to load', render: () => <Unanswered fails /> },
-    { name: 'Hosted: not drawn', sample: 'hosted', render: () => <Framed /> },
+    { name: 'On the public site', sample: 'hosted', render: () => <Framed /> },
+    {
+      name: 'On the public site, a feed opened',
+      sample: 'hosted',
+      render: () => <Block part="feeds" open={[10]} />,
+    },
+    { name: 'On the public site, failed to load', render: () => <Unanswered fails set="hosted" /> },
   ],
 });

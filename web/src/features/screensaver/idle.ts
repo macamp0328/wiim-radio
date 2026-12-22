@@ -1,10 +1,12 @@
 // The screensaver coming on by itself: after 5 minutes with no touch, key, scroll or pointer move,
-// and only while something is playing (decided for #82 on 21 Dec 2026). The shell mounts the watch
-// once, beside the page; it draws nothing. It also remembers where the listener was, so that the
-// screensaver knows where to go back to.
+// and only while something is playing (decided for #82 on 21 Dec 2026), which a stream paused on
+// this phone is not. On a phone it never does: there it starts only when it is opened (#196). The shell mounts the watch once, beside the page;
+// it draws nothing. It also remembers where the listener was, so that the screensaver knows where to
+// go back to.
 import { useEffect, useState } from 'react';
 import { useOnAir } from '../../api';
 import { parseHash } from '../../shell/routes';
+import { isPhone } from './phone';
 
 export const IDLE_MS = 5 * 60_000;
 
@@ -21,8 +23,8 @@ const ACTIVITY = [
   'input',
 ] as const;
 
-/** Addresses it never comes on over: itself, the Last 10 sheet and the YouTube Music form. */
-const NEVER_OVER = new Set(['screensaver', 'last10', 'youtube']);
+/** Addresses it never comes on over: itself and the Last 10 sheet. */
+const NEVER_OVER = new Set(['screensaver', 'last10']);
 
 let cameFrom: string | null = null;
 
@@ -43,7 +45,7 @@ function busy(): boolean {
 }
 
 export function ScreensaverWatch() {
-  const { playing } = useOnAir();
+  const { playing, mode, phone, locked } = useOnAir();
   const [route, setRoute] = useState(() => parseHash(window.location.hash).name);
 
   useEffect(() => {
@@ -63,7 +65,12 @@ export function ScreensaverWatch() {
     };
   }, []);
 
-  const armed = playing !== null && !NEVER_OVER.has(route);
+  // Paused, the station is kept and its key stays latched, but there is nothing to be idle beside.
+  // One already showing is not touched by this: it is never armed over itself.
+  const paused = mode === 'phone' && phone.status === 'paused';
+  // Behind the lock of a hosted site (#93) the address must not move: unlocking shows what it names.
+  const away = paused || locked || NEVER_OVER.has(route);
+  const armed = playing !== null && !away && !isPhone();
   useEffect(() => {
     if (!armed) return;
     let last = Date.now();

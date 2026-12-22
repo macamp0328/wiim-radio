@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { type Device, leaderOf, needsLook, safeHref, stateOf, useOnAir } from '../../api';
+import { type Device, leaderOf, needsLook, stateOf, useOnAir } from '../../api';
 import {
   HeartIcon,
   KeyLink,
@@ -7,17 +7,18 @@ import {
   LinkRow,
   MapIcon,
   MoreIcon,
-  NoteIcon,
   Panel,
-  PhoneIcon,
   StatusIcon,
 } from '../../theme';
+import { FaceIcon } from '../screensaver/FaceIcon';
 import './more.css';
-import { savedLine, streamersLine, youtubeLine } from './words';
+import { savedLine, streamersLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
-// A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The public site has no streamers and no saved songs: Status is a row like the others there (#186).
+// The YouTube Music set-up and the phone's HTTPS set-up have no row: they were clutter (#192).
 
 /** Rows held for the streamers until the server has named them, so the page below stays put. */
 const HELD = [0, 1, 2];
@@ -58,21 +59,32 @@ function Streamers({ devices, note }: { devices: readonly Device[] | null; note:
 }
 
 export default function More() {
-  const { inHouse, devices, savedCount, saved, youtube, ready, connection, stations } = useOnAir();
-  // Until the first answer the page is taken for the house, which is the only place it runs today.
+  const { publicSite, devices, savedCount, saved, youtube, ready, connection, stations } =
+    useOnAir();
+  // Until the first answer the Mac's page is taken for the house.
   const answered = ready && (connection !== 'down' || stations.length > 0);
-  const house = inHouse || !answered;
-  // Today's own set-up page, on the server this page came from (decision 13: it is not rebuilt).
-  const https = safeHref(new URL('/https', window.location.href).href);
   return (
     <>
       <LinkRow
+        icon={<FaceIcon />}
+        title="Screensaver"
+        sub="The song, a clock and faces, full screen"
+        href="#/screensaver"
+      />
+      <LinkRow
         icon={<MapIcon size={24} />}
         title="Signal map"
-        sub="Where the stations are, and the time there"
+        sub="Where the stations are"
         href="#/map"
       />
-      {house ? (
+      {publicSite ? (
+        <LinkRow
+          icon={<StatusIcon size={24} />}
+          title="Status"
+          sub="How each station is answering"
+          href="#/status"
+        />
+      ) : (
         <Streamers
           devices={answered ? devices : null}
           note={
@@ -83,41 +95,31 @@ export default function More() {
                 : 'Looking for the streamers...'
           }
         />
-      ) : null}
-      <LinkRow
-        icon={<HeartIcon size={24} />}
-        title="Saved songs"
-        sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
-        href="#/saved"
-      />
-      {house && https ? (
+      )}
+      {publicSite ? null : (
         <LinkRow
-          icon={<PhoneIcon size={24} />}
-          title="Full screen and HTTPS"
-          sub="Set this phone up to open On Air like an app"
-          href={https}
+          icon={<HeartIcon size={24} />}
+          title="Saved songs"
+          sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
+          href="#/saved"
         />
-      ) : null}
-      <LinkRow
-        icon={<NoteIcon size={24} />}
-        title="YouTube Music"
-        sub={youtubeLine(youtube)}
-        href="#/youtube"
-      />
+      )}
     </>
   );
 }
 
 // The More key in the header, between the light and the House or This phone switch (slot
-// "more-key"). The shell mounts it by this fixed name. It reads nothing from the store on
-// purpose: it has no dot and no badge, whatever the state, even when a streamer needs a look.
+// "more-key"). The shell mounts it by this fixed name. It has no dot and no badge, whatever the
+// state, even when a streamer needs a look: only its spoken name knows which site it is on.
 export function MoreKey() {
+  const { publicSite } = useOnAir();
+  const behind = publicSite ? 'the screensaver and status' : 'the screensaver and saved songs';
   return (
     <KeyLink
       className="more-key"
       depth="low"
       href="#/more"
-      aria-label="More: the map, saved songs and set-up"
+      aria-label={`More: the map, ${behind}`}
       stack
       font="label"
     >

@@ -1,0 +1,93 @@
+# Repo layout and commands
+
+Read this to find your way around or to look up a command. The core rules are in `AGENTS.md`; these are part of them.
+
+## Architecture and repo layout
+
+```text
+onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; ZERO house/ or Mac deps)
+  config.py             Worktree-aware data_dir() and atomic 0600 config.json helpers
+  stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations)
+  traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
+  nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
+  schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
+  live.py               Now-playing cache, its rules one station at a time (`settle*`, `*_row`, when a song is over), guide payload, feed health
+  badges.py             Station badges from the song log (the Christmas tree), sent as `badges` in `/api/now`
+  art.py                Cover art for songs whose station sends none (MusicBrainz + Cover Art Archive), looked up off the card's path
+  history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`); `entry_for` + `is_new_play` are its rules for any store
+  saved.py              Deduplicated saved-songs log (`saved.jsonl`)
+  place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
+  youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
+  icon.py               Pure-Python PNG app icon generator
+
+house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
+  dashboard.py          HTTP/HTTPS server, device switching, Bonjour, auto-updater
+  wiim.py               WiiM HTTPS API, UPnP PlayQueue/AVTransport client, grouping, discovery
+  presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
+  upkeep.py             Preset drift and firmware change monitor
+  tls.py                Local Root CA and leaf cert manager (`python3 -m house.tls`)
+  service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
+  webbuild.py           What the committed build of the new page is made from, and the check that it is whole
+  static/               Single-file local dashboard UI (`dashboard.html`, `status.html`)
+  static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
+  static/next/          The built new page (web/), written by the release job, served at /next/ (never edited by hand)
+
+hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
+  store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
+  poller.py             The one-minute station poller and the guide refresher (`python3 -m hosted.poller` runs one real round)
+  api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
+  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
+  package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
+  template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
+  tests/                Offline tests, run by dev.py check and not by the Mac's preflight
+
+tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
+  dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
+  release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
+
+dashboard.py            Thin root CLI shim -> house.dashboard
+service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
+wiim_presets.py         Thin root CLI shim -> house.presets
+dev.py                  Thin root CLI shim -> tools.dev
+release.py              Thin root CLI shim -> tools.release
+runtests.py             Parallel test runner (one process per test file, ~10s)
+tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
+.agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, and inspiration.md for open design questions (epic #61; not shipped code)
+
+web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
+  src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
+  src/theme/            tokens, fonts, shared parts (keys, panels, lights)
+  src/api/              types, client, store, sample data
+  src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)
+  icons/, public/       drawn sources of the app, tab, link-card and menu bar icons, and the pictures `npm run icons` makes from them
+  src/bench/            finds every bench page by itself and shows one piece at a time, in each of its states
+```
+
+## Common commands
+
+```sh
+python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, web/, tests
+(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
+python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
+python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
+python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
+python3 runtests.py                      # offline test suite in tests/, in parallel (~10s)
+python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
+python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
+python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
+python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
+python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
+python3 service.py status                # live dashboard health: running? latest commit? sees streamers?
+python3 service.py wait                  # after a merge: nudge dashboard and wait until latest commit is running
+python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
+python3 service.py back                  # roll back local main one update and hold there
+python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
+python3 -m onair.traits                  # print station traits grid and observation notes
+python3 -m onair.youtube status          # YouTube Music connection and pending saved songs
+python3 -m house.tls status              # HTTPS certificate mode, expiry, SANs, and CA fingerprint
+python3 wiim_presets.py find             # sweep LAN for streamers (also lists remembered offline ones)
+python3 wiim_presets.py check all        # read-only: compare reachable streamers against onair/stations.py
+python3 wiim_presets.py apply all        # back up, then write presets to reachable streamers (ask Miles first)
+python3 wiim_presets.py accept <name>    # trust a streamer after inspecting a firmware preset-table change
+```

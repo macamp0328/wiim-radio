@@ -181,7 +181,8 @@ describe('strip: before the first answer', () => {
     );
     const before = region();
     expect(before).toHaveAttribute('data-state', 'loading');
-    expect(before).not.toHaveTextContent(/\S/);
+    // only the Screensaver key, which claims nothing
+    expect(before.textContent).toBe('Screensaver');
     await act(async () => {
       await store.getSnapshot().actions.refresh();
     });
@@ -244,7 +245,10 @@ describe('strip: stopped', () => {
     expect(r).toHaveAttribute('data-state', 'stopped');
     expect(r).toHaveTextContent('Nothing playing');
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    // nothing to open but the screensaver
+    expect(screen.getAllByRole('link')).toEqual([
+      screen.getByRole('link', { name: 'Screensaver' }),
+    ]);
     expect(r).not.toHaveTextContent('Minneapolis');
   });
 
@@ -479,5 +483,119 @@ describe('strip: no speakers are on', () => {
     const o = store.getSnapshot();
     expect(o.stations.every((s) => !s.canPlay)).toBe(true);
     expect(noSpeakers(o)).toBe(true);
+  });
+});
+
+describe('strip: the logo opens the screensaver', () => {
+  const way = () => screen.queryByRole('link', { name: 'Open the screensaver' });
+
+  it('is a link of its own, beside the one into Last 10', () => {
+    strip('house');
+    expect(way()).toHaveAttribute('href', '#/screensaver');
+    expect(way()).toContainElement(region().querySelector<HTMLElement>('.strip-logo'));
+    expect(screen.getByRole('link', { name: /last 10 songs/ })).toHaveAttribute('href', '#/last10');
+  });
+
+  it('is not there when nothing plays, as there is no logo', () => {
+    strip('stopped');
+    expect(way()).toBeNull();
+  });
+});
+
+describe('strip: the Screensaver key', () => {
+  const key = () => screen.queryByRole('link', { name: 'Screensaver' });
+
+  it.each(['house', 'phone', 'stopped', 'switching', 'no-speakers', 'stale'] as const)(
+    'is there by name in the %s set',
+    (set) => {
+      strip(set);
+      expect(key()).toHaveAttribute('href', '#/screensaver');
+      expect(region()).toContainElement(key());
+    },
+  );
+
+  it('keeps a foot to stand in when there is no show to say', () => {
+    const set = sampleSet('house');
+    for (const st of set.now.stations) {
+      delete st.on_now;
+      delete st.show;
+    }
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(region().querySelector('.strip-foot')).not.toBeNull();
+  });
+
+  it('is left out where the page already has one', () => {
+    strip('house', <Strip saverKey={false} />);
+    expect(key()).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the screensaver' })).toBeInTheDocument();
+  });
+});
+
+describe('strip: This phone paused', () => {
+  function paused(slot = 2, node: ReactNode = <Strip />) {
+    const audio = createSampleAudio();
+    const set = { ...sampleSet('phone'), phone: { slot, status: 'paused' as const } };
+    render(
+      <OnAirSample set={set} audio={audio}>
+        {node}
+      </OnAirSample>,
+    );
+    const name = set.now.stations.find((s) => s.slot === slot)?.name ?? '';
+    return {
+      audio,
+      name,
+      play: () => screen.queryByRole('button', { name: `Play ${name} on this phone` }),
+    };
+  }
+
+  it('has Play where the logo was, says Paused and draws no progress bar', () => {
+    const { play } = paused();
+    expect(play()).toHaveTextContent('Play');
+    expect(region()).toHaveTextContent('Paused');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open the screensaver' })).toBeNull();
+    // The rest of the strip stays: Last 10 and the Screensaver key.
+    expect(screen.getByRole('link', { name: /open its last 10/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Screensaver' })).toBeInTheDocument();
+    expect(region().querySelector('[data-slot="strip-announce"]')).toHaveTextContent(/^Paused on /);
+  });
+
+  it('plays the stream again on a tap, and the logo comes back', async () => {
+    const { audio, name, play } = paused();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: `Play ${name} on this phone` }));
+    });
+    expect(audio.log.at(-1)).toMatch(/^play /);
+    expect(play()).toBeNull();
+    expect(region()).not.toHaveTextContent('Paused');
+    expect(screen.getByRole('link', { name: 'Open the screensaver' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a programme', 5],
+    ['a song', 4],
+  ])('works the same with %s', (_what, slot) => {
+    expect(paused(slot).play()).toBeInTheDocument();
+    expect(region()).toHaveTextContent('Paused');
+  });
+
+  it('works in the strip on the map, which has no Screensaver key', () => {
+    expect(paused(2, <Strip saverKey={false} />).play()).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Screensaver' })).toBeNull();
+  });
+
+  it('is not there while the strip shows the house', () => {
+    const set = { ...sampleSet('house'), phone: { slot: 2, status: 'paused' as const } };
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(screen.queryByRole('button', { name: /on this phone/i })).toBeNull();
+    expect(region()).not.toHaveTextContent('Paused');
   });
 });

@@ -1,11 +1,11 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { OnAir, StationRow } from '../../api';
+import type { StationRow } from '../../api';
 import { createSampleStore, OnAirProvider, OnAirSample } from '../../api';
 import { stubMedia } from '../../theme/testMedia';
 import { TUNE_MIN_MS } from '../tuning';
 import Light from './index';
-import { pulseOf, readLight } from './state';
+import { type LightInput, pulseOf, readLight } from './state';
 
 const sign = () => {
   const el = document.querySelector('.light');
@@ -152,7 +152,8 @@ describe('reduce motion', () => {
 describe('readLight and pulseOf, on hand-made answers', () => {
   const row = (extra: Partial<StationRow>) =>
     ({ slot: 5, name: 'X', playing: false, tuning: false, look: null, ...extra }) as StationRow;
-  const base: Pick<OnAir, 'switching' | 'starting' | 'mode' | 'leader' | 'stations' | 'playing'> = {
+  const base: LightInput = {
+    phone: { slot: null, status: 'stopped' },
     stations: [],
     playing: null,
     switching: null,
@@ -176,6 +177,17 @@ describe('readLight and pulseOf, on hand-made answers', () => {
     expect(readLight({ ...base, mode: 'phone', switching: { slot: 5, name: 'X' } }).state).toBe(
       'dark',
     );
+  });
+
+  it('a stream paused on this phone is dark and says so, and only there', () => {
+    const playing = row({ playing: true });
+    const phone = { slot: 5, status: 'paused' } as const;
+    const paused = readLight({ ...base, mode: 'phone', phone, playing });
+    expect(paused).toEqual({ state: 'dark', station: null, say: 'Paused: X' });
+    // the house is what counts in House mode, whatever this phone holds
+    expect(readLight({ ...base, mode: 'house', phone, playing }).say).toBe('On air: X');
+    const resumed = { slot: 5, status: 'playing' } as const;
+    expect(readLight({ ...base, mode: 'phone', phone: resumed, playing }).state).toBe('lit');
   });
 
   it('a pulse with no period, or of an unknown kind, holds steady', () => {
