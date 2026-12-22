@@ -101,6 +101,10 @@ class Find(unittest.TestCase):
         found = self.run_find(SONG._replace(album="Unheard Of"), [{}, search(release("x"))], [True])
         self.assertEqual(found, (art.COVER.format("x"), 2))
 
+    def test_a_name_with_nothing_to_search_for_asks_nobody(self):
+        for artist in ("The The", "!!!"):
+            self.assertEqual(self.run_find(SONG._replace(artist=artist), [], []), ("", 0))
+
     def test_no_match_is_a_miss_and_a_failure_is_not(self):
         self.assertEqual(self.run_find(SONG, [{}], []), ("", 1))
         with self.assertRaises(OSError):

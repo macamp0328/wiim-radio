@@ -212,7 +212,7 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 | Cover art found for a new song: the kept answer, and the snapshot again (3 units a song) | 0 to 39 |
 | One round | 28 to 80 |
 
-80 units a minute, with every station on a new song that needs art, is **1.4 a second on average,
+80 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
 against 20 provisioned**. All in the same second, it is 60 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 

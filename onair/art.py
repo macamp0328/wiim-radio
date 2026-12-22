@@ -181,6 +181,8 @@ def has_sleeve(url: str, timeout: float = 6) -> bool:
 def find(song: Song) -> str:
     """The address of the song's cover art, or "" when there is none to be sure of. Raises when a
     catalogue cannot be asked, which says nothing about the song."""
+    if not nowplaying.words(_artist(song.artist)) or not nowplaying._song(song.title):
+        return ""           # "The The", "!!!": nothing to search for, and nothing could match
     groups: List[str] = []
     if nowplaying.words(song.album):
         groups = candidates(search(search_url(song, True)), song)
