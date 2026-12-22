@@ -205,7 +205,11 @@
         max(0px, mod(var(--tall) - var(--cut-5, 83px) + 1px, var(--pitch)) - 1px)
       )
     );
-    /* with the strip, at its pace */
+  }
+
+  /* With the strip, at its pace. Only once the stations are up (data-settled, index.tsx): their
+     arriving puts the foot in its place too, and that must not slide. */
+  .shell[data-wide="false"] .keys-tray[data-settled] {
     transition: margin-bottom var(--dur-open) var(--ease-out);
   }
 
@@ -215,6 +219,9 @@
 
   .shell[data-wide="false"]:has(.strip[data-state="stopped"]) .keys-tray {
     --extra: calc(var(--strip-open) - var(--strip-shut));
+  }
+
+  .shell[data-wide="false"]:has(.strip[data-state="stopped"]) .keys-tray[data-settled] {
     transition: margin-bottom var(--dur-fold) var(--ease-fold);
   }
 }
