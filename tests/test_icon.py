@@ -1,4 +1,4 @@
-"""Offline tests for the home screen icon (icon.py) and the manifest and addresses that serve it.
+"""Offline tests for the app's icons (web/public/, and onair/icon.py) and the manifest and addresses that serve them.
 Run from the project folder:  python3 -m unittest discover tests
 """
 import json
@@ -11,6 +11,7 @@ import unittest
 import urllib.request
 import zlib
 from pathlib import Path
+from urllib.parse import urljoin
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -77,24 +78,6 @@ class IconTests(unittest.TestCase):
                 icon.png(size)
 
 
-class ManifestTests(unittest.TestCase):
-    def test_name_and_icons(self):
-        m = dashboard.manifest()
-        self.assertEqual((m["name"], m["short_name"], m["start_url"]), ("On Air", "On Air", "/"))
-        self.assertEqual({(i["src"], i["sizes"]) for i in m["icons"]},
-                         {("/icon-192.png", "192x192"), ("/icon-512.png", "512x512")})
-        self.assertEqual({i["purpose"] for i in m["icons"]}, {"any", "maskable"})
-
-    def test_every_icon_it_names_is_served(self):
-        for entry in dashboard.manifest()["icons"]:
-            self.assertEqual(f"{dashboard.ICONS[entry['src']]}x{dashboard.ICONS[entry['src']]}", entry["sizes"])
-
-    def test_page_links_to_the_manifest_and_icons(self):
-        page = (dashboard.STATIC / "dashboard.html").read_text()
-        for address in ('href="/manifest.webmanifest"', 'href="/icon-192.png"', 'href="/apple-touch-icon.png"'):
-            self.assertIn(address, page)
-
-
 class PackTests(unittest.TestCase):
     """The new page's icon pack: drawn from web/icons/ by `npm run icons`, and committed."""
     PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
@@ -114,7 +97,7 @@ class PackTests(unittest.TestCase):
             self.assertEqual(f"{width}x{height}", entry["sizes"], entry["src"])
 
     def test_the_manifest_works_at_any_address(self):
-        """The same build is served at /next/ and, after the swap, at /."""
+        """One build, served at / on the Mac and on a hosted site: no address in it is from the root."""
         manifest = json.loads((self.PUBLIC / "manifest.webmanifest").read_text())
         for address in [manifest["start_url"], manifest["scope"], *(i["src"] for i in manifest["icons"])]:
             self.assertFalse(address.startswith("/"), address)
@@ -141,6 +124,8 @@ class PackTests(unittest.TestCase):
 
 
 class ServedTests(unittest.TestCase):
+    """What a phone that has On Air on its home screen asks for, through the real handler."""
+
     def setUp(self):
         self.server = dashboard.ThreadingHTTPServer(("127.0.0.1", 0), dashboard.Handler)
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
@@ -151,17 +136,37 @@ class ServedTests(unittest.TestCase):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.server.server_address[1]}{path}", timeout=5) as r:
             return r.headers, r.read()
 
-    def test_icons(self):
-        for path, size in dashboard.ICONS.items():
-            headers, body = self.get(path)
-            self.assertEqual(headers["Content-Type"], "image/png")       # no charset on an image
-            self.assertEqual(pixels(body)[0], size)
-            self.assertIn("max-age", headers["Cache-Control"])
-
-    def test_manifest(self):
+    def test_the_manifest_is_the_builds_own_at_the_address_it_always_had(self):
         headers, body = self.get("/manifest.webmanifest")
         self.assertTrue(headers["Content-Type"].startswith("application/manifest+json"))
-        self.assertEqual(json.loads(body), dashboard.manifest())
+        self.assertEqual(body, (dashboard.NEXT / dashboard.MANIFEST).read_bytes())
+
+    def test_the_installed_app_is_still_the_same_app(self):
+        # Chrome knows an installed app by its id and keeps to its start_url and scope. All three were "/"
+        # before the new page, and still are, read the way Chrome reads them: from the manifest's address.
+        source = json.loads((PackTests.PUBLIC / dashboard.MANIFEST).read_text(encoding="utf-8"))
+        here = "http://onair.local/"
+        at = urljoin(here, "manifest.webmanifest")
+        self.assertEqual((source["name"], source["short_name"], source["display"]), ("On Air", "On Air", "standalone"))
+        self.assertEqual([urljoin(at, source[key]) for key in ("id", "start_url", "scope")], [here] * 3)
+        built = json.loads(self.get("/manifest.webmanifest")[1])      # the committed one may be one release behind
+        self.assertEqual([urljoin(at, built.get(key, built["start_url"])) for key in ("id", "start_url", "scope")], [here] * 3)
+
+    def test_every_icon_the_manifest_names_is_served_at_its_size(self):
+        for entry in json.loads(self.get("/manifest.webmanifest")[1])["icons"]:
+            headers, body = self.get(urljoin("/manifest.webmanifest", entry["src"]))
+            self.assertEqual(headers["Content-Type"], "image/png")       # no charset on an image
+            self.assertEqual("x".join(str(n) for n in struct.unpack(">II", body[16:24])), entry["sizes"], entry["src"])
+
+    def test_the_icon_addresses_of_the_old_page_still_answer(self):
+        for path, size in (("/icon-192.png", 192), ("/icon-512.png", 512), ("/apple-touch-icon.png", 180)):
+            _, body = self.get(path)
+            self.assertEqual(struct.unpack(">II", body[16:24]), (size, size), path)
+
+    def test_page_links_to_the_manifest_and_icons_and_says_it_is_an_app(self):
+        page = (PackTests.PUBLIC.parent / "index.html").read_text(encoding="utf-8")
+        for words in ('href="/manifest.webmanifest"', 'href="/apple-touch-icon.png"', 'name="mobile-web-app-capable"'):
+            self.assertIn(words, page)
 
     def test_page_is_still_text_that_is_never_cached(self):
         headers, body = self.get("/")

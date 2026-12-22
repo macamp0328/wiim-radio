@@ -18,7 +18,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)
   place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
   youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
-  icon.py               Pure-Python PNG app icon generator
+  icon.py               Pure-Python PNG icon of the old page (the page brings its own icons now)
 
 house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
   dashboard.py          HTTP/HTTPS server, device switching, Bonjour, auto-updater
@@ -27,10 +27,9 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   upkeep.py             Preset drift and firmware change monitor
   tls.py                Local Root CA and leaf cert manager (`python3 -m house.tls`)
   service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
-  webbuild.py           What the committed build of the new page is made from, and the check that it is whole
-  static/               Single-file local dashboard UI (`dashboard.html`, `status.html`)
+  webbuild.py           What the committed build of the page is made from, and the check that it is whole
   static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
-  static/next/          The built new page (web/), written by the release job, served at /next/ (never edited by hand)
+  static/next/          The built page (web/), written by the release job, served at / (never edited by hand)
 
 hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
   store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
@@ -55,7 +54,7 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, and inspiration.md for open design questions (epic #61; not shipped code)
 
-web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
+web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
   src/api/              types, client, store, sample data
@@ -67,7 +66,7 @@ web/                    The new On Air page (epic #61): Vite + React + TypeScrip
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, JS, changelog, em dashes, secrets, web/, tests
+python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, web/, tests
 (cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)

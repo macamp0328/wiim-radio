@@ -26,8 +26,8 @@ These files hold rules as binding as the ones here. Read the ones your task touc
 
 - `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
-- **Single-file pages:** `house/static/dashboard.html` and `house/static/status.html` are single-file HTML/CSS/JS pages with no frameworks, checked with Node (`node --check`, pinned in `.node-version`). That rule still holds for these two pages until the swap to the new page (#85); it does not apply to `web/`.
-- **The new page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
+- **The server's own pages:** `/youtube/setup`, `/oauth/callback`, `/https` and the "page is missing" screen are drawn by `house/dashboard.py`, plain HTML with no framework. Everything else a listener sees is `web/`.
+- **The page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
 - **Nothing in a session creates anything on AWS** (no account, deploy or credentials) until going live (#94) is agreed with Miles.
 
 ## Where new information goes
@@ -89,7 +89,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 - **Scraped parsers** (The Current, WFUV, scraped schedules) return `{}` or `[]` on layout changes and never raise.
 - **Streamers are often switched off.** That is normal, never an error. Never auto-write presets or hijack a grouped or playing room.
 - **Python 3.9:** root `service.py`, `house/service.py`, `house/wiim.py` and `onair/config.py` must still parse on it.
-- **Status page** (`house/static/status.html`) stays read-only apart from Bring up to date. Ask Miles before adding actions.
+- **Status screen** (`web/src/features/status/`) stays read-only apart from Bring up to date. Ask Miles before adding actions.
 - **UI:** mobile-first at 390px, tap targets 40px or more, motion stops under "reduce motion". The service worker (`/sw.js`) never caches `/api/*`, OAuth or streams. Never send HSTS on `onair.local`.
 - **The `helpers` repo** (Hammerspoon menu bar): ask before editing it.
 
@@ -98,5 +98,5 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 - Everything merges to `main` by pull request. You need no permission to commit, push a branch, merge `origin/main` into it, or open and update a pull request once `python3 dev.py check` passes.
 - **Never** push to `main`, force-push, use `--no-verify`, merge a pull request or enable auto-merge unless Miles asks (the `/orchestrate` conductor is the one exception, see its skill).
 - Keep `README.md`, `AGENTS.md`, `docs/agents/`, `config.example.json` and `.agents/skills/` current in the same pull request.
-- A change to behaviour, operations or rules adds one unnumbered fragment in `changelog.d/` (a pull request that only changes `web/` adds none). Never edit `CHANGELOG.md` or pick a version number.
+- A change to behaviour, operations or rules adds one unnumbered fragment in `changelog.d/` (for `web/`, when a listener can notice it). Never edit `CHANGELOG.md` or pick a version number.
 - After a merge, run `python3 service.py wait`, then smoke-test the live dashboard read-only before calling it shipped. Never force a refused version through.

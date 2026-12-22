@@ -4,7 +4,7 @@ import type { Device, Show, Station } from './types';
 
 // ---- songs: how a song is matched to the saved list ----
 
-/** Words left out when songs are compared. Pinned by `tests/test_switch_hold.py` and the unit test here. */
+/** Words left out when songs are compared. Pinned by the unit test here. */
 export const SONG_FILLER: ReadonlySet<string> = new Set(['the', 'a', 'and']);
 
 /**

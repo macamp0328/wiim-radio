@@ -10,7 +10,9 @@ This module is the one place that knows the shape of that folder, for the three 
 
 The stamp, `build.json`, says which source the files came from, and holds the checksum of every file, so
 a half-copied, hand-edited or leftover folder is found. A folder with no `build.json` is valid too (a build
-copied there by hand while trying the page), and an empty or missing folder is valid: "not built yet".
+copied there by hand while trying the page). `problems` also calls an empty or missing folder valid, since
+there is nothing in it to be wrong; the dashboard answers that with its "page is missing" words, and
+tests/test_next.py refuses it for a committed version, because this folder is the front page.
 
 Standard library only. Kept parseable by macOS /usr/bin/python3 (3.9), like service.py, which imports it.
 """
@@ -108,7 +110,7 @@ def _local(reference: str) -> Optional[str]:
 
 def problems(folder: Path) -> List[str]:
     """What is wrong with a built folder, in words. Empty when it is whole, and when it is empty or
-    missing (not built yet). Offline, and the same in a bare copy with no `.git`."""
+    missing (nothing in it to be wrong). Offline, and the same in a bare copy with no `.git`."""
     if not folder.is_dir():
         return []
     folder = root = folder.resolve()           # one spelling of the path (a temp folder on macOS has two)
@@ -159,7 +161,7 @@ def problems(folder: Path) -> List[str]:
                 continue
             shown = page.relative_to(folder).as_posix()
             if rel.startswith("/"):
-                wrong.append(f"{shown} names {reference}, an absolute path: it breaks when served from /next/")
+                wrong.append(f"{shown} names {reference}, an absolute path: a build's links are relative to its folder")
                 continue
             target = inside(rel, page.parent)
             if target is None:
