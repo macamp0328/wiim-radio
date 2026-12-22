@@ -9,6 +9,7 @@ import {
   OnAirSample,
   SAMPLE_SET_NAMES,
   sampleSet,
+  type YouTubeStatus,
 } from '../../api';
 import { Shell } from '../../shell/Shell';
 import More, { MoreKey } from './index';
@@ -156,6 +157,13 @@ describe('the More screen in the house', () => {
       </OnAirSample>,
     );
     expect(link(/^Saved songs/)).toHaveTextContent('Nothing saved yet');
+  });
+
+  it('says the sign-in has run out with nothing saved too', () => {
+    const { now } = sampleSet('house');
+    const status = { ...(now.youtube as YouTubeStatus), connected: false, auth_expired: true };
+    expect(savedLine(0, null, status)).toBe('Nothing saved yet. YouTube sign-in expired');
+    expect(savedLine(0, null, now.youtube ?? null)).toBe('Nothing saved yet');
   });
 
   it('says only the count while the saved list is behind it, just after a save', () => {

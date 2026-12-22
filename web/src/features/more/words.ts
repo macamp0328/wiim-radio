@@ -11,9 +11,9 @@ export function savedLine(
   saved: SavedAnswer | null,
   youtube: YouTubeStatus | null,
 ): string {
-  if (count === 0) return 'Nothing saved yet';
-  const base = `${count} saved`;
+  const base = count === 0 ? 'Nothing saved yet' : `${count} saved`;
   if (youtube?.auth_expired) return `${base}. YouTube sign-in expired`;
+  if (count === 0) return base;
   // Just after a save the count is ahead of the list until the list is fetched again: say only
   // the count rather than something about songs the list does not hold yet.
   if (saved?.items.length !== count) return base;
