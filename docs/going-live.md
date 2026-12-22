@@ -78,9 +78,9 @@ Do them in this order. Nothing here costs anything.
 
    *Makes:* a sign-in on this Mac. The tool runs from a cache and is not installed. *Undo:* the same with `logout`.
 
-## Part 2: a session can start these, and you answer
+## Part 2: you run these, and a session checks
 
-Each command shows what it will do and waits for your answer. A session can open the terminal and explain;
+Each command shows what it will do and waits for your answer. A session gives you each command, explains it and checks the result from outside, but does not run it;
 the typing is yours. They run from a clean copy of `main`.
 
 3. **The budget alert, before anything else:**
