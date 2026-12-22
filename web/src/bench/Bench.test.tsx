@@ -6,6 +6,9 @@ import Bench, { Piece } from './Bench';
 import { benchId, benchPages, type FoundBench } from './discover';
 import { type BenchState, defineBench } from './types';
 
+// Drawing every piece in every state takes about 4 s, too near the usual limit of 5 s.
+const EVERY_PIECE_MS = 15_000;
+
 describe('bench discovery', () => {
   it('turns a file path into an id', () => {
     expect(benchId('../features/bottom-keys/bench.tsx')).toBe('bottom-keys');
@@ -28,8 +31,7 @@ describe('bench discovery', () => {
     unmount();
     render(<Bench id="nope" />);
     expect(screen.getByRole('alert')).toHaveTextContent('nope');
-    // Drawing every piece in every state takes about 4 s here, too near the usual 5 s limit.
-  }, 15_000);
+  }, EVERY_PIECE_MS);
 });
 
 const Data = createContext('none');
@@ -108,7 +110,7 @@ describe('bench states', () => {
     const { container } = render(<Bench id="all" />);
     const states = container.querySelectorAll('figure.bench-state');
     expect(states.length).toBeGreaterThan(benchPages.length);
-  });
+  }, EVERY_PIECE_MS);
 });
 
 function Playing() {
