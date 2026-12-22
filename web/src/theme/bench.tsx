@@ -356,6 +356,8 @@ export default defineBench({
           <Well style={{ display: 'flex', flexDirection: 'column', padding: '4px 8px' }}>
             <Readout>Song title in green</Readout>
             <Readout tone="teal">Artist in teal</Readout>
+            <Readout tone="cream">Programme in cream</Readout>
+            <Readout tone="sand">Its second line in sand</Readout>
           </Well>
           <Well
             tone="white"

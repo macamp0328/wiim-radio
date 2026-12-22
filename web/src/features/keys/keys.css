@@ -51,6 +51,7 @@
   /* a key scrolled to by Tab keeps its focus ring inside the tray */
   scroll-padding-block: var(--tray-top) 24px;
   list-style: none;
+  isolation: isolate;
   overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -65,8 +66,9 @@
 /*
  * The row that peeks in at the foot is the only sign that there is more, so where the tray cuts it
  * is chosen, not left over. A key may be cut in a few places, each clear of every line of text and
- * every edge: under its name, under its city, and between two lines of the song box. All but the first are clear
- * on the playing key too, which stands 12 px lower. The rows move apart by the least that brings one of them to the foot.
+ * every edge: under its name, under its city, and between two lines of the song box. A key that is
+ * down stands 12 px lower. All but the first place are clear on it too, so the first is left out
+ * while a key is down (below). The rows move apart by the least that brings a place to the foot.
  *
  * --tray-h is the room the shell gives the tray (shell.css), for the strip's height once it has
  * finished moving: so the rows are right on the first frame, and move together with the strip.
@@ -77,32 +79,60 @@
  * instead (the ranges below), and a long title shows more of itself. The height of the page decides
  * it, never the state: a key does not change size while the page is open.
  */
-@media (553px <= height < 615px), (695px <= height < 741px), (837px <= height < 867px) {
+@media (553px <= height < 615px), (695px <= height < 756px), (837px <= height < 882px) {
   .shell[data-wide="false"] .keys-grid {
     --key-h: 121px;
     --song-h: 62px;
     --song-lines: 3;
-    --last-cut: 98px;
+    --cut-5: 98px;
   }
 }
 
-@media (265px <= height < 327px), (407px <= height < 453px) {
+/* A wide window has room for a taller key: the show on now under the city, and a third line of song.
+   Not where it would push stations out of sight that the shorter key shows. */
+@media (width >= 1020px) and (height >= 620px), (width >= 900px) and (height >= 780px) {
+  .shell[data-wide="true"] .keys-grid {
+    --key-h: 138px;
+    --song-h: 62px;
+    --song-lines: 3;
+    --show-line: block;
+    --cut-2: 66.5px; /* under the show; the rest are between the lines of the song box */
+    --cut-3: 85px;
+    --cut-4: 100px;
+    --cut-5: 115px;
+  }
+}
+
+@media (265px <= height < 327px), (407px <= height < 468px) {
   .shell[data-wide="true"] .keys-grid {
     --key-h: 121px;
     --song-h: 62px;
     --song-lines: 3;
-    --last-cut: 98px;
+    --cut-5: 98px;
+  }
+}
+
+/* A key is down: not under a name, where the page has another place to go. */
+@media (height >= 630px) {
+  .shell[data-wide="false"]:has(.stkey[data-latched="true"]) .keys-grid {
+    --cut-1: 83px;
+  }
+}
+
+@media (342px <= height <= 480px) {
+  .shell[data-wide="true"]:has(.stkey[data-latched="true"]) .keys-grid {
+    --cut-1: 83px;
   }
 }
 
 @supports (width: mod(1px, 2px)) {
   .shell .keys-grid {
     --room: calc(var(--tray-h) - var(--tray-top));
-    --a: calc(var(--room) - 34.5px);
-    --b: calc(var(--room) - 48.5px);
-    --c: calc(var(--room) - 68px);
-    --d: calc(var(--room) - 83px);
-    --e: calc(var(--room) - var(--last-cut, 83px));
+    --a: calc(var(--room) - var(--cut-1, 34.5px));
+    --b: calc(var(--room) - var(--cut-2, 48.5px));
+    --c: calc(var(--room) - var(--cut-3, 68px));
+    --d: calc(var(--room) - var(--cut-4, 83px));
+    --e: calc(var(--room) - var(--cut-5, 83px));
     --rows: round(up, var(--keys-count) / var(--keys-across, 3), 1);
     /* more than nothing when the last row goes past the foot */
     --over: calc(var(--rows) * var(--row) - var(--room));
@@ -174,6 +204,18 @@
     animation-timeline: view();
     animation-range: entry 0px entry 32px;
   }
+}
+
+/* The playing key throws its station's light on the tray, under its neighbours: never on them. */
+.key.stkey[data-playing="true"] {
+  box-shadow:
+    var(--side),
+    var(--hollow),
+    0 0 20px 6px var(--st-glow);
+}
+
+.keys-cell:has(> .stkey[data-playing="true"]:not([data-tune])) {
+  z-index: -1;
 }
 
 /* ---- One key ---------------------------------------------------------------------------- */
@@ -298,6 +340,19 @@
   padding-block: 0.1em; /* room for an accent, which the ellipsis would cut */
   overflow: hidden;
   --may-cut: ellipsis; /* at 320 px only; the strip and the map say it whole */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The show on now, on the tall key of a wide window only. Its line is kept when there is none. */
+.stkey-show {
+  display: var(--show-line, none);
+  flex: none;
+  min-height: calc(1em * var(--lh-label-clip));
+  overflow: hidden;
+  --may-cut: ellipsis; /* one line: the strip and the Guide say it whole */
+  font-size: var(--text-2);
+  line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

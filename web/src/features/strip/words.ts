@@ -36,7 +36,7 @@ export function endLabel(end: number, now: number, locale?: string): string {
 }
 
 /** A show's name without its host: "El Sonido with Albina Cabrera" is "El Sonido". */
-function bare(name: string): string {
+export function bare(name: string): string {
   return name.replace(/\s+with\s+.+$/i, '').trim();
 }
 
