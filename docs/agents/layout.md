@@ -54,7 +54,7 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, and inspiration.md for open design questions (epic #61; not shipped code)
 
-web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see "The web/ app")
+web/                    The new On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
   src/api/              types, client, store, sample data
