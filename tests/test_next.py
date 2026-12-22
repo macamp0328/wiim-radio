@@ -337,7 +337,11 @@ class ServingTests(unittest.TestCase):
             self.missing_page()
 
     def test_the_rest_answers_while_the_page_is_missing(self):
-        with mock.patch.object(dashboard, "NEXT", self.empty):
+        # The first /api/now of a run asks every station, and waits: here that must reach nobody.
+        with mock.patch.object(dashboard, "NEXT", self.empty), \
+                mock.patch.object(dashboard, "CACHE", dashboard.NowPlayingCache(dashboard.STATIONS[:1])), \
+                mock.patch.object(dashboard, "DEVICES", dashboard.Devices()), \
+                mock.patch.object(dashboard.nowplaying, "now_playing", lambda station: {"artist": "A", "title": "T"}):
             self.assertEqual(self.get("/api/version")[0], 200)
             self.assertEqual(self.get("/api/now")[0], 200)
 
