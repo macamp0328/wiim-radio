@@ -5,7 +5,7 @@ description: Verify changes, update docs and changelog fragment, open a pull req
 
 # Ship
 
-Follow the shipping checklist in `AGENTS.md`:
+Follow "Shipping" in `AGENTS.md` and the detail in `docs/agents/shipping.md`:
 
 1. **Docs and changelog:** Confirm `README.md`, `AGENTS.md`, `config.example.json`, and `.agents/skills/` reflect any behavior or rule changes (zero em dashes). Add one unnumbered `.md` fragment in `changelog.d/` if behavior or operations changed; never edit `CHANGELOG.md` or pick a version number in a PR.
 2. **Offline verification:** Run `python3 dev.py check` and fix all failures before committing.

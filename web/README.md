@@ -6,7 +6,7 @@ release commits in `house/static/next/`, and the hosted site's front end
 ([#33](https://github.com/macamp0328/wiim-radio/issues/33)). The design is
 in [`docs/design/`](../docs/design/README.md); where it is silent, use
 [`inspiration.md`](../docs/design/inspiration.md). The rules for working here are in
-[`AGENTS.md`](../AGENTS.md).
+[`AGENTS.md`](../AGENTS.md) and [`docs/agents/web.md`](../docs/agents/web.md).
 
 ## The five-minute start
 
