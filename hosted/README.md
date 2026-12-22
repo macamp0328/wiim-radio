@@ -8,7 +8,8 @@ deployed**; that is #94.
 | :--- | :--- |
 | `store.py` | What is kept between runs, the key layout, and the two tables: in memory, and DynamoDB |
 | `poller.py` | The one-minute poller and the guide refresher |
-| `api.py` | The HTTP API behind a Lambda Function URL (stub until #92) |
+| `api.py` | The HTTP API behind a Lambda Function URL, the same `/api/*` the page asks the Mac |
+| `local.py` | That API on this computer, fed by a real poller, for trying the page (not bundled) |
 | `auth.py` | The password gate, later Google Sign-In (#93, #95) |
 | `package.py` | Makes the Lambda bundle |
 | `template.yaml` | The AWS SAM template: one table, three functions, two schedules, their roles and logs |
@@ -23,15 +24,27 @@ python3 dev.py check                                  # everything, these tests 
 python3 runtests.py hosted/tests/test_store.py        # one file
 python3 -m hosted.package                             # the bundle, in hosted/build/
 python3 -m hosted.poller                              # one real round, needs the internet
+python3 -m hosted.local --port 8787                   # the API here, needs the internet
 ```
 
-The last one reads every schedule and asks every station once, keeps what it gets in a memory that
+`hosted.poller` reads every schedule and asks every station once, keeps what it gets in a memory that
 is thrown away, and prints one line per station as `/api/now` would give it, with the size of the
 item that would be kept. It writes nowhere else.
 
 In a test or a script, `store.Store(store.MemoryTable())` is the whole database. `boto3` comes with
 the Lambda runtime and is imported only where the real table is made, so it is not installed here.
 A function on AWS opens its store with `store.open_store()`, which needs `TABLE_NAME`.
+
+`hosted.local` serves the API on 127.0.0.1 from a memory store that a real poller keeps filled. It
+plays the site's proxy too (it adds a secret of its own, and with `--place "lat,lon,City"` a
+listener). To see the page against it, in `web/`:
+
+```sh
+ONAIR_TRIAL_URL=http://127.0.0.1:8787 npm run dev:trial
+```
+
+The page shows itself as This phone only, because `/api/now` has no `devices`. Share needs
+`YOUTUBE_API_KEY` in the environment and says it is not set up without one.
 
 The Mac's update gate runs `tests/` only, so nothing here can hold back the local dashboard.
 
@@ -55,6 +68,52 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 
 WFUV publishes no start time for the show on air. A refresher that has just started recalls it from
 the stored schedule; with nothing stored, as on the very first run, it takes the top of the hour.
+
+## The API
+
+| Asked | Answered |
+| :--- | :--- |
+| `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null` |
+| `GET /api/history/<slot>`, `/api/guide` | As on the Mac |
+| `GET /api/status` | `now`, `version`, `https`, `feeds`, `youtube`; `streamers` is empty and there is no `updates` |
+| `GET /api/version` | `commit` and when this instance started |
+| `GET /api/saved` | An empty list, until accounts (#95) |
+| `POST /api/share` | The song's link and a message, as on the Mac (see below) |
+| `POST /api/play/<slot>`, `/api/stop`, `/api/presets/apply`, `/api/save`, `/api/saved/sync`, `/api/youtube/config` | 501 with a sentence saying why |
+| Anything else | 404 |
+
+Every answer is JSON and `no-store`. A fault gives `Something went wrong` and a line in the log, with
+nothing of the request in it.
+
+**The rows** go through `live.station_row` at the time of the request, so a finished song leaves the
+card as on the Mac, and the show on air is worked out then from the stored guide.
+
+**`age`** is how late the answer is, not how old: 0 until the next round of the poller is overdue.
+The page asks again within seconds when `age` is large, which suits the Mac (it fetches when asked)
+and would only cost reads here.
+
+**The proxy (#94 builds it)** sends every request with:
+
+| Header | Value |
+| :--- | :--- |
+| `x-onair-proxy-secret` | The same secret as the `ProxySecret` parameter of the template (32 characters or more) |
+| `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
+| `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
+
+It must pass `Content-Type` on and must not pass on any `x-onair-*` header a visitor sends. A request
+without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
+it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
+
+**Share and the YouTube quota.** A search costs 100 of the day's 10,000 units, and anyone on the site
+can press Share. So a song is searched for only when the station named really played it (it is on the
+card or among its last 30 songs), at most 60 times a day (`SEARCHES_A_DAY`, counted in the table and
+reset at midnight Pacific, when YouTube's quota is), and every answer is kept for everyone. A search
+key used elsewhere in the same Google Cloud project shares that quota. With no `YouTubeApiKey` set,
+songs already kept still have links and others say song links are not set up.
+
+**Badges** (#183) are worked out by the poller and kept on each station's snapshot, which hands them
+back to `badges.station_badges` next round. The season is by the clock of the machine, which is UTC
+on Lambda, so it starts and ends a few hours before it does in the house. That is left as it is.
 
 ## The table
 
@@ -89,14 +148,28 @@ of them).
 it is 21 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and 4 more every six hours.
 
-**Reads:** one round is the 13 snapshots (1.5 units), the stored guide (2), 13 short histories
-read consistently (13) and the lease (1): about **18 units a minute, 0.3 a second**. The refresher
+**Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (2), each
+station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1): about
+**18 units a minute, 0.3 a second**. In the badge season (20 Nov to 6 Jan) a station that named no
+song, or a programme, has one read more, so at worst **31 a minute, 0.5 a second**. The refresher
 reads the guide every five minutes (2 units).
 
-`/api/now` is one query of the snapshots: under 12 KB, so **1.5 units**. A page asking every 30
-seconds uses 0.05 a second, and 20 provisioned carry about 390 pages open at once beside the
-poller (170 if the snapshots doubled). `/api/guide` is 2.5 units and only asked when the guide is
-open.
+**Reads by the API**, per warm instance (measured 22 Dec 2026: `/api/now` 9.8 KB, the stored guide
+16 KB):
+
+| Asked | Units |
+| :--- | :--- |
+| `/api/now`, `/api/status`: the 13 snapshots, kept for 5 seconds | 1.5, at most 0.3 a second |
+| The guide, for any of those and `/api/guide`, kept for 60 seconds | 2, at most 0.03 a second |
+| `/api/history/<slot>`: a station's last 10 songs | 0.5 (1 for a station with programmes only) |
+| `/api/share`: up to 30 songs and the kept answer | 2 |
+
+So the number of pages open does not matter to `/api/now`, only the number of instances: AWS gives
+a new account 10 at once, which would read 3 units a second at the very most, against 20
+provisioned. `/api/history` is asked when someone opens Last 10.
+
+**Writes by the API** are Share's alone: a count and the kept answer, at most 60 of each a day. The
+API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
 seconds are 32,000, and 325,000 even if every round took 30 seconds. The refresher's 8,640 runs,

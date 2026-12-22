@@ -8,11 +8,12 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
 
     pk                              sk              data                            kept
     NOW                             <station>       {"entry", "health", "on",       until replaced
-                                                     "looked"}
+                                                     "looked", "badges"}
     HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days
     GUIDE                           <station>       what `Guide.held` gives         until replaced
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
+    COUNT#<what>                    <day>           `used`, a number, and no data   2 days
 
 Room for what is not built yet (#93, #95, #96):
 
@@ -41,6 +42,7 @@ NOW = "NOW"
 GUIDE = "GUIDE"
 VIDEO = "VIDEO"
 LEASE = "LEASE"
+COUNT = "COUNT"
 
 Item = Dict[str, Any]       # {"sk": str, "data": str, "expires": int or None}
 
@@ -67,6 +69,17 @@ class MemoryTable:
             if held and (held["expires"] is None or held["expires"] > now):
                 return False
             self.put(pk, sk, data, expires)
+            return True
+
+    def count_up(self, pk: str, sk: str, limit: int, expires: int) -> bool:
+        """Add one to the count at this key unless it has reached `limit`. One step that nothing can
+        come between. True if it was added."""
+        with self._lock:
+            held = self._items.get(pk, {}).get(sk)
+            used = int(held["data"]) if held else 0
+            if used >= limit:
+                return False
+            self.put(pk, sk, str(used + 1), expires)
             return True
 
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
@@ -108,6 +121,18 @@ class DynamoTable:
             return False
         return True
 
+    def count_up(self, pk: str, sk: str, limit: int, expires: int) -> bool:
+        try:
+            self.client.update_item(
+                TableName=self.name, Key={"pk": {"S": pk}, "sk": {"S": sk}},
+                UpdateExpression="ADD used :one SET expires = :expires",
+                ConditionExpression="attribute_not_exists(used) OR used < :limit",
+                ExpressionAttributeValues={":one": {"N": "1"}, ":limit": {"N": str(limit)},
+                                           ":expires": {"N": str(int(expires))}})
+        except self.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
               consistent: bool = False) -> List[Item]:
         ask: Dict[str, Any] = {"TableName": self.name, "KeyConditionExpression": "pk = :pk",
@@ -143,11 +168,15 @@ class Store:
 
     # ---- what is on air, one item a station --------------------------------------
     def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None,
-                    looked: Optional[float] = None) -> None:
+                    looked: Optional[float] = None, badges: Optional[list] = None) -> None:
         """`entry` and `health` as `live.settle` and `live.settle_health` return them, and `on` as
         `live.on_and_next` does, kept here so that /api/now need not read the whole guide. `looked`
-        is when the poller asked, whether or not the feed answered."""
-        self._put(NOW, name, {"entry": entry, "health": health, "on": on or {}, "looked": looked})
+        is when the poller asked, whether or not the feed answered, and `badges` what
+        `badges.station_badges` said, which the next round hands back to it."""
+        item = {"entry": entry, "health": health, "on": on or {}, "looked": looked}
+        if badges:
+            item["badges"] = badges
+        self._put(NOW, name, item)
 
     def station(self, name: str) -> Optional[dict]:
         return self._get(NOW, name)
@@ -182,6 +211,11 @@ class Store:
         """Give `job` back, unless the claim ran out and another run has it by now."""
         if self._get(f"{LEASE}#{job}", LEASE, consistent=True) == token:
             self._put(f"{LEASE}#{job}", LEASE, token, expires=self._clock() - 1)
+
+    # ---- rationing ---------------------------------------------------------------
+    def take(self, what: str, day: str, limit: int) -> bool:
+        """One of the `limit` goes at `what` that `day` has. False when they are all used."""
+        return self.table.count_up(f"{COUNT}#{what}", day, limit, int(self._clock() + 2 * 24 * 3600))
 
     # ---- the programme guide -----------------------------------------------------
     def put_guide(self, name: str, held: dict) -> None:

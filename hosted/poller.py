@@ -27,7 +27,7 @@ import time
 from typing import Any, Callable, Dict, Hashable, List, Optional, Sequence, Tuple
 
 from hosted import store as storage
-from onair import history, live, schedule
+from onair import badges, history, live, schedule
 from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
@@ -98,13 +98,31 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     except Exception as e:
         _fault(f"{st.name}: the programme guide went wrong", e)
     logged = False
+    festive = badges.in_season(at)
+    songs = None                                # the end of the song log, oldest first, once read
     line = history.entry_for(st.name, info, at) if error is None else None
-    if line and history.is_new_play(line, store.recent_plays(st.name, history.kind_of(line), limit=3,
-                                                             consistent=True)):
-        store.add_play(line)
-        logged = True
+    if line:
+        kind = history.kind_of(line)
+        # in season one read serves the song log and the badges both
+        limit = badges.LAST_SONGS if festive and kind == history.SONG else 3
+        recent = store.recent_plays(st.name, kind, limit=limit, consistent=True)
+        if history.is_new_play(line, recent):
+            store.add_play(line)
+            logged = True
+            recent = (recent + [line])[-limit:]
+        if kind == history.SONG:
+            songs = recent
+    worn: list = []
+    if festive:
+        try:                                    # a badge is a nicety: the card goes without it
+            if songs is None:
+                songs = store.recent_plays(st.name, limit=badges.LAST_SONGS, consistent=True)
+            worn = badges.station_badges(reversed(songs), at, previous.get("badges") or ())
+        except Exception as e:
+            _fault(f"{st.name}: the badges went wrong", e)
     store.put_station(st.name, live.settle(previous.get("entry"), at, info, heard, error),
-                      live.settle_health(previous.get("health"), at, heard=heard, error=error), on, looked=at)
+                      live.settle_health(previous.get("health"), at, heard=heard, error=error), on, looked=at,
+                      badges=worn)
     return logged
 
 
@@ -191,7 +209,7 @@ def lines(store: storage.Store, stations: Sequence[Station], now: float) -> List
     kept, guides, out = store.stations(), store.guides(), []
     for st in stations:
         item = kept.get(st.name) or {}
-        row = live.station_row(st, item.get("entry"), item.get("on") or {}, now)
+        row = live.station_row(st, item.get("entry"), item.get("on") or {}, now, item.get("badges") or ())
         state = live.health_row(st, item.get("entry"), item.get("health"))["state"]
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         show = f"   [{row['show']}]" if row.get("show") else ""
