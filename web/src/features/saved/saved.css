@@ -128,8 +128,7 @@
   min-width: 0;
 }
 
-.saved-title,
-.saved-who {
+.saved-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -141,8 +140,9 @@
 
 .saved-sub {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
 }
 
@@ -172,10 +172,12 @@
   border-style: dashed;
 }
 
+/* It takes a line of its own, and then more, before it loses the station's name. */
 .saved-who {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   font: 600 16px / 1.1 var(--font-hand);
+  overflow-wrap: anywhere;
 }
 
 .saved-copied {
@@ -189,41 +191,11 @@
   padding: 0;
 }
 
-.key.saved-share {
-  width: 44px;
-}
-
 .saved-problem {
   margin: 2px 0 0 53px;
   color: var(--hand-red);
   font: 600 15px / 1.05 var(--font-hand);
   overflow-wrap: anywhere;
-}
-
-.saved-copy {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 4px 0 2px;
-}
-
-.saved-copy > textarea {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--well-white);
-  color: var(--ink);
-  /* 16px or more, so a phone does not zoom the page when it is focused */
-  font: 400 16px / 1.1 var(--font-label);
-  resize: none;
-}
-
-.key.saved-copy-close {
-  flex: none;
-  height: 40px;
-  font-size: 13px;
 }
 
 /* ---- empty, loading, failed, old --------------------------------------------------------- */

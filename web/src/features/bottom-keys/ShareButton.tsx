@@ -12,8 +12,19 @@ export const COPIED_MS = 3000;
 export const SHARE_SET_UP_POINTER =
   'To share song links, connect YouTube Music: More, then YouTube Music.';
 
+export interface ShareButtonProps extends SongButtonProps {
+  /** The link went to the clipboard: for a row that says so beside its song. */
+  onCopied?: () => void;
+}
+
 /** The Share key. Its props are described at the top of `index.tsx`. */
-export function ShareButton({ song, station, size = 'deck', className }: SongButtonProps) {
+export function ShareButton({
+  song,
+  station,
+  size = 'deck',
+  className,
+  onCopied,
+}: ShareButtonProps) {
   const { actions, youtube } = useOnAir();
   const picked = pickSong(song, station);
   const id = picked.ok ? picked.id : '';
@@ -37,8 +48,10 @@ export function ShareButton({ song, station, size = 'deck', className }: SongBut
     setSending(picked.id);
     try {
       const done = await actions.share(picked.song);
-      if (done.kind === 'copied') setCopied(picked.id);
-      else if (done.kind === 'copy-dialog') setByHand(done.text);
+      if (done.kind === 'copied') {
+        setCopied(picked.id);
+        onCopied?.();
+      } else if (done.kind === 'copy-dialog') setByHand(done.text);
       else if (done.kind === 'failed' && youtube && !youtube.has_search) {
         // Only for the server's "connect YouTube Music first": any other failure keeps its words.
         if (done.message.includes('YouTube')) actions.toast(SHARE_SET_UP_POINTER, 'warn');

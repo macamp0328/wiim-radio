@@ -38,3 +38,9 @@ describe('the page cannot be widened by a slot', () => {
     expect(parts).toMatch(/\.stub \{[^}]*min-width:\s*0[^}]*overflow:\s*hidden/s);
   });
 });
+
+describe('what the wide layout leaves out', () => {
+  it('drops the Guide key, which the Map or Guide switch stands in for', () => {
+    expect(rule('.shell[data-wide="true"] .bk-guide')).toMatch(/display:\s*none/);
+  });
+});

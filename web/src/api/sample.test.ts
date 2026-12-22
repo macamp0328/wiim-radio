@@ -75,6 +75,15 @@ describe('sample sets', () => {
     expect(b.now.stations.length).toBe(13);
   });
 
+  it('never has a failing feed that last answered after it began to fail', () => {
+    for (const name of SAMPLE_SET_NAMES) {
+      for (const feed of sampleSet(name).status.feeds) {
+        if (feed.failing_since === null || feed.good === null) continue;
+        expect(feed.good, `${name}: ${feed.name}`).toBeLessThanOrEqual(feed.failing_since);
+      }
+    }
+  });
+
   it('keeps stations on look: a steady one has no period', () => {
     const wunc = sampleSet('house').now.stations.find((s) => s.name.startsWith('WUNC'));
     expect(wunc?.look?.pulse).toEqual({ kind: 'steady', period: null });

@@ -607,12 +607,23 @@ export function placeHouse(
   return house;
 }
 
-/** The room the house and its words take, so chips keep clear of them. */
+/** How much further a chip's 40 px tap box reaches on a 320 px phone, in map units. */
+const REACH_AT_320 = 6;
+
+/**
+ * The room the house and its words take, so chips keep clear of them. The words keep extra room,
+ * so a chip's unseen tap box does not lie on them on the narrowest phone either.
+ */
 function houseRects(house: House): Rect[] {
-  const half = house.off ? LABEL_HALF.off : LABEL_HALF.on;
+  const words = wordsRect(house, house.off ? LABEL_HALF.off : LABEL_HALF.on);
   return [
     { left: house.x - 15, top: house.y - 11, right: house.x + 15, bottom: house.y + 14 },
-    wordsRect(house, half),
+    {
+      left: words.left,
+      top: words.top - REACH_AT_320,
+      right: words.right,
+      bottom: words.bottom + REACH_AT_320,
+    },
   ];
 }
 

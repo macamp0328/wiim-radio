@@ -45,6 +45,25 @@ describe('the span and the scale', () => {
   });
 });
 
+describe('a show the edge of the grid cuts', () => {
+  const [from, to] = guideSpan(NOW);
+
+  it('is left out when what remains is too narrow to tap', () => {
+    expect(placeShow({ start: at(12), end: at(14, 10), title: 'Just over' }, from, to)).toBeNull();
+    expect(placeShow({ start: to - 600, end: to + 3600, title: 'Barely' }, from, to)).toBeNull();
+  });
+
+  it('is kept when a finger can still hit what remains', () => {
+    const tail = placeShow({ start: at(12), end: at(14, 30), title: 'Half an hour' }, from, to);
+    expect(tail).toEqual({ left: 0, width: PX_PER_HOUR / 2 });
+  });
+
+  it('is not the same as a short show, which is drawn at its own length', () => {
+    const news = placeShow({ start: at(16), end: at(16, 5), title: 'News' }, from, to);
+    expect(news?.width).toBeCloseTo(PX_PER_HOUR / 12, 0);
+  });
+});
+
 describe('now', () => {
   it('opens at the start of the hour, with the now line in view', () => {
     const [from] = guideSpan(NOW);

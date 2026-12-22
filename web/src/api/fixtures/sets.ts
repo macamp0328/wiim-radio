@@ -297,6 +297,9 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
         for (const slot of [6, 9]) {
           setFeed(s, slot, {
             state: 'stale',
+            // The last good answer is from before it began failing, never after.
+            good: BASE_NOW - 162,
+            heard: BASE_NOW - 162,
             failing_since: BASE_NOW - 150,
             error: 'URLError: timed out',
           });
@@ -329,6 +332,9 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
         setFeed(s, 10, {
           state: 'failing',
           said: '',
+          // It never answered, as its station above says: there is no last good time.
+          good: null,
+          heard: null,
           failing_since: BASE_NOW - 900,
           error: 'URLError: [Errno 61] Connection refused',
         }),

@@ -1,10 +1,11 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
 import { features, slots, watchers } from './features';
-import { hrefFor, type Route } from './routes';
+import type { Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
+import { closeSheet, useScreenNav } from './useScreenNav';
 
 const Bench = lazy(() => import('../bench/Bench'));
 
@@ -94,11 +95,14 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const screen = stackedScreen(route);
   const sheet = route.name === 'last10' ? route : null;
+  // Focus, Escape and the Back button, for every screen and the sheet.
+  useScreenNav(sheet ? 'last10' : (screen ?? 'deck'));
 
   return (
     <div className="shell" data-wide={wide ? 'true' : 'false'}>
-      {/* Stacked screens cover the deck on a phone; Last 10 covers it on any width. */}
-      <Deck covered={Boolean(sheet) || (Boolean(screen) && !wide)} />
+      {/* Stacked screens cover the deck on a phone. Last 10 and the screensaver cover it on any
+          width. */}
+      <Deck covered={Boolean(sheet) || (Boolean(screen) && (!wide || screen === 'screensaver'))} />
       {wide ? (
         <aside
           className="shell-side"
@@ -108,21 +112,19 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
         >
           <features.wide
             screen={screen}
-            renderScreen={(name: StackedScreen): ReactNode => <FramedScreen name={name} />}
+            renderScreen={(name: StackedScreen): ReactNode => (
+              <FramedScreen key={name} name={name} />
+            )}
           />
         </aside>
       ) : screen ? (
         <div className="shell-overlay" data-slot="screen">
-          <FramedScreen name={screen} />
+          {/* Keyed, so each screen is a new region: focus and a screen reader start on it. */}
+          <FramedScreen key={screen} name={screen} />
         </div>
       ) : null}
       {sheet ? (
-        <Sheet
-          label="Last 10"
-          onClose={() => {
-            window.location.hash = hrefFor({ name: 'deck' });
-          }}
-        >
+        <Sheet label="Last 10" onClose={closeSheet}>
           <div data-slot="last10" data-of={sheet.slot}>
             <features.last10 slot={sheet.slot} />
           </div>

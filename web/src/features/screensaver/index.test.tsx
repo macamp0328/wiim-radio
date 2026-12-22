@@ -275,6 +275,39 @@ describe('screensaver, coming back', () => {
     document.removeEventListener('keydown', heard);
   });
 
+  it('moves between the faces and the back key with Tab and the arrows, and stays', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    const faces = [...saver().querySelectorAll<HTMLElement>('[data-face]')];
+    const press = (key: string, init: KeyboardEventInit = {}) =>
+      fireEvent.keyDown(document.activeElement ?? saver(), { key, ...init });
+    press('Shift');
+    press('Tab');
+    expect(faces[0]).toHaveFocus();
+    press('ArrowRight');
+    expect(faces[1]).toHaveFocus();
+    press('Tab', { shiftKey: true });
+    expect(faces[0]).toHaveFocus();
+    press('ArrowUp');
+    expect(within(saver()).getByRole('button', { name: /^Back/ })).toHaveFocus();
+    expect(back).not.toHaveBeenCalled();
+    press('x');
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Enter', ' '])('leaves %j on a face to the face, which tunes it', (key) => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    page('#/map');
+    go('#/screensaver');
+    const face = saver().querySelector<HTMLElement>('[data-face]');
+    if (!face) throw new Error('no face');
+    face.focus();
+    // Not prevented, so the browser turns it into the button's click.
+    expect(fireEvent.keyDown(face, { key })).toBe(true);
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("leaves the browser's own shortcuts alone", () => {
     vi.spyOn(window.history, 'back').mockImplementation(() => {});
     show();

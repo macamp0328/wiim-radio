@@ -301,8 +301,15 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 3px 3px 4px;
-  margin: -3px -3px 0;
+  /* room for a focus ring (3 px, 3 px out), which the scroll edge would otherwise cut */
+  padding: 6px;
+  margin: -6px -6px -2px;
+  scroll-padding-block: 8px;
+}
+
+/* It holds focus only to say where the reader is; the ring belongs to the keys inside it. */
+.screen:focus-visible {
+  outline: none;
 }
 
 .screen-body::-webkit-scrollbar {
@@ -439,6 +446,10 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* room for a focus ring, as in .screen-body */
+  padding: 6px 6px 2px;
+  margin: -6px -6px 0;
+  scroll-padding-block: 8px;
 }
 
 .sheet-close {

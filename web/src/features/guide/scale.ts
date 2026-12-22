@@ -47,7 +47,13 @@ export function endOf(show: Show): number {
   return show.end ?? show.start + 3600;
 }
 
-/** Where a show sits, cut to the grid's span, or null when none of it is inside. */
+/** The narrowest end of a show worth drawing: its key is 5 px narrower, and a finger needs 40. */
+const LEAST_CUT_PX = 45;
+
+/**
+ * Where a show sits, cut to the grid's span, or null when none of it is inside, or when the cut
+ * leaves only a stub too narrow to tap. A show that is short in itself is still drawn.
+ */
 export function placeShow(
   show: Show,
   from: number,
@@ -56,6 +62,8 @@ export function placeShow(
   if (endOf(show) <= from || show.start >= to) return null;
   const left = Math.max(0, xOf(show.start, from));
   const right = Math.min(xOf(to, from), xOf(endOf(show), from));
+  const cut = show.start < from || endOf(show) > to;
+  if (cut && right - left < LEAST_CUT_PX) return null;
   return { left, width: right - left };
 }
 

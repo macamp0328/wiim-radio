@@ -18,6 +18,7 @@
 //   size       'deck' (default): 46 px high, icon over SAVE or SHARE, as wide as its parent gives.
 //              'row': a 44 by 40 px icon key for a list row, with 5 px of side below it.
 //   className  Added to the key, for a parent to place it.
+//   onCopied   ShareButton only: the link went to the clipboard.
 //
 // They read and write through `useOnAir()`, so every copy of a song's Save key shows the same
 // state (SAVING while it is sent, then SAVED), and every message is the store's one toast. Share

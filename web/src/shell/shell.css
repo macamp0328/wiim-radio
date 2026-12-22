@@ -186,6 +186,11 @@
   grid-area: 2 / 2;
 }
 
+/* The side panel's Map or Guide switch does this key's job, so screen M leaves it out. */
+.shell[data-wide="true"] .bk-guide {
+  display: none;
+}
+
 .shell[data-wide="true"] .shell-side {
   grid-area: 3 / 2;
 }

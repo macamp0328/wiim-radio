@@ -119,6 +119,12 @@ How a stacked screen is framed (its heading, its small text, where its back crum
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
 songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
 
+The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
+feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
+Escape does what the back crumb does, and closing goes one step Back where that is where it leads.
+On the Screensaver, Tab and the arrow keys move between the faces and the back key, Enter or Space
+presses the one in focus, and any other key leaves.
+
 ## The look: `src/theme/`
 
 Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page

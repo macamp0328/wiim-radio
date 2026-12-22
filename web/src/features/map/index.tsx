@@ -52,7 +52,15 @@ function pictureFor(places: string): Layout {
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-export default function MapScreen() {
+export interface MapScreenProps {
+  /**
+   * Say nothing to a screen reader on a change: beside the deck, on a wide window, the light and
+   * the strip already do.
+   */
+  quiet?: boolean;
+}
+
+export default function MapScreen({ quiet = false }: MapScreenProps) {
   const { stations, playing, mode, switching, phone, listener, ready, connection, actions } =
     useOnAir();
   const now = useServerClock(5000);
@@ -264,7 +272,7 @@ export default function MapScreen() {
 
       <div className="map-words">
         {/* Read out when it changes: a new station, not the passing minutes below. */}
-        <p aria-live="polite">
+        <p aria-live={quiet ? 'off' : 'polite'}>
           {routeLine({
             station: focus,
             tuning: tuning !== null,

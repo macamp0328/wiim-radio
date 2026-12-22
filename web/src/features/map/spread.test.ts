@@ -326,14 +326,37 @@ describe('the height of the stage', () => {
           `${id} is on the key on a small phone`,
         ).toBe(true);
         if (!words) continue;
+        // By the chip's tap box as big as it is on a small phone, so no tap on the words tunes.
         expect(
-          chip.x + CHIP / 2 <= words.left ||
-            chip.x - CHIP / 2 >= words.right ||
-            chip.y + CHIP / 2 <= words.top ||
-            chip.y - CHIP / 2 >= words.bottom,
+          chip.x + HALF_CHIP_AT_320 <= words.left ||
+            chip.x - HALF_CHIP_AT_320 >= words.right ||
+            chip.y + HALF_CHIP_AT_320 <= words.top ||
+            chip.y - HALF_CHIP_AT_320 >= words.bottom,
           `${id} is on the words`,
         ).toBe(true);
       }
     }
   });
+
+  it('keeps every tap box off the words on a small phone, wherever on the country the house is', () => {
+    const sites = sitesOf('house');
+    const touching: string[] = [];
+    // A coarse sweep: each place is a whole layout, and a slow machine does a few dozen a second.
+    for (let lat = 27; lat <= 47; lat += 5) {
+      for (let lon = -119; lon <= -74; lon += 7.5) {
+        const { spots, house } = layOut(sites, { lat, lon });
+        if (!house || house.off) continue;
+        const words = wordsRect(house, WORDS_HALF);
+        for (const [id, { chip }] of spots) {
+          const clear =
+            chip.x + HALF_CHIP_AT_320 <= words.left ||
+            chip.x - HALF_CHIP_AT_320 >= words.right ||
+            chip.y + HALF_CHIP_AT_320 <= words.top ||
+            chip.y - HALF_CHIP_AT_320 >= words.bottom;
+          if (!clear) touching.push(`${id} at ${lat}, ${lon}`);
+        }
+      }
+    }
+    expect(touching).toEqual([]);
+  }, 20_000);
 });

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { formatWhen, type SavedSong, useOnAir } from '../../api';
-import { Key, KeyLink, ShareIcon } from '../../theme';
+import { formatWhen, type SavedSong } from '../../api';
+import { KeyLink } from '../../theme';
+import { ShareButton } from '../bottom-keys';
 import { badgeFor, errorWords, savedDay, songLink } from './words';
 
 function PlayIcon() {
@@ -17,23 +17,6 @@ function PlayIcon() {
   );
 }
 
-/** When nothing could share or copy: the message, selected, for the person to copy by hand. */
-function CopyByHand({ text, onClose }: { text: string; onClose: () => void }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    box.current?.focus();
-    box.current?.select();
-  }, []);
-  return (
-    <div className="saved-copy">
-      <textarea ref={box} readOnly rows={3} value={text} aria-label="Copy this to share" />
-      <Key className="saved-copy-close" depth="low" onClick={onClose}>
-        Done
-      </Key>
-    </div>
-  );
-}
-
 export interface SongRowProps {
   item: SavedSong;
   /** The server's clock, for "Today". */
@@ -41,40 +24,17 @@ export interface SongRowProps {
   connected: boolean;
   /** This row's link is on the clipboard. */
   copied: boolean;
-  onCopied: (id: string | null) => void;
+  onCopied: (id: string) => void;
 }
 
 /** One ruled line of the paper: when, the song, where it stands, and keys to open and share it. */
 export function SongRow({ item, now, connected, copied, onCopied }: SongRowProps) {
-  const { actions } = useOnAir();
-  const [sharing, setSharing] = useState(false);
-  const [byHand, setByHand] = useState<string | null>(null);
-  const busy = useRef(false);
-
   const title = item.title || 'Untitled';
   const badge = badgeFor(item);
   const link = songLink(item);
   const day = savedDay(item.saved_at, now);
   const who = [item.artist, item.station].filter(Boolean).join(' · ');
   const problem = badge.kind === 'error' ? errorWords(item.error, connected) : '';
-
-  // Sharing asks YouTube for a link, which takes a moment: one press at a time.
-  async function share() {
-    if (busy.current) return;
-    busy.current = true;
-    setSharing(true);
-    setByHand(null);
-    onCopied(null);
-    const done = await actions.share({
-      station: item.station,
-      title: item.title,
-      artist: item.artist,
-    });
-    busy.current = false;
-    setSharing(false);
-    if (done.kind === 'copied') onCopied(item.id);
-    else if (done.kind === 'copy-dialog') setByHand(done.text);
-  }
 
   return (
     <>
@@ -112,19 +72,9 @@ export function SongRow({ item, now, connected, copied, onCopied }: SongRowProps
             <PlayIcon />
           </KeyLink>
         ) : null}
-        <Key
-          className="saved-song-key saved-share"
-          depth="flat"
-          aria-label={`Share ${title}`}
-          aria-busy={sharing}
-          aria-disabled={sharing}
-          onClick={() => void share()}
-        >
-          <ShareIcon size={21} />
-        </Key>
+        <ShareButton size="row" song={item} onCopied={() => onCopied(item.id)} />
       </div>
       {problem ? <p className="saved-problem">{problem}</p> : null}
-      {byHand === null ? null : <CopyByHand text={byHand} onClose={() => setByHand(null)} />}
     </>
   );
 }

@@ -29,7 +29,13 @@ export function ScreenFrame({
   children,
 }: ScreenFrameProps) {
   return (
-    <section className="screen" aria-label={title} data-bare={bare ? 'true' : undefined}>
+    // It takes focus when it opens (shell/useScreenNav), so a screen reader hears where it is.
+    <section
+      className="screen"
+      aria-label={title}
+      data-bare={bare ? 'true' : undefined}
+      tabIndex={-1}
+    >
       {bare ? null : (
         <header className="screen-head">
           <h2 className="screen-title">{title}</h2>
