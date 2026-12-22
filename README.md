@@ -279,7 +279,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `changelog.d/` | Pending release-note fragments added by open pull requests (unnumbered, so parallel PRs never collide on version numbers). |
 | `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`26.15.1`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), code-change-gated `Claude PR Review` (`claude-review.yml`, on Claude Sonnet 5.6) and optional `Gemini PR Review` (`pr-review.yml` behind `GEMINI_REVIEW=on`), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
 | `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs

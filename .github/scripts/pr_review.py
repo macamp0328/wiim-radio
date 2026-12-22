@@ -24,10 +24,11 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 COMMENT_MARKER = "<!-- onair-pr-review -->"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
-DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6"
+DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-6"
 MAX_DIFF_CHARS = 60000
 MAX_RULES_CHARS = 24000
 HTTP_TIMEOUT = 90
+ANTHROPIC_TIMEOUT = 300    # it thinks before it answers, and the answer comes all at once
 TRANSIENT_STATUSES = (429, 500, 502, 503, 504)
 RETRY_DELAYS = (5, 15)
 
@@ -152,13 +153,15 @@ def pick_gemini_flash_model(models_payload: dict) -> Optional[str]:
     return ranked[0] if ranked else None
 
 
-def _post_with_retries(url: str, headers: Dict[str, str], payload: dict) -> Tuple[int, dict]:
-    status, data = _http_json(url, headers, payload)
+def _post_with_retries(
+    url: str, headers: Dict[str, str], payload: dict, timeout: int = HTTP_TIMEOUT,
+) -> Tuple[int, dict]:
+    status, data = _http_json(url, headers, payload, timeout=timeout)
     for delay in RETRY_DELAYS:
         if status not in TRANSIENT_STATUSES:
             break
         time.sleep(delay)
-        status, data = _http_json(url, headers, payload)
+        status, data = _http_json(url, headers, payload, timeout=timeout)
     return status, data
 
 
@@ -228,16 +231,20 @@ def call_anthropic(api_key: str, model: str, user_prompt: str) -> Tuple[str, str
         "x-api-key": api_key,
         "anthropic-version": "2023-06-01",
     }
+    # Sonnet 5.6 always thinks, and its thinking counts towards max_tokens. It refuses `temperature`.
     payload = {
         "model": model,
-        "max_tokens": 1200,
-        "temperature": 0.2,
+        "max_tokens": 16000,
+        "output_config": {"effort": "medium"},
         "system": SYSTEM_PROMPT,
         "messages": [{"role": "user", "content": user_prompt}],
     }
-    status, data = _post_with_retries("https://api.anthropic.com/v1/messages", headers, payload)
+    status, data = _post_with_retries(
+        "https://api.anthropic.com/v1/messages", headers, payload, timeout=ANTHROPIC_TIMEOUT)
     if status != 200:
         raise RuntimeError(f"Anthropic API error ({status}): {json.dumps(data)[:400]}")
+    if data.get("stop_reason") in ("refusal", "max_tokens"):
+        raise RuntimeError(f"Anthropic API stopped before finishing the review ({data['stop_reason']}).")
     texts = [str(b.get("text") or "") for b in (data.get("content") or []) if b.get("type") == "text"]
     text = "\n".join(texts).strip()
     if not text:

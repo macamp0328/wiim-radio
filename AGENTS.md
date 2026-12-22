@@ -160,7 +160,7 @@ Keep CI, CD, and tests fast and low-cost (private GitHub repos bill per job, rou
 
 - **Parallel-safe, fast tests:** `runtests.py` runs `tests/test_*.py` side by side (~10s total). Every test file must use its own ephemeral port (`0`) and temp directory, with nothing shared on disk. Serve test HTTP servers with `serve_forever(poll_interval=0.01)` so `shutdown()` is instant. Split a test file if it grows past a few seconds. Never trade away the bare-copy preflight gate, deploy lock, or secret scan for speed.
 - **Single-job CI (`ci.yml`):** keep checks (gitleaks, ruff, `release.py`, the `web/` checks, `dev.py check`) as steps in one job (`if: ${{ !cancelled() }}` on subsequent steps) rather than adding separate billed jobs.
-- **Code-only AI reviews:** `ci.yml` triggers `Claude PR Review` after checks pass only when `.github/scripts/review_needed.py` sees new non-doc code changes (doc-only pushes and merges from `main` are skipped). `Gemini PR Review` is gated off behind repository variable `GEMINI_REVIEW=on`. Run a manual review anytime with `gh workflow run "Claude PR Review" -f pr_number=<n>`.
+- **Code-only AI reviews:** `ci.yml` triggers `Claude PR Review` after checks pass only when `.github/scripts/review_needed.py` sees new non-doc code changes (doc-only pushes and merges from `main` are skipped). It runs on Claude Sonnet 5.6, named in `claude-review.yml` (`--model`); `DEFAULT_ANTHROPIC_MODEL` in `.github/scripts/pr_review.py` is the same model, so change both together. `Gemini PR Review` is gated off behind repository variable `GEMINI_REVIEW=on`. Run a manual review anytime with `gh workflow run "Claude PR Review" -f pr_number=<n>`.
 
 ## Shipping and auto-deploy
 

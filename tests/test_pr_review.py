@@ -164,12 +164,23 @@ class AnthropicAndCommentTests(unittest.TestCase):
     def test_call_anthropic_parses_text_blocks(self):
         def fake_http(url, headers, payload=None, method=None, timeout=90):
             self.assertEqual(headers["x-api-key"], "anth-key")
-            return 200, {"content": [{"type": "text", "text": "**Looks good to merge.**"}]}
+            self.assertNotIn("temperature", payload, "Sonnet 5.6 answers 400 to it")
+            return 200, {"stop_reason": "end_turn", "content": [
+                {"type": "thinking", "thinking": ""},
+                {"type": "text", "text": "**Looks good to merge.**"},
+            ]}
 
         with mock.patch.object(pr_review, "_http_json", fake_http):
-            label, text = pr_review.call_anthropic("anth-key", "claude-sonnet-4-6", "diff")
-        self.assertEqual(label, "Claude (claude-sonnet-4-6)")
+            label, text = pr_review.call_anthropic("anth-key", pr_review.DEFAULT_ANTHROPIC_MODEL, "diff")
+        self.assertEqual(label, "Claude (claude-sonnet-5-6)")
         self.assertIn("Looks good to merge", text)
+
+    def test_call_anthropic_never_posts_half_a_review(self):
+        for reason in ("refusal", "max_tokens"):
+            answer = (200, {"stop_reason": reason, "content": [{"type": "text", "text": "**Looks"}]})
+            with mock.patch.object(pr_review, "_http_json", return_value=answer), \
+                    self.assertRaisesRegex(RuntimeError, reason):
+                pr_review.call_anthropic("anth-key", pr_review.DEFAULT_ANTHROPIC_MODEL, "diff")
 
     def test_post_pr_comment_creates_new_comment_for_each_review(self):
         posted = []

@@ -162,6 +162,9 @@ class WorkflowTests(unittest.TestCase):
             self.assertRegex(text, r"(?m)^  workflow_call:")
             self.assertRegex(text, r"(?m)^  workflow_dispatch:", "and each can still be asked for by hand")
 
+    def test_the_claude_reviewer_names_its_model(self):
+        self.assertRegex(self.claude, r"claude_args: '--model claude-sonnet-5-6 ")
+
     def test_ci_starts_them_after_the_checks_and_only_for_new_code(self):
         self.assertIn("review: ${{ steps.review.outputs.review }}", self.job("checks"))
         self.assertRegex(self.ci, r"python3 \.github/scripts/review_needed\.py --base \"origin/\$\{\{ github\.base_ref \}\}\"")
