@@ -1,8 +1,9 @@
 # web/: the On Air front end
 
-The new On Air page (epic [#61](https://github.com/macamp0328/wiim-radio/issues/61)), built with
-Vite, React and TypeScript. It is the hosted site's front end ([#33](https://github.com/macamp0328/wiim-radio/issues/33))
-and is served by the Mac too, side by side with today's page until the swap (#85). The design is
+The On Air page (epic [#61](https://github.com/macamp0328/wiim-radio/issues/61)), built with
+Vite, React and TypeScript. It is what the Mac serves at `http://onair.local/`, from the build the
+release commits in `house/static/next/`, and the hosted site's front end
+([#33](https://github.com/macamp0328/wiim-radio/issues/33)). The design is
 in [`docs/design/`](../docs/design/README.md); where it is silent, use
 [`inspiration.md`](../docs/design/inspiration.md). The rules for working here are in
 [`AGENTS.md`](../AGENTS.md) and [`docs/agents/web.md`](../docs/agents/web.md).
@@ -30,7 +31,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
-| `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
+| `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
 `python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
 `npm run check`, and says it skipped the `web/` checks only when Node is not installed. It also refuses an

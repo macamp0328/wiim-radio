@@ -1,8 +1,9 @@
-"""Offline tests for the status page: feed health in the cache, /api/status and /status.
+"""Offline tests for the Status screen's server side: feed health in the cache, /api/status and /status.
 Run from the project folder:  python3 -m unittest discover tests
 """
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -351,45 +352,22 @@ class StatusEndpointTests(unittest.TestCase):
             self.assertEqual(self.status()["youtube"],
                              {"connected": False, "auth_expired": False, "playlist_name": "On Air", "saved": 0, "waiting": 0})
 
-    def test_the_page_is_served(self):
+    def test_the_old_address_answers_with_the_new_screen(self):
+        # urllib follows the redirect, and drops the #part as a server never sees it. Where exactly it
+        # leads is pinned in tests/test_next.py.
         code, kind, body = self.get("/status")
         self.assertEqual((code, kind), (200, "text/html; charset=utf-8"))
-        self.assertIn(b"On Air status", body)
+        self.assertIn(b"<title>On Air</title>", body)
 
 
-class PageTests(unittest.TestCase):
-    def test_status_page_is_one_plain_file_that_changes_one_thing_only(self):
-        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
-        self.assertIn('fetch("/api/status"', page)
-        self.assertIn('href="/"', page)                      # the way back to On Air
-        # It read and nothing else until 20 Dec 2026. Bring up to date is the one thing it does,
-        # and only on a second tap. Anything more wants thinking about, so it is counted here.
-        self.assertEqual(page.count("fetch("), 2)
-        self.assertEqual(page.count("POST"), 1)
-        self.assertIn('fetch("/api/presets/apply", { method: "POST"', page)
-        self.assertNotIn("\u2014", page)
-        for outside in ("<script src", "<link rel=\"stylesheet\"", "https://", "http://"):
-            self.assertNotIn(outside, page)
+class ScreenTests(unittest.TestCase):
+    """What the Status screen (web/src/features/status/) must keep saying. Its own tests are beside it."""
 
-    def test_the_guide_says_it_is_reading_until_the_schedules_are_in(self):
-        # After a restart the guide holds nothing for about 20 seconds. The page must say so,
-        # row by row and under the grid, and ask again soon, not draw an empty grid in silence.
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('row.state === "waiting" ? "Reading the schedule"', page)
-        self.assertIn('ready ? "Tap a show for more" : "Reading the schedules"', page)
-        self.assertIn("if (!fresh.ready) wait = GUIDE_WAIT_MS;", page)
-
-    def test_a_streamer_that_is_paused_or_loading_is_not_called_stopped(self):
-        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
-        self.assertIn('const DOING = {play: "playing", pause: "paused", load: "loading", loading: "loading"};', page)
-        self.assertIn('DOING[s.state] || "stopped"', page)
-        for state in dashboard.BUSY:                         # every state the dashboard counts as in use has a word
-            self.assertRegex(page, r"DOING = \{[^}]*\b" + state + ":")
-
-    def test_main_page_links_to_it_with_a_big_enough_target(self):
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('<a id="status-link" href="/status">Status</a>', page)
-        self.assertRegex(page, r"#status-link\{[^}]*min-height:40px")
+    def test_every_state_the_dashboard_counts_as_in_use_has_a_word(self):
+        words = (dashboard.HERE / "web" / "src" / "features" / "status" / "words.ts").read_text(encoding="utf-8")
+        doing = re.search(r"const DOING[^=]*=\s*\{(.*?)\}", words, re.S).group(1)
+        for state in dashboard.BUSY:
+            self.assertRegex(doing, r"\b" + state + ":")
 
     def test_every_trait_the_status_page_is_said_to_read_is_read(self):
         source = (dashboard.HERE / "onair" / "live.py").read_text(encoding="utf-8")

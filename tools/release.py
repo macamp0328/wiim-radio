@@ -467,7 +467,7 @@ def commit_build(root: Path = HERE) -> str:
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0:
         return ""
     source = webbuild.source_id(web_listing(root))
-    run("git", "commit", "-m", f"Build web/ for the preview at /next/ ({source[:8]})", cwd=root)
+    run("git", "commit", "-m", f"Build web/ into house/static/next/ ({source[:8]})", cwd=root)
     return run("git", "rev-parse", "HEAD", cwd=root)
 
 

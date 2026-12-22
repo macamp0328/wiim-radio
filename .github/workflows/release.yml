@@ -6,8 +6,8 @@ on:
     paths:
       - "changelog.d/**"
       - "CHANGELOG.md"
-      # The new page: a merge that changes it is built and committed here too, with or without a fragment,
-      # or /next/ on the Mac would stay on the old build. (This job's own pushes use GITHUB_TOKEN, which
+      # The page (web/): a merge that changes it is built and committed here too, with or without a fragment,
+      # or the Mac would stay on the old page. (This job's own pushes use GITHUB_TOKEN, which
       # starts no workflow, so the build commit does not start another run.)
       - "web/**"
       - ".node-version"

@@ -41,7 +41,7 @@ class AutoReleaseBuildTests(unittest.TestCase):
             self.assertEqual(len(messages), 1)
             self.assertIn("Built the new page", messages[0])
             self.assertEqual(git(work, "rev-parse", "origin/main"), git(origin, "rev-parse", "main"))
-            self.assertEqual(git(origin, "log", "-1", "--format=%s", "main").split(" (")[0], "Build web/ for the preview at /next/")
+            self.assertEqual(git(origin, "log", "-1", "--format=%s", "main").split(" (")[0], "Build web/ into house/static/next/")
             self.assertEqual(git(origin, "show", "--name-only", "--format=", "main").splitlines(),
                              [f"{webbuild.FOLDER}/build.json", f"{webbuild.FOLDER}/index.html"])
             self.assertEqual(webbuild.problems(work / webbuild.FOLDER), [])

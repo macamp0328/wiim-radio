@@ -36,7 +36,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import service, tls, upkeep, webbuild, wiim
-from onair import history, icon, live, nowplaying, place, saved, schedule, youtube
+from onair import history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS
 from tools import release
@@ -53,7 +53,7 @@ DNS_SD = "/usr/bin/dns-sd"   # Bonjour's command-line tool; part of macOS
 NAME_CHECK_SECONDS = 30      # how often to check that the name still points at this computer
 HERE = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
-NEXT = STATIC / "next"       # the built new page (web/), committed by GitHub's release, served at /next/ (see _send_next)
+NEXT = STATIC / "next"       # the built page (web/), committed by GitHub's release, served at / (see _send_page)
 CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when run from a git worktree
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
@@ -76,8 +76,7 @@ SERVE_POLL = 0.05        # how often a serving port checks whether it was asked 
                          # every restart wait up to half a second for each of the web and HTTPS ports
 BUSY = ("play", "load", "loading")   # player states that mean a streamer is in use
 APP_NAME = "On Air"                  # under the icon on a phone's home screen
-ICONS = {"/icon-192.png": 192, "/icon-512.png": 512, "/apple-touch-icon.png": 180}   # address -> pixels
-NEXT_TYPES = {                # what /next/ serves, by extension: fixed here, not asked of the machine's mime table
+NEXT_TYPES = {                # what the built page is served as, by extension: fixed here, not asked of the machine's mime table
     ".html": "text/html", ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css",
     ".json": "application/json", ".map": "application/json", ".webmanifest": "application/manifest+json",
     ".txt": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -86,15 +85,22 @@ NEXT_TYPES = {                # what /next/ serves, by extension: fixed here, no
 }
 NEXT_TEXT = (".html", ".js", ".mjs", ".css", ".json", ".map", ".webmanifest", ".txt", ".svg")   # worth gzipping
 NEXT_HASHED = re.compile(r"^assets/[^/]+[-.][A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")   # the build's names that change with their content
-NEXT_NOT_BUILT = (
+MANIFEST = "manifest.webmanifest"    # the build's own, served at /manifest.webmanifest (web/public/)
+NO_PAGE = (                          # what / answers with when the committed build is missing or damaged
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>On Air, not built yet</title>"
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+    "<meta http-equiv=\"refresh\" content=\"20\"><title>On Air, page missing</title>"
     "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14110f;color:#f3ece4;"
     "font:16px/1.5 system-ui,-apple-system,sans-serif;padding:20px;text-align:center}.box{max-width:340px}"
-    "h1{font-size:20px;margin:0 0 8px}p{color:#a2978b;margin:0 0 18px}a{color:#ffb347}</style></head><body>"
-    "<div class=\"box\"><h1>The new page is not built yet</h1>"
-    "<p>It appears here after the next release builds it. Today's page is untouched.</p>"
-    "<a href=\"/\">Open On Air</a></div></body></html>"
+    "h1{font-size:20px;margin:0 0 8px}p{color:#cfc3b4;margin:0 0 18px}a{display:inline-flex;align-items:center;"
+    "min-height:44px;padding:0 14px;color:#ffb347}code{color:#f3d2a8}</style></head><body>"
+    "<div class=\"box\"><h1>The On Air page is missing or damaged</h1>"
+    "<p>On Air itself is still running. This screen tries again every 20 seconds.</p>"
+    "<p>If it stays, go to the Mac: the On Air menu bar item has \"Update to latest main\" and "
+    "\"Go back one version\". In Terminal that is <code>python3 service.py update</code> or "
+    "<code>python3 service.py back</code>, in the wiim-radio folder.</p>"
+    "<p><a href=\"/\">Try again</a> <a href=\"/api/now\">What is playing, as plain data</a></p>"
+    "</div></body></html>"
 )
 
 
@@ -498,15 +504,6 @@ def running_version() -> dict:
         commit = ""
     return {"commit": commit, "started": time.time(), "folder": str(HERE), "pid": os.getpid(),
             "nudge": hasattr(signal, service.NUDGE)}     # it looks at GitHub when sent that signal (see main)
-
-
-def manifest() -> dict:
-    """What a phone needs for "Add to Home screen" / "Install app": the name, full-screen display,
-    and icons (drawn by icon.py). Works identically on https://onair.local and on a hosted site."""
-    icons = [{"src": path, "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
-             for path, size in ICONS.items() if path.startswith("/icon-") for purpose in ("any", "maskable")]
-    return {"id": "/", "name": APP_NAME, "short_name": APP_NAME, "start_url": "/", "scope": "/",
-            "display": "standalone", "background_color": "#14110f", "theme_color": "#14110f", "icons": icons}
 
 
 def service_worker_js() -> str:
@@ -1065,9 +1062,9 @@ def _render_oauth_result(ok: bool, title: str, detail: str, playlist_name: str =
     if ok and synced > 0:
         noun = "song" if synced == 1 else "songs"
         extra += f"<p>Synced {synced} pending {noun} into your playlist.</p>"
-    action = "<a class=\"btn primary\" href=\"/\">Back to On Air</a>" if ok else (
+    action = "<a class=\"btn primary\" href=\"/#/saved\">Back to On Air</a>" if ok else (   # where saved songs are
         "<a class=\"btn primary\" href=\"/youtube/setup\">Try again</a>"
-        "<a class=\"btn\" href=\"/\">Back to On Air</a>"
+        "<a class=\"btn\" href=\"/#/saved\">Back to On Air</a>"
     )
     body = (
         f"<h1>{html.escape(title)}</h1>"
@@ -1184,7 +1181,7 @@ def _render_https_setup(info: dict, scheme: str, host: str, ca_fingerprint: str 
         )
 
     body = (
-        "<p><a href=\"/\">&larr; Back to On Air</a> &middot; <a href=\"/status\">Status</a></p>"
+        "<p><a href=\"/\">&larr; Back to On Air</a> &middot; <a href=\"/#/status\">Status</a></p>"
         "<h1>HTTPS &amp; Full Screen App</h1>"
         f"{conn_card}"
         f"{steps_card}"
@@ -1343,15 +1340,18 @@ class Handler(BaseHTTPRequestHandler):
             synced=synced,
         ), "text/html")
 
-    def _send_next(self, rest: str) -> None:
-        """Serve the built new page (`NEXT`) at /next/: reads only, and nothing outside that folder.
+    def _send_page(self, rest: str) -> None:
+        """Serve a file of the built page (`NEXT`): reads only, and nothing outside that folder.
 
-        `rest` is the path after /next/, still percent-encoded. It is decoded once and every piece of
+        `rest` is the path after the leading slash, still percent-encoded ("" is the entry page). It is decoded once and every piece of
         it checked: no empty, dot or dotted-name piece (so no `..`, no dotfiles, no
         `%2e%2e`), no backslash or NUL; then the real path (symlinks followed) must still
         be a file inside the folder. Anything else is a plain 404 that says nothing about why.
-        The entry page is never cached; the build's hashed files (`assets/name-hash.ext`) for a year.
+        The entry page is never stored; the build's hashed files (`assets/name-hash.ext`) for a year.
         Text files (`NEXT_TEXT`) go out gzipped to a client that accepts it, when that is smaller.
+
+        The page is the front page, so a build that is missing or damaged (`webbuild.problems`) is
+        said in words, with a way on, and never sent to a phone to come out blank.
         """
         wanted = unquote(rest)
         if wanted:
@@ -1361,22 +1361,25 @@ class Handler(BaseHTTPRequestHandler):
                 return
         else:
             wanted = webbuild.ENTRY
-        root = NEXT.resolve()
+        entry = wanted == webbuild.ENTRY
         try:
+            root = NEXT.resolve()
             target = (root / wanted).resolve()
             ok = root in target.parents and target.is_file()
-        except (OSError, ValueError):
+            if entry:
+                ok = ok and not webbuild.problems(root)
+            data = target.read_bytes() if ok else b""
+        except (OSError, ValueError):                # an update can swap files under a request
             ok = False
         if not ok:
-            if wanted == webbuild.ENTRY:             # nothing built yet: say so, kindly, instead of a bare 404
-                self._send(200, NEXT_NOT_BUILT, "text/html")
+            if entry:
+                self._send(503, NO_PAGE, "text/html")
             else:
                 self._send(404, {"ok": False})
             return
         rel = target.relative_to(root).as_posix()
         kind = NEXT_TYPES.get(target.suffix.lower(), "application/octet-stream")
-        cache = "public, max-age=31536000, immutable" if NEXT_HASHED.match(rel) else "no-cache"
-        data = target.read_bytes()
+        cache = "public, max-age=31536000, immutable" if NEXT_HASHED.match(rel) else "no-store" if entry else "no-cache"
         headers = {"X-Content-Type-Options": "nosniff"}
         if target.suffix.lower() in NEXT_TEXT:
             headers["Vary"] = "Accept-Encoding"      # on the plain answer too: a cache must keep the two apart
@@ -1387,13 +1390,15 @@ class Handler(BaseHTTPRequestHandler):
                     headers["Content-Encoding"] = "gzip"
         self._send(200, data, kind, cache=cache, extra_headers=headers)
 
+    def _redirect(self, to: str) -> None:
+        self._send(302, b"", "text/plain", extra_headers={"Location": to})
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
         past = re.fullmatch(r"/api/history/(\d{1,3})", path)
-        if path == "/":
-            self._send(200, (STATIC / "dashboard.html").read_bytes(), "text/html")
-        elif path == "/api/now":
+        query = f"?{parsed.query}" if parsed.query else ""
+        if path == "/api/now":
             store = _saved()
             self._send(200, {
                 **CACHE.snapshot(),
@@ -1437,7 +1442,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/version":
             self._send(200, VERSION)
         elif path == "/status":
-            self._send(200, (STATIC / "status.html").read_bytes(), "text/html")
+            self._redirect(f"/{query}#/status")
         elif path == "/api/status":
             self._send(200, status_payload())
         elif path == "/https":
@@ -1463,8 +1468,6 @@ class Handler(BaseHTTPRequestHandler):
                 )
             else:
                 self._send(404, {"ok": False, "error": "Local CA certificate is not available"})
-        elif path == "/manifest.webmanifest":
-            self._send(200, manifest(), "application/manifest+json")
         elif path == "/sw.js":
             self._send(
                 200,
@@ -1473,12 +1476,14 @@ class Handler(BaseHTTPRequestHandler):
                 cache="no-cache",
                 extra_headers={"Service-Worker-Allowed": "/"},
             )
-        elif path in ICONS:
-            self._send(200, icon.png(ICONS[path]), "image/png", cache="max-age=86400")
-        elif path == "/next":
-            self._send(302, b"", "text/plain", extra_headers={"Location": "/next/" + (f"?{parsed.query}" if parsed.query else "")})
-        elif path.startswith("/next/"):
-            self._send_next(path[len("/next/"):])
+        elif path in ("/next", "/next/", "/next/index.html"):   # the preview's address: a browser keeps the #part
+            self._redirect(f"/{query}")
+        elif path == f"/next/{MANIFEST}":                       # one manifest, read from one address
+            self._redirect(f"/{MANIFEST}")
+        elif path.startswith("/next/"):       # a preview page still open asks for its fonts and icons here
+            self._send_page(path[len("/next/"):])
+        elif path.startswith("/"):            # "/" and every file of the build, each by its own name
+            self._send_page(path[1:])
         else:
             self._send(404, {"ok": False})
 

@@ -46,7 +46,7 @@ class ForbiddenPathTests(unittest.TestCase):
         allowed = [
             "config.example.json",
             "dashboard.py",
-            "house/static/dashboard.html",
+            "house/dashboard.py",
             "README.md",
             ".claude/settings.json",
             ".github/workflows/ci.yml",
@@ -197,15 +197,15 @@ class EmDashTests(unittest.TestCase):
             (root / "README.md").write_text("Good line\nBad \u2014 line\n", encoding="utf-8")
             (root / "changelog.d").mkdir()
             (root / "changelog.d" / "note.md").write_text("# Title\n\n- New: bad \u2014 note\n", encoding="utf-8")
-            (root / "house" / "static").mkdir(parents=True)
-            (root / "house" / "static" / "dashboard.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
+            (root / "web").mkdir()
+            (root / "web" / "index.html").write_text("<p>Bad \u2014 ui</p>\n", encoding="utf-8")
             (root / "code.py").write_text("x = '\u2014'\n", encoding="utf-8")
 
-            found = dev.check_em_dashes(["README.md", "changelog.d/note.md", "house/static/dashboard.html", "code.py"], root)
+            found = dev.check_em_dashes(["README.md", "changelog.d/note.md", "web/index.html", "code.py"], root)
             self.assertEqual(len(found), 3)
             self.assertTrue(any("README.md:2" in f for f in found))
             self.assertTrue(any("changelog.d/note.md:3" in f for f in found))
-            self.assertTrue(any("house/static/dashboard.html:1" in f for f in found))
+            self.assertTrue(any("web/index.html:1" in f for f in found))
 
 
 class WorktreeAndHookTests(unittest.TestCase):

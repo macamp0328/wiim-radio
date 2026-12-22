@@ -564,22 +564,5 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(dashboard.BACKUPS, Path("/tmp/elsewhere/backups"))
 
 
-class PageTests(unittest.TestCase):
-    def test_the_status_page_has_the_button_big_enough_and_asks_twice(self):
-        page = (dashboard.STATIC / "status.html").read_text(encoding="utf-8")
-        self.assertIn('"Bring up to date"', page)
-        self.assertIn('"Tap again to write "', page)
-        self.assertRegex(page, r"\.fix\{[^}]*min-height:44px")
-        self.assertIn("behind the lineup.", page)
-        self.assertIn("Presets will not be written to it", page)
-
-    def test_the_main_page_marks_a_streamer_that_needs_a_look_with_a_big_enough_link(self):
-        page = (dashboard.STATIC / "dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('"presets behind"', page)
-        self.assertIn('"firmware changed"', page)
-        self.assertIn('if (look) pill.href = "/status";', page)
-        self.assertRegex(page, r"a\.dev\.attn\{[^}]*min-height:40px")
-
-
 if __name__ == "__main__":
     unittest.main()

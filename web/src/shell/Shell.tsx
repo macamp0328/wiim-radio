@@ -8,6 +8,7 @@ import { parseHash, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
+import { useHouseWorker } from './useHouseWorker';
 import { useScreenInView } from './useScreenInView';
 import { closeSheet, openedFrom, useScreenNav } from './useScreenNav';
 
@@ -104,6 +105,7 @@ function screenUnderSheet(): StackedScreen | null {
 function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // A hosted site that wants its password (features/auth) shows the deck asleep, whatever the address.
   const lock = useLock();
+  useHouseWorker();
   const { publicSite } = useOnAir();
   // The public site has no saved songs yet (#95), so their address shows the deck there.
   const toDeck = lock.phase === 'locked' || (publicSite && asked.name === 'saved');
