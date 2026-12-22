@@ -1,10 +1,302 @@
-"""The radio's HTTP API, behind a Lambda Function URL.
+"""The radio's HTTP API, behind a Lambda Function URL: the same `/api/*` the Mac dashboard answers,
+so the page in web/ works against both.
 
-A stub until #92: every request is answered 501.
+It asks no station anything. It hands out what the poller and the guide refresher left in the store,
+through the same rules in onair/ that the Mac uses, and leaves `devices` and `switching` out of
+/api/now, which is how the page knows there is no house here.
+
+**Who is let in.** The one caller is meant to be the site's proxy (a Cloudflare Pages Function, #94),
+which sends a shared secret in `PROXY_HEADER`. Every request without it is refused, and so is every
+request when the function has no secret set: a deployment that forgot it is shut, not open. The
+listener's place is read from the proxy's headers only after that check, kept nowhere and logged
+nowhere:
+
+    x-onair-proxy-secret    the shared secret
+    x-onair-city            the city, percent-encoded as encodeURIComponent writes it
+    x-onair-latitude        numbers, rounded here to one decimal place
+    x-onair-longitude
+
+**Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET and, if song
+links are to be made, YOUTUBE_API_KEY.
+
+**Share and the quota.** A YouTube search costs 100 of the 10,000 units a day, and the site is public.
+So a song is searched for only when a station has really played it (it is in the song log or on the
+card), no more than SEARCHES_A_DAY times a day, and every answer is kept for everyone.
 """
+import base64
+import hmac
 import json
+import os
+import re
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from urllib.parse import unquote
+from zoneinfo import ZoneInfo
+
+from hosted import poller
+from hosted import store as storage
+from onair import history, live, place, schedule, youtube
+from onair.saved import normalize_song_key
+from onair.stations import STATIONS, Station
+
+PROXY_HEADER = "x-onair-proxy-secret"
+CITY_HEADER, LAT_HEADER, LON_HEADER = "x-onair-city", "x-onair-latitude", "x-onair-longitude"
+
+NOW_KEPT = 5             # seconds a warm instance reuses the stations it read
+GUIDE_KEPT = 60          # and the stored guide
+POLL_EVERY = 60          # the poller's schedule (template.yaml)
+MAX_BODY = 4096          # bytes; a share is a station, a title and an artist
+MAX_FIELD = 500          # characters of any one of them
+SEARCHES_A_DAY = 60      # of the 100 that a day's quota holds
+SHARE_LOOKS_BACK = 30    # songs of a station's log that can still be shared
+
+# what the Mac does and this site has no way to
+HOUSE_ONLY = re.compile(r"/api/(play/\d{1,3}|stop|presets/apply)")
+NOT_YET = ("/api/save", "/api/saved/sync", "/api/youtube/config")
+
+VERSION_FILE = Path(__file__).with_name("version.json")     # written by package.py into the bundle
+
+Answer = Tuple[int, dict]
+
+
+class Refused(Exception):
+    """A request that is turned down, with the words to say so."""
+
+    def __init__(self, status: int, error: str):
+        super().__init__(error)
+        self.status, self.error = status, error
+
+
+class _ServerKey:
+    """`youtube.Credentials` holding only the server's search key: nothing is signed in."""
+
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+
+    def read(self) -> dict:
+        return {"api_key": self.api_key} if self.api_key else {}
+
+    def update(self, change: Callable[[dict], None]) -> None:
+        change(self.read())     # nothing a search does is worth keeping
+
+
+def _built() -> dict:
+    try:
+        return json.loads(VERSION_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+class Api:
+    """One per Lambda instance. `handle` takes a Function URL event and gives its response."""
+
+    def __init__(self, store: storage.Store, secret: str = "", api_key: str = "",
+                 stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
+                 opener: Optional[Callable] = None):
+        self.store, self.stations, self.clock = store, list(stations), clock
+        self._secret = (secret or "").encode("utf-8")
+        self.yt = youtube.YouTubeClient(credentials=_ServerKey(api_key), cache=store.videos, opener=opener,
+                                        may_search=self._may_search)
+        self.started = clock()
+        self.built = _built()
+        self._kept: Dict[str, Tuple[float, Any]] = {}
+
+    def _may_search(self) -> bool:
+        day = datetime.fromtimestamp(self.clock(), ZoneInfo("America/Los_Angeles"))    # when the quota resets
+        return self.store.take("search", day.strftime("%Y-%m-%d"), SEARCHES_A_DAY)
+
+    # ---- what is read from the store ---------------------------------------------
+    def _recall(self, key: str, seconds: float, read: Callable[[], Any]) -> Any:
+        held = self._kept.get(key)
+        if not held or not 0 <= self.clock() - held[0] < seconds:
+            held = self._kept[key] = (self.clock(), read())
+        return held[1]
+
+    def _kept_stations(self) -> Dict[str, dict]:
+        return self._recall("now", NOW_KEPT, self.store.stations)
+
+    def _guide(self) -> schedule.Guide:
+        return self._recall("guide", GUIDE_KEPT,
+                            lambda: poller.held_guide(self.store, self.stations, self.clock))
+
+    # ---- the answers -------------------------------------------------------------
+    def now(self, listener: Optional[dict]) -> dict:
+        kept = self._kept_stations()
+        try:
+            guide: Optional[schedule.Guide] = self._guide()
+        except Exception as e:              # the cards must not depend on the guide
+            guide = None
+            poller._fault("The stored programme guide could not be read", e)
+        now = self.clock()
+        rows = []
+        for st in self.stations:
+            item = kept.get(st.name) or {}
+            try:
+                on = live.on_and_next(guide, st, now)
+            except Exception as e:
+                on = {}
+                poller._fault(f"{st.name}: the programme guide went wrong", e)
+            rows.append(live.station_row(st, item.get("entry"), on, now, item.get("badges") or ()))
+        updated = max((item.get("looked") or 0 for item in kept.values()), default=0)
+        # The page takes a large `age` to mean a fresh answer is on its way, and asks again within
+        # seconds. Here the stations are asked once a minute and by nobody's request, so an answer
+        # is old only once the next round is late.
+        age = max(0.0, now - updated - POLL_EVERY) if updated else now
+        return {"updated": updated, "age": round(age, 1), "now": now, "stations": rows,
+                "listener": listener, "saved_count": 0, "youtube": self.yt.status()}
+
+    def station(self, slot: int) -> Station:
+        for st in self.stations:
+            if st.slot == slot:
+                return st
+        raise Refused(404, "No such station or action")
+
+    def history(self, slot: int) -> dict:
+        st = self.station(slot)
+        # songs, or for a station that reports none its programmes: newest first, as on the Mac
+        lines = self.store.recent_plays(st.name) or self.store.recent_plays(st.name, history.PROGRAMME)
+        return {"slot": st.slot, "name": st.name, "entries": lines[::-1]}
+
+    def guide(self) -> dict:
+        return live.guide_payload(self._guide(), self.clock())
+
+    def status(self) -> dict:
+        kept = self._kept_stations()
+        healths = [live.health_row(st, (kept.get(st.name) or {}).get("entry"), (kept.get(st.name) or {}).get("health"))
+                   for st in self.stations]
+        # no `updates`: nothing here updates itself. No streamers: there is no house.
+        return {"now": self.clock(), "version": {**self.built, **self.version()},
+                "https": {"enabled": True, "mode": "proxy", "port": None, "url": "", "expires": None, "error": ""},
+                "feeds": live.feed_rows(self.stations, healths, self._guide().health()),
+                "streamers": [], "switching": None,
+                "youtube": {"connected": False, "auth_expired": False, "playlist_name": "", "saved": 0,
+                            "waiting": 0}}
+
+    def version(self) -> dict:
+        return {"commit": self.built.get("commit", ""), "started": self.started}
+
+    def saved(self) -> dict:
+        return {"items": [], "youtube": self.yt.status(), "pending": 0}
+
+    def share(self, body: dict) -> Answer:
+        fields = {key: body.get(key) or "" for key in ("station", "title", "artist")}
+        if not all(isinstance(value, str) and len(value) <= MAX_FIELD for value in fields.values()):
+            raise Refused(400, "Station, title and artist must be short text")
+        station, title, artist = (value.strip() for value in fields.values())
+        if not station or not title:
+            raise Refused(400, "Station and title are required")
+        if station not in (st.name for st in self.stations):
+            raise Refused(400, "No such station")
+        key = normalize_song_key(title, artist)
+        played = self._played(station, key)
+        if played:                          # the log's own spelling, not the caller's
+            title, artist = played.get("title", ""), played.get("artist", "")
+        # an unplayed song gets only a kept answer that is sure: any other could be searched for again
+        elif not ((self.store.videos.get(key) or {}).get("result") or {}).get("confident"):
+            return 200, {"ok": False, "uncertain": True,
+                         "error": "Only a song a station has played lately can be shared"}
+        try:
+            return 200, youtube.share_answer(self.yt, station, title, artist)
+        except youtube.YouTubeError as e:
+            if e.code == "not_configured":
+                return 200, {"ok": False, "needs_setup": True, "error": "Song links are not set up on this site yet"}
+            poller._fault("A song could not be looked up", e)
+            if e.code == "quota_exceeded":
+                return 200, {"ok": False, "error": "No more song links today. Try again tomorrow."}
+            return 502, {"ok": False, "error": "Could not look that song up just now"}
+
+    def _played(self, station: str, key: str) -> Optional[dict]:
+        """The line of the station's log, or its card, that is this song. None when there is none."""
+        card = (((self._kept_stations().get(station) or {}).get("entry") or {}).get("info")) or {}
+        lines: List[dict] = self.store.recent_plays(station, limit=SHARE_LOOKS_BACK)
+        for line in [card, *reversed(lines)]:
+            if (line.get("title") and line.get("kind") != history.PROGRAMME
+                    and normalize_song_key(line["title"], line.get("artist", "")) == key):
+                return line
+        return None
+
+    # ---- the request -------------------------------------------------------------
+    def _from_proxy(self, headers: Mapping[str, str]) -> bool:
+        return bool(self._secret) and hmac.compare_digest(
+            headers.get(PROXY_HEADER, "").encode("utf-8", "replace"), self._secret)
+
+    @staticmethod
+    def _listener(headers: Mapping[str, str]) -> Optional[dict]:
+        try:
+            lat, lon = float(headers.get(LAT_HEADER, "")), float(headers.get(LON_HEADER, ""))
+        except ValueError:
+            return None
+        return place.city_place(lat, lon, unquote(headers.get(CITY_HEADER, ""))) or None
+
+    @staticmethod
+    def _body(event: Mapping[str, Any], headers: Mapping[str, str]) -> dict:
+        # Only JSON said to be JSON: another site's page cannot send that without asking first,
+        # and nothing here says yes to asking.
+        if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise Refused(415, "Send JSON")
+        raw = event.get("body") or ""
+        if len(raw) > 2 * MAX_BODY:
+            raise Refused(413, "Request body too large")
+        try:
+            data = base64.b64decode(raw) if event.get("isBase64Encoded") else raw.encode("utf-8")
+            if len(data) > MAX_BODY:
+                raise Refused(413, "Request body too large")
+            body = json.loads(data.decode("utf-8"))
+        except (ValueError, RecursionError):
+            raise Refused(400, "Invalid JSON") from None
+        if not isinstance(body, dict):
+            raise Refused(400, "JSON body must be an object")
+        return body
+
+    def _route(self, method: str, path: str, event: Mapping[str, Any], headers: Mapping[str, str]) -> Answer:
+        if method == "GET":
+            past = re.fullmatch(r"/api/history/(\d{1,3})", path)
+            if past:
+                return 200, self.history(int(past.group(1)))
+            if path == "/api/now":
+                return 200, self.now(self._listener(headers))
+            answers = {"/api/guide": self.guide, "/api/status": self.status, "/api/version": self.version,
+                       "/api/saved": self.saved}
+            if path in answers:
+                return 200, answers[path]()
+        elif method == "POST":
+            if path == "/api/share":
+                return self.share(self._body(event, headers))
+            if HOUSE_ONLY.fullmatch(path):
+                raise Refused(501, "That only works in the house")
+            if path in NOT_YET:
+                raise Refused(501, "Saving songs on this site comes later")
+        raise Refused(404, "No such station or action")
+
+    def handle(self, event: Mapping[str, Any]) -> dict:
+        try:
+            headers = {str(k).lower(): str(v) for k, v in (event.get("headers") or {}).items()}
+            if not self._secret:
+                print("No PROXY_SECRET is set, so every request is refused.", flush=True)
+                raise Refused(503, "This site is not set up yet")
+            if not self._from_proxy(headers):
+                raise Refused(403, "Not allowed")
+            method = (((event.get("requestContext") or {}).get("http") or {}).get("method") or "").upper()
+            status, answer = self._route(method, event.get("rawPath") or "", event, headers)
+        except Refused as e:
+            status, answer = e.status, {"ok": False, "error": e.error}
+        except Exception as e:
+            poller._fault("A request went wrong", e)
+            status, answer = 500, {"ok": False, "error": "Something went wrong"}
+        return {"statusCode": status,
+                "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"},
+                "body": json.dumps(answer, ensure_ascii=False)}
+
+
+# ---- on AWS ------------------------------------------------------------------------
+_api: Optional[Api] = None
 
 
 def handler(event, context) -> dict:
-    return {"statusCode": 501, "headers": {"content-type": "application/json", "cache-control": "no-store"},
-            "body": json.dumps({"error": "Not built yet"})}
+    global _api
+    if _api is None:
+        _api = Api(storage.open_store(), secret=os.environ.get("PROXY_SECRET", ""),
+                   api_key=os.environ.get("YOUTUBE_API_KEY", ""))
+    return _api.handle(event)

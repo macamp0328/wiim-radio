@@ -30,7 +30,7 @@ MAX_ANSWER = 65536                  # bytes read of an answer; a real one is abo
 MAX_CITY = 80
 
 
-def _place(lat, lon, city) -> dict:
+def city_place(lat, lon, city) -> dict:
     """The three values as the page gets them, rounded, or {} when any of them is not usable."""
     for value, most in ((lat, 90), (lon, 180)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not -most <= value <= most:
@@ -54,7 +54,7 @@ def parse_place(body) -> dict:
         data = json.loads(body) if isinstance(body, (str, bytes, bytearray)) else body
         if data.get("success") is not True:     # its own "no": over the limit, a reserved address
             return {}
-        return _place(data.get("latitude"), data.get("longitude"), data.get("city"))
+        return city_place(data.get("latitude"), data.get("longitude"), data.get("city"))
     except Exception:
         return {}
 
@@ -73,7 +73,7 @@ def read_setting(value) -> Tuple[str, dict]:
     if value in ("auto", "off"):
         return value, {}
     if isinstance(value, dict):
-        fixed = _place(value.get("lat"), value.get("lon"), value.get("city"))
+        fixed = city_place(value.get("lat"), value.get("lon"), value.get("city"))
         if fixed:
             return "fixed", fixed
     return "unknown", {}

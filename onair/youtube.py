@@ -93,6 +93,18 @@ def format_share_message(station: str, title: str, artist: str, link: str) -> st
     return f'I just heard "{title}" on the radio ({station}), and you should give it a listen:  {link}'
 
 
+def share_answer(yt: "YouTubeClient", station: str, title: str, artist: str) -> dict:
+    """What /api/share says about one song: its link and a message to send, or that no confident
+    match was found. Raises YouTubeError when the search cannot be made."""
+    match = yt.find_video(artist, title)
+    if not match or not match.get("confident"):
+        return {"ok": False, "uncertain": True, "error": "Could not find a confident YouTube match for that song"}
+    link = match.get("url") or match.get("music_url") or ""
+    return {"ok": True, "link": link, "music_link": match.get("music_url") or "",
+            "message": format_share_message(station, title, artist, link),
+            "video_title": match.get("title") or "", "channel": match.get("channel") or ""}
+
+
 def playlist_url(playlist_id: str) -> str:
     return f"https://music.youtube.com/playlist?list={urllib.parse.quote(playlist_id, safe='')}" if playlist_id else ""
 
@@ -371,7 +383,10 @@ class FileVideoCache:
 
 class YouTubeClient:
     """`YouTubeClient(config_path, cache_path)` keeps everything in those two files.
-    `YouTubeClient(credentials=..., cache=...)` touches no file at all."""
+    `YouTubeClient(credentials=..., cache=...)` touches no file at all.
+
+    `may_search`, when given, is asked before each search that really goes to YouTube (never for a
+    song already in the cache), for a server that has to ration its quota."""
 
     def __init__(
         self,
@@ -381,6 +396,7 @@ class YouTubeClient:
         *,
         credentials: Optional[Credentials] = None,
         cache: Optional[VideoCache] = None,
+        may_search: Optional[Callable[[], bool]] = None,
     ):
         if config_path is None and (credentials is None or (cache is None and cache_path is None)):
             raise TypeError("YouTubeClient needs a config_path, or both credentials and a cache")
@@ -389,6 +405,7 @@ class YouTubeClient:
             cache = FileVideoCache(cache_path if cache_path is not None else Path(config_path).parent / "youtube_cache.json")
         self.cache: VideoCache = cache
         self._opener = opener
+        self._may_search = may_search
         self._refresh_lock = threading.Lock()
         self._playlist_lock = threading.Lock()
 
@@ -671,6 +688,9 @@ class YouTubeClient:
             if auth_expired:
                 raise YouTubeError("YouTube authorization expired; please reconnect.", code="auth_expired")
             raise YouTubeError("YouTube search is not configured", code="not_configured")
+
+        if self._may_search and not self._may_search():
+            raise YouTubeError("No more YouTube searches today", code="quota_exceeded")
 
         query = f"{artist} {title}".strip() if (artist or "").strip() else (title or "").strip()
         params = {

@@ -356,11 +356,11 @@ def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[
     return feeds
 
 
-def guide_payload(guide: "schedule.Guide") -> dict:
+def guide_payload(guide: "schedule.Guide", now: Optional[float] = None) -> dict:
     """The programme guide: every station's shows from two hours ago to two days ahead, which
     covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
     is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
     every schedule has been tried once after a start. It only reads what the guide already
     holds; it asks no station anything."""
-    now = time.time()
+    now = time.time() if now is None else now
     return {"now": now, "ready": guide.ready, "stations": guide.window(now - schedule.BACK, now + schedule.AHEAD)}

@@ -1536,23 +1536,7 @@ class Handler(BaseHTTPRequestHandler):
                         "error": "Connect YouTube Music first to share direct song links",
                     })
                     return
-                match = yt.find_video(artist, title)
-                if not match or not match.get("confident"):
-                    self._send(200, {
-                        "ok": False,
-                        "uncertain": True,
-                        "error": "Could not find a confident YouTube match for that song",
-                    })
-                    return
-                link = match.get("url") or match.get("music_url") or ""
-                self._send(200, {
-                    "ok": True,
-                    "link": link,
-                    "music_link": match.get("music_url") or "",
-                    "message": youtube.format_share_message(station, title, artist, link),
-                    "video_title": match.get("title") or "",
-                    "channel": match.get("channel") or "",
-                })
+                self._send(200, youtube.share_answer(yt, station, title, artist))
             elif path == "/api/saved/sync":
                 yt = _youtube()
                 if yt is None or not yt.status().get("connected"):

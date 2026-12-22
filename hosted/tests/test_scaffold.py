@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from hosted import api, package
+from hosted import package
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = (ROOT / "hosted" / "template.yaml").read_text(encoding="utf-8")
@@ -22,11 +22,11 @@ class Bundle(unittest.TestCase):
             with zipfile.ZipFile(packed) as archive:
                 names = archive.namelist()
                 archive.extractall(Path(out) / "unzipped")
-            self.assertEqual(names, package.sources())
+            self.assertEqual(names, [*package.sources(), package.VERSION])
             self.assertIn("onair/live.py", names)
             self.assertIn("hosted/store.py", names)
             self.assertEqual([n for n in names if n.startswith(("house/", "hosted/tests/"))], [])
-            modules = [n[:-3].replace("/", ".").removesuffix(".__init__") for n in names]
+            modules = [n[:-3].replace("/", ".").removesuffix(".__init__") for n in names if n.endswith(".py")]
             # -I and -S: neither the repository nor anything installed is on the path
             code = (f"import sys, importlib; sys.path.insert(0, '.'); "
                     f"[importlib.import_module(m) for m in {modules!r}]; "
@@ -35,6 +35,14 @@ class Bundle(unittest.TestCase):
                 done = subprocess.run([sys.executable, "-I", "-S", "-c", code], cwd=Path(out) / folder,
                                       capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_the_version_is_the_change_log_beside_the_code_and_the_commit_where_there_is_one(self):
+        with tempfile.TemporaryDirectory() as bare:
+            self.assertEqual(package.version(Path(bare)), {})
+            (Path(bare) / "CHANGELOG.md").write_text((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), encoding="utf-8")
+            found = package.version(Path(bare))
+            self.assertEqual(sorted(found), ["date", "name", "title"])
+            self.assertRegex(found["name"], r"^v\d+$")
 
     def test_hosted_never_imports_house_and_boto3_only_inside_a_function(self):
         for path in (ROOT / "hosted").glob("*.py"):
@@ -69,11 +77,6 @@ class Template(unittest.TestCase):
     def test_the_runtime_is_the_pinned_python(self):
         pinned = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
         self.assertIn(f"Runtime: python{pinned.rsplit('.', 1)[0]} ", TEMPLATE)
-
-
-class Stubs(unittest.TestCase):
-    def test_the_stubs_answer_without_raising(self):
-        self.assertEqual(api.handler({}, None)["statusCode"], 501)
 
 
 if __name__ == "__main__":

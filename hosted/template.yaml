@@ -5,6 +5,18 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: On Air hosted radio (epic 33)
 
+Parameters:
+  ProxySecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32              # required: the API refuses every request without it
+    Description: The secret the site's proxy sends with each request (#94)
+  YouTubeApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: A search-only key, for song links. Empty means Share makes none.
+
 Globals:
   Function:
     CodeUri: build/bundle/
@@ -82,14 +94,18 @@ Resources:
     Properties:
       Handler: hosted.api.handler
       Timeout: 15
+      Environment:
+        Variables:
+          PROXY_SECRET: !Ref ProxySecret
+          YOUTUBE_API_KEY: !Ref YouTubeApiKey
       LoggingConfig:
         LogGroup: !Ref ApiLogs
       FunctionUrlConfig:
-        AuthType: NONE           # the Cloudflare proxy calls it; #92 checks the proxy's secret
+        AuthType: NONE           # the Cloudflare proxy calls it, and api.py checks its secret
       Policies:
         - Statement:
             - Effect: Allow
-              Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+              Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"]
               Resource: !GetAtt Table.Arn
 
   # Declared so that logs are thrown away: a log group Lambda makes itself keeps them for ever.

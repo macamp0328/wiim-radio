@@ -174,6 +174,63 @@ class Rounds(unittest.TestCase):
         self.assertIn("bad item", self.out.getvalue())
 
 
+class Badges(Rounds.__bases__[0]):
+    """The tree, worked out in the round (#183). The dates are far from the season's edges, so the
+    computer's own time zone does not matter."""
+    setUp, ask, round, entry = Rounds.setUp, Rounds.ask, Rounds.round, Rounds.entry
+    DECEMBER = 1_797_876_000            # 21 Dec 2026
+
+    def play(self, title, **more):
+        self.says["One FM"] = song(title, **more)
+        self.round(3)
+
+    def worn(self):
+        return self.store.station("One FM").get("badges", [])
+
+    def test_the_tree_goes_up_on_christmas_songs_stays_between_the_lines_and_comes_down(self):
+        self.now = self.DECEMBER
+        for n in range(4):
+            self.play(f"Silent Night {n}")
+        self.assertEqual(self.worn(), [])                       # too few songs to say
+        self.play("Silent Night 4")
+        self.assertEqual([b["reason"] for b in self.worn()], ["5 of the last 5 songs were Christmas music"])
+        for n in range(5):
+            self.play(f"Ordinary {n}")
+        self.assertTrue(self.worn())                            # half: it stays as it was
+        self.play("Ordinary 5")
+        self.play("Ordinary 6")
+        self.assertEqual(self.worn(), [])
+
+    def test_a_failing_feed_loses_the_tree_once_its_songs_are_old(self):
+        self.now = self.DECEMBER
+        for n in range(5):
+            self.play(f"Silent Night {n}")
+        self.says["One FM"] = OSError("gone")
+        self.round()
+        self.assertTrue(self.worn())
+        self.round(120)
+        self.assertEqual(self.worn(), [])
+
+    def test_out_of_season_the_log_is_read_no_further_than_it_was(self):
+        limits = []
+        read = self.store.recent_plays
+
+        def counted(name, kind="song", limit=10, consistent=False):
+            limits.append(limit)
+            return read(name, kind, limit=limit, consistent=consistent)
+
+        with mock.patch.object(self.store, "recent_plays", counted):
+            self.says["One FM"] = song("Silent Night")
+            self.round()                                        # 15 Jan 2027
+        self.assertEqual(limits, [3])                           # One FM's; Two FM named nothing
+
+    def test_badges_that_go_wrong_cost_the_badge_and_nothing_else(self):
+        self.now = self.DECEMBER
+        with mock.patch.object(poller.badges, "station_badges", side_effect=ValueError("bad")):
+            self.play("Silent Night")
+        self.assertEqual((self.entry()["info"]["title"], self.worn()), ("Silent Night", []))
+
+
 class Refreshes(unittest.TestCase):
     def setUp(self):
         self.now = NOW

@@ -43,7 +43,8 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
 hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
   store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
   poller.py             The one-minute station poller and the guide refresher (`python3 -m hosted.poller` runs one real round)
-  api.py                Lambda handler (a stub until #92); auth.py for #93
+  api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret; auth.py for #93
+  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`)
   package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
   template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
   tests/                Offline tests, run by dev.py check and not by the Mac's preflight
@@ -124,6 +125,7 @@ python3 dev.py hooks                     # install pre-commit safety hook (leave
 python3 runtests.py                      # offline test suite in tests/, in parallel (~10s)
 python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
+python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?

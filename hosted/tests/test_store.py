@@ -11,7 +11,7 @@ NOW = 1_800_000_000
 
 
 class FakeClient:
-    """get_item, put_item and query as DynamoDB takes and gives them, for one table. It refuses
+    """get_item, put_item, update_item and query as DynamoDB takes and gives them, for one table. It refuses
     anything DynamoTable has no business sending."""
 
     class exceptions:
@@ -51,6 +51,19 @@ class FakeClient:
         self.items[(Item["pk"]["S"], Item["sk"]["S"])] = dict(Item)
         return {}
 
+    def update_item(self, TableName, Key, UpdateExpression, ConditionExpression, ExpressionAttributeValues):
+        self._check(TableName, Key)
+        self._check(TableName, ExpressionAttributeValues)
+        assert UpdateExpression == "ADD used :one SET expires = :expires", UpdateExpression
+        assert ConditionExpression == "attribute_not_exists(used) OR used < :limit", ConditionExpression
+        pk, sk = Key["pk"]["S"], Key["sk"]["S"]
+        held = self.items.get((pk, sk))
+        used = int(held["used"]["N"]) if held else 0
+        if held and used >= int(ExpressionAttributeValues[":limit"]["N"]):
+            raise self.exceptions.ConditionalCheckFailedException()
+        self.items[(pk, sk)] = {**Key, "used": {"N": str(used + 1)}, "expires": ExpressionAttributeValues[":expires"]}
+        return {}
+
     def query(self, TableName, KeyConditionExpression, ExpressionAttributeValues, ScanIndexForward,
               ConsistentRead, Limit=None, ExclusiveStartKey=None):
         assert KeyConditionExpression == "pk = :pk" and (Limit is None or Limit > 0)
@@ -81,6 +94,11 @@ class StoreContract:
     def setUp(self):
         self.now = NOW
         self.store = store.Store(self.make_table(), clock=lambda: self.now)
+
+    def test_a_ration_is_used_up_and_each_day_has_its_own(self):
+        self.assertEqual([self.store.take("search", "2027-01-15", 2) for _ in range(3)], [True, True, False])
+        self.assertTrue(self.store.take("search", "2027-01-16", 2))
+        self.assertFalse(self.store.take("search", "2027-01-15", 2))
 
     def test_a_station_is_kept_as_live_made_it(self):
         entry = live.settle(None, NOW + 0.5, {"title": "Puppet", "artist": "SAULT"}, {"title": "Puppet"})
