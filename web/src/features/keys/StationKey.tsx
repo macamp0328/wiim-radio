@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref } from '../../api';
 import { Key, Readout, Well } from '../../theme';
-import { longWord, markOf, shortName, songBox, spokenName } from './what';
+import { longWord, markOf, shortName, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
 export const LONG_PRESS_MS = 500;
@@ -38,7 +38,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
   return (
     <Well tone="white" as="span" className="stkey-logo" aria-hidden="true">
       {loaded ? null : (
-        <span className="stkey-mark" data-mark="true">
+        <span className="stkey-mark" data-mark="true" data-len={markOf(name).length}>
           {markOf(name)}
         </span>
       )}
@@ -179,7 +179,7 @@ export function StationKey(props: StationKeyProps) {
         ) : null}
         {box.note ? <span className="stkey-note">{box.note}</span> : null}
       </Well>
-      {st.listeners > 0 ? (
+      {showsListeners(st) ? (
         <span className="stkey-count" aria-hidden="true">
           {st.listeners}
         </span>

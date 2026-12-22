@@ -18,6 +18,14 @@ export interface SongBox {
   note: string;
 }
 
+/**
+ * Only a number the server really sent is shown or spoken. Until the listener count exists (#98) the
+ * store makes one up (`listenersAreSample`), and a made-up number is not drawn or read out.
+ */
+export function showsListeners(st: Pick<StationRow, 'listeners' | 'listenersAreSample'>): boolean {
+  return !st.listenersAreSample && st.listeners > 0;
+}
+
 /** What the song box of a station shows. Every box is the same size whatever this returns. */
 export function songBox(st: StationRow): SongBox {
   const late = st.stale ? 'Feed is late' : '';
@@ -83,7 +91,7 @@ export function spokenName(st: StationRow): string {
       said = 'no song information.';
   }
   const lateNote = box.kind !== 'down' && st.stale ? ' The feed is late, so this may be old.' : '';
-  const listeners = st.listeners > 0 ? ` ${st.listeners} listening.` : '';
+  const listeners = showsListeners(st) ? ` ${st.listeners} listening.` : '';
   // While tuning in there is no "now": just say so.
   return st.tuning
     ? `${head} ${lead}${listeners}`

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { OnAirSample, sampleSet } from '../../api';
 import { defineBench } from '../../bench/types';
 import Keys from './index';
 
@@ -29,6 +30,17 @@ export default defineBench({
       name: 'Switching: tap another key for the busy toast',
       sample: 'switching',
       render: () => tray(),
+    },
+    {
+      name: 'Listener numbers from the server: the pink bubble shows on the keys that have one',
+      render: () => {
+        // The sample sets carry no real listener count (#98), so give four stations one here.
+        const set = sampleSet('house');
+        set.now.stations.slice(0, 4).forEach((st, i) => {
+          st.listeners = [1, 7, 12, 128][i];
+        });
+        return <OnAirSample set={set}>{tray()}</OnAirSample>;
+      },
     },
     { name: 'Stale: two feeds are late', sample: 'stale', render: () => tray() },
     { name: 'Down: one feed unavailable', sample: 'down', render: () => tray() },
