@@ -24,7 +24,7 @@ const at = (y: number, m: number, d: number, h: number, min = 0) =>
 const NOW = new Date(2026, 11, 21, 15, 41);
 
 describe('songs', () => {
-  it('keeps the filler words pinned by tests/test_switch_hold.py', () => {
+  it('leaves out these filler words and no others', () => {
     expect([...SONG_FILLER].sort()).toEqual(['a', 'and', 'the']);
   });
 
