@@ -7,6 +7,8 @@ history/YYYY-MM-DD.jsonl, a file per day, in the folder that also holds config.j
     {"seen": 1797624580, "station": "KEXP 90.3", "started": 1797624520, "title": "Puppet",
      "artist": "SAULT", "album": "Chapter 1", "duration": 268}
 
+`genre` is Apple's name for it, on the songs whose length had to be looked up there.
+
 `seen` is when the dashboard first saw it and is always there. `started` is the station's own
 start time, present only when its feed gives one, moved later by the station's `delay` trait
 where one is known, so it is roughly when the house heard the song begin. `kind` is "programme" for a show, a DJ or a
@@ -35,7 +37,7 @@ REPLAY_GAP = 600      # the same song with feed start times further apart than t
 FLAP_WINDOW = 1200    # a feed that flips back to an earlier answer within this long has not replayed it
 AHEAD_SLACK = 300     # a start time further in the future than this is a feed's mistake, not a time
 SONG = "song"
-TEXT = ("title", "artist", "album", "show")
+TEXT = ("title", "artist", "album", "show", "genre")
 DAY_FILE = re.compile(r"\d{4}-\d\d-\d\d")
 
 

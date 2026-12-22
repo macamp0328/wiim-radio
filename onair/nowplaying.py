@@ -2,7 +2,7 @@
 
 Each feed is split into a pure `parse_*` function (unit tested in tests/) and a thin
 fetcher that does the network call. A fetcher returns a dict with any of:
-title, artist, album, show, art, note, started, duration, kind. Fetchers may raise; the cache handles that.
+title, artist, album, show, art, note, started, duration, kind, genre. Fetchers may raise; the cache handles that.
 
 `show` is the programme on air where the feed itself names it. For the feeds that do not, the
 dashboard adds it from the programme guide (schedule.py) with `with_show`.
@@ -379,6 +379,7 @@ def fetch_securenetsystems(st: Station) -> Info:
 # Four feeds say when a song started but not how long it is. Apple's free search API fills
 # that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
 _LENGTHS: Dict[tuple, Optional[int]] = {}
+_GENRES: Dict[tuple, str] = {}       # from the same search, for the badges (onair/badges.py)
 _LENGTHS_LOCK = threading.Lock()
 _MISSING = object()
 _FILLER = {"the", "a", "and"}
@@ -399,8 +400,8 @@ def _song(title: str) -> str:
     return "".join(words((title or "").split(" - ")[0]))
 
 
-def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
-    """Seconds for the first search result that is plausibly the same song, else None.
+def _itunes_match(data: dict, artist: str, title: str) -> Optional[dict]:
+    """The first search result that is plausibly the same song, else None.
 
     The whole title has to match: "Brain Damage" is not "Brain Damage/Eclipse". Which result to take
     when the catalogue holds several cuts of a song is deliberately left at "the first". Shortest,
@@ -412,8 +413,26 @@ def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
     for r in data.get("results") or []:
         same_title = _song(r.get("trackName") or "") == want_title
         if same_title and want_artist & set(words(r.get("artistName") or "")) and r.get("trackTimeMillis"):
-            return round(r["trackTimeMillis"] / 1000)
+            return r
     return None
+
+
+def parse_itunes_length(data: dict, artist: str, title: str) -> Optional[int]:
+    """The matching result's length in seconds (see _itunes_match), else None."""
+    found = _itunes_match(data, artist, title)
+    return round(found["trackTimeMillis"] / 1000) if found else None
+
+
+def parse_itunes_genre(data: dict, artist: str, title: str) -> str:
+    """The matching result's genre as Apple names it ("Holiday", "Christmas: Pop"), else ""."""
+    found = _itunes_match(data, artist, title)
+    return str((found or {}).get("primaryGenreName") or "")
+
+
+def song_genre(artist: str, title: str) -> str:
+    """The genre seen when this song's length was looked up. It never asks Apple by itself."""
+    with _LENGTHS_LOCK:
+        return _GENRES.get((artist.lower(), title.lower()), "")
 
 
 def song_length(artist: str, title: str) -> Optional[int]:
@@ -424,11 +443,15 @@ def song_length(artist: str, title: str) -> Optional[int]:
     if cached is not _MISSING:
         return cached
     query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
-    found = parse_itunes_length(http_json("https://itunes.apple.com/search?" + query, timeout=4), artist, title)
+    data = http_json("https://itunes.apple.com/search?" + query, timeout=4)
+    found, genre = parse_itunes_length(data, artist, title), parse_itunes_genre(data, artist, title)
     with _LENGTHS_LOCK:
         if len(_LENGTHS) > 500:
             _LENGTHS.clear()
+            _GENRES.clear()
         _LENGTHS[key] = found
+        if genre:
+            _GENRES[key] = genre
     return found
 
 
@@ -472,6 +495,9 @@ def now_playing(st: Station) -> Info:
             length = None      # a nicety: the card must never fail because the catalogue did
         if length:
             info["duration"] = length
+        genre = song_genre(info["artist"], info["title"])
+        if genre:
+            info["genre"] = genre
     delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
     if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
         info["started"] += delay        # the feed's clock runs ahead of what the house hears

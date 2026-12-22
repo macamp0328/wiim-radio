@@ -361,8 +361,9 @@ class SongLengthTests(unittest.TestCase):
     ]}
 
     def setUp(self):
-        np._LENGTHS.clear()
-        self.addCleanup(np._LENGTHS.clear)
+        for cache in (np._LENGTHS, np._GENRES):
+            cache.clear()
+            self.addCleanup(cache.clear)
 
     def _now_playing(self, result):
         np.FEEDS["_test"] = lambda st: dict(result)
@@ -412,6 +413,19 @@ class SongLengthTests(unittest.TestCase):
         with mock.patch.object(np, "http_json", side_effect=AssertionError("should not be called")):
             self._now_playing({"title": "A", "artist": "B", "started": 1000, "duration": 200})
             self._now_playing({"title": "A", "artist": "B"})
+
+    def test_the_genre_comes_from_the_same_search(self):
+        data = {"results": [{"artistName": "Blondie", "trackName": "Yuletide Throwdown", "trackTimeMillis": 200000,
+                             "primaryGenreName": "Holiday"}]}
+        song = {"title": "Yuletide Throwdown", "artist": "Blondie", "started": 1000}
+        with mock.patch.object(np, "http_json", return_value=data) as get:
+            self.assertEqual(self._now_playing(song)["genre"], "Holiday")
+            self.assertEqual(self._now_playing(song)["genre"], "Holiday")
+        self.assertEqual(get.call_count, 1)
+
+    def test_no_genre_is_asked_for_on_its_own(self):
+        with mock.patch.object(np, "http_json", side_effect=AssertionError("should not be called")):
+            self.assertNotIn("genre", self._now_playing({"title": "A", "artist": "B", "started": 1, "duration": 9}))
 
     def test_song_length_survives_cache_clear(self):
         for i in range(505):
