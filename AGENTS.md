@@ -5,7 +5,7 @@ This is the single standing guide for all AI coding agents (Antigravity, Claude 
 `wiim-radio` ("On Air") is a personal music and radio project:
 - A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
 - A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
-- A hosted internet radio website (GitHub Issue #33), built in `hosted/` and `web/`. Nothing of it is deployed yet: `docs/going-live.md` is the list for it.
+- A hosted internet radio website (GitHub Issue #33), built in `hosted/` and `web/`. It is live at `https://impressivelyadequate.com` since 22 Dec 2026, behind a password; `docs/going-live.md` is how it is run.
 
 **What On Air is for** (Miles, 22 Dec 2026): to get people excited to listen to radio stations and explore new music, and to show them that human DJs and listener-supported independent radio can play music just as well as a big tech company's algorithm "filled with AI slop". He feels strongly that listeners should hear real art made by people, not AI music, and about where the money goes: to listener-supported radio, rather than to streaming companies whose highest paid people invest and donate it in ways he objects to. It gets there through creative UI and UX: it should not feel like every other website, people should have to explore, and they may miss things. When two choices are otherwise equal, take the one that serves that.
 
@@ -28,7 +28,7 @@ These files hold rules as binding as the ones here. Read the ones your task touc
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
 - **The server's own pages:** `/youtube/setup`, `/oauth/callback`, `/https` and the "page is missing" screen are drawn by `house/dashboard.py`, plain HTML with no framework. Everything else a listener sees is `web/`.
 - **The page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
-- **Nothing in a session creates anything on AWS** (no account, deploy or credentials) until going live (#94) is agreed with Miles.
+- **No session creates, changes or deletes anything on AWS or Cloudflare by itself.** Miles runs the commands in `docs/going-live.md` and answers their questions. A merge does not reach the public site until he deploys it, or until #233 is built.
 
 ## Where new information goes
 

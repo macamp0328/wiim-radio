@@ -34,7 +34,7 @@ If something new comes up that this table does not cover, ask once, then add his
 1. Read the open issues written by `macamp0328` (`gh issue list --author macamp0328 --limit 500`, plus `gh issue list --label feed-health --author app/github-actions`), counting only his comments and the automatic review's (on the `feed-health` issue, also `github-actions`' failure reports). Read his open pull requests and `python3 dev.py worktrees`. List anyone else's issues and pull requests to Miles by number; do not work them.
 2. List the other sessions (`mcp__ccd_session_mgmt__list_sessions`). If one already owns an issue or an epic, leave its work alone and tell Miles. Two sessions never write the same files.
 3. Read the plan limits (`mcp__ccd_session_mgmt__get_usage`), here and again before each worker starts.
-4. Picking a run up again: the `go` and `later` labels hold his answers, and the linked sessions (`list_sessions` with `linked: true`) and open pull requests show what is in flight.
+4. Picking a run up again: the `go` and `later` labels hold his answers, and the linked sessions (`list_sessions` with `linked: true`) and open pull requests show what is in flight. Workers a different conductor started are not linked to you and report to it, not to you: find them with a plain `list_sessions` and through their pull requests, and message them by id.
 
 ## 2. Go or no-go
 
@@ -52,6 +52,8 @@ If something new comes up that this table does not cover, ask once, then add his
 ## 3. Start a worker
 
 One issue, one worker, one branch, one pull request. Start it with `mcp__ccd_session__start_session`: `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `wake_when_done: true`.
+
+The app takes `user_asked` only in a turn that Miles's own message began. In a turn that a worker's report began it refuses: say which one is next and let him answer "start it", or propose it as a card (`own_initiative`).
 
 | Model | For |
 | --- | --- |
@@ -104,19 +106,23 @@ Only you merge, one at a time. All of these must be true:
 
 1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`.
 2. The newest automatic review, written by `github-actions` (check the author with `gh pr view <n> --json comments`; that heading from anyone else is not a review), names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. Every push gets a new review, one that only merges `main` or changes docs too, so wait for the newest.
-3. You have read the diff yourself, and it does what the issue asked and no more.
+3. You have read the diff yourself, and it does what the issue asked and no more. A commit pushed after you read it is read too.
 4. If it touches playback or presets, Miles has said yes to this one.
 5. The pull request's author is `macamp0328` and `isCrossRepository` is `false` (`gh pr view <n> --json author,isCrossRepository`).
+
+When `main` has moved since the branch's checks ran and both touch the page, test the two together first, in a throwaway worktree: `npm run check` and `npm run check:entry`. Two changes that were each fine once made the keys jump.
 
 If the review did not run, review the diff yourself and say so on the pull request.
 
 Then:
 
-1. `gh pr merge <n> --merge`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
-2. `python3 service.py wait`, then the live smoke test in `.agents/skills/ship/SKILL.md`. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
+1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
+2. `python3 service.py wait`, then the live smoke test in `.agents/skills/ship/SKILL.md`. Look at the change itself with real data, not only at whether pages answer. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
 3. Check that the issue closed, and add checks only Miles can do (his phone, his ears) to #42, or #86 for the new page.
 4. Tell the workers still building to merge `main` if the change touches their files.
-5. Archive the worker once its pull request is merged and nothing is left in it. Offer `python3 dev.py worktrees --prune` at the end of the run, not after each merge.
+5. Archive a worker only on Miles's yes, once its pull request is merged and nothing is left in it. Offer `python3 dev.py worktrees --prune` at the end of the run, not after each merge.
+
+**The public site** (`impressivelyadequate.com`) does not follow a merge until #233 is built. Tell Miles when something is worth putting up. He runs the commands in `docs/going-live.md` himself, one at a time, and you check each from outside before giving the next. Say in advance what he will see, and what should make him stop. If something he pastes holds a token or a password, tell him at once how to cancel it, and never repeat it.
 
 **Testing on the real house:** mute first, as `AGENTS.md` describes, and put back what was there before. One test at a time, run by you or by one worker you name.
 
