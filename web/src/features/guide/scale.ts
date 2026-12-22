@@ -4,11 +4,12 @@
 
 import type { GuideStation, Show } from '../../api';
 import { clock, showName } from '../../api';
+import { shortName } from '../keys/what';
 
 /** How wide an hour is (docs/design/source/phone.dc.html). About two and a half across a phone. */
 export const PX_PER_HOUR = 112;
 /** The width of the pinned station names. The same as --guide-names in guide.css. */
-export const NAMES_PX = 86;
+export const NAMES_PX = 92;
 
 /** How often an open guide asks again. */
 export const GUIDE_REFRESH_MS = 300_000;
@@ -96,7 +97,76 @@ export function dayWord(at: number, now: number): '' | 'Yesterday' | 'Tomorrow' 
   return days < 0 ? 'Yesterday' : days > 0 ? 'Tomorrow' : '';
 }
 
-/** What the plate under the grid says about one show: what it is, and when. */
+/** "40 min", "2 hr", "2 hr 5 min", never "0 min". */
+export function span(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+}
+
+/** How far ahead a show still says how long until it starts. Past that its day and hour do. */
+const SOON_SECONDS = 12 * 3600;
+
+/** How long is left of a show, or until it starts. Empty for an end nobody gave. */
+export function timeLeft(show: Show, now: number): string {
+  if (show.start > now) {
+    const wait = show.start - now;
+    return wait < SOON_SECONDS ? `in ${span(wait)}` : '';
+  }
+  if (show.open) return '';
+  return isOn(show, now) ? `${span(endOf(show) - now)} left` : 'finished';
+}
+
+/** The words of the box about one show. `host` and `more` are empty when there is nothing to say. */
+export interface ShowCard {
+  head: string;
+  /** When it is on. It does not change while the box is open. */
+  hours: string;
+  /** How long is left, or until it starts. It ticks, so it is never read out by itself. */
+  left: string;
+  host: string;
+  /** The station's own words, or why the show is a guess, or else what comes after it. */
+  more: string;
+}
+
+/** The box about the show that was tapped, in `row`, the station it is on. */
+export function showCard(row: GuideStation, show: Show, now: number): ShowCard {
+  const at = { now: new Date(now * 1000) };
+  // Without its frequency, as on the key beside it.
+  const head = `${shortName(row.name)}: ${show.title}`;
+  if (show.always) {
+    const hours = 'One programme around the clock';
+    return { head, hours, left: '', host: '', more: show.about ?? '' };
+  }
+  // The end names its day only when it is a day or more after the start, not for a midnight.
+  const end = endOf(show);
+  const until = clock(end, end - show.start < 86_400 ? { now: new Date(end * 1000) } : at);
+  const hours = show.open
+    ? `From ${clock(show.start, at)}, end not given`
+    : `${clock(show.start, at)} to ${until}`;
+  const named = show.host && !show.title.toLowerCase().includes(show.host.toLowerCase());
+  const guess = show.usual
+    ? `Usually. ${row.name} has not published this yet, so this is what it had on a week before.`
+    : '';
+  let more = [show.about ?? '', guess].filter(Boolean).join(' ');
+  if (!more && !show.open) {
+    // Nothing to say about it: what follows is worth knowing, and it is not made up.
+    const next = row.shows.find((s) => s.start >= endOf(show));
+    if (next && next.start - endOf(show) <= 120) {
+      more = `Then ${next.usual ? 'usually ' : ''}${showName(next)}.`;
+    }
+  }
+  return {
+    head,
+    hours,
+    left: timeLeft(show, now),
+    host: named ? `With ${show.host}` : '',
+    more,
+  };
+}
+
+/** What a screen reader is told about one show's block: what it is, and when. */
 export function describeShow(
   station: string,
   show: Show,

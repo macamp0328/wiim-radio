@@ -172,9 +172,17 @@ and `c-stopped.jpg` show the older strip.
 ## 7. The Guide (E, N, #75)
 
 - What is on across every station, in this style. It scrolls both ways.
-- It only shows. Nothing in it starts playback.
-- From the sweep: the playing station's name has a paler tint than its lamp. A show too narrow for a
-  few letters shows none. The plate at the foot keeps room for its longest text.
+- A station can be played from it (#191; this replaces "nothing in it starts playback"). Miles:
+  "perhaps tapping the station on the left column? Or there is a 'play this station' button in the
+  info box". Both: each name in the left column is a small key in the station's colour that tunes to
+  it, latched with a red lamp while it plays and amber while the house switches to it, and the box
+  has a labelled Play key for the station of the tapped show. Both do what the station keys do, with
+  the same messages. Dragging the grid from the names never tunes, and tapping a show only says more.
+- The box at the foot says more about the tapped show: its hours, how long is left, its host, and
+  what the station says about the programme where it says anything. With nothing to say it gives
+  what comes next. The box keeps one height whatever is tapped, so the grid never changes size under
+  the finger; a longer text scrolls inside it.
+- From the sweep: A show too narrow for a few letters shows none.
   With a mouse it has slim scrollbars in ink, each only beside what it moves; a touch screen shows
   none.
   A show with no host gives its name a second line before it is cut; a tap says it whole.

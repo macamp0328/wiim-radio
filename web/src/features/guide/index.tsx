@@ -1,10 +1,14 @@
 // The Guide (#75): what is on across every station, on a grid that scrolls both ways, with the
-// station names pinned at the side and the hours at the top. It only shows: nothing here tunes.
+// station names pinned at the side and the hours at the top. A station's name is a key that tunes
+// to it, and the box at the foot says more about the show that was tapped, with a Play key (#191).
+// Nothing else here tunes: a tap on a show only shows.
 //
 // It lays out from the room it is given (a phone screen, or the wide layout's side panel), never
 // from the window. Its parent decides the height.
 import {
   type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -13,9 +17,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { GuideAnswer, GuideStation, Resource, Show } from '../../api';
+import type { GuideAnswer, GuideStation, Resource, Show, StationRow } from '../../api';
 import { dayLabel, hourLabel, useOnAir, useServerClock } from '../../api';
-import { stationStyle } from '../../theme';
+import { Key, PlayIcon, stationStyle } from '../../theme';
 import './guide.css';
 import { shortName } from '../keys/what';
 import {
@@ -34,11 +38,15 @@ import {
   PX_PER_HOUR,
   placeShow,
   shortClock,
+  showCard,
   xOf,
 } from './scale';
 
 /** The narrowest a show's words are drawn: a wide capital and the three dots. */
 const LEAST_WORDS_PX = 30;
+
+/** How far a finger or the mouse may move (px) on a station's name before it is a drag, not a tap. */
+const TAP_SLOP = 10;
 
 const keyOf = (row: GuideStation, show: Show) => `${row.slot}:${show.start}`;
 
@@ -77,8 +85,13 @@ function zoneName(): string {
   }
 }
 
-export default function Guide() {
-  const { guide, stations, playingSlot, inHouse, actions } = useOnAir();
+export default function Guide({
+  tapped,
+}: {
+  /** For the bench: open with the show on now of this station already tapped. */
+  tapped?: number;
+} = {}) {
+  const { guide, stations, playingSlot, inHouse, mode, switching, actions } = useOnAir();
   const now = useServerClock(15_000);
   useAskForGuide(guide, actions.loadGuide);
   const [from, to] = guideSpan(now);
@@ -95,12 +108,35 @@ export default function Guide() {
       shows: [],
     }));
   const drawn = rows.map((row) => row.shows.filter((show) => placeShow(show, from, to)));
-  const looks = new Map(stations.map((s) => [s.slot, s.look]));
+  const lineup = new Map<number, StationRow>(stations.map((s) => [s.slot, s]));
+
+  // ---- tuning: the same rules and words as the station keys on the deck ----
+
+  const tuneTo = (st: StationRow) => {
+    // One switch at a time: the server answers 409 busy, and the page says so without asking.
+    if (mode === 'house' && switching) {
+      if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
+      return;
+    }
+    if (!st.canPlay) {
+      actions.toast(
+        mode === 'house'
+          ? 'The speakers are off or not answering'
+          : `No stream to play for ${st.name} on this phone`,
+        'warn',
+      );
+      return;
+    }
+    void actions.play(st.slot);
+  };
+  /** Washed out as the deck's keys are: cannot play now, and not merely waiting out a switch. */
+  const faded = (st: StationRow) => !st.canPlay && !(mode === 'house' && switching);
 
   // ---- the show that was tapped, and the one Tab lands on ----
 
   const [picked, setPicked] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
+  const [nameCursor, setNameCursor] = useState<number | null>(null);
   let pick: { row: GuideStation; show: Show } | null = null;
   const keys: string[] = [];
   let onNow: string | null = null;
@@ -109,7 +145,8 @@ export default function Guide() {
     for (const show of drawn[r] ?? []) {
       const key = keyOf(row, show);
       keys.push(key);
-      if (key === picked) pick = { row, show };
+      const asked = picked === null && row.slot === tapped && isOn(show, now);
+      if (key === picked || asked) pick = { row, show };
       if (isOn(show, now)) {
         onNow ??= key;
         if (row.slot === playingSlot) onNowPlaying = key;
@@ -117,6 +154,9 @@ export default function Guide() {
     }
   }
   const tabKey = cursor && keys.includes(cursor) ? cursor : (onNowPlaying ?? onNow ?? keys[0]);
+  const slots = rows.map((row) => row.slot);
+  const tabName =
+    [nameCursor, playingSlot].find((slot) => slot !== null && slots.includes(slot)) ?? slots[0];
 
   // ---- scrolling ----
 
@@ -161,15 +201,44 @@ export default function Guide() {
   }, [edgeTime, now]);
   useLayoutEffect(fit);
 
-  // ---- the keyboard: one Tab stop, arrows move between shows ----
+  // ---- a tap on a station's name, told from a drag of the grid that began on it ----
 
-  function onKeyDown(event: KeyboardEvent, r: number, c: number) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (!/^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(event.key)) return;
-    event.preventDefault(); // the arrows move between shows, not the grid under them
-    const spot = moveCursor(drawn, r, c, event.key, edgeTime());
-    if (!spot) return;
-    const [row, show] = [rows[spot[0]], drawn[spot[0]]?.[spot[1]]];
+  const press = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const onNameDown = (event: PointerEvent) => {
+    const box = grid.current;
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      left: box?.scrollLeft ?? 0,
+      top: box?.scrollTop ?? 0,
+    };
+  };
+  const onNameClick = (event: MouseEvent, st: StationRow) => {
+    const from = press.current;
+    press.current = null;
+    // A click from the keyboard or a screen reader (`detail` 0) has no drag to tell it from.
+    if (from && event.detail > 0) {
+      const box = grid.current;
+      const moved = Math.hypot(event.clientX - from.x, event.clientY - from.y);
+      const scrolled = Math.hypot(
+        (box?.scrollLeft ?? 0) - from.left,
+        (box?.scrollTop ?? 0) - from.top,
+      );
+      if (moved > TAP_SLOP || scrolled > TAP_SLOP) return;
+    }
+    tuneTo(st);
+  };
+
+  /** Move focus, and the Tab stop with it, to a station's name key. */
+  function focusName(slot: number) {
+    setNameCursor(slot);
+    const key = grid.current?.querySelector<HTMLElement>(`[data-slot-row="${slot}"] .guide-tune`);
+    key?.focus({ preventScroll: true });
+    key?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function focusShow(r: number, c: number) {
+    const [row, show] = [rows[r], drawn[r]?.[c]];
     if (!row || !show) return;
     const key = keyOf(row, show);
     setCursor(key);
@@ -178,14 +247,45 @@ export default function Guide() {
     block?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
 
-  // ---- the plate under the grid ----
+  function onNameKey(event: KeyboardEvent, r: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const to = { ArrowUp: r - 1, ArrowDown: r + 1, Home: 0, End: rows.length - 1 }[event.key];
+    if (to !== undefined) {
+      event.preventDefault();
+      const row = rows[to];
+      if (row) focusName(row.slot);
+    } else if (event.key === 'ArrowRight') {
+      // Into the station's own row, at what is on there.
+      event.preventDefault();
+      const shows = drawn[r] ?? [];
+      const on = shows.findIndex((show) => isOn(show, now));
+      focusShow(r, Math.max(0, on));
+    }
+  }
+
+  // ---- the keyboard: one Tab stop for the shows and one for the names, arrows move between ----
+
+  function onKeyDown(event: KeyboardEvent, r: number, c: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!/^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(event.key)) return;
+    event.preventDefault(); // the arrows move between shows, not the grid under them
+    const spot = moveCursor(drawn, r, c, event.key, edgeTime());
+    const slot = rows[r]?.slot;
+    // Left of the first show is its station's name.
+    if (spot) focusShow(spot[0], spot[1]);
+    else if (event.key === 'ArrowLeft' && slot !== undefined) focusName(slot);
+  }
+
+  // ---- the box under the grid ----
 
   const zone = zoneName();
   const times = `Times are your phone's own${zone ? ` (${zone})` : ''}. A dashed show is a guess.`;
-  let head = 'Tap a show for more';
+  const card = pick ? showCard(pick.row, pick.show, now) : null;
+  const picking = pick ? lineup.get(pick.row.slot) : undefined;
+  let head = card?.head ?? 'Tap a show for more';
   let text = times;
-  if (pick) {
-    [head, text] = describeShow(pick.row.name, pick.show, now);
+  if (card) {
+    text = card.more;
   } else if (!guide.data && guide.error) {
     head = 'Could not load the guide';
     text = inHouse ? 'Is the dashboard still running on the Mac?' : 'Trying again in a moment.';
@@ -196,6 +296,8 @@ export default function Guide() {
   } else if (!keys.length) {
     head = 'No schedules to show';
   }
+  const playing = Boolean(picking?.playing || picking?.tuning);
+  const playWord = picking?.tuning ? 'Tuning' : picking?.playing ? 'Playing' : 'Play';
 
   // ---- drawing ----
 
@@ -212,7 +314,8 @@ export default function Guide() {
         })}
       </ul>
       <p className="visually-hidden" id={hintId}>
-        Arrow keys move between shows. Enter says what a show is and when.
+        Arrow keys move between shows. Enter says what a show is and when. A station's name plays
+        it.
       </p>
       {/* biome-ignore lint/a11y/useSemanticElements: a scrolling grid, not a set of form fields */}
       <div
@@ -242,22 +345,35 @@ export default function Guide() {
             <span className="guide-corner">{edgeDay || `Now ${shortClock(now)}`}</span>
           </div>
           {rows.map((row, r) => {
-            const playing = row.slot === playingSlot;
+            const station = lineup.get(row.slot);
+            const on = Boolean(station?.playing || station?.tuning);
             return (
               <div
                 key={row.slot}
                 className="guide-row"
                 data-slot-row={row.slot}
-                style={stationStyle(looks.get(row.slot))}
+                style={stationStyle(station?.look)}
               >
-                <span className="guide-name" data-playing={playing || undefined}>
-                  <i className="guide-lamp" aria-hidden="true" />
-                  {/* Drawn without its frequency, as on its key; read out whole. */}
-                  <span aria-hidden="true">{breakable(shortName(row.name))}</span>
-                  <span className="visually-hidden">
-                    {row.name}
-                    {playing ? ', playing' : ''}
-                  </span>
+                <span className="guide-name">
+                  <Key
+                    station={station?.look ?? null}
+                    depth="flat"
+                    className="guide-tune"
+                    latched={on}
+                    data-playing={station?.playing || undefined}
+                    data-tuning={station?.tuning || undefined}
+                    aria-disabled={(station && faded(station)) || undefined}
+                    aria-label={`Play ${row.name}`}
+                    tabIndex={row.slot === tabName ? 0 : -1}
+                    onPointerDown={onNameDown}
+                    onClick={(event) => station && onNameClick(event, station)}
+                    onFocus={() => setNameCursor(row.slot)}
+                    onKeyDown={(event) => onNameKey(event, r)}
+                  >
+                    <i className="guide-lamp" aria-hidden="true" />
+                    {/* Drawn without its frequency, as on its station key. */}
+                    <span aria-hidden="true">{breakable(shortName(row.name))}</span>
+                  </Key>
                 </span>
                 {!drawn[r]?.length && row.state === 'waiting' ? (
                   <span className="guide-empty">Reading the schedule</span>
@@ -306,11 +422,49 @@ export default function Guide() {
           <i className="guide-now" style={{ left: nowLeft }} aria-hidden="true" />
         </div>
       </div>
-      {/* Not role="status": the shell's one toast owns that. */}
-      <div className="guide-plate" aria-live="polite" aria-atomic="true">
+      <div className="guide-plate">
         <span className="guide-plate-head">{head}</span>
-        <span className="guide-plate-text">{text}</span>
+        {card && picking ? (
+          <div className="guide-plate-row">
+            <div className="guide-plate-meta">
+              <span>
+                {/* The dot stays with the hours, so a second line never starts with one. */}
+                <span className="guide-plate-fact">
+                  {card.hours}
+                  {card.left ? ' ·' : ''}
+                </span>{' '}
+                {card.left ? <span className="guide-plate-fact">{card.left}</span> : null}
+              </span>
+              {card.host ? <span>{card.host}</span> : null}
+            </div>
+            <Key
+              station={picking.look}
+              depth="low"
+              className="guide-play"
+              latched={playing}
+              aria-disabled={faded(picking) || undefined}
+              aria-label={`${playWord} ${picking.name}`}
+              onClick={() => tuneTo(picking)}
+            >
+              <PlayIcon size={16} />
+              {playWord}
+            </Key>
+          </div>
+        ) : null}
+        {/* Keyed, so that another show starts at its first line, not where this one was read to. */}
+        {text ? (
+          <p className="guide-plate-text" key={pick ? keyOf(pick.row, pick.show) : 'rest'}>
+            {text}
+          </p>
+        ) : null}
       </div>
+      {/*
+        What a screen reader is told when the box changes. Apart from the box, so that the time left
+        does not read it all out again every minute. Not role="status": the shell's toast owns that.
+      */}
+      <p className="visually-hidden guide-said" aria-live="polite" aria-atomic="true">
+        {[head, card?.hours, card?.host, text].filter(Boolean).join('. ')}
+      </p>
     </div>
   );
 }
