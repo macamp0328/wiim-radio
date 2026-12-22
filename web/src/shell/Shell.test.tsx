@@ -51,7 +51,10 @@ describe('shell, on a phone', () => {
       expect(overlay, name).not.toBeNull();
       // framed by the shell: a section named by the screen's heading, whatever the feature draws
       expect(overlay?.querySelector('section.screen'), name).not.toBeNull();
-      expect(within(overlay as HTMLElement).getByRole('link', { name: /^Back to/ })).toBeVisible();
+      // one way back and no more: the frame's link, or the key of a screen that draws itself
+      const back = within(overlay as HTMLElement).getAllByText(/^Back to/);
+      expect(back, name).toHaveLength(1);
+      expect(back[0]?.closest('a, button'), name).toBeVisible();
       // the deck stays mounted underneath, out of reach while the screen covers it
       expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
       unmount();

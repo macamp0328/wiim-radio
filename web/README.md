@@ -120,7 +120,7 @@ A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by
 
 How a stacked screen is framed (its heading, its small text, where its back crumb goes) is a
 table in `src/shell/screens.ts`. Today: More, Signal map, Guide go back to the deck; Status, Saved
-songs and YouTube Music go back to More; the Screensaver is bare (no heading, only the crumb).
+songs and YouTube Music go back to More; the Screensaver is bare (the frame draws nothing round it: it has its own way back).
 
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
@@ -162,6 +162,8 @@ as `.woff2` files in `src/theme/fonts/`, each beside its SIL Open Font License t
 the `@fontsource` packages, version 5.3.1). They are vendored rather than added as three
 dependencies so that `package.json` stays short and the files and licences are visible in the
 repository. Nothing asks an outside host for anything at run time (a test guards this).
+Bagel Fat One and VT323 are built into the style sheet (`?inline` in `fonts.css`) and the page waits
+for them, so nothing is ever drawn in another font first; the handwriting is fetched after the deck.
 
 **Icons.** The page's own icons are drawn in `src/theme/icons.tsx`; use one of those before drawing
 another, and add a new one there so the set stays one hand. The pictures that must be files (home
