@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v47 (22 Dec 2026): The new page loads a little less
+
+- Changed: the new page at `/next/` no longer loads the made-up sample data, so its first load is
+  about 12 KB smaller when compressed (#137).
+- Fixed: on the new page's test bench of pieces, a station played on This phone no longer stays on
+  "Tuning in" for good in the development server (#128).
+
 ## v46 (22 Dec 2026): One conversation to run the issue list
 
 - New: `/orchestrate` works through the GitHub issues with cheaper worker sessions. You give go or no-go on each issue and answer every question in one conversation, as multiple choice, with design options drawn.
