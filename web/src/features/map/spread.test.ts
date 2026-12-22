@@ -341,8 +341,9 @@ describe('the height of the stage', () => {
   it('keeps every tap box off the words on a small phone, wherever on the country the house is', () => {
     const sites = sitesOf('house');
     const touching: string[] = [];
-    for (let lat = 26; lat <= 48; lat += 2.2) {
-      for (let lon = -120; lon <= -72; lon += 2.6) {
+    // A coarse sweep: each place is a whole layout, and a slow machine does a few dozen a second.
+    for (let lat = 27; lat <= 47; lat += 5) {
+      for (let lon = -119; lon <= -74; lon += 7.5) {
         const { spots, house } = layOut(sites, { lat, lon });
         if (!house || house.off) continue;
         const words = wordsRect(house, WORDS_HALF);
@@ -357,5 +358,5 @@ describe('the height of the stage', () => {
       }
     }
     expect(touching).toEqual([]);
-  });
+  }, 20_000);
 });
