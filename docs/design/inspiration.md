@@ -145,7 +145,9 @@ If it fails, change the thing before you add a hint. If it still needs a hint, o
 ## Where our page is not an artwork
 
 - **Discovery is for extras.** Tuning, Stop, Save and the choice of House or This phone are labelled and
-  plain. A found gesture is a pleasure or a shortcut, never the only way to do something.
+  plain. A found gesture is a pleasure or a shortcut, never the only way to do something. The one
+  exception is already settled: on touch, a long press on a station key opens that station's Last 10
+  ([decisions.md](decisions.md), section 3). Leave it as it is.
 - **Playing about must not change the music.** People are listening in other rooms. Idle poking may move,
   bend or light a thing. Only a clear press on a labelled key tunes or stops.
 - **Every control has a name** for a screen reader, and a way in from the keyboard, even when nothing is
@@ -178,7 +180,7 @@ These show how to reason. None is approved work: an issue still has to be picked
 | The doubt | The easy answer | With this page |
 | --- | --- | --- |
 | Nobody finds the long press that opens a station's Last 10 | A tooltip, or a coach mark on first visit | While a finger rests on a key, a paper edge starts to slide out from under it. Let go early and it slips back; hold and it comes. An ordinary slow tap shows you it is there (2, 3, 5) |
-| A faded Stop, or a key that cannot be pressed now | It does nothing | It still gives a little and comes back up, so the tap was felt (4, 6) |
+| A faded Stop, or a key that cannot be pressed now | It does nothing | It still gives a little and comes back up, so the tap was felt (4, 6). A faded Stop also still sends, as settled in [decisions.md](decisions.md), section 6 |
 | Closing the Last 10 sheet | A close key only | The close key stays, and the paper can also be pulled down: it follows the finger and springs back if you change your mind (1, 6, 8) |
 | Waiting for a streamer to follow | A spinner | The key is already down and the light already warming; it settles when the sound is there (4, 7) |
 | The ON AIR sign gets tapped, because it looks like a switch | Nothing, or a menu | A tube flickers and steadies. It does not stop the radio (1, 4, and "Playing about") |
