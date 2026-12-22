@@ -210,9 +210,9 @@
   width: fit-content;
   min-width: 0;
   max-width: 100%;
-  /* room for an accent on a capital, taken back */
-  margin-top: -1px;
-  padding-top: 1px;
+  /* room for an accent on a capital and for the last line's tail, taken back */
+  margin: -1px 0 -2px;
+  padding: 1px 0 2px;
   overflow: hidden;
 }
 
