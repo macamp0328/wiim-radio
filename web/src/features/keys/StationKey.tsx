@@ -38,7 +38,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
   return (
     <Well tone="white" as="span" className="stkey-logo" aria-hidden="true">
       {loaded ? null : (
-        <span className="stkey-mark" data-mark="true">
+        <span className="stkey-mark" data-mark="true" data-len={markOf(name).length}>
           {markOf(name)}
         </span>
       )}

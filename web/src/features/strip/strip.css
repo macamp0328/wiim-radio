@@ -3,7 +3,7 @@
  * docs/design/tokens.md. Station colours come from stationStyle(look) set on the strip itself.
  */
 .panel.strip[data-tone="strip"] {
-  --strip-open: 108px;
+  --strip-open: 110px;
   --strip-shut: 34px;
 
   position: relative;
@@ -51,7 +51,9 @@
   min-width: 0;
 }
 
-.strip-logo.well {
+/* [data-tone] too: .well[data-tone="white"] sets colour at the same weight as .strip-logo.well and
+   was winning in the built page (the drawn mark came out ink, not the station's deep colour). */
+.strip-logo.well[data-tone="white"] {
   position: relative;
   display: grid;
   flex: none;
@@ -83,7 +85,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -98,7 +100,8 @@
   flex: none;
   max-width: 55%;
   overflow: hidden;
-  font: 400 17px / 1 var(--font-name);
+  /* Room for the tails of g, y and p: this box clips, so its line must be taller than the type. */
+  font: 400 17px / 20px var(--font-name);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -125,7 +128,7 @@
 
 .strip-song {
   overflow: hidden;
-  font: 400 18px / 1 var(--font-label);
+  font: 400 18px / 20px var(--font-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -138,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 17px;
+  min-height: 15px;
 }
 
 .strip-bar {
@@ -198,8 +201,12 @@
 }
 
 .strip-foot {
+  /* The strip's rows must not squeeze it: a flex item that clips shrinks below its own text, and
+     on a 15 px line the commas and the tails of y and g were cut off. */
+  flex: none;
   overflow: hidden;
-  padding-top: 5px;
+  padding: 4px 0 1px;
+  line-height: 17px;
   border-top: 2px dotted rgb(42 26 46 / 0.4);
   color: var(--ink-soft);
   font-size: 15px;

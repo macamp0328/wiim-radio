@@ -410,6 +410,11 @@ describe('the logo', () => {
     expect(container.querySelector('[data-mark]')).toHaveTextContent('TC');
   });
 
+  it('tells the stylesheet how many letters the mark has, so three can be drawn smaller', () => {
+    const { container } = draw(row({ name: 'KEXP 90.3', logo: '' }));
+    expect(container.querySelector('[data-mark]')).toHaveAttribute('data-len', '3');
+  });
+
   it('never loads a logo that is not a plain http or https address', () => {
     const { container } = draw(row({ logo: 'javascript:alert(1)' }));
     expect(container.querySelector('img')).toBeNull();
