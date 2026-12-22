@@ -22,7 +22,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Iterable, List, Optional
 
-from onair import badges, history, nowplaying, schedule, traits
+from onair import art, badges, history, nowplaying, schedule, traits
 from onair.stations import Station
 
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -134,14 +134,19 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
     return {"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})}
 
 
-def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: Iterable[dict] = ()) -> dict:
+def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: Iterable[dict] = (),
+                cover: str = "") -> dict:
     """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
     is for (now). A song long over (`song_is_over`) gives way to `after_the_song`. `worn` is the
-    station's badges, as `badges.station_badges` said from its song log."""
+    station's badges, as `badges.station_badges` said from its song log, and `cover` the art looked
+    up (art.py) for the song in `entry`, used only where the card still shows that song with none
+    of its own."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
     if song_is_over(info, entry.get("since"), at):
         info = after_the_song(on)
+    if cover and art.subject(st, info):
+        info = {**info, "art": cover}
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),
@@ -158,12 +163,16 @@ class NowPlayingCache:
     Every good answer is also offered to `history` (the song log), when there is one. The log is
     also where each station's badges come from (badges.py), so with no log there are none.
 
+    `finder` (art.py) looks up cover art, in its own time, for the songs whose station sends none;
+    with none, only the stations' own art is shown.
+
     `guide` (the programme guide) names the show on air for the feeds that do not, before the
     answer reaches the card or the log. It is asked from memory: no station is contacted for it.
     """
 
     def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
-                 guide: Optional["schedule.Guide"] = None):
+                 guide: Optional["schedule.Guide"] = None, finder: Optional["art.Finder"] = None):
+        self.finder = finder
         self.stations = stations
         self.history = history
         self.guide = guide
@@ -192,6 +201,9 @@ class NowPlayingCache:
             self._badges_now(st, at)                # kept up while nobody is looking, too
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
+            song = art.subject(st, self._entries[st.slot]["info"])
+        if self.finder:
+            self.finder.want(song)
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
         """Call it with the lock held."""
@@ -240,6 +252,13 @@ class NowPlayingCache:
             self._badges[st.slot] = []
         return self._badges[st.slot]
 
+    def _cover(self, st: Station) -> str:
+        """The art found for the song on the station's card, or "". Call it with the lock held."""
+        entry = self._entries.get(st.slot)
+        if not (self.finder and entry):
+            return ""
+        return self.finder.known(art.subject(st, entry["info"]))
+
     def _with_show(self, st: Station, info: dict, at: float) -> dict:
         """The feed's answer with the guide's show on air added. A fault in the guide costs the
         show and nothing else: the card and the song log still get what the feed said."""
@@ -276,7 +295,8 @@ class NowPlayingCache:
             threading.Thread(target=self.refresh, daemon=True).start()
         with self._lock:
             now = time.time()
-            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now, self._badges_now(st, now))
+            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now, self._badges_now(st, now),
+                                self._cover(st))
                     for st in self.stations]
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.

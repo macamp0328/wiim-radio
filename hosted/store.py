@@ -8,10 +8,11 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
 
     pk                              sk              data                            kept
     NOW                             <station>       {"entry", "health", "on",       until replaced
-                                                     "looked", "badges"}
+                                                     "looked", "badges", "art"}
     HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days
     GUIDE                           <station>       what `Guide.held` gives         until replaced
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
+    ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
     COUNT#<what>                    <when>          `used`, a number, and no data   2 days
 
@@ -43,6 +44,8 @@ HISTORY_SECONDS = history.KEEP_DAYS * 24 * 3600
 NOW = "NOW"
 GUIDE = "GUIDE"
 VIDEO = "VIDEO"
+ART = "ART"
+ART_MISS_SECONDS = 30 * 24 * 3600      # then asked again: a sleeve may have been added since
 LEASE = "LEASE"
 COUNT = "COUNT"
 
@@ -186,14 +189,19 @@ class Store:
 
     # ---- what is on air, one item a station --------------------------------------
     def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None,
-                    looked: Optional[float] = None, badges: Optional[list] = None) -> None:
+                    looked: Optional[float] = None, badges: Optional[list] = None,
+                    art: Optional[dict] = None) -> None:
         """`entry` and `health` as `live.settle` and `live.settle_health` return them, and `on` as
         `live.on_and_next` does, kept here so that /api/now need not read the whole guide. `looked`
         is when the poller asked, whether or not the feed answered, and `badges` what
-        `badges.station_badges` said, which the next round hands back to it."""
+        `badges.station_badges` said, which the next round hands back to it. `art` is what the
+        poller knows of cover art for the song in `entry`: its `key`, and the `url` found ("" for
+        none) or how many `tries` at finding out have failed."""
         item = {"entry": entry, "health": health, "on": on or {}, "looked": looked}
         if badges:
             item["badges"] = badges
+        if art:
+            item["art"] = art
         self._put(NOW, name, item)
 
     def station(self, name: str) -> Optional[dict]:
@@ -202,6 +210,21 @@ class Store:
     def stations(self) -> Dict[str, dict]:
         """Every station's item by name, in one read."""
         return {item["sk"]: json.loads(item["data"]) for item in self.table.query(NOW) if self._live(item)}
+
+    # ---- cover art ---------------------------------------------------------------
+    @staticmethod
+    def _art_pk(key: str) -> str:
+        return f"{ART}#{hashlib.sha256(key.encode('utf-8')).hexdigest()}"
+
+    def art(self, key: str) -> Optional[str]:
+        """The cover art found for a song (`art.Song.key`), "" when there is none, or None when
+        nobody has found out."""
+        kept = self._get(self._art_pk(key), ART)
+        return None if kept is None else kept["url"]
+
+    def put_art(self, key: str, url: str) -> None:
+        self._put(self._art_pk(key), ART, {"url": url},
+                  expires=None if url else self._clock() + ART_MISS_SECONDS)
 
     # ---- the song log ------------------------------------------------------------
     def add_play(self, entry: dict) -> None:

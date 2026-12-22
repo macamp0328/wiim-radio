@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v63 (22 Dec 2026): Cover art for stations that send none
+
+- New: when a station names a song but sends no picture, On Air looks the sleeve up in MusicBrainz and the Cover Art Archive and shows it on the lock screen. It shows nothing when it is not sure, and it can take a minute to arrive (#174).
+- Fixed: a station sending "RETURN_TO_PROGRAM" between songs no longer shows it as a song.
+
 ## v62 (22 Dec 2026): The new page is now On Air
 
 - New: `http://onair.local/` is the new boombox page, and the old pages are gone (#85). Last 10, Save, Share, Guide and Stop are along the bottom. More, at the top, has the screensaver, the signal map, the status page and your saved songs.

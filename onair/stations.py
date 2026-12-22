@@ -176,7 +176,7 @@ STATIONS: List[Station] = [
     Station(11, "WQXR 105.9", "New York", "Classical", "128k MP3",
             "https://stream.wqxr.org/wqxr", "wqxr", "",
             "https://media.wnyc.org/i/500/500/c/80/1/wqxr_1_1.png",
-            traits={**_look(350, 0.68, "swell", 7, 40.71, -74.0, "America/New_York", 105.9), "timing": "start_and_length", "guide": "wqxr", "feed_zone": "America/New_York",
+            traits={**_look(350, 0.68, "swell", 7, 40.71, -74.0, "America/New_York", 105.9), "timing": "start_and_length", "guide": "wqxr", "feed_zone": "America/New_York", "artist_is": "composer",
                     "delay": _delay(50, "3 pieces, 45 to 69 s"),
                     "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
     Station(12, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",

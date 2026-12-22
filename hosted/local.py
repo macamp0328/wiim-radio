@@ -27,6 +27,7 @@ from urllib.parse import quote, urlsplit
 
 from hosted import api, auth, poller
 from hosted import store as storage
+from onair import art
 
 GUIDE_EVERY = 300        # seconds, as template.yaml has it
 
@@ -100,7 +101,7 @@ def keep_fresh(store: storage.Store) -> None:
             if not refreshed or began - refreshed >= GUIDE_EVERY:
                 refreshed = began
                 poller.refresh(store)
-            poller.poll(store)
+            poller.poll(store, look=art.find)
         except Exception as e:
             print(f"A round went wrong: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(1.0, api.POLL_EVERY - (time.monotonic() - began)))

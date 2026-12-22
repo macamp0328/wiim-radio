@@ -423,6 +423,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
+| MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
 time and the length. WNCU publishes neither, so it never shows one.
@@ -479,6 +480,30 @@ what each observation rests on: which streams were seen to open with an advert o
 (KEXP and WFUV on one of three looks, WXPN and WUNC on two), which carry song titles, which
 feeds give a song's length, and so on. An answer nobody has checked shows as "?".
 
+### Cover art
+
+A station's own cover art is always used (KEXP, KCRW, The Current, WXPN and 104.5 Dave FM send
+it; WWOZ and KUTX have a field for it that was empty on every play looked at). For any other song
+On Air looks the sleeve up by artist and title, preferring the album the feed names, in
+MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is
+shown, so the picture can arrive a little after it does. The page shows cover art on the lock
+screen only.
+
+No art is better than wrong art: a compilation, a live recording or a various-artists collection is
+only used when the station names that very album, and nothing is looked up for WQXR, whose feed
+gives the composer, so any recording of the piece would look like a match. Programmes and talk are
+never looked up. Each song is looked up once and a miss is remembered.
+
+Scored on 22 Dec 2026 against 95 songs from the stations that send no art (KUTX, WFUV, WWOZ,
+WYEP, WBGO, WNCU and WQXR): 64 got a sleeve, 8 were WQXR's and are never looked up, and 23 got
+none. The sleeves were looked at where the same one had come up in a first pass (52); the other 12
+were judged by the album's name, and none seemed wrong. Four show a real release of the song that
+is not the album the station named. Apple's iTunes search would have found about 73 of the same
+87, faster and more reliably, but Apple only allows its artwork to be used to promote its own
+store. MusicBrainz is often too busy to answer (about two searches in five that day, even at one a
+second), so a sleeve can take a minute to appear, and some songs end before it does.
+`tests/test_art.py` holds the plays and the answers.
+
 ## Where the programme guide comes from
 
 Each station publishes its schedule its own way, so `schedule.py` has a reader per kind, and
@@ -526,6 +551,8 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 - It asks every station what it is playing once a minute, round the clock, for the song log
   (every 20 seconds while the page is open), and reads each station's programme schedule every
   30 minutes or every 6 hours.
+- For a song whose station sends no cover art it asks MusicBrainz (artist, title and album) and
+  the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).
 - Once a day it asks ipwho.is which city the house's internet address is in, for the signal map
   (`"listener_place": "off"` stops that).
 - Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
