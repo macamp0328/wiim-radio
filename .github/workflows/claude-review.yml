@@ -71,6 +71,7 @@ jobs:
             5. Project rules in AGENTS.md (docs kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
             6. In docs, skills and agent instructions: anything untrue of the code, or that weakens a safety rule without the pull request saying so.
 
+            If you find a secret, give only its file and line and say it must be revoked. Never quote any part of its value.
             Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
             Do NOT claim newer GitHub Action versions (such as @v7) or model IDs do not exist based on older training data.
             Never use em dashes in your review.

@@ -39,6 +39,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("review_notice.py", notice)
         self.assertIn("### Automatic Code Review: Claude", review, "the title review_notice.py looks for")
 
+    def test_the_reviewer_never_quotes_a_secret(self):
+        # It does not wait for the secret scan, so it can meet one that the scan is about to refuse.
+        self.assertIn("Never quote any part of its value.", self.claude)
+
     def test_the_claude_reviewer_names_its_model(self):
         self.assertRegex(self.claude, r"claude_args: '--model claude-sonnet-5-6 ")
 
