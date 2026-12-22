@@ -22,9 +22,10 @@ export interface ApiError {
   /**
    * `network`: the server did not answer. `timeout`: it took too long. `busy`: a switch is
    * already underway (409; see `switching`). `setup`: YouTube Music needs setting up first (502).
+   * `locked`: a hosted site wants its password (401; the Mac dashboard never says so).
    * `http`: any other refusal or failure the server explained.
    */
-  kind: 'network' | 'timeout' | 'busy' | 'setup' | 'http';
+  kind: 'network' | 'timeout' | 'busy' | 'setup' | 'locked' | 'http';
   message: string;
   status?: number;
   /** For `busy`: the switch that is underway. */
@@ -117,7 +118,7 @@ export function createClient(options: ClientOptions = {}) {
       return {
         ok: false,
         error: {
-          kind: b.needs_setup ? 'setup' : 'http',
+          kind: response.status === 401 ? 'locked' : b.needs_setup ? 'setup' : 'http',
           message: messageOf(parsed, 'That did not work'),
           status: response.status,
         },
@@ -144,6 +145,8 @@ export function createClient(options: ClientOptions = {}) {
     status: () => call<StatusAnswer>('GET', '/api/status'),
     version: () => call<VersionAnswer>('GET', '/api/version'),
     // ---- actions ----
+    /** A hosted site only. The session is a cookie that no script can read. */
+    login: (password: string) => call<{ ok: boolean }>('POST', '/api/auth/login', { password }),
     /** Switch the whole house to a station. Nothing here starts playback on this phone. */
     play: (slot: number) => call<PlayResult>('POST', `/api/play/${slot}`),
     stop: () => call<{ ok: boolean }>('POST', '/api/stop'),

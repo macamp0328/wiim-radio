@@ -81,7 +81,12 @@ export interface StationRow extends Station {
 
 export type Connection = 'loading' | 'ok' | 'down';
 
+/** What came of a password: let in, wrong, too many tries (or a fault), or no answer. */
+export type Unlocked = 'in' | 'wrong' | 'later' | 'offline';
+
 export interface Actions {
+  /** Hand the hosted site's password in. */
+  unlock(password: string): Promise<Unlocked>;
   /** Play a station in the current mode: the whole house, or this phone. */
   play(slot: number): Promise<void>;
   /** Stop whatever the current mode is playing. */
@@ -126,6 +131,8 @@ export interface OnAir {
   /** The first answer has arrived (or the server could not be reached). */
   ready: boolean;
   connection: Connection;
+  /** The hosted site wants its password before it answers. Never true on the Mac dashboard. */
+  locked: boolean;
   /** The server has streamers (`/api/now` has `devices`). A hosted server has none. Never read the address bar. */
   inHouse: boolean;
   /** House or This phone. Always `phone` when the page is not in the house. */
@@ -203,6 +210,7 @@ export interface Store {
 interface State {
   now: NowAnswer | null;
   connection: Connection;
+  locked: boolean;
   failures: number;
   skew: number;
   mode: Mode;
@@ -259,6 +267,7 @@ export function createStore(options: StoreOptions): Store {
   let state: State = {
     now: seed?.now ?? null,
     connection: seed ? 'ok' : 'loading',
+    locked: false,
     failures: 0,
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
@@ -329,6 +338,7 @@ export function createStore(options: StoreOptions): Store {
     return {
       ready: s.connection !== 'loading',
       connection: s.connection,
+      locked: s.locked,
       inHouse,
       mode,
       stations,
@@ -380,7 +390,10 @@ export function createStore(options: StoreOptions): Store {
       if (state.toast?.id === id) set({ toast: null });
     }, TOAST_MS);
   }
-  const fail = (e: ApiError): void => toast(e.message);
+  const fail = (e: ApiError): void => {
+    if (e.kind === 'locked') void refresh();
+    else toast(e.message);
+  };
 
   // ---- the poll of /api/now ----
 
@@ -418,6 +431,11 @@ export function createStore(options: StoreOptions): Store {
     const seq = ++loadSeq;
     const result = await client.now();
     if (seq !== loadSeq) return; // a newer ask is on its way
+    if (!result.ok && result.error.kind === 'locked') {
+      // Whatever this phone plays goes on: its sound comes from the station, not from this server.
+      set({ locked: true, failures: 0 });
+      return;
+    }
     if (!result.ok) {
       const failures = state.failures + 1;
       // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
@@ -428,6 +446,7 @@ export function createStore(options: StoreOptions): Store {
     const previousCount = state.savedCount;
     set({
       now: answer,
+      locked: false,
       failures: 0,
       connection: 'ok',
       skew: answer.now ? answer.now - clock() : state.skew, // phone clocks drift; use the server's
@@ -437,6 +456,17 @@ export function createStore(options: StoreOptions): Store {
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
     if (!state.saved.loading && (state.saved.at === null || moved)) void loadSaved();
+  }
+
+  async function unlock(password: string): Promise<Unlocked> {
+    const result = await client.login(password);
+    if (result.ok) {
+      await refresh();
+      return state.locked ? 'later' : 'in';
+    }
+    const { kind } = result.error;
+    if (kind === 'locked') return 'wrong';
+    return kind === 'network' || kind === 'timeout' ? 'offline' : 'later';
   }
 
   // ---- things fetched on request ----
@@ -467,6 +497,7 @@ export function createStore(options: StoreOptions): Store {
       } as Partial<State>);
     } else {
       set({ [key]: { ...mine, loading: false, error: result.error.message } } as Partial<State>);
+      if (result.error.kind === 'locked') void refresh(); // which finds the page locked
     }
   }
 
@@ -495,6 +526,7 @@ export function createStore(options: StoreOptions): Store {
           : { ...now, loading: false, error: result.error.message },
       },
     });
+    if (!result.ok && result.error.kind === 'locked') void refresh();
   }
 
   // ---- playing ----
@@ -721,6 +753,7 @@ export function createStore(options: StoreOptions): Store {
   // ---- actions ----
 
   const actions: Actions = {
+    unlock,
     play: (slot) => (derive(state).mode === 'house' ? playHouse(slot) : playPhone(slot)),
     stop: async () => {
       if (derive(state).mode === 'house') await stopHouse();

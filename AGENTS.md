@@ -43,8 +43,8 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
 hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB, imports onair/, never house/
   store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
   poller.py             The one-minute station poller and the guide refresher (`python3 -m hosted.poller` runs one real round)
-  api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret; auth.py for #93
-  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`)
+  api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
+  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
   package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
   template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
   tests/                Offline tests, run by dev.py check and not by the Mac's preflight
