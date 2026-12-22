@@ -23,7 +23,8 @@ answers the page. The music itself never goes through either: a phone gets it st
 - **On a new AWS account, that limit can grow.** AWS raises it by itself as the account is used, and then a flood
   could cost more than $5 a day. The site can have its own, lower caps once the limit is 108 or more: ask AWS for a
   higher one (free: Service Quotas, AWS Lambda, Concurrent executions), then run `python3 -m hosted.deploy api` again.
-  It says "too few to divide up" for as long as the limit is too low. In a flood, use `off`.
+  It says "too few to divide up" for as long as the limit is too low. AWS may also pass 108 by itself, so until the
+  caps are set, run it again once a month or so. In a flood, use `off`.
 - The code's storage is a fraction of a cent a year. The domain costs what it does today.
 
 ## Choices to make first
