@@ -57,6 +57,8 @@ class Machine:
             return json.dumps({} if self.copies is None else {"ReservedConcurrentExecutions": self.copies})
         if action == "put-function-concurrency":
             self.copies = int(option("--reserved-concurrent-executions"))
+        if action == "delete-function-concurrency":
+            self.copies = None
         if action == "list-objects-v2":
             return json.dumps({"Contents": [{"Key": key, "LastModified": f"2026-12-2{n}T10:00:00+00:00"}
                                             for n, key in enumerate(("older.zip", "now.zip", "newer.zip"))]})
@@ -84,7 +86,9 @@ class Machine:
             if self.fails:
                 self.stacks.pop(name, None)     # as --on-stack-failure DELETE does
                 return ""
-            self.stacks[name] = {"parameters": {}, "outputs": {"Bucket": "b"} if name == deploy.FIRST
+            before = self.stacks.get(name, {}).get("parameters", {})
+            given = {k: v for k, v in self.pending.items() if v is not None}
+            self.stacks[name] = {"parameters": {**before, **given}, "outputs": {"Bucket": "b"} if name == deploy.FIRST
                                  else {"ApiUrl": URL, "ApiName": "api"}}
         if action == "delete-stack":
             self.stacks.pop(option("--stack-name"), None)
