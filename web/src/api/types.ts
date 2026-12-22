@@ -400,11 +400,14 @@ export interface YouTubeConfigResult {
 /** Where sound comes out. `house` is the WiiM streamers; `phone` is this device's own speaker. */
 export type Mode = 'house' | 'phone';
 
-export type PhoneStatus = 'stopped' | 'loading' | 'playing' | 'error';
+/** `paused` keeps the station: Play joins the live stream again. `error` is a try that is over. */
+export type PhoneStatus = 'stopped' | 'loading' | 'playing' | 'paused' | 'error';
 
 /** What this device itself is playing (the "This phone" side). */
 export interface PhoneState {
   /** The slot being played here, or null when nothing is. */
   slot: number | null;
   status: PhoneStatus;
+  /** The signal is gone: the stream dropped or would not start, and did not come back at once. */
+  lost?: boolean;
 }

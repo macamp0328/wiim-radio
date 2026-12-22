@@ -1,7 +1,8 @@
 // The one store every feature reads. It polls `/api/now` the way today's page does (every 30
-// seconds, a quick second look when the answer is old, paused while the page is hidden), measures
-// song progress by the server's clock, remembers House or This phone on the device, and owns every
-// action. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
+// seconds, a quick second look when the answer is old), pausing while the page is hidden unless this
+// phone plays. It measures song progress by the server's clock, remembers House or This phone on the
+// device, owns every action, and gets a dropped stream back with a growing wait and an end to it. It
+// has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import type { ApiError, Client, Result } from './client';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -44,6 +45,17 @@ export const TOAST_MS = 4000;
 /** The key the device remembers House or This phone under. Shared with today's page. */
 export const MODE_KEY = 'mode';
 
+// ---- This phone: getting a dropped stream back ----
+
+/** The waits between tries at a stream that dropped. After the last one the phone gives up. */
+export const RETRY_MS = [1000, 2000, 5000, 10_000, 20_000, 30_000, 60_000, 60_000];
+/** A stream that has made no sound for this long is gone, whatever the browser says. */
+export const STALL_MS = 15_000;
+/** Longer for a station that has not made a sound yet: a slow start is not tried again. */
+export const FIRST_STALL_MS = 45_000;
+/** Sound for this long and the signal is good again: the next drop starts from the first wait. */
+export const STEADY_MS = 20_000;
+
 // ---- what the store shows ----
 
 export interface Toast {
@@ -64,7 +76,7 @@ export interface Resource<T> {
 
 /** A station as the keys need it: the server's row plus what the page knows about it. */
 export interface StationRow extends Station {
-  /** Latched: playing in the current mode (a phone stream that is still loading counts). */
+  /** Latched: playing in the current mode (a phone stream that is loading or paused counts). */
   playing: boolean;
   /** Being tuned: the house is switching to it, or this phone's stream is loading. */
   tuning: boolean;
@@ -86,6 +98,12 @@ export interface Actions {
   play(slot: number): Promise<void>;
   /** Stop whatever the current mode is playing. */
   stop(): Promise<void>;
+  /** This phone only, whatever the mode: fall silent and keep the station. */
+  pausePhone(): void;
+  /** This phone only: join the live stream of the station it holds, or of `slot`. */
+  resumePhone(slot?: number): Promise<void>;
+  /** This phone only: take the station off. */
+  stopPhone(): void;
   /** Choose House or This phone. Ignored when the page is not in the house. It is remembered. */
   setMode(mode: Mode): void;
   /** Ask `/api/now` again now. */
@@ -306,7 +324,7 @@ export function createStore(options: StoreOptions): Store {
       const playing =
         mode === 'house'
           ? !switchingHere && houseLive && leader?.slot === st.slot
-          : phoneHere && (s.phone.status === 'playing' || s.phone.status === 'loading');
+          : phoneHere && s.phone.status !== 'error';
       const key = songKey(st.title, st.artist);
       const song = isSong(st);
       return {
@@ -533,61 +551,179 @@ export function createStore(options: StoreOptions): Store {
     await followUps();
   }
 
+  // ---- this phone ----
+
   // True from the moment a new stream replaces a live one until the new one plays (or fails). Setting a
   // new `src` on a playing audio element can raise `pause` for the old stream after the new one is
-  // set; that is the old stream letting go, not someone pausing, so it must not stop the new one.
+  // set; that is the old stream letting go, not someone pausing, so it must not pause the new one.
   let swapping = false;
+  /** Each connect has its own number, so a late refusal from an old one says nothing. */
+  let connection = 0;
+  /** This station has made sound here: a failure now is a drop to try again, not a "no". */
+  let heard = false;
+  /** Tries since the sound was last steady. */
+  let tries = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  let steadyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Forget the try in hand and every wait: what follows is a fresh start. */
+  function settle(): void {
+    clearTimeout(retryTimer);
+    clearTimeout(stallTimer);
+    clearTimeout(steadyTimer);
+    retryTimer = stallTimer = steadyTimer = undefined;
+    swapping = false;
+    connection++;
+    tries = 0;
+  }
+
+  function watchForSilence(): void {
+    if (stallTimer !== undefined) return;
+    stallTimer = setTimeout(
+      () => {
+        stallTimer = undefined;
+        if (state.phone.status === 'loading') lose();
+      },
+      heard ? STALL_MS : FIRST_STALL_MS,
+    );
+  }
 
   function stopPhone(): void {
-    swapping = false;
+    settle();
     set({ phone: { slot: null, status: 'stopped' } });
     audio.stop();
+  }
+
+  /** Silent, with the station kept: asked for, or taken by a call or another app. */
+  function hold(): void {
+    const { slot, status } = state.phone;
+    if (slot === null || (status !== 'playing' && status !== 'loading')) return;
+    settle();
+    set({ phone: { slot, status: 'paused' } });
+  }
+
+  function pausePhone(): void {
+    hold();
+    audio.pause();
+  }
+
+  /** No sound and no more tries. The stream is paused, not dropped: the lock screen keeps Play. */
+  function giveUp(lost: boolean): void {
+    const { slot } = state.phone;
+    if (slot === null) return;
+    settle();
+    set({ phone: { slot, status: 'error', ...(lost ? { lost } : {}) } });
+    audio.pause();
+    // In This phone the player says it, with a key to try again. Anywhere else a toast must.
+    if (derive(state).mode !== 'phone') toast('Could not play stream on this device');
+  }
+
+  /** The stream dropped, stalled or would not start. Try again after a wait, for a while. */
+  function lose(): void {
+    const { slot, status, lost } = state.phone;
+    if (slot === null || status === 'paused' || status === 'error') return;
+    if (retryTimer !== undefined) return; // the next try is already on its way
+    clearTimeout(stallTimer);
+    clearTimeout(steadyTimer);
+    stallTimer = steadyTimer = undefined;
+    swapping = false;
+    const wait = heard ? RETRY_MS[tries] : undefined;
+    if (wait === undefined) {
+      giveUp(true);
+      return;
+    }
+    tries++;
+    // One hiccup is not worth a word. A second failure, or no network at all, is the signal gone.
+    const gone = lost || tries > 1 || globalThis.navigator?.onLine === false;
+    set({ phone: { slot, status: 'loading', ...(gone ? { lost: true } : {}) } });
+    audio.bridge(); // now, not at the next try: a dead stream takes its player with it
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      void connect();
+    }, wait);
+  }
+
+  /** Join the live stream of the station this phone holds. */
+  async function connect(): Promise<void> {
+    const { slot } = state.phone;
+    const url = state.now?.stations.find((s) => s.slot === slot)?.url;
+    if (!url) {
+      stopPhone();
+      return;
+    }
+    const mine = ++connection;
+    clearTimeout(stallTimer);
+    stallTimer = undefined;
+    watchForSilence();
+    // A station that has played here has a player on the lock screen, and loading it again empties
+    // that for a moment: a retry, the network coming back, or Play after a pause.
+    if (heard) audio.bridge();
+    try {
+      await audio.play(url);
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : '';
+      if (mine !== connection || name === 'AbortError') return; // another try replaced this one
+      if (name === 'NotAllowedError')
+        giveUp(false); // the browser said no: only a tap can help
+      else lose();
+    }
   }
 
   async function playPhone(slot: number): Promise<void> {
     const station = state.now?.stations.find((s) => s.slot === slot);
     if (!station) return;
-    if (
-      state.phone.slot === slot &&
-      (state.phone.status === 'playing' || state.phone.status === 'loading')
-    )
-      return;
+    const { phone } = state;
+    const same = phone.slot === slot;
+    // Already on it. A stream that is being got back is not: a tap tries at once.
+    const coming = phone.status === 'loading' && !phone.lost && retryTimer === undefined;
+    if (same && (phone.status === 'playing' || coming)) return;
     if (!station.url) {
       toast(`No stream URL available for ${station.name}`);
       return;
     }
-    swapping = state.phone.slot !== null && state.phone.status !== 'error';
-    set({ phone: { slot, status: 'loading' } });
-    try {
-      await audio.play(station.url);
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return; // another play replaced this one
-      if (state.phone.slot === slot && state.phone.status !== 'error') {
-        swapping = false;
-        set({ phone: { slot, status: 'error' } });
-        toast(`Could not start ${station.name} on this device`);
-      }
-    }
+    const live = phone.status === 'playing' || phone.status === 'loading';
+    settle();
+    swapping = !same && phone.slot !== null && live;
+    heard = same && heard;
+    set({ phone: { slot, status: 'loading', ...(same && phone.lost ? { lost: true } : {}) } });
+    await connect();
   }
 
   const unlisten = audio.subscribe((event: AudioEvent) => {
-    const { slot, status } = state.phone;
+    const { slot, status, lost } = state.phone;
     if (slot === null) return;
     if (event === 'playing') {
+      // Also the browser taking the sound back by itself, after a call.
+      clearTimeout(retryTimer);
+      clearTimeout(stallTimer);
+      clearTimeout(steadyTimer);
+      retryTimer = stallTimer = undefined;
+      steadyTimer = setTimeout(() => {
+        tries = 0;
+      }, STEADY_MS);
       swapping = false;
+      heard = true;
       set({ phone: { slot, status: 'playing' } });
+    } else if (event === 'paused') {
+      if (!swapping) hold(); // a pause nobody here asked for: a call, another app, the earphones out
+    } else if (status === 'paused' || status === 'error') {
+      // A held stream may die on the line. Play joins afresh, so it does not matter.
     } else if (event === 'waiting') {
       // Not the end of a swap: the old stream's trailing `pause` can still come after this.
-      set({ phone: { slot, status: 'loading' } });
-    } else if (event === 'error') {
-      swapping = false;
-      set({ phone: { slot, status: 'error' } });
-      if (status !== 'error') toast('Could not play stream on this device');
-    } else if (event === 'paused') {
-      if (swapping) return; // the old stream letting go while the new one starts
-      if (status === 'playing' || status === 'loading') stopPhone();
-    } else if (event === 'ended') stopPhone();
+      clearTimeout(steadyTimer);
+      set({ phone: { slot, status: 'loading', ...(lost ? { lost } : {}) } });
+      watchForSilence();
+    } else lose(); // 'error', or 'ended': a live stream has no end of its own
   });
+
+  // The network is back: do not sit out the wait.
+  const onOnline = () => {
+    if (state.phone.slot === null || state.phone.status !== 'loading' || !heard) return;
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+    void connect();
+  };
 
   async function stopHouse(): Promise<void> {
     switchSeq++;
@@ -726,6 +862,12 @@ export function createStore(options: StoreOptions): Store {
       if (derive(state).mode === 'house') await stopHouse();
       else stopPhone();
     },
+    pausePhone,
+    resumePhone: async (slot) => {
+      const to = slot ?? state.phone.slot;
+      if (to !== null) await playPhone(to);
+    },
+    stopPhone,
     setMode(mode) {
       if (!state.now?.devices) return; // a hosted page has only This phone
       if (mode !== 'house' && mode !== 'phone') return;
@@ -761,9 +903,12 @@ export function createStore(options: StoreOptions): Store {
 
   function start(): void {
     if (!state.now) void refresh();
+    globalThis.addEventListener?.('online', onOnline);
     if (!polling) return;
     interval = setInterval(() => {
-      if (!document.hidden) void refresh();
+      // A phone that plays is being listened to, locked or not: the lock screen must keep up.
+      const { status } = state.phone;
+      if (!document.hidden || status === 'playing' || status === 'loading') void refresh();
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', onVisible);
   }
@@ -775,6 +920,7 @@ export function createStore(options: StoreOptions): Store {
     for (const t of extraLooks) clearTimeout(t);
     extraLooks.clear();
     document.removeEventListener('visibilitychange', onVisible);
+    globalThis.removeEventListener?.('online', onOnline);
   }
 
   return {
@@ -789,6 +935,7 @@ export function createStore(options: StoreOptions): Store {
     getSnapshot: () => snapshot,
     destroy() {
       stopTimers();
+      settle();
       unlisten();
       listeners.clear();
     },
