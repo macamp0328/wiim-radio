@@ -291,7 +291,7 @@ describe('Save', () => {
     expect(save).toHaveAttribute('aria-pressed', 'true');
     expect(save).toHaveTextContent('SAVED');
     expect(save).toHaveAttribute('data-tone', 'pink');
-    expect(said(store)).toBe('Added to "On Air" on YouTube Music');
+    expect(said(store)).toBe('Added to "On Air, late evenings" on YouTube Music');
   });
 
   it('shows a song that is already in the saved list, and says so when pressed', async () => {
@@ -300,7 +300,7 @@ describe('Save', () => {
     expect(save).toHaveTextContent('SAVED');
     expect(save).toHaveAttribute('aria-pressed', 'true');
     await tap(save);
-    expect(said(store)).toBe('Already in "On Air"');
+    expect(said(store)).toBe('Already in "On Air, late evenings"');
     expect(save).toHaveTextContent('SAVED');
   });
 
