@@ -432,7 +432,7 @@
   /* the same above, for an accent on a capital */
   margin: -0.1em -4px 0;
   /* below, room for a tail and no more, or a third line would show the tops of its letters */
-  padding: 0.1em 4px 0.08em;
+  padding: 0.1em 4px 0.12em;
   overflow: hidden;
   font: 700 38px / 1.05 var(--font-hand);
   overflow-wrap: anywhere;
