@@ -1,7 +1,7 @@
 name: Claude PR Review
 
-# Started by the CI workflow (ci.yml) for a push to a pull request that brings new code, after the
-# checks pass; never by a push itself. Ask for one by hand at any time:
+# Started by the CI workflow (ci.yml) for every push to a pull request, beside the checks; never by
+# a push itself. Ask for one by hand at any time:
 #   gh workflow run "Claude PR Review" -f pr_number=<number>
 #
 # It runs on Miles's Claude membership only, never on a pay-per-use API key. When it cannot run (the
@@ -69,6 +69,7 @@ jobs:
             3. Live WiiM streamer safety (streamers are often switched off; never interrupt playback unexpectedly; back up presets before writing).
             4. Sound quality first (no audio re-encoding; honest measured bitrates).
             5. Project rules in AGENTS.md (docs kept current and a changelog.d/ fragment added instead of editing CHANGELOG.md or hardcoding a version number when behavior changes; no em dashes in docs or UI; mobile-first 390px UI).
+            6. In docs, skills and agent instructions: anything untrue of the code, or that weakens a safety rule without the pull request saying so.
 
             Do NOT nitpick formatting, naming taste, or suggest speculative abstractions.
             Do NOT claim newer GitHub Action versions (such as @v7) or model IDs do not exist based on older training data.
