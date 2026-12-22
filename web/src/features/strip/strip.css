@@ -59,6 +59,16 @@
   translate: 0 2px;
 }
 
+/* Paused: Play, in the logo's own square, and over the Last 10 link as the logo is. */
+.key.strip-play {
+  z-index: 2;
+  flex: none;
+  gap: 4px;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+}
+
 .strip-main {
   display: flex;
   flex: none;

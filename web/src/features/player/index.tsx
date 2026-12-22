@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type StationRow, useOnAir } from '../../api';
-import { Key, Paper, PlayIcon } from '../../theme';
+import { Key, Paper } from '../../theme';
 import { ANTENNA_JOKES, hasDial } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
 import { useLockPicture } from './picture';
@@ -10,8 +10,8 @@ import './player.css';
  * The engine layer over the deck: no box of its own. The audio element itself lives in the data
  * layer (`createBrowserAudio`, driven by `actions.play` and `actions.stop` while the mode is This
  * phone), so there is one speaker and one truth. This layer adds what the page around the audio
- * needs: the Media Session (lock screen and headset controls), Play while the phone is paused, and
- * what is said when the signal is gone.
+ * needs: the Media Session (lock screen and headset controls) and what is said when the signal is
+ * gone. Play for a paused phone is in the strip, where the paused thing is.
  */
 export default function Player() {
   const { mode, phone, stations, actions } = useOnAir();
@@ -46,21 +46,6 @@ export default function Player() {
   }, [ours, resumePhone, pausePhone, stopPhone]);
 
   if (mode !== 'phone' || !station) return null;
-  if (phone.status === 'paused') {
-    return (
-      <div className="player-retry">
-        <Key
-          tone="amber"
-          depth="low"
-          onClick={() => void resumePhone()}
-          aria-label={`Play ${station.name} on this phone`}
-        >
-          <PlayIcon size={18} />
-          Play
-        </Key>
-      </div>
-    );
-  }
   const trying = phone.status === 'loading' && phone.lost;
   if (!trying && phone.status !== 'error') return null;
   return (

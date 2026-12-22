@@ -212,8 +212,8 @@ progress with `useServerClock()` and `songProgress(station, now)`, which use the
 `src/api/index.ts` lists everything exported.
 
 **This phone** (`phone.slot`, `phone.status`) is `loading`, `playing`, `paused` or `error`. A paused
-station stays latched and on the lock screen, and Play joins the live stream again: that is what a
-lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
+station stays latched and on the lock screen, and Play (in the strip, in the square the station's
+picture leaves) joins the live stream again: that is what a lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
 `stopPhone` act on the phone whatever the mode). A stream that drops or goes quiet is tried again
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
 says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
