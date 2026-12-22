@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v44 (22 Dec 2026): WWOZ keeps up with its songs
+
+- Fixed: WWOZ no longer shows the same song for half an hour (#48). Its website was handing out a
+  stored answer for 30 minutes at a time. The dashboard now gets the current one, still asking
+  WWOZ for a new answer at most once a minute.
+- Changed: WWOZ's last 10 songs now fill in properly. In a 90 minute test the old way caught 4
+  songs and the new way 25.
+
 ## v43 (22 Dec 2026): On Air gets its own icons
 
 - New: an app icon for the new page: a cream boombox built like a station key, on amber. Add `/next/` to a phone's home screen to see it. The browser tab shows one station key with its lamp lit. Today's page keeps its old icon until the swap (#85).
