@@ -17,25 +17,27 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 9px 12px 11px;
-  font: 400 16px / 1.1 var(--font-label);
+  padding: 9px var(--space-3) 11px;
+  font: 400 var(--text-4) / 1.1 var(--font-label);
 }
 
 .saved-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .saved-status-name {
   min-width: 0;
-  font: 400 15px / 1.1 var(--font-name);
+  font: 400 var(--text-3) / 1.1 var(--font-name);
 }
 
 .saved-playlist {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  --may-cut: ellipsis; /* the YouTube Music screen has the whole name */
+  line-height: var(--lh-label-clip);
   text-align: right;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -60,10 +62,10 @@
 
 .key.saved-key {
   flex: 1;
-  height: 40px;
-  padding: 0 4px;
-  border-radius: 10px;
-  font-size: 13px;
+  height: var(--tap-min);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  font-size: var(--text-1);
   white-space: nowrap;
 }
 
@@ -80,25 +82,6 @@
 }
 
 /* ---- the paper list ---------------------------------------------------------------------- */
-.saved-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 2px solid var(--ink);
-}
-
-.saved-head > .paper-title {
-  min-width: 0;
-  border-bottom: 0;
-}
-
-.saved-count {
-  flex: none;
-  font: 400 16px / 1 var(--font-label);
-  text-transform: uppercase;
-}
-
 .saved-list {
   margin: 0;
   padding: 0;
@@ -116,7 +99,7 @@
   flex: none;
   width: 46px;
   color: var(--hand-red);
-  font: 600 16px / 1 var(--font-hand);
+  font: 600 var(--text-4) / 1 var(--font-hand);
   text-transform: uppercase;
 }
 
@@ -124,18 +107,24 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
+/* As on Last 10: a long title takes a second line before it is cut, and the room at the right is
+   for the last letter, which leans past its own width. The room below is for the tails, which
+   Android draws a little lower than the line has room for. */
 .saved-title {
+  display: -webkit-box;
+  padding: 0 3px 2px 0;
+  margin-bottom: -2px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.saved-title {
-  font: 700 20px / 1.1 var(--font-hand);
+  --may-cut: ellipsis; /* whole lines, from the third on */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: 700 var(--text-7) / var(--lh-hand-clip) var(--font-hand);
+  overflow-wrap: anywhere;
 }
 
 .saved-sub {
@@ -149,11 +138,14 @@
 .saved-badge {
   flex: none;
   padding: 1px 5px;
-  border: 1.5px solid var(--ink);
+  border: var(--border-fine) solid var(--ink);
   border-radius: 7px;
-  font: 400 13px / 1 var(--font-label);
+  font: 400 var(--text-1) / 1 var(--font-label);
   text-transform: uppercase;
+  text-align: center;
   white-space: nowrap;
+  /* "Pending sync" becomes "In playlist" in the same room, and the names beside them line up */
+  min-width: calc(12ch + 2 * (5px + var(--border-fine)));
 }
 
 .saved-badge[data-kind="ok"] {
@@ -161,11 +153,11 @@
 }
 
 .saved-badge[data-kind="pending"] {
-  background: #ffd98a;
+  background: var(--amber-pale);
 }
 
 .saved-badge[data-kind="error"] {
-  background: #ffb3a6;
+  background: var(--red-pale);
 }
 
 .saved-badge[data-kind="none"] {
@@ -174,27 +166,46 @@
 
 /* It takes a line of its own, and then more, before it loses the station's name. */
 .saved-who {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  font: 600 16px / 1.1 var(--font-hand);
+  font: 600 var(--text-4) / 1.1 var(--font-hand);
   overflow-wrap: anywhere;
 }
 
+/* It lies over the names, which keep their room: a press on Share moves nothing. */
+.saved-who[data-copied] > :first-child {
+  visibility: hidden;
+}
+
 .saved-copied {
+  position: absolute;
+  top: 0;
+  left: 0;
   color: var(--hand-red);
+  white-space: nowrap;
 }
 
 .key.saved-song-key {
-  flex: none;
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   padding: 0;
+}
+
+.key.saved-song-key,
+.saved-key-room {
+  flex: none;
+}
+
+/* The play key comes when the song has been matched: its place is kept while that can happen. */
+.saved-key-room {
+  width: var(--tap-min);
 }
 
 .saved-problem {
   margin: 2px 0 0 53px;
   color: var(--hand-red);
-  font: 600 15px / 1.05 var(--font-hand);
+  font: 600 var(--text-3) / 1.05 var(--font-hand);
   overflow-wrap: anywhere;
 }
 
@@ -203,9 +214,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 10px 0;
-  font: 600 20px / 1.15 var(--font-hand);
+  font: 600 var(--text-7) / 1.15 var(--font-hand);
 }
 
 .saved-reason {
@@ -215,24 +226,24 @@
 
 .key.saved-retry {
   flex: none;
-  height: 40px;
-  font-size: 13px;
+  height: var(--tap-min);
+  font-size: var(--text-1);
 }
 
 .saved-old {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--hand-red);
-  font: 400 16px / 1.1 var(--font-label);
+  font: 400 var(--text-4) / 1.1 var(--font-label);
   text-transform: uppercase;
 }
 
 .saved-foot {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   color: var(--ink-soft);
-  font: 400 15px / 1.1 var(--font-label);
+  font: 400 var(--text-3) / 1.1 var(--font-label);
   text-align: center;
   text-transform: uppercase;
 }

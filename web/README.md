@@ -26,7 +26,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
-| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at twelve sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/next/`, at `/` or anywhere. |
@@ -147,6 +147,7 @@ colour: the tokens are in `tokens.css`, and `pixel.ts` keeps borders even on a p
 | `Led` | `tone` (`green` `amber` `red` `off`), `size`, `blink`, `label` | Pair a lamp with text; give `label` only when it is the sole word |
 | `Paper`, `PaperRow` | `title` | The handwritten sheet and a ruled line |
 | `ScreenFrame` | `title`, `aside`, `backHref`, `backLabel`, `bare` | The shell draws it; features rarely need it |
+| `ScreenAside` | children | Small text at the right of the screen's own heading, for a screen without a fixed `aside` whose text changes ("9 saved"). Draw it anywhere in the screen |
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
 | `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open the deck and the wide side panel are `inert`, so Tab stays in the sheet |
 | `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
@@ -286,8 +287,8 @@ The bench builds with the page (in its own chunk), so a preview can show every s
 **the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
-360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 915x412 (a phone on its side) and at
-1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
+(Miles's phone on its side), 915x412 and 1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
 | It says | It means |

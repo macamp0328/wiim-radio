@@ -17,7 +17,7 @@ import {
 import { readCss } from '../../theme/readCss';
 import Status, { STATUS_EVERY_MS } from './index';
 import { ARM_MS, BOUNCE_MS } from './useBringUpToDate';
-import { DOING } from './words';
+import { DOING, titleFirst } from './words';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -127,7 +127,7 @@ describe('station feeds', () => {
       kexp.getAttribute('aria-controls') ?? '',
     ) as HTMLElement;
     expect(within(details).getByText("Source: The station's own feed")).toBeInTheDocument();
-    expect(within(details).getByText(/^Says: OutKast \/ Aquemini \(.*ago\)$/)).toBeInTheDocument();
+    expect(within(details).getByText(/^Says: Aquemini, OutKast \(.*ago\)$/)).toBeInTheDocument();
     expect(within(details).getByText(/^The feed gives no song lengths/)).toBeInTheDocument();
     expect(
       within(details).getByText(/^Programme schedule: The station's weekly time slots\. 20 shows/),
@@ -158,9 +158,25 @@ describe('station feeds', () => {
     expect(
       screen.getByText('Its key still shows the last good answer, greyed out.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/^Last said: Arcade Fire \/ Everything Now \(.*\)$/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Last said: Everything Now, Arcade Fire \(.*\)$/)).toBeInTheDocument();
+  });
+});
+
+describe('what a feed said, title first', () => {
+  const on = (title: string, artist: string, note?: string) => ({ title, artist, note });
+  it.each([
+    ['OutKast / Aquemini', undefined, 'Aquemini, OutKast'],
+    ['OutKast / Aquemini', on('Another one', 'Someone'), 'Aquemini, OutKast'],
+    // The store knows where the artist ends, whatever the names hold.
+    ['A / B / C', on('C', 'A / B'), 'C, A / B'],
+    ['A / B / C', on('B / C', 'A'), 'B / C, A'],
+    // A programme's or a note's name is one thing.
+    ['News / Talk', on('News / Talk', ''), 'News / Talk'],
+    ['Off air / back at 6', on('', '', 'Off air / back at 6'), 'Off air / back at 6'],
+    ['Here & Now', undefined, 'Here & Now'],
+    ['', undefined, ''],
+  ])('%s', (said, station, want) => {
+    expect(titleFirst(said, station)).toBe(want);
   });
 });
 

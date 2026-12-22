@@ -5,7 +5,7 @@ import { Led } from './Led';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
 import { readCss } from './readCss';
-import { LinkRow, ScreenFrame } from './Screen';
+import { LinkRow, ScreenAside, ScreenFrame } from './Screen';
 import { Sheet } from './Sheet';
 import { Toast } from './Toast';
 
@@ -70,6 +70,18 @@ describe('ScreenFrame and LinkRow', () => {
     const back = within(region).getByRole('link', { name: 'Back to More' });
     expect(back).toHaveAttribute('href', '#/more');
     expect(back).toHaveAttribute('data-tone', 'amber');
+  });
+
+  it('lets a screen fill the small text beside its heading, or draws it in place without a frame', () => {
+    const { unmount } = render(
+      <ScreenFrame title="Saved songs">
+        <ScreenAside>9 saved</ScreenAside>
+      </ScreenFrame>,
+    );
+    expect(screen.getByRole('banner')).toHaveTextContent('Saved songs9 saved');
+    unmount();
+    render(<ScreenAside>9 saved</ScreenAside>);
+    expect(screen.getByText('9 saved')).toBeInTheDocument();
   });
 
   it('goes back to the deck unless told otherwise, and can be bare', () => {

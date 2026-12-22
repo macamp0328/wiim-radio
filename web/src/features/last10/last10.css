@@ -9,11 +9,11 @@
   top: 0;
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--tap);
   margin: 0;
   padding: 0;
-  border-bottom: 2px solid var(--ink);
-  font: 700 26px / 1.1 var(--font-hand);
+  border-bottom: var(--border-mid) solid var(--ink);
+  font: 700 var(--text-8) / 1.1 var(--font-hand);
   overflow-wrap: anywhere;
 }
 
@@ -29,7 +29,7 @@
 
 .last10-said {
   padding: 10px 0 6px;
-  font: 600 20px / 1.15 var(--font-hand);
+  font: 600 var(--text-7) / 1.15 var(--font-hand);
 }
 
 /* An empty line takes no room, but stays in the page for screen readers. */
@@ -37,11 +37,31 @@
   padding: 0;
 }
 
+/* With no songs yet the words are written on the first ruled line, and the rest of the ten lines
+   stay blank: the sheet opens at its full height, and does not grow when the songs come. */
+.last10-said[data-ruled] {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.last10-said[data-ruled],
+.last10-try,
+.last10-blank,
+.last10-row {
+  min-height: 53px;
+  border-bottom: var(--border-hair) solid var(--rule-blue);
+}
+
+/* The key to try again, on a line of its own. */
+.last10-try {
+  display: flex;
+  align-items: center;
+}
+
 .key.last10-retry {
-  width: max-content;
-  height: 40px;
-  margin-bottom: 14px;
-  font-size: 13px;
+  height: var(--tap-min);
+  font-size: var(--text-1);
 }
 
 .last10-list {
@@ -53,31 +73,33 @@
 .last10-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 53px;
+  gap: var(--space-2);
   padding: 3px 0;
-  border-bottom: 1px solid var(--rule-blue);
+}
+
+/* What is written arrives; the ruled line under it is there already. */
+.last10-row > * {
   animation: rowIn var(--dur-row) var(--ease-out) backwards;
+  animation-delay: inherit;
 }
 
 .last10-when {
   flex: none;
   width: 34px;
   color: var(--hand-red);
-  font: 600 17px / 1 var(--font-hand);
+  font: 600 var(--text-5) / 1 var(--font-hand);
   white-space: nowrap;
 }
 
 .last10-day {
   display: block;
-  font-size: 13px;
+  font-size: var(--text-1);
 }
 
 .last10-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 
@@ -85,25 +107,38 @@
 .last10-title {
   display: -webkit-box;
   overflow: hidden;
+  --may-cut: ellipsis; /* whole lines, from the third on */
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font: 700 20px / 1.05 var(--font-hand);
+  font: 700 var(--text-7) / var(--lh-hand-clip) var(--font-hand);
   overflow-wrap: anywhere;
+}
+
+/* The handwriting leans past its own width; the room keeps the last letter from being cut. */
+.last10-title,
+.last10-artist {
+  padding-right: 3px;
+}
+
+/* Android draws the tails a little lower than the line has room for. */
+.last10-title {
+  padding-bottom: 2px;
+  margin-bottom: -2px;
 }
 
 .last10-sub {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  font: 600 16px / 1.05 var(--font-hand);
+  min-height: 1lh; /* a song with no artist keeps the line, where "(saved)" will stand */
+  font: 600 var(--text-4) / var(--lh-hand-clip) var(--font-hand);
 }
 
-/* The handwriting leans past its own width; the room keeps the last letter from being cut. */
 .last10-artist {
-  padding-right: 3px;
   min-width: 0;
   overflow: hidden;
+  --may-cut: ellipsis;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,13 +150,13 @@
 .last10-keys {
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .last10-hint {
   padding: 9px 0 2px;
   color: var(--ink-soft);
-  font: 600 17px / 1.15 var(--font-hand);
+  font: 600 var(--text-5) / 1.15 var(--font-hand);
   text-align: center;
 }
 

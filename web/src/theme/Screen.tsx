@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BackIcon, ChevronIcon } from './icons';
 import { KeyLink } from './Key';
+
+/** The place at the right of the heading: null until it is drawn, undefined outside a frame. */
+const AsideSlot = createContext<HTMLElement | null | undefined>(undefined);
 
 export interface ScreenFrameProps {
   /** The heading, and the name of the region for screen readers. */
@@ -29,6 +33,7 @@ export function ScreenFrame({
   bare,
   children,
 }: ScreenFrameProps) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     // It takes focus when it opens (shell/useScreenNav), so a screen reader hears where it is.
     <section
@@ -40,16 +45,33 @@ export function ScreenFrame({
       {bare ? null : (
         <header className="screen-head">
           <h2 className="screen-title">{title}</h2>
-          {aside ? <span className="screen-aside">{aside}</span> : null}
+          {aside ? (
+            <span className="screen-aside">{aside}</span>
+          ) : (
+            <span className="screen-aside" ref={setSlot} />
+          )}
         </header>
       )}
-      <div className="screen-body">{children}</div>
+      <div className="screen-body">
+        <AsideSlot.Provider value={slot}>{children}</AsideSlot.Provider>
+      </div>
       <KeyLink className="screen-back" tone="amber" href={backHref}>
         <BackIcon size={20} />
         {backLabel}
       </KeyLink>
     </section>
   );
+}
+
+/**
+ * Small text at the right of the screen's own heading, for a screen that has something to say there
+ * that changes ("9 saved"). For one without a fixed `aside`. On the bench, outside a frame, it is
+ * drawn where it stands.
+ */
+export function ScreenAside({ children }: { children: ReactNode }) {
+  const slot = useContext(AsideSlot);
+  if (slot === undefined) return <p className="screen-aside">{children}</p>;
+  return slot ? createPortal(children, slot) : null;
 }
 
 export interface LinkRowProps {

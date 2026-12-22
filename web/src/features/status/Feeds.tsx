@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import type { Feed, StatusAnswer } from '../../api';
+import { type Feed, type StatusAnswer, useOnAir } from '../../api';
 import { ChevronIcon, Led, type LedTone, Panel } from '../../theme';
-import { feedAge, feedDetails, feedSaid, feedsSummary } from './words';
+import { feedAge, feedDetails, feedSaid, feedsSummary, titleFirst } from './words';
 
 function lamp(f: Feed): LedTone {
   if (f.state === 'ok') return 'green';
@@ -66,6 +66,7 @@ export function Feeds({
   initialOpen?: readonly number[];
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(initialOpen));
+  const { stations } = useOnAir();
   const heading = useId();
   const summary = feedsSummary(status.feeds);
   const toggle = (slot: number) =>
@@ -85,7 +86,13 @@ export function Feeds({
         {status.feeds.map((feed) => (
           <Row
             key={feed.slot}
-            feed={feed}
+            feed={{
+              ...feed,
+              said: titleFirst(
+                feed.said,
+                stations.find((s) => s.slot === feed.slot),
+              ),
+            }}
             now={status.now}
             open={open.has(feed.slot)}
             onToggle={() => toggle(feed.slot)}

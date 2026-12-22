@@ -474,7 +474,7 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  padding: 6px 12px 10px 14px;
+  padding: 6px 12px 0 14px;
   /* the sheet itself never scrolls: .sheet-body does, so the close key stays put */
   overflow: hidden;
   border: var(--border) solid var(--ink);
@@ -506,8 +506,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* room for a focus ring, as in .screen-body */
-  padding: 6px 6px 2px;
+  /* room for a focus ring, as in .screen-body. The room at the foot scrolls with the list, so a
+     long one runs to the paper's edge and is not cut off above it */
+  padding: 6px 6px 12px;
   margin: -6px -6px 0;
   scroll-padding-block: 8px;
 }

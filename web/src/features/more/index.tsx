@@ -19,8 +19,11 @@ import { savedLine, streamersLine, youtubeLine } from './words';
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
 // A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
 
+/** Rows held for the streamers until the server has named them, so the page below stays put. */
+const HELD = [0, 1, 2];
+
 /** The way into Status, drawn as in F: who is there (amber for one that needs a look), then the key. */
-function Streamers({ devices }: { devices: readonly Device[] }) {
+function Streamers({ devices, note }: { devices: readonly Device[] | null; note: string }) {
   const title = useId();
   return (
     <Panel className="more-streamers" aria-labelledby={title}>
@@ -28,7 +31,7 @@ function Streamers({ devices }: { devices: readonly Device[] }) {
         Streamers
       </h3>
       <ul className="more-streamer-list">
-        {devices.map((d) => {
+        {(devices ?? []).map((d) => {
           const look = needsLook(d);
           return (
             <li className="more-streamer" key={d.ip}>
@@ -40,18 +43,24 @@ function Streamers({ devices }: { devices: readonly Device[] }) {
             </li>
           );
         })}
+        {devices
+          ? null
+          : HELD.map((i) => <li className="more-streamer" key={i} aria-hidden="true" />)}
       </ul>
       <KeyLink className="more-status-key" href="#/status">
         <StatusIcon size={21} />
         Open the status page
       </KeyLink>
-      <p className="more-note">{streamersLine(devices)}</p>
+      <p className="more-note">{note}</p>
     </Panel>
   );
 }
 
 export default function More() {
-  const { inHouse, devices, savedCount, saved, youtube } = useOnAir();
+  const { inHouse, devices, savedCount, saved, youtube, ready, connection, stations } = useOnAir();
+  // Until the first answer the page is taken for the house, which is the only place it runs today.
+  const answered = ready && (connection !== 'down' || stations.length > 0);
+  const house = inHouse || !answered;
   // Today's own set-up page, on the server this page came from (decision 13: it is not rebuilt).
   const https = safeHref(new URL('/https', window.location.href).href);
   return (
@@ -62,14 +71,25 @@ export default function More() {
         sub="Where the stations are, and the time there"
         href="#/map"
       />
-      {inHouse ? <Streamers devices={devices} /> : null}
+      {house ? (
+        <Streamers
+          devices={answered ? devices : null}
+          note={
+            answered
+              ? streamersLine(devices)
+              : ready
+                ? 'Could not reach the radio'
+                : 'Looking for the streamers...'
+          }
+        />
+      ) : null}
       <LinkRow
         icon={<HeartIcon size={24} />}
         title="Saved songs"
-        sub={savedLine(savedCount, saved.data, youtube)}
+        sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
         href="#/saved"
       />
-      {inHouse && https ? (
+      {house && https ? (
         <LinkRow
           icon={<PhoneIcon size={24} />}
           title="Full screen and HTTPS"

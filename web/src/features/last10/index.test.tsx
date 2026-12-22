@@ -21,6 +21,9 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 
 const rows = () => screen.queryAllByRole('listitem');
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent;
+/** The sheet has ten ruled lines whatever is on it, so it never changes height. */
+const lines = (view: { container: HTMLElement }) =>
+  view.container.querySelectorAll('[data-ruled], .last10-try, .last10-row, .last10-blank').length;
 const said = (view: { container: HTMLElement }) =>
   view.container.querySelector('[aria-live="polite"]')?.textContent;
 
@@ -32,6 +35,7 @@ describe('last10', () => {
     expect(playing?.slot).toBe(4);
     expect(heading()).toBe('The Current: the last 10');
     expect(rows()).toHaveLength(10);
+    expect(document.querySelectorAll('.last10-blank')).toHaveLength(0);
     expect(rows()[0]).toHaveTextContent('now');
     expect(rows()[0]).toHaveTextContent(playing?.title ?? '');
     expect(rows()[1]).not.toHaveTextContent('now');
@@ -113,6 +117,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Nothing logged yet.');
+    expect(lines(view)).toBe(10);
   });
 
   it('says it is looking until the list comes', async () => {
@@ -123,6 +128,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Looking...');
+    expect(lines(view)).toBe(10);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
@@ -134,6 +140,7 @@ describe('last10', () => {
     );
     await settle();
     expect(said(view)).toBe('Could not load the last 10.');
+    expect(lines(view)).toBe(10);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     });
