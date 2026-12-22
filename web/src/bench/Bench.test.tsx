@@ -6,8 +6,10 @@ import Bench, { Piece } from './Bench';
 import { benchId, benchPages, type FoundBench } from './discover';
 import { type BenchState, defineBench } from './types';
 
-// Drawing every piece in every state takes about 4 s, too near the usual limit of 5 s.
-const EVERY_PIECE_MS = 15_000;
+// Drawing every piece in every state takes about 1.5 s on a quiet Mac and 6 s or more when it is
+// busy (#164), so that test gets a long limit of its own. The unknown-id check draws nothing big
+// and keeps the usual limit, so a slow machine cannot fail it.
+const EVERY_PIECE_MS = 30_000;
 
 describe('bench discovery', () => {
   it('turns a file path into an id', () => {
@@ -24,18 +26,20 @@ describe('bench discovery', () => {
   });
 
   it(
-    'shows every piece on #/bench/all and says so for an unknown id',
+    'shows every piece on #/bench/all',
     () => {
-      const { unmount } = render(<Bench id="all" />);
+      render(<Bench id="all" />);
       for (const page of benchPages) {
         expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
       }
-      unmount();
-      render(<Bench id="nope" />);
-      expect(screen.getByRole('alert')).toHaveTextContent('nope');
     },
     EVERY_PIECE_MS,
   );
+
+  it('says so for an unknown id', () => {
+    render(<Bench id="nope" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('nope');
+  });
 });
 
 const Data = createContext('none');
