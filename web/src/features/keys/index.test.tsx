@@ -9,6 +9,10 @@ import {
   sampleSet,
   useOnAir,
 } from '../../api';
+import { createSampleAudio } from '../../api/audio';
+import { createClient } from '../../api/client';
+import { createSampleServer } from '../../api/sample';
+import { createStore } from '../../api/store';
 import { readCss } from '../../theme/readCss';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, StationKey } from './StationKey';
@@ -43,6 +47,61 @@ function withStore(set: SampleSetName, switchMs?: number) {
 }
 
 const keys = () => screen.getAllByRole('button');
+
+// The tray's foot slides with the strip (keys.css). A box that was there while the page was loading
+// would slide on the first answer too, up to 83 px, on every visit.
+describe('the tray on a first load', () => {
+  const tray = () => document.querySelector('.keys-tray');
+
+  it('is a new box for the first keys when the first ask failed', async () => {
+    const server = createSampleServer({ set: 'stopped' });
+    let down = true;
+    const store = createStore({
+      client: createClient({
+        fetch: async (path, init) => {
+          if (down) throw new TypeError('no network');
+          return server.fetch(path, init);
+        },
+      }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Keys />
+      </OnAirProvider>,
+    );
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(store.getSnapshot()).toMatchObject({ ready: true, stations: [] });
+    const empty = tray();
+    down = false;
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(keys().length).toBeGreaterThan(0);
+    expect(tray()).not.toBe(empty);
+  });
+
+  it.each(['stopped', 'hosted', 'locked'] as const)(
+    'is a new box for the first answer: %s',
+    async (set) => {
+      const { store } = createSampleStore({ set, ask: true });
+      render(
+        <OnAirProvider store={store}>
+          <Keys />
+        </OnAirProvider>,
+      );
+      const loading = tray();
+      expect(loading?.querySelectorAll('.stkey')).toHaveLength(0);
+      await waitFor(() => expect(keys().length).toBeGreaterThan(0));
+      const known = tray();
+      expect(known).not.toBe(loading);
+      // and the same one from then on
+      if (set === 'locked') await act(() => store.getSnapshot().actions.unlock('right'));
+      await act(() => store.getSnapshot().actions.refresh());
+      expect(tray()).toBe(known);
+    },
+  );
+});
 const keyOf = (slot: number) => {
   const el = document.querySelector<HTMLButtonElement>(`.stkey[data-station="${slot}"]`);
   if (!el) throw new Error(`no key for slot ${slot}`);
