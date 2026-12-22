@@ -102,7 +102,7 @@ Worker rules
 Only you merge, one at a time. All of these must be true:
 
 1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`.
-2. The newest automatic review names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. A push that only merges `main` or changes docs gets no new review; the one before it counts.
+2. The newest automatic review names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. Every push gets a new review, one that only merges `main` or changes docs too, so wait for the newest.
 3. You have read the diff yourself, and it does what the issue asked and no more.
 4. If it touches playback or presets, Miles has said yes to this one.
 
