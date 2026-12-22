@@ -6,6 +6,7 @@ import type { Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
+import { useScreenInView } from './useScreenInView';
 import { closeSheet, useScreenNav } from './useScreenNav';
 
 const Bench = lazy(() => import('../bench/Bench'));
@@ -98,7 +99,9 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
   const screen = stackedScreen(route);
   const sheet = route.name === 'last10' ? route : null;
   // Focus, Escape and the Back button, for every screen and the sheet.
-  useScreenNav(sheet ? 'last10' : (screen ?? 'deck'));
+  const view = sheet ? 'last10' : (screen ?? 'deck');
+  useScreenNav(view);
+  useScreenInView(view, wide);
 
   return (
     <div className="shell" data-wide={wide ? 'true' : 'false'}>

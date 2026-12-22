@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OnAirSample } from '../api';
 import { Shell } from '../shell/Shell';
+import { toNewAddress } from '../shell/testNav';
 import { readCss } from './readCss';
 
 beforeEach(() => {
@@ -19,28 +20,20 @@ const page = () =>
     </OnAirSample>,
   );
 
-/** A new address takes the page a few turns of the clock, one after another. One long wait can end
-    before them when the machine stalls; short ones in a row cannot. */
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 6; i++) await new Promise<void>((r) => setTimeout(r, 4));
-  });
 const link = (name: RegExp | string) => screen.getByRole('link', { name });
 const quiet = () => document.activeElement?.hasAttribute('data-quiet');
 
 /** A finger on a link: Safari gives a tapped link no focus, so none is given here. */
 async function tap(element: HTMLElement) {
   fireEvent.pointerDown(element);
-  act(() => element.click());
-  await settle();
+  await toNewAddress(() => element.click());
 }
 
 /** Enter on a link that has the focus. */
 async function press(element: HTMLElement) {
   act(() => element.focus());
   fireEvent.keyDown(element, { key: 'Enter' });
-  act(() => element.click());
-  await settle();
+  await toNewAddress(() => element.click());
 }
 
 describe('the ring on focus the page moved', () => {
