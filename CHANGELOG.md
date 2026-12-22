@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v54 (22 Dec 2026): Claude review check no longer goes red on a GitHub hiccup
+
+- Fixed: when GitHub failed to list a pull request's comments, the Claude review check could fail after Claude had already posted its review (#170). It now tries three times, and if GitHub still will not say, it logs that and passes without posting a notice.
+
 ## v53 (22 Dec 2026): The hosted site can now watch the stations
 
 - New: the part of the hosted site (#33) that asks every station once a minute what is on, keeps the
