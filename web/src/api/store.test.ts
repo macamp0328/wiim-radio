@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio } from './audio';
-import type { Client, Result } from './client';
+import { type Client, createClient, type Result } from './client';
 import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
 import { needsLook } from './helpers';
 import { sampleListeners } from './sample';
@@ -12,6 +12,9 @@ import {
   MODE_KEY,
   type OnAir,
   REFRESH_MS,
+  RETRY_MS,
+  STALL_MS,
+  STEADY_MS,
   type Store,
 } from './store';
 import type { GuideAnswer, HistoryAnswer, NowAnswer } from './types';
@@ -293,34 +296,65 @@ describe('playing on this phone', () => {
     expect(view(s).phone.status).toBe('loading');
   });
 
-  it('says so when the speaker refuses', async () => {
+  it('gives up at once when the browser refuses, and does not call that a lost signal', async () => {
     const s = sample('hosted', { audio: createSampleAudio({ start: 'fail' }) });
     await view(s).actions.play(5);
     expect(view(s).phone).toEqual({ slot: 5, status: 'error' });
-    expect(view(s).toast?.message).toBe('Could not start WXPN 88.5 on this device');
     expect(view(s).playing).toBeNull();
+    expect(view(s).toast).toBeNull(); // the player says it, with Try again
   });
 
-  it('says so once when the stream drops', async () => {
-    const audio = createSampleAudio();
-    const s = sample('hosted', { audio });
+  it('says it in a toast when the house is chosen and the phone stream cannot be had', async () => {
+    const audio = createSampleAudio({ start: 'hold' });
+    const s = sample('house', { audio });
+    view(s).actions.setMode('phone');
     await view(s).actions.play(5);
-    await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
+    view(s).actions.setMode('house');
     audio.emit('error');
-    expect(view(s).phone.status).toBe('error');
     expect(view(s).toast?.message).toBe('Could not play stream on this device');
   });
 
-  it('stops by itself when the speaker is paused from outside, or the stream ends', async () => {
+  it('holds the station when the speaker is paused from outside, and does not try again', async () => {
+    vi.useFakeTimers();
+    const audio = createSampleAudio();
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    audio.emit('paused'); // a call, another app, the earphones out
+    expect(view(s).phone).toEqual({ slot: 5, status: 'paused' });
+    expect(view(s).playingSlot).toBe(5);
+    expect(view(s).phoneLive).toBe(false);
+    expect(view(s).canStop).toBe(true);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(s.audio.log).toHaveLength(1); // it does not fight for the sound
+    audio.emit('error'); // the held stream dies on the line: nothing changes
+    expect(view(s).phone).toEqual({ slot: 5, status: 'paused' });
+  });
+
+  it('plays again by itself when the browser takes the sound back after a call', async () => {
+    const audio = createSampleAudio();
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    audio.emit('paused');
+    audio.emit('playing');
+    expect(view(s).phone).toEqual({ slot: 5, status: 'playing' });
+  });
+
+  it('pauses when asked, and Play joins the live stream again', async () => {
     const audio = createSampleAudio();
     const s = sample('hosted', { audio });
     await view(s).actions.play(5);
     await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
-    audio.emit('paused');
+    view(s).actions.pausePhone();
+    expect(view(s).phone).toEqual({ slot: 5, status: 'paused' });
+    expect(audio.log.at(-1)).toBe('pause');
+    audio.emit('paused'); // the pause the page asked for, arriving: nothing new
+    expect(view(s).phone.status).toBe('paused');
+    await view(s).actions.resumePhone();
+    const url = view(s).stations.find((r) => r.slot === 5)?.url;
+    expect(audio.log.at(-1)).toBe(`play ${url}`); // the stream again, not the old buffer
+    await vi.waitFor(() => expect(view(s).phone.status).toBe('playing'));
+    await view(s).actions.stop();
     expect(view(s).phone).toEqual({ slot: null, status: 'stopped' });
-    await view(s).actions.play(5);
-    audio.emit('ended');
-    expect(view(s).phone.slot).toBeNull();
   });
 
   it('does nothing about a key that is already playing here, and stops on Stop', async () => {
@@ -343,6 +377,150 @@ describe('playing on this phone', () => {
     await view(t).actions.play(1);
     expect(view(t).toast?.message).toBe('No stream URL available for KUTX 98.9');
     expect(view(t).phone.slot).toBeNull();
+  });
+});
+
+describe('getting a dropped stream back on this phone', () => {
+  /** A phone that has been playing station 5, on a speaker that then waits to be told. */
+  async function dropped(event: 'error' | 'ended' = 'error') {
+    vi.useFakeTimers();
+    const audio = createSampleAudio({ start: 'hold' });
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    audio.emit('playing');
+    audio.emit(event);
+    const plays = () => audio.log.filter((l) => l.startsWith('play ')).length;
+    return { s, audio, plays };
+  }
+
+  it.each(['error', 'ended'] as const)('tries again after a stream raises %s', async (event) => {
+    const { s, audio, plays } = await dropped(event);
+    expect(view(s).phone).toEqual({ slot: 5, status: 'loading' }); // one hiccup says nothing
+    expect(plays()).toBe(1);
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0);
+    expect(plays()).toBe(2);
+    audio.emit('playing');
+    expect(view(s).phone).toEqual({ slot: 5, status: 'playing' });
+  });
+
+  it('waits longer each time, says the signal is gone, and in the end gives up', async () => {
+    const { s, audio, plays } = await dropped();
+    for (const [i, wait] of RETRY_MS.entries()) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(plays(), `try ${i}`).toBe(i + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays(), `try ${i}`).toBe(i + 2);
+      audio.emit('error');
+      if (i + 1 < RETRY_MS.length) {
+        expect(view(s).phone).toEqual({ slot: 5, status: 'loading', lost: true });
+      }
+    }
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(plays()).toBe(RETRY_MS.length + 1); // an end to it
+  });
+
+  it('takes a stream that goes quiet for good as dropped', async () => {
+    const { s, audio, plays } = await dropped('error');
+    await vi.advanceTimersByTimeAsync(1000);
+    audio.emit('playing');
+    audio.emit('waiting'); // silence, and no word from the browser
+    await vi.advanceTimersByTimeAsync(STALL_MS - 1);
+    expect(plays()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1 + (RETRY_MS[1] ?? 0));
+    expect(plays()).toBe(3);
+    expect(view(s).phone.lost).toBe(true);
+  });
+
+  it('leaves a short buffering alone', async () => {
+    const { audio, plays } = await dropped('error');
+    await vi.advanceTimersByTimeAsync(1000);
+    audio.emit('playing');
+    audio.emit('waiting');
+    await vi.advanceTimersByTimeAsync(STALL_MS / 2);
+    audio.emit('playing');
+    await vi.advanceTimersByTimeAsync(STALL_MS * 2);
+    expect(plays()).toBe(2);
+  });
+
+  it('starts from the first wait again once the sound has been steady', async () => {
+    const { s, audio, plays } = await dropped();
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0);
+    audio.emit('playing');
+    await vi.advanceTimersByTimeAsync(STEADY_MS);
+    audio.emit('error');
+    expect(view(s).phone.lost).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0);
+    expect(plays()).toBe(3);
+  });
+
+  it('a stream that never played is not tried again', async () => {
+    vi.useFakeTimers();
+    const audio = createSampleAudio({ start: 'hold' });
+    const s = sample('hosted', { audio });
+    await view(s).actions.play(5);
+    audio.emit('error');
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(audio.log.filter((l) => l.startsWith('play '))).toHaveLength(1);
+  });
+
+  it('does not sit out the wait when the network comes back', async () => {
+    const { s, plays } = await dropped();
+    const unsubscribe = s.store.subscribe(() => {});
+    window.dispatchEvent(new Event('online'));
+    expect(plays()).toBe(2);
+    unsubscribe();
+  });
+
+  it('a tap tries at once, and Stop or Pause ends the trying', async () => {
+    const { s, audio, plays } = await dropped();
+    void view(s).actions.play(5);
+    expect(plays()).toBe(2);
+    audio.emit('error');
+    view(s).actions.pausePhone();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(plays()).toBe(2);
+    expect(view(s).phone.status).toBe('paused');
+    void view(s).actions.resumePhone();
+    audio.emit('error'); // still no signal: the station has played, so it keeps trying
+    expect(view(s).phone.status).toBe('loading');
+    await view(s).actions.stop();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(plays()).toBe(3);
+  });
+});
+
+describe('news while this phone plays with the page hidden', () => {
+  const hide = (hidden: boolean) =>
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'hidden');
+  });
+
+  it('keeps asking while the phone plays, and not once it is paused', async () => {
+    vi.useFakeTimers();
+    const s = sample('hosted', { audio: createSampleAudio({ start: 'hold' }) });
+    const asked = () => s.server.calls.filter((c) => c === 'GET /api/now').length;
+    // A sample store does not poll: make one that does, on the same pretend server.
+    const audio = createSampleAudio();
+    const store = createStore({
+      client: createClient({ fetch: s.server.fetch }),
+      audio,
+      storage: null,
+      clock,
+    });
+    made.push(store);
+    store.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    await store.getSnapshot().actions.play(5);
+    hide(true);
+    const before = asked();
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    expect(asked()).toBe(before + 3);
+    store.getSnapshot().actions.pausePhone();
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    expect(asked()).toBe(before + 3);
   });
 });
 

@@ -210,6 +210,13 @@ house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar
 progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.
 `src/api/index.ts` lists everything exported.
 
+**This phone** (`phone.slot`, `phone.status`) is `loading`, `playing`, `paused` or `error`. A paused
+station stays latched and on the lock screen, and Play joins the live stream again: that is what a
+lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
+`stopPhone` act on the phone whatever the mode). A stream that drops or goes quiet is tried again
+with a growing wait, about three minutes in all (`RETRY_MS` in `store.ts`), and `phone.lost` says
+the signal is gone. While the phone plays, the store goes on asking for news with the page hidden.
+
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
 `npm run dev:trial` and a production build send the same calls to same-origin `/api`. The built page

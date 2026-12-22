@@ -1,6 +1,7 @@
 // Lock-screen and headset controls for the This phone stream, through the Media Session. The
 // functions here take the session as an argument so a test can hand in a pretend one.
-import { type StationRow, safeHref } from '../../api';
+import type { PhoneStatus, StationRow } from '../../api';
+import type { Picture } from './picture';
 
 /** The slice of `navigator.mediaSession` this piece uses. */
 export interface MediaSessionLike {
@@ -13,24 +14,26 @@ export interface MediaFields {
   title: string;
   artist: string;
   album: string;
-  artwork: { src: string }[];
 }
 
-/** What the lock screen says: the song (or the station when there is none), who plays it, the station. */
+/**
+ * What the lock screen says. The browser's player shows two lines, a title and an "artist", so the
+ * second one carries who is playing, the station and On Air: the song first, so that a long name
+ * cuts the end and not the song. The station and On Air are the "album" too, for a car's screen.
+ */
 export function mediaFields(
-  station: Pick<
-    StationRow,
-    'name' | 'city' | 'title' | 'artist' | 'show' | 'art' | 'logo' | 'kind'
-  >,
+  station: Pick<StationRow, 'name' | 'city' | 'title' | 'artist' | 'show' | 'kind'>,
 ): MediaFields {
   // A programme name stands where a song would: not a song, so the station is the title.
   const programme = station.kind === 'programme';
-  const art = safeHref(station.art) ?? safeHref(station.logo);
+  const song = programme ? '' : (station.title ?? '');
+  const line = song
+    ? [station.artist, station.name]
+    : [(programme ? station.title : station.show) || station.city];
   return {
-    title: (!programme && station.title) || station.name,
-    artist: (programme ? station.title : station.artist) || station.show || station.city || '',
-    album: station.name,
-    artwork: art ? [{ src: art }] : [],
+    title: song || station.name,
+    artist: [...line, 'On Air'].filter(Boolean).join(' · '),
+    album: `${station.name} · On Air`,
   };
 }
 
@@ -43,11 +46,15 @@ export function browserMediaSession(): MediaSessionLike | null {
 
 export interface MediaState {
   station: Parameters<typeof mediaFields>[0] | null;
-  status: 'stopped' | 'loading' | 'playing' | 'error';
+  status: PhoneStatus;
+  picture: Picture;
 }
 
-/** Put the station, song and artist on the lock screen, or take them off when nothing plays here. */
-export function writeMetadata(session: MediaSessionLike, { station, status }: MediaState): void {
+/** Put the station, song, artist and picture on the lock screen, or take them off after a Stop. */
+export function writeMetadata(
+  session: MediaSessionLike,
+  { station, status, picture }: MediaState,
+): void {
   try {
     if (!station || status === 'stopped') {
       session.metadata = null;
@@ -55,10 +62,10 @@ export function writeMetadata(session: MediaSessionLike, { station, status }: Me
       return;
     }
     if (typeof MediaMetadata !== 'undefined') {
-      session.metadata = new MediaMetadata(mediaFields(station));
+      session.metadata = new MediaMetadata({ ...mediaFields(station), artwork: [picture] });
     }
-    // A stream that is still loading is on its way; a failed one waits for Play to try again.
-    session.playbackState = status === 'error' ? 'paused' : 'playing';
+    // A stream that is still loading is on its way; a paused or failed one waits for Play.
+    session.playbackState = status === 'paused' || status === 'error' ? 'paused' : 'playing';
   } catch {
     // A browser that refuses one of these is no reason to break the page.
   }
@@ -66,14 +73,18 @@ export function writeMetadata(session: MediaSessionLike, { station, status }: Me
 
 export interface MediaActions {
   play(): void;
+  pause(): void;
   stop(): void;
 }
 
 /** Play, pause and stop from the lock screen or a headset. Returns the way to let them go. */
-export function bindActions(session: MediaSessionLike, { play, stop }: MediaActions): () => void {
+export function bindActions(
+  session: MediaSessionLike,
+  { play, pause, stop }: MediaActions,
+): () => void {
   const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
     ['play', play],
-    ['pause', stop],
+    ['pause', pause],
     ['stop', stop],
   ];
   for (const [name, handler] of actions) {

@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { createSampleAudio, type Mode, OnAirSample, type SampleSetName, useOnAir } from '../../api';
+import {
+  createSampleAudio,
+  type Mode,
+  OnAirSample,
+  type PhoneState,
+  type SampleSetName,
+  sampleSet,
+  useOnAir,
+} from '../../api';
 import { defineBench } from '../../bench/types';
 import { Key } from '../../theme';
 import Player, { PlayerSwitch } from './index';
@@ -61,6 +69,18 @@ function engine(
   );
 }
 
+// What the phone shows when a stream is held or gone, set up as it stands rather than played out.
+function held(phone: PhoneState) {
+  const set = { ...sampleSet('phone'), phone };
+  return () => (
+    <OnAirSample set={set}>
+      <div style={{ position: 'relative', height: 420 }}>
+        <Player />
+      </div>
+    </OnAirSample>
+  );
+}
+
 export default defineBench({
   title: 'player',
   states: [
@@ -100,6 +120,22 @@ export default defineBench({
       name: 'Player failed (Try again)',
       sample: 'hosted',
       render: engine('hosted', 'fail', 'phone'),
+    },
+    { name: 'Paused', sample: 'phone', render: held({ slot: 2, status: 'paused' }) },
+    {
+      name: 'Signal lost, trying again',
+      sample: 'phone',
+      render: held({ slot: 2, status: 'loading', lost: true }),
+    },
+    {
+      name: 'Signal lost',
+      sample: 'phone',
+      render: held({ slot: 2, status: 'error', lost: true }),
+    },
+    {
+      name: 'Signal lost, no dial number (no joke)',
+      sample: 'phone',
+      render: held({ slot: 3, status: 'error', lost: true }),
     },
     {
       name: 'Player stopped',

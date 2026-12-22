@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react';
-import { useOnAir } from '../../api';
-import { Key } from '../../theme';
+import { useEffect, useRef, useState } from 'react';
+import { type StationRow, useOnAir } from '../../api';
+import { Key, Paper, PlayIcon } from '../../theme';
+import { ANTENNA_JOKES, hasDial } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
+import { useLockPicture } from './picture';
 import './player.css';
 
 /**
  * The engine layer over the deck: no box of its own. The audio element itself lives in the data
  * layer (`createBrowserAudio`, driven by `actions.play` and `actions.stop` while the mode is This
  * phone), so there is one speaker and one truth. This layer adds what the page around the audio
- * needs: the Media Session (lock screen and headset controls) and the way to try again after a
- * failure.
+ * needs: the Media Session (lock screen and headset controls), Play while the phone is paused, and
+ * what is said when the signal is gone.
  */
 export default function Player() {
   const { mode, phone, stations, actions } = useOnAir();
@@ -19,42 +21,87 @@ export default function Player() {
   const lastSlot = useRef<number | null>(null);
   if (phone.slot !== null) lastSlot.current = phone.slot;
 
-  // The station, song and artist, as they change.
-  const { name, city, title, artist, show, art, logo, kind } = station ?? {};
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `station` is rebuilt every answer; its fields are the dependencies
+  // The station, song, artist and picture, as they change.
+  const picture = useLockPicture(station?.art, station?.logo);
+  const { name, city, title, artist, show, kind } = station ?? {};
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `station` and `picture` are rebuilt every time; their fields are the dependencies
   useEffect(() => {
     const session = browserMediaSession();
     if (!session) return;
-    writeMetadata(session, { station, status: phone.status });
-  }, [name, city, title, artist, show, art, logo, kind, phone.status, Boolean(station)]);
+    writeMetadata(session, { station, status: phone.status, picture });
+  }, [name, city, title, artist, show, kind, picture.src, phone.status, Boolean(station)]);
 
-  // Lock-screen controls act on This phone only while it is the target. In House mode a phone
-  // stream that is still going is paused by the browser's own default, which the data layer sees.
-  const { play, stop } = actions;
+  // Lock-screen controls act on this phone's own stream, while This phone is the target or it still
+  // holds a station. In House mode with nothing here they are left alone.
+  const ours = mode === 'phone' || phone.slot !== null;
+  const { resumePhone, pausePhone, stopPhone } = actions;
   useEffect(() => {
     const session = browserMediaSession();
-    if (!session || mode !== 'phone') return;
+    if (!session || !ours) return;
     return bindActions(session, {
-      play: () => {
-        if (lastSlot.current !== null) void play(lastSlot.current);
-      },
-      stop: () => void stop(),
+      play: () => void resumePhone(lastSlot.current ?? undefined),
+      pause: pausePhone,
+      stop: stopPhone,
     });
-  }, [mode, play, stop]);
+  }, [ours, resumePhone, pausePhone, stopPhone]);
 
-  const failed = mode === 'phone' && phone.slot !== null && phone.status === 'error';
-  if (!failed || !station) return null;
+  if (mode !== 'phone' || !station) return null;
+  if (phone.status === 'paused') {
+    return (
+      <div className="player-retry">
+        <Key
+          tone="amber"
+          depth="low"
+          onClick={() => void resumePhone()}
+          aria-label={`Play ${station.name} on this phone`}
+        >
+          <PlayIcon size={18} />
+          Play
+        </Key>
+      </div>
+    );
+  }
+  const trying = phone.status === 'loading' && phone.lost;
+  if (!trying && phone.status !== 'error') return null;
   return (
-    <div className="player-retry">
+    <SignalGone
+      station={station}
+      trying={Boolean(trying)}
+      lost={Boolean(phone.lost)}
+      retry={() => void resumePhone()}
+    />
+  );
+}
+
+/** Which joke is up: the next one each time the signal goes, for as long as the page lives. */
+let turn = 0;
+
+function SignalGone({
+  station,
+  trying,
+  lost,
+  retry,
+}: {
+  station: StationRow;
+  trying: boolean;
+  /** False when the browser refused to start: the signal is fine, so there is no joke to tell. */
+  lost: boolean;
+  retry: () => void;
+}) {
+  const [joke] = useState(() => ANTENNA_JOKES[turn++ % ANTENNA_JOKES.length]);
+  const head = trying ? 'Signal lost. Trying again' : lost ? 'Signal lost' : 'It would not start';
+  return (
+    <Paper className="player-gone" title={head} aria-live="polite">
+      {lost && hasDial(station.name) ? <p className="player-joke">{joke}</p> : null}
       <Key
         tone="red"
-        depth="low"
-        onClick={() => void play(station.slot)}
+        className="player-again"
+        onClick={retry}
         aria-label={`Try ${station.name} again on this phone`}
       >
         Try again
       </Key>
-    </div>
+    </Paper>
   );
 }
 
@@ -70,6 +117,7 @@ export function PlayerSwitch() {
   if (ready && !inHouse) return null;
 
   const failed = mode === 'phone' && phone.slot !== null && phone.status === 'error';
+  const paused = mode === 'phone' && phone.slot !== null && phone.status === 'paused';
   const side = (
     which: 'house' | 'phone',
     label: string,
@@ -86,7 +134,7 @@ export function PlayerSwitch() {
       aria-pressed={mode === which}
       aria-label={[word, note].filter(Boolean).join(', ')}
       onClick={() => {
-        if (which === 'phone' && failed && phone.slot !== null) void actions.play(phone.slot);
+        if (which === 'phone' && (failed || paused)) void actions.resumePhone();
         else actions.setMode(which);
       }}
     >
@@ -107,7 +155,13 @@ export function PlayerSwitch() {
         'PHONE',
         'This phone',
         phoneLive,
-        failed ? 'could not play, tap to try again' : phoneLive ? 'playing' : null,
+        failed
+          ? 'could not play, tap to try again'
+          : paused
+            ? 'paused, tap to play'
+            : phoneLive
+              ? 'playing'
+              : null,
       )}
     </fieldset>
   );

@@ -12,7 +12,10 @@ import {
   type Store,
 } from '../../api';
 import { BASE_NOW } from '../../api/fixtures/sets';
+import { ANTENNA_JOKES, hasDial } from './antenna';
 import Player, { PlayerSwitch } from './index';
+import { mediaFields } from './mediaSession';
+import { look } from './picture';
 
 const made: Store[] = [];
 afterEach(() => {
@@ -176,7 +179,7 @@ describe('the phone audio states', () => {
     expect(h.audio.log).toEqual([`play ${kexp?.url}`]);
   });
 
-  it('shows a plain message and a way to try again when the stream fails', async () => {
+  it('offers Try again, without a joke, when the browser will not start it', async () => {
     const h = setup('hosted', { start: 'fail' });
     render(h.ui(<Player />));
     expect(screen.queryByRole('button')).toBeNull(); // nothing to see while all is well
@@ -185,33 +188,90 @@ describe('the phone audio states', () => {
       await h.view().actions.play(kexp);
     });
     expect(h.view().phone).toEqual({ slot: kexp, status: 'error' });
-    expect(h.view().toast?.message).toMatch(/could not start KEXP/i);
-    const retry = await screen.findByRole('button', { name: /try .*again/i });
+    expect(screen.getByRole('heading', { name: 'It would not start' })).toBeInTheDocument();
+    for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
     await act(async () => {
-      fireEvent.click(retry);
+      fireEvent.click(screen.getByRole('button', { name: /try .*again/i }));
     });
     expect(h.audio.log.filter((l) => l.startsWith('play '))).toHaveLength(2);
   });
 
-  it('a dropped stream is shown as failed, and Try again appears', async () => {
-    const h = setup('hosted');
+  it('tells an antenna joke when the signal is gone, another one the next time', async () => {
+    const h = setup('hosted', { start: 'hold' });
+    render(h.ui(<Player />));
+    const jokes = () => ANTENNA_JOKES.filter((j) => screen.queryByText(j));
+    const lose = async () => {
+      await act(async () => {
+        await h.view().actions.play(slotOf(h, 'KEXP'));
+      });
+      act(() => h.audio.emit('error'));
+      expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /try .*again/i })).toBeInTheDocument();
+      const [joke, ...others] = jokes();
+      expect(others).toHaveLength(0);
+      await act(async () => {
+        await h.view().actions.stop();
+      });
+      expect(screen.queryByRole('button')).toBeNull();
+      return joke;
+    };
+    const first = await lose();
+    const second = await lose();
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+  });
+
+  it('tells no antenna joke for a station with no number on the dial', async () => {
+    const h = setup('hosted', { start: 'hold' });
     render(h.ui(<Player />));
     await act(async () => {
-      await h.view().actions.play(slotOf(h, 'KEXP'));
+      await h.view().actions.play(slotOf(h, 'KCRW'));
     });
     act(() => h.audio.emit('error'));
-    expect(await screen.findByRole('button', { name: /try .*again/i })).toBeInTheDocument();
-    expect(h.view().toast?.message).toMatch(/could not play stream/i);
+    expect(screen.getByRole('button', { name: /try .*again/i })).toBeInTheDocument();
+    for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
+  });
+
+  it('knows a dial number from another number', () => {
+    for (const name of ['KUTX 98.9', 'WQXR 105.9', '104.5 Dave FM'])
+      expect(hasDial(name)).toBe(true);
+    for (const name of ['KCRW Eclectic24', 'Radio 1', 'The Current'])
+      expect(hasDial(name)).toBe(false);
+  });
+
+  it('offers Play while paused, on the page and on the PHONE key', async () => {
+    const h = setup('phone');
+    render(
+      h.ui(
+        <>
+          <PlayerSwitch />
+          <Player />
+        </>,
+      ),
+    );
+    act(() => h.view().actions.pausePhone());
+    expect(screen.getByRole('button', { name: /this phone, paused, tap to play/i })).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^play kexp/i }));
+    });
+    expect(h.view().phone.status).toBe('playing');
+    act(() => h.view().actions.pausePhone());
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /this phone, paused/i }));
+    });
+    expect(h.view().phone.status).toBe('playing');
+    expect(screen.queryByRole('button', { name: /^play kexp/i })).toBeNull();
   });
 
   it('the PHONE key tries again too while the phone has failed', async () => {
-    const h = setup('phone', { start: 'fail' });
+    const h = setup('phone', { start: 'hold' });
     render(h.ui(<PlayerSwitch />));
     const kexp = slotOf(h, 'KEXP');
     await act(async () => {
       h.audio.emit('error');
     });
-    expect(h.view().phone).toEqual({ slot: kexp, status: 'error' });
+    expect(h.view().phone).toEqual({ slot: kexp, status: 'error', lost: true });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     });
@@ -254,9 +314,63 @@ describe('the Media Session', () => {
     await waitFor(() => expect(s.playbackState).toBe('playing'));
     expect(s.metadata).toMatchObject({
       title: kexp?.title,
-      artist: kexp?.artist,
-      album: kexp?.name,
+      artist: `${kexp?.artist} · ${kexp?.name} · On Air`,
+      album: `${kexp?.name} · On Air`,
     });
+    // Never an empty picture: the app's own until the cover or the logo has been seen.
+    expect((s.metadata as { artwork: unknown[] }).artwork).toEqual([
+      expect.objectContaining({ src: expect.stringContaining('icon-512.png') }),
+    ]);
+  });
+
+  it('says the station and On Air when there is no song', () => {
+    expect(
+      mediaFields({ name: 'WUNC 91.5', city: 'Chapel Hill', title: 'On Point', kind: 'programme' }),
+    ).toMatchObject({ title: 'WUNC 91.5', artist: 'On Point · On Air' });
+    expect(mediaFields({ name: 'KEXP 90.3', city: 'Seattle' })).toMatchObject({
+      title: 'KEXP 90.3',
+      artist: 'Seattle · On Air',
+    });
+  });
+
+  it('takes a picture only when it loads and is big enough', async () => {
+    const sizes: Record<string, number> = { 'https://x.test/good': 600, 'https://x.test/tiny': 32 };
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 0;
+        naturalHeight = 0;
+        onload = () => {};
+        onerror = () => {};
+        set src(url: string) {
+          this.naturalWidth = this.naturalHeight = sizes[url] ?? 0;
+          queueMicrotask(() => (url in sizes ? this.onload() : this.onerror()));
+        }
+      },
+    );
+    expect(await look('https://x.test/good')).toEqual({
+      src: 'https://x.test/good',
+      sizes: '600x600',
+    });
+    expect(await look('https://x.test/tiny')).toBeNull();
+    expect(await look('https://x.test/gone')).toBeNull();
+  });
+
+  it('keeps the station, song and picture through a Pause, with Play', async () => {
+    const { s, handlers } = session();
+    const h = setup('phone');
+    render(h.ui(<Player />));
+    await waitFor(() => expect(s.metadata).not.toBeNull());
+    const before = s.metadata;
+    await act(async () => {
+      handlers.get('pause')?.();
+    });
+    expect(s.playbackState).toBe('paused');
+    expect(s.metadata).toMatchObject(before as object);
+    await act(async () => {
+      handlers.get('play')?.();
+    });
+    expect(s.playbackState).toBe('playing');
   });
 
   it('clears the lock screen when the phone stops', async () => {
@@ -271,24 +385,36 @@ describe('the Media Session', () => {
     expect(s.playbackState).toBe('none');
   });
 
-  it('Stop and Pause on the lock screen stop the phone, and Play starts the last station again', async () => {
+  it('Stop on the lock screen takes it off, and Play brings the last station back', async () => {
     const { handlers } = session();
     const h = setup('phone');
     render(h.ui(<Player />));
     const kexp = slotOf(h, 'KEXP');
-    expect(h.view().phone.slot).toBe(kexp);
     await act(async () => {
-      handlers.get('pause')?.();
+      handlers.get('stop')?.();
     });
-    expect(h.view().phone.slot).toBeNull();
+    expect(h.view().phone).toEqual({ slot: null, status: 'stopped' });
     await act(async () => {
       handlers.get('play')?.();
     });
     expect(h.view().phone.slot).toBe(kexp);
+  });
+
+  it('keeps the controls while House is chosen and this phone still plays', async () => {
+    const { handlers } = session();
+    const h = setup('phone');
+    render(h.ui(<Player />));
+    act(() => h.view().actions.setMode('house'));
+    await act(async () => {
+      handlers.get('pause')?.();
+    });
+    expect(h.view().phone.status).toBe('paused');
     await act(async () => {
       handlers.get('stop')?.();
     });
     expect(h.view().phone.status).toBe('stopped');
+    expect(h.view().houseLive).toBe(false); // the house was never touched
+    expect(handlers.get('play')).toBeNull();
   });
 
   it('does not take the lock screen controls while House is the target', () => {
@@ -311,6 +437,34 @@ describe('the Media Session', () => {
 });
 
 describe('what it asks of the browser audio element', () => {
+  it('does not call the pause of a stream that ended a pause', async () => {
+    const heard = new Map<string, () => void>();
+    const element = {
+      preload: '',
+      paused: true,
+      ended: true,
+      addEventListener: (type: string, fn: () => void) => void heard.set(type, fn),
+      getAttribute: () => 'https://example.test/stream',
+      load() {},
+      play: () => Promise.resolve(),
+    };
+    // `new` on a function that returns an object gives that object.
+    const speaker = function pretend() {
+      return element;
+    };
+    vi.stubGlobal('Audio', speaker);
+    const audio = createBrowserAudio();
+    const events: string[] = [];
+    audio.subscribe((e) => events.push(e));
+    await audio.play('https://example.test/stream');
+    heard.get('pause')?.();
+    heard.get('ended')?.();
+    expect(events).toEqual(['ended']);
+    element.ended = false;
+    heard.get('pause')?.();
+    expect(events).toEqual(['ended', 'paused']);
+  });
+
   it('listens for playing, waiting, error, pause and ended, and never for stalled', async () => {
     const heard: string[] = [];
     vi.stubGlobal(

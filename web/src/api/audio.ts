@@ -6,6 +6,8 @@ export type AudioEvent = 'playing' | 'waiting' | 'error' | 'paused' | 'ended';
 export interface PhoneAudio {
   /** Start a stream. Rejects when the browser refuses (an `AbortError` means another call replaced it). */
   play(url: string): Promise<void>;
+  /** Fall silent but keep the stream in hand, so the lock screen keeps its player. */
+  pause(): void;
   /** Stop and let go of the stream. */
   stop(): void;
   /** Listen to what the speaker does. Returns the way to stop listening. */
@@ -30,7 +32,8 @@ export function createBrowserAudio(): PhoneAudio {
       if (audio.getAttribute('src')) emit('error');
     });
     audio.addEventListener('pause', () => {
-      if (audio.getAttribute('src') && audio.paused) emit('paused');
+      // A stream that drops raises `pause` just before `ended`: that is the connection, not a pause.
+      if (audio.getAttribute('src') && audio.paused && !audio.ended) emit('paused');
     });
     audio.addEventListener('ended', () => emit('ended'));
     element = audio;
@@ -42,6 +45,9 @@ export function createBrowserAudio(): PhoneAudio {
       audio.src = url;
       audio.load();
       return audio.play();
+    },
+    pause() {
+      element?.pause();
     },
     stop() {
       if (!element) return;
@@ -80,6 +86,9 @@ export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } 
       log.push(`play ${url}`);
       if (options.start === 'fail') throw new DOMException('not allowed', 'NotAllowedError');
       if (options.start !== 'hold') queueMicrotask(() => emit('playing'));
+    },
+    pause() {
+      log.push('pause');
     },
     stop() {
       log.push('stop');

@@ -82,7 +82,7 @@
   background: var(--led-red);
 }
 
-/* The way to try again: under the page's one toast (which draws above it), taking taps while the rest of the layer does not. */
+/* Play while the phone is paused: under the page's one toast (which draws above it), taking taps while the rest of the layer does not. */
 .player-retry {
   position: absolute;
   top: calc(136px + env(safe-area-inset-top)); /* clears a toast of two lines */
@@ -93,6 +93,35 @@
 }
 
 .player-retry .key {
+  gap: 6px;
   padding: 0 18px;
   font-size: var(--text-4);
+}
+
+/*
+ * The signal is gone: a handwritten sheet over the strip, just above the bottom keys, where Stop
+ * stays in reach. Try again is the biggest and reddest thing on it.
+ */
+.player-gone {
+  position: absolute;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: var(--z-retry);
+  width: min(320px, 100% - 32px);
+  padding: 8px 16px 18px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  text-align: center;
+}
+
+.player-joke {
+  margin: 8px 0 0;
+  text-wrap: balance;
+}
+
+.key.player-again {
+  width: 100%;
+  height: var(--tap);
+  margin-top: 12px;
+  font-size: var(--text-7);
 }
