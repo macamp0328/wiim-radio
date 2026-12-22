@@ -9,6 +9,13 @@ Where a picture and this page disagree, this page wins. The pictures in
 [`screens/`](screens/) show the older version of the strip, the keys and Stop: sections 3, 4, 6 and
 14 record what Miles decided on 21 Dec 2026 after a design review of the built page.
 
+On 22 Dec 2026 Miles asked for a sweep of the whole page: "Lets make sure we are pixel perfect, every
+line, color, shade, and attribute studied and considered. Nothing cut off, nothing changing sizes."
+The parts headed "From the sweep" are what the sessions doing it settled to get there (pull requests
+#153, #154 and #156). They are not Miles's words, and he can overrule any of them. Whatever would
+change the agreed look was drawn for him to choose from, not built. `npm run check:design` in `web/`
+measures most of it.
+
 ## 1. The look (all screens, #66)
 
 - A boombox or hi-fi faceplate in "warm cream plastic", with deep 3D keys. Of the three early
@@ -25,6 +32,13 @@ Where a picture and this page disagree, this page wins. The pictures in
 - The idea behind it: "using those traditional 90s computer styles and designs ... but merging
   that with all of the recent modern bleeding edge CSS and graphic animations possible today."
 
+### From the sweep, 22 Dec 2026
+
+- **A faded key is pale, not see-through,** so its words can still be read.
+- **Stand-in letters are one set everywhere** (keys, strip, map, screensaver): a call sign loses its
+  first letter ("KEXP" is EXP), and a name in words gives its initials ("The Current" is TC).
+- **HOUSE and PHONE** are 18 px.
+
 ## 2. The ON AIR light (A, B, C, #69)
 
 - "Lets move the on air light concept, and use that in the top left. So its animated and glows
@@ -33,6 +47,8 @@ Where a picture and this page disagree, this page wins. The pictures in
 - Colour: "Hotter and more neon".
 - Each station has its own pulse: "Keep, but subtler".
 - Dark when nothing is playing.
+- From the sweep: the unlit letters are a little lighter (`#8b7681`), so the sign can be read when it
+  is off.
 
 ## 3. Station keys and the tray (A, #70)
 
@@ -55,6 +71,17 @@ Where a picture and this page disagree, this page wins. The pictures in
 - The listener bubble on a key is a bare number (see section 4). **Changed 21 Dec 2026, after the
   design review:** the numbers are hidden on the keys as well, until the real count exists (#98);
   see section 4.
+
+### From the sweep, 22 Dec 2026
+
+- **A playing key goes down 12 px,** not 13.
+- **Where the peeking row is cut is chosen:** only under a name, under a city or between two lines of
+  a song box, never through a letter. The rows move apart by the least that does it.
+- **At some page heights every song box has a third line,** so the rows need not move far apart. The
+  height of the page decides it, never what is playing: a key does not change size while the page is
+  open.
+- **Names:** 15 px at most on one line, 13 px at most on two, and always small enough not to break
+  inside a word. City, lamp and song box line up along a row either way.
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -93,6 +120,10 @@ and `c-stopped.jpg` show the older strip.
   drawn only when the server sends a count. They are made up today, and beside real songs a made-up
   "8 in" reads as a fact. This replaces "show sample numbers" above.
 
+### From the sweep, 22 Dec 2026
+
+- **Before the first answer the strip is open and empty,** so nothing jumps when the answer comes.
+
 ## 5. Tuning in (B, #81)
 
 - Light warm-up or dial sweep: "Both".
@@ -123,6 +154,8 @@ and `c-stopped.jpg` show the older strip.
 
 - What is on across every station, in this style. It scrolls both ways.
 - It only shows. Nothing in it starts playback.
+- From the sweep: the playing station's name has a paler tint than its lamp. A show too narrow for a
+  few letters shows none. The plate at the foot keeps room for its longest text.
 
 ## 8. More, round the back (F, #76)
 
@@ -145,6 +178,8 @@ and `c-stopped.jpg` show the older strip.
 - The small station chips: "Fine as drawn". The keys are the main way to tune.
 - Stations whose cities are close (two in New York, Newark next door): "Automatic spreading". The
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
+- From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and
+  a small, crowded map grows taller instead. The words under the map keep room for their longest text.
 
 ## 10. Screensaver (H, O, #82)
 
@@ -152,6 +187,8 @@ and `c-stopped.jpg` show the older strip.
 - How it comes on: "Both" (its key on the map, and by itself when idle).
 - The idle timer: "5 min, only while playing".
 - What it keeps: "The clock,The ticker" (the "Also on air" ticker).
+- From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
+  strip's short one.
 
 ## 11. Status (I, #78)
 
@@ -181,6 +218,9 @@ and `c-stopped.jpg` show the older strip.
 - **The wide keys stay the phone's keys for now** (21 Dec 2026, after the design review). The
   taller keys with the show line that screen M draws wait: the review ranks them as work that can
   come after the swap, unless the page is used daily on a laptop or tablet.
+- From the sweep: **a phone on its side gets this layout too** (700 px wide or more and up to 480 px
+  high), with the keys on the left and everything else in one column on the right that scrolls.
+  "Just played" shows whole songs only.
 
 ## 15. Icons
 
