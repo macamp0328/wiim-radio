@@ -79,6 +79,7 @@ describe('last10', () => {
     const view = await open(sample);
     expect(heading()).toBe('The last 10');
     expect(said(view)).toBe('Nothing is playing right now.');
+    expect(lines(view)).toBe(10);
     expect(rows()).toHaveLength(0);
     expect(view.container.lastElementChild).toHaveTextContent(HINT);
     expect(sample.server.calls.filter((c) => c.includes('history'))).toHaveLength(0);
@@ -87,6 +88,7 @@ describe('last10', () => {
   it('says so for a slot with no station', async () => {
     const view = await open(createSampleStore(), '99');
     expect(said(view)).toBe('There is no station on that key.');
+    expect(lines(view)).toBe(10);
   });
 
   it('puts the heading first and the hint last, with the list', async () => {

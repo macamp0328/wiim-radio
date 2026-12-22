@@ -79,7 +79,7 @@ export default function Last10({ slot }: { slot?: string }) {
   }
 
   const retry = Boolean(station && past?.error);
-  const ruled = Boolean(station ? !entries?.length : !ready);
+  const ruled = !station || !entries?.length;
   const written = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
 
   // The sheet leaves room for its close key beside the first thing here, so this returns no box
