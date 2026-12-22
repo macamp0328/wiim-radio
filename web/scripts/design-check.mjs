@@ -83,13 +83,13 @@ const BENCHES = [
 const FIXED_PARTS = {
   '.shell-header': {},
   '[data-slot="light"]': {},
-  '[data-slot="more-key"]': { not: ['hosted'] },
-  '[data-slot="player-switch"]': { not: ['hosted'] },
+  '[data-slot="more-key"]': { not: ['hosted', 'locked'] },
+  '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
   '.bottom-keys > *': {},
   // Folds to one line when nothing plays; says so when no speaker answers.
-  '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
-  '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
-  '.stkey': { first: true, not: ['stopped', 'phone', 'no-speakers', 'hosted'] },
+  '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
+  '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
+  '.stkey': { first: true, not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
 };
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
@@ -166,6 +166,7 @@ for (const size of sizes) {
     jobs.push({ kind: 'look', page, set: 'house', size });
     if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
+      if (set === 'locked' && page !== '#/') continue; // a locked site shows the deck, whatever the address
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
   }

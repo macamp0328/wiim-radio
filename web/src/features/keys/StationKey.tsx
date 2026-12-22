@@ -28,6 +28,8 @@ export interface StationKeyProps {
   tune?: string;
   /** The house is switching station: this key waits its turn, and looks as it always does. */
   waiting?: boolean;
+  /** The hosted site is locked (features/auth): in its place, out of reach of Tab. */
+  asleep?: boolean;
 }
 
 /** The logo square: the station's own logo once it can be painted, else its drawn mark. */
@@ -65,7 +67,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
  * A key that is being tuned stays latched (it drops at once); the lamp turns amber.
  */
 export function StationKey(props: StationKeyProps) {
-  const { station: st, onTune, onLast10, hintId, tune, waiting } = props;
+  const { station: st, onTune, onLast10, hintId, tune, waiting, asleep } = props;
   const box = songBox(st);
   const tree = st.badges?.some((badge) => badge.id === 'christmas') ?? false;
   const programme = box.kind === 'programme';
@@ -134,6 +136,7 @@ export function StationKey(props: StationKeyProps) {
       station={st.look}
       latched={st.playing || st.tuning}
       className="stkey"
+      tabIndex={asleep ? -1 : undefined}
       aria-label={spokenName(st)}
       aria-describedby={hintId}
       aria-keyshortcuts="Shift+Enter"

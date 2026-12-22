@@ -13,12 +13,14 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     GUIDE                           <station>       what `Guide.held` gives         until replaced
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
-    COUNT#<what>                    <day>           `used`, a number, and no data   2 days
+    COUNT#<what>                    <when>          `used`, a number, and no data   2 days
 
-Room for what is not built yet (#93, #95, #96):
+`<when>` is a day for YouTube searches and a quarter of an hour for wrong passwords (auth.py), whose
+`<what>` has a keyed hash of the address in it, never the address. A session is in its cookie only.
+
+Room for what is not built yet (#95, #96):
 
     USER#<id>                       PROFILE, YOUTUBE, SAVED#<song key>
-    SESSION#<id>                    SESSION
 
 DynamoDB deletes expired items "typically within a few days", not at once, so every read leaves
 them out itself. Stations are keyed by name, as the Mac's song log is, so moving a station to
@@ -82,6 +84,13 @@ class MemoryTable:
             self.put(pk, sk, str(used + 1), expires)
             return True
 
+    def count_down(self, pk: str, sk: str) -> None:
+        """Take one off the count at this key, if there is one. One step, as `count_up` is."""
+        with self._lock:
+            held = self._items.get(pk, {}).get(sk)
+            if held and int(held["data"]) > 0:
+                self.put(pk, sk, str(int(held["data"]) - 1), held["expires"])
+
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
               consistent: bool = False) -> List[Item]:
         """The items under `pk` in the order of `sk`, at most `limit` of them. `consistent` is
@@ -132,6 +141,15 @@ class DynamoTable:
         except self.client.exceptions.ConditionalCheckFailedException:
             return False
         return True
+
+    def count_down(self, pk: str, sk: str) -> None:
+        try:
+            self.client.update_item(
+                TableName=self.name, Key={"pk": {"S": pk}, "sk": {"S": sk}},
+                UpdateExpression="ADD used :less", ConditionExpression="used > :none",
+                ExpressionAttributeValues={":less": {"N": "-1"}, ":none": {"N": "0"}})
+        except self.client.exceptions.ConditionalCheckFailedException:
+            pass
 
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
               consistent: bool = False) -> List[Item]:
@@ -213,9 +231,13 @@ class Store:
             self._put(f"{LEASE}#{job}", LEASE, token, expires=self._clock() - 1)
 
     # ---- rationing ---------------------------------------------------------------
-    def take(self, what: str, day: str, limit: int) -> bool:
-        """One of the `limit` goes at `what` that `day` has. False when they are all used."""
-        return self.table.count_up(f"{COUNT}#{what}", day, limit, int(self._clock() + 2 * 24 * 3600))
+    def take(self, what: str, when: str, limit: int) -> bool:
+        """One of the `limit` goes at `what` that `when` (a day, say) has. False when they are all used."""
+        return self.table.count_up(f"{COUNT}#{what}", when, limit, int(self._clock() + 2 * 24 * 3600))
+
+    def give_back(self, what: str, when: str) -> None:
+        """Undo one `take`."""
+        self.table.count_down(f"{COUNT}#{what}", when)
 
     # ---- the programme guide -----------------------------------------------------
     def put_guide(self, name: str, held: dict) -> None:

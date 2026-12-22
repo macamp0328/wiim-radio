@@ -1,0 +1,123 @@
+// The lock of the hosted site (#93): the deck asleep. The keys under this panel are the real ones, in
+// their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
+import { type FormEvent, useEffect, useRef } from 'react';
+import { useOnAir } from '../../api';
+import { Key, Panel, useReducedMotion } from '../../theme';
+import './auth.css';
+import { createStirrer, type Stirrer } from './stir';
+import { FIELD_ID, type Lock, type LockSays } from './useLock';
+
+const WORDS: Record<LockSays, string> = {
+  nothing: '',
+  wrong: 'Wrong password',
+  later: 'Try again later',
+  offline: 'No connection. Try again',
+};
+
+export default function Auth({ lock }: { lock: Lock }) {
+  if (lock.phase !== 'locked' && lock.phase !== 'waking') return null;
+  return <LockPanel lock={lock} />;
+}
+
+function LockPanel({ lock }: { lock: Lock }) {
+  const { phase, busy, says, submit } = lock;
+  const { playing, actions } = useOnAir();
+  const field = useRef<HTMLInputElement>(null);
+  const leaving = phase === 'waking';
+  const reduced = useReducedMotion();
+  const stirrer = useRef<Stirrer>(null);
+
+  useEffect(() => field.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    const shell = field.current?.closest<HTMLElement>('.shell');
+    if (!shell) return; // on its bench page there is no deck to stir
+    const made = createStirrer(shell, { reduced });
+    stirrer.current = made;
+    return () => {
+      made.stop();
+      stirrer.current = null;
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    if (says !== 'nothing') stirrer.current?.sleep();
+  }, [says]);
+
+  // Ready to be typed over.
+  useEffect(() => {
+    if (says === 'wrong') field.current?.select();
+  }, [says]);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const password = field.current?.value ?? '';
+    if (busy || leaving) return;
+    if (password) void submit(password);
+    else field.current?.focus();
+  };
+
+  return (
+    <Panel tone="strip" className="lock" aria-label="Password" inert={leaving}>
+      {playing && !leaving ? (
+        // The session ran out while this phone was playing. The sound goes on, so Stop has to be here.
+        <div className="lock-on">
+          <span className="lock-station">{playing.name} is playing</span>
+          <Key tone="red" depth="low" onClick={() => void actions.stop()}>
+            Stop
+          </Key>
+        </div>
+      ) : null}
+      <form className="lock-form" onSubmit={onSubmit}>
+        <label className="lock-label" htmlFor={FIELD_ID}>
+          Password
+        </label>
+        {/* A password manager files a password under a name. There is only one here. */}
+        <input
+          className="visually-hidden"
+          type="text"
+          name="username"
+          autoComplete="username"
+          defaultValue="On Air"
+          tabIndex={-1}
+          aria-hidden="true"
+          readOnly
+        />
+        <div className="lock-line">
+          <input
+            ref={field}
+            id={FIELD_ID}
+            className="lock-field"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            maxLength={200}
+            onInput={({ currentTarget, nativeEvent }) => {
+              const how = (nativeEvent as InputEvent).inputType ?? '';
+              stirrer.current?.typed(currentTarget.value.length, how.startsWith('delete'));
+            }}
+            readOnly={busy}
+            aria-invalid={says === 'wrong' || undefined}
+            aria-describedby="lock-says"
+          />
+          <Key
+            type="submit"
+            tone="amber"
+            className="lock-go"
+            aria-busy={busy || undefined}
+            data-pressed={busy ? 'true' : undefined}
+          >
+            Open
+          </Key>
+        </div>
+        <p id="lock-says" className="lock-says" role="alert">
+          {WORDS[says]}
+        </p>
+      </form>
+    </Panel>
+  );
+}

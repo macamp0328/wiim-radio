@@ -11,6 +11,16 @@ Parameters:
     NoEcho: true
     MinLength: 32              # required: the API refuses every request without it
     Description: The secret the site's proxy sends with each request (#94)
+  PasswordHash:                # required, with CookieKey: the API is shut without them
+    Type: String
+    NoEcho: true
+    AllowedPattern: "scrypt:[0-9]+:[0-9]+:[0-9]+:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+"
+    Description: What `python3 -m hosted.auth password` prints. A new one logs everyone out.
+  CookieKey:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: Signs the session cookies. What `python3 -m hosted.auth key` prints.
   YouTubeApiKey:
     Type: String
     NoEcho: true
@@ -97,6 +107,8 @@ Resources:
       Environment:
         Variables:
           PROXY_SECRET: !Ref ProxySecret
+          PASSWORD_HASH: !Ref PasswordHash
+          COOKIE_KEY: !Ref CookieKey
           YOUTUBE_API_KEY: !Ref YouTubeApiKey
       LoggingConfig:
         LogGroup: !Ref ApiLogs

@@ -120,6 +120,16 @@ describe('the screensaver by itself', () => {
     expect(on()).toBe(true);
   });
 
+  it('never comes on behind the lock, though this phone still plays', async () => {
+    const { store, server } = watch('phone');
+    server.state.locked = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(store.getSnapshot().locked).toBe(true);
+    expect(store.getSnapshot().playing).not.toBeNull();
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+  });
+
   it('stays on when the stream is paused while it shows', async () => {
     const { store } = watch('phone');
     await wait(IDLE_MS);

@@ -74,6 +74,13 @@ class Template(unittest.TestCase):
             self.assertTrue(callable(getattr(importlib.import_module(module), name)), handler)
         self.assertEqual(TEMPLATE.count("Type: AWS::Logs::LogGroup"), len(handlers))
 
+    def test_the_secrets_are_never_shown_and_have_no_default(self):
+        for name, setting in (("ProxySecret", "PROXY_SECRET"), ("PasswordHash", "PASSWORD_HASH"), ("CookieKey", "COOKIE_KEY")):
+            block = re.search(rf"\n  {name}:.*\n((?:    .*\n)+)", TEMPLATE).group(1)
+            self.assertIn("NoEcho: true", block, name)
+            self.assertNotIn("Default", block, name)
+            self.assertIn(f"{setting}: !Ref {name}\n", TEMPLATE)
+
     def test_the_runtime_is_the_pinned_python(self):
         pinned = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
         self.assertIn(f"Runtime: python{pinned.rsplit('.', 1)[0]} ", TEMPLATE)

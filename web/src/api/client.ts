@@ -9,6 +9,7 @@ import type {
   SavedAnswer,
   SaveResult,
   ShareResult,
+  SleepingKey,
   StatusAnswer,
   Switching,
   SyncResult,
@@ -22,13 +23,16 @@ export interface ApiError {
   /**
    * `network`: the server did not answer. `timeout`: it took too long. `busy`: a switch is
    * already underway (409; see `switching`). `setup`: YouTube Music needs setting up first (502).
+   * `locked`: a hosted site wants its password (401; the Mac dashboard never says so).
    * `http`: any other refusal or failure the server explained.
    */
-  kind: 'network' | 'timeout' | 'busy' | 'setup' | 'http';
+  kind: 'network' | 'timeout' | 'busy' | 'setup' | 'locked' | 'http';
   message: string;
   status?: number;
   /** For `busy`: the switch that is underway. */
   switching?: Switching;
+  /** For `locked`: the keys to draw asleep. */
+  asleep?: SleepingKey[];
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -102,7 +106,13 @@ export function createClient(options: ClientOptions = {}) {
         busy?: boolean;
         switching?: Switching;
         needs_setup?: boolean;
+        asleep?: SleepingKey[];
       };
+      if (response.status === 401) {
+        const message = messageOf(parsed, 'The password is needed');
+        const asleep = Array.isArray(b.asleep) ? b.asleep : undefined;
+        return { ok: false, error: { kind: 'locked', message, status: 401, asleep } };
+      }
       if (response.status === 409 && b.busy) {
         return {
           ok: false,
@@ -144,6 +154,8 @@ export function createClient(options: ClientOptions = {}) {
     status: () => call<StatusAnswer>('GET', '/api/status'),
     version: () => call<VersionAnswer>('GET', '/api/version'),
     // ---- actions ----
+    /** A hosted site only. The session is a cookie that no script can read. */
+    login: (password: string) => call<{ ok: boolean }>('POST', '/api/auth/login', { password }),
     /** Switch the whole house to a station. Nothing here starts playback on this phone. */
     play: (slot: number) => call<PlayResult>('POST', `/api/play/${slot}`),
     stop: () => call<{ ok: boolean }>('POST', '/api/stop'),

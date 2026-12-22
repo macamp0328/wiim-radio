@@ -64,6 +64,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `tuning` | Tuning in | #81 |
 | `screensaver` | Screensaver | #82 |
 | `wide` | Wide screens | #83 |
+| `auth` | The lock of the hosted site | #93 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a
@@ -104,6 +105,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Strip | deck, under the tray | `features/strip` default |
 | Bottom keys | deck, last row | `features/bottom-keys` default |
 | Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
+| Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` unfold over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` down the right, under the strip and the bottom keys | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window every screen opens here, not over the deck, and `#/map` and `#/guide` turn its Map or Guide switch (remembered on the device) |
@@ -239,6 +241,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `no-youtube` | YouTube Music not connected |
 | `padded` | Eighteen stations, so the tray scrolls |
 | `hosted` | A hosted server: no streamers, only This phone |
+| `locked` | A hosted server that wants its password: any word opens it but `wrong` |
 | `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
 
 **Where the listener is** (`useOnAir().listener`, a `Place | null`) is the city the Mac's public
@@ -294,6 +297,30 @@ A page can pass its own `provide(children, sample)` to wrap differently, and a s
 itself, since `render` returns any node. The default lives in `src/bench/provide.tsx`.
 
 The bench builds with the page (in its own chunk), so a preview can show every state.
+
+## The lock
+
+A hosted site answers 401 until it is given its password (`hosted/README.md`). `useOnAir().locked` is then
+true, and the page shows the deck asleep (`?sample=locked`). The Mac never answers 401, so its page never
+has any of this.
+
+- **The sleeping keys are the real ones.** The 401 brings each key's slot and colours (never its place on the map or time zone, which would name it), and the store
+  makes blank rows of them, so the tray lays itself out as it will stay. The first real answer fills the
+  same elements in. `locked: false` and the songs come in one update.
+- **The look is one number.** `useLock()` gives a phase, the shell writes it as `data-lock`, and
+  `auth.css` runs `--sleep` from 1 to 0. None of its rules may change a size or a place.
+- **Typing stirs it** (`stir.ts`): one sleeping key, its small screen or the sign for a character, the whole
+  deck once for a password filled in whole, and a little lighter the more there is in the field. It is told
+  only how long the password is. At most one stir every 340 ms, so nothing flashes 3 times in a second, and
+  none with "reduce motion", where only the deck's colour changes. It sets `--warm`, `--stir` and `--gleam`,
+  past React.
+- **A hosted build** is made with `VITE_ONAIR_HOSTED=1 npm run build`. Until its first answer it shows only
+  the dark sign, so someone who is let in already sees no lock, and nobody sees a deck that then locks.
+  The Mac's build is made without it.
+- **`npm run check:entry`** opens that build in headless Chrome and writes down the box of every key on
+  every painted frame from the first character typed until the lock is gone: six sizes, a quick and a slow server, a scrolled tray, reduced
+  motion, a wrong password first, a password filled in at once, and someone already let in. It fails if a key moves, is not the same
+  element, or is awake without its song. It also plants four faults and fails if it misses one.
 
 ## The design check
 

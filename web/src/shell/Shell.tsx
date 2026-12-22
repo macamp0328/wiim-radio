@@ -1,4 +1,5 @@
 import { lazy, type ReactNode, Suspense } from 'react';
+import { type Lock, useLock } from '../features/auth/useLock';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
 import { features, slots, watchers } from './features';
@@ -53,28 +54,29 @@ function FramedScreen({ name }: { name: StackedScreen }) {
 }
 
 /** The slot of every piece of the deck, in the order it sits on the page. */
-function Deck({ covered }: { covered: boolean }) {
+function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
+  const shut = lock.phase === 'locked';
   return (
     <div className="shell-deck-col" inert={covered}>
       <header className="shell-header">
         <div className="shell-slot shell-light" data-slot="light">
-          <features.light />
+          <features.light warming={lock.busy || undefined} />
         </div>
-        <div className="shell-slot shell-more" data-slot="more-key">
+        <div className="shell-slot shell-more" data-slot="more-key" inert={shut}>
           <slots.moreKey />
         </div>
-        <div className="shell-slot shell-switch" data-slot="player-switch">
+        <div className="shell-slot shell-switch" data-slot="player-switch" inert={shut}>
           <slots.playerSwitch />
         </div>
       </header>
-      <main className="shell-deck" aria-label="Deck">
-        <div className="shell-slot shell-tray" data-slot="keys">
+      <main className="shell-deck" aria-label="Deck" tabIndex={lock.attr ? -1 : undefined}>
+        <div className="shell-slot shell-tray" data-slot="keys" {...lock.tray}>
           <features.keys />
         </div>
-        <div className="shell-slot shell-strip" data-slot="strip">
+        <div className="shell-slot shell-strip" data-slot="strip" inert={shut}>
           <features.strip />
         </div>
-        <div className="shell-slot shell-bottom" data-slot="bottom-keys">
+        <div className="shell-slot shell-bottom" data-slot="bottom-keys" inert={shut}>
           <features.bottomKeys />
         </div>
       </main>
@@ -98,7 +100,10 @@ function screenUnderSheet(): StackedScreen | null {
   return from ? stackedScreen(parseHash(from)) : null;
 }
 
-function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
+function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
+  // A hosted site that wants its password (features/auth) shows the deck asleep, whatever the address.
+  const lock = useLock();
+  const route: typeof asked = lock.phase === 'locked' ? { name: 'deck' } : asked;
   const wide = useMediaQuery(WIDE_QUERY);
   const sheet = route.name === 'last10' ? route : null;
   const screen = sheet ? screenUnderSheet() : stackedScreen(route);
@@ -108,10 +113,14 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
   useScreenInView(view, wide);
 
   return (
-    <div className="shell" data-wide={wide ? 'true' : 'false'}>
+    <div className="shell" data-wide={wide ? 'true' : 'false'} data-lock={lock.attr}>
       {/* Stacked screens cover the deck on a phone. Last 10 and the screensaver cover it on any
           width. */}
-      <Deck covered={Boolean(sheet) || (Boolean(screen) && (!wide || screen === 'screensaver'))} />
+      <Deck
+        lock={lock}
+        covered={Boolean(sheet) || (Boolean(screen) && (!wide || screen === 'screensaver'))}
+      />
+      <features.auth lock={lock} />
       {wide ? (
         <aside
           className="shell-side"
@@ -119,12 +128,14 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
           data-slot="wide"
           inert={Boolean(sheet)}
         >
-          <features.wide
-            screen={screen}
-            renderScreen={(name: StackedScreen): ReactNode => (
-              <FramedScreen key={name} name={name} />
-            )}
-          />
+          {lock.phase === 'locked' ? null : (
+            <features.wide
+              screen={screen}
+              renderScreen={(name: StackedScreen): ReactNode => (
+                <FramedScreen key={name} name={name} />
+              )}
+            />
+          )}
         </aside>
       ) : screen ? (
         <div className="shell-overlay" data-slot="screen" inert={Boolean(sheet)}>

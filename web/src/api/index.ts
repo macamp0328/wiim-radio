@@ -58,6 +58,7 @@ export type {
   Store,
   StoreOptions,
   Toast,
+  Unlocked,
 } from './store';
 export { createStore, MODE_KEY, OLD_AFTER_S, REFRESH_MS } from './store';
 export * from './types';

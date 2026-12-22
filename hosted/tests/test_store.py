@@ -54,6 +54,14 @@ class FakeClient:
     def update_item(self, TableName, Key, UpdateExpression, ConditionExpression, ExpressionAttributeValues):
         self._check(TableName, Key)
         self._check(TableName, ExpressionAttributeValues)
+        if UpdateExpression == "ADD used :less":
+            assert ConditionExpression == "used > :none", ConditionExpression
+            assert ExpressionAttributeValues == {":less": {"N": "-1"}, ":none": {"N": "0"}}
+            held = self.items.get((Key["pk"]["S"], Key["sk"]["S"]))
+            if not held or int(held["used"]["N"]) <= 0:
+                raise self.exceptions.ConditionalCheckFailedException()
+            held["used"] = {"N": str(int(held["used"]["N"]) - 1)}
+            return {}
         assert UpdateExpression == "ADD used :one SET expires = :expires", UpdateExpression
         assert ConditionExpression == "attribute_not_exists(used) OR used < :limit", ConditionExpression
         pk, sk = Key["pk"]["S"], Key["sk"]["S"]
@@ -99,6 +107,15 @@ class StoreContract:
         self.assertEqual([self.store.take("search", "2027-01-15", 2) for _ in range(3)], [True, True, False])
         self.assertTrue(self.store.take("search", "2027-01-16", 2))
         self.assertFalse(self.store.take("search", "2027-01-15", 2))
+
+    def test_a_go_can_be_given_back_but_never_more_than_were_taken(self):
+        self.store.give_back("login", "7")
+        self.assertEqual([self.store.take("login", "7", 2) for _ in range(3)], [True, True, False])
+        self.store.give_back("login", "7")
+        self.assertEqual([self.store.take("login", "7", 2) for _ in range(2)], [True, False])
+        for _ in range(5):
+            self.store.give_back("login", "7")
+        self.assertEqual([self.store.take("login", "7", 2) for _ in range(3)], [True, True, False])
 
     def test_a_station_is_kept_as_live_made_it(self):
         entry = live.settle(None, NOW + 0.5, {"title": "Puppet", "artist": "SAULT"}, {"title": "Puppet"})

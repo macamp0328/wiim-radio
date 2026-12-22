@@ -9,15 +9,18 @@ through the same rules in onair/ that the Mac uses, and leaves `devices` and `sw
 which sends a shared secret in `PROXY_HEADER`. Every request without it is refused, and so is every
 request when the function has no secret set: a deployment that forgot it is shut, not open. The
 listener's place is read from the proxy's headers only after that check, kept nowhere and logged
-nowhere:
+nowhere. Then the password gate (auth.py): every route but /api/auth/login, /api/auth/logout and
+/api/auth/me is answered only to a browser with a good session cookie, and 401 to any other. A
+function whose gate has no password hash or no cookie key is shut too. The proxy sends:
 
     x-onair-proxy-secret    the shared secret
     x-onair-city            the city, percent-encoded as encodeURIComponent writes it
     x-onair-latitude        numbers, rounded here to one decimal place
     x-onair-longitude
+    x-onair-address         the visitor's address, for counting wrong passwords
 
-**Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET and, if song
-links are to be made, YOUTUBE_API_KEY.
+**Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET,
+PASSWORD_HASH, COOKIE_KEY and, if song links are to be made, YOUTUBE_API_KEY.
 
 **Share and the quota.** A YouTube search costs 100 of the 10,000 units a day, and the site is public.
 So a song is searched for only when a station has really played it (it is in the song log or on the
@@ -35,7 +38,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
-from hosted import poller
+from hosted import auth, poller
 from hosted import store as storage
 from onair import history, live, place, schedule, youtube
 from onair.saved import normalize_song_key
@@ -43,6 +46,7 @@ from onair.stations import STATIONS, Station
 
 PROXY_HEADER = "x-onair-proxy-secret"
 CITY_HEADER, LAT_HEADER, LON_HEADER = "x-onair-city", "x-onair-latitude", "x-onair-longitude"
+ADDRESS_HEADER = "x-onair-address"
 
 NOW_KEPT = 5             # seconds a warm instance reuses the stations it read
 GUIDE_KEPT = 60          # and the stored guide
@@ -64,9 +68,9 @@ Answer = Tuple[int, dict]
 class Refused(Exception):
     """A request that is turned down, with the words to say so."""
 
-    def __init__(self, status: int, error: str):
+    def __init__(self, status: int, error: str, **more):
         super().__init__(error)
-        self.status, self.error = status, error
+        self.status, self.error, self.more = status, error, more
 
 
 class _ServerKey:
@@ -92,10 +96,11 @@ def _built() -> dict:
 class Api:
     """One per Lambda instance. `handle` takes a Function URL event and gives its response."""
 
-    def __init__(self, store: storage.Store, secret: str = "", api_key: str = "",
+    def __init__(self, store: storage.Store, gate: Any, secret: str = "", api_key: str = "",
                  stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
                  opener: Optional[Callable] = None):
         self.store, self.stations, self.clock = store, list(stations), clock
+        self.gate = gate
         self._secret = (secret or "").encode("utf-8")
         self.yt = youtube.YouTubeClient(credentials=_ServerKey(api_key), cache=store.videos, opener=opener,
                                         may_search=self._may_search)
@@ -217,6 +222,16 @@ class Api:
                 return line
         return None
 
+    def _asleep(self, path: str) -> dict:
+        """What the lock screen draws: how many keys, in which order and colour, so that they are in
+        their places before the password is given. Never the whole look: its position on the
+        map and its time zone would say which station it is."""
+        if path != "/api/now":
+            return {}
+        looks = [(st.slot, st.look() or {}) for st in self.stations]
+        return {"asleep": [{"slot": slot, "hue": look.get("hue"), "lightness": look.get("lightness")}
+                           for slot, look in looks]}
+
     # ---- the request -------------------------------------------------------------
     def _from_proxy(self, headers: Mapping[str, str]) -> bool:
         return bool(self._secret) and hmac.compare_digest(
@@ -250,6 +265,24 @@ class Api:
             raise Refused(400, "JSON body must be an object")
         return body
 
+    def _auth(self, method: str, path: str, event: Mapping[str, Any], headers: Mapping[str, str],
+              inside: bool) -> Optional[Tuple[int, dict, List[str]]]:
+        """The routes that need no session, with the cookies to set. None for any other route."""
+        if (method, path) == ("GET", "/api/auth/me"):
+            return 200, {"authenticated": inside, "mode": self.gate.mode}, []
+        if (method, path) == ("POST", "/api/auth/logout"):
+            self._body(event, headers)
+            return 200, {"ok": True}, [self.gate.logout()]
+        if (method, path) == ("POST", "/api/auth/login"):
+            password = self._body(event, headers).get("password")
+            try:
+                return 200, {"ok": True}, [self.gate.login(password, headers.get(ADDRESS_HEADER, ""))]
+            except auth.WrongPassword:
+                raise Refused(401, "Wrong password") from None
+            except auth.TooManyTries:
+                raise Refused(429, "Try again later") from None
+        return None
+
     def _route(self, method: str, path: str, event: Mapping[str, Any], headers: Mapping[str, str]) -> Answer:
         if method == "GET":
             past = re.fullmatch(r"/api/history/(\d{1,3})", path)
@@ -271,6 +304,7 @@ class Api:
         raise Refused(404, "No such station or action")
 
     def handle(self, event: Mapping[str, Any]) -> dict:
+        cookies: List[str] = []
         try:
             headers = {str(k).lower(): str(v) for k, v in (event.get("headers") or {}).items()}
             if not self._secret:
@@ -278,16 +312,30 @@ class Api:
                 raise Refused(503, "This site is not set up yet")
             if not self._from_proxy(headers):
                 raise Refused(403, "Not allowed")
+            if not self.gate.ready:
+                print("PASSWORD_HASH or COOKIE_KEY is missing or not valid, so every request is refused.", flush=True)
+                raise Refused(503, "This site is not set up yet")
             method = (((event.get("requestContext") or {}).get("http") or {}).get("method") or "").upper()
-            status, answer = self._route(method, event.get("rawPath") or "", event, headers)
+            path = event.get("rawPath") or ""
+            inside = self.gate.lets_in(auth.read_cookies(event, headers))
+            answered = self._auth(method, path, event, headers, inside)
+            if answered:
+                status, answer, cookies = answered
+            elif not inside:
+                raise Refused(401, "The password is needed", **self._asleep(path))
+            else:
+                status, answer = self._route(method, path, event, headers)
         except Refused as e:
-            status, answer = e.status, {"ok": False, "error": e.error}
+            status, answer = e.status, {"ok": False, "error": e.error, **e.more}
         except Exception as e:
             poller._fault("A request went wrong", e)
             status, answer = 500, {"ok": False, "error": "Something went wrong"}
-        return {"statusCode": status,
-                "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"},
-                "body": json.dumps(answer, ensure_ascii=False)}
+        out = {"statusCode": status,
+               "headers": {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"},
+               "body": json.dumps(answer, ensure_ascii=False)}
+        if cookies:
+            out["cookies"] = cookies        # Lambda makes a Set-Cookie header of each
+        return out
 
 
 # ---- on AWS ------------------------------------------------------------------------
@@ -297,6 +345,8 @@ _api: Optional[Api] = None
 def handler(event, context) -> dict:
     global _api
     if _api is None:
-        _api = Api(storage.open_store(), secret=os.environ.get("PROXY_SECRET", ""),
+        store = storage.open_store()
+        gate = auth.Gate(store, os.environ.get("PASSWORD_HASH", ""), os.environ.get("COOKIE_KEY", ""))
+        _api = Api(store, gate, secret=os.environ.get("PROXY_SECRET", ""),
                    api_key=os.environ.get("YOUTUBE_API_KEY", ""))
     return _api.handle(event)

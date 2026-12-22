@@ -3,7 +3,8 @@
 //
 // The host name says what to answer: http://<anything>--<set>.localhost:<port>/. Each host has a
 // pretend dashboard of its own, so a key pressed in one tab changes nothing in another. A name that
-// starts with "answers" or "fonts" is made to wait for those until release().
+// starts with "answers" or "fonts" is made to wait for those until release(), and one that starts
+// with "slow" waits a second and a half for every answer.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
@@ -73,6 +74,7 @@ export async function serve(dist, port = 0) {
       let body = '';
       for await (const chunk of req) body += chunk;
       if (name.startsWith('answers')) await held(name);
+      if (name.startsWith('slow')) await new Promise((r) => setTimeout(r, 1500));
       const answer = await houseFor(name).fetch(path, {
         method: req.method,
         ...(body ? { body } : {}),

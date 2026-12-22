@@ -348,6 +348,25 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
 - And how: "I think a good way to acheive that is through creative UI and UX decisions. Its not supposed
   to feel like every other website. User should have to explore, and they may miss things."
 
+## 17. The lock of the hosted site (#93)
+
+- Miles chose the second of three sketches, "the deck asleep", on 22 Dec 2026: "I like 2, but only if we
+  can make sure its a seamless entry after a successful password. I don't want the station buttons
+  moving around with a reload and rerender".
+- So the sleeping keys are the real keys, in their final places. The password panel lies over the top of
+  the tray, takes no room and lifts away. The colours come up first, then the names and songs, which are
+  already there when the panel leaves. `npm run check:entry` measures every frame.
+- Before the password the server tells the page how many keys there are, their order and their colours,
+  and nothing else.
+- A login that runs out while someone listens leaves the music on: the panel then names the station and
+  has a Stop key, and the key that plays stays lit.
+- And the same day: "as a fun added benefit, lets add some "waking up" affects as the user types in
+  characters into the password bar, regardless if they are right or wrong." So a key comes up in its
+  colour and dozes off, a small screen gleams or the sign glows, by chance. It never goes by which
+  character was typed or whether it is right. The full waking is kept for the right password.
+- Not his words, settled while building: a sleeping key gives a little under a finger and hands you the
+  password field; the ON AIR sign flickers while a password is tried.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:

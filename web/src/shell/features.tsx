@@ -2,6 +2,7 @@
 // and a few extra named exports for the slots that belong to a feature but sit somewhere else
 // (the header's More key and House or This phone switch). A feature replaces the stub in its own
 // folder and keeps its export names; nothing here changes. The contract is in web/README.md.
+import Auth from '../features/auth';
 import BottomKeys from '../features/bottom-keys';
 import Guide from '../features/guide';
 import Keys from '../features/keys';
@@ -18,6 +19,7 @@ import Tuning from '../features/tuning';
 import Wide from '../features/wide';
 
 export const features = {
+  auth: Auth,
   light: Light,
   keys: Keys,
   strip: Strip,

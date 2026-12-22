@@ -21,6 +21,7 @@ import type {
   SavedAnswer,
   SaveResult,
   ShareResult,
+  SleepingKey,
   Station,
   StatusAnswer,
   Switching,
@@ -93,7 +94,12 @@ export interface StationRow extends Station {
 
 export type Connection = 'loading' | 'ok' | 'down';
 
+/** What came of a password: let in, wrong, too many tries (or a fault), or no answer. */
+export type Unlocked = 'in' | 'wrong' | 'later' | 'offline';
+
 export interface Actions {
+  /** Hand the hosted site's password in. */
+  unlock(password: string): Promise<Unlocked>;
   /** Play a station in the current mode: the whole house, or this phone. */
   play(slot: number): Promise<void>;
   /** Stop whatever the current mode is playing. */
@@ -144,6 +150,8 @@ export interface OnAir {
   /** The first answer has arrived (or the server could not be reached). */
   ready: boolean;
   connection: Connection;
+  /** The hosted site wants its password before it answers. Never true on the Mac dashboard. */
+  locked: boolean;
   /** The server has streamers (`/api/now` has `devices`). A hosted server has none. Never read the address bar. */
   inHouse: boolean;
   /** House or This phone. Always `phone` when the page is not in the house. */
@@ -221,6 +229,8 @@ export interface Store {
 interface State {
   now: NowAnswer | null;
   connection: Connection;
+  locked: boolean;
+  asleep: SleepingKey[];
   failures: number;
   skew: number;
   mode: Mode;
@@ -277,6 +287,8 @@ export function createStore(options: StoreOptions): Store {
   let state: State = {
     now: seed?.now ?? null,
     connection: seed ? 'ok' : 'loading',
+    locked: false,
+    asleep: [],
     failures: 0,
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
@@ -304,6 +316,24 @@ export function createStore(options: StoreOptions): Store {
 
   // ---- derived view ----
 
+  /** A key with nothing on it yet. Its slot is the real one, so the page keeps the element when it wakes. */
+  const sleeping = ({ slot, hue, lightness }: SleepingKey): Station => ({
+    slot,
+    // Only the colours are known. The rest is filler: no screen that reads it is up while locked.
+    look:
+      hue === null || lightness === null
+        ? null
+        : { hue, lightness, pulse: { kind: 'steady', period: null }, lat: 0, lon: 0, zone: 'UTC' },
+    preset: false,
+    name: '',
+    city: '',
+    tag: '',
+    quality: '',
+    url: '',
+    logo: '',
+    stale: false,
+  });
+
   function derive(s: State): Omit<OnAir, 'actions'> {
     const now = s.now;
     const devices = now?.devices ?? [];
@@ -317,7 +347,7 @@ export function createStore(options: StoreOptions): Store {
     const phoneLive =
       s.phone.slot !== null && (s.phone.status === 'playing' || s.phone.status === 'loading');
 
-    const stations: StationRow[] = (now?.stations ?? []).map((st) => {
+    const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((st) => {
       const switchingHere = mode === 'house' && switching?.slot === st.slot;
       const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
       const phoneLoading = phoneHere && s.phone.status === 'loading';
@@ -331,7 +361,7 @@ export function createStore(options: StoreOptions): Store {
         ...st,
         playing,
         tuning: switchingHere || phoneLoading,
-        canPlay: mode === 'house' ? leaderOn && !switching : Boolean(st.url),
+        canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
         listenersAreSample: st.listeners === undefined,
         songSaved: song && s.savedKeys.has(key),
@@ -347,6 +377,7 @@ export function createStore(options: StoreOptions): Store {
     return {
       ready: s.connection !== 'loading',
       connection: s.connection,
+      locked: s.locked,
       inHouse,
       mode,
       stations,
@@ -398,7 +429,10 @@ export function createStore(options: StoreOptions): Store {
       if (state.toast?.id === id) set({ toast: null });
     }, TOAST_MS);
   }
-  const fail = (e: ApiError): void => toast(e.message);
+  const fail = (e: ApiError): void => {
+    if (e.kind === 'locked') void refresh();
+    else toast(e.message);
+  };
 
   // ---- the poll of /api/now ----
 
@@ -432,10 +466,30 @@ export function createStore(options: StoreOptions): Store {
     }
   }
 
-  async function refresh(): Promise<void> {
+  /** Settles once the newest ask has, so whoever waits for it reads the state that came of it. */
+  function refresh(): Promise<void> {
+    const seq = loadSeq + 1;
+    const asked = askNow();
+    if (seq === loadSeq) newestAsk = asked; // unless asking has itself set off a newer one
+    return asked;
+  }
+
+  let newestAsk: Promise<void> = Promise.resolve();
+  async function askNow(): Promise<void> {
     const seq = ++loadSeq;
     const result = await client.now();
-    if (seq !== loadSeq) return; // a newer ask is on its way
+    if (seq !== loadSeq) return newestAsk; // a newer ask is on its way
+    if (!result.ok && result.error.kind === 'locked') {
+      // Whatever this phone plays goes on: its sound comes from the station, not from this server.
+      // The keys to draw asleep come with it, so they stand in their places before the password.
+      set({
+        locked: true,
+        asleep: result.error.asleep ?? state.asleep,
+        connection: 'ok',
+        failures: 0,
+      });
+      return;
+    }
     if (!result.ok) {
       const failures = state.failures + 1;
       // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
@@ -446,6 +500,7 @@ export function createStore(options: StoreOptions): Store {
     const previousCount = state.savedCount;
     set({
       now: answer,
+      locked: false,
       failures: 0,
       connection: 'ok',
       skew: answer.now ? answer.now - clock() : state.skew, // phone clocks drift; use the server's
@@ -455,6 +510,19 @@ export function createStore(options: StoreOptions): Store {
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
     if (!state.saved.loading && (state.saved.at === null || moved)) void loadSaved();
+  }
+
+  async function unlock(password: string): Promise<Unlocked> {
+    const result = await client.login(password);
+    if (result.ok) {
+      await refresh();
+      if (!state.locked) return 'in';
+      // The password was right, but the answer after it never came. A 401 sets `failures` to 0.
+      return state.failures > 0 ? 'offline' : 'later';
+    }
+    const { kind } = result.error;
+    if (kind === 'locked') return 'wrong';
+    return kind === 'network' || kind === 'timeout' ? 'offline' : 'later';
   }
 
   // ---- things fetched on request ----
@@ -485,6 +553,7 @@ export function createStore(options: StoreOptions): Store {
       } as Partial<State>);
     } else {
       set({ [key]: { ...mine, loading: false, error: result.error.message } } as Partial<State>);
+      if (result.error.kind === 'locked') void refresh(); // which finds the page locked
     }
   }
 
@@ -513,6 +582,7 @@ export function createStore(options: StoreOptions): Store {
           : { ...now, loading: false, error: result.error.message },
       },
     });
+    if (!result.ok && result.error.kind === 'locked') void refresh();
   }
 
   // ---- playing ----
@@ -857,6 +927,7 @@ export function createStore(options: StoreOptions): Store {
   // ---- actions ----
 
   const actions: Actions = {
+    unlock,
     play: (slot) => (derive(state).mode === 'house' ? playHouse(slot) : playPhone(slot)),
     stop: async () => {
       if (derive(state).mode === 'house') await stopHouse();

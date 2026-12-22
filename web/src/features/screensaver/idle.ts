@@ -45,7 +45,7 @@ function busy(): boolean {
 }
 
 export function ScreensaverWatch() {
-  const { playing, mode, phone } = useOnAir();
+  const { playing, mode, phone, locked } = useOnAir();
   const [route, setRoute] = useState(() => parseHash(window.location.hash).name);
 
   useEffect(() => {
@@ -68,7 +68,9 @@ export function ScreensaverWatch() {
   // Paused, the station is kept and its key stays latched, but there is nothing to be idle beside.
   // One already showing is not touched by this: it is never armed over itself.
   const paused = mode === 'phone' && phone.status === 'paused';
-  const armed = playing !== null && !paused && !NEVER_OVER.has(route) && !isPhone();
+  // Behind the lock of a hosted site (#93) the address must not move: unlocking shows what it names.
+  const away = paused || locked || NEVER_OVER.has(route);
+  const armed = playing !== null && !away && !isPhone();
   useEffect(() => {
     if (!armed) return;
     let last = Date.now();
