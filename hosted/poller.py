@@ -134,7 +134,8 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     item = {"name": st.name, "entry": entry, "health": live.settle_health(previous.get("health"), at, heard=heard,
                                                                          error=error),
             "on": on, "looked": at, "badges": worn}
-    song = art.subject(st, entry["info"])
+    over = live.song_is_over(entry["info"], entry.get("since"), at)    # ended: nothing left to ask for
+    song = None if over else art.subject(st, entry["info"])
     known = previous.get("art") or {}
     if not song or known.get("key") != song.key:
         known = {}
@@ -146,17 +147,19 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
             except Exception as e:
                 _fault(f"{st.name}: kept cover art could not be read", e)
     store.put_station(**item, art=known)
-    wanting = song and "url" not in known and known.get("tries", 0) < art.LOOKUPS
-    return logged, {"item": item, "song": song, "tries": known.get("tries", 0)} if wanting else None
+    tries, busy = known.get("tries", 0), known.get("busy", 0)
+    wanting = song and "url" not in known and tries < art.LOOKUPS and busy < art.BUSY_LOOKUPS
+    return logged, {"item": item, "song": song, "tries": tries, "busy": busy} if wanting else None
 
 
 def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:
     """Look up cover art for the songs that want it, one at a time, and write what is learnt. A
     lookup still running after `seconds` is left behind: its answer is dropped, so that it can never
-    write over a later round's cards. It counts as a failed try, so that one slow song goes to the
-    back of the line."""
+    write over a later round's cards. A lookup cut off, or told the catalogue is busy, is no failed
+    try: it is counted apart, so that the song goes to the back of the line and is still asked
+    about for as long as it is on."""
     started: List[dict] = []
-    answers: List[Tuple[dict, Optional[str]]] = []
+    answers: List[Tuple[dict, Optional[str], str]] = []      # and what to count when there is none
 
     def work() -> None:
         end = time.monotonic() + seconds
@@ -165,19 +168,22 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
                 return
             started.append(want)
             try:
-                answers.append((want, look(want["song"])))
+                answers.append((want, look(want["song"]), ""))
+            except art.Busy:
+                answers.append((want, None, "busy"))
             except Exception as e:
                 _fault(f"{want['item']['name']}: cover art could not be looked up", e)
-                answers.append((want, None))
+                answers.append((want, None, "tries"))
 
     gather({"art": work}, seconds)
     done = list(answers)
-    done += [(want, None) for want in started[len(done):]]      # cut off: at most the one running
-    for want, url in done:
+    done += [(want, None, "busy") for want in started[len(done):]]  # cut off: at most the one running
+    for want, url, count in done:
         song = want["song"]
         try:
             if url is None:
-                known = {"key": song.key, "tries": want["tries"] + 1}
+                known = {"key": song.key, "tries": want["tries"], "busy": want["busy"]}
+                known[count] += 1
             else:
                 store.put_art(song.key, url)
                 known = {"key": song.key, "url": url}
@@ -227,7 +233,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 _fault(f"{st.name}: not written", e)
         left = min(art_patience, ART_BY - (time.monotonic() - began))
         if look and wanting and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
-            _find_art(store, sorted(wanting, key=lambda want: want["tries"]), look, left)
+            _find_art(store, sorted(wanting, key=lambda want: want["tries"] + want["busy"]), look, left)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)
         return done

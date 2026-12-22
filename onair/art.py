@@ -8,8 +8,9 @@ compilation or a live recording counts only when the feed names that very album.
 tests and almost none of them is the one playing, so nothing is looked up.
 
 MusicBrainz is asked at most about once a second, as it requires (musicbrainz.org/doc/
-MusicBrainz_API/Rate_Limiting), and often answers that it is busy; that is no miss, and the song is
-tried again later. The archive is only asked whether a sleeve is there. The address handed to a page
+MusicBrainz_API/Rate_Limiting), and often answers that it is busy (503, for everyone at once, with a
+`Retry-After`). That is neither a miss nor a failure (`Busy`): nothing is asked until the time it
+names, and the song is asked about again, ever less often, for as long as it is on a card. The archive is only asked whether a sleeve is there. The address handed to a page
 is the archive's own, which leads to its copy on archive.org, so a visitor sends nothing but the
 request for the picture.
 
@@ -25,7 +26,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import deque
 from typing import Callable, Dict, List, NamedTuple, Optional
 
 from onair import nowplaying
@@ -37,6 +37,10 @@ COVER = "https://coverartarchive.org/release-group/{}/front-500"    # 500 px: en
 GAP = 1.1                   # seconds between two requests to MusicBrainz
 BUSY_WAIT = 2.0             # and before asking again when it says it is busy
 TRIES = 3                   # requests in one lookup that are told "busy" before it gives up
+PATIENT = 5.0               # the longest a lookup waits its turn; told to wait more, it gives up
+BUSY_STEP = 5.0             # seconds before a busy song is asked about again, times the busy lookups
+BUSY_MOST = 30.0            # and never longer than this
+BUSY_LOOKUPS = 40           # busy lookups of one song, some twenty minutes, before it is left alone
 LOOKUPS = 3                 # lookups of one song that may fail before it is left alone
 RETRY_AFTER = 60            # seconds before a failed lookup is tried again, times the failures so far
 SLEEVES = 3                 # candidates whose sleeve is asked for
@@ -150,8 +154,26 @@ class _NoFollow(urllib.request.HTTPRedirectHandler):
         return None                 # the archive's redirect is the answer: there is a sleeve
 
 
+class Busy(Exception):
+    """MusicBrainz would not answer just now. It says nothing about the song. `wait` is the seconds
+    its `Retry-After` named."""
+
+    def __init__(self, wait: float = 0.0):
+        super().__init__(f"MusicBrainz is busy (Retry-After {wait:g} s)")
+        self.wait = wait
+
+
 _turn = threading.Lock()
 _asked_at = 0.0
+_hold = 0.0                                     # asked nothing before this, after a "busy"
+_answered: Dict[tuple, List[str]] = {}          # searches that did answer, so none is asked twice
+
+
+def _retry_after(e: urllib.error.HTTPError) -> float:
+    try:
+        return max(0.0, float(e.headers.get("Retry-After")))
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
 
 
 def _open(url: str, method: str, timeout: float):
@@ -161,19 +183,41 @@ def _open(url: str, method: str, timeout: float):
 
 
 def search(url: str, timeout: float = 6) -> dict:
-    """One MusicBrainz search, in turn with every other. Raises if it cannot be had."""
-    global _asked_at
-    for attempt in range(TRIES):
+    """One MusicBrainz search, in turn with every other. Raises `Busy` when it keeps saying so."""
+    global _asked_at, _hold
+    wait = 0.0
+    for _ in range(TRIES):
         with _turn:
-            time.sleep(max(0.0, _asked_at + (BUSY_WAIT if attempt else GAP) - time.monotonic()))
+            now = time.monotonic()
+            pause = max(_asked_at + GAP, _hold) - now
+            if pause > PATIENT:
+                raise Busy(pause)
+            time.sleep(max(0.0, pause))
             _asked_at = time.monotonic()
         try:
             with _open(url, "GET", timeout) as answer:
                 return json.loads(answer.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
-            if e.code != 503 or attempt == TRIES - 1:
+            if e.code not in (429, 503):
                 raise
-    raise AssertionError("unreachable")
+            wait = _retry_after(e)
+            _hold = time.monotonic() + max(BUSY_WAIT, wait)
+            if wait > PATIENT:
+                break
+    raise Busy(wait)
+
+
+def _groups(song: Song, with_album: bool) -> List[str]:
+    """`candidates` of one search. An answer is kept, so that a lookup cut short by a busy
+    catalogue takes up where it left off."""
+    url = search_url(song, with_album)
+    groups = _answered.get((url, song.key))
+    if groups is None:
+        groups = candidates(search(url), song)
+        if len(_answered) >= KEPT:
+            _answered.clear()
+        _answered[(url, song.key)] = groups
+    return groups
 
 
 def has_sleeve(url: str, timeout: float = 6) -> bool:
@@ -196,9 +240,9 @@ def find(song: Song) -> str:
         return ""           # "The The", "!!!": nothing to search for, and nothing could match
     groups: List[str] = []
     if nowplaying.words(song.album):
-        groups = candidates(search(search_url(song, True)), song)
+        groups = _groups(song, True)
     if not groups:
-        groups = candidates(search(search_url(song, False)), song)
+        groups = _groups(song, False)
     for group in groups[:SLEEVES]:
         url = COVER.format(group)
         if has_sleeve(url):
@@ -208,55 +252,77 @@ def find(song: Song) -> str:
 
 # ---- looked up in the background ------------------------------------------------
 class Finder:
-    """Cover art for a server that stays up (the Mac dashboard). `want` puts a song in line and
-    returns at once; `known` says what has been found. One thread does the looking, so the
-    catalogues are asked one thing at a time. Answers, misses among them, are kept in memory."""
+    """Cover art for a server that stays up (the Mac dashboard). `want` says what song a station's
+    card shows now and returns at once; `known` says what has been found. One thread does the
+    looking, so the catalogues are asked one thing at a time, and only about songs that are on a
+    card: the one asked about least goes first. Answers, misses among them, are kept in memory."""
 
     def __init__(self, look: Callable[[Song], str] = find):
         self._look = look
         self._found: Dict[str, str] = {}
-        self._failed: Dict[str, tuple] = {}          # key: (how often, not before)
-        self._line: deque = deque()
-        self._waiting: set = set()
-        self._lock = threading.Lock()
+        self._failed: Dict[str, int] = {}
+        self._busy: Dict[str, int] = {}
+        self._after: Dict[str, float] = {}          # key: not asked about before this
+        self._on: Dict[str, Song] = {}              # station: the song its card shows
+        self._changed = threading.Condition()
         self._working = False
 
     def known(self, song: Optional[Song]) -> str:
-        with self._lock:
+        with self._changed:
             return self._found.get(song.key, "") if song else ""
 
-    def want(self, song: Optional[Song]) -> None:
-        if not song:
-            return
-        with self._lock:
-            times, after = self._failed.get(song.key, (0, 0.0))
-            if (song.key in self._found or song.key in self._waiting or times >= LOOKUPS
-                    or time.monotonic() < after):
-                return
-            self._waiting.add(song.key)
-            self._line.append(song)
-            if not self._working:
+    def want(self, station: str, song: Optional[Song]) -> None:
+        with self._changed:
+            if song:
+                self._on[station] = song
+            else:
+                self._on.pop(station, None)
+            if not self._working and self._open():
                 self._working = True
                 threading.Thread(target=self._work, daemon=True).start()
+            self._changed.notify_all()
+
+    def _open(self) -> List[Song]:
+        """The songs on a card that are still to be found out. Call it with the lock held."""
+        return [song for song in self._on.values()
+                if song.key not in self._found and self._failed.get(song.key, 0) < LOOKUPS
+                and self._busy.get(song.key, 0) < BUSY_LOOKUPS]
+
+    def _next(self) -> Optional[Song]:
+        """The next song to ask about, waiting until one is due; None when there is none left."""
+        with self._changed:
+            while True:
+                songs = self._open()
+                if not songs:
+                    self._working = False
+                    return None
+                now = time.monotonic()
+                due = [s for s in songs if self._after.get(s.key, 0.0) <= now]
+                if due:
+                    return min(due, key=lambda s: self._busy.get(s.key, 0) + self._failed.get(s.key, 0))
+                self._changed.wait(min(self._after[s.key] for s in songs) - now)
 
     def _work(self) -> None:
         while True:
-            with self._lock:
-                if not self._line:
-                    self._working = False
-                    return
-                song = self._line.popleft()
+            song = self._next()
+            if not song:
+                return
+            url, busy = None, None
             try:
-                url: Optional[str] = self._look(song)
+                url = self._look(song)
+            except Busy as e:
+                busy = e
             except Exception:
-                url = None
-            with self._lock:
-                self._waiting.discard(song.key)
-                if len(self._found) > KEPT or len(self._failed) > KEPT:
-                    self._found.clear()
-                    self._failed.clear()
-                if url is None:
-                    times = self._failed.get(song.key, (0, 0.0))[0] + 1
-                    self._failed[song.key] = (times, time.monotonic() + RETRY_AFTER * times)
-                else:
+                pass
+            with self._changed:
+                if len(self._found) > KEPT or len(self._after) > KEPT:
+                    for kept in (self._found, self._failed, self._busy, self._after):
+                        kept.clear()
+                if url is not None:
                     self._found[song.key] = url
+                elif busy:
+                    times = self._busy[song.key] = self._busy.get(song.key, 0) + 1
+                    self._after[song.key] = time.monotonic() + max(busy.wait, min(BUSY_MOST, BUSY_STEP * times))
+                else:
+                    times = self._failed[song.key] = self._failed.get(song.key, 0) + 1
+                    self._after[song.key] = time.monotonic() + RETRY_AFTER * times

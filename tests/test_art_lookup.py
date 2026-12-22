@@ -100,7 +100,8 @@ class Candidates(unittest.TestCase):
 
 class Find(unittest.TestCase):
     def run_find(self, song, answers, sleeves):
-        with mock.patch.object(art, "search", side_effect=answers) as asked, \
+        with mock.patch.dict(art._answered, clear=True), \
+             mock.patch.object(art, "search", side_effect=answers) as asked, \
              mock.patch.object(art, "has_sleeve", side_effect=sleeves):
             return art.find(song), asked.call_count
 
@@ -116,6 +117,15 @@ class Find(unittest.TestCase):
         for artist in ("The The", "!!!"):
             self.assertEqual(self.run_find(SONG._replace(artist=artist), [], []), ("", 0))
 
+    def test_a_lookup_cut_short_does_not_ask_the_same_search_twice(self):
+        song = SONG._replace(album="Unheard Of")
+        with mock.patch.dict(art._answered, clear=True), mock.patch.object(art, "has_sleeve", return_value=True), \
+             mock.patch.object(art, "search", side_effect=[{}, art.Busy(), search(release("x"))]) as asked:
+            with self.assertRaises(art.Busy):
+                art.find(song)
+            self.assertEqual(art.find(song), art.COVER.format("x"))
+        self.assertEqual(asked.call_count, 3)
+
     def test_no_match_is_a_miss_and_a_failure_is_not(self):
         self.assertEqual(self.run_find(SONG, [{}], []), ("", 1))
         with self.assertRaises(OSError):
@@ -123,6 +133,12 @@ class Find(unittest.TestCase):
 
 
 class Catalogues(unittest.TestCase):
+    def setUp(self):
+        for name in ("_hold", "_asked_at"):
+            patch = mock.patch.object(art, name, 0.0)
+            patch.start()
+            self.addCleanup(patch.stop)
+
     def error(self, code):
         e = urllib.error.HTTPError("https://example.org", code, "x", {}, io.BytesIO())
         self.addCleanup(e.close)
@@ -143,7 +159,7 @@ class Catalogues(unittest.TestCase):
             self.assertEqual(art.search("https://example.org"), {"recordings": []})
         self.assertEqual(slept.call_count, 2)
         with mock.patch.object(art, "_open", side_effect=self.error(503)), \
-             mock.patch.object(art.time, "sleep"), self.assertRaises(urllib.error.HTTPError):
+             mock.patch.object(art.time, "sleep"), self.assertRaises(art.Busy):
             art.search("https://example.org")
 
 
@@ -158,14 +174,14 @@ class Background(unittest.TestCase):
         asked = []
         finder = art.Finder(lambda song: asked.append(song) or "")
         for _ in range(2):
-            finder.want(SONG)
+            finder.want("Test FM", SONG)
             settled(finder)
         self.assertEqual((len(asked), finder.known(SONG)), (1, ""))
 
     def test_want_returns_while_the_catalogue_is_still_thinking(self):
         release_it = threading.Event()
         finder = art.Finder(lambda song: release_it.wait(5) and "https://example.org/a.jpg")
-        finder.want(SONG)
+        finder.want("Test FM", SONG)
         self.assertEqual(finder.known(SONG), "")
         release_it.set()
         settled(finder)
@@ -182,12 +198,56 @@ class Background(unittest.TestCase):
         finder = art.Finder(down)
         with mock.patch.object(art, "time", mock.Mock(monotonic=lambda: clock[0])):
             for _ in range(10):
-                finder.want(SONG)
-                while finder._working:
-                    threading.Event().wait(0.005)
-                finder.want(SONG)                   # at once again: too soon
+                finder.want("Test FM", SONG)
+                before = len(asked)
+                settled(finder, 0.05)               # asked at once, then not before its time
+                self.assertLessEqual(len(asked) - before, 1)
                 clock[0] += 1000
+                finder.want("Test FM", SONG)
+                settled(finder, 0.05)
         self.assertEqual(len(asked), art.LOOKUPS)
+
+    def test_busy_is_not_failing_and_the_song_is_asked_about_until_it_is_had(self):
+        asked = []
+
+        def look(song):
+            asked.append(song)
+            if len(asked) <= art.LOOKUPS + 2:
+                raise art.Busy()
+            return "https://example.org/a.jpg"
+
+        finder = art.Finder(look)
+        with mock.patch.object(art, "BUSY_STEP", 0.001):
+            finder.want("Test FM", SONG)
+            settled(finder)
+        self.assertEqual((len(asked), finder.known(SONG)), (art.LOOKUPS + 3, "https://example.org/a.jpg"))
+
+    def test_a_song_that_has_left_its_card_is_not_asked_about(self):
+        asked, holding = [], threading.Event()
+        finder = art.Finder(lambda song: asked.append(song.title) or holding.wait(5) and "")
+        finder.want("One FM", SONG)
+        while not asked:
+            holding.wait(0.005)
+        finder.want("Two FM", SONG._replace(title="Ended"))
+        finder.want("Two FM", SONG._replace(title="On now"))
+        holding.set()
+        settled(finder)
+        self.assertEqual(asked, [SONG.title, "On now"])
+
+    def test_retry_after_is_waited_out_and_nothing_is_asked_meanwhile(self):
+        asked = []
+
+        def busy(url, method, timeout):
+            asked.append(url)
+            raise urllib.error.HTTPError(url, 503, "busy", {"Retry-After": "60"}, io.BytesIO())
+
+        with mock.patch.object(art, "_open", busy), mock.patch.object(art, "_hold", 0.0), \
+                mock.patch.object(art, "_asked_at", 0.0), mock.patch.object(art.time, "sleep"):
+            for _ in range(2):
+                with self.assertRaises(art.Busy) as told:
+                    art.search("http://x")
+                self.assertGreater(told.exception.wait, art.PATIENT)
+        self.assertEqual(len(asked), 1)
 
 
 class Cards(unittest.TestCase):
