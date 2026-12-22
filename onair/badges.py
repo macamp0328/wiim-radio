@@ -33,13 +33,13 @@ SEASON_END = (1, 6)
 # The curly one, and the byte some playlists send for it (Windows-1252 read as Latin-1).
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\x92": "'"})
 
-# Matched against a title or an album with case and accents removed and hyphens read as spaces.
+# Matched against a title or an album with case and accents removed and hyphens inside words read as spaces.
 # "Holiday" alone is left out on purpose (Madonna, Green Day and many more are not about
 # Christmas), and so are "Santa" alone (Santa Monica, Santa Fe), "sleigh" alone, and "Noel" in
 # front of another name (Noel Gallagher). Songs that none of these words find are listed one a
 # line in christmas_songs.py.
 _WORDS = re.compile(
-    r"\b(?:christmas\w*|x ?mas|noel(?!(?:'s)? +(?!noel)[a-z])|yuletide|yule|navidad|nativity|"
+    r"\b(?:christmas\w*|x ?mas|first now?ell?|noel(?!(?:'s)? +(?!noel)[a-z])|yuletide|yule|navidad|nativity|"
     r"wassail\w*|mistletoe|nutcracker|sleigh ride|jingle bells?|jingle all the way|silent night|"
     r"o holy night|holy night|silver bells|santa clause?|santa baby|santa's|here comes santa|"
     r"rudolph the red|red nosed reindeer|frosty the snowman|let it snow|winter wonderland|"
@@ -96,7 +96,8 @@ def in_season(at: float) -> bool:
 def _plain(text) -> str:
     text = unicodedata.normalize("NFKD", str(text or "")).lower()
     text = "".join(c for c in text if not unicodedata.combining(c)).translate(_APOSTROPHES)
-    return text.replace("-", " ").replace("_", " ")
+    # "Jingle-Bells" is two words; a spaced hyphen stays, as it starts a tail such as " - Live"
+    return re.sub(r"(?<=\w)[-_](?=\w)", " ", text)
 
 
 def _christmas_genre(genre) -> bool:

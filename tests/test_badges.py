@@ -76,11 +76,14 @@ class WordTests(unittest.TestCase):
                       {"title": "Dog Sleigh"}):
             self.assertFalse(self.merry(**{"title": PLAIN, **entry}), entry)
         for title in ("The First Noel", "Noel, Noel", "Noel Noel", "Cabaret Noel: A Broadway Cares",
-                      "Sleigh Ride"):
+                      "Sleigh Ride", "The First Noel - Remastered", "The First Noel - Live",
+                      "The First Noel feat. Somebody", "The First Noel Medley", "The First Nowell",
+                      "Noel - 2004 Remaster"):
             self.assertTrue(self.merry(title=title), title)
 
 
-# Real plays of December 2026 from the stations' public playlists, labelled by hand (issue #219).
+# Real plays of December 2026, labelled by hand (issue #219): titles, artists and albums from the
+# stations' public playlists and, in the first file, the dashboard's /api/history.
 # The first file is the one the rule was improved against; the second was set aside and only
 # scored. These are the Christmas songs the rule is known to miss. A wrong tree is worse than a
 # missing one, so no play labelled "no" may count.
