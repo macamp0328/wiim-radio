@@ -1,0 +1,249 @@
+"""The poller and the guide refresher, against stand-in stations and schedules: nothing here
+touches the network."""
+import contextlib
+import io
+import threading
+import unittest
+from unittest import mock
+
+from hosted import poller, store
+from onair import live, nowplaying, schedule
+from onair.nowplaying import PROGRAMME
+from onair.stations import Station
+
+NOW = 1_800_000_000
+
+
+def station(name: str, slot: int = 1, guide: str = "") -> Station:
+    return Station(slot, name, "City", "tag", "128k MP3", f"https://example.org/{slot}", "icy",
+                   traits={"guide": guide, "feed_zone": "America/New_York"})
+
+
+def song(title: str, **more) -> dict:
+    return {"title": title, "artist": "Someone", **more}
+
+
+class Rounds(unittest.TestCase):
+    def setUp(self):
+        self.now = NOW
+        self.says = {}                  # station name -> answer, exception, or an Event to wait on
+        self.asked = []
+        self.one, self.two = station("One FM", 1), station("Two FM", 2)
+        self.store = store.Store(store.MemoryTable(), clock=lambda: self.now)
+        poller._asking.clear()
+        self.out = io.StringIO()
+        quiet = contextlib.redirect_stdout(self.out)
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
+    def ask(self, st):
+        self.asked.append(st.name)
+        said = self.says.get(st.name, {"note": nowplaying.NOTHING})
+        if isinstance(said, Exception):
+            raise said
+        if isinstance(said, threading.Event):
+            said.wait(5)
+            return song("Too late")
+        return dict(said)
+
+    def round(self, minutes: float = 1, **more):
+        self.now += minutes * 60
+        return poller.poll(self.store, [self.one, self.two], clock=lambda: self.now, ask=self.ask, **more)
+
+    def titles(self, name="One FM", kind="song"):
+        return [play["title"] for play in self.store.recent_plays(name, kind)]
+
+    def entry(self, name="One FM"):
+        return self.store.station(name)["entry"]
+
+    def test_the_same_answer_twice_logs_one_song_and_keeps_when_it_was_first_heard(self):
+        self.says["One FM"] = song("Puppet")
+        self.assertEqual(self.round()["logged"], 1)
+        first = self.now
+        self.assertEqual(self.round()["logged"], 0)
+        self.assertEqual(self.titles(), ["Puppet"])
+        held = self.store.station("One FM")
+        self.assertEqual((held["entry"]["since"], held["entry"]["at"], held["looked"]), (first, self.now, self.now))
+        self.assertEqual(held["health"]["good"], self.now)
+        self.says["One FM"] = song("Next")
+        self.round()
+        self.assertEqual(self.titles(), ["Puppet", "Next"])
+
+    def test_a_failing_feed_is_stale_then_failing_and_its_song_does_not_start_again(self):
+        self.says["One FM"] = song("Stuck")
+        self.round()
+        first = self.now
+        self.says["One FM"] = OSError("gone")
+        self.assertEqual(self.round()["failed"], ["One FM"])
+        held = self.store.station("One FM")
+        self.assertEqual((held["entry"]["stale"], held["entry"]["info"]["title"]), (True, "Stuck"))
+        self.assertEqual(live.health_row(self.one, held["entry"], held["health"])["state"], "stale")
+        self.round(live.STALE_AFTER / 60)
+        held = self.store.station("One FM")
+        self.assertEqual(held["entry"]["info"], {"note": "Feed unavailable"})
+        self.assertEqual(live.health_row(self.one, held["entry"], held["health"])["state"], "failing")
+        self.round()                                        # and once more, from what was just stored
+        self.says["One FM"] = {"note": nowplaying.NOTHING}
+        self.round()
+        self.says["One FM"] = song("Stuck")
+        self.round()
+        self.assertEqual(self.entry()["since"], first)      # #162, through the store
+        self.assertEqual(self.entry()["song"], ["Stuck", "Someone"])
+
+    def test_one_station_that_hangs_holds_nothing_up_and_is_not_asked_again_while_it_does(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        self.says.update({"One FM": release, "Two FM": song("On time")})
+        done = self.round(patience=0.2)
+        self.assertEqual((done["failed"], done["logged"]), (["One FM"], 1))
+        self.assertIn("TimeoutError", self.store.station("One FM")["health"]["error"])
+        self.assertEqual(self.titles("Two FM"), ["On time"])
+        self.round(patience=0.2)
+        self.assertEqual(self.asked.count("One FM"), 1)
+        release.set()
+        poller._asking["One FM"].join(5)
+        self.says["One FM"] = song("Back")
+        self.assertEqual(self.round()["failed"], [])
+        self.assertEqual(self.titles(), ["Back"])           # the late answer was never written
+
+    def test_a_round_that_overlaps_another_does_nothing(self):
+        self.says["One FM"] = song("Puppet")
+        token = self.store.claim(poller.POLLER, poller.LEASE_SECONDS)
+        self.assertEqual(self.round(0), {"skipped": True})
+        self.assertEqual((self.asked, self.titles()), ([], []))
+        self.round()                                        # the other one died: its claim has run out
+        self.assertEqual(self.titles(), ["Puppet"])
+        self.store.release(poller.POLLER, token)
+
+    def test_the_same_minute_delivered_twice_logs_once(self):
+        self.says["One FM"] = song("Puppet", started=NOW)
+        self.round()
+        self.round(0)
+        self.assertEqual(self.titles(), ["Puppet"])
+
+    def test_a_round_that_dies_between_the_log_and_the_snapshot_neither_loses_nor_doubles(self):
+        self.says.update({"One FM": song("Puppet"), "Two FM": song("Other")})
+        put = self.store.put_station
+
+        def broken(name, *args, **more):
+            if name == "One FM":
+                raise OSError("the table said no")
+            put(name, *args, **more)
+
+        with mock.patch.object(self.store, "put_station", broken):
+            done = self.round()
+        self.assertEqual((done["unwritten"], done["logged"]), (["One FM"], 1))
+        self.assertIsNone(self.store.station("One FM"))
+        self.assertIsNotNone(self.store.station("Two FM"))
+        self.round()
+        self.assertEqual(self.titles(), ["Puppet"])
+        self.assertIsNotNone(self.store.station("One FM"))
+
+    def test_a_round_that_cannot_read_the_table_writes_nothing_and_gives_its_claim_back(self):
+        with mock.patch.object(self.store, "stations", side_effect=OSError("down")):
+            with self.assertRaises(OSError):
+                self.round()
+        self.assertEqual(self.asked, [])
+        self.assertTrue(self.store.claim(poller.POLLER, 1))
+
+    def test_programmes_are_logged_apart_from_songs(self):
+        self.says["One FM"] = {"title": "1A", "kind": PROGRAMME}
+        self.round()
+        self.round()
+        self.assertEqual((self.titles(), self.titles(kind=PROGRAMME)), ([], ["1A"]))
+
+    def test_the_stored_guide_names_the_show_on_the_card_and_in_the_log(self):
+        self.one = station("One FM", 1, guide="stand-in")
+        readers = {"stand-in": schedule.Reader(lambda st, now: [], "A stand-in")}
+        show = {"title": "Morning", "start": NOW, "end": NOW + 3600}
+        self.store.put_guide("One FM", {"shows": [show], "tried": NOW, "good": NOW, "error": ""})
+        self.says["One FM"] = song("Puppet")
+        with mock.patch.dict(schedule.GUIDES, readers):
+            self.round()
+        held = self.store.station("One FM")
+        self.assertEqual(held["entry"]["info"]["show"], "Morning")
+        self.assertNotIn("show", held["entry"]["heard"])
+        self.assertEqual(held["on"], {"on_now": show})
+        self.assertEqual(self.store.recent_plays("One FM")[0]["show"], "Morning")
+
+    def test_a_guide_that_cannot_be_read_costs_the_show_and_nothing_else(self):
+        self.says["One FM"] = song("Puppet")
+        with mock.patch.object(self.store, "guides", side_effect=ValueError("bad item")):
+            self.round()
+        self.assertEqual((self.titles(), self.store.station("One FM")["on"]), (["Puppet"], {}))
+        self.assertIn("bad item", self.out.getvalue())
+
+
+class Refreshes(unittest.TestCase):
+    def setUp(self):
+        self.now = NOW
+        self.answers = {}
+        self.asked = []
+
+        def fetch(st, now):
+            self.asked.append(st.name)
+            answer = self.answers.get(st.name, [])
+            if isinstance(answer, Exception):
+                raise answer
+            if isinstance(answer, threading.Event):
+                answer.wait(5)
+                return []
+            return [dict(show) for show in answer]
+
+        patcher = mock.patch.dict(schedule.GUIDES, {"stand-in": schedule.Reader(fetch, "A stand-in")})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.stations = [station("One FM", 1, "stand-in"), station("Two FM", 2, "stand-in"), station("Three FM", 3)]
+        self.store = store.Store(store.MemoryTable(), clock=lambda: self.now)
+        poller._asking.clear()
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        self.show = {"title": "Morning", "start": NOW - 3600, "end": NOW + 86400}
+        self.answers = {"One FM": [self.show], "Two FM": [self.show]}
+
+    def refresh(self, seconds: float = 0, **more):
+        self.now += seconds
+        self.asked.clear()
+        return poller.refresh(self.store, self.stations, clock=lambda: self.now, **more)
+
+    def test_each_station_is_kept_by_itself_and_one_failure_keeps_the_old_shows(self):
+        self.assertEqual(self.refresh(), {"read": 2, "failed": []})
+        self.assertEqual(sorted(self.store.guides()), ["One FM", "Two FM"])
+        self.answers["One FM"] = OSError("gone")
+        self.assertEqual(self.refresh(schedule.GUIDE_SECONDS), {"read": 2, "failed": ["One FM"]})
+        kept = self.store.guide("One FM")
+        self.assertEqual((kept["good"], kept["tried"]), (NOW, self.now))
+        self.assertEqual(len(kept["shows"]), 1)
+        self.assertIn("gone", kept["error"])
+        self.assertEqual(self.store.guide("Two FM")["error"], "")
+
+    def test_only_what_is_due_is_read_and_a_failure_is_tried_again_sooner(self):
+        self.answers["Two FM"] = []
+        self.refresh()
+        self.assertEqual(self.refresh(60)["read"], 0)
+        self.refresh(schedule.RETRY_SECONDS)
+        self.assertEqual(self.asked, ["Two FM"])
+
+    def test_a_schedule_that_hangs_is_given_up_on_and_the_rest_are_kept(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        self.answers["One FM"] = release
+        self.assertEqual(self.refresh(patience=0.2)["failed"], ["One FM"])
+        self.assertIn("TimeoutError", self.store.guide("One FM")["error"])
+        self.assertEqual(len(self.store.guide("Two FM")["shows"]), 1)
+
+
+class Here(unittest.TestCase):
+    def test_a_line_per_station_says_what_is_on_and_how_the_feed_is(self):
+        held = store.Store(store.MemoryTable())
+        one = station("One FM")
+        held.put_station("One FM", live.settle(None, NOW, song("Puppet"), song("Puppet")),
+                         live.settle_health(None, NOW, heard=song("Puppet")))
+        line, = poller.lines(held, [one], NOW)
+        self.assertIn("One FM", line)
+        self.assertIn("ok      Someone / Puppet", line)
+
+
+if __name__ == "__main__":
+    unittest.main()
