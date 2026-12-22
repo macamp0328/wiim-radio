@@ -1,31 +1,44 @@
 /* The shared parts. Values: docs/design/tokens.md. Markup: ./Key.tsx, ./Panel.tsx and friends. */
 
 /* ---- Key: the 3D plastic key ----------------------------------------------------------
- * One key draws its own 3 px ink outline; its side is a second, ink-edged shadow tucked 3 px
- * inside the border (spread -3px, then 0). Neighbouring keys never share a line, so there is
- * no double-width stroke where they meet: the gap between keys is tray, not ink.
+ * One key draws its own ink outline; its side is a second, ink-edged shadow tucked one border
+ * inside (spread --sp, then 0). Neighbouring keys never share a line, so there is no double-width
+ * stroke where they meet: the gap between keys is tray, not ink.
+ *
+ *   --d    the depth: how much side shows at rest
+ *   --y    how far down the face is now: 0 at rest, --press-y under a finger, --latch-y latched
+ *
+ * The side that shows is always --d less --y, so the foot of a key never moves: the face goes down
+ * into it.
  *
  *   rest      raised, side showing
  *   :active   pressed in, 12 px down, in 0.07 s
- *   latched   stays down (a playing station, a stopped Stop, a saved Save)
- *   disabled  washed out, flat to the touch
+ *   latched   stays down (a playing station, a saved Save)
+ *   disabled  faded: pale plastic, still raised, and every word still readable
  */
 .key {
-  --bw: 3px;
-  --sp: -3px;
-  --d: 13px;
+  --bw: var(--border);
+  --sp: calc(-1 * var(--bw));
+  --d: var(--depth-tall);
   --reserve: var(--d);
+  --y: 0px;
+  --press-y: round(12px, var(--px));
+  --latch-y: round(9px, var(--px));
+  --edge: calc(var(--d) - var(--y));
+  --line: var(--ink);
   --key-face: var(--key-cream);
-  --key-lip: var(--key-cream);
+  --key-face-faded: color-mix(in srgb, var(--key-face) 35%, var(--faceplate));
+  --key-lip: var(--key-face);
   --key-side: var(--key-cream-side);
-  --rest:
-    0 var(--d) 0 var(--sp) var(--key-side), 0 var(--d) 0 0 var(--ink),
-    0 calc(var(--d) + 5px) 8px var(--drop), inset 0 3px 0 rgb(255 255 255 / 0.6);
-  --latch-y: 9px;
-  --latch:
-    0 4px 0 var(--sp) var(--key-side), 0 4px 0 0 var(--ink), inset 0 4px 0 rgb(42 26 46 / 0.25);
-  --press-y: 12px;
-  --press: 0 1px 0 0 var(--ink);
+  /* the side, then its outline. The outline is laid three times: a shadow is cut away under the
+     key with a soft edge, and one layer alone lets a hair of the tray show through at the lower
+     corners */
+  --side:
+    0 var(--edge) 0 var(--sp) var(--key-side), 0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line), 0 var(--edge) 0 0 var(--line);
+  --shade: 0 calc(var(--d) + 5px) 8px var(--drop);
+  --top: inset 0 round(3px, var(--px)) 0 var(--light-2);
+  --hollow: inset 0 round(4px, var(--px)) 0 var(--shade-3);
 
   position: relative;
   display: flex;
@@ -35,13 +48,13 @@
   min-width: 0;
   min-height: var(--tap-min);
   margin: 0 0 var(--reserve);
-  padding: 0 12px;
-  border: var(--bw) solid var(--ink);
+  padding: 0 var(--space-3);
+  border: var(--bw) solid var(--line);
   border-radius: var(--radius-key);
   background: var(--key-face);
   color: var(--ink);
-  box-shadow: var(--rest);
-  font: 400 14px / 1 var(--font-name);
+  box-shadow: var(--side), var(--shade), var(--top);
+  font: 400 var(--text-2) / 1 var(--font-name);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -53,101 +66,129 @@
     box-shadow var(--dur-press);
 }
 
+/* The whole key takes the press, its side too, and that area stays put while the face goes down.
+   Without it a click near the top edge is lost: the face has moved away before the button is let
+   go. */
+.key::before {
+  position: absolute;
+  inset: calc(-1 * var(--bw) - var(--y)) calc(-1 * var(--bw)) calc(-1 * var(--bw) - var(--edge));
+  content: "";
+}
+
 .key[data-stack="true"] {
   flex-direction: column;
 }
 
 .key[data-font="label"] {
-  font: 400 14px / 1 var(--font-label);
+  font: 400 var(--text-2) / 1 var(--font-label);
 }
 
 /* Depth: how far the side shows. */
 .key[data-depth="deep"] {
   /* a station key: a bright lip under the face, then a deep side */
-  --d: 17px;
+  --d: var(--depth-deep);
   --reserve: 0px;
-  --rest:
-    0 8px 0 var(--sp) var(--key-lip), 0 17px 0 var(--sp) var(--key-side), 0 17px 0 0 var(--ink),
-    0 27px 12px rgb(42 26 46 / 0.38), inset 0 3px 0 rgb(255 255 255 / 0.7),
-    inset 0 -4px 0 rgb(42 26 46 / 0.1);
-  --latch-y: 13px;
-  --latch:
-    0 6px 0 var(--sp) var(--key-side), 0 6px 0 0 var(--ink), inset 0 7px 0 rgb(42 26 46 / 0.26);
+  --latch-y: round(12px, var(--px));
+  --side:
+    0 min(var(--edge), round(8px, var(--px))) 0 var(--sp) var(--key-lip),
+    0 var(--edge) 0 var(--sp) var(--key-side), 0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line), 0 var(--edge) 0 0 var(--line);
+  --shade: 0 27px 12px var(--shade-4);
+  --top:
+    inset 0 round(3px, var(--px)) 0 var(--light-2), inset 0 round(-4px, var(--px)) 0 var(--shade-1);
+  --hollow: inset 0 round(7px, var(--px)) 0 var(--shade-3);
   border-radius: var(--radius-station);
 }
 
 .key[data-depth="low"] {
-  /* the More key, inline buttons: a short side, a short press */
-  --d: 9px;
-  --rest:
-    0 9px 0 var(--sp) var(--key-side), 0 9px 0 0 var(--ink), inset 0 3px 0 rgb(255 255 255 / 0.6);
-  --latch-y: 5px;
-  --press-y: 4px;
-  --press: var(--rest);
+  /* the More key, inline buttons: a short side, a short press, and no shadow under it */
+  --d: var(--depth-low);
+  --shade: 0 0 0 transparent;
+  --press-y: round(4px, var(--px));
+  --latch-y: round(5px, var(--px));
 }
 
 .key[data-depth="flat"] {
   /* the small square keys in a list row: Save, Share, Play; an icon-only one is still 40 px wide */
+  --bw: var(--border-mid);
+  --d: var(--depth-flat);
+  --shade: 0 0 0 transparent;
+  --top: inset 0 0 0 transparent;
+  --hollow: inset 0 round(3px, var(--px)) 0 var(--shade-2);
+  --press-y: round(4px, var(--px));
+  --latch-y: round(3px, var(--px));
   min-width: var(--tap-min);
-  --bw: 2px;
-  --sp: -2px;
-  --d: 5px;
-  --rest: 0 5px 0 var(--sp) var(--key-side), 0 5px 0 0 var(--ink);
-  --latch-y: 3px;
-  --latch:
-    0 2px 0 var(--sp) var(--key-side), 0 2px 0 0 var(--ink), inset 0 3px 0 rgb(42 26 46 / 0.2);
-  --press-y: 4px;
-  --press: var(--rest);
-  border-radius: 10px;
+  border-radius: var(--radius-small);
 }
 
 /* Colour. A station key takes its colours from --st-* (see station.ts), set inline. */
 .key[data-tone="teal"] {
   --key-face: var(--teal);
-  --key-lip: var(--teal);
   --key-side: var(--teal-deep);
 }
 
 .key[data-tone="red"] {
   --key-face: var(--red);
-  --key-lip: var(--red);
   --key-side: var(--red-deep);
 }
 
 .key[data-tone="amber"] {
   --key-face: var(--amber);
-  --key-lip: var(--amber);
   --key-side: var(--amber-deep);
 }
 
 .key[data-tone="pink"] {
   --key-face: var(--saved-pink);
-  --key-lip: var(--saved-pink);
   --key-side: var(--saved-pink-side);
 }
 
 .key[data-tone="station"] {
   --key-face: var(--st-face);
+  --key-face-faded: var(--st-face-faded);
   --key-lip: var(--st-lip);
   --key-side: var(--st-side);
 }
 
 .key[data-latched="true"] {
-  transform: translateY(var(--latch-y));
-  box-shadow: var(--latch);
+  --y: var(--latch-y);
+  --key-lip: var(--key-side); /* the bright lip is the first thing to go down out of sight */
+  transform: translateY(var(--y));
+  box-shadow: var(--side), var(--hollow);
 }
 
+/* Faded. Not see-through: with the speakers off every key on the deck looks like this, and what
+   each station plays still has to be read. The plastic goes pale, the ink goes soft. */
 .key:disabled,
 .key[aria-disabled="true"] {
-  opacity: 0.45;
+  --ink: var(--ink-faded);
+  --line: color-mix(in srgb, var(--ink-faded) 55%, var(--faceplate));
+  background: var(--key-face-faded);
+  box-shadow:
+    0 var(--edge) 0 var(--sp) color-mix(in srgb, var(--key-side) 45%, var(--faceplate)),
+    0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line),
+    0 var(--edge) 0 0 var(--line),
+    var(--top);
   cursor: default;
+}
+
+.key:disabled .well[data-tone="dark"],
+.key[aria-disabled="true"] .well[data-tone="dark"] {
+  background: var(--well-faded);
+}
+
+.key:disabled img,
+.key[aria-disabled="true"] img {
+  opacity: 0.55;
 }
 
 .key:active:not(:disabled, [aria-disabled="true"]),
 .key[data-pressed="true"]:not(:disabled) {
   /* data-pressed holds a key down for the bench, which cannot keep a finger on it */
-  transform: translateY(var(--press-y));
-  box-shadow: var(--press);
+  --y: var(--press-y);
+  --key-lip: var(--key-side);
+  transform: translateY(var(--y));
+  box-shadow: var(--side);
 }
 
 /* ---- Panel, Well, Led, Paper ------------------------------------------------------------ */
@@ -156,24 +197,24 @@
   border-radius: var(--radius-panel);
   background: var(--panel);
   box-shadow:
-    inset 0 6px 10px rgb(42 26 46 / 0.22),
-    0 3px 0 var(--hilite);
-  padding: 8px 12px 10px;
+    inset 0 6px 10px var(--shade-2),
+    0 round(3px, var(--px)) 0 var(--hilite);
+  padding: var(--space-2) var(--space-3) 10px;
 }
 
 .panel[data-tone="strip"] {
   border-radius: var(--radius-station);
   background: var(--key-cream);
   box-shadow:
-    inset 0 5px 8px rgb(42 26 46 / 0.2),
-    0 3px 0 var(--hilite);
+    inset 0 5px 8px var(--shade-2),
+    0 round(3px, var(--px)) 0 var(--hilite);
   padding: 0;
 }
 
 .panel[data-tone="tray"] {
   border-radius: var(--radius-tray);
   background: var(--tray);
-  box-shadow: 0 3px 0 var(--hilite);
+  box-shadow: 0 round(3px, var(--px)) 0 var(--hilite);
   padding: 0;
   overflow: hidden;
 }
@@ -181,15 +222,15 @@
 .well {
   min-width: 0;
   padding: 1px 5px;
-  border-radius: 6px;
+  border-radius: var(--radius-well);
   background: var(--well-dark);
   color: var(--readout-green);
-  font: 400 15px / 15px var(--font-label);
+  font: 400 var(--text-3) / 1 var(--font-label);
 }
 
 .well[data-tone="white"] {
-  border: 2px solid var(--ink);
-  border-radius: 7px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: var(--radius-logo);
   background: var(--well-white);
   color: var(--ink);
 }
@@ -212,7 +253,7 @@
   flex: none;
   width: var(--led-size);
   height: var(--led-size);
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 50%;
   background: var(--led-color);
   box-shadow: 0 0 var(--led-glow) var(--led-spread) var(--led-color);
@@ -245,32 +286,32 @@
   border: var(--border) solid var(--ink);
   border-radius: var(--radius-paper);
   background: var(--paper);
-  box-shadow: 0 6px 0 rgb(42 26 46 / 0.3);
-  font: 600 18px / 1.15 var(--font-hand);
+  box-shadow: 0 6px 0 var(--shade-3);
+  font: 600 var(--text-6) / var(--lh-hand-clip) var(--font-hand);
 }
 
 .paper-title {
-  border-bottom: 2px solid var(--ink);
-  font: 700 24px / 1.2 var(--font-hand);
+  border-bottom: var(--border-mid) solid var(--ink);
+  font: 700 var(--text-paper) / var(--lh-hand-clip) var(--font-hand);
 }
 
 .paper-row {
   padding: 5px 0 4px;
-  border-bottom: 1px solid var(--rule-blue);
+  border-bottom: var(--border-hair) solid var(--rule-blue);
 }
 
 /* ---- The screen frame and its back crumb ------------------------------------------------ */
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   height: 100%;
   min-height: 0;
-  padding: 12px 14px 14px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   background:
     var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
   color: var(--ink);
-  font: 400 18px / 1.1 var(--font-label);
+  font: 400 var(--text-6) / 1.1 var(--font-label);
   animation: grow var(--dur-grow) var(--ease-out) backwards;
 }
 
@@ -283,12 +324,12 @@
 }
 
 .screen-title {
-  font: 400 26px / 1 var(--font-name);
+  font: 400 var(--text-8) / 1 var(--font-name);
 }
 
 .screen-aside {
   margin-left: auto;
-  font-size: 16px;
+  font-size: var(--text-4);
   text-transform: uppercase;
 }
 
@@ -296,7 +337,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -305,12 +346,6 @@
   padding: 6px;
   margin: -6px -6px -2px;
   scroll-padding-block: 8px;
-}
-
-/* They hold focus only to say where the reader is; the ring belongs to the keys inside them. */
-.screen:focus-visible,
-.sheet:focus-visible {
-  outline: none;
 }
 
 .screen-body::-webkit-scrollbar {
@@ -328,7 +363,7 @@
   gap: 9px;
   height: 52px;
   margin: auto 0 15px;
-  font-size: 17px;
+  font-size: var(--text-5);
 }
 
 .screen[data-bare="true"] .screen-back {
@@ -356,17 +391,18 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .link-row-title {
-  font: 400 17px / 1 var(--font-name);
+  font: 400 var(--text-5) / 1 var(--font-name);
 }
 
 .link-row-sub {
   overflow: hidden;
-  font: 400 15px / 1 var(--font-label);
+  --may-cut: ellipsis; /* a hint: the row's title is never cut */
+  font: 400 var(--text-3) / var(--lh-label-clip) var(--font-label);
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -388,14 +424,14 @@
 .toast {
   max-width: 100%;
   padding: 8px 14px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: var(--radius-key);
   background: var(--ink);
   color: var(--key-cream);
   box-shadow:
-    0 4px 0 rgb(42 26 46 / 0.3),
-    0 0 0 2px rgb(255 255 255 / 0.55);
-  font: 400 18px / 1.1 var(--font-label);
+    0 4px 0 var(--shade-3),
+    0 0 0 var(--border-mid) var(--light-1);
+  font: 400 var(--text-6) / 1.1 var(--font-label);
   text-align: center;
   text-transform: uppercase;
   animation: toastIn var(--dur-toast) var(--ease-out) both;
@@ -415,16 +451,16 @@
 .sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 20;
-  background: rgb(42 26 46 / 0.4);
+  z-index: var(--z-scrim);
+  background: var(--shade-4);
 }
 
 .sheet {
   position: fixed;
-  z-index: 21;
+  z-index: var(--z-sheet);
   top: calc(66px + env(safe-area-inset-top));
-  right: 14px;
-  left: 14px;
+  right: var(--space-4);
+  left: var(--space-4);
   max-width: 520px;
   max-height: calc(100dvh - 66px - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   margin-inline: auto;
@@ -437,10 +473,16 @@
   border-radius: var(--radius-paper);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 10px 0 rgb(42 26 46 / 0.4);
-  font: 600 18px / 1.15 var(--font-hand);
+  box-shadow: 0 10px 0 var(--shade-4);
+  font: 600 var(--text-6) / var(--lh-hand-clip) var(--font-hand);
   transform-origin: bottom;
   animation: unfold var(--dur-sheet) var(--ease-out) both;
+}
+
+/* They hold focus only to say where the reader is; the ring belongs to the keys inside them. */
+.screen:focus-visible,
+.sheet:focus-visible {
+  outline: none;
 }
 
 /* The shell's close key sits at the top right; the feature's heading leaves room for it. */
@@ -448,7 +490,7 @@
 .sheet-body > [data-slot] > :first-child {
   /* the heading only: the shell wraps the feature in a [data-slot] box, which must not narrow
      the whole list */
-  padding-right: 44px;
+  padding-right: var(--tap);
 }
 
 .sheet-body {
@@ -471,8 +513,8 @@
   background: var(--paper);
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
   border: 0;
   color: var(--ink);
@@ -489,10 +531,10 @@
   gap: 2px;
   min-height: var(--tap);
   padding: 8px 12px;
-  border: 2px dashed var(--amber-deep);
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.45);
-  font: 400 16px / 1 var(--font-label);
+  border: var(--border-mid) dashed var(--amber-deep);
+  border-radius: var(--radius-small);
+  background: var(--light-1);
+  font: 400 var(--text-4) / 1 var(--font-label);
 }
 
 .stub strong,
@@ -503,10 +545,10 @@
 }
 
 .stub strong {
-  font: 400 15px / 1 var(--font-name);
+  font: 400 var(--text-3) / var(--lh-name-clip) var(--font-name);
 }
 
 .stub span {
-  font-size: 14px;
+  font-size: var(--text-2);
   opacity: 0.75;
 }

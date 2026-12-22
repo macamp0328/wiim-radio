@@ -108,20 +108,20 @@
 .bk-copy {
   width: min(340px, calc(100vw - 32px));
   padding: 12px 14px 8px;
-  border: 3px solid var(--ink);
+  border: var(--border) solid var(--ink);
   border-radius: var(--radius-panel);
   background: var(--panel);
   color: var(--ink);
-  font: 400 18px / 1.2 var(--font-label);
+  font: 400 var(--text-6) / 1.2 var(--font-label);
 }
 
 .bk-copy::backdrop {
-  background: rgb(42 26 46 / 0.5);
+  background: var(--shade-4);
 }
 
 .bk-copy h2 {
   margin-bottom: 8px;
-  font: 400 20px / 1.1 var(--font-name);
+  font: 400 var(--text-7) / 1.1 var(--font-name);
 }
 
 .bk-copy textarea {
@@ -130,11 +130,11 @@
   height: 110px;
   margin-bottom: 10px;
   padding: 6px 8px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 8px;
   background: var(--well-white);
   color: var(--ink);
-  font: 400 18px / 1.15 var(--font-label);
+  font: 400 var(--text-6) / 1.15 var(--font-label);
   resize: none;
 }
 

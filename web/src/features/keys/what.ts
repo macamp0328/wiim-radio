@@ -56,21 +56,6 @@ export function longWord(name: string): boolean {
   return name.split(/\s+/).some((word) => word.length >= 10);
 }
 
-/** The one or two capital letters or so drawn in the logo square when there is no logo. */
-export function markOf(name: string): string {
-  const words = name
-    .split(/\s+/)
-    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
-    .filter((w) => w && !/^\d/.test(w));
-  if (words.length === 0) return name.trim().slice(0, 3).toUpperCase();
-  if (words.length === 1) return (words[0] ?? '').slice(0, 3).toUpperCase();
-  return words
-    .slice(0, 3)
-    .map((w) => w.charAt(0))
-    .join('')
-    .toUpperCase();
-}
-
 /** "KEXP 90.3, Seattle. Playing: Not Strong Enough by boygenius. 3 listening." */
 export function spokenName(st: StationRow): string {
   const box = songBox(st);

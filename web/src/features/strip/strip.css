@@ -18,11 +18,11 @@
   padding: 6px 12px 5px;
   overflow: hidden;
   color: var(--ink);
-  font: 400 16px / 1 var(--font-label);
+  font: 400 var(--text-4) / 1 var(--font-label);
   /* Opening is quick and eases out; folding away is a little slower (tokens.md, "On a tap"). */
   transition:
-    height 0.3s ease-out,
-    padding 0.3s ease-out;
+    height var(--dur-open) var(--ease-out),
+    padding var(--dur-open) var(--ease-out);
 }
 
 .panel.strip[data-tone="strip"][data-state="quiet"] {
@@ -34,8 +34,8 @@
   height: var(--strip-shut);
   padding: 0 12px;
   transition:
-    height 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
-    padding 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+    height var(--dur-fold) var(--ease-fold),
+    padding var(--dur-fold) var(--ease-fold);
 }
 
 /* The whole strip opens Last 10: a link stretched over it, under nothing else that takes taps. */
@@ -58,7 +58,8 @@
   min-width: 0;
 }
 
-.strip-logo.well {
+/* Three classes heavy, so it beats the white well's own ink (cascade.test.ts). */
+.well.strip-logo[data-tone="white"] {
   position: relative;
   display: grid;
   flex: none;
@@ -69,7 +70,7 @@
   padding: 0;
   overflow: hidden;
   color: var(--st-deep, var(--ink));
-  font: 400 18px / 1 var(--font-name);
+  font: 400 var(--text-6) / 1 var(--font-name);
 }
 
 .strip-logo img {
@@ -107,7 +108,7 @@
   flex: none;
   max-width: 55%;
   overflow: hidden;
-  font: 400 17px / 1.4 var(--font-name);
+  font: 400 var(--text-5) / 1.4 var(--font-name);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,7 +116,9 @@
 .strip-city {
   min-width: 0;
   overflow: hidden;
-  font-size: 15px;
+  --may-cut: ellipsis; /* the name and the quality come first */
+  font-size: var(--text-3);
+  line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -125,9 +128,9 @@
   align-self: center;
   margin-left: auto;
   padding: 1px 5px;
-  border: 1.5px solid var(--ink);
+  border: var(--border-fine) solid var(--ink);
   border-radius: 5px;
-  font: 400 13px / 1 var(--font-label);
+  font: 400 var(--text-1) / 1 var(--font-label);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -135,15 +138,17 @@
 /* The title has the whole width of the body; the artist has a line of its own beneath it. */
 .strip-title {
   overflow: hidden;
-  font: 400 16px / 1.3 var(--font-name);
+  --may-cut: ellipsis; /* one line of a song: the whole of it is in Last 10 */
+  font: 400 var(--text-4) / var(--lh-name-clip) var(--font-name);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .strip-artist {
-  min-height: 1.1em;
+  min-height: calc(1em * var(--lh-label-clip));
   overflow: hidden;
-  font: 400 18px / 1.1 var(--font-label);
+  --may-cut: ellipsis; /* one line, like the title */
+  font: 400 var(--text-6) / var(--lh-label-clip) var(--font-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -161,9 +166,9 @@
   min-width: 40px;
   height: 8px;
   overflow: hidden;
-  border: 1.5px solid var(--ink);
+  border: var(--border-fine) solid var(--ink);
   border-radius: 5px;
-  background: #ece2c4;
+  background: var(--groove);
 }
 
 .strip-bar > i {
@@ -173,13 +178,13 @@
 }
 
 .strip-time {
-  font-size: 14px;
+  font-size: var(--text-2);
   white-space: nowrap;
 }
 
 .strip-late {
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: var(--text-2);
   white-space: nowrap;
 }
 
@@ -193,10 +198,10 @@
 
 .strip-listeners {
   padding: 0 5px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
   background: var(--pink);
-  font: 400 13px / 1 var(--font-label);
+  font: 400 var(--text-1) / 1 var(--font-label);
   white-space: nowrap;
 }
 
@@ -204,9 +209,9 @@
   flex: none;
   overflow: hidden;
   padding-top: 2px;
-  border-top: 2px dotted rgb(42 26 46 / 0.4);
+  border-top: var(--border-mid) dotted var(--shade-4);
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: var(--text-3);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -218,13 +223,14 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 18px;
+  font-size: var(--text-6);
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .strip-quiet > span {
   min-width: 0;
+  line-height: var(--lh-label-clip);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -232,7 +238,7 @@
 .strip-quiet > .strip-phone {
   flex: none;
   margin: 0 0 0 auto;
-  font-size: 14px;
+  font-size: var(--text-2);
 }
 
 /* Folded away: one line, "Nothing playing" and what played last. */
@@ -241,7 +247,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 18px;
+  font-size: var(--text-6);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -250,7 +256,8 @@
   margin-left: auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 16px;
+  font-size: var(--text-4);
+  line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
 }
 
