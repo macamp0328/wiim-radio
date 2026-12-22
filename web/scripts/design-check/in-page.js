@@ -126,6 +126,20 @@
     return m;
   }
 
+  /** How much larger or smaller than its own px an element is drawn (`scale`, `transform`). */
+  function drawnAt(el) {
+    let by = 1;
+    for (let at = el; at; at = at.parentElement) {
+      const s = cs(at);
+      if (s.transform !== 'none') {
+        const m = new DOMMatrix(s.transform);
+        by *= Math.hypot(m.a, m.b);
+      }
+      if (s.scale !== 'none') by *= Number.parseFloat(s.scale);
+    }
+    return by;
+  }
+
   /** The part of a text node that is drawn on the line whose box is `rect`. */
   function lineText(node, rect) {
     const range = document.createRange();
@@ -172,8 +186,10 @@
           /** The same for other words in its place. */
           inkOf(said) {
             const m = ink(el, said);
-            const scale = m.height ? rect.height / m.height : 1;
-            const base = rect.top + m.ascent * scale;
+            // Only the baseline goes by the height of the line: a phone rounds that height in its
+            // own px, so it is no measure of how large the letters are.
+            const base = rect.top + m.ascent * (m.height ? rect.height / m.height : 1);
+            const scale = drawnAt(el);
             return {
               top: base - m.up * scale,
               bottom: base + m.down * scale,

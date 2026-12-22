@@ -38,7 +38,6 @@ export const KNOWN = [
   { owner: 'sweep-deck', check: 'fonts', sel: '#/youtube' },
   { owner: 'sweep-deck', check: 'logos', sel: '#/' },
   // ---- sweep-views ----
-  { owner: 'sweep-views', check: 'short', sel: '.saver-name', phone: true },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-plate-head' },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-title' },
   { owner: 'sweep-views', check: 'letters', sel: '.guide-title in .guide-label' },
