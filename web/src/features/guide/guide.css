@@ -300,9 +300,10 @@
 /* A show with no host under its name has the room for a second line of it. */
 .guide-title:only-child {
   display: -webkit-box;
-  /* below, room for the font's longest tail and no more, or a third line would show its tops */
-  margin-bottom: -0.105em;
-  padding-bottom: 0.105em;
+  /* below, room for the font's longest tail and no more, or a third line would show its tops:
+     measured at four densities, 0.045em is enough for the tails and 0.09em lets the tops in */
+  margin-bottom: -0.06em;
+  padding-bottom: 0.06em;
   line-height: 1.1;
   white-space: normal;
   -webkit-box-orient: vertical;
