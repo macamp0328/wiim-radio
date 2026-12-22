@@ -196,7 +196,7 @@ class Store:
         is when the poller asked, whether or not the feed answered, and `badges` what
         `badges.station_badges` said, which the next round hands back to it. `art` is what the
         poller knows of cover art for the song in `entry`: its `key`, and the `url` found ("" for
-        none) or how many `tries` at finding out have failed."""
+        none) or how many `tries` at finding out have failed and how many found it `busy`."""
         item = {"entry": entry, "health": health, "on": on or {}, "looked": looked}
         if badges:
             item["badges"] = badges

@@ -168,9 +168,11 @@ says how long a login took on the live site; the function's limit is 15 seconds.
 For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
 the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`),
 and writes what it finds to the station's item and to an `ART#` item shared by everyone. A song it had
-no time for is tried by the next round while it is still on; a catalogue that fails is tried three
-times. MusicBrainz allows one request a second per address and is often busy, and Lambda's addresses
-are shared with strangers, so expect fewer sleeves here than on the Mac until #94 measures it.
+no time for, or that MusicBrainz was too busy to answer, is tried by a later round while it is still on;
+a catalogue that otherwise fails is tried three times. MusicBrainz allows one request a second per
+address and is often busy. The Mac and the poller ask from their own addresses and each keeps its
+own pace; Lambda's addresses are shared with strangers, so expect fewer sleeves here than on the Mac
+until #94 measures it.
 
 ## Trying the whole of it here
 
@@ -302,7 +304,7 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 | The lease, taken and given back | 2 |
 | 13 snapshots, counted as 2 KB each (most are under 1 KB) | 26 |
 | New song log lines, only when the song has changed | 0 to 13 |
-| Cover art found for a new song: the kept answer, and the snapshot again (3 units a song) | 0 to 39 |
+| Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 39 |
 | One round | 28 to 80 |
 
 80 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
