@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
@@ -203,6 +203,21 @@ describe('streamers', () => {
     expect(bedroom.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/did not answer|Errno/)).toBeNull();
+  });
+
+  it('does not say what a streamer in some other group is doing', async () => {
+    const set = sampleSet('house');
+    const kitchen = set.now.devices?.[1];
+    if (!kitchen) throw new Error('sample house is missing streamers');
+    kitchen.synced = false;
+    await show(set);
+    expect(streamer('Kitchen').getByText('In another group')).toBeInTheDocument();
+    expect(streamer('Kitchen').queryByText(/playing|stopped/)).toBeNull();
+    cleanup();
+
+    kitchen.grouped = false;
+    await show(set);
+    expect(streamer('Kitchen').getByText('On its own \u00b7 stopped')).toBeInTheDocument();
   });
 
   it('says a changed firmware plainly and offers no key that clears it', async () => {

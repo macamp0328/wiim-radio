@@ -7,6 +7,7 @@ import {
   formatWhen,
   type Station,
   type StatusAnswer,
+  stateOf,
 } from '../../api';
 
 /** How long a feed may answer and name nothing before it gets a line saying so (seconds). */
@@ -53,12 +54,19 @@ export const DOING: Readonly<Record<string, string>> = {
 /** "Leads the house · playing The Current". A streamer that is off is normal, and said plainly. */
 export function streamerLine(s: Device, leader: Device | null, feeds: readonly Feed[]): string {
   if (!s.ok) return 'Off, or not answering';
-  const bits = [s.leader ? 'Leads the house' : s.synced ? 'Following the leader' : 'On its own'];
-  // A follower reports "stop" for itself while it plays the leader's sound, so ask the leader.
-  const source = !s.leader && s.synced ? leader : s;
-  if (source?.ok) {
-    const doing = DOING[source.state ?? ''] ?? 'stopped';
-    const station = source.slot ? feeds.find((f) => f.slot === source.slot) : undefined;
+  const place = s.leader
+    ? 'Leads the house'
+    : s.synced
+      ? 'Following the leader'
+      : s.grouped
+        ? 'In another group'
+        : 'On its own';
+  const bits = [place];
+  const state = stateOf(s, leader);
+  if (state !== undefined) {
+    const doing = DOING[state] ?? 'stopped';
+    const slot = s.synced ? leader?.slot : s.slot;
+    const station = slot ? feeds.find((f) => f.slot === slot) : undefined;
     bits.push(station && doing !== 'stopped' ? `${doing} ${station.name}` : doing);
   }
   return bits.join(' \u00b7 ');

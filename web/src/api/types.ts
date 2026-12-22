@@ -106,13 +106,13 @@ export interface Device {
   ok: boolean;
   leader: boolean;
   error?: string;
-  /** "play", "stop", "pause", "load"... what the streamer says. */
+  /** "play", "stop", "pause", "load"... A follower always says "stop": ask `stateOf` instead. */
   state?: string;
   title?: string;
   artist?: string;
   volume?: string;
   muted?: boolean;
-  /** The streamer is following another group. */
+  /** The streamer follows some leader: this house's when it is `synced` too. */
   grouped?: boolean;
   /** For a follower: it follows this house's leader. */
   synced?: boolean;
