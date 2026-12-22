@@ -217,10 +217,22 @@ class Deploys(unittest.TestCase):
             self.go(machine, "api")
             self.assertEqual(machine.pending["Reserve"], wanted, unreserved)
 
+    def test_a_higher_limit_does_not_undo_off(self):
+        machine = Machine(LIVE)
+        machine.stacks[deploy.SITE]["parameters"] = {**LIVE[deploy.SITE]["parameters"], "Reserve": "no"}
+        self.go(machine, "off")
+        self.assertIn("switched off", self.go(machine, "api")[1])
+        self.assertEqual(machine.pending["Reserve"], "no")
+        self.go(machine, "on")
+        self.go(machine, "api")
+        self.assertEqual(machine.pending["Reserve"], "yes")
+
     def test_uncommitted_changes_or_two_cloudflare_accounts_stop_it(self):
-        machine = Machine(READY, dirty=" M hosted/api.py\n")
-        self.assertIn("uncommitted", self.go(machine)[1])
-        self.assertFalse(machine.ran("create-change-set"))
+        for dirty in (" M hosted/api.py\n", "?? onair/stray.py\n"):
+            machine = Machine(READY, dirty=dirty)
+            self.assertIn("uncommitted", self.go(machine)[1])
+            self.assertFalse(machine.ran("create-change-set"))
+            self.assertFalse(machine.ran("git", "--untracked-files=no"))
         machine = Machine(LIVE, accounts=2)
         with mock.patch.dict("os.environ"):
             deploy.os.environ.pop("CLOUDFLARE_ACCOUNT_ID", None)

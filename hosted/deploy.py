@@ -249,8 +249,8 @@ class Deploy:
 
     def _commit(self) -> str:
         git = lambda *args: self.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)  # noqa: E731
-        if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-            raise Stop("There are uncommitted changes here. Deploy a commit, so that it can be found again.")
+        if git("status", "--porcelain").stdout.strip():         # new files count: the bundle would take them in
+            raise Stop("There are uncommitted changes or new files here. Deploy a commit, so that it can be found again.")
         commit = git("rev-parse", "--short", "HEAD").stdout.strip()
         merged = not git("merge-base", "--is-ancestor", "HEAD", "origin/main").returncode
         self.say(f"Commit {commit}" + ("." if merged else ", which is NOT in main yet."))
@@ -278,14 +278,20 @@ class Deploy:
         self.change(SITE, "template.yaml", parameters, before=lambda: self.aws(
             "s3", "cp", str(packed), f"s3://{bucket}/{key}", "--only-show-errors"))
         self.say("AWS is up to date.")
-        name = self.stack(SITE)["outputs"]["ApiName"]       # a deploy does not undo `off`: AWS sees no change there
-        if self.aws("lambda", "get-function-concurrency", "--function-name", name).get("ReservedConcurrentExecutions") == 0:
+        if self._is_off(self.stack(SITE)):       # a deploy does not undo `off`: AWS sees no change there
             self.say("But it is switched off and answers nobody. To undo that: python3 -m hosted.deploy on")
+
+    def _is_off(self, site: Optional[dict]) -> bool:
+        name = (site or {"outputs": {}})["outputs"].get("ApiName")
+        return bool(name) and self.aws("lambda", "get-function-concurrency", "--function-name", name).get(
+            "ReservedConcurrentExecutions") == 0
 
     def _reserve(self, held: Optional[dict]) -> str:
         """Can the functions have a cap of their own? Not in a new account whose own cap is as low."""
         if held and held["parameters"].get("Reserve") == "yes":
             return "yes"
+        if self._is_off(held):          # setting a cap now would switch it on again
+            return "no"
         limits = self.aws("lambda", "get-account-settings")["AccountLimit"]
         if limits["UnreservedConcurrentExecutions"] >= NEEDED:
             return "yes"
