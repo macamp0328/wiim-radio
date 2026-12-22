@@ -1,4 +1,5 @@
 // The keys along the bottom of the deck (screen A, issue #73): Last 10, Save, Share, Guide, Stop.
+// The public site has no saved songs, so no Save key there: four keys share the row (#186).
 //
 // The default export is the row the shell mounts. `SaveButton` and `ShareButton` are the very same
 // Save and Share keys, for the Last 10 sheet (#74) and the Saved songs screen:
@@ -8,6 +9,8 @@
 //   <SaveButton size="row" song={entry} />           // a history entry or a saved song
 //   <ShareButton size="row" song={entry} />
 //   <SaveButton song={playing} station={playing.name} />   // a station's row has no `station`
+//
+// `SaveButton` draws nothing on the public site, wherever it is put.
 //
 // Both take the same props (`SongButtonProps`):
 //

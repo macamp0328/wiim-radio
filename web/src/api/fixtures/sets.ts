@@ -111,6 +111,31 @@ function savedSong(
   };
 }
 
+/** The public site as `hosted/api.py` answers it today: no YouTube key, and nothing saved. */
+function publicSite(about: string): SampleSet {
+  const youtube = { ...NOT_CONNECTED };
+  const set = build({
+    about,
+    now: nowWith(undefined),
+    youtube,
+    mode: 'phone',
+    status: (s) => {
+      delete s.updates;
+      s.https = { enabled: true, mode: 'proxy', port: null, url: '', expires: null, error: '' };
+      s.youtube = {
+        connected: false,
+        auth_expired: false,
+        playlist_name: '',
+        saved: 0,
+        waiting: 0,
+      };
+    },
+  });
+  set.saved = { items: [], youtube, pending: 0 };
+  set.now.saved_count = 0;
+  return set;
+}
+
 function savedFor(youtube: YouTubeStatus): SavedAnswer {
   const connected = youtube.connected;
   const items = [
@@ -407,19 +432,10 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
 
   padded: paddedSet,
 
-  hosted: () =>
-    build({
-      about: 'A hosted server: no streamers, so only This phone',
-      now: nowWith(undefined),
-      mode: 'phone',
-    }),
+  hosted: () => publicSite('A hosted server: no streamers, so only This phone'),
 
   locked: () => ({
-    ...build({
-      about: 'A hosted server that wants its password. Any opens it but the word "wrong"',
-      now: nowWith(undefined),
-      mode: 'phone',
-    }),
+    ...publicSite('A hosted server that wants its password. Any opens it but the word "wrong"'),
     locked: true,
   }),
 

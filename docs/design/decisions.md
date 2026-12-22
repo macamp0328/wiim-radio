@@ -368,6 +368,22 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
 - Not his words, settled while building: a sleeping key gives a little under a finger and hands you the
   password field; the ON AIR sign flickers while a password is tried.
 
+## 18. The public site (#186)
+
+The same page, where there is no house.
+
+- **Share**, with no song link to give, sends the words and the site's own address. Miles, 22 Dec
+  2026: "Yes, and the share text should also mention our app/website. Which is currently known as On
+  Air". So the name may change, and is written once (`SITE_NAME`).
+- Settled with it by the rules of the page (no dead ends), not his words: the text is
+  `"Lariat" by Stephen Malkmus and The Jicks, heard on The Current. Found with On Air: https://...`,
+  with the song's link on a line after it once the site has a YouTube key. Share never ends in an
+  error there, and a closed share sheet says nothing.
+- **No Save key and no Saved songs** until there are accounts (#95), and nothing says they come later.
+  The deck's four keys share the width as if there had always been four.
+- **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
+  Music or HTTPS. More has a Status row where the Mac has the streamers.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:

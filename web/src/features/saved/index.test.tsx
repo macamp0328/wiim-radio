@@ -13,6 +13,7 @@ import {
   type Store,
   sampleSet,
 } from '../../api';
+import { Shell } from '../../shell/Shell';
 import Saved from './index';
 import { badgeFor, errorWords, savedDay, songLink, syncWords, waitingWords } from './words';
 
@@ -301,6 +302,33 @@ describe('saved: without YouTube Music', () => {
       'href',
       '/youtube/setup',
     );
+  });
+});
+
+describe('saved: the address #/saved', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  const visit = async (set: 'house' | 'hosted') => {
+    window.history.replaceState(null, '', '/#/saved');
+    const { store } = createSampleStore({ set });
+    render(
+      <OnAirProvider store={store}>
+        <Shell />
+      </OnAirProvider>,
+    );
+    await settle();
+  };
+
+  it('leads to the deck on the public site, which has no saved songs', async () => {
+    await visit('hosted');
+    expect(screen.queryByRole('region', { name: 'Saved songs' })).toBeNull();
+    expect(screen.getByRole('main', { name: 'Deck' })).toBeInTheDocument();
+    expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+  });
+
+  it('opens Saved songs in the house', async () => {
+    await visit('house');
+    expect(screen.getByRole('region', { name: 'Saved songs' })).toBeInTheDocument();
   });
 });
 

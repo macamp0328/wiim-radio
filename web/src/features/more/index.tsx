@@ -17,6 +17,7 @@ import { savedLine, streamersLine } from './words';
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
 // The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The public site has no streamers and no saved songs: Status is a row like the others there (#186).
 // The YouTube Music set-up and the phone's HTTPS set-up have no row: they were clutter (#192).
 
 /** Rows held for the streamers until the server has named them, so the page below stays put. */
@@ -58,10 +59,10 @@ function Streamers({ devices, note }: { devices: readonly Device[] | null; note:
 }
 
 export default function More() {
-  const { inHouse, devices, savedCount, saved, youtube, ready, connection, stations } = useOnAir();
-  // Until the first answer the page is taken for the house, which is the only place it runs today.
+  const { publicSite, devices, savedCount, saved, youtube, ready, connection, stations } =
+    useOnAir();
+  // Until the first answer the Mac's page is taken for the house.
   const answered = ready && (connection !== 'down' || stations.length > 0);
-  const house = inHouse || !answered;
   return (
     <>
       <LinkRow
@@ -76,7 +77,14 @@ export default function More() {
         sub="Where the stations are"
         href="#/map"
       />
-      {house ? (
+      {publicSite ? (
+        <LinkRow
+          icon={<StatusIcon size={24} />}
+          title="Status"
+          sub="How each station is answering"
+          href="#/status"
+        />
+      ) : (
         <Streamers
           devices={answered ? devices : null}
           note={
@@ -87,27 +95,31 @@ export default function More() {
                 : 'Looking for the streamers...'
           }
         />
-      ) : null}
-      <LinkRow
-        icon={<HeartIcon size={24} />}
-        title="Saved songs"
-        sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
-        href="#/saved"
-      />
+      )}
+      {publicSite ? null : (
+        <LinkRow
+          icon={<HeartIcon size={24} />}
+          title="Saved songs"
+          sub={answered ? savedLine(savedCount, saved.data, youtube) : 'Every song you saved'}
+          href="#/saved"
+        />
+      )}
     </>
   );
 }
 
 // The More key in the header, between the light and the House or This phone switch (slot
-// "more-key"). The shell mounts it by this fixed name. It reads nothing from the store on
-// purpose: it has no dot and no badge, whatever the state, even when a streamer needs a look.
+// "more-key"). The shell mounts it by this fixed name. It has no dot and no badge, whatever the
+// state, even when a streamer needs a look: only its spoken name knows which site it is on.
 export function MoreKey() {
+  const { publicSite } = useOnAir();
+  const behind = publicSite ? 'the screensaver and status' : 'the screensaver and saved songs';
   return (
     <KeyLink
       className="more-key"
       depth="low"
       href="#/more"
-      aria-label="More: the map, the screensaver and saved songs"
+      aria-label={`More: the map, ${behind}`}
       stack
       font="label"
     >

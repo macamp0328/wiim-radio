@@ -35,6 +35,17 @@ const said = (view: { container: HTMLElement }) =>
   view.container.querySelector('[aria-live="polite"]')?.textContent;
 
 describe('last10', () => {
+  it('has Share and no Save on each song of the public site', async () => {
+    const sample = createSampleStore({ set: 'hosted' });
+    await open(sample, '4');
+    expect(rows()).toHaveLength(10);
+    for (const line of rows()) {
+      expect(within(line).getAllByRole('button')).toHaveLength(1);
+      expect(within(line).getByRole('button')).toHaveAccessibleName(/^Share /);
+    }
+    expect(document.body.textContent).not.toMatch(/save/i);
+  });
+
   it('lists the playing station, newest first and marked now, and asks for its history', async () => {
     const sample = createSampleStore();
     await open(sample);

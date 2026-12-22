@@ -521,12 +521,62 @@ describe('reading', () => {
     expect(screen.queryByText(/^As of/)).toBeNull();
     expect(panel('Station feeds')).toBeInTheDocument();
   });
+});
 
-  it('is only drawn in the house', async () => {
-    const { server } = await show('hosted');
-    expect(screen.getByText('Status is only drawn in the house.')).toBeInTheDocument();
-    expect(screen.queryByRole('heading')).toBeNull();
-    expect(reads(server.calls)).toEqual([]);
+describe('on the public site', () => {
+  /** Words that mean the house, the Mac or what only a house has. */
+  const HOUSE = /streamer|house|\bMac\b|dashboard|preset|YouTube|onair\.local|HTTPS|saved/i;
+
+  it('shows the station feeds and the version, and nothing of the house', async () => {
+    const { server, container } = await show('hosted');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Station feeds',
+      'Version',
+    ]);
+    expect(reads(server.calls)).toHaveLength(1);
+    expect(within(panel('Station feeds')).getByText('13 of 13 answering')).toBeInTheDocument();
+    expect(within(panel('Version')).getByText('v31')).toBeInTheDocument();
+    expect(within(panel('Version')).queryByText(/Running since|updates/i)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(container.textContent).not.toMatch(HOUSE);
+  });
+
+  it('keeps every station feed free of them when it is opened', async () => {
+    const { container } = await show('hosted');
+    for (const feed of within(panel('Station feeds')).getAllByRole('button')) {
+      await tap(feed);
+    }
+    expect(container.textContent).toContain('Programme schedule:');
+    expect(container.textContent).not.toMatch(HOUSE);
+  });
+
+  it('speaks of no dashboard when a station has named nothing', async () => {
+    const set = sampleSet('hosted');
+    const feed = set.status.feeds.find((f) => f.name === 'KEXP 90.3');
+    if (feed) feed.heard = null;
+    await show(set);
+    await tap(row('KEXP'));
+    expect(screen.getByText('Answering, but it has named nothing yet.')).toBeInTheDocument();
+  });
+
+  it('says it cannot reach On Air, not that the Mac is asleep', async () => {
+    let down = true;
+    await showStore(
+      storeWith(sampleSet('hosted'), (path) =>
+        down && path === '/api/status' ? Promise.reject(new TypeError('offline')) : null,
+      ),
+    );
+    expect(
+      screen.getByText('Could not reach On Air. Trying again in a moment.'),
+    ).toBeInTheDocument();
+    down = false;
+    await pass(STATUS_EVERY_MS);
+    expect(panel('Station feeds')).toBeInTheDocument();
+    down = true;
+    await pass(STATUS_EVERY_MS);
+    expect(
+      screen.getByText(/^Could not reach On Air\. This is what it said at/),
+    ).toBeInTheDocument();
   });
 });
 

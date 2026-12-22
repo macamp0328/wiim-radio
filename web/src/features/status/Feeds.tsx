@@ -13,9 +13,11 @@ function Row({
   now,
   open,
   onToggle,
+  publicSite,
 }: {
   feed: Feed;
   now: number;
+  publicSite: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -44,7 +46,7 @@ function Row({
           className="status-box status-detail"
           data-tone={trouble ? 'bad' : 'plain'}
         >
-          {feedDetails(feed, now).map((line, i) => (
+          {feedDetails(feed, now, publicSite).map((line, i) => (
             // The lines are rebuilt whole on every answer; two notes may read the same.
             // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list with no state of its own
             <p key={i} className={line.tone === 'bad' ? 'status-bad' : undefined}>
@@ -66,7 +68,7 @@ export function Feeds({
   initialOpen?: readonly number[];
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(initialOpen));
-  const { stations } = useOnAir();
+  const { stations, publicSite } = useOnAir();
   const heading = useId();
   const summary = feedsSummary(status.feeds);
   const toggle = (slot: number) =>
@@ -94,6 +96,7 @@ export function Feeds({
               ),
             }}
             now={status.now}
+            publicSite={publicSite}
             open={open.has(feed.slot)}
             onToggle={() => toggle(feed.slot)}
           />

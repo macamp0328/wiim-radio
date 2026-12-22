@@ -107,6 +107,7 @@ export default defineBench({
   states: [
     { name: 'The playing station', render: () => <OnPaper /> },
     { name: 'Another station (slot 7)', render: () => <OnPaper slot="7" /> },
+    { name: 'On the public site', sample: 'hosted', render: () => <OnPaper slot="4" /> },
     { name: 'Nothing playing, no slot', sample: 'stopped', render: () => <OnPaper /> },
     { name: 'A feed that is down (slot 10)', sample: 'down', render: () => <OnPaper slot="10" /> },
     { name: 'YouTube Music not connected', sample: 'no-youtube', render: () => <OnPaper /> },
