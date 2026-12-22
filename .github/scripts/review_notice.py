@@ -19,6 +19,7 @@ from typing import List, Optional
 
 REVIEW_TITLE = "Automatic Code Review: Claude"      # what the workflow's prompt tells Claude to start with
 NOTICE_TITLE = "### Automatic code review did not run"
+REVIEW_AUTHOR = "github-actions[bot]"               # anyone can write the title, only the workflow posts as this
 
 
 LIST_TRIES = 3          # how many times to ask GitHub for the comments before saying we could not tell
@@ -48,12 +49,13 @@ def list_comments(repo: str, pr: int, since: str, tries: int = LIST_TRIES, wait:
 
 
 def was_reviewed(repo: str, pr: int, since: str, tries: int = LIST_TRIES, wait: float = LIST_WAIT) -> Optional[bool]:
-    """Is there a review comment on the pull request from this run? None when the comments could not be listed."""
+    """Is there a review comment by the workflow itself from this run? None when the comments could not be listed."""
     comments = list_comments(repo, pr, since, tries, wait)
     if comments is None:
         return None
     return any(
-        isinstance(c, dict) and REVIEW_TITLE in (c.get("body") or "") and c.get("created_at", "") >= since
+        isinstance(c, dict) and (c.get("user") or {}).get("login") == REVIEW_AUTHOR
+        and REVIEW_TITLE in (c.get("body") or "") and c.get("created_at", "") >= since
         for c in comments
     )
 

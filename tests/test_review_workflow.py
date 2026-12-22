@@ -35,9 +35,15 @@ class WorkflowTests(unittest.TestCase):
         review, notice = self.claude.split("- name: Run Claude Code Review")[1].split("- name: Say so on the pull request")
         self.assertIn("continue-on-error: true", review)
         self.assertRegex(review, r"timeout-minutes: \d+")
-        self.assertIn("if: ${{ !cancelled() }}", notice)
+        self.assertIn("if: ${{ !cancelled() && steps.guard.outcome == 'success' }}", notice)
         self.assertIn("review_notice.py", notice)
         self.assertIn("### Automatic Code Review: Claude", review, "the title review_notice.py looks for")
+
+    def test_a_fork_is_refused_before_anything_else_runs(self):
+        first = self.claude.split("    steps:\n")[1].split("      - name: Check for the Claude membership token")[0]
+        self.assertIn("id: guard", first)
+        self.assertIn("--json isCrossRepository", first)
+        self.assertIn('[ "$fork" = "false" ] ||', first)
 
     def test_the_reviewer_never_quotes_a_secret(self):
         # It does not wait for the secret scan, so it can meet one that the scan is about to refuse.
