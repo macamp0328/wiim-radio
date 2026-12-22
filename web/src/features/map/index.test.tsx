@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSampleStore,
   OnAirProvider,
@@ -29,11 +29,6 @@ const route = (c: HTMLElement) => c.querySelector('.map-route');
 const rings = (c: HTMLElement) => c.querySelector('.map-rings');
 const words = (c: HTMLElement) => c.querySelector('.map-words')?.textContent ?? '';
 
-beforeEach(() => {
-  // "Behind you" depends on where this machine is: hold it at UTC.
-  vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(0);
-});
-
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -46,25 +41,22 @@ describe('the signal map, playing', () => {
     expect(chip('Tune KEXP 90.3, Seattle')).toHaveTextContent('EXP');
   });
 
-  it('rings the playing city, routes it home and tells the time there', () => {
+  it('rings the playing city and routes it home, with no time for there', () => {
     const { container } = show();
     expect(rings(container)).toHaveAttribute('data-rings', '4');
     expect(rings(container)?.closest('[clip-path]')).not.toBeNull();
     expect(route(container)).toHaveAttribute('data-to', '4');
     expect(route(container)).toHaveAttribute('data-state', 'playing');
     expect(chip('Tune The Current, Minneapolis')).toHaveAttribute('aria-pressed', 'true');
-    expect(words(container)).toBe(
-      'Minneapolis to your house, over the internet.' +
-        "It's 12:17 in the afternoon there, 6 hours behind you.",
-    );
+    expect(words(container)).toBe('Minneapolis to your house, over the internet.');
     expect(container.querySelector('.map-label')).toHaveTextContent('Your house');
   });
 
-  it('says the same in words: every station, its city and the time there', () => {
+  it('says the same in words: every station and its city', () => {
     show();
-    const list = screen.getByRole('list', { name: 'Every station, its city and the time there' });
+    const list = screen.getByRole('list', { name: 'Every station and its city' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(13);
-    expect(within(list).getByText('KEXP 90.3, Seattle, 10:17 AM')).toBeInTheDocument();
+    expect(within(list).getByText('KEXP 90.3, Seattle')).toBeInTheDocument();
   });
 
   it('reads the route out politely, and takes no status role', () => {

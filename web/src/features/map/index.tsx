@@ -1,17 +1,10 @@
 // The signal map (#77, screen G): every station pinned at its city on a flat drawing of the
-// country, a chip for each to tune to it, rings and the local time for the one that plays, and the
-// route from it to the listener. The same piece sits full screen on a phone and in the side panel
+// country, a chip for each to tune to it, rings for the one that plays, and the route from it to
+// the listener. The same piece sits full screen on a phone and in the side panel
 // of a wide window; it lays out from the room it is given. On a phone it takes the room the screen
 // has left, over the now-playing strip and the key to Last 10.
 import { type CSSProperties, useEffect, useId, useMemo, useRef } from 'react';
-import {
-  type Mode,
-  type PhoneState,
-  type StationRow,
-  type Switching,
-  useOnAir,
-  useServerClock,
-} from '../../api';
+import { type Mode, type PhoneState, type StationRow, type Switching, useOnAir } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import { FaceIcon } from '../screensaver/FaceIcon';
@@ -20,7 +13,7 @@ import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { spareFor, unitFor, useBox } from './measure';
 import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
-import { routeLine, timeIn, timeLine } from './words';
+import { routeLine } from './words';
 
 /**
  * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
@@ -67,7 +60,6 @@ export interface MapScreenProps {
 export default function MapScreen({ quiet = false }: MapScreenProps) {
   const { stations, playing, mode, switching, phone, listener, ready, connection, actions } =
     useOnAir();
-  const now = useServerClock(5000);
   const clip = useId();
 
   const tuningSlot = useTuningSlot(mode, switching, phone);
@@ -97,11 +89,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     return spot ? [{ st, spot }] : [];
   });
   const focusSpot = focus ? spots.get(String(focus.slot)) : undefined;
-  const times = new Map(
-    stations.map((s) => [s.slot, s.look ? timeIn(s.look.zone, now) : null] as const),
-  );
-  const focusTime = focus ? (times.get(focus.slot) ?? null) : null;
-  const here = -new Date(now * 1000).getTimezoneOffset();
 
   const busy = mode === 'house' && switching !== null;
   const tune = (st: StationRow) => {
@@ -275,8 +262,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
         </div>
       </Panel>
 
-      <div className="map-words">
-        {/* Read out when it changes: a new station, not the passing minutes below. */}
+      <div className="map-words" data-off={house?.off ? 'true' : undefined}>
+        {/* Read out when it changes. */}
         <p aria-live={quiet ? 'off' : 'polite'}>
           {routeLine({
             station: focus,
@@ -286,20 +273,15 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
             off: house?.off ?? false,
           })}
         </p>
-        {focusTime ? <p>{timeLine(focusTime, here)}</p> : null}
       </div>
 
       {/* The same facts in words, for those who cannot use the drawing. */}
-      <ul className="visually-hidden" aria-label="Every station, its city and the time there">
-        {stations.map((st) => {
-          const t = times.get(st.slot);
-          return (
-            <li key={st.slot}>
-              {st.name}, {st.city || 'city unknown'}
-              {t ? `, ${t.time} ${t.period}` : ''}
-            </li>
-          );
-        })}
+      <ul className="visually-hidden" aria-label="Every station and its city">
+        {stations.map((st) => (
+          <li key={st.slot}>
+            {st.name}, {st.city || 'city unknown'}
+          </li>
+        ))}
       </ul>
 
       <div className="map-strip">

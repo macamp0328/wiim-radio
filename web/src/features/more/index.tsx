@@ -73,7 +73,7 @@ export default function More() {
       <LinkRow
         icon={<MapIcon size={24} />}
         title="Signal map"
-        sub="Where the stations are, and the time there"
+        sub="Where the stations are"
         href="#/map"
       />
       {house ? (

@@ -1,6 +1,6 @@
 // The screensaver coming on by itself: after 5 minutes with no touch, key, scroll or pointer move,
-// and only while something is playing (decided for #82 on 21 Dec 2026). On a phone it never does:
-// there it starts only when it is opened (#196). The shell mounts the watch once, beside the page;
+// and only while something is playing (decided for #82 on 21 Dec 2026), which a stream paused on
+// this phone is not. On a phone it never does: there it starts only when it is opened (#196). The shell mounts the watch once, beside the page;
 // it draws nothing. It also remembers where the listener was, so that the screensaver knows where to
 // go back to.
 import { useEffect, useState } from 'react';
@@ -45,7 +45,7 @@ function busy(): boolean {
 }
 
 export function ScreensaverWatch() {
-  const { playing } = useOnAir();
+  const { playing, mode, phone } = useOnAir();
   const [route, setRoute] = useState(() => parseHash(window.location.hash).name);
 
   useEffect(() => {
@@ -65,7 +65,10 @@ export function ScreensaverWatch() {
     };
   }, []);
 
-  const armed = playing !== null && !NEVER_OVER.has(route) && !isPhone();
+  // Paused, the station is kept and its key stays latched, but there is nothing to be idle beside.
+  // One already showing is not touched by this: it is never armed over itself.
+  const paused = mode === 'phone' && phone.status === 'paused';
+  const armed = playing !== null && !paused && !NEVER_OVER.has(route) && !isPhone();
   useEffect(() => {
     if (!armed) return;
     let last = Date.now();

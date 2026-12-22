@@ -243,31 +243,36 @@
 }
 
 .map-words {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   text-transform: uppercase;
   text-wrap: pretty;
 }
 
 /*
- * It keeps the room of the most it says, so that what is under it does not jump from station to
- * station or when the music stops: the route, then the time, which needs two lines on the narrower
- * phones (and in the side panel: wide.css).
+ * It keeps the room of the longest route line, so that what is under it does not jump from station
+ * to station or when the music stops.
  */
 .map-words {
-  min-height: calc(2lh + 3px);
+  min-height: 1lh;
 }
 
-@media (max-width: 399px) {
-  .map-words {
-    min-height: calc(3lh + 3px);
+/* Off the drawing, every station's line goes on to say where the network puts you. */
+.map-words[data-off] {
+  min-height: 2lh;
+}
+
+@media (max-width: 389px) {
+  .map-words[data-off] {
+    min-height: 3lh;
   }
 }
 
-/* The smallest phones: "Philadelphia to your house, over the internet." still fits on its line. */
+/*
+ * The smallest phones: "Philadelphia to your house, over the internet." still fits on its line, and
+ * only "Nothing is playing" takes two.
+ */
 @media (max-width: 339px) {
   .map-words {
+    min-height: 2lh;
     font-size: var(--text-3);
   }
 }

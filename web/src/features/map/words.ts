@@ -1,83 +1,4 @@
-// The words and times on the signal map: the time in a station's city and the two sentences under
-// the map.
-
-export interface ZoneTime {
-  /** "12:17" */
-  time: string;
-  /** "PM" */
-  period: string;
-  /** The hour of day there, 0 to 23. */
-  hour: number;
-  /** Minutes ahead of UTC there. */
-  offset: number;
-}
-
-const formats = new Map<string, Intl.DateTimeFormat | null>();
-
-function formatFor(zone: string): Intl.DateTimeFormat | null {
-  let format = formats.get(zone);
-  if (format === undefined) {
-    try {
-      format = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone,
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      });
-    } catch {
-      format = null; // a zone this browser does not know
-    }
-    formats.set(zone, format);
-  }
-  return format;
-}
-
-/** The time in an IANA zone at `seconds` since 1970, or null for a zone nobody knows. */
-export function timeIn(zone: string, seconds: number): ZoneTime | null {
-  const format = zone ? formatFor(zone) : null;
-  if (!format) return null;
-  const parts = Object.fromEntries(
-    format.formatToParts(seconds * 1000).map((p) => [p.type, p.value]),
-  );
-  const hour = Number(parts.hour) % 24;
-  const minute = Number(parts.minute);
-  const wall = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    hour,
-    minute,
-  );
-  return {
-    time: `${hour % 12 || 12}:${String(minute).padStart(2, '0')}`,
-    period: hour < 12 ? 'AM' : 'PM',
-    hour,
-    offset: Math.round((wall - Math.floor(seconds / 60) * 60_000) / 60_000),
-  };
-}
-
-function partOfDay(hour: number): string {
-  if (hour >= 5 && hour < 12) return 'in the morning';
-  if (hour >= 12 && hour < 17) return 'in the afternoon';
-  if (hour >= 17 && hour < 21) return 'in the evening';
-  return 'at night';
-}
-
-/**
- * "It's 12:17 in the afternoon there, 6 hours behind you." `here` is this device's own minutes
- * ahead of UTC.
- */
-export function timeLine(t: ZoneTime, here: number): string {
-  const gap = (t.offset - here) / 60;
-  const hours = Math.abs(gap);
-  const against = gap
-    ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ${gap < 0 ? 'behind' : 'ahead of'} you`
-    : 'the same time as yours';
-  return `It's ${t.time} ${partOfDay(t.hour)} there, ${against}.`;
-}
+// The words on the signal map: the sentence under it.
 
 export interface RouteWords {
   station: { name: string; city: string } | null;
@@ -89,7 +10,7 @@ export interface RouteWords {
   off: boolean;
 }
 
-/** The first sentence under the map. With no place for the listener, it claims no route. */
+/** The sentence under the map. With no place for the listener, it claims no route. */
 export function routeLine({ station, tuning, to, listener, off }: RouteWords): string {
   if (!station) return 'Nothing is playing. Tap a station to bring it in.';
   const from = station.city || station.name;

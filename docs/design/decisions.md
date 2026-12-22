@@ -226,8 +226,9 @@ A row for the screensaver is there instead, and it comes first.
 ## 9. Signal map (G, M, #77)
 
 - "The map is pretty neat, I very much like the geographic nature of the radio stations."
-- Every station pinned at its city, the route to the listener, and the time there. The time zone
-  pills along the top of screen G are gone (#192): "aren't helpful or needed".
+- Every station pinned at its city, and the route to the listener. No times there (#192): the time
+  zone pills along the top of screen G and the line under the map both "aren't helpful or needed".
+  The Guide keeps its times.
 - Where the listener's end of the route is: "I want it to be located based of internet signals we
   are getting from the users". So it is the listener's own city as the network sees it, at city
   level only, and somewhere else on a VPN. Finding it is #106; with no place known the map draws

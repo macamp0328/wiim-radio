@@ -11,14 +11,17 @@ export interface LightReading {
   state: LightState;
   /** The station whose colour and pulse the sign wears: the one playing, or the one being tuned. */
   station: StationRow | null;
-  /** The words a screen reader hears: "On air: KEXP 90.3", "Tuning in: WYEP 91.3" or "Off air". */
+  /**
+   * The words a screen reader hears: "On air: KEXP 90.3", "Tuning in: WYEP 91.3",
+   * "Paused: KEXP 90.3" or "Off air".
+   */
   say: string;
 }
 
 /** The part of the data layer's answer the sign reads. */
 export type LightInput = Pick<
   OnAir,
-  'playing' | 'stations' | 'switching' | 'starting' | 'mode' | 'leader'
+  'playing' | 'stations' | 'switching' | 'starting' | 'mode' | 'leader' | 'phone'
 >;
 
 /**
@@ -28,13 +31,14 @@ export type LightInput = Pick<
  *   This phone mode (the data layer's `playing` is already that).
  * - **Warming** while a switch or a start is underway: a station being tuned, a house switch the
  *   server reports, the leader loading a stream, or this phone's stream loading.
- * - **Dark** otherwise.
+ * - **Dark** otherwise, a stream paused on this phone included: its station is kept (its key stays
+ *   latched) but nothing is sounding, so the words say "Paused" and not "On air".
  *
  * `warming` forces the answer for whoever drives the sign by hand (the tuning-in show, #81):
  * `true` is warming, `false` is never warming, and leaving it out lets the data layer decide.
  */
 export function readLight(onAir: LightInput, warming?: boolean): LightReading {
-  const { playing, stations, switching, starting, mode, leader } = onAir;
+  const { playing, stations, switching, starting, mode, leader, phone } = onAir;
   const tuned =
     stations.find((s) => s.tuning) ??
     (mode === 'house' && starting && leader
@@ -47,6 +51,9 @@ export function readLight(onAir: LightInput, warming?: boolean): LightReading {
     const station = tuned ?? playing;
     const name = station?.name ?? (mode === 'house' ? switching?.name : undefined);
     return { state: 'warming', station, say: name ? `Tuning in: ${name}` : 'Tuning in' };
+  }
+  if (playing && mode === 'phone' && phone.status === 'paused') {
+    return { state: 'dark', station: null, say: `Paused: ${playing.name}` };
   }
   if (playing) return { state: 'lit', station: playing, say: `On air: ${playing.name}` };
   return { state: 'dark', station: null, say: 'Off air' };

@@ -562,6 +562,16 @@
   white-space: nowrap;
 }
 
+/* The strip's Screensaver key stays put while the dial is over it (#196), so the dial ends above the
+   key, and its pips are a little smaller to keep all five rows in the room that is left. */
+.strip[data-saver] .tune-foot {
+  margin-top: 11px;
+}
+
+.strip[data-saver] .tune-dial[data-dial="fm"] {
+  --pip: 8px;
+}
+
 /* The needle leaves the old station, leans into its run, swings past and settles. */
 .tune[data-still="false"] .tune-run {
   animation: tune-needle 1.2s linear both;

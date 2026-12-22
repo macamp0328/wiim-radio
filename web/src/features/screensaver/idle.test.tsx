@@ -108,6 +108,27 @@ describe('the screensaver by itself', () => {
     expect(on()).toBe(true);
   });
 
+  it('never comes on over a paused stream, and waits afresh once it plays again', async () => {
+    const { store } = watch('phone');
+    act(() => store.getSnapshot().actions.pausePhone());
+    await wait(IDLE_MS * 3);
+    expect(on()).toBe(false);
+    await act(() => store.getSnapshot().actions.resumePhone());
+    await wait(IDLE_MS - 1);
+    expect(on()).toBe(false);
+    await wait(1);
+    expect(on()).toBe(true);
+  });
+
+  it('stays on when the stream is paused while it shows', async () => {
+    const { store } = watch('phone');
+    await wait(IDLE_MS);
+    arrive();
+    act(() => store.getSnapshot().actions.pausePhone());
+    await wait(MINUTE);
+    expect(on()).toBe(true);
+  });
+
   it('stops counting when playback stops, and starts again from nothing when it starts', async () => {
     const { store } = watch();
     await wait(4 * MINUTE);

@@ -9,8 +9,7 @@
   z-index: 3;
   overflow: hidden;
   container: saver / size;
-  background:
-    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
+  background: var(--faceplate-paint);
   color: var(--ink);
   font: 400 var(--text-5) / 1.1 var(--font-label);
   outline: none;

@@ -60,7 +60,7 @@ describe('screensaver, what it shows', () => {
     expect(one('.saver-who')).toHaveTextContent('Zach McCormick is choosing the music');
     expect(one('.saver-show')).toHaveTextContent(/^.+ until .+$/);
     expect(one('.saver-next')).toHaveTextContent(/^Next, usually at .+: .+ with Jessica Paxton$/);
-    // The route and the time there are on the map, not said again here.
+    // The route is on the map, not said again here.
     expect(one('.saver-words')).not.toHaveTextContent(/over the internet|there,/);
     expect(screen.getByText('On air: The Current')).toBeInTheDocument();
   });
