@@ -25,6 +25,11 @@
   margin: 0;
 }
 
+/* It holds focus only to keep keys from what is underneath, so it draws no ring of its own. */
+.saver:focus-visible {
+  outline: none;
+}
+
 /* It covers the window, so what is underneath must not leave a scrollbar beside it. */
 :root:has(.saver[data-covering]) {
   overflow: hidden;

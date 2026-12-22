@@ -307,8 +307,9 @@
   scroll-padding-block: 8px;
 }
 
-/* It holds focus only to say where the reader is; the ring belongs to the keys inside it. */
-.screen:focus-visible {
+/* They hold focus only to say where the reader is; the ring belongs to the keys inside them. */
+.screen:focus-visible,
+.sheet:focus-visible {
   outline: none;
 }
 

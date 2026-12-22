@@ -46,6 +46,12 @@ a {
   outline-offset: 3px;
 }
 
+/* Focus the page moved after a touch or a mouse press draws no ring (focusRing.ts). :root makes
+   this outweigh a piece's own ring rule. */
+:root [data-quiet]:focus-visible {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
