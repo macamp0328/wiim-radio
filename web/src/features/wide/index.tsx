@@ -13,7 +13,7 @@ import { JustPlayed } from './JustPlayed';
 import { isView, readView, type View, writeView } from './view';
 import './wide.css';
 
-// The shell mounts this as the side panel, and only when the window is wide (900 px and up).
+// The shell mounts this as the side panel, and only when the window is wide (WIDE_QUERY).
 // Narrow, it is not mounted at all.
 export interface WideProps {
   /** The screen the address bar names (`#/map` -> 'map'), or null on the deck itself. */

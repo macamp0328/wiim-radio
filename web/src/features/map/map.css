@@ -245,14 +245,14 @@
 
 /*
  * It keeps the room of the most it says, so that what is under it does not jump from station to
- * station or when the music stops: the route, then the time, which needs two lines on most phones
- * and in the side panel.
+ * station or when the music stops: the route, then the time, which needs two lines on the narrower
+ * phones (and in the side panel: wide.css).
  */
 .map-words {
   min-height: calc(2lh + 3px);
 }
 
-@media (max-width: 399px), (min-width: 900px) {
+@media (max-width: 399px) {
   .map-words {
     min-height: calc(3lh + 3px);
   }
@@ -270,13 +270,6 @@
 
   .map-zones li {
     padding: 3px 1px;
-  }
-}
-
-/* The wide layout already shows the strip beside the map. */
-@media (min-width: 900px) {
-  .map-strip {
-    display: none;
   }
 }
 

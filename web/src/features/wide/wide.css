@@ -94,6 +94,16 @@
   margin: 0 auto;
 }
 
+/* The strip is already beside this map, at any width the wide layout starts at. */
+.wide-map .map-strip {
+  display: none;
+}
+
+/* The time under the map needs two lines here, and always has the room for them. */
+.wide-map .map-words {
+  min-height: calc(3lh + 3px);
+}
+
 /*
  * "Just played" takes what the map leaves, down to the tray's bottom edge. Where only one of its two
  * songs fits, the second is left out whole instead of being cut through; with room for less than
