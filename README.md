@@ -497,6 +497,8 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 
 ## License
 
+Copyright (C) 2026 Miles Camp.
+
 On Air is free software under the [GNU Affero General Public License, version 3.0](LICENSE)
 (AGPL-3.0).
 
