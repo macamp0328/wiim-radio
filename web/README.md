@@ -143,10 +143,12 @@ colour: the tokens are in `tokens.css`, and `pixel.ts` keeps borders even on a p
 | `Key` | `tone` (`cream` `teal` `red` `amber` `pink`), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (12 px for `deep`, 9 px for `tall`), pale but readable when `disabled`. `::before` is its press area. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
 | `KeyLink` | the same without `latched`, and `href` | The same key as an `<a>` |
 | `Panel` | `tone` (`panel` `strip` `tray`), `as` | The inset panel |
-| `Well`, `Readout` | `tone` (`dark` `white`), (`green` `teal`) | The black readout box and its two kinds of type; the white logo square |
+| `Well`, `Readout` | `tone` (`dark` `white`), (`green` `teal`, and `cream` `sand` for a programme) | The black readout box and its kinds of type; the white logo square |
 | `Led` | `tone` (`green` `amber` `red` `off`), `size`, `blink`, `label` | Pair a lamp with text; give `label` only when it is the sole word |
 | `Paper`, `PaperRow` | `title` | The handwritten sheet and a ruled line |
 | `ScreenFrame` | `title`, `aside`, `backHref`, `backLabel`, `bare` | The shell draws it; features rarely need it |
+| `ScreenAside` | children | Small text beside the screen's own heading, from inside the screen ("9 saved"). For words that change; fixed ones are `aside` in `shell/screens.ts` |
+| `usePicture(src)` | returns `ready`, `failed`, `img` (props for the `<img>`) | Keeps what is drawn under a logo until the logo can be painted, so its square is never blank |
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
 | `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open the deck and the wide side panel are `inert`, so Tab stays in the sheet |
 | `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
@@ -207,7 +209,8 @@ progress with `useServerClock()` and `songProgress(station, now)`, which use the
 
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
-`npm run dev:trial` and a production build send the same calls to same-origin `/api`. Pick the set
+`npm run dev:trial` and a production build send the same calls to same-origin `/api`. The built page
+never loads the sample data: only the bench does, from its own chunk. Pick the set
 in dev with a query parameter, no code change: `http://localhost:5173/?sample=stopped`.
 
 | `?sample=` | The house is |

@@ -45,6 +45,24 @@ export default defineBench({
     { name: 'Stale: two feeds are late', sample: 'stale', render: () => tray() },
     { name: 'Down: one feed unavailable', sample: 'down', render: () => tray() },
     {
+      name: 'One text alone in the song box has all of its lines, in every row',
+      render: () => {
+        // The words of onair/nowplaying.py (NOTHING); a long song with no artist, and a late one.
+        const set = sampleSet('padded');
+        for (const st of set.now.stations) {
+          st.title = undefined;
+          st.artist = undefined;
+          st.show = undefined;
+          st.kind = undefined;
+          st.note = 'Nothing reported right now';
+        }
+        const song = { note: undefined, title: 'Everybody Wants to Rule the World Tonight' };
+        Object.assign(set.now.stations[1] ?? {}, song);
+        Object.assign(set.now.stations[2] ?? {}, song, { stale: true });
+        return <OnAirSample set={set}>{tray()}</OnAirSample>;
+      },
+    },
+    {
       name: 'Programme: a show name over the feed\u2019s own line (WXPN), or alone (WUNC)',
       sample: 'house',
       render: () => tray(400),

@@ -1,9 +1,10 @@
 // What a keyboard, a screen reader and the Back button meet when screens open and close (#84).
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnAirSample } from '../api';
 import { stubMedia, unstubMedia } from '../theme/testMedia';
 import { Shell, WIDE_QUERY } from './Shell';
+import { toNewAddress } from './testNav';
 
 beforeEach(() => {
   window.history.pushState(null, '', '#/');
@@ -23,18 +24,13 @@ const page = () =>
 /** Follow a link by the keyboard: it has focus when it is pressed. */
 async function follow(link: HTMLElement) {
   act(() => link.focus());
-  await act(async () => {
-    link.click();
-    await new Promise((r) => setTimeout(r, 20));
-  });
+  await toNewAddress(() => link.click());
 }
 
-async function pressEscape(from: Element = document.activeElement ?? document.body) {
-  await act(async () => {
-    fireEvent.keyDown(from, { key: 'Escape' });
-    await new Promise((r) => setTimeout(r, 20));
-  });
-}
+const pressEsc = (from: Element = document.activeElement ?? document.body) =>
+  fireEvent.keyDown(from, { key: 'Escape' });
+
+const pressEscape = () => toNewAddress(() => pressEsc());
 
 const region = (name: string) => screen.getByRole('region', { name });
 const moreKey = () => screen.getByRole('link', { name: /^More/ });
@@ -46,7 +42,7 @@ describe('a screen and the keyboard', () => {
     await follow(moreKey());
     expect(region('More')).toHaveFocus();
     await pressEscape();
-    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(window.location.hash).toBe('#/');
     expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
     expect(moreKey()).toHaveFocus();
   });
@@ -57,7 +53,7 @@ describe('a screen and the keyboard', () => {
     await follow(within(region('More')).getByRole('link', { name: /status page/i }));
     expect(region('Status')).toHaveFocus();
     await pressEscape();
-    await waitFor(() => expect(window.location.hash).toBe('#/more'));
+    expect(window.location.hash).toBe('#/more');
     expect(within(region('More')).getByRole('link', { name: /status page/i })).toHaveFocus();
   });
 
@@ -66,7 +62,7 @@ describe('a screen and the keyboard', () => {
     await follow(moreKey());
     await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
     await pressEscape();
-    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(window.location.hash).toBe('#/');
     expect(moreKey()).toHaveFocus();
   });
 
@@ -75,7 +71,7 @@ describe('a screen and the keyboard', () => {
     page();
     await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
     await pressEscape();
-    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(window.location.hash).toBe('#/');
     expect(moreKey()).toHaveFocus();
   });
 
@@ -84,8 +80,11 @@ describe('a screen and the keyboard', () => {
     page();
     const field = document.createElement('input');
     region('YouTube Music').append(field);
-    await pressEscape(field);
+    const back = vi.spyOn(window.history, 'back');
+    pressEsc(field);
+    // the page started here, so closing would have changed the address at once
     expect(window.location.hash).toBe('#/youtube');
+    expect(back).not.toHaveBeenCalled();
   });
 });
 

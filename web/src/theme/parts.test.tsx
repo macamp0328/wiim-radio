@@ -5,7 +5,7 @@ import { Led } from './Led';
 import { Panel, Readout, Well } from './Panel';
 import { Paper, PaperRow } from './Paper';
 import { readCss } from './readCss';
-import { LinkRow, ScreenFrame } from './Screen';
+import { LinkRow, ScreenAside, ScreenFrame } from './Screen';
 import { Sheet } from './Sheet';
 import { Toast } from './Toast';
 
@@ -76,6 +76,25 @@ describe('ScreenFrame and LinkRow', () => {
     render(<ScreenFrame title="Screensaver" bare />);
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to the deck' })).toHaveAttribute('href', '#/');
+  });
+
+  it('puts a screen\u2019s own small text beside its heading', () => {
+    const page = (words: string) => (
+      <ScreenFrame title="Saved songs">
+        <ScreenAside>{words}</ScreenAside>
+      </ScreenFrame>
+    );
+    const { container, rerender } = render(page('9 saved'));
+    const aside = container.querySelector('.screen-head > .screen-aside');
+    expect(aside).toHaveTextContent('9 saved');
+    expect(container.querySelector('.screen-body')).toBeEmptyDOMElement();
+    rerender(page('10 saved'));
+    expect(aside).toHaveTextContent('10 saved');
+  });
+
+  it('draws that text where it is written when there is no frame', () => {
+    render(<ScreenAside>9 saved</ScreenAside>);
+    expect(screen.getByText('9 saved')).toHaveClass('screen-aside');
   });
 
   it('leads to another screen with a row that reads as one link', () => {

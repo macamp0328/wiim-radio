@@ -540,9 +540,14 @@
       for (const box of clips) {
         if (box.x === 'scroll' && box.el.scrollWidth > box.el.clientWidth + 1) skip = true;
         if (box.y === 'scroll') {
+          // Scrolled past already (a screen that opened further down, on a phone on its side): where it
+          // is when the list is scrolled back to it.
+          const back = Math.min(box.el.scrollTop, Math.max(0, box.top - top));
+          top += back;
+          bottom += back;
           // Where it ends up when its list is scrolled to the end.
           const left = box.el.scrollHeight - box.el.clientHeight - box.el.scrollTop;
-          if (left > 0) {
+          if (left > 0 && back === 0) {
             bottom -= left;
             top = Math.max(0, top - left);
           }

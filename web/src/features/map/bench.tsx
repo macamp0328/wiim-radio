@@ -5,9 +5,9 @@ import MapScreen from './index';
 import { FAR_OFF, listenerAt, ON_A_PIN, WithSet } from './samples';
 
 /** The map as the shell frames it at #/map, in a room of a set size. */
-function Framed({ width }: { width?: number }) {
+function Framed({ width, height = 790 }: { width?: number; height?: number }) {
   return (
-    <div style={{ height: 790, width, maxWidth: '100%' }}>
+    <div style={{ height, width, maxWidth: '100%' }}>
       <ScreenFrame title="Signal map" aside="Tap a station to tune">
         <MapScreen />
       </ScreenFrame>
@@ -21,6 +21,7 @@ export default defineBench({
   title: 'map',
   states: [
     { name: 'Playing', sample: 'house', render: () => map },
+    { name: 'Just played: a tall phone', sample: 'house', render: () => <Framed height={915} /> },
     { name: 'Eighteen stations', sample: 'padded', render: () => map },
     { name: 'Stopped', sample: 'stopped', render: () => map },
     { name: 'Tuning: the route draws', sample: 'switching', render: () => map },

@@ -39,22 +39,12 @@ export {
   songWords,
   thenLine,
 } from './helpers';
-export type {
-  OnAirProviderProps,
-  OnAirSampleProps,
-  SampleStore,
-  SampleStoreOptions,
-} from './react';
-export {
-  createSampleStore,
-  OnAirProvider,
-  OnAirSample,
-  sampleFromAddress,
-  useOnAir,
-  useServerClock,
-} from './react';
+export type { OnAirProviderProps } from './react';
+export { OnAirProvider, sampleFromAddress, useOnAir, useServerClock } from './react';
 export type { SampleServer, SampleServerOptions } from './sample';
 export { createSampleServer, sampleHistory, sampleListeners } from './sample';
+export type { OnAirSampleProps, SampleStore, SampleStoreOptions } from './sampleStore';
+export { createSampleStore, OnAirSample } from './sampleStore';
 export type { SharePayload } from './share';
 export { buildSharePayload, copyText, nativeShare } from './share';
 export type {

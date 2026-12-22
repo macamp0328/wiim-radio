@@ -106,7 +106,7 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 | Key while pressed | The face goes down 12 px, in 0.07 s (4 px on the low and flat keys) |
 | Key latched (playing) | The face stays down 12 px (the sketch: 13, which left the foot of the key 2 px too low), its top 7 px in shade |
 | Key faded (cannot be pressed now) | Pale plastic and soft ink, not see-through: with no speakers on the whole deck looks like this, and what each station plays still has to be read |
-| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. 62 px and three lines of song at the page heights where that keeps the rows close |
+| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. A text with nothing under it (a feed's note, a programme with no host) has all three. 62 px and three lines of song at the page heights where that keeps the rows close |
 | Logo square | 24 px on a key, radius 7; 50 px in the strip, radius 12; border 2 px. The inside corner is 22% of the inside width, the corner an app icon is drawn with, so a logo with corners of its own nests |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
 | Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner |

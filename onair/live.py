@@ -7,7 +7,8 @@ from what it is handed, for a server that starts afresh for every round and keep
 store of its own (the hosted poller and API). For each station that state is two plain dicts, as
 `settle` and `settle_health` return them, with times as ordinary numbers:
 
-    entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool}
+    entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
+             "song": the last song's title and artist, "since": when that song was first heard}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
@@ -24,6 +25,8 @@ from onair.stations import Station
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
+SONG_GRACE = 30          # how long past its end a song stays on the card; a page asks again every 30 s
+TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
 
 
 # ---- the rules, one station at a time ----------------------------------------------
@@ -48,12 +51,45 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 
 def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
-    same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER."""
+    same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
+
+    The last song and when it was first heard outlast an empty answer and a failing feed, so
+    that a title a station is stuck on does not come back as a new song after either."""
+    before = previous or {}
+    last = {"song": before.get("song"), "since": before.get("since")}
     if error is None:
-        return {"info": info, "heard": heard, "at": at, "stale": False}
+        if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
+            song = [heard["title"], heard.get("artist")]        # a list, as a store gives it back
+            if song != last["song"]:
+                last = {"song": song, "since": at}
+        return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
-    return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False}
+    return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
+
+
+def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
+    """Is the song in `info` over, so that the card must stop presenting it as on now?
+
+    Nobody should pick a station for a song that has finished, so it goes SONG_GRACE after its
+    end. It is counted from the feed's start time, or where the feed gives none from `since`,
+    when this server first heard it. The length is the feed's or the one looked up, and
+    TYPICAL_LENGTH where there is neither. A take longer than that length leaves the card while
+    it is still playing: the lesser fault of the two."""
+    if info.get("note") or not info.get("title") or info.get("kind") == nowplaying.PROGRAMME:
+        return False
+    began = info.get("started") or since
+    if not began:
+        return False
+    return at > began + (info.get("duration") or TYPICAL_LENGTH) + SONG_GRACE
+
+
+def after_the_song(on: dict) -> dict:
+    """What a card says in place of a song that is over: the guide's show (`on` is what
+    `on_and_next` said), and with no show, that nothing is reported. Nothing of the old song
+    is kept. The song log is not told: the song keeps its place there."""
+    show = schedule.label(on.get("on_now"))
+    return {"title": show, "kind": nowplaying.PROGRAMME} if show else {"note": nowplaying.NOTHING}
 
 
 def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
@@ -86,13 +122,17 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
     return {"slot": st.slot, "name": st.name, "state": state, "said": said, **(h or {})}
 
 
-def station_row(st: Station, entry: Optional[dict], on: dict) -> dict:
-    """A station's line in /api/now. `on` is what `on_and_next` said."""
+def station_row(st: Station, entry: Optional[dict], on: dict, at: float) -> dict:
+    """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
+    is for (now). A song long over (`song_is_over`) gives way to `after_the_song`."""
     entry = entry or {"info": {}, "stale": False}
+    info = entry["info"]
+    if song_is_over(info, entry.get("since"), at):
+        info = after_the_song(on)
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **entry["info"], **on}
+            "stale": entry["stale"], **info, **on}
 
 
 # ---- the store ---------------------------------------------------------------------
@@ -212,13 +252,13 @@ class NowPlayingCache:
         elif due:
             threading.Thread(target=self.refresh, daemon=True).start()
         with self._lock:
-            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st)) for st in self.stations]
+            now = time.time()
+            rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now) for st in self.stations]
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
             # has the same effect: a page that arrives mid-round asks again for the full answer.
             # "now" lets the page measure song progress by this clock, not the phone's.
-            now = time.time()
             return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
 
 

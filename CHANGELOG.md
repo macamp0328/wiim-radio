@@ -11,6 +11,25 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v48 (22 Dec 2026): A station no longer shows a song that has finished
+
+- Fixed: a key no longer offers a song that played a while ago, or hours ago overnight. Within about a minute of the song ending it shows the programme from the guide instead, such as "Overnight Music" (#151).
+- Changed: where the guide names no show, the key says "Nothing reported right now". The old song stays in the last 10, and the next song shows as soon as the station reports it.
+- Changed: where a length is only looked up, a long take can leave the key while still playing. A song with no length at all is taken to run 5 minutes.
+
+## v47 (22 Dec 2026): The new page loads a little less
+
+- Changed: the new page at `/next/` no longer loads the made-up sample data, so its first load is
+  about 12 KB smaller when compressed (#137).
+- Fixed: on the new page's test bench of pieces, a station played on This phone no longer stays on
+  "Tuning in" for good in the development server (#128).
+
+## v46 (22 Dec 2026): One conversation to run the issue list
+
+- New: `/orchestrate` works through the GitHub issues with cheaper worker sessions. You give go or no-go on each issue and answer every question in one conversation, as multiple choice, with design options drawn.
+- Changed: in such a run, a pull request is merged for you once its checks pass and its review is clean. Changes to playback or presets still wait for your yes.
+- Changed: agents may test on the real streamers without asking, muted, and put things back afterwards. Say when you are using the system and they hold off. Lasting preset changes still ask first.
+
 ## v45 (22 Dec 2026): One code reviewer: Claude Sonnet 5.6, on the membership
 
 - Changed: `Claude PR Review` now names its model, Claude Sonnet 5.6. It named none before, so it used the review action's own default, Sonnet 5.5.

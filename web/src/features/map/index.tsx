@@ -14,6 +14,8 @@ import {
 import { KeyLink, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import Strip from '../strip';
+// So is the list of songs under that: the side panel's own.
+import { JustPlayed } from '../wide/JustPlayed';
 import { LAKE, MAP_HEIGHT, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { useUnit } from './measure';
@@ -57,7 +59,7 @@ const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 10
 export interface MapScreenProps {
   /**
    * Say nothing to a screen reader on a change: beside the deck, on a wide window, the light and
-   * the strip already do.
+   * the strip already do. "Just played" is left to the side panel too, which draws it itself.
    */
   quiet?: boolean;
 }
@@ -132,7 +134,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   // Off the drawing there is little room at the edge: the caption below says where.
   const homeWords = house?.off ? 'Far off' : `Your ${to}`;
 
-  return (
+  const map = (
     <div className="map">
       <Panel tone="panel" className="map-panel">
         <div className="map-stage" ref={stage}>
@@ -304,5 +306,15 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
         <Strip />
       </div>
     </div>
+  );
+
+  if (quiet) return map;
+  return (
+    <>
+      {map}
+      <div className="map-played">
+        <JustPlayed />
+      </div>
+    </>
   );
 }
