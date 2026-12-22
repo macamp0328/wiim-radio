@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v60 (22 Dec 2026): Safer to make the repository public
+
+- New: agents take work only from your own issues and comments (and the station health check), and leave pull requests from forks alone.
+- Changed: Claude Code now asks before checking out a pull request, starting a workflow by hand, editing repository settings or fetching a pull request's code.
+- Changed: the automatic review refuses pull requests from forks.
+- Fixed: a comment by anyone can no longer pass as the automatic review, and a station title can no longer break out of the health check's issue text.
+- Removed: the workflow that would have merged Dependabot updates by itself.
+
 ## v59 (22 Dec 2026): A shorter guide for coding sessions
 
 - Changed: coding sessions now load a much shorter AGENTS.md and read the detail for one area in docs/agents/ when they need it.
