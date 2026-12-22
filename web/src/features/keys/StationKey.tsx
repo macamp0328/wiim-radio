@@ -144,7 +144,6 @@ export function StationKey(props: StationKeyProps) {
       data-tuning={String(st.tuning)}
       data-stale={String(st.stale)}
       data-tune={tune}
-      data-tree={tree ? 'true' : undefined}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={cancel}

@@ -594,7 +594,7 @@ describe('the Christmas tree sticker (#34)', () => {
     const trees = document.querySelectorAll('.stkey-tree');
     expect(trees).toHaveLength(1);
     expect(trees[0]).toHaveAttribute('aria-hidden', 'true');
-    expect(trees[0]?.closest('.stkey')).toHaveAttribute('data-tree', 'true');
+    expect(trees[0]?.closest('.stkey')).toHaveAttribute('data-station', String(first?.slot));
   });
 
   it('is said in the name of the key, tuning in or not', () => {
