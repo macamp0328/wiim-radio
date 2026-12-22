@@ -1,7 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  createClient,
+  createSampleAudio,
   createSampleStore,
+  createStore,
   OnAirProvider,
   type SampleSet,
   type SampleSetName,
@@ -246,5 +249,30 @@ describe('the signal map when something is missing', () => {
   it('says it is loading before the first answer', () => {
     const { container } = show('house', { ask: true, latencyMs: 60_000 });
     expect(words(container)).toBe('Loading the map...');
+  });
+});
+
+describe('the signal map, with no server', () => {
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it.each([
+    ['1', 'Could not reach On Air.'],
+    ['', 'Dashboard server not reachable'],
+  ])('says it in the words of its site (hosted build "%s")', async (hosted, said) => {
+    vi.stubEnv('VITE_ONAIR_HOSTED', hosted);
+    const store = createStore({
+      client: createClient({ fetch: () => Promise.reject(new TypeError('offline')) }),
+      audio: createSampleAudio(),
+      storage: null,
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <MapScreen />
+      </OnAirProvider>,
+    );
+    await act(() => store.getSnapshot().actions.refresh());
+    expect(document.body).toHaveTextContent(said);
+    store.destroy();
   });
 });

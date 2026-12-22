@@ -1,5 +1,5 @@
 import { type CSSProperties, useId } from 'react';
-import type { StationRow } from '../../api';
+import { deviceWord, type StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
 import { useTunedOnAir } from '../tuning';
 import './keys.css';
@@ -35,7 +35,7 @@ export default function Keys() {
       actions.toast(
         mode === 'house'
           ? 'The speakers are off or not answering'
-          : `No stream to play for ${st.name} on this phone`,
+          : `No stream to play for ${st.name} on this ${deviceWord()}`,
         'warn',
       );
       return;

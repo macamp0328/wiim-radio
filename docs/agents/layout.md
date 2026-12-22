@@ -13,6 +13,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
   live.py               Now-playing cache, its rules one station at a time (`settle*`, `*_row`, when a song is over), guide payload, feed health
   badges.py             Station badges from the song log (the Christmas tree), sent as `badges` in `/api/now`
+  christmas_songs.py    Christmas songs the words in badges.py miss, one a line
   art.py                Cover art for songs whose station sends none (MusicBrainz + Cover Art Archive), looked up off the card's path
   history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`); `entry_for` + `is_new_play` are its rules for any store
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)

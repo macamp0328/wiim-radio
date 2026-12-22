@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isPhone, PHONE_SIDE } from './phone';
+import { deviceWord, isPhone, PHONE_SIDE } from './device';
 
 /** A window as far as the rule looks: what its pointer is like, and how big its screen is. */
 const like = (touch: boolean, width: number, height: number) =>
   ({
     matchMedia: (query: string) => ({
-      matches: touch && query === '(pointer: coarse) and (hover: none)',
+      matches: touch
+        ? query === '(pointer: coarse) and (hover: none)'
+        : query === '(pointer: fine)',
     }),
     screen: { width, height },
   }) as unknown as Window;
@@ -31,5 +33,20 @@ describe('isPhone', () => {
 
   it('is false where the browser cannot say', () => {
     expect(isPhone({ screen: { width: 320, height: 568 } } as unknown as Window)).toBe(false);
+  });
+});
+
+describe('deviceWord', () => {
+  it('says phone on a phone, and device on a computer or a tablet', () => {
+    expect(deviceWord(like(true, 427, 952))).toBe('phone');
+    expect(deviceWord(like(false, 1512, 982))).toBe('device');
+    expect(deviceWord(like(true, 800, 1280))).toBe('device');
+  });
+
+  it('keeps the phone words where the browser cannot say', () => {
+    const screen = { width: 1512, height: 982 };
+    expect(deviceWord({ screen } as unknown as Window)).toBe('phone');
+    const neither = { screen, matchMedia: () => ({ matches: false }) };
+    expect(deviceWord(neither as unknown as Window)).toBe('phone');
   });
 });

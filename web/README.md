@@ -113,7 +113,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` unfold over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Side panel | wide layout only (900 px and up): `<aside>` down the right, under the strip and the bottom keys | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window every screen opens here, not over the deck, and `#/map` and `#/guide` turn its Map or Guide switch (remembered on the device) |
-| Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`phone.ts`) |
+| Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 On a wide window (screens M and N) the same slots are only placed differently, by `shell.css`: the
@@ -289,13 +289,23 @@ offers them, or says they come later:
 - **Share** sends the song, the station, the site's name and the page's own address, with the song's
   link too when `/api/share` gives one. It never ends in an error, and with no key it asks the server
   nothing, so the share sheet opens on the tap. The words are `publicShare` in `src/api/share.ts`.
-- **The name** is `SITE_NAME` in `src/api/site.ts`. It is written again, and would have to be changed
-  by hand, in `index.html`, `public/manifest.webmanifest`, `icons/`, `src/features/player/mediaSession.ts`
-  and `src/features/auth/index.tsx`.
+- **The name** is `SITE_NAME` in `src/api/site.ts`. Code takes it from there. The plain files
+  (`index.html`, the manifest, the icons and the link card) write it out, and `name.test.ts` fails when
+  one differs. After a change of name, also run `npm run icons` to draw the link card again.
+- **With no server**, say `UNREACHABLE` (`Could not reach On Air.`); the Mac keeps its words about the
+  dashboard.
+- **The list of saved songs** (`/api/saved`) is never asked for.
 - **No Save:** `SaveButton` draws nothing, so the deck has four keys and a Last 10 line only Share.
   More has no Saved songs row, and `#/saved` shows the deck.
 - **Status** shows the station feeds and the version. More has a plain Status row in place of the
   streamers.
+
+## Words for the device
+
+Never write "phone" for the thing the page is on: `deviceWord()` (`src/api/device.ts`) gives `phone`
+on a phone and `device` on a computer or a tablet, as in "this device" and "DEVICE" on the switch.
+The mode is still called `phone` in the code. A test's browser reads as a phone unless it says
+otherwise with `stubMedia`.
 
 ## The bench
 

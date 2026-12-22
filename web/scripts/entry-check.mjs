@@ -172,6 +172,7 @@ async function run(tab, job, n) {
     deviceScaleFactor,
     mobile: width < 1000,
   });
+  await tab.send('Emulation.setTouchEmulationEnabled', { enabled: width < 1000 });
   await tab.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: job.reduce ? 'reduce' : 'no-preference' }],
   });

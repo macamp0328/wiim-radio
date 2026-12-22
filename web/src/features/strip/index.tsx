@@ -1,5 +1,12 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { isSong, type StationRow, safeHref, songProgress, useServerClock } from '../../api';
+import {
+  deviceWord,
+  isSong,
+  type StationRow,
+  safeHref,
+  songProgress,
+  useServerClock,
+} from '../../api';
 import {
   Key,
   Led,
@@ -124,7 +131,7 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
             depth="flat"
             onClick={() => actions.setMode('phone')}
           >
-            This phone
+            This {deviceWord()}
           </Key>
         </div>
       ) : state === 'loading' ? null : (
@@ -187,7 +194,7 @@ function Filled({
             flush
             font="label"
             onClick={play}
-            aria-label={`Play ${row.name} on this phone`}
+            aria-label={`Play ${row.name} on this ${deviceWord()}`}
           >
             <PlayIcon size={18} />
             Play

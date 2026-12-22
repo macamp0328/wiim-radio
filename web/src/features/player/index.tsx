@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type StationRow, useOnAir } from '../../api';
+import { deviceWord, type StationRow, useOnAir } from '../../api';
 import { Key, Paper } from '../../theme';
 import { ANTENNA_JOKES, hasDial } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
@@ -82,7 +82,7 @@ function SignalGone({
         tone="red"
         className="player-again"
         onClick={retry}
-        aria-label={`Try ${station.name} again on this phone`}
+        aria-label={`Try ${station.name} again on this ${deviceWord()}`}
       >
         Try again
       </Key>
@@ -101,12 +101,13 @@ export function PlayerSwitch() {
   // of reach, so the More key does not jump when the switch comes.
   if (ready && !inHouse) return null;
 
+  const word = deviceWord();
   const failed = mode === 'phone' && phone.slot !== null && phone.status === 'error';
   const paused = mode === 'phone' && phone.slot !== null && phone.status === 'paused';
   const side = (
     which: 'house' | 'phone',
     label: string,
-    word: string,
+    spoken: string,
     live: boolean,
     note: string | null,
   ) => (
@@ -117,7 +118,7 @@ export function PlayerSwitch() {
       data-live={live ? 'true' : undefined}
       data-failed={which === 'phone' && failed ? 'true' : undefined}
       aria-pressed={mode === which}
-      aria-label={[word, note].filter(Boolean).join(', ')}
+      aria-label={[spoken, note].filter(Boolean).join(', ')}
       onClick={() => {
         if (which === 'phone' && (failed || paused)) void actions.resumePhone();
         else actions.setMode(which);
@@ -131,14 +132,15 @@ export function PlayerSwitch() {
   return (
     <fieldset
       className="player-switch"
+      data-word={word}
       aria-label="Where it plays"
       style={ready ? undefined : { visibility: 'hidden' }}
     >
       {side('house', 'HOUSE', 'House', houseLive, houseLive ? 'playing' : null)}
       {side(
         'phone',
-        'PHONE',
-        'This phone',
+        word.toUpperCase(),
+        `This ${word}`,
         phoneLive,
         failed
           ? 'could not play, tap to try again'
