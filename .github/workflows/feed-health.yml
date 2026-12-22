@@ -45,8 +45,11 @@ jobs:
           gh label create feed-health --color D93F0B --description "Automated station feed health check" 2>/dev/null || true
           OPEN_ISSUE=$(gh issue list --label feed-health --state open --limit 1 --json number --jq '.[0].number // empty')
           if [ "$HEALTHY" = "false" ]; then
-            BODY=$(printf 'One or more station feeds or programme schedules failed `python3 dashboard.py --check` (after a retry):\n\n```\n%s\n```\n\nRun: %s/actions/runs/%s' \
-              "$(cat feed_check.txt)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+            # The output holds titles from outside. An indented code block cannot be closed by anything
+            # inside it, as long as every line is indented (a lone CR also ends a line).
+            QUOTED=$(tr '\r' '\n' < feed_check.txt | sed 's/^/    /')
+            BODY=$(printf 'One or more station feeds or programme schedules failed `python3 dashboard.py --check` (after a retry):\n\n%s\n\nRun: %s/actions/runs/%s' \
+              "$QUOTED" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
             if [ -n "$OPEN_ISSUE" ]; then
               gh issue comment "$OPEN_ISSUE" --body "$BODY"
             else

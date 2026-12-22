@@ -18,6 +18,7 @@ _SPEC.loader.exec_module(review_notice)
 
 SINCE = "2026-12-22T15:00:00Z"
 REVIEW = "### Automatic Code Review: Claude\n**Looks good to merge.**"
+BOT = {"login": "github-actions[bot]"}
 
 
 class NoticeTests(unittest.TestCase):
@@ -46,18 +47,23 @@ class NoticeTests(unittest.TestCase):
         return str(path)
 
     def test_a_review_from_this_run_needs_no_notice(self):
-        self.assertIsNone(self.run_with([{"body": REVIEW, "created_at": "2026-12-22T15:02:00Z"}]))
+        self.assertIsNone(self.run_with([{"user": BOT, "body": REVIEW, "created_at": "2026-12-22T15:02:00Z"}]))
 
     def test_no_review_from_this_run_is_said_on_the_pull_request(self):
         others = [
-            {"body": REVIEW, "created_at": "2026-12-22T14:00:00Z"},                     # an earlier push's, edited since
-            {"body": "Nice work", "created_at": "2026-12-22T15:02:00Z"},
-            {"body": review_notice.notice(12, "", ""), "created_at": "2026-12-22T15:02:00Z"},
-            {"body": None, "created_at": "2026-12-22T15:02:00Z"},
+            {"user": BOT, "body": REVIEW, "created_at": "2026-12-22T14:00:00Z"},                     # an earlier push's, edited since
+            {"user": BOT, "body": "Nice work", "created_at": "2026-12-22T15:02:00Z"},
+            {"user": BOT, "body": review_notice.notice(12, "", ""), "created_at": "2026-12-22T15:02:00Z"},
+            {"user": BOT, "body": None, "created_at": "2026-12-22T15:02:00Z"},
         ]
         said = self.run_with(others)
         self.assertIn("Do not wait for a review", said)
         self.assertIn('gh workflow run "Claude PR Review" -f pr_number=12', said)
+
+    def test_a_review_title_from_anyone_else_is_not_a_review(self):
+        for user in ({"login": "stranger"}, {"login": "github-actions"}, None):
+            said = self.run_with([{"user": user, "body": REVIEW, "created_at": "2026-12-22T15:02:00Z"}])
+            self.assertIn("Do not wait for a review", said, user)
 
     def test_it_passes_on_what_claude_code_said(self):
         log = self.log({"type": "system"}, {"type": "result", "is_error": True, "result": "You've hit your limit\nresets 3pm"})
@@ -95,7 +101,7 @@ class NoticeTests(unittest.TestCase):
 
     def test_a_listing_that_fails_once_is_tried_again(self):
         code, posted, _, asked, waits = self.run_when_listing_fails(
-            self.failed_listing(), [{"body": REVIEW, "created_at": "2026-12-22T15:02:00Z"}])
+            self.failed_listing(), [{"user": BOT, "body": REVIEW, "created_at": "2026-12-22T15:02:00Z"}])
         self.assertEqual(code, 0)
         self.assertEqual(posted, [])
         self.assertEqual(asked, 2)

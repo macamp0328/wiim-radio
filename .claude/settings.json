@@ -56,7 +56,12 @@
       "Bash(git push * --delete*)",
       "Bash(git push -d:*)",
       "Bash(git push * -d *)",
-      "Bash(git push * :*)"
+      "Bash(git push * :*)",
+      "Bash(gh pr checkout:*)",
+      "Bash(gh workflow run:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(git fetch * pull/*)",
+      "Bash(git fetch *refs/pull/*)"
     ],
     "deny": [
       "Read(config.json)",
