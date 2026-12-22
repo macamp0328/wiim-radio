@@ -16,9 +16,18 @@ const HELD = [
   'theme/parts.css',
   'theme/motion.css',
   'shell/shell.css',
-  ...['light', 'keys', 'strip', 'bottom-keys', 'player', 'tuning'].map(
-    (name) => `features/${name}/${name}.css`,
-  ),
+  ...[
+    'light',
+    'keys',
+    'strip',
+    'bottom-keys',
+    'player',
+    'tuning',
+    'guide',
+    'map',
+    'screensaver',
+    'wide',
+  ].map((name) => `features/${name}/${name}.css`),
 ];
 
 const value = (name: string): string => {

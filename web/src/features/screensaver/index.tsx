@@ -15,11 +15,11 @@ import {
   useState,
 } from 'react';
 import { dayLabel, isSong, type StationRow, safeHref, useServerClock } from '../../api';
-import { Key, stationStyle, useReducedMotion, Well } from '../../theme';
+import { Key, stationMark, stationStyle, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
 import { onTheMap, project } from '../map/geo';
 import { routeLine, timeIn, timeLine } from '../map/words';
-import { footLine, markOf } from '../strip/words';
+import { footLine } from '../strip/words';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
 import './screensaver.css';
@@ -141,7 +141,7 @@ function Pill({ row }: { row: StationRow }) {
   return (
     <div className="saver-pill" style={stationStyle(row.look)}>
       <Well tone="white" className="saver-logo" aria-hidden="true">
-        {href && href === shown ? null : <span>{markOf(row.name)}</span>}
+        {href && href === shown ? null : <span>{stationMark(row.name)}</span>}
         {href && href !== broken ? (
           <img
             src={href}

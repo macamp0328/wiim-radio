@@ -12,7 +12,7 @@
   background:
     var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
   color: var(--ink);
-  font: 400 17px / 1.1 var(--font-label);
+  font: 400 var(--text-5) / 1.1 var(--font-label);
   outline: none;
   touch-action: none;
   user-select: none;
@@ -84,9 +84,11 @@
 }
 
 .saver-clock span {
-  font-size: 16px;
+  font-size: var(--text-4);
   text-transform: uppercase;
 }
+
+/* Values with a fallback are set by the script: the map's shape, the city, the station's colours. */
 
 /* ---- the map ---------------------------------------------------------------------------- */
 .saver-stage {
@@ -94,7 +96,7 @@
   z-index: 0;
   grid-area: map;
   justify-self: center;
-  width: min(100%, calc(var(--saver-ratio) * 36cqh));
+  width: min(100%, calc(var(--saver-ratio, 1.3) * 36cqh));
   container-type: inline-size;
 }
 
@@ -103,7 +105,10 @@
   z-index: -1;
   width: 250vmax;
   height: 250vmax;
-  background: repeating-conic-gradient(var(--faceplate) 0 10deg, var(--saver-tint) 10deg 20deg);
+  background: repeating-conic-gradient(
+    var(--faceplate) 0 10deg,
+    var(--saver-tint, var(--tray)) 10deg 20deg
+  );
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -120,20 +125,24 @@
   height: 100%;
 }
 
-/* A lighter land than the map's: it lies on a coloured sunburst, not on a cream panel. */
 .saver-land {
-  fill: #f3e2b4;
+  /* Lighter than the map's land: it lies on a coloured sunburst, not on a cream panel. */
+  fill: color-mix(in srgb, var(--groove) 45%, var(--amber-pale));
 }
 
 /* Bands of the station's colours pouring out of its city, kept inside the coast. */
 .saver-rings {
   --u: calc(100cqw / 344);
   background: repeating-radial-gradient(
-    circle at var(--saver-x) var(--saver-y),
-    var(--saver-c0) calc((var(--saver-p) - 96) * var(--u)) calc((var(--saver-p) - 72) * var(--u)),
-    var(--saver-c1) calc((var(--saver-p) - 72) * var(--u)) calc((var(--saver-p) - 48) * var(--u)),
-    var(--saver-c2) calc((var(--saver-p) - 48) * var(--u)) calc((var(--saver-p) - 24) * var(--u)),
-    var(--saver-c3) calc((var(--saver-p) - 24) * var(--u)) calc(var(--saver-p) * var(--u))
+    circle at var(--saver-x, 50%) var(--saver-y, 50%),
+    var(--saver-c0, var(--tray)) calc((var(--saver-p) - 96) * var(--u))
+      calc((var(--saver-p) - 72) * var(--u)),
+    var(--saver-c1, var(--tray)) calc((var(--saver-p) - 72) * var(--u))
+      calc((var(--saver-p) - 48) * var(--u)),
+    var(--saver-c2, var(--tray)) calc((var(--saver-p) - 48) * var(--u))
+      calc((var(--saver-p) - 24) * var(--u)),
+    var(--saver-c3, var(--tray)) calc((var(--saver-p) - 24) * var(--u))
+      calc(var(--saver-p) * var(--u))
   );
   animation: saver-rings 3.2s linear infinite;
 }
@@ -207,15 +216,15 @@
   stroke: var(--faceplate);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 15px var(--font-label);
+  font: 400 var(--text-3) var(--font-label);
   text-anchor: middle;
   text-transform: uppercase;
 }
 
 /* A station: a 40 px tap box (more on a big map) round a little face. Lines grow with the face. */
 .saver-spot {
-  --saver-white: max(2.5px, 0.9cqw);
-  --saver-edge: max(4px, 1.5cqw);
+  --saver-white: round(down, max(2.5px, 0.9cqw), var(--px));
+  --saver-edge: round(down, max(4px, 1.5cqw), var(--px));
 
   position: absolute;
   z-index: 2;
@@ -240,10 +249,10 @@
   display: block;
   width: max(20px, 6.4cqw);
   aspect-ratio: 1;
-  border: max(2.5px, 0.73cqw) solid var(--ink);
+  border: round(down, max(2.5px, 0.73cqw), var(--px)) solid var(--ink);
   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
   background: var(--st-face);
-  box-shadow: 0 3px 0 rgb(42 26 46 / 0.35);
+  box-shadow: 0 3px 0 var(--drop);
   transition: width 0.25s;
 }
 
@@ -279,7 +288,7 @@
  * more than up: a face in New York is just under the clock.
  */
 .saver-note {
-  --saver-from: calc(var(--saver-way) * (max(16px, 5.8cqw) + 8px));
+  --saver-from: calc(var(--saver-way, 1) * (max(16px, 5.8cqw) + 8px));
 
   position: absolute;
   width: 28px;
@@ -334,10 +343,10 @@
   align-items: center;
   margin-bottom: 4px;
   padding: 4px 11px 4px 4px;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-key);
   background: var(--st-face);
-  box-shadow: 0 4px 0 rgb(42 26 46 / 0.3);
+  box-shadow: 0 4px 0 var(--drop);
   white-space: nowrap;
 }
 
@@ -371,12 +380,12 @@
   min-width: 0;
   overflow: hidden;
   /* tall enough for a tail and an accent, which the box would cut */
-  font: 400 19px / 1.32 var(--font-name);
+  font: 400 19px / var(--lh-name-clip) var(--font-name);
   text-overflow: ellipsis;
 }
 
 .saver-city {
-  font-size: 18px;
+  font-size: var(--text-6);
   text-transform: uppercase;
 }
 
@@ -386,7 +395,8 @@
  */
 .saver-words .saver-title {
   font: 400 clamp(32px, 6.4cqh, 54px) / 1 var(--font-name);
-  filter: drop-shadow(3px 3px 0 var(--saver-c0)) drop-shadow(3px 3px 0 var(--saver-c2));
+  filter: drop-shadow(3px 3px 0 var(--saver-c0, var(--tray)))
+    drop-shadow(3px 3px 0 var(--saver-c2, var(--tray)));
 }
 
 /*
@@ -432,7 +442,8 @@
   /* the same above, for an accent on a capital */
   margin: -0.1em -4px 0;
   /* below, room for a tail and no more, or a third line would show the tops of its letters */
-  padding: 0.1em 4px 0.12em;
+  padding-inline: 4px;
+  padding-block: 0.1em 0.12em;
   overflow: hidden;
   font: 700 38px / 1.05 var(--font-hand);
   overflow-wrap: anywhere;
@@ -478,12 +489,12 @@
   height: 36px;
   min-width: 0;
   overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 10px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-small);
   background: var(--well-dark);
   color: var(--readout-green);
-  box-shadow: inset 0 5px 7px rgb(0 0 0 / 0.7);
-  font-size: 18px;
+  box-shadow: inset 0 5px 7px var(--shade-dark);
+  font-size: var(--text-6);
 }
 
 .saver-also {
@@ -492,10 +503,10 @@
   align-self: stretch;
   align-items: center;
   padding: 0 9px;
-  border-right: 3px solid var(--ink);
+  border-right: var(--border) solid var(--ink);
   background: var(--amber);
   color: var(--ink);
-  font: 400 13px / 1 var(--font-name);
+  font: 400 var(--text-1) / 1 var(--font-name);
   white-space: nowrap;
 }
 
@@ -509,7 +520,7 @@
 
 /* The words come out of the dark and go back into it, instead of being cut through a letter. */
 .saver-crawl:has(.saver-run) {
-  mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
+  mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
 }
 
 .saver-crawl b {
@@ -542,7 +553,7 @@
 .key.saver-back {
   grid-area: back;
   height: 52px;
-  font-size: 17px;
+  font-size: var(--text-5);
 }
 
 /* A short phone: everything a little tighter. */
@@ -552,7 +563,7 @@
   }
 
   .saver-stage {
-    width: min(100%, calc(var(--saver-ratio) * 30cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 30cqh));
   }
 
   .saver-words {
@@ -564,7 +575,7 @@
   }
 
   .saver-lines > p {
-    font-size: 15px;
+    font-size: var(--text-3);
   }
 }
 
@@ -604,7 +615,7 @@
 
   .saver-stage {
     align-self: center;
-    width: min(100%, calc(var(--saver-ratio) * 74cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 74cqh));
   }
 
   .saver-words {
@@ -705,11 +716,11 @@
   }
 
   .saver-clock span {
-    font-size: 15px;
+    font-size: var(--text-3);
   }
 
   .saver-stage {
-    width: min(100%, calc(var(--saver-ratio) * 66cqh));
+    width: min(100%, calc(var(--saver-ratio, 1.3) * 66cqh));
   }
 
   .saver-words {
@@ -740,7 +751,7 @@
   }
 
   .saver-lines > p {
-    font-size: 14px;
+    font-size: var(--text-2);
   }
 
   .saver-ticker {
@@ -813,9 +824,9 @@
   }
   100% {
     opacity: 0;
-    rotate: calc(var(--saver-way) * 18deg);
+    rotate: calc(var(--saver-way, 1) * 18deg);
     scale: 1.1;
-    translate: calc(var(--saver-from) + var(--saver-way) * 26px) -26px;
+    translate: calc(var(--saver-from) + var(--saver-way, 1) * 26px) -26px;
   }
 }
 

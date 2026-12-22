@@ -11,14 +11,14 @@ import {
   useOnAir,
   useServerClock,
 } from '../../api';
-import { KeyLink, Panel, stationStyle } from '../../theme';
+import { KeyLink, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import Strip from '../strip';
 import { LAKE, MAP_HEIGHT, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { useUnit } from './measure';
 import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
-import { chipMark, routeLine, timeIn, timeLine, zoneKey, zonePills } from './words';
+import { routeLine, timeIn, timeLine, zoneKey, zonePills } from './words';
 
 /**
  * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
@@ -251,7 +251,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               onClick={() => tune(st)}
             >
               <span className="map-chip-face" aria-hidden="true">
-                {chipMark(st.name)}
+                {stationMark(st.name)}
               </span>
             </button>
           ))}

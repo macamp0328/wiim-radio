@@ -1,21 +1,5 @@
-// The words and times on the signal map: a chip's mark, the time in a station's city, the time
-// zone pills and the two sentences under the map.
-
-/** Two or three letters for a chip: a US call sign without its K or W, else initials. */
-export function chipMark(name: string): string {
-  const words = name
-    .split(/\s+/)
-    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
-    .filter((w) => w && !/^\d/.test(w));
-  const call = words.find((w) => /^[KW][A-Z]{3}$/.test(w));
-  if (call) return call.slice(1);
-  if (words.length <= 1) return (words[0] ?? name.trim()).slice(0, 3).toUpperCase();
-  return words
-    .map((w) => (/^[A-Z]{2,3}$/.test(w) ? w : w.charAt(0)))
-    .join('')
-    .slice(0, 3)
-    .toUpperCase();
-}
+// The words and times on the signal map: the time in a station's city, the time zone pills and the
+// two sentences under the map.
 
 export interface ZoneTime {
   /** "12:17" */

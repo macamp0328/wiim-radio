@@ -9,7 +9,7 @@
   gap: 10px;
   min-width: 0;
   color: var(--ink);
-  font: 400 16px / 1.1 var(--font-label);
+  font: 400 var(--text-4) / 1.1 var(--font-label);
 }
 
 .panel.map-panel {
@@ -30,13 +30,13 @@
 }
 
 .map-grid {
-  stroke: color-mix(in srgb, var(--ink) 9%, transparent);
+  stroke: var(--shade-1);
   stroke-width: 1;
 }
 
-/* The land is the only thing of this colour: between the page's tan and the panel's cream. */
 .map-land {
-  fill: #e6d6ad;
+  /* The only thing of this colour: between the page's tan and the panel's cream. */
+  fill: color-mix(in srgb, var(--faceplate) 45%, var(--tray));
   stroke: var(--ink);
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -130,7 +130,7 @@
   stroke: var(--panel);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 16px var(--font-label);
+  font: 400 var(--text-4) var(--font-label);
   text-anchor: middle;
   text-transform: uppercase;
 }
@@ -140,8 +140,8 @@
   position: absolute;
   z-index: 2;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   margin: -20px 0 0 -20px;
   padding: 0;
   place-items: center;
@@ -156,7 +156,7 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 8px;
   background: var(--well-white);
   color: var(--st-deep);
@@ -180,18 +180,18 @@
 .map-chip[data-state="tuning"] .map-chip-face {
   width: 38px;
   height: 38px;
-  border-width: 3px;
+  border-width: var(--border);
   border-radius: 11px;
-  font-size: 13px;
+  font-size: var(--text-1);
   box-shadow:
-    0 0 0 3px var(--red-hot),
-    0 0 0 5px var(--ink);
+    0 0 0 var(--border) var(--red-hot),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
 .map-chip[data-state="tuning"] .map-chip-face {
   box-shadow:
-    0 0 0 3px var(--amber),
-    0 0 0 5px var(--ink);
+    0 0 0 var(--border) var(--amber),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
 .map-chip[aria-disabled="true"] .map-chip-face {
@@ -202,12 +202,12 @@
   /* The Screensaver key is the bright pink, not the pale one of a saved song. */
   --key-face: var(--pink);
   --key-lip: var(--pink);
-  --key-side: #b2409f; /* the pink key's own side, darker than the theme's pale one */
+  --key-side: var(--pink-deep);
   position: absolute;
   bottom: 9px;
   left: 3px;
   z-index: 4;
-  height: 40px;
+  height: var(--tap-min);
   padding: 0 9px;
   font-size: 12px;
 }
@@ -224,7 +224,7 @@
 .map-zones li {
   flex: 1;
   padding: 3px 6px;
-  border: 2px solid var(--ink);
+  border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
   text-align: center;
   white-space: nowrap;
@@ -261,7 +261,7 @@
 /* The smallest phones: "Philadelphia to your house, over the internet." still fits on its line. */
 @media (max-width: 339px) {
   .map-words {
-    font-size: 15px;
+    font-size: var(--text-3);
   }
 
   .map-zones {
