@@ -8,14 +8,6 @@
 //   sel     the selector as the check prints it, or the page for a whole-page fault
 //   phone   true: only a real phone shows it (--port), so a run on the Mac does not miss it
 export const KNOWN = [
-  // ---- sweep-deck ----
-  { owner: 'sweep-deck', check: 'letters', sel: '.stkey-name', phone: true },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/guide' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/map' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/more' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/saved' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/status' },
-  { owner: 'sweep-deck', check: 'fonts', sel: '#/youtube' },
   // ---- sweep-views ----
   { owner: 'sweep-views', check: 'short', sel: '.guide-hour in .guide-grid' },
   { owner: 'sweep-views', check: 'short', sel: '.guide-sub' },

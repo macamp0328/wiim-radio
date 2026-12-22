@@ -6,8 +6,13 @@
  *   VT323           labels and readouts
  *   Caveat 600, 700 the handwriting on paper
  *
- * index.html asks for the first two before the script has run (preload), since the whole deck is
- * set in them. Until a font is in, its stand-in below is drawn: a font the device has, stretched
+ * The first two are written into this style sheet itself (`?inline`, 42 KB), since the whole page is
+ * set in them: they come with it, and the page is never drawn without them (fonts.ts, deckFonts).
+ * No stand-in is good enough for that. It can match a font's average width but not each word's:
+ * STATUS came out 13 px narrower than it ends up.
+ *
+ * The handwriting is a file of its own, fetched after the deck is up. Until a font is in, and for a
+ * letter it does not have, its stand-in below is drawn: a font the device has, stretched
  * to the same average width and given the same box above and below the baseline, so nothing moves
  * or changes size when the real one arrives. The numbers are measured (tokens.css, "Line
  * heights"): size-adjust is the ratio of the widths, and the overrides are the real font's box
@@ -50,7 +55,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2");
+  src: url("./fonts/bagel-fat-one-latin-400-normal.woff2?inline") format("woff2");
 }
 
 @font-face {
@@ -58,7 +63,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/vt323-latin-400-normal.woff2") format("woff2");
+  src: url("./fonts/vt323-latin-400-normal.woff2?inline") format("woff2");
 }
 
 @font-face {

@@ -162,6 +162,8 @@ as `.woff2` files in `src/theme/fonts/`, each beside its SIL Open Font License t
 the `@fontsource` packages, version 5.3.1). They are vendored rather than added as three
 dependencies so that `package.json` stays short and the files and licences are visible in the
 repository. Nothing asks an outside host for anything at run time (a test guards this).
+Bagel Fat One and VT323 are built into the style sheet (`?inline` in `fonts.css`) and the page waits
+for them, so nothing is ever drawn in another font first; the handwriting is fetched after the deck.
 
 **Icons.** The page's own icons are drawn in `src/theme/icons.tsx`; use one of those before drawing
 another, and add a new one there so the set stays one hand. The pictures that must be files (home

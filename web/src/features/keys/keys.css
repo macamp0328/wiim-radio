@@ -298,9 +298,11 @@
   overflow: hidden;
   /* Two lines sit tight beside the logo. A tail (the Q of WQXR) reaches 0.22em down and the letters
      of a hidden third line 0.78em up, so at a line height of 1 the box can end between the two. The
-     padding is the room for tails and accents; the margin takes it back from the layout. */
-  margin-block: -0.155em -0.235em;
-  padding-block: 0.075em 0.155em;
+     padding is the room for tails and accents; the margin takes it back from the layout. The 1 px is
+     for Android, which rounds a font's height to its own pixels and draws the letters a little
+     heavier: the tail of WQXR lost 0.6 px there. */
+  margin-block: calc(-0.155em - 1px) calc(-0.235em - 1px);
+  padding-block: calc(0.075em + 1px) calc(0.155em + 1px);
   /* On one line where that fits at full size, else on two, a little smaller, and always as small as
      it takes not to break inside a word. --ems-one is the width of the whole name, --ems of the
      longer of its two lines (what.ts); the room is the key less the logo and the gap. */
