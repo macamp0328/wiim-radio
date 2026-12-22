@@ -22,6 +22,27 @@ const noTiming = (() => {
   return set;
 })();
 
+/** The Current, playing a long song: the title has the width, the artist keeps its own line. */
+function longSong(title: string, artist: string): SampleSet {
+  const set = sampleSet('house');
+  const st = set.now.stations.find((s) => s.slot === 4);
+  if (st) {
+    st.title = title;
+    st.artist = artist;
+  }
+  return set;
+}
+const longA = longSong('Cumbia espantamuertos', 'Sonido Gallo Negro');
+const longB = longSong('It Serves You Right to Suffer (The Avener rework)', 'John Lee Hooker');
+
+/** A real listener count, which is the only kind the strip draws. */
+const counted = (() => {
+  const set = sampleSet('house');
+  const st = set.now.stations.find((s) => s.slot === 4);
+  if (st) st.listeners = 7;
+  return set;
+})();
+
 /** The playing station's feed failed lately: its last good answer, with no bar. */
 const stale = (() => {
   const set = sampleSet('house');
@@ -38,6 +59,30 @@ export default defineBench({
   states: [
     { name: 'A song with progress (house)', sample: 'house', render: () => <Strip /> },
     { name: 'On this phone', sample: 'phone', render: () => <Strip /> },
+    {
+      name: 'A long song (Cumbia espantamuertos)',
+      render: () => (
+        <OnAirSample set={longA}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'A longer song (Hooker, rework)',
+      render: () => (
+        <OnAirSample set={longB}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
+    {
+      name: 'A real listener count',
+      render: () => (
+        <OnAirSample set={counted}>
+          <Strip />
+        </OnAirSample>
+      ),
+    },
     {
       name: 'A song with no timing',
       render: () => (
@@ -64,5 +109,6 @@ export default defineBench({
     },
     { name: 'Switching (tuning in)', sample: 'switching', render: () => <Strip /> },
     { name: 'Stopped (folded)', sample: 'stopped', render: () => <Strip /> },
+    { name: 'No speakers are on', sample: 'no-speakers', render: () => <Strip /> },
   ],
 });

@@ -10,6 +10,7 @@ import {
   OnAirProvider,
   type SampleStoreOptions,
   type Store,
+  sampleSet,
 } from '../../api';
 import bench, { programmeSet, savedSet } from './bench';
 import BottomKeys, { SaveButton, ShareButton } from './index';
@@ -114,30 +115,162 @@ describe('the row of keys', () => {
 // ---- Stop ----
 
 describe('Stop', () => {
-  it('stops the house in House mode, then stays down', async () => {
+  const faded = () => button('Stop').getAttribute('aria-disabled') === 'true';
+
+  it('stops the house in House mode, then fades', async () => {
     const { server, audio } = mount({ set: 'house' });
-    expect(button('Stop')).toHaveAttribute('aria-pressed', 'false');
+    expect(faded()).toBe(false);
     await tap(button('Stop'));
     expect(posts(server.calls)).toEqual(['POST /api/stop']);
     expect(audio.log).toEqual([]);
-    expect(button('Stop')).toHaveAttribute('aria-pressed', 'true');
+    expect(faded()).toBe(true);
   });
 
-  it('stops only this phone in This phone mode', async () => {
+  it('stops only this phone in This phone mode, then fades', async () => {
     const { server, audio, store } = mount({ set: 'phone' });
-    expect(button('Stop')).toHaveAttribute('aria-pressed', 'false');
+    expect(faded()).toBe(false);
     await tap(button('Stop'));
     expect(posts(server.calls)).toEqual([]);
     expect(audio.log).toEqual(['stop']);
     expect(store.getSnapshot().phone.slot).toBeNull();
-    expect(button('Stop')).toHaveAttribute('aria-pressed', 'true');
+    expect(faded()).toBe(true);
   });
 
-  it('is down when nothing plays, and still sends if pressed', async () => {
+  it('fades when nothing plays, like Save and Share, and still sends if pressed', async () => {
     const { server } = mount({ set: 'stopped' });
-    expect(button('Stop')).toHaveAttribute('aria-pressed', 'true');
+    expect(faded()).toBe(true);
+    expect(button('Stop')).not.toHaveAttribute('aria-pressed');
     await tap(button('Stop'));
     expect(posts(server.calls)).toEqual(['POST /api/stop']);
+  });
+
+  it('fades when every speaker is off and nothing plays', () => {
+    mount({ set: 'no-speakers' });
+    expect(faded()).toBe(true);
+  });
+
+  describe('stays lit and working whenever there may be sound', () => {
+    it('while the house plays', () => {
+      mount({ set: 'house' });
+      expect(faded()).toBe(false);
+    });
+
+    it('while this phone plays', () => {
+      mount({ set: 'phone' });
+      expect(faded()).toBe(false);
+    });
+
+    it('while a station switch is underway', async () => {
+      const { server } = mount({ set: 'switching' });
+      expect(faded()).toBe(false);
+      await tap(button('Stop'));
+      expect(posts(server.calls)).toEqual(['POST /api/stop']);
+    });
+
+    it('while the house is still starting the stream', () => {
+      const set = sampleSet('stopped');
+      for (const d of set.now.devices ?? []) if (d.leader) d.state = 'load';
+      mount({ set });
+      expect(faded()).toBe(false);
+    });
+
+    it('while this phone is connecting', async () => {
+      const server = createSampleServer({ set: 'stopped' });
+      const store = createStore({
+        client: createClient({ fetch: server.fetch }),
+        audio: createSampleAudio(),
+        storage: null,
+        poll: false,
+        initial: { mode: 'phone', phone: { slot: 2, status: 'loading' } },
+        seed: server.seed(),
+      });
+      render(
+        <OnAirProvider store={store}>
+          <BottomKeys />
+        </OnAirProvider>,
+      );
+      expect(store.getSnapshot().phone.status).toBe('loading');
+      expect(faded()).toBe(false);
+      store.destroy();
+    });
+
+    it('while the first answer has not come', () => {
+      mount({ set: 'stopped', ask: true });
+      expect(faded()).toBe(false);
+    });
+
+    it('while the server is not answering, whatever the page last believed', async () => {
+      const server = createSampleServer({ set: 'stopped' });
+      const store = createStore({
+        client: createClient({ fetch: () => Promise.reject(new Error('offline')) }),
+        audio: createSampleAudio(),
+        storage: null,
+        poll: false,
+        initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
+        seed: server.seed(),
+      });
+      render(
+        <OnAirProvider store={store}>
+          <BottomKeys />
+        </OnAirProvider>,
+      );
+      expect(faded()).toBe(true);
+      await act(async () => {
+        await store.getSnapshot().actions.refresh();
+        await store.getSnapshot().actions.refresh();
+      });
+      expect(store.getSnapshot().connection).toBe('down');
+      expect(faded()).toBe(false);
+      store.destroy();
+    });
+
+    it('while the page is showing an old answer', () => {
+      const server = createSampleServer({ set: 'stopped' });
+      const seed = server.seed();
+      seed.now.age = 600;
+      const store = createStore({
+        client: createClient({ fetch: server.fetch }),
+        audio: createSampleAudio(),
+        storage: null,
+        poll: false,
+        initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
+        seed,
+      });
+      render(
+        <OnAirProvider store={store}>
+          <BottomKeys />
+        </OnAirProvider>,
+      );
+      expect(store.getSnapshot().refreshing).toBe(true);
+      expect(faded()).toBe(false);
+      store.destroy();
+    });
+
+    it('while a Stop is being sent', async () => {
+      const server = createSampleServer({ set: 'house' });
+      const fetch: Fetch = (input, init) =>
+        input.endsWith('/api/stop') ? new Promise<Response>(() => {}) : server.fetch(input, init);
+      const store = createStore({
+        client: createClient({ fetch }),
+        audio: createSampleAudio(),
+        storage: null,
+        poll: false,
+        seed: server.seed(),
+      });
+      render(
+        <OnAirProvider store={store}>
+          <BottomKeys />
+        </OnAirProvider>,
+      );
+      fireEvent.click(button('Stop'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(store.getSnapshot().stopping).toBe(true);
+      expect(faded()).toBe(false);
+      expect(button('Stop')).toHaveAttribute('aria-busy', 'true');
+      store.destroy();
+    });
   });
 });
 
