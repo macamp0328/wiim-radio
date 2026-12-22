@@ -45,7 +45,7 @@ let shared: Store | null = null;
 
 function sharedStore(): Store {
   if (shared) return shared;
-  // Written out, not `usesSampleData(...)`: the bundler has to see the answer before it decides what
+  // Written out here, not behind a helper: the bundler has to see the answer before it decides what
   // to keep, or the sample server and fixtures ship in the production build (#137; vite.config.ts stops it).
   if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
     const set = sampleFromAddress(globalThis.location?.search ?? '');
