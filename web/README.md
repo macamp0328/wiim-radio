@@ -125,6 +125,10 @@ Escape does what the back crumb does, and closing goes one step Back where that 
 On the Screensaver, Tab and the arrow keys move between the faces and the back key, Enter or Space
 presses the one in focus, and any other key leaves.
 
+Focus the page moves after a touch or a mouse press draws no ring, and after a key press it does
+(`src/theme/focusRing.ts`; Safari would otherwise ring it either way). A sheet, a screen and the
+screensaver never draw one round themselves.
+
 ## The look: `src/theme/`
 
 Import from `../../theme`. Values are in `docs/design/tokens.md`; the bench page

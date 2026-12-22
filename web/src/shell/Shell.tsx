@@ -1,5 +1,6 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { ScreenFrame, Sheet, useMediaQuery, useMotionAttribute } from '../theme';
+import { useFocusRing } from '../theme/focusRing';
 import { features, slots, watchers } from './features';
 import type { Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
@@ -150,6 +151,7 @@ function Page({ route }: { route: Exclude<Route, { name: 'bench' }> }) {
  */
 export function Shell() {
   useMotionAttribute();
+  useFocusRing();
   const route = useHashRoute();
   return (
     <>
