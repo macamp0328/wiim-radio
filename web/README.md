@@ -208,7 +208,8 @@ progress with `useServerClock()` and `songProgress(station, now)`, which use the
 
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
-`npm run dev:trial` and a production build send the same calls to same-origin `/api`. Pick the set
+`npm run dev:trial` and a production build send the same calls to same-origin `/api`. The built page
+never loads the sample data: only the bench does, from its own chunk. Pick the set
 in dev with a query parameter, no code change: `http://localhost:5173/?sample=stopped`.
 
 | `?sample=` | The house is |

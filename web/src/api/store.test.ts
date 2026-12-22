@@ -3,8 +3,8 @@ import { createSampleAudio } from './audio';
 import type { Client, Result } from './client';
 import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
 import { needsLook } from './helpers';
-import { createSampleStore, type SampleStoreOptions } from './react';
 import { sampleListeners } from './sample';
+import { createSampleStore, type SampleStoreOptions } from './sampleStore';
 import {
   CATCH_UP_MS,
   CATCH_UP_TRIES,

@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio } from './audio';
 import { BASE_NOW } from './fixtures/sets';
-import { createSampleStore } from './react';
+import { createSampleStore } from './sampleStore';
 import type { Store } from './store';
 
 const made: Store[] = [];
