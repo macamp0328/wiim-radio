@@ -278,6 +278,9 @@ class Deploy:
         self.change(SITE, "template.yaml", parameters, before=lambda: self.aws(
             "s3", "cp", str(packed), f"s3://{bucket}/{key}", "--only-show-errors"))
         self.say("AWS is up to date.")
+        name = self.stack(SITE)["outputs"]["ApiName"]       # a deploy does not undo `off`: AWS sees no change there
+        if self.aws("lambda", "get-function-concurrency", "--function-name", name).get("ReservedConcurrentExecutions") == 0:
+            self.say("But it is switched off and answers nobody. To undo that: python3 -m hosted.deploy on")
 
     def _reserve(self, held: Optional[dict]) -> str:
         """Can the functions have a cap of their own? Not in a new account whose own cap is as low."""

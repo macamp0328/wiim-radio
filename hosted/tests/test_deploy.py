@@ -23,6 +23,7 @@ class Machine:
     def __init__(self, stacks=(), unreserved=1000, dirty="", projects=(), accounts=1, changed=True, fails=False):
         self.stacks = {name: dict(found) for name, found in dict(stacks).items()}
         self.unreserved, self.dirty, self.projects, self.changed = unreserved, dirty, list(projects), changed
+        self.copies = None
         self.accounts, self.calls, self.pending, self.fails = accounts, [], None, fails
 
     def __call__(self, command, input=None, **_):
@@ -52,6 +53,10 @@ class Machine:
                                                 "UnreservedConcurrentExecutions": self.unreserved}})
         if action == "get-function-configuration":
             return json.dumps({"Environment": {"Variables": {"PROXY_SECRET": OLD_SECRET}}})
+        if action == "get-function-concurrency":
+            return json.dumps({} if self.copies is None else {"ReservedConcurrentExecutions": self.copies})
+        if action == "put-function-concurrency":
+            self.copies = int(option("--reserved-concurrent-executions"))
         if action == "list-objects-v2":
             return json.dumps({"Contents": [{"Key": key, "LastModified": f"2026-12-2{n}T10:00:00+00:00"}
                                             for n, key in enumerate(("older.zip", "now.zip", "newer.zip"))]})
@@ -260,7 +265,9 @@ class Deploys(unittest.TestCase):
     def test_off_and_on(self):
         machine = Machine(LIVE)
         self.go(machine, "off")
+        self.assertIn("switched off", self.go(machine, "api")[1])
         self.go(machine, "on")
+        self.assertNotIn("switched off", self.go(machine, "api")[1])
         self.assertEqual([c[-1] for c in machine.ran("put-function-concurrency")], ["0", "5"])
         machine.stacks[deploy.SITE]["parameters"]["Reserve"] = "no"
         self.go(machine, "on")

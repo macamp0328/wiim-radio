@@ -140,7 +140,7 @@ the typing is yours. They run from a clean copy of `main`.
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back` |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
-| Stop AWS at once | `python3 -m hosted.deploy off`, and `on` to undo it |
+| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
 Taking it down loses the song log and nothing else.
