@@ -1,0 +1,5 @@
+# When in doubt, design like Rafaël Rozendaal's websites
+
+- New: `docs/design/inspiration.md` says what agents take from the artist's single-page websites when a design question is open. Its heart is how those pages explain themselves without a word: eight ways, twenty of the sites, a five-step "first touch test" and worked examples.
+- Changed: agents settle small design gaps with that page and say so in the pull request. A control that needs explaining is changed before a hint is added. When they draw options for you, one is always the most reduced version. What you have already decided still comes first, playing about never changes the music, and changes to the agreed look are still asked.
+- New: the agent guide and the design page now say what On Air is for: getting people excited about radio stations and new music, and showing that human DJs and independent radio can play music as well as any algorithm filled with AI slop: real art, picked by people, on stations their listeners pay for. It should not feel like every other website: people explore, and may miss things. Only the basics (tuning, Stop, Save, House or This phone) must always be plain to see.
