@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Developer and agent guardrails for wiim-radio.
 
-    python3 dev.py check              run all fast offline checks (syntax, stdlib, tests, JS, docs, secrets, web/)
+    python3 dev.py check              run all fast checks (syntax, stdlib, tests, JS, docs, secrets, web/); offline once web/ is installed
     python3 dev.py secrets            scan all tracked files for secrets or forbidden local files
     python3 dev.py secrets --staged   scan only staged changes (used by the pre-commit hook)
     python3 dev.py pre-commit         fast checks on staged files only
@@ -15,6 +15,7 @@ Standard library only, targeting the Python version pinned in .python-version.
 import argparse
 import ast
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -40,7 +41,7 @@ WEB_UNSCANNED = ("web/node_modules", "web/dist", "web/.shots")
 BUILT_DIR = "house/static/next"
 BUILT_KEEP = (f"{BUILT_DIR}/.gitkeep",)
 WEB_SCREEN_SUFFIXES = (".ts", ".tsx", ".css", ".html")
-WEB_INSTALL_SECONDS = 240      # `npm ci` that hangs on a dead network must not hang dev.py check or a commit
+WEB_INSTALL_SECONDS = 240      # `npm ci` that hangs on a dead network must not hang dev.py check
 WEB_CHECK_SECONDS = 300
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
@@ -149,16 +150,18 @@ def repo_files(root: Path = HERE) -> List[str]:
     such as inside service.preflight's bare test copy)."""
     if not (root / ".git").exists():
         found: List[str] = []
-        for path in sorted(root.rglob("*")):
-            if not path.is_file():
-                continue
-            rel = path.relative_to(root)
-            if "__pycache__" in rel.parts or path.suffix == ".pyc":
-                continue
-            if is_web_unscanned(rel.as_posix()):
-                continue
-            found.append(rel.as_posix())
-        return found
+        for folder, subfolders, names in os.walk(root):
+            base = Path(folder).relative_to(root)
+            # Pruned in place, so the walk never goes into them (web/node_modules holds thousands of files).
+            subfolders[:] = [d for d in subfolders
+                             if d != "__pycache__" and not is_web_unscanned((base / d).as_posix())]
+            for name in names:
+                path = Path(folder) / name
+                rel = (base / name).as_posix()
+                if name == "__pycache__" or path.suffix == ".pyc" or is_web_unscanned(rel) or not path.is_file():
+                    continue
+                found.append(rel)
+        return sorted(found, key=lambda rel: rel.split("/"))       # folder by folder, as sorted paths compare
     out = _git("ls-files", "--cached", "--others", "--exclude-standard", cwd=root, check=True).stdout
     return [line for line in out.splitlines() if line and not is_web_unscanned(line)]
 
@@ -251,7 +254,8 @@ def scan_secrets(staged: bool = False, root: Path = HERE) -> List[str]:
         if bad_path:
             findings.append(bad_path)
             continue
-        if staged and rel.replace("\\", "/").startswith(BUILT_DIR + "/") and rel not in BUILT_KEEP:
+        norm = rel.replace("\\", "/")
+        if staged and norm.startswith(BUILT_DIR + "/") and norm not in BUILT_KEEP:
             if _merged_in_unchanged(rel, root):
                 continue
             findings.append(f"{rel}: built files are written by the release job, never committed by hand or in a pull request")
@@ -447,12 +451,53 @@ def check_em_dashes(rel_paths: Iterable[str], root: Path = HERE) -> List[str]:
     return problems
 
 
+def _web_install_stale(web: Path) -> bool:
+    """True when web/node_modules is missing, or holds other packages than web/package-lock.json
+    locks (a long-lived worktree after a lockfile change).
+
+    npm records what it installed in node_modules/.package-lock.json, which is not a copy of the
+    lockfile: it has no root "" entry, and leaves out optional packages built for other platforms.
+    So packages are compared one by one, and an optional one that is not installed is fine."""
+    modules = web / "node_modules"
+    if not modules.is_dir():
+        return True
+
+    def packages(path: Path) -> Optional[dict]:
+        try:
+            found = json.loads(path.read_text(encoding="utf-8"))["packages"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return found if isinstance(found, dict) else None
+
+    locked = packages(web / "package-lock.json")
+    if locked is None:                       # nothing to compare with, and `npm ci` needs a lockfile
+        return False
+    installed = packages(modules / ".package-lock.json")
+    if installed is None:
+        return True
+
+    def identity(entry: dict) -> Tuple:
+        return tuple(entry.get(field) for field in ("version", "resolved", "integrity", "link"))
+
+    if set(installed) - set(locked):
+        return True
+    for name, entry in locked.items():
+        if not name:
+            continue
+        if name not in installed:
+            if not entry.get("optional"):
+                return True
+        elif identity(entry) != identity(installed[name]):
+            return True
+    return False
+
+
 def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]:
     """Run `npm run check` in web/ when it can run. Returns (label, problems); problems is empty
     for a pass and for a skip, and the label says which (it starts "skipped" for a skip).
 
-    It installs first (`npm ci`) when web/node_modules is missing, because an unrun check
-    protects nothing; an install that fails (no network, say) is a failure. It skips, rather than
+    It installs first (`npm ci`) when web/node_modules is missing or does not match
+    web/package-lock.json, because an unrun or out-of-date check protects nothing; an install that fails (no network, say) is a failure. It skips, rather than
     fails, only when there is no web/ folder or no Node, so it passes in a bare copy with no Node
     on the path.
     """
@@ -463,12 +508,13 @@ def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]
     if not (web / "package.json").is_file():
         return f"skipped {label}: no web/ folder", []
     npm = shutil.which("npm")
-    if not shutil.which("node") or not npm:
+    node = shutil.which("node")
+    if not node or not npm:
         return f"skipped {label}: Node not found", []
-    old = _node_too_old(root)
+    old = _node_too_old(node, root)
     if old:
         return f"{label}: Node is too old", [old]
-    if not (web / "node_modules").is_dir():
+    if _web_install_stale(web):
         try:
             install = subprocess.run([npm, "ci"], cwd=web, capture_output=True, text=True,
                                      timeout=WEB_INSTALL_SECONDS)
@@ -488,15 +534,15 @@ def web_checks(root: Path = HERE, enabled: bool = True) -> Tuple[str, List[str]]
     return label, tail
 
 
-def _node_too_old(root: Path = HERE) -> str:
-    """A sentence when the Node on the path is older than `.node-version`, else "" (also "" when
+def _node_too_old(node: str, root: Path = HERE) -> str:
+    """A sentence when `node` (the one found on the path) is older than `.node-version`, else "" (also "" when
     either version cannot be read: that is not a reason to stop)."""
     pin = root / ".node-version"
     if not pin.is_file():
         return ""
     wanted = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", pin.read_text(encoding="utf-8").strip())
     try:
-        have_text = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
+        have_text = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return ""
     have = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", have_text)
@@ -521,7 +567,7 @@ def _preferred_python(choice: str = "auto") -> str:
 
 
 def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: bool = False) -> int:
-    """Run all fast offline verification checks."""
+    """Run all fast verification checks (offline once web/ is installed)."""
     files = repo_files(HERE)
     py_files = [HERE / f for f in files if is_stdlib_python_path(f) and (HERE / f).is_file()]
     failures = 0
@@ -737,7 +783,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="wiim-radio developer and agent guardrails.")
     sub = parser.add_subparsers(dest="command")
 
-    p_check = sub.add_parser("check", help="run all fast offline checks")
+    p_check = sub.add_parser("check", help="run all fast checks (offline once web/ is installed)")
     p_check.add_argument("--python", choices=["auto", "current"], default="auto",
                          help="which Python runs tests (default: pinned Python from .python-version if present)")
     p_check.add_argument("--no-tests", action="store_true", help="skip unittest discovery")
