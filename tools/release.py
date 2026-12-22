@@ -18,6 +18,8 @@ house/static/next/, it runs `npm ci` and `npm run build` there and commits the r
 pushed together with the release commits, so the Mac takes the merge and its build in one restart. A pull
 request never commits built files. When the build fails, the release still ships (stamped and published),
 the old build stays, and the job ends red; the next release builds again. See house/webbuild.py.
+The build runs other people's code (npm packages), so it runs in a sandbox that cannot reach the token
+this job pushes with: see SANDBOX below.
 
     python3 release.py                          # list versions on GitHub and any pending fragments
     python3 release.py check                    # validate CHANGELOG.md and changelog.d/ offline
@@ -32,13 +34,15 @@ leaves its tag where it is. Publishing needs the GitHub command line tool `gh`, 
 Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
-import os
+import io
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -53,7 +57,29 @@ VERSION_PREFIX = re.compile(r"^v\d+(?:[\s:(]|$)", re.I)
 SAFE_FRAGMENT_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
 RELEASE_TZ = "America/New_York"
 PUSH_ATTEMPTS = 3
-BUILD_WAIT = 300                           # seconds `npm ci` or the build may take before it counts as failed
+BUILD_WAIT = 300                           # seconds the install and the build together may take before they count as failed
+
+# What the build of web/ runs in, on GitHub's runner. Taking the token out of npm's environment is not
+# enough there: the runner's user can read the environment of this process, and with its password-free
+# sudo the memory of the runner itself, which holds the token for the whole job. So systemd runs the
+# build as a throwaway user (DynamicUser: no sudo, no way into another user's processes, every process
+# ended with it, a private /tmp) that sees the machine read-only and /home, where the checkout is, not at
+# all. The read-only part matters too: /opt, where Node is and which PATH looks in first, is open to
+# every user on the runner, so a build could otherwise leave a `git` there for this process to run.
+# The source goes in and the built files come out as tar streams, so the two share no folder.
+SANDBOX = ("sudo", "-n", "systemd-run", "--quiet", "--pipe", "--wait", "--collect", "--expand-environment=no",
+           "--property=DynamicUser=yes", "--property=ProtectSystem=strict", "--property=ProtectHome=yes",
+           "--property=ProtectProc=invisible", "--property=InaccessiblePaths=-/run/docker.sock",
+           f"--property=RuntimeMaxSec={BUILD_WAIT}", "--")
+# `npm ci --ignore-scripts`: no package's install script runs. Only `npm run build`, not the tests: CI has
+# run those on the pull request. npm talks on stderr, because stdout carries the built files.
+BUILD_SCRIPT = """
+work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT && export HOME="$work" && cd "$work" && tar -xf - && cd web || exit 70
+npm ci --no-audit --no-fund --ignore-scripts </dev/null >&2 || exit 71
+npm run build </dev/null >&2 || exit 72
+tar -cf - -C dist . || exit 73
+"""
+BUILD_STEPS = {70: "unpacking web/", 71: "`npm ci`", 72: "`npm run build`", 73: "packing web/dist"}   # by exit code
 
 
 class Entry(NamedTuple):
@@ -379,30 +405,57 @@ def _tail(text: str, lines: int = 12) -> str:
     return "\n".join(text.strip().splitlines()[-lines:])
 
 
-def build_web(root: Path = HERE) -> Optional[str]:
-    """Build web/ and put the result in house/static/next/, with its stamp. None when it worked, else why not.
+def unpack_build(packed: bytes, dist: Path) -> None:
+    """Write the files of the build's tar stream into `dist`. The build wrote that stream, so it is not
+    trusted: plain files and folders only (a link could name a file that only this process may read, such as
+    /proc/self/environ, and publish it), and nothing hidden or outside. Raises ValueError for anything else."""
+    try:
+        with tarfile.open(fileobj=io.BytesIO(packed), mode="r:") as tar:
+            for member in tar:
+                rel = PurePosixPath(member.name)
+                if rel.is_absolute() or any(part.startswith(".") for part in rel.parts):
+                    raise ValueError(f"the build made {member.name!r}, a hidden file or one outside its folder")
+                target = dist / rel
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                elif member.isreg():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(tar.extractfile(member).read())
+                else:
+                    raise ValueError(f"the build made {member.name!r}, which is not a plain file")
+    except tarfile.TarError as err:
+        raise ValueError(f"what the build sent back cannot be read: {err}") from err
 
-    `npm ci --ignore-scripts`: this job can push to main, so no package's install script runs in it.
-    Only `npm run build` (not the tests: CI has run those on the pull request), written to web/dist,
-    which is git-ignored. A failure here must never stop the release, so nothing is raised."""
-    web = root / "web"
-    if not (web / "package.json").is_file():
+
+def build_web(root: Path = HERE) -> Optional[str]:
+    """Build web/ in the SANDBOX and put the result in house/static/next/, with its stamp. None when it
+    worked, else why not. A failure here must never stop the release, so nothing is raised. Where there is
+    no sandbox to be had (no systemd), nothing is built: it never falls back to building without one."""
+    if not (root / "web" / "package.json").is_file():
         return "web/package.json is missing"
     npm = shutil.which("npm")
     if not npm:
         return "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
-    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}   # the build does not need the token
-    for label, command in (("npm ci", [npm, "ci", "--no-audit", "--no-fund", "--ignore-scripts"]),
-                           ("npm run build", [npm, "run", "build"])):
-        try:
-            done = subprocess.run(command, cwd=web, capture_output=True, text=True, timeout=BUILD_WAIT, env=env)
-        except (OSError, subprocess.SubprocessError) as err:
-            return f"`{label}` could not run: {err}"
-        if done.returncode:
-            return f"`{label}` failed:\n{_tail(done.stderr or done.stdout)}"
+    # `env -i`: the build starts from an empty environment, whatever the sandbox passes on.
+    command = [*SANDBOX, "/usr/bin/env", "-i", f"PATH={Path(npm).parent}:/usr/local/bin:/usr/bin:/bin", "CI=true",
+               "COPYFILE_DISABLE=1",           # only matters to a Mac's tar, in the tests: no "._" files
+               "/bin/sh", "-c", BUILD_SCRIPT]
     try:
-        head = run("git", "rev-parse", "HEAD", cwd=root)
-        webbuild.install(web / "dist", root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
+        source = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", *webbuild.SOURCE_PATHS],
+                                cwd=root, capture_output=True, check=True).stdout
+        # No timeout here: this user may not stop what sudo started. RuntimeMaxSec ends it.
+        done = subprocess.run(command, input=source, cwd=root, capture_output=True)
+    except (OSError, subprocess.SubprocessError) as err:
+        return f"the build could not run: {err}"
+    if done.returncode:
+        step = BUILD_STEPS.get(done.returncode, f"the build's sandbox (exit code {done.returncode}, or it took over {BUILD_WAIT} seconds)")
+        return f"{step} failed:\n{_tail(done.stderr.decode('utf-8', 'replace'))}"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            unpack_build(done.stdout, dist)
+            head = run("git", "rev-parse", "HEAD", cwd=root)
+            webbuild.install(dist, root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
     except (OSError, ValueError, SystemExit) as err:
         return f"the build could not be put in {webbuild.FOLDER}: {err}"
     return None
