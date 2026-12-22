@@ -379,16 +379,6 @@
   font-size: var(--text-5);
 }
 
-.screen[data-bare="true"] .screen-back {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  width: auto;
-  margin: 0;
-  z-index: 2;
-}
-
 /* ---- LinkRow: the row that leads to another screen -------------------------------------- */
 .link-row {
   flex: none;

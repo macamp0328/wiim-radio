@@ -13,7 +13,7 @@ export interface ScreenFrameProps {
   backHref?: string;
   /** What the back crumb says. Default: "Back to the deck". */
   backLabel?: string;
-  /** Full bleed: no heading and no padding, only the back crumb floating at the bottom. */
+  /** Full bleed, with nothing drawn round it: the feature draws the whole screen, its way back too. */
   bare?: boolean;
   children?: ReactNode;
 }
@@ -66,10 +66,12 @@ export function ScreenFrame({
       <div className="screen-body">
         <AsideSlot.Provider value={slot}>{children}</AsideSlot.Provider>
       </div>
-      <KeyLink className="screen-back" tone="amber" href={backHref}>
-        <BackIcon size={20} />
-        {backLabel}
-      </KeyLink>
+      {bare ? null : (
+        <KeyLink className="screen-back" tone="amber" href={backHref}>
+          <BackIcon size={20} />
+          {backLabel}
+        </KeyLink>
+      )}
     </section>
   );
 }
