@@ -632,7 +632,7 @@ export function createStore(options: StoreOptions): Store {
     // One hiccup is not worth a word. A second failure, or no network at all, is the signal gone.
     const gone = lost || tries > 1 || globalThis.navigator?.onLine === false;
     set({ phone: { slot, status: 'loading', ...(gone ? { lost: true } : {}) } });
-    audio.bridge(); // before the next try lets go of the stream: see PhoneAudio
+    audio.bridge(); // now, not at the next try: a dead stream takes its player with it
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       void connect();
@@ -651,6 +651,9 @@ export function createStore(options: StoreOptions): Store {
     clearTimeout(stallTimer);
     stallTimer = undefined;
     watchForSilence();
+    // A station that has played here has a player on the lock screen, and loading it again empties
+    // that for a moment: a retry, the network coming back, or Play after a pause.
+    if (heard) audio.bridge();
     try {
       await audio.play(url);
     } catch (e) {

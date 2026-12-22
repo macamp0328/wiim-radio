@@ -114,7 +114,8 @@ export function createBrowserAudio(): PhoneAudio {
       getQuiet()
         .play()
         .catch(() => {
-          bridging = false;
+          // A newer `bridge()` may have it playing by now.
+          if (quiet?.paused) bridging = false;
         });
     },
     pause() {

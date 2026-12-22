@@ -476,6 +476,20 @@ describe('getting a dropped stream back on this phone', () => {
     unsubscribe();
   });
 
+  it('covers a try made before the silence was called a drop, and Play after a pause', async () => {
+    const { s, audio } = await dropped();
+    const unsubscribe = s.store.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0);
+    audio.emit('playing');
+    audio.emit('waiting'); // the network comes back before the stall is up
+    window.dispatchEvent(new Event('online'));
+    expect(audio.log.slice(-2)).toEqual(['bridge', expect.stringMatching(/^play /)]);
+    view(s).actions.pausePhone();
+    void view(s).actions.resumePhone();
+    expect(audio.log.slice(-2)).toEqual(['bridge', expect.stringMatching(/^play /)]);
+    unsubscribe();
+  });
+
   it('a tap tries at once, and Stop or Pause ends the trying', async () => {
     const { s, audio, plays } = await dropped();
     void view(s).actions.play(5);
