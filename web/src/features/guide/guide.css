@@ -33,10 +33,74 @@
   display: none;
 }
 
-/* A mouse has no finger to drag the grid with: give it a thin scrollbar to hold. */
+/*
+ * A mouse has no finger to drag the grid with: give it thin scrollbars to hold, in ink on the
+ * panel's own cream. The ruler and the column of names are drawn on behind them, to the edges.
+ */
 @media (pointer: fine) {
   .guide-grid {
+    --guide-bar: 12px;
+
+    background:
+      linear-gradient(var(--faceplate) 0 0) 0 0 / 100% var(--guide-ruler) no-repeat,
+      linear-gradient(var(--faceplate) 0 0) 0 0 / var(--guide-names) 100% no-repeat,
+      var(--panel);
     scrollbar-width: thin;
+    scrollbar-color: var(--ink-faded) transparent;
+  }
+
+  /* Where a scrollbar can be drawn in full (not Firefox), each runs only beside what it moves: under
+     the hours, and after the names. That also keeps both ends out of the rounded corners. */
+  @supports selector(::-webkit-scrollbar) {
+    .guide-grid {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    .guide-grid::-webkit-scrollbar {
+      display: block;
+      width: var(--guide-bar);
+      height: var(--guide-bar);
+      background: transparent;
+    }
+
+    /* The line under the hours and the one after the names, on across the bars. */
+    .guide-grid::-webkit-scrollbar:vertical {
+      background:
+        linear-gradient(var(--ink) 0 0) 0 calc(var(--guide-ruler) - var(--border-mid)) / 100%
+        var(--border-mid) no-repeat;
+    }
+
+    .guide-grid::-webkit-scrollbar:horizontal {
+      background:
+        linear-gradient(var(--ink) 0 0) calc(var(--guide-names) - var(--border-mid)) 0 /
+        var(--border-mid) 100% no-repeat;
+    }
+
+    .guide-grid::-webkit-scrollbar-track:vertical {
+      margin-block: var(--guide-ruler) 2px;
+    }
+
+    .guide-grid::-webkit-scrollbar-track:horizontal {
+      margin-inline: var(--guide-names) 2px;
+    }
+
+    .guide-grid::-webkit-scrollbar-thumb {
+      /* two days are wide: without a least length the sideways one is too short to catch */
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      border: var(--border) solid transparent;
+      border-radius: var(--guide-bar);
+      background: var(--ink-faded) content-box;
+    }
+
+    .guide-grid::-webkit-scrollbar-thumb:hover {
+      background-color: var(--ink);
+    }
+
+    .guide-grid::-webkit-scrollbar-corner {
+      background: transparent;
+    }
   }
 }
 

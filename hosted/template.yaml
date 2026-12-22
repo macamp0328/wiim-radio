@@ -1,0 +1,114 @@
+# The hosted site on AWS, as an AWS SAM template. Deploying it is #94: nothing here has been
+# deployed. The bundle it uploads is made first by `python3 -m hosted.package`.
+# The capacity arithmetic is in README.md.
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: On Air hosted radio (epic 33)
+
+Globals:
+  Function:
+    CodeUri: build/bundle/
+    Runtime: python3.14          # AWS picks the patch release; .python-version pins ours
+    Architectures: [arm64]
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PROVISIONED   # the free tier covers provisioned capacity only
+      ProvisionedThroughput:     # free up to 25 and 25, across every table in the region
+        ReadCapacityUnits: 20
+        WriteCapacityUnits: 20
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+
+  PollerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: hosted.poller.handler
+      Timeout: 40
+      LoggingConfig:
+        LogGroup: !Ref PollerLogs
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0  # the next minute is the retry
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+              Resource: !GetAtt Table.Arn
+      Events:
+        EveryMinute:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(1 minute)
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+  GuideFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: hosted.poller.refresh_guide
+      Timeout: 120
+      LoggingConfig:
+        LogGroup: !Ref GuideLogs
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+              Resource: !GetAtt Table.Arn
+      Events:
+        EverySixHours:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(6 hours)
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: hosted.api.handler
+      Timeout: 15
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      FunctionUrlConfig:
+        AuthType: NONE           # the Cloudflare proxy calls it; #92 checks the proxy's secret
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+              Resource: !GetAtt Table.Arn
+
+  # Declared so that logs are thrown away: a log group Lambda makes itself keeps them for ever.
+  PollerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  GuideLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+Outputs:
+  ApiUrl:
+    Description: The Function URL of the API
+    Value: !GetAtt ApiFunctionUrl.FunctionUrl
+  TableName:
+    Value: !Ref Table

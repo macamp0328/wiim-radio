@@ -23,6 +23,7 @@ Follow these without asking again. What he says in the current conversation wins
 | New findings | A bug in the same code is fixed in the same pull request. Everything else becomes an issue. |
 | Go or no-go | Up to 4 issues per question round, here in the chat. |
 | Design choices | Every option drawn, in the chat or on the Design canvas, whichever suits. |
+| Looks nobody has settled | Draw inspiration from Rafaël Rozendaal's websites, above all how they explain themselves without words: `docs/design/inspiration.md`. |
 | When to ask | At once. Do not save questions up. |
 | Tests on the real house | Full range, without asking. He says when he is using it; hold those tests until he says he is done. |
 
@@ -75,6 +76,8 @@ Worker rules
 - Do not ask Miles anything and do not use question cards. If you need a choice, end your turn with
   QUESTION: the choice, 2 to 4 options, what each means for him, and your pick. If it is about looks,
   give a screenshot or a sketch of each option. First finish whatever does not depend on the answer.
+- A small design gap is not a question: settle it with docs/design/inspiration.md and name the
+  lesson in the pull request. A change to the agreed look is always a question.
 - After you open the pull request, bind it and turn on Auto-fix with the ccd_pr tools. Miles asked
   for this. Never poll CI.
 - Fix everything the automatic review lists, "Worth considering" too. You may decline an item that is
@@ -91,7 +94,7 @@ Worker rules
 - A finished turn wakes you. Its report is a claim, not proof: look at the pull request.
 - Answer a worker's question yourself when the code, the issue or this file answers it. Otherwise ask Miles at once, then send his answer in his own words with `SendMessage` to the worker's `local_...` id.
 - **Always multiple choice** (`AskUserQuestion`), with your pick first. Never an open question when options can be listed.
-- **Looks are chosen by eye.** Draw every option before you ask, side by side, at phone width (his is about 427 px; the floor is 390 px) and with real station names. Use the chat for a single part. Use the Design canvas for whole screens or several rounds. When the piece is already built, use real screenshots. The options in the question carry the same names as the pictures.
+- **Looks are chosen by eye.** Draw every option before you ask, side by side, at phone width (his is about 427 px; the floor is 390 px) and with real station names. Use the chat for a single part. Use the Design canvas for whole screens or several rounds. When the piece is already built, use real screenshots. The options in the question carry the same names as the pictures. Where the settled design is silent, start from `docs/design/inspiration.md`, make one option the most reduced one that still works, and put every option through its first touch test. For a gesture or a motion, give Miles something he can touch, not only a picture.
 - When a worker is waiting on Miles, its place may go to another issue, as long as no more than 2 are working.
 
 ## 5. Merge

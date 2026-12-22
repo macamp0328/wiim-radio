@@ -2,6 +2,7 @@
 """The offline tests, one process per test file, several at a time.
 
     python3 runtests.py                 # every tests/test_*.py
+    python3 runtests.py --also hosted/tests     # and the hosted site's, as dev.py check does
     python3 runtests.py --jobs 1        # one file at a time
     python3 runtests.py --times         # and how long each file took
     python3 runtests.py tests/test_service.py tests/test_cache.py
@@ -13,7 +14,8 @@ so a test module is imported exactly as it is in a plain run.
 
 Three things run it: `python3 dev.py check`, the test in tests/test_updater.py that proves the
 suite passes in a bare copy, and the gate that tests new code on the Mac before the dashboard
-updates itself (`service.preflight`). The gate reads the last line printed here as the reason
+updates itself (`service.preflight`). The gate runs tests/ alone: the Mac runs nothing in hosted/,
+so a hosted test must not hold back its update. The gate reads the last line printed here as the reason
 when it refuses a version, so the last line always says what happened.
 
 Standard library only, like everything else here.
@@ -26,7 +28,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 HERE = Path(__file__).resolve().parent
 TESTS = "tests"
@@ -41,16 +43,18 @@ def default_jobs() -> int:
     return max(FEWEST_JOBS, min(MOST_JOBS, os.cpu_count() or 1))
 
 
-def test_files(root: Path = HERE) -> List[str]:
+def test_files(root: Path = HERE, folders: Sequence[str] = (TESTS,)) -> List[str]:
     """Every test file, the biggest first: the long ones start at once and the short ones fill in."""
-    found = sorted((root / TESTS).glob("test_*.py"), key=lambda p: (-p.stat().st_size, p.name))
-    return [f"{TESTS}/{p.name}" for p in found]
+    found = [(folder, p) for folder in folders for p in (root / folder).glob("test_*.py")]
+    found.sort(key=lambda pair: (-pair[1].stat().st_size, pair[1].name))
+    return [f"{folder}/{p.name}" for folder, p in found]
 
 
 def run_file(name: str, root: Path = HERE) -> Tuple[str, int, float, str]:
     """Run one test file in a process of its own. Returns (name, exit code, seconds, what it printed)."""
     began = time.monotonic()
-    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", TESTS, "-p", Path(name).name],
+    done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(Path(name).parent),
+                           "-p", Path(name).name],
                           cwd=str(root), capture_output=True, text=True)
     return name, done.returncode, time.monotonic() - began, (done.stdout + done.stderr).strip()
 
@@ -92,10 +96,12 @@ def run(names: List[str], jobs: int, times: bool = False, root: Path = HERE) -> 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run the offline tests, one process per test file.")
     parser.add_argument("files", nargs="*", help="test files to run (default: every tests/test_*.py)")
+    parser.add_argument("--also", action="append", default=[], metavar="FOLDER",
+                        help="with no files named, run this folder's test_*.py too (dev.py check: hosted/tests)")
     parser.add_argument("--jobs", type=int, default=default_jobs(), help="how many files to run at once")
     parser.add_argument("--times", action="store_true", help="list how long each file took")
     args = parser.parse_args(argv)
-    return run(args.files or test_files(), args.jobs, args.times)
+    return run(args.files or test_files(folders=(TESTS, *args.also)), args.jobs, args.times)
 
 
 if __name__ == "__main__":

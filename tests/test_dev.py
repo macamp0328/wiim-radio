@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from house import dashboard  # noqa: E402
 from tools import dev        # noqa: E402
 from house import service    # noqa: E402
+import runtests              # noqa: E402
 
 
 class ForbiddenPathTests(unittest.TestCase):
@@ -164,6 +165,11 @@ class PythonCheckTests(unittest.TestCase):
             bad_syn = dev.check_python_files([root / "bad_syntax.py"], root)
             self.assertTrue(any("syntax error" in p for p in bad_syn), bad_syn)
 
+    def test_hosted_tests_run_in_check_and_not_in_the_macs_preflight(self):
+        every = runtests.test_files(dev.HERE, ("tests", dev.HOSTED_TESTS))
+        self.assertIn("hosted/tests/test_store.py", every)
+        self.assertEqual([f for f in runtests.test_files(dev.HERE) if not f.startswith("tests/")], [])
+
     def test_stdlib_scope_excludes_future_hosted_apps_and_onair_never_imports_house(self):
         self.assertTrue(dev.is_stdlib_python_path("dashboard.py"))
         self.assertTrue(dev.is_stdlib_python_path("onair/stations.py"))
@@ -171,6 +177,7 @@ class PythonCheckTests(unittest.TestCase):
         self.assertTrue(dev.is_stdlib_python_path("tools/dev.py"))
         self.assertFalse(dev.is_stdlib_python_path("web/api/app.py"))
         self.assertFalse(dev.is_stdlib_python_path("apps/hosted/server.py"))
+        self.assertFalse(dev.is_stdlib_python_path("hosted/store.py"))
 
         import ast
         for path in sorted((dev.HERE / "onair").glob("*.py")):

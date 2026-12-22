@@ -3,7 +3,8 @@
 The new On Air page (epic [#61](https://github.com/macamp0328/wiim-radio/issues/61)), built with
 Vite, React and TypeScript. It is the hosted site's front end ([#33](https://github.com/macamp0328/wiim-radio/issues/33))
 and is served by the Mac too, side by side with today's page until the swap (#85). The design is
-in [`docs/design/`](../docs/design/README.md). The rules for working here are in
+in [`docs/design/`](../docs/design/README.md); where it is silent, use
+[`inspiration.md`](../docs/design/inspiration.md). The rules for working here are in
 [`AGENTS.md`](../AGENTS.md).
 
 ## The five-minute start

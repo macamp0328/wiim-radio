@@ -11,6 +11,24 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v50 (22 Dec 2026): The groundwork for the hosted site
+
+- New: a `hosted/` folder, the start of the radio on the internet (#90, part of #33): how songs,
+  the guide and what is on air will be kept, a template for the free AWS services it will run on,
+  and tests that need no AWS account. Nothing is on the internet yet, and nothing on the Mac changes.
+
+## v49 (22 Dec 2026): When in doubt, design like Rafaël Rozendaal's websites
+
+- New: `docs/design/inspiration.md` says what agents take from the artist's single-page websites when a design question is open. Its heart is how those pages explain themselves without a word: eight ways, twenty of the sites, a five-step "first touch test" and worked examples.
+- Changed: agents settle small design gaps with that page and say so in the pull request. A control that needs explaining is changed before a hint is added. When they draw options for you, one is always the most reduced version. What you have already decided still comes first, playing about never changes the music, and changes to the agreed look are still asked.
+- New: the agent guide and the design page now say what On Air is for: getting people excited about radio stations and new music, and showing that human DJs and independent radio can play music as well as any algorithm filled with AI slop: real art, picked by people, on stations their listeners pay for. It should not feel like every other website: people explore, and may miss things. Only the basics (tuning, Stop, Save, House or This phone) must always be plain to see.
+
+## v48 (22 Dec 2026): A station no longer shows a song that has finished
+
+- Fixed: a key no longer offers a song that played a while ago, or hours ago overnight. Within about a minute of the song ending it shows the programme from the guide instead, such as "Overnight Music" (#151).
+- Changed: where the guide names no show, the key says "Nothing reported right now". The old song stays in the last 10, and the next song shows as soon as the station reports it.
+- Changed: where a length is only looked up, a long take can leave the key while still playing. A song with no length at all is taken to run 5 minutes.
+
 ## v47 (22 Dec 2026): The new page loads a little less
 
 - Changed: the new page at `/next/` no longer loads the made-up sample data, so its first load is

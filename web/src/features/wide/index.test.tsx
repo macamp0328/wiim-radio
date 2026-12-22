@@ -134,6 +134,7 @@ describe('wide: just played, under the map', () => {
     );
     await settle();
     const playing = sample.store.getSnapshot().playing;
+    // one paper: the map beside it does not draw its own
     const paper = screen.getByRole('region', { name: 'Just played' });
     expect(within(paper).getByRole('heading')).toHaveTextContent(`${playing?.name}: just played`);
     const rows = within(paper).getAllByRole('listitem');
