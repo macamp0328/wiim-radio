@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v70 (22 Dec 2026): The page says when it cannot reach its server
+
+- Fixed: a first visit to the public site while its server does not answer now says "Could not reach On Air." under the dark ON AIR sign, not an empty page, and comes to life by itself when the server is back (#232).
+- Fixed: at home, a page that loads with no answer from the Mac says "Dashboard server not reachable." over the empty tray.
+- Fixed: on the narrowest phones the ON AIR sign no longer grows a little as the public site loads.
+
 ## v69 (22 Dec 2026): The orchestrate runbook learns from its first run
 
 - Changed: `/orchestrate` now says how to take over from another conductor, when a worker can be started, to test two page changes together before merging, and how to go about the public site.
