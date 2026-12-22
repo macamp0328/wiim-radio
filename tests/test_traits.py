@@ -221,7 +221,7 @@ class LookTests(unittest.TestCase):
                 self.assertNotEqual(st.trait(name), UNKNOWN, f"{st.name} has no {name}")
             self.assertEqual(traits.problems(st.traits, st.bundles), [], st.name)
             look = st.look()
-            self.assertEqual(sorted(look), ["hue", "lat", "lightness", "lon", "pulse", "zone"], st.name)
+            self.assertEqual(sorted(look), ["frequency", "hue", "lat", "lightness", "lon", "pulse", "zone"], st.name)
             self.assertEqual(sorted(look["pulse"]), ["kind", "period"], st.name)
 
     def test_a_station_without_its_look_has_none_and_is_not_guessed_at(self):
@@ -233,7 +233,28 @@ class LookTests(unittest.TestCase):
         st = station(traits={"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
                              "latitude": 40.5, "longitude": -74.25, "time_zone": "America/New_York"})
         self.assertEqual(st.look(), {"hue": 40, "lightness": 0.7, "pulse": {"kind": "beat", "period": 1.5},
-                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York"})
+                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York", "frequency": None})
+
+    def test_every_station_states_its_place_on_the_fm_dial(self):
+        said = {st.slot: st.look()["frequency"] for st in STATIONS}
+        self.assertEqual(said, {1: 98.9, 2: 90.3, 3: 89.9, 4: 89.3, 5: 88.5, 6: 90.7, 7: 91.3, 8: 90.7, 9: 88.3,
+                                10: 90.7, 11: 105.9, 12: 91.5, 13: 104.5})
+
+    def test_a_station_with_no_frequency_keeps_its_look(self):
+        base = {"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
+                "latitude": 40.5, "longitude": -74.25, "time_zone": "America/New_York"}
+        for extra in ({}, {"frequency": traits.NOT_APPLICABLE}):
+            look = station(traits={**base, **extra}).look()
+            self.assertIsNone(look["frequency"])
+            self.assertEqual(look["hue"], 40)
+        self.assertEqual(station(traits={**base, "frequency": 101.1}).look()["frequency"], 101.1)
+
+    def test_a_frequency_off_the_fm_band_is_named(self):
+        for given in (87.0, 108.1, 1010, "90.7", True):
+            found = traits.problems({"frequency": given})
+            self.assertEqual(len(found), 1, given)
+            self.assertIn("frequency cannot be", found[0])
+        self.assertEqual(traits.problems({"frequency": traits.NOT_APPLICABLE}), [])
 
     def test_a_steady_light_has_no_period(self):
         steady = [st for st in STATIONS if st.trait("pulse") == "steady"]

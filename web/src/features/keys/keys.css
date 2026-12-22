@@ -1,7 +1,14 @@
 /* The station keys and the tray. Values: docs/design/tokens.md ("Shapes"), phone.dc.html line 205 on. */
 
-/* The tray: fills the deck's height, its keys scroll inside, no rail. */
+/* The tray: fills the deck's height, its keys scroll inside, no rail. The sizes of a key are set
+   here, so that the tray can work out its own foot from them as well as the rows ("The row that
+   peeks in", below). */
 .keys-tray {
+  --key-h: 106px;
+  --song-h: 47px; /* two lines of song and one of artist */
+  --song-lines: 2;
+  --tray-top: 14px; /* 1 px more than the Christmas tree stands above its key */
+  --row: calc(var(--key-h) + var(--keys-row-gap, 20px));
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -34,11 +41,6 @@
 }
 
 .keys-grid {
-  --key-h: 106px;
-  --song-h: 47px; /* two lines of song and one of artist */
-  --song-lines: 2;
-  --tray-top: 14px; /* 1 px more than the Christmas tree stands above its key */
-  --row: calc(var(--key-h) + var(--keys-row-gap, 20px));
   display: grid;
   flex: 1;
   /* three on a phone; the wide layout asks for more (--keys-across, shell.css) */
@@ -70,8 +72,9 @@
  * down stands 12 px lower. All but the first place are clear on it too, so the first is left out
  * while a key is down (below). The rows move apart by the least that brings a place to the foot.
  *
- * --tray-h is the room the shell gives the tray (shell.css), for the strip's height once it has
- * finished moving: so the rows are right on the first frame, and move together with the strip.
+ * --tray-h is the room the shell gives the tray while the strip is open (shell.css). When the strip
+ * is shorter the tray is taller and the rows stay where they are: nothing that plays or stops moves
+ * a row (#189), and only the open strip's cut is the chosen one.
  * For n whole rows and a cut c px down the next one, each gap grows by (room - c) / n - row. A
  * negative answer means n rows do not fit; mod() turns it into a large one, which min() leaves out.
  *
@@ -80,7 +83,7 @@
  * it, never the state: a key does not change size while the page is open.
  */
 @media (553px <= height < 615px), (695px <= height < 756px), (837px <= height < 882px) {
-  .shell[data-wide="false"] .keys-grid {
+  .shell[data-wide="false"] .keys-tray {
     --key-h: 121px;
     --song-h: 62px;
     --song-lines: 3;
@@ -91,7 +94,7 @@
 /* A wide window has room for a taller key: the show on now under the city, and a third line of song.
    Not where it would push stations out of sight that the shorter key shows. */
 @media (width >= 1020px) and (height >= 620px), (width >= 900px) and (height >= 780px) {
-  .shell[data-wide="true"] .keys-grid {
+  .shell[data-wide="true"] .keys-tray {
     --key-h: 138px;
     --song-h: 62px;
     --song-lines: 3;
@@ -104,7 +107,7 @@
 }
 
 @media (265px <= height < 327px), (407px <= height < 468px) {
-  .shell[data-wide="true"] .keys-grid {
+  .shell[data-wide="true"] .keys-tray {
     --key-h: 121px;
     --song-h: 62px;
     --song-lines: 3;
@@ -112,21 +115,22 @@
   }
 }
 
-/* A key is down: not under a name, where the page has another place to go. */
+/* A key that is down stands 12 px lower, so where the page has another place to go the foot never
+   cuts under a name: down or not, or the rows would shift when a station starts. */
 @media (height >= 630px) {
-  .shell[data-wide="false"]:has(.stkey[data-latched="true"]) .keys-grid {
+  .shell[data-wide="false"] .keys-tray {
     --cut-1: 83px;
   }
 }
 
 @media (342px <= height <= 480px) {
-  .shell[data-wide="true"]:has(.stkey[data-latched="true"]) .keys-grid {
+  .shell[data-wide="true"] .keys-tray {
     --cut-1: 83px;
   }
 }
 
 @supports (width: mod(1px, 2px)) {
-  .shell .keys-grid {
+  .shell .keys-tray {
     --room: calc(var(--tray-h) - var(--tray-top));
     --a: calc(var(--room) - var(--cut-1, 34.5px));
     --b: calc(var(--room) - var(--cut-2, 48.5px));
@@ -170,13 +174,48 @@
     );
   }
 
-  /* With the strip, at its pace; not while the page is still loading. */
-  .keys-grid[data-moves="true"] {
-    transition: row-gap var(--dur-open) var(--ease-out);
+  /*
+   * With the strip shorter the tray could be taller, and its foot would fall wherever that put it,
+   * through a name as likely as not. Where not every station then fits, the tray grows only as far
+   * as the last clean cut and leaves the rest of the room above the strip. No row moves either way.
+   * Nothing is latched down then, so under a name is a clean cut again.
+   */
+  .shell[data-wide="false"] .keys-tray {
+    --pitch: calc(var(--row) + var(--row-spare));
+    --more: var(--extra, 0px); /* what the shorter strip gives up */
+    --tall: calc(var(--room) + var(--more));
+    /* more than nothing while the last row goes past the foot of the taller tray */
+    --short-of: calc(
+      (var(--rows) - 1) *
+      var(--pitch) +
+      var(--key-h) +
+      var(--depth-deep) -
+      var(--tall)
+    );
+    margin-bottom: clamp(
+      0px,
+      var(--short-of) *
+      1000,
+      min(
+        var(--more),
+        max(0px, mod(var(--tall) - 33.5px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-2, 48.5px) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-3, 68px) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-4, 83px) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-5, 83px) + 1px, var(--pitch)) - 1px)
+      )
+    );
+    /* with the strip, at its pace */
+    transition: margin-bottom var(--dur-open) var(--ease-out);
   }
 
-  .shell:has(.strip[data-state="stopped"]) .keys-grid[data-moves="true"] {
-    transition: row-gap var(--dur-fold) var(--ease-fold);
+  .shell[data-wide="false"]:has(.strip[data-state="quiet"]) .keys-tray {
+    --extra: calc(var(--strip-open) - var(--strip-quiet));
+  }
+
+  .shell[data-wide="false"]:has(.strip[data-state="stopped"]) .keys-tray {
+    --extra: calc(var(--strip-open) - var(--strip-shut));
+    transition: margin-bottom var(--dur-fold) var(--ease-fold);
   }
 }
 
@@ -206,12 +245,20 @@
   }
 }
 
-/* The playing key throws its station's light on the tray, under its neighbours: never on them. */
+/*
+ * The playing key throws its station's light on the tray, under its neighbours: never on them.
+ * It stays inside the gap between keys on every side: measured in Chrome with the neighbours taken
+ * away, the faintest of it reaches as far as the gap and no farther (7 px on a phone, 9 on a wide
+ * window). Two layers, so that so short a light is still bright.
+ * Under the key's foot, where the gap is least, the side of the key covers most of it.
+ */
 .key.stkey[data-playing="true"] {
+  --glow-reach: var(--keys-col-gap, 7px); /* as far as it may go */
   box-shadow:
     var(--side),
     var(--hollow),
-    0 0 20px 6px var(--st-glow);
+    0 0 4px calc(var(--glow-reach) - 5.5px) var(--st-glow),
+    0 0 6px calc(var(--glow-reach) - 6.5px) var(--st-glow);
 }
 
 .keys-cell:has(> .stkey[data-playing="true"]:not([data-tune])) {

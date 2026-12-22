@@ -11,8 +11,9 @@ function look(
   lat: number,
   lon: number,
   zone: string,
+  frequency: number,
 ): Look {
-  return { hue, lightness, pulse: { kind, period }, lat, lon, zone };
+  return { hue, lightness, pulse: { kind, period }, lat, lon, zone, frequency };
 }
 
 /** `now` is the recorded moment (seconds); songs started a little before it. */
@@ -57,7 +58,7 @@ export function paddingStations(now: number): Station[] {
       'Berkeley',
       'College / eclectic',
       '128k MP3',
-      look(108, 0.84, 'shimmer', 3.6, 37.87, -122.27, 'America/Los_Angeles'),
+      look(108, 0.84, 'shimmer', 3.6, 37.87, -122.27, 'America/Los_Angeles', 90.7),
       {
         title: 'Paper Lanterns',
         artist: 'The Hollow Pines',
@@ -73,7 +74,7 @@ export function paddingStations(now: number): Station[] {
       'Portland',
       'Jazz',
       '128k AAC',
-      look(146, 0.8, 'swing', 2.1, 45.52, -122.68, 'America/Los_Angeles'),
+      look(146, 0.8, 'swing', 2.1, 45.52, -122.68, 'America/Los_Angeles', 89.1),
       {
         title: 'Thirteen Windows',
         artist: 'Sol Marquez',
@@ -89,7 +90,7 @@ export function paddingStations(now: number): Station[] {
       'Denver',
       'Jazz / Latin',
       '128k MP3',
-      look(210, 0.74, 'swing', 2.6, 39.74, -104.99, 'America/Denver'),
+      look(210, 0.74, 'swing', 2.6, 39.74, -104.99, 'America/Denver', 89.3),
       {
         title: 'Night Bus to Marfa',
         artist: 'Dolores Vance',
@@ -105,7 +106,7 @@ export function paddingStations(now: number): Station[] {
       'Nashville',
       'Roots / AAA',
       '128k MP3',
-      look(244, 0.66, 'breathe', 3.0, 36.16, -86.78, 'America/Chicago'),
+      look(244, 0.66, 'breathe', 3.0, 36.16, -86.78, 'America/Chicago', 89.5),
       {
         title: 'Static on the Porch',
         artist: 'Juniper & Tin',
@@ -121,7 +122,7 @@ export function paddingStations(now: number): Station[] {
       'Jersey City',
       'Freeform',
       '128k MP3',
-      look(310, 0.66, 'shimmer', 6, 40.72, -74.06, 'America/New_York'),
+      look(310, 0.66, 'shimmer', 6, 40.72, -74.06, 'America/New_York', 91.1),
       {
         title: 'Moth to Neon',
         artist: 'Cassette Saints',

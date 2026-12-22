@@ -11,6 +11,9 @@ import {
   PX_PER_HOUR,
   placeShow,
   shortClock,
+  showCard,
+  span,
+  timeLeft,
   xOf,
 } from './scale';
 
@@ -173,5 +176,63 @@ describe('the arrow keys', () => {
     expect(moveCursor(rows, 2, 2, 'ArrowUp', edge)).toEqual([0, 1]);
     expect(moveCursor(rows, 0, 0, 'ArrowUp', edge)).toBeNull();
     expect(moveCursor(rows, 2, 0, 'ArrowDown', edge)).toBeNull();
+  });
+});
+
+describe('the box about a show', () => {
+  const row = (shows: Show[]): GuideStation => ({
+    slot: 2,
+    name: 'KEXP 90.3',
+    state: 'ok',
+    scraped: false,
+    shows,
+  });
+  const card = (show: Show, ...after: Show[]) => showCard(row([show, ...after]), show, NOW);
+
+  it('counts what is left in hours and minutes, and never says nothing is', () => {
+    expect([span(1), span(2400), span(7200), span(7260)]).toEqual([
+      '1 min',
+      '40 min',
+      '2 hr',
+      '2 hr 1 min',
+    ]);
+  });
+
+  it('says how long is left, how long until, or that it is over', () => {
+    expect(timeLeft({ start: at(15), end: at(17), title: 'A' }, NOW)).toBe('1 hr 20 min left');
+    expect(timeLeft({ start: at(16), end: at(17), title: 'A' }, NOW)).toBe('in 20 min');
+    expect(timeLeft({ start: at(14), end: at(15), title: 'A' }, NOW)).toBe('finished');
+    expect(timeLeft({ start: at(9, 0, 22), end: at(10, 0, 22), title: 'A' }, NOW)).toBe('');
+    expect(timeLeft({ start: at(15), end: at(17), title: 'A', open: true }, NOW)).toBe('');
+  });
+
+  it('names no day for an end just past midnight', () => {
+    const late = card({ start: at(23), end: at(1, 0, 22), title: 'Late' });
+    expect(late.hours).toMatch(/to (1:00\sAM|01:00)$/);
+  });
+
+  it("gives the station's words, and else what follows straight after", () => {
+    const next = { start: at(17), end: at(18), title: 'Next one', host: 'DJ Riz' };
+    const on = { start: at(15), end: at(17), title: 'Now', host: 'Sean' };
+    expect(card(on, next)).toMatchObject({
+      head: 'KEXP: Now',
+      host: 'With Sean',
+      more: 'Then Next one with DJ Riz.',
+    });
+    expect(card({ ...on, about: 'About it.' }, next).more).toBe('About it.');
+    expect(card(on, { ...next, start: at(20), end: at(21) }).more).toBe('');
+    expect(card({ ...on, title: 'Sean on air' }).host).toBe('');
+  });
+
+  it('says why a show is a guess, and that a whole-day programme is one', () => {
+    expect(card({ start: at(16), end: at(17), title: 'Maybe', usual: true }).more).toMatch(
+      /^Usually\. KEXP 90\.3 has not published this yet/,
+    );
+    const always = card({ start: at(0), end: at(0, 0, 23), title: 'Eclectic', always: true });
+    expect([always.hours, always.left, always.more]).toEqual([
+      'One programme around the clock',
+      '',
+      '',
+    ]);
   });
 });

@@ -11,6 +11,15 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v57 (22 Dec 2026): Each station now carries its FM frequency
+
+- New: the server sends every station's FM frequency, so the tuning dial on the new page's preview can put 88.3 towards the left and 105.9 towards the right, as a car radio would (#189). KCRW Eclectic24 has no frequency of its own, so it uses KCRW's 89.9.
+
+## v56 (22 Dec 2026): The guide keeps what stations say about their programmes
+
+- New: the programme guide now keeps a short description of a show (at most 300 characters) where the station sends one. KEXP, WXPN, WNCU, WQXR, WUNC, WYEP, WBGO and KUTX have them for some or all of their shows (#191).
+- Changed: for KEXP and WNCU the guide asks the station one more thing, once a day, to get those descriptions.
+
 ## v55 (22 Dec 2026): The hosted site can now answer the page
 
 - New: the hosted backend answers the same questions as the Mac dashboard (stations, now playing, Last 10, Guide, Status and Share), so the new page can run against it (#92). Nothing is on the internet yet.

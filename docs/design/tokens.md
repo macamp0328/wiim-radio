@@ -12,7 +12,7 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 
 | Name | Value | Where |
 | --- | --- | --- |
-| Faceplate | `#efe2c4` with a speckle: `radial-gradient(#dccba3 1px, transparent 1.2px) 0 0 / 9px 9px` | The whole page |
+| Faceplate | `#efe2c4` with a speckle: `radial-gradient(#dccba3 1px, transparent 1.2px) 0 0 / 9px 9px`. The speckle fades into the plain colour over 64 px at the top and the foot, except where the page reaches behind a phone's bar (`--faceplate-paint`, #189) | The whole page |
 | Ink | `#2a1a2e` | Every outline and all type on cream |
 | Tray | `#d9c79f` | The well the station keys sit in |
 | Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |
@@ -123,11 +123,13 @@ own 3 px outline and the gap between keys is tray, not ink.
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
-is cut under its name (34.5 px down; not while a key is down, since that one stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
+is cut under its name (34.5 px down; only on short pages, since a key that is down stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
 83, and 98 where the box has three lines of song), never through text, an edge or its foot. The rows
 move apart by the least that brings one of those to the tray's foot. CSS works it out
-(`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has (`shell/shell.css`):
-**whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+(`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has **while the strip is
+open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter, so nothing moves
+when a station starts or stops (#189). Where the stations do not all fit, the tray then grows only as
+far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
 
 ### A name on a key
 
@@ -138,8 +140,11 @@ name, so city, lamp and song box stand on one line across a row.
 
 ### The playing key
 
-It stays down, its lamp is lit, and it throws its station's light on the tray: `0 0 20px 6px` of the
-station's glow. The light lies under the neighbouring keys and never on them, and it does not move.
+It stays down, its lamp is lit, and it throws its station's light on the tray. The light ends in the
+gap between keys (#189, `features/keys/keys.css`): two shadows of the station's glow,
+`0 0 4px` spread by the column gap less 5.5 px, and `0 0 6px` spread by the gap less 6.5 px. A blur
+throws a faint tail about its own length past the spread, so a change is measured, not judged by
+eye. The light lies under the neighbouring keys and never on them, and it does not move.
 
 ### The key on a wide window
 
@@ -235,6 +240,15 @@ real switch. Each piece has its keyframes in the source under the name given, wi
 
 The frames in [`screens/b-tuning-in-frames.jpg`](screens/b-tuning-in-frames.jpg) are six moments
 about a third of a second apart.
+
+The strip's dial is an FM dial from 88 to 108 MHz (#189): each pip, and the needle's lock, sit at
+the station's own `look.frequency`, over a scale marked every 4 MHz.
+Pips too close to sit side by side stand above and below the line. A server that sends no frequency
+gets the pips spaced evenly in the order of the keys, with no scale.
+
+A tap on the sign (#189) gets radio static or two or three taps on a mic, chosen and varied each
+time, made in the browser (`features/light/knock.ts`), under a second, and the sign jolts on each
+beat of it. Under reduced motion it sounds and holds still.
 
 ### On a tap
 

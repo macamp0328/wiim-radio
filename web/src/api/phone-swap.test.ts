@@ -1,7 +1,7 @@
 // Switching straight from one station to another on This phone. Setting a new `src` on a playing
 // audio element can make the browser raise `pause` for the old stream after the new one is set;
 // that must not read as "someone paused", or the new station is stopped as it starts.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createSampleAudio } from './audio';
 import { BASE_NOW } from './fixtures/sets';
 import { createSampleStore } from './sampleStore';
@@ -45,7 +45,7 @@ describe('switching station on This phone', () => {
     expect(view().phone.status).toBe('playing');
   });
 
-  it('still stops when a real pause comes after the new stream plays', async () => {
+  it('still pauses when a real pause comes after the new stream plays', async () => {
     const { audio, view } = hosted();
     await view().actions.play(5);
     audio.emit('playing');
@@ -53,7 +53,7 @@ describe('switching station on This phone', () => {
     audio.emit('paused');
     audio.emit('playing');
     audio.emit('paused');
-    expect(view().phone).toEqual({ slot: null, status: 'stopped' });
+    expect(view().phone).toEqual({ slot: 6, status: 'paused' });
   });
 
   it('a stream that fails to start after a swap still shows as failed', async () => {
@@ -62,8 +62,8 @@ describe('switching station on This phone', () => {
     audio.emit('playing');
     await view().actions.play(6);
     audio.emit('error');
-    expect(view().phone).toEqual({ slot: 6, status: 'error' });
-    audio.emit('paused'); // nothing to stop: the failure stands
+    expect(view().phone).toEqual({ slot: 6, status: 'error', lost: true });
+    audio.emit('paused'); // nothing to hold: the failure stands
     expect(view().phone.status).toBe('error');
   });
 
@@ -76,6 +76,5 @@ describe('switching station on This phone', () => {
     expect(view().phone).toEqual({ slot: null, status: 'stopped' });
     audio.emit('paused');
     expect(view().phone.slot).toBeNull();
-    vi.useRealTimers();
   });
 });

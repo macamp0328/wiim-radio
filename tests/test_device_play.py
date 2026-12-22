@@ -65,7 +65,7 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             self.assertIsNotNone(row["look"], st.name)
         first = self.cache.snapshot()["stations"][0]["look"]
         self.assertEqual(first, {"hue": 28, "lightness": 0.74, "pulse": {"kind": "breathe", "period": 3.2},
-                                 "lat": 30.27, "lon": -97.74, "zone": "America/Chicago"})
+                                 "lat": 30.27, "lon": -97.74, "zone": "America/Chicago", "frequency": 98.9})
 
     def test_the_look_stays_when_the_feed_fails(self):
         with mock.patch.object(dashboard.nowplaying, "now_playing", side_effect=OSError("down")):

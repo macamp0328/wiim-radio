@@ -19,6 +19,16 @@
   box-shadow:
     0 4px 0 var(--shade-3),
     0 0 0 var(--border-mid) var(--light-1);
+  /* a tap answers (knock.ts): quickly, and without zooming or selecting the letters */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* It gives under the finger at once; the sound and the jolt come as the finger lifts. */
+.light:active {
+  scale: 0.97;
 }
 
 .light-sign {

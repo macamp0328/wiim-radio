@@ -107,6 +107,19 @@
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
   --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
   --strip-shut: 42px; /* nothing playing: room for the Screensaver key */
+
+  /* ---- The faceplate, painted on the page and on every screen over it ----------------------
+     The speckle fades into the plain colour towards the top and the foot (#189). A phone draws
+     its bars there in that colour, where a page cannot paint, so the dots would end in a hard
+     line under the address bar and over Android's buttons. Where the page does reach behind a bar
+     (the safe area says so), that end has no fade and the dots run on to the edge of the glass. */
+  --faceplate-fade: 64px;
+  --faceplate-paint:
+    linear-gradient(var(--faceplate) 6px, transparent) top / 100%
+    max(0px, var(--faceplate-fade) - env(safe-area-inset-top) * 99) no-repeat,
+    linear-gradient(transparent, var(--faceplate) calc(100% - 6px)) bottom / 100%
+    max(0px, var(--faceplate-fade) - env(safe-area-inset-bottom) * 99) no-repeat,
+    var(--faceplate) radial-gradient(var(--faceplate-speckle) 1px, transparent 1.2px) 0 0 / 9px 9px;
   --tap: 44px; /* the biggest tap target; nothing is smaller than --tap-min */
   --tap-min: 40px;
 

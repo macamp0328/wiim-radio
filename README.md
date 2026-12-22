@@ -343,9 +343,10 @@ from the audio, since the label a stream sends can be wrong: WYEP and WUNC both 
 128k. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
-and `pulse_period`), and the real `latitude`, `longitude` and `time_zone` of its city. The dashboard
+and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
+`frequency` (never read from the name; a web-only channel gives its parent station's). The dashboard
 sends them with every station in `/api/now` as one `look` object, for the redesigned page's keys,
-ON AIR light and map. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
+ON AIR light, map and tuning dial. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
 has a step to choose them.
 
 The background dashboard writes to `~/Library/Logs/onair-dashboard.log`. To remove it from the
@@ -459,6 +460,12 @@ and where a station's now-playing feed names its show the two agreed.
 | WFUV | The "on air" strip on its home page, read from the web page | Only its next few shows, about ten hours ahead. |
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
 | KCRW Eclectic24, 104.5 Dave FM | Nothing to read | One programme around the clock. |
+
+Where a station says something about a programme, the new page's Guide shows it (at most 300
+characters, as plain text). WUNC, WYEP, WBGO and KUTX send it with the schedule, only for the
+programmes they have written one for, and so do WQXR and WXPN. KEXP (its programme list, else the
+slot's tags) and WNCU (its show pages) each take one more request, once a day. WWOZ, WFUV, The
+Current and the two one-programme stations send nothing to show.
 
 The four read from web pages are fragile in the same way as the scraped now-playing feeds: when
 a site is redesigned that station's row in the guide says there is no schedule, its card loses

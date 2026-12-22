@@ -17,6 +17,11 @@ export interface Look {
   lon: number;
   /** An IANA time zone, like `America/Chicago`. */
   zone: string;
+  /**
+   * The station's FM frequency in MHz, for the tuning dial: null for a station with none, and
+   * missing from a server that does not send it yet.
+   */
+  frequency?: number | null;
 }
 
 /** A programme from the station's schedule, as it appears in `on_now`, `up_next` and the Guide. */
@@ -32,6 +37,9 @@ export interface Show {
   always?: boolean;
   /** The end is not known. */
   open?: boolean;
+  /** The station's own few words about the programme, plain text and short. Only on
+      `/api/guide`: the cards' `on_now` and `up_next` never carry it. */
+  about?: string;
 }
 
 /** Something worth showing on a station's key, such as the Christmas tree (#34). */
@@ -392,11 +400,14 @@ export interface YouTubeConfigResult {
 /** Where sound comes out. `house` is the WiiM streamers; `phone` is this device's own speaker. */
 export type Mode = 'house' | 'phone';
 
-export type PhoneStatus = 'stopped' | 'loading' | 'playing' | 'error';
+/** `paused` keeps the station: Play joins the live stream again. `error` is a try that is over. */
+export type PhoneStatus = 'stopped' | 'loading' | 'playing' | 'paused' | 'error';
 
 /** What this device itself is playing (the "This phone" side). */
 export interface PhoneState {
   /** The slot being played here, or null when nothing is. */
   slot: number | null;
   status: PhoneStatus;
+  /** The signal is gone: the stream dropped or would not start, and did not come back at once. */
+  lost?: boolean;
 }

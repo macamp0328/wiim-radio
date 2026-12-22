@@ -9,11 +9,11 @@
   overflow-x: clip;
   height: 100dvh;
   margin: 0 auto;
-  /* The room inside the tray, once the strip has finished moving. The keys space their rows by it
-     (keys.css), so it has to say what the boxes below really take. */
+  /* The room inside the tray while the strip is open. The keys space their rows by it (keys.css),
+     playing or not: a shorter strip gives the tray more room and moves no row (#189). It has to say
+     what the boxes below really take. */
   --header-h: 56px;
   --bottom-h: 62px;
-  --strip-h: var(--strip-open);
   --edge-top: calc(10px + env(safe-area-inset-top));
   --edge-bottom: calc(10px + env(safe-area-inset-bottom));
   --tray-h: calc(
@@ -21,21 +21,13 @@
     var(--edge-top) -
     var(--edge-bottom) -
     var(--header-h) -
-    var(--strip-h) -
+    var(--strip-open) -
     var(--bottom-h) -
     3 *
     var(--space-4) -
     2 *
     var(--border)
   );
-}
-
-.shell:has(.strip[data-state="quiet"]) {
-  --strip-h: var(--strip-quiet);
-}
-
-.shell:has(.strip[data-state="stopped"]) {
-  --strip-h: var(--strip-shut);
 }
 
 .shell-deck-col {
@@ -160,6 +152,12 @@
 .shell-side > .screen {
   flex: 1;
   height: auto;
+}
+
+/* Beside the deck it is part of the page, whose own speckle shows through: a fade of its own would
+   leave a plain band across the middle of the window. */
+.shell[data-wide="true"] .shell-side > .screen {
+  background: none;
 }
 
 /*
