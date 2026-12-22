@@ -286,13 +286,23 @@ offers them, or says they come later:
 - **Share** sends the song, the station, the site's name and the page's own address, with the song's
   link too when `/api/share` gives one. It never ends in an error, and with no key it asks the server
   nothing, so the share sheet opens on the tap. The words are `publicShare` in `src/api/share.ts`.
-- **The name** is `SITE_NAME` in `src/api/site.ts`. It is written again, and would have to be changed
-  by hand, in `index.html`, `public/manifest.webmanifest`, `icons/`, `src/features/player/mediaSession.ts`
-  and `src/features/auth/index.tsx`.
+- **The name** is `SITE_NAME` in `src/api/site.ts`. Code takes it from there. The plain files
+  (`index.html`, the manifest, the icons and the link card) write it out, and `name.test.ts` fails when
+  one differs. After a change of name, also run `npm run icons` to draw the link card again.
+- **With no server**, say `UNREACHABLE` (`Could not reach On Air.`); the Mac keeps its words about the
+  dashboard.
+- **The list of saved songs** (`/api/saved`) is never asked for.
 - **No Save:** `SaveButton` draws nothing, so the deck has four keys and a Last 10 line only Share.
   More has no Saved songs row, and `#/saved` shows the deck.
 - **Status** shows the station feeds and the version. More has a plain Status row in place of the
   streamers.
+
+## Words for the device
+
+Never write "phone" for the thing the page is on: `deviceWord()` (`src/api/device.ts`) gives `phone`
+on a phone and `device` on a computer or a tablet, as in "this device" and "DEVICE" on the switch.
+The mode is still called `phone` in the code. A test's browser reads as a phone unless it says
+otherwise with `stubMedia`.
 
 ## The bench
 
