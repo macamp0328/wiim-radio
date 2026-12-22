@@ -286,7 +286,7 @@ class Deploys(unittest.TestCase):
         self.assertNotIn("switched off", self.go(machine, "api")[1])
         self.assertEqual([c[-1] for c in machine.ran("put-function-concurrency")], ["0", "5"])
         machine.stacks[deploy.SITE]["parameters"]["Reserve"] = "no"
-        self.go(machine, "on")
+        self.assertIn("no cap of its own", self.go(machine, "on")[1])
         self.assertTrue(machine.ran("delete-function-concurrency"))
 
     def test_it_runs_only_where_someone_can_answer_and_in_its_own_region(self):

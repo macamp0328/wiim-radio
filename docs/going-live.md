@@ -20,6 +20,9 @@ answers the page. The music itself never goes through either: a phone gets it st
   copies run at once holds that to about $2 a day, or about $5 a day on a new AWS account, where AWS sets the cap itself.
   AWS tells the budget alert about costs only every 8 to 12 hours, so a few dollars could be gone before the
   email comes. Then `python3 -m hosted.deploy off` stops it.
+- **On a new AWS account, that limit can grow.** AWS raises it by itself as the account is used, and then a flood
+  could cost more than $5 a day until you run `python3 -m hosted.deploy api` again, which sets the site's own caps.
+  Do that if AWS says your Lambda limit went up, and once a month or so while the deploy still says "too few to divide up".
 - The code's storage is a fraction of a cent a year. The domain costs what it does today.
 
 ## Choices to make first
@@ -140,7 +143,7 @@ the typing is yours. They run from a clean copy of `main`.
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back` |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
-| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. |
+| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
 Taking it down loses the song log and nothing else.

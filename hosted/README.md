@@ -247,7 +247,9 @@ The page and its files are free on Cloudflare without a limit: `_routes.json` se
   day.** The API writes no log line for each request, since those would have doubled it.
 - **A new AWS account** may be allowed only [10 copies of everything at once](https://repost.aws/questions/QUto8jBkZtQfSL-Qr3XEHybg/what-can-i-do-about-lambda-concurrency-being-set-to-10-in-new-accounts-even-though-default-is-1000).
   AWS lets nobody reserve any of so few, so `deploy.py` leaves the caps out (`Reserve`) and those 10 are the cap: about twice the
-  cost, **under $5 a day**, and a flood could also crowd out the poller. Asking AWS for a higher limit is free, and the next deploy then sets the caps.
+  cost, **under $5 a day**, and a flood could also crowd out the poller. Asking AWS for a higher limit is free, and
+  AWS also [raises it by itself](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) with use. Until the next
+  deploy sets the caps, the higher limit is the only one and a flood can cost more: **deploy again after a raise**, and after `on`.
 - **The alert is late.** AWS updates budgets [every 8 to 12 hours](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
   and the alert stops nothing. `python3 -m hosted.deploy off` does. No AWS page found says in words that requests
   turned away then are free.

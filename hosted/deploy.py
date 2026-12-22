@@ -296,7 +296,8 @@ class Deploy:
         if limits["UnreservedConcurrentExecutions"] >= NEEDED:
             return "yes"
         self.say(f"This account may run {limits['ConcurrentExecutions']} copies of all functions at once, too few to "
-                 "divide up: that number is the cap.")
+                 "divide up: that number is the cap.\nAWS may raise it by itself. Deploy again when it does, so that "
+                 "the site gets its own, lower caps.")
         return "no"
 
     def page(self) -> None:
@@ -363,6 +364,7 @@ class Deploy:
         self.yes("Let AWS answer again?" if on else "Stop AWS from answering anyone? Music that plays goes on, songs stop changing.")
         if on and site["parameters"].get("Reserve") != "yes":
             self.aws("lambda", "delete-function-concurrency", "--function-name", name)
+            self.say("It has no cap of its own. Run `python3 -m hosted.deploy api` next: it sets one if AWS now allows it.")
         else:
             self.aws("lambda", "put-function-concurrency", "--function-name", name,
                      "--reserved-concurrent-executions", str(MOST_COPIES if on else 0))
