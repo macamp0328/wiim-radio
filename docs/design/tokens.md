@@ -123,11 +123,12 @@ own 3 px outline and the gap between keys is tray, not ink.
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
-is cut under its name (34.5 px down; not while a key is down, since that one stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
+is cut under its name (34.5 px down; only on short pages, since a key that is down stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
 83, and 98 where the box has three lines of song), never through text, an edge or its foot. The rows
 move apart by the least that brings one of those to the tray's foot. CSS works it out
-(`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has (`shell/shell.css`):
-**whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+(`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has **while the strip is
+open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter, so nothing moves
+when a station starts or stops (#189); the taller tray then cuts wherever it falls. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
 
 ### A name on a key
 

@@ -70,8 +70,9 @@
  * down stands 12 px lower. All but the first place are clear on it too, so the first is left out
  * while a key is down (below). The rows move apart by the least that brings a place to the foot.
  *
- * --tray-h is the room the shell gives the tray (shell.css), for the strip's height once it has
- * finished moving: so the rows are right on the first frame, and move together with the strip.
+ * --tray-h is the room the shell gives the tray while the strip is open (shell.css). When the strip
+ * is shorter the tray is taller and the rows stay where they are: nothing that plays or stops moves
+ * a row (#189), and only the open strip's cut is the chosen one.
  * For n whole rows and a cut c px down the next one, each gap grows by (room - c) / n - row. A
  * negative answer means n rows do not fit; mod() turns it into a large one, which min() leaves out.
  *
@@ -112,15 +113,16 @@
   }
 }
 
-/* A key is down: not under a name, where the page has another place to go. */
+/* A key that is down stands 12 px lower, so where the page has another place to go the foot never
+   cuts under a name: down or not, or the rows would shift when a station starts. */
 @media (height >= 630px) {
-  .shell[data-wide="false"]:has(.stkey[data-latched="true"]) .keys-grid {
+  .shell[data-wide="false"] .keys-grid {
     --cut-1: 83px;
   }
 }
 
 @media (342px <= height <= 480px) {
-  .shell[data-wide="true"]:has(.stkey[data-latched="true"]) .keys-grid {
+  .shell[data-wide="true"] .keys-grid {
     --cut-1: 83px;
   }
 }
@@ -168,15 +170,6 @@
         mod(var(--e) / 5 - var(--row), 999px)
       )
     );
-  }
-
-  /* With the strip, at its pace; not while the page is still loading. */
-  .keys-grid[data-moves="true"] {
-    transition: row-gap var(--dur-open) var(--ease-out);
-  }
-
-  .shell:has(.strip[data-state="stopped"]) .keys-grid[data-moves="true"] {
-    transition: row-gap var(--dur-fold) var(--ease-fold);
   }
 }
 

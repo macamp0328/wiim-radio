@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useState } from 'react';
+import { type CSSProperties, useId } from 'react';
 import type { StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
 import { useTunedOnAir } from '../tuning';
@@ -24,14 +24,6 @@ export default function Keys() {
   const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
-  // The rows move with the strip (keys.css), but on a first load they take their places at once.
-  const [moves, setMoves] = useState(false);
-  useEffect(() => {
-    if (!onAir.ready) return;
-    const frame = requestAnimationFrame(() => setMoves(true));
-    return () => cancelAnimationFrame(frame);
-  }, [onAir.ready]);
-
   const tuneTo = (st: StationRow) => {
     // One switch at a time: the server answers 409 busy, and the page says so without asking.
     if (mode === 'house' && switching) {
@@ -59,7 +51,6 @@ export default function Keys() {
       <ul
         className="keys-grid"
         data-scroll-in={reduced ? 'false' : 'true'}
-        data-moves={moves ? 'true' : undefined}
         style={{ '--keys-count': stations.length } as CSSProperties}
         data-busy={mode === 'house' && switching ? 'true' : undefined}
       >
