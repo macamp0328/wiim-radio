@@ -168,6 +168,8 @@ and `c-stopped.jpg` show the older strip.
 - It only shows. Nothing in it starts playback.
 - From the sweep: the playing station's name has a paler tint than its lamp. A show too narrow for a
   few letters shows none. The plate at the foot keeps room for its longest text.
+  With a mouse it has slim scrollbars in ink, each only beside what it moves; a touch screen shows
+  none.
 
 ## 8. More, round the back (F, #76)
 
@@ -194,6 +196,9 @@ and `c-stopped.jpg` show the older strip.
   a small, crowded map grows taller instead. The words under the map keep room for their longest text.
 - **"Just played" under the map on the phone** (22 Dec 2026, one of the four in section 3): the
   playing station's last songs on paper, whole songs only, as many as fit.
+  Two at most, and fewer where the map is tall (its height follows where the stations and the
+  listener are) or the screen short. There is no Save or Share on these rows, as in the picture:
+  those are on the deck and in Last 10.
 
 ## 10. Screensaver (H, O, #82)
 
@@ -238,7 +243,8 @@ and `c-stopped.jpg` show the older strip.
   come after the swap, unless the page is used daily on a laptop or tablet.
 - From the sweep: **a phone on its side gets this layout too** (700 px wide or more and up to 480 px
   high), with the keys on the left and everything else in one column on the right that scrolls.
-  "Just played" shows whole songs only.
+  "Just played" shows whole songs only. A screen that opens there scrolls into view, and closing it
+  goes back to the top.
 
 ## 15. Icons
 
