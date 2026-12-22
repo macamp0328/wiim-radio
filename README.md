@@ -39,7 +39,7 @@ Only songs from the last 75 minutes count, and with fewer than 5 of them there i
 a talk station does not keep last night's. A song counts by the words in its title or album
 ("Christmas", "Santa Claus", "Sleigh" and so on, not "Holiday" alone), or by Apple's genre
 where the dashboard already looked the song up for its length. Every station is judged by the
-same rule. Hold the key and the foot of its last 10 says why.
+same rule.
 
 ### The menu bar item
 
