@@ -60,8 +60,9 @@ stations apart, so the city and a few words may serve listeners better than the 
 
 ### A suggested order (not agreed yet)
 
-Slots 1 to 12 are also the WiiM presets. They are all music, grouped by sound, and hold no stream that is still to be tried
-on a WiiM (KALX, WMSE).
+Slots 1 to 12 are also the WiiM presets. They are all music, grouped by sound. None of the 8 new stations has been
+played on a WiiM yet, so try each one before it becomes a preset. KALX and WMSE, the two most likely to be refused, sit
+below slot 12.
 
 | Slot | Station | Slot | Station |
 | --- | --- | --- | --- |
@@ -391,7 +392,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 ## How the streams were tested
 
 One connection to each stream at the same time, for 10 minutes, on the evening of 22 Dec 2026, from a cloud
-server and not from a phone. WMSE and WXDU were tested later for 4 minutes, and WUSC for 1 minute, too short to say anything about drops. The bitrate is the bytes received divided by
+server and not from a phone. WMSE and WXDU were tested later for 4 minutes, WNXP's AAC stream for 5, and WUSC for 1 minute, too short to say anything about drops. The bitrate is the bytes received divided by
 the length of the decoded sound. A pretend player started with 3 seconds in hand and noted every time it ran dry.
 
 Then every stream was played for 20 seconds in Chrome 159 and WebKit 27.2, in a page with the public site's own
