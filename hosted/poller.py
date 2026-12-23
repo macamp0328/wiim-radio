@@ -97,10 +97,17 @@ def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: flo
     """Ask one station after another on a thread of their own, which starts at once, and hand back each
     answer as it comes, until `end` on the monotonic clock. A turn is begun only if the wait at its site
     (`guest.GAPS`, none for the first) and TURN_REQUEST fit before then: a request sent after the round
-    stopped listening would be wasted. Those not asked are not named at all."""
-    answers: "queue.Queue[Tuple[Station, Answer]]" = queue.Queue()
+    stopped listening would be wasted. Those not asked are not named at all, and once the thread is
+    done there is no more waiting, so that the rest of the round has the time."""
+    answers: "queue.Queue[Optional[Tuple[Station, Answer]]]" = queue.Queue()     # None: no more will come
 
     def run() -> None:
+        try:
+            ask_each()
+        finally:
+            answers.put(None)
+
+    def ask_each() -> None:
         for i, st in enumerate(stations):
             wait = guest.GAPS.get(nowplaying.SPACED.get(st.feed, ""), 0) if i else 0
             if time.monotonic() + wait + TURN_REQUEST > end:
@@ -117,11 +124,14 @@ def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: flo
         thread.start()
 
     def come() -> Iterator[Tuple[Station, Answer]]:
-        for _ in stations if started else ():
+        while started:
             try:
-                yield answers.get(timeout=max(0.01, end - time.monotonic()))
+                answer = answers.get(timeout=max(0.01, end - time.monotonic()))
             except queue.Empty:
                 return
+            if answer is None:
+                return
+            yield answer
     return come()
 
 

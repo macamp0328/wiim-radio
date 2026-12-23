@@ -3,6 +3,7 @@ touches the network."""
 import contextlib
 import io
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -159,6 +160,13 @@ class Rounds(unittest.TestCase):
             poller.poll(self.store, turns, clock=lambda: self.now, ask=lambda st: asked.append(st.name) or song("Puppet"))
             poller._asking["in turn"].join(5)
         self.assertEqual(asked, ["Three FM"])
+
+    def test_a_thread_that_gives_up_is_not_waited_for(self):
+        late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        began = time.monotonic()
+        with mock.patch.object(poller, "TURN_REQUEST", 60):          # no turn fits, so it gives up at once
+            self.assertEqual(list(poller.in_turn([late], self.ask, time.monotonic() + 30)), [])
+        self.assertLess(time.monotonic() - began, 5)
 
     def test_one_that_missed_its_turn_is_said_so_and_goes_first_next_time(self):
         turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
