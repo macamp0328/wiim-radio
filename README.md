@@ -190,6 +190,11 @@ each station's best stream directly in the browser with no re-encoding, with loc
 (station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
 acts on whichever is chosen.
 
+The browser tab, and an installed app's window, say what is playing: song, artist and station, or
+the show and station between songs, so you can tell without switching to it. With nothing playing
+it says On Air. While the house plays, a tab in the background keeps up too (it may be a minute
+behind). Music started from elsewhere while the house was quiet shows when you next look at the tab.
+
 **Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
 is paused and has a **Play** key where the station's picture was (the station's key and **Phone**
 start it again too). A dropped stream is tried again by itself, and only if that fails does the

@@ -218,7 +218,10 @@ in Chrome all 13 stations played under the page's content policy with nothing re
   GitHub later, so a workflow of ours does it ("After a merge", below).
 - **Which code is live:** `https://impressivelyadequate.com/build.json` says it to anyone: the commit, and a short name for what each half
   is made of. `python3 -m hosted.deploy page` alone leaves AWS's name empty, since it does not know it; the next merge then deploys both.
-- **Another domain:** `SITE` in `check_site.py`, `name` in `web/wrangler.jsonc`, and the custom domain in Cloudflare.
+- **Another domain:** `address` in `web/site.json` (the hosted page's link card and `check_site.py` read it), `name` in
+  `web/wrangler.jsonc`, the address written in `.github/workflows/deploy.yml`, and the custom domain in Cloudflare.
+- **A shared link's preview** needs no password: the page's head and `link-card.png` are plain files on Pages. Only
+  `/api/*` is locked. So the preview says the site's name and the description in `web/index.html`, and nothing it plays.
 
 Checked on 22 Dec 2026, before the first deploy: `cfn-lint` finds nothing in either template; SAM's own translator turns
 `template.yaml` into the resources expected, with both permissions that

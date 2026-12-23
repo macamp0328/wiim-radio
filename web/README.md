@@ -32,7 +32,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
-| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) and Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address). The Mac's build has none of those. |
+| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
 `python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
@@ -224,8 +224,15 @@ picture leaves) joins the live stream again: that is what a lock-screen pause, a
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
 says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
 Chrome takes the player off the lock screen and Android cuts the locked browser off the network, so
-no try would get through. While the phone plays, the store goes on asking for news with the page
-hidden. Chrome drops a paused player from the lock screen after about a minute; the page keeps it.
+no try would get through. While the phone or the house plays, the store goes on asking for news
+with the page hidden. Chrome drops a paused player from the lock screen after about a minute; the
+page keeps it.
+
+**The tab's title** (and an installed app window's) says what is heard: "Song · Artist · Station",
+else the programme or show and the station, else `SITE_NAME`
+(`features/player/tabTitle.ts`). In a hidden tab with nothing playing the store does not ask, so
+music started from somewhere else shows once the tab is looked at again. A browser may slow a
+hidden tab's asking to once a minute.
 
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.

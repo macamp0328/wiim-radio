@@ -310,6 +310,40 @@ const CHECKS = {
     steady(await frames(tab), 'scrolled');
   },
 
+  // #236: the strip opening makes the tray shorter, and only a scroll may move a key for that.
+  async 'no key moves when a station starts or stops, and keys still scroll in'(size) {
+    const tab = await open(size, { set: 'stopped' });
+    const press = async (selector, label) => {
+      await frames(tab);
+      await wait(50);
+      await tab.evaluate(`document.querySelector('${selector}').click()`);
+      await wait(900);
+      steady(await frames(tab), label);
+    };
+    const [slot] = await places(tab);
+    await press(keyAt(slot), 'start');
+    await press('.bk-stop', 'stop');
+    // Scroll until the first row that is out of sight shows 10 px: it must still be coming in.
+    const comingIn = () =>
+      tab.evaluate(`new Promise((done) => {
+        const grid = document.querySelector('.keys-grid');
+        grid.scrollTop = 0;
+        const top = (c) => c.offsetTop - grid.offsetTop;
+        const cell = [...grid.children].find((c) => top(c) > grid.clientHeight);
+        if (!cell) return done(null);
+        grid.scrollTop = top(cell) - grid.clientHeight + 10;
+        setTimeout(() => done(cell.getBoundingClientRect().width / cell.offsetWidth), 200);
+      })`);
+    const small = await comingIn();
+    if (small === null) return; // every station is in sight at this size
+    same(small < 0.99, `a key that is scrolled in is ${small} of its size at 10 px`);
+    await press(keyAt(slot), 'start, scrolled');
+    await press('.bk-stop', 'stop, scrolled');
+    await press(keyAt(slot), 'start again');
+    const still = await comingIn();
+    same(still === null || still < 0.99, `while a station plays it is ${still} of its size`);
+  },
+
   async 'closed on its way it turns round'(size) {
     const tab = await open(size);
     const f = finger(tab);
