@@ -194,6 +194,15 @@ describe('the signal map and where the listener is', () => {
   });
 });
 
+describe('a far-off city with a long name', () => {
+  it('cuts it to fit under the island, and says it whole under the map', () => {
+    const city = 'San Fernando del Valle de Catamarca';
+    const { container } = show(listenerAt({ lat: -28.5, lon: -65.8, city }));
+    expect(container.querySelector('.map-label')?.textContent).toBe('San Fernando…');
+    expect(words(container)).toContain(`near ${city}, off this map.`);
+  });
+});
+
 describe('the strings (#194)', () => {
   const strings = (c: HTMLElement) => [...c.querySelectorAll('.map-faint')];
   const paths = (c: HTMLElement) => strings(c).map((p) => p.getAttribute('d'));

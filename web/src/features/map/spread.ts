@@ -700,6 +700,8 @@ const atSea = ({ x, y }: Point) =>
 export const HOUSE_CLEAR = 17;
 /** Half the width of the words under the house, roughly, so they stay on the drawing. */
 const LABEL_HALF = { on: 46, off: 30, island: 46 };
+/** The most letters of a city's name that fit under an island. */
+export const ISLAND_LETTERS = 14;
 /** Half the width of "Your house" as it is drawn, for telling whether it meets the key. */
 export const WORDS_HALF = 32;
 
@@ -770,7 +772,7 @@ export function placeHouse(
   // On the tall stage the words have the strip to themselves. On the short one the key is beside
   // the country, so near it they go over the house, or failing that a little to the right.
   const inTheWay = () => {
-    const words = wordsRect(house, WORDS_HALF);
+    const words = wordsRect(house, island ? half : WORDS_HALF);
     return (
       unit > 0 &&
       words.left < KEY_ROOM.width * unit &&
@@ -779,7 +781,7 @@ export function placeHouse(
   };
   if (inTheWay()) {
     house.above = frame.height < STAGE_HEIGHT;
-    if (inTheWay()) house.labelX = KEY_ROOM.width * unit + WORDS_HALF;
+    if (inTheWay()) house.labelX = KEY_ROOM.width * unit + (island ? half : WORDS_HALF);
   }
   return house;
 }
@@ -888,7 +890,10 @@ function houseAfter(
       // north of the country is no sea either: there it reads as Canada
       far += Math.max(0, want.y - y - NEAR);
       const moved = distance({ x, y }, want) > NEAR;
+      const reach = house.island ? LABEL_HALF.island : WORDS_HALF;
       for (const side of SIDES) {
+        // a city's name is too wide to stand beside its island
+        if (side.beside && house.island) continue;
         const cost = far + side.cost;
         if (found && cost >= found.cost) continue;
         const at = {
@@ -901,7 +906,7 @@ function houseAfter(
           // Off the map, `want` is only the edge nearest them: not their place to mark.
           from: moved && !house.off ? want : undefined,
         };
-        if (!side.beside) at.labelX = Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x));
+        if (!side.beside) at.labelX = Math.max(reach, Math.min(MAP_WIDTH - reach, x));
         if (!clear(at) || struck(at, pinned, chips)) continue;
         const full = cost + (crowded(at) ? CROWDED : 0);
         if (!found || full < found.cost) found = { house: at, cost: full };
@@ -929,14 +934,16 @@ function asides(
     for (let x = area.left; x <= area.right; x += 6) {
       const far = distance({ x, y }, want);
       if (far > REACH || (far > NEAR && inOutline({ x, y }))) continue;
+      const reach = house.island ? LABEL_HALF.island : WORDS_HALF;
       for (const side of SIDES) {
+        if (side.beside && house.island) continue;
         const at: House = {
           ...house,
           x,
           y,
           labelX: side.beside
             ? x + side.dx * BESIDE
-            : Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x)),
+            : Math.max(reach, Math.min(MAP_WIDTH - reach, x)),
           above: side.above,
           beside: side.beside,
           from: far > NEAR && !house.off ? want : undefined,

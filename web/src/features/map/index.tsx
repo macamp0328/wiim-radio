@@ -25,7 +25,15 @@ import './map.css';
 import { countSides } from './counts';
 import { spareFor, unitFor, useBox } from './measure';
 import { hatLook, SantaHat } from './SantaHat';
-import { chipSizes, KEY_ROOM, type Layout, layOut, roofOf, type Site } from './spread';
+import {
+  chipSizes,
+  ISLAND_LETTERS,
+  KEY_ROOM,
+  type Layout,
+  layOut,
+  roofOf,
+  type Site,
+} from './spread';
 import { stringPath } from './strings';
 import { useStrings } from './useStrings';
 import { routeLine, tuneName } from './words';
@@ -187,11 +195,12 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   }
 
   const to = mode === 'phone' ? deviceWord() : 'house';
-  // Far off, the house is on an island of its own, under its city's name.
-  const homeWords = house?.off ? listener?.city || 'Far off' : `Your ${to}`;
-  // A long city's name stays on the drawing.
-  const half = homeWords.length * 3.8;
-  const wordsX = house && Math.max(half, Math.min(MAP_WIDTH - half, house.labelX));
+  // Far off, the house is on an island of its own, under its city's name, cut to fit (the line
+  // under the map says it whole).
+  const city = listener?.city || 'Far off';
+  const short =
+    city.length > ISLAND_LETTERS ? `${city.slice(0, ISLAND_LETTERS - 1).trimEnd()}…` : city;
+  const homeWords = house?.off ? short : `Your ${to}`;
 
   return (
     <div className="map">
@@ -312,7 +321,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                   <rect className="map-door" x={house.x - 3} y={house.y + 6} width={6} height={8} />
                   <text
                     className="map-label"
-                    x={wordsX ?? house.labelX}
+                    x={house.labelX}
                     y={house.y + (house.beside ? 6 : house.above ? -14 : house.island ? 31 : 27)}
                   >
                     {homeWords}
