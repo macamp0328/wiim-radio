@@ -538,7 +538,7 @@ def parse_spinitron(page: str, tz: str, at: float) -> Info:
 def fetch_spinitron(st: Station) -> Info:
     """`feed_arg` is the call sign the station has there."""
     with guest.visit(SPINITRON):
-        page = http_get(f"https://{SPINITRON}/{st.feed_arg}", timeout=10)
+        page = http_get(f"https://{SPINITRON}/{st.feed_arg}/", timeout=10)     # without the last slash it is two requests
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
 

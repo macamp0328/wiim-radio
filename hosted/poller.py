@@ -42,7 +42,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, Hashable, Iterator, List, Optional, Sequence, Tuple
 
-from hosted import listeners
+from hosted import listeners, shelf
 from hosted import store as storage
 from onair import art, badges, guest, history, live, nowplaying, schedule
 from onair.stations import STATIONS, Station
@@ -50,6 +50,8 @@ from onair.stations import STATIONS, Station
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 TURNS_SECONDS = 28      # how far into a round the stations that take turns may be waited for
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
+KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
+GUIDE_BY = 110          # what it does after them ends by this many seconds into the run
 GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
 POLLER = "poller"
@@ -276,13 +278,18 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
 
         look_at = lambda st: (ask(st), clock())
         with guest.kept_in(store):
-            turns = in_turn([st for st in stations if nowplaying.spaced(st)], look_at, began + TURNS_SECONDS)
+            # the one looked at longest ago goes first, so a slow site never leaves out the same one each round
+            queued = sorted((st for st in stations if nowplaying.spaced(st)),
+                            key=lambda st: (before.get(st.name) or {}).get("looked") or 0)
+            turns = in_turn(queued, look_at, began + TURNS_SECONDS)
             others = [st for st in stations if not nowplaying.spaced(st)]
             answers = gather({st.name: (lambda st=st: look_at(st)) for st in others}, patience)
             now = clock()
             for st in others:
                 settle(st, answers[st.name], now)
+            missed = [st.name for st in queued]
             for st, answer in turns:
+                missed.remove(st.name)
                 settle(st, answer, clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, {st.slot: st.name for st in stations}, clock)
@@ -292,6 +299,8 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
         if look and wanting and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
             _find_art(store, sorted(wanting, key=lambda want: want["tries"] + want["busy"]), look, left)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
+        if missed:
+            done["missed"] = missed             # no turn in time: they are first in the next round
         print(json.dumps(done), flush=True)
         return done
     finally:
@@ -305,8 +314,10 @@ def refresh(store: storage.Store, stations: Sequence[Station] = STATIONS, clock:
     each station's item is simply written again.
 
     Every read is stamped with the time the run began, not when it came back, so that one tried in
-    this run is due again its full time after, on the run that comes then."""
-    began = clock()
+    this run is due again its full time after, on the run that comes then.
+
+    With what is left of its time it keeps the songs of stations that have left (shelf.py)."""
+    began, started = clock(), time.monotonic()
     guide = held_guide(store, stations, lambda: began)
     due = guide.due(early=GUIDE_EARLY)
     with guest.kept_in(store) if due else contextlib.nullcontext():
@@ -322,7 +333,13 @@ def refresh(store: storage.Store, stations: Sequence[Station] = STATIONS, clock:
             store.put_guide(st.name, guide.held(st))
         except Exception as e:
             _fault(f"{st.name}: guide not written", e)
-    done = {"read": len(due), "failed": failed}
+    done: Dict[str, Any] = {"read": len(due), "failed": failed}
+    try:
+        kept = shelf.keep_songs(store, stations, clock, min(KEEP_SECONDS, GUIDE_BY - (time.monotonic() - started)))
+        if kept:
+            done["kept"] = kept
+    except Exception as e:                      # the next run goes on where this one was
+        _fault("The songs of a station that has left", e)
     print(json.dumps(done), flush=True)
     return done
 

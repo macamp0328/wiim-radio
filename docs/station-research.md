@@ -243,7 +243,9 @@ What these stations sounded like. Times are Eastern.
 playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Simulcast/date/YYYY/M/D?page=N`; and for WNXP
 `https://wnxp.tunegenie.com/api/v1/brand/nowplaying/?apiid=m2g_bar&b=wnxp&since=...&until=...`, with a `Referer` of
 `https://wnxp.tunegenie.com/onair/`. That site's `robots.txt` asks programs to stay away altogether, so On Air does not
-read it: WNXP's songs come from its stream.
+read it: WNXP's songs come from its stream. That stream opens with an advert, and Miles chose on 23 Dec 2026 to keep reading it:
+at most one look an hour sits through the advert, so each of the two readers (the Mac and the public site) is counted as at
+most 24 advert plays a day that nobody hears.
 
 ## Notes: in the lineup on 22 Dec 2026
 

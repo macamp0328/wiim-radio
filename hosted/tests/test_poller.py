@@ -147,8 +147,23 @@ class Rounds(unittest.TestCase):
         self.addCleanup(hang.set)
         with mock.patch.object(poller, "TURNS_SECONDS", 0.05):
             done = poller.poll(self.store, [late], clock=lambda: self.now, ask=lambda st: hang.wait(5) and song("Late"))
-        self.assertEqual(done["failed"], [])
+        self.assertEqual((done["failed"], done["missed"]), ([], ["Three FM"]))
         self.assertIsNone(self.store.station("Three FM"))
+
+    def test_the_station_that_missed_its_turn_is_first_in_the_next_round(self):
+        three, four = (Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
+                       for slot, name in ((3, "Three FM"), (4, "Four FM")))
+        asking = []
+
+        def ask(st):
+            asking.append(st.name)
+            return song("Puppet")
+
+        self.assertNotIn("missed", poller.poll(self.store, [three], clock=lambda: self.now, ask=ask))
+        self.now += 60
+        asking.clear()
+        poller.poll(self.store, [three, four], clock=lambda: self.now, ask=ask)     # Four FM was never looked at
+        self.assertEqual(asking, ["Four FM", "Three FM"])
 
     def test_a_refusal_outlives_the_run_and_a_welcome_ends_it(self):
         row = {"until": NOW * 2, "times": 1, "code": 403}

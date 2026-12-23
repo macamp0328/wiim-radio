@@ -9,8 +9,9 @@ import sys
 import tempfile
 import time
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -224,6 +225,111 @@ class HistoryTests(unittest.TestCase):
         self.assertNotIn("duration", entry)
         self.assertEqual(self.titles(), ["Valid", "!!!", "42"])
         self.assertEqual(said.getvalue(), "")
+
+
+class LeavingTests(unittest.TestCase):
+    """A station taken out of the lineup and put back (#257)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name) / "history"
+        for n in range(5):                                      # both stations, five days in a row
+            for st in (KEXP, WUNC):
+                self.start([KEXP, WUNC], n).note(st, song(f"{st.slot} on day {n}", "Déjà \u2028 \"station\": \"X\""), self.at(n))
+
+    @staticmethod
+    def at(day):
+        return NOON + 86400 * day
+
+    def start(self, stations, day):
+        """The dashboard started afresh on that day with that lineup."""
+        class Today(date):
+            @classmethod
+            def today(cls):
+                return date(2026, 12, 18) + timedelta(days=day)
+
+        log = history.History(self.folder, stations)
+        with mock.patch.object(history, "date", Today):
+            log.load()
+        return log
+
+    def titles(self, log, station):
+        return [entry["title"] for entry in log.recent(station.name)]
+
+    def kept(self):
+        return [json.loads(line)["title"] for path in sorted((self.folder / "kept").glob("*.jsonl"))
+                for line in path.read_text(encoding="utf-8").split("\n") if line]
+
+    WUNC_ALL = [f"12 on day {n}" for n in range(5)]
+
+    def test_its_songs_outlast_the_month_and_are_picked_up_when_it_is_back(self):
+        log = self.start([KEXP], 5)
+        for day in range(6, 80, 9):
+            log.note(KEXP, song(f"2 on day {day}"), self.at(day))           # a new day tidies up, with no restart
+        self.assertEqual(self.kept(), self.WUNC_ALL)
+        self.assertFalse((self.folder / "2026-12-18.jsonl").exists())
+        log = self.start([KEXP, WUNC], 80)
+        self.assertEqual(self.titles(log, WUNC), self.WUNC_ALL[::-1])
+        self.assertNotIn("2 on day 4", self.titles(log, KEXP))              # still on the air: a month, no more
+        self.assertIn("2 on day 60", self.titles(log, KEXP))
+        log.note(WUNC, song("Back again"), self.at(80))
+        self.assertEqual(self.titles(self.start([KEXP, WUNC], 81), WUNC), ["Back again", *self.WUNC_ALL[::-1]])
+
+    def test_what_it_plays_once_back_is_kept_a_month_and_the_old_songs_for_good(self):
+        self.start([KEXP], 5)
+        self.start([KEXP, WUNC], 80).note(WUNC, song("Back again"), self.at(80))
+        self.assertEqual(self.titles(self.start([KEXP, WUNC], 130), WUNC), self.WUNC_ALL[::-1])
+
+    def test_back_within_the_month_nothing_is_there_twice_or_lost_later(self):
+        self.start([KEXP], 5)
+        self.assertEqual(self.titles(self.start([KEXP, WUNC], 20), WUNC), self.WUNC_ALL[::-1])
+        self.assertEqual(self.titles(self.start([KEXP, WUNC], 33), WUNC), self.WUNC_ALL[::-1])     # some days gone
+        self.start([KEXP], 34)                                                                     # and away again
+        self.assertEqual(self.kept(), self.WUNC_ALL)
+
+    def test_with_nobody_gone_nothing_is_set_aside(self):
+        self.start([KEXP, WUNC], 80)
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_a_process_that_ends_at_any_step_loses_and_doubles_nothing(self):
+        class Killed(BaseException):
+            pass
+
+        def killed_at(real, after):
+            calls = []
+
+            def step(*args, **more):
+                calls.append(args)
+                if len(calls) > after:
+                    raise Killed
+                return real(*args, **more)
+            return step
+
+        for step, real in (("os.replace", os.replace), ("os.fsync", os.fsync), ("pathlib.Path.unlink", Path.unlink)):
+            for after in range(3):
+                with self.subTest(step=step, after=after):
+                    self.setUp()
+                    with mock.patch(step, killed_at(real, after)), self.assertRaises(Killed):
+                        self.start([KEXP], 34)
+                    self.assertEqual(self.titles(self.start([KEXP, WUNC], 5), WUNC), self.WUNC_ALL[::-1])
+                    self.start([KEXP], 80)
+                    self.assertEqual(self.kept(), self.WUNC_ALL)
+
+    def test_a_day_that_cannot_be_set_aside_is_not_deleted(self):
+        (self.folder / "kept").write_text("a file where the folder should be")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.start([KEXP], 80)
+        self.assertEqual(said.getvalue().count("Song log not written"), 1)
+        (self.folder / "kept").unlink()
+        self.assertEqual(self.titles(self.start([KEXP, WUNC], 5), WUNC), self.WUNC_ALL[::-1])
+
+    def test_half_a_line_is_not_kept(self):
+        with open(self.folder / "2026-12-18.jsonl", "a") as f:
+            f.write('{"seen": 1, "station": "WUNC 91.5", "titl\n')
+        self.start([KEXP], 80)
+        self.assertEqual(self.kept(), self.WUNC_ALL)
 
 
 class OtherStoreTests(unittest.TestCase):
