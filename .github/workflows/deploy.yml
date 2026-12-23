@@ -114,6 +114,7 @@ jobs:
       REHEARSE: ${{ inputs.rehearse || false }}
     outputs:
       changed: ${{ steps.aws.outputs.changed }}
+      door: ${{ steps.aws.outputs.door }}          # `open` or `password`, as AWS has it: no secret, and never the site's own word
     steps:
       # "Re-run failed jobs" would go on with an old choice, under whatever has gone live since.
       - name: Is this choice fresh?
@@ -179,7 +180,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 -m hosted.autodeploy page
       - name: Is the site well?
-        run: python3 -m hosted.autodeploy check --commit "$COMMIT" --built
+        env:
+          DOOR: ${{ needs.aws.outputs.door }}
+        run: python3 -m hosted.autodeploy check --commit "$COMMIT" --built --door "$DOOR"
       - name: Put the page back
         if: ${{ always() && steps.up.outputs.before != '' && job.status != 'success' }}
         env:
@@ -213,10 +216,13 @@ jobs:
           name: before
           path: hosted/build
       - name: The code from before
+        id: back
         env:
           AWS_ROLE: ${{ secrets.AWS_ROLE }}
         run: python3 -m hosted.autodeploy aws-back
       - name: Is the site well again?
-        run: python3 -m hosted.autodeploy check --commit "$LIVE"
+        env:
+          DOOR: ${{ steps.back.outputs.door }}
+        run: python3 -m hosted.autodeploy check --commit "$LIVE" --door "$DOOR"
       - name: Say so
         run: echo "::error title=Public site::UNDONE. The new version did not do, and the one from before is back and well. Why is in the job that failed."

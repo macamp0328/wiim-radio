@@ -51,8 +51,8 @@ listener; `--no-proxy` leaves that part to the real one, see "The proxy"). To se
 ONAIR_TRIAL_URL=http://127.0.0.1:8787 npm run dev:trial
 ```
 
-Add `--lock` to try the password gate: it makes up a password for that run and prints it. Without it
-everyone is let in. The `Secure` cookie needs no help over plain http here: Chrome 159 keeps it on
+Add `--lock` to try the password gate: it makes up a password for that run and prints it. `--lock --open` is the
+same gate with its door open ("The door"). Without either there is no gate and everyone is let in. The `Secure` cookie needs no help over plain http here: Chrome 159 keeps it on
 127.0.0.1 and on localhost, `__Host-` name and all (tried 22 Dec 2026; no other browser was).
 
 The page shows itself as This phone only, because `/api/now` has no `devices`. Share needs
@@ -248,6 +248,31 @@ that is 19,200 guesses a day, so the password has to be long: the command wants 
 about a seventh of a processor, so it should take most of a second there. That is an estimate: `check_site`
 says how long a login took on the live site; the function's limit is 15 seconds. A login is 2 writes, and 2 more when it is right.
 
+## The door
+
+Whether the site wants its password at all (#280). It does, unless Miles has said otherwise:
+
+```sh
+python3 -m hosted.deploy open        # no password any more
+python3 -m hosted.deploy shut        # the password again, the same one as before
+```
+
+- **The setting** is the parameter `Door` of `template.yaml`, which reaches the API as `DOOR`. Only the exact word `open` opens. Missing,
+  misspelt or anything else is shut, and so is a site without its password or cookie key (503). The commands change that one
+  setting with the template that is live, so no code goes up.
+- **Open:** every `/api/*` read answers without a cookie, so the page goes from its dark sign straight to the deck. `/api/auth/me` says
+  `"mode": "open"`. The proxy's secret is still wanted, what the site cannot do still says 501, and at most 20 listeners count from one address.
+- **Shut again:** the old password works, and so do the cookies people had. A page that is open locks itself at its next ask; what it plays goes on.
+- **A deploy keeps it,** GitHub's and `hosted.deploy` both: they give AWS no word about `Door`, so it stays. Code from before
+  there was a door (`back`) knows nothing of the setting and wants the password; the next deploy of newer code finds the setting as it was left.
+- **The check after a deploy** is told which way the door is meant to be by the job that read AWS's settings after its change, and by the
+  job that put AWS back. It never asks the site: one that is open by mistake would say it is open. When nothing is known (no
+  answer from AWS, no setting) the door is meant to be shut, so an open one is wrong and the deploy is taken back.
+- **Opening or shutting while a deploy runs.** AWS allows one change at a time, so whichever comes second there stops and changes nothing. If
+  the door is changed after the deploy's own change and before its check, the check finds the door other than it was told and the merge
+  is taken back. Miles's choice stays, and the check after that is told the new one. `open` therefore refuses while GitHub is
+  at work; `shut` only warns, since shutting must always be possible. To put the merge up again: `gh workflow run deploy.yml`.
+
 ## Cover art
 
 For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
@@ -275,7 +300,7 @@ WRANGLER_SEND_METRICS=false npx wrangler@4.177.0 pages dev --port 8788 \
   -b ONAIR_API_URL=http://127.0.0.1:8787 -b ONAIR_PROXY_SECRET=<the secret it printed>
 ```
 
-Then `python3 -m hosted.check_site --site http://127.0.0.1:8788 --no-aws`. Tried so on 22 Dec 2026: every check was well, and
+Then `python3 -m hosted.check_site --site http://127.0.0.1:8788 --no-aws` (and `--door open` after `--lock --open`). Tried so on 22 Dec 2026: every check was well, and
 in Chrome all 13 stations played under the page's content policy with nothing refused.
 
 ## Deploying
@@ -346,7 +371,11 @@ has no cap of its own until AWS raises that.
   `npm install --package-lock-only --ignore-scripts` in that folder.
 - **No secret of the site is needed.** Cloudflare's [settings stay from one deployment to the next](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth);
   if they ever did not, the proxy would answer 503, the check would fail and the page would go back.
-- **What the check cannot see** without the password: songs and schedules. The round of the new poller stands in for the first.
+- **The door** (above) is asked for in both states: shut, a 401 that names no station; open, every station and a round of the poller in the last two minutes.
+  A site that was put back is older than the code that checks it, so there it is enough that it has stations at all.
+- **`wait`** says that a merge changes nothing only when the run says so itself. When a run put a page up that this computer does not get yet,
+  it looks for another 90 seconds and then ends with 1 (#286).
+- **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of the new poller stands in for the first.
 
 ## What it costs
 

@@ -35,7 +35,7 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   store.py              The one DynamoDB table: key layout, rules, in-memory table and the real one (boto3)
   poller.py             The one-minute station poller and the guide refresher (`python3 -m hosted.poller` runs one real round)
   api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
-  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
+  local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate, `--lock --open` with its door open)
   deploy.py             Makes, updates, rolls back and deletes the site on AWS and Cloudflare, asking first (`python3 -m hosted.deploy --help`; only Miles answers it)
   totals.py             How many listened and for how long, against the launch goal: reads only (`python3 -m hosted.totals`, signed in to AWS)
   autodeploy.py         The steps of `.github/workflows/deploy.yml`, which puts each merge live, and `wait` for after a merge
@@ -86,7 +86,7 @@ python3 runtests.py                      # offline test suite in tests/, in para
 python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
-python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested, 2 not set up)
+python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested/not seen, 2 not set up)
 python3 -m hosted.totals                 # listener totals of the last days (Miles: needs his AWS sign-in; reads only)
 python3 -m hosted.check_site --streams   # is every stream the page plays https all the way, asked as Chrome and as Safari? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)

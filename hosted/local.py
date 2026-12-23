@@ -3,6 +3,7 @@
     python3 -m hosted.local                      on a free port of 127.0.0.1
     python3 -m hosted.local --port 8787 --place "41.9,-87.6,Chicago"
     python3 -m hosted.local --lock               ask for a password, made up at the start and printed
+    python3 -m hosted.local --lock --open        the same gate with its door open, as `hosted.deploy open` leaves it
 
 A real poller and guide refresher fill a memory store from the stations' own feeds, on the same
 schedule as on AWS, and hosted/api.py answers. Then, in web/:
@@ -50,10 +51,10 @@ class NoGate:
         return f"{auth.COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
 
 
-def throwaway_gate(store: storage.Store) -> Tuple[auth.Gate, str]:
+def throwaway_gate(store: storage.Store, door: str = "") -> Tuple[auth.Gate, str]:
     """A real gate and the throwaway password that opens it."""
     password = "-".join(secrets.token_hex(2) for _ in range(3))
-    return auth.Gate(store, auth.hash_password(password), secrets.token_urlsafe(48)), password
+    return auth.Gate(store, auth.hash_password(password), secrets.token_urlsafe(48), door=door), password
 
 
 def make_server(app: api.Api, secret: str, port: int = 0, added: Optional[Dict[str, str]] = None,
@@ -122,12 +123,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="default: a free one")
     parser.add_argument("--place", type=place_headers, help='the listener, as "lat,lon,City"')
     parser.add_argument("--lock", action="store_true", help="put the password gate up")
+    parser.add_argument("--open", action="store_true", help="with --lock: the gate is there and its door is open")
     parser.add_argument("--no-proxy", action="store_true",
                         help="leave the proxy's part to the real one (web/functions/), and print the secret to give it")
     args = parser.parse_args(argv)
+    if args.open and not args.lock:
+        parser.error("--open goes with --lock")
     store = storage.Store(storage.MemoryTable())
     secret = secrets.token_urlsafe(32)
-    gate, password = throwaway_gate(store) if args.lock else (NoGate(), "")
+    gate, password = throwaway_gate(store, auth.OPEN if args.open else "") if args.lock else (NoGate(), "")
     server = make_server(api.Api(store, gate, secret=secret, api_key=os.environ.get("YOUTUBE_API_KEY", "")),
                          secret, args.port, args.place, proxied=not args.no_proxy)
     print(f"http://127.0.0.1:{server.server_address[1]}", flush=True)

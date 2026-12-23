@@ -7,6 +7,10 @@
 Both are settings of the API function (template.yaml). Without either, or with one that makes no
 sense, `Gate.ready` is false and api.py refuses everyone.
 
+**The door** (#280). With the setting DOOR on exactly `open`, everyone is let in without the password. Missing,
+misspelt or anything else means that the password is wanted. The other two settings are needed in either case, so an
+open door lets nobody into a site that is not set up, and shutting it brings the same password and sessions back.
+
 **The cookie** is `<when it runs out>.<signature>`. The signing key is made from COOKIE_KEY and
 PASSWORD_HASH together, so a new password (or the same one hashed again) ends every session there is.
 Nothing about a session is stored, so logging out clears the cookie of that browser and no other.
@@ -37,6 +41,7 @@ SESSION_SECONDS = 30 * 24 * 3600
 WINDOW = 15 * 60
 TRIES = 10
 TRIES_BY_ALL = 200
+OPEN = "open"                   # the one word that opens the door
 MIN_KEY = 32                    # characters of COOKIE_KEY
 MIN_PASSWORD = 12               # characters, asked of a new one
 MAX_PASSWORD = 200
@@ -82,14 +87,14 @@ def hash_password(password: str, log_n: int = LOG_N) -> str:
 class Gate:
     """The shared password. api.py asks `ready`, then `lets_in`, and hands it the /api/auth routes."""
 
-    mode = "passphrase"
-
     def __init__(self, store: storage.Store, password_hash: str = "", cookie_key: str = "",
-                 clock: Callable[[], float] = time.time):
+                 clock: Callable[[], float] = time.time, door: str = ""):
         self.store, self.clock = store, clock
         self._hash = _HASH.fullmatch((password_hash or "").strip())
         key = (cookie_key or "").strip()
         self.ready = bool(self._hash) and len(key) >= MIN_KEY
+        self.open = door == OPEN
+        self.mode = "open" if self.open else "passphrase"
         self._key = hmac.digest(key.encode("utf-8"), (password_hash or "").strip().encode("utf-8"), "sha256")
         self._used_up: Dict[str, int] = {}      # who has no tries left, and in which window
 
@@ -101,7 +106,7 @@ class Gate:
         return f"{COOKIE}={value}; Path=/; Max-Age={seconds}; HttpOnly; Secure; SameSite=Lax"
 
     def lets_in(self, cookies: Mapping[str, List[str]]) -> bool:
-        return self.ready and any(self._good(value) for value in cookies.get(COOKIE, ()))
+        return self.ready and (self.open or any(self._good(value) for value in cookies.get(COOKIE, ())))
 
     def _good(self, value: str) -> bool:
         expires, _, signature = value.partition(".")
