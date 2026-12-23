@@ -11,14 +11,24 @@
 //   ONAIR_API_URL        the Function URL (or a loopback address, for trying it on this computer)
 //   ONAIR_PROXY_SECRET   the template's ProxySecret, 32 characters or more
 //
+// The brake and the other rules at Cloudflare are rules of the site's own domain (docs/going-live.md, step 8), and
+// this function is reached at the Pages project's addresses too. So at any address but the domain it answers only
+// our own check after a deploy, which sends a third secret of the project (#310):
+//   ONAIR_CHECK_SECRET   32 characters or more, the same as in GitHub's environment `public-site`
+// Without that setting every address is answered, as before there was one: a deploy must never depend on it. The domain
+// never looks at it. A refusal carries GATE, by which hosted/autodeploy.py knows it from a site that is not well.
+//
 // It never answers 502 or 504, not even when api.py does: at a domain of its own Cloudflare puts its own words
 // ("error code: 502") in place of the body of those two. 503 it leaves as it was sent.
 //
 // It writes no log line at all: there would be an address, a place or a secret near every one of them.
 
+import site from '../../site.json';
+
 export interface Env {
   ONAIR_API_URL?: string;
   ONAIR_PROXY_SECRET?: string;
+  ONAIR_CHECK_SECRET?: string;
 }
 
 /** The part of Cloudflare's request that is used here: where it thinks the visitor is, all of it text. */
@@ -35,6 +45,9 @@ export interface Context {
 
 export const MAX_BODY = 4096; // bytes, as MAX_BODY in hosted/api.py
 export const MIN_SECRET = 32;
+export const CHECK = 'x-onair-check'; // the check's secret comes in this one, and goes no further
+export const GATE = 'x-onair-gate';
+const DOMAIN = new URL(site.address).hostname;
 // The function has 15 seconds (hosted/template.yaml) and the page waits 15 for a read and 25 for the rest.
 export const READ_WAIT = 14_000;
 export const WRITE_WAIT = 20_000;
@@ -125,7 +138,26 @@ async function readBody(request: Request): Promise<Uint8Array | null> {
   return body.slice(0, length);
 }
 
+/** Are the two the same? Compared as hashes and to the end, so the time it takes tells nothing about the secret. */
+async function same(one: string, other: string): Promise<boolean> {
+  const hash = async (text: string) =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  const [a, b] = await Promise.all([hash(one), hash(other)]);
+  return a.reduce((differs, byte, i) => differs | (byte ^ (b[i] ?? 0)), 0) === 0;
+}
+
+/** May this address be answered? A secret that is set but too short to be one lets nobody in. */
+async function allowed(request: Request, setting: string | undefined): Promise<boolean> {
+  if (new URL(request.url).hostname === DOMAIN) return true;
+  const secret = (setting ?? '').trim();
+  if (!secret) return true;
+  return secret.length >= MIN_SECRET && (await same(request.headers.get(CHECK) ?? '', secret));
+}
+
 async function forward({ request, env }: Context): Promise<Response> {
+  if (!(await allowed(request, env.ONAIR_CHECK_SECRET))) {
+    return say(403, `On Air is at ${site.address}`, { [GATE]: 'shut' });
+  }
   const origin = apiOrigin(env.ONAIR_API_URL);
   const secret = (env.ONAIR_PROXY_SECRET ?? '').trim();
   if (!origin || secret.length < MIN_SECRET || !/^[\x21-\x7e]+$/.test(secret)) {

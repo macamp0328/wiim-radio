@@ -129,7 +129,9 @@ nothing. An answer that is not `api.py`'s own (AWS out of room, or switched off)
 of its own Cloudflare puts its own text in place of those. Its settings
 are two secrets of the Pages project, `ONAIR_API_URL` and `ONAIR_PROXY_SECRET`: without good ones it answers 503. A request
 without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
-it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
+it shuts the site, it does not open it. A third, `ONAIR_CHECK_SECRET`, is for the Pages project's own addresses, which are not under the domain's rules at
+Cloudflare: there only the check after a deploy is answered, and all others get 403 (#310). The domain never looks at it, and without
+it every address is answered. The listener is kept nowhere and logged nowhere.
 
 ## Listener counts
 
@@ -377,7 +379,7 @@ has no cap of its own until AWS raises that.
   release of one of those packages, taken in when the pin is raised, could put up another page or proxy, and that proxy would see the
   secret between Cloudflare and AWS. A new version goes in `WRANGLER` (`deploy.py`) and `wrangler/` together; then
   `npm install --package-lock-only --ignore-scripts` in that folder.
-- **No secret of the site is needed.** Cloudflare's [settings stay from one deployment to the next](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth);
+- **No secret of the site is needed,** but for the one the check shows at the Pages address (`ONAIR_CHECK_SECRET`, `autodeploy.Site`; a deploy is well without it too). Cloudflare's [settings stay from one deployment to the next](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth);
   if they ever did not, the proxy would answer 503, the check would fail and the page would go back.
 - **The door** (above) is asked for in both states: shut, a 401 that names no station; open, every station and a round of the poller in the last two minutes.
   A site that was put back is older than the code that checks it, so there it is enough that it has stations at all.

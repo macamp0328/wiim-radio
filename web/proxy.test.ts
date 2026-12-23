@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiOrigin,
+  CHECK,
   type Context,
   type Env,
+  GATE,
   MAX_BODY,
   onRequest,
   READ_WAIT,
   WRITE_WAIT,
 } from './functions/api/[[path]]';
+import { address as DOMAIN } from './site.json';
 
 const SECRET = 'throwaway-secret-of-the-tests-0123456789';
 const API = 'https://abc123.lambda-url.us-east-1.on.aws';
@@ -236,6 +239,63 @@ describe('what it refuses before asking', () => {
       'http://192.168.1.4:8787',
     ])
       expect(apiOrigin(no), String(no)).toBeNull();
+  });
+});
+
+describe('who is answered at which address (#310)', () => {
+  const KEY = 'throwaway-check-secret-0123456789abcdef';
+  const PAGES = 'https://impressivelyadequate.pages.dev';
+  const PREVIEW = 'https://0a1b2c3d.impressivelyadequate.pages.dev';
+  const at = (site: string, setting?: string, key?: string, init: RequestInit = {}) =>
+    onRequest({
+      request: new Request(`${site}/api/now`, {
+        ...init,
+        headers: key === undefined ? {} : { [CHECK]: key },
+      }),
+      env: { ...ENV, ONAIR_CHECK_SECRET: setting },
+    } as Context);
+
+  it.each([undefined, '', KEY, 'short'])(
+    'the domain answers everyone, whatever the setting is: %s',
+    async (setting) => {
+      for (const key of [undefined, 'wrong', KEY]) {
+        const answer = await at(DOMAIN, setting, key);
+        expect(answer.status).toBe(200);
+        expect(answer.headers.has(GATE)).toBe(false);
+      }
+    },
+  );
+
+  it.each([PAGES, PREVIEW, `${DOMAIN}.`, `${DOMAIN}.evil.example`, 'https://www.radio.example'])(
+    '%s answers only the check',
+    async (site) => {
+      for (const key of [undefined, '', 'wrong', `${KEY}x`, KEY.slice(1), KEY.toUpperCase()]) {
+        for (const method of ['GET', 'POST', 'OPTIONS']) {
+          const answer = await at(site, KEY, key, { method });
+          expect(answer.status).toBe(403);
+          expect(answer.headers.get(GATE)).toBe('shut');
+          expect(answer.headers.get('cache-control')).toBe('no-store');
+          expect(await answer.text()).not.toContain(KEY);
+        }
+      }
+      expect(upstream).not.toHaveBeenCalled();
+      expect((await at(site, `${KEY}\n`, KEY)).status).toBe(200);
+      expect(JSON.stringify([...sent().headers])).not.toContain(KEY);
+    },
+  );
+
+  it.each([undefined, '', ' \n'])(
+    'without the setting every address answers, as before: %j',
+    async (setting) => {
+      for (const site of [PAGES, PREVIEW, 'http://127.0.0.1:8788', 'http://localhost:8788'])
+        expect((await at(site, setting)).status).toBe(200);
+      expect((await at(PAGES, setting, KEY)).status).toBe(200);
+      expect(JSON.stringify([...sent().headers])).not.toContain(KEY);
+    },
+  );
+
+  it('a setting too short to be a secret lets nobody in but at the domain', async () => {
+    expect((await at(PAGES, 'short', 'short')).status).toBe(403);
   });
 });
 
