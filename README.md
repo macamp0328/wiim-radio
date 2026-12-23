@@ -287,6 +287,8 @@ from how the stations report:
   the address it asks. Without that, WWOZ showed one song for half an hour and most of the rest
   never reached its list.
 - Songs played while the Mac was off or asleep are not in the list.
+- When a station leaves the lineup, the songs on file for it are kept for good, in `history/kept/`. If it
+  comes back, its list goes on from them.
 - WNCU's song title is read from the audio stream itself, so the dashboard opens that stream for
   a moment about 1,400 times a day.
 
@@ -354,7 +356,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
 | `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
@@ -362,7 +364,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"listener_place": "off"` to stop it looking up which city it is in (see "Where you are, for the signal map"), `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
-| `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. |
+| `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |

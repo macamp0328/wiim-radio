@@ -16,7 +16,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   badges.py             Station badges from the song log (the Christmas tree), sent as `badges` in `/api/now`
   christmas_songs.py    Christmas songs the words in badges.py miss, one a line
   art.py                Cover art for songs whose station sends none (MusicBrainz + Cover Art Archive), looked up off the card's path
-  history.py            Rolling 30-day JSONL song log (`history/YYYY-MM-DD.jsonl`); `entry_for` + `is_new_play` are its rules for any store
+  history.py            JSONL song log, 31 days (`history/YYYY-MM-DD.jsonl`), and for good in `history/kept/` once a station has left; `entry_for` + `is_new_play` are its rules for any store
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)
   place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
   youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
@@ -44,6 +44,7 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   wrangler/             Cloudflare's wrangler for that workflow, pinned with a lockfile
   check_site.py         Read-only check of the live site and every stream (`python3 -m hosted.check_site`; `--streams` needs no site)
   first.yaml            The $1 budget alert and the bucket for the code, made before template.yaml
+  shelf.py              Keeps the songs of stations that have left the lineup, from the guide refresher
   package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
   template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
   tests/                Offline tests, run by dev.py check and not by the Mac's preflight

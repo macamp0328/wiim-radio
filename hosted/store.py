@@ -8,8 +8,10 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
 
     pk                              sk              data                            kept
     NOW                             <station>       {"entry", "health", "on",       until replaced
-                                                     "looked", "badges", "art"}
-    HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days
+                                                     "looked", "badges", "art"},
+                                                     and "kept" once it has left: shelf.py
+    HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days; for good once its
+                                                                                    station has left: shelf.py
     GUIDE                           <station>       what `Guide.held` gives         until replaced
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
@@ -114,10 +116,12 @@ class MemoryTable:
                 self.put(pk, sk, str(int(held["data"]) - 1), held["expires"])
 
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
-              consistent: bool = False) -> List[Item]:
-        """The items under `pk` in the order of `sk`, at most `limit` of them. `consistent` is
-        what a table on AWS needs to be asked for; here every read is."""
-        items = sorted(self._items.get(pk, {}).values(), key=lambda item: item["sk"], reverse=newest_first)
+              consistent: bool = False, after: str = "") -> List[Item]:
+        """The items under `pk` in the order of `sk`, at most `limit` of them, and only those whose
+        `sk` comes after `after` when it is given. `consistent` is what a table on AWS needs to be
+        asked for; here every read is."""
+        items = sorted((item for item in self._items.get(pk, {}).values() if item["sk"] > after),
+                       key=lambda item: item["sk"], reverse=newest_first)
         return [dict(item) for item in items[:limit]]
 
 
@@ -175,10 +179,13 @@ class DynamoTable:
             pass
 
     def query(self, pk: str, newest_first: bool = False, limit: Optional[int] = None,
-              consistent: bool = False) -> List[Item]:
+              consistent: bool = False, after: str = "") -> List[Item]:
         ask: Dict[str, Any] = {"TableName": self.name, "KeyConditionExpression": "pk = :pk",
                                "ExpressionAttributeValues": {":pk": {"S": pk}},
                                "ScanIndexForward": not newest_first, "ConsistentRead": consistent}
+        if after:
+            ask["KeyConditionExpression"] = "pk = :pk AND sk > :after"
+            ask["ExpressionAttributeValues"][":after"] = {"S": after}
         items: List[Item] = []
         while limit is None or len(items) < limit:
             if limit is not None:
@@ -259,6 +266,22 @@ class Store:
         line written a moment ago, at twice the price."""
         items = self.table.query(f"HISTORY#{name}#{kind}", newest_first=True, limit=limit, consistent=consistent)
         return [json.loads(item["data"]) for item in reversed(items) if self._live(item)]
+
+    def log_from(self, name: str, kind: str, after: str, limit: int) -> List[Item]:
+        """The next `limit` rows of a station's log as they are in the table, oldest first, from past
+        the row `after` ("" for the start). Those that have run out and are still there are among them."""
+        return self.table.query(f"HISTORY#{name}#{kind}", limit=limit, after=after)
+
+    def keep_for_good(self, name: str, kind: str, row: Item) -> None:
+        """Take the end date off one of those rows."""
+        self.table.put(f"HISTORY#{name}#{kind}", row["sk"], row["data"])
+
+    def put_kept(self, name: str, kept: dict) -> None:
+        """How far shelf.py is with a station that has left, beside its last card. `put_station`
+        writes the card without it, so it is gone as soon as the station is back."""
+        card = self.station(name)
+        if card is not None:
+            self._put(NOW, name, {**card, "kept": kept})
 
     # ---- one run at a time -------------------------------------------------------
     def claim(self, job: str, seconds: float) -> Optional[str]:

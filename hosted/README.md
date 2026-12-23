@@ -8,6 +8,7 @@ since 22 Dec 2026**: [`docs/going-live.md`](../docs/going-live.md) is Miles's li
 | :--- | :--- |
 | `store.py` | What is kept between runs, the key layout, and the two tables: in memory, and DynamoDB |
 | `poller.py` | The one-minute poller and the guide refresher |
+| `shelf.py` | Keeps the songs of a station that has left the lineup |
 | `api.py` | The HTTP API behind a Lambda Function URL, the same `/api/*` the page asks the Mac |
 | `listeners.py` | How many are listening to each station right now, and the totals ("Listener counts") |
 | `totals.py` | The command that prints those totals (not bundled) |
@@ -446,9 +447,18 @@ on Lambda, so it starts and ends a few hours before it does in the house. That i
 ## The table
 
 The key layout is at the top of `store.py`. `expires` is the table's TTL attribute: a line of the
-song log goes after 31 days, a song YouTube did not have after 6 hours, a song with no cover art
+song log goes after 31 days (for good once its station has left, below), a song YouTube did not have after 6 hours, a song with no cover art
 after 30 days. DynamoDB deletes "within a
 few days" of that, so `store.py` filters expired items out of every read.
+
+**A station that leaves the lineup** (#257). Its songs are kept for good, in case it is added back. The refresher
+takes the end date off its rows (`shelf.py`), after the schedules in the same run, so the deploy that takes a
+station out starts it. It finds the station by its card, which stays in the table when nobody asks the
+station any more, and notes on that card how far it is. When the station is back, the poller's next card wipes
+the note, its list goes on from the old songs, and those stay: only what it plays from then on goes after 31 days.
+A run looks at 300 rows, oldest first, and writes 5 a second for at most 75 seconds. It may stop anywhere or run
+twice. `{"kept": 300}` in the refresher's log is this at work. Cover art and YouTube links that were
+found have no end date and belong to a song, not to a station, and the listener totals keep their year.
 
 For later: `youtube.Credentials.update` must be one step that no other update can come between, so
 #96 needs a conditional write (a version number on the item), which the tables do not have yet.
@@ -481,6 +491,14 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 81 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
 against 20 provisioned**. All in the same second, it is 61 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
+
+**When a station leaves** (`shelf.py`), its log is written once more, one unit a row. A station with a song every four minutes has
+11,000 rows in 31 days, and its programmes about 750. So four stations are at most some 48,000 rows: 160 runs, about 13 hours at 5
+units a second for a minute in every five, beside the poller's 1.3 and the listeners' 16 at the very worst. The bank covers what
+little that is over 20. Oldest first, each station gets through hours of its log in every five minutes, so its rows are done long before
+they run out. Reading them is about 2,000 units in all. In money it is nothing (the units are provisioned and free), and 160 minutes of the
+function are 2,400 GB-s, once, of the month's 400,000. After that it is one read of the cards every five minutes (2 units), and each card of a
+station that has left adds about 0.1 to the poller's read. The rows kept take about 20 MB of the 25 GB for all four.
 
 **Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each
 station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
