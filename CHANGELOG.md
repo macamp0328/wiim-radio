@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v85 (23 Dec 2026): Who else is listening
+
+- New: on the website, a station's key shows how many are listening to it right now, counting only phones and browsers that are really playing it. It is a number and nothing else: no address, no account, nothing that follows anyone from one day to the next.
+
 ## v84 (23 Dec 2026): Fewer sleeves missed for much played songs
 
 - Fixed: a song with a great many live recordings no longer goes without its sleeve because of which of them MusicBrainz happened to send back.
