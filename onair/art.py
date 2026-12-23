@@ -252,7 +252,7 @@ def find(song: Song) -> str:
     url = _sleeve(groups[:SLEEVES])
     # A much played song has more recordings than one answer holds, mostly concerts, and which
     # hundred come back changes from one asking to the next: ask again without the live ones.
-    if not url and cut and not re.search(r"\blive\b", f"{song.title} {song.album}", re.I):
+    if not url and cut:
         studio = _groups(song, False, studio=True)[0]
         url = _sleeve([group for group in studio if group not in groups[:SLEEVES]][:SLEEVES])
     return url

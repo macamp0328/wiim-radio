@@ -147,10 +147,14 @@ class Find(unittest.TestCase):
         whole = {**search(release("bare"), release("single", kind="Single", date="1999")), "count": 2}
         self.assertEqual(self.run_find(SONG, [first, whole], [False, True]), (art.COVER.format("single"), 2))
 
-    def test_a_whole_answer_or_a_live_song_is_not_asked_again(self):
+    def test_a_whole_answer_is_not_asked_again(self):
         self.assertEqual(self.run_find(SONG, [{**search(), "count": 1}], []), ("", 1))
-        live_song = SONG._replace(title="Close To Me (Live)")
-        self.assertEqual(self.run_find(live_song, [{"recordings": [], "count": 200}], []), ("", 1))
+
+    def test_a_title_with_the_word_live_in_it_is_asked_again_too(self):
+        song = art.Song("Oasis", "Live Forever", "")
+        first = {"recordings": [], "count": 200}
+        whole = search(release("x"), title="Live Forever", artist="Oasis")
+        self.assertEqual(self.run_find(song, [first, whole], [True]), (art.COVER.format("x"), 2))
 
     def test_no_match_is_a_miss_and_a_failure_is_not(self):
         self.assertEqual(self.run_find(SONG, [{}], []), ("", 1))
