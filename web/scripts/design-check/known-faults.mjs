@@ -33,6 +33,13 @@ export const ON_PURPOSE = [
     why: 'The slip is on its way out of its key (#169), so its last line is half out too. The bench holds the film still; on the page it is there for a moment.',
   },
   {
+    check: 'letters',
+    sel: '.slip-line',
+    upTo: 3,
+    at: ['"The paper: in the air"'],
+    why: 'The paper is tilted in this frame and the ruler measures upright boxes, so a wide first letter seems to pass its line. Looked at on 23 Dec 2026: nothing is cut.',
+  },
+  {
     check: 'contrast',
     sel: '.light-letters span',
     why: 'The ON AIR sign is dark when nothing plays (decisions.md, section 2). Its state is said in words for a screen reader.',
