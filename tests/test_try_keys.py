@@ -8,6 +8,7 @@ import threading
 import unittest
 import urllib.error
 from unittest import mock
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -272,6 +273,19 @@ class CommandTests(unittest.TestCase):
     def test_a_slot_with_no_station(self):
         with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
             self.main("999")
+
+    def test_a_key_is_pressed_where_the_dashboard_was_found(self):
+        asked = []
+
+        def urlopen(request, timeout=None):
+            asked.append(getattr(request, "full_url", request))
+            return io.BytesIO(b"{}")
+        with mock.patch.object(tk.urllib.request, "urlopen", urlopen):
+            tk.service.running()
+            tk.post("/api/play/1", {})
+        found, pressed = map(urlsplit, asked)
+        self.assertEqual((pressed.scheme, pressed.netloc), (found.scheme, found.netloc))
+        self.assertEqual(pressed.path, "/api/play/1")
 
     def test_what_the_dashboard_says_is_passed_on_without_addresses(self):
         said = io.BytesIO(b'{"error": "10.0.0.7 did not answer"}')

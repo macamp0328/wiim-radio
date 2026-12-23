@@ -24,6 +24,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 from typing import Callable, List, Optional, Sequence, Tuple
+from urllib.parse import urljoin
 
 from house import service, wiim
 from onair.stations import BY_SLOT
@@ -35,8 +36,8 @@ LOOK = 0.4
 
 
 def post(path: str, body: dict) -> dict:
-    """One request to the running dashboard. Raises muted.Refused with its reason when it says no."""
-    asked = urllib.request.Request(service.SITE + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    """One request to the dashboard that `service.running` found, at the same address. Raises muted.Refused with its reason when it says no."""
+    asked = urllib.request.Request(urljoin(service.VERSION_URL, path), json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(asked, timeout=ANSWER) as r:
             return json.load(r)
