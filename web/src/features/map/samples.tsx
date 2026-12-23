@@ -23,6 +23,28 @@ export function christmas(slots?: number[], set: SampleSet = sampleSet('house'))
   return set;
 }
 
+/** Listeners as the public site sends them, on these slots: one, a few, and a great many. */
+export function listening(set: SampleSet, counts: Record<number, number> = BUSY): SampleSet {
+  for (const st of set.now.stations) {
+    const n = counts[st.slot];
+    if (n !== undefined) st.listeners = n;
+  }
+  return set;
+}
+
+/** Most stations with someone on, the playing one and the crowded east among them. */
+export const BUSY: Record<number, number> = {
+  1: 7,
+  2: 128,
+  4: 12,
+  5: 3,
+  6: 1,
+  7: 2,
+  9: 5,
+  11: 41,
+  13: 1,
+};
+
 /** A few stations with it, the playing one among them. */
 export const A_FEW = [2, 4, 9];
 

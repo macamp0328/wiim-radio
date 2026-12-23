@@ -49,6 +49,10 @@ the song, a clock and a face for each station over the whole screen; tap a face 
 any other touch goes back. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
 
+On the public site, a small number by a station on the map and on the screensaver says how many are
+listening to it, as the number on its key does. Nobody listening is no number, and at home there
+are none.
+
 Each screen has an address of its own (`/#/guide`, `/#/map`, `/#/status` and so on), so Android's
 Back button works as you expect and a screen can be bookmarked.
 

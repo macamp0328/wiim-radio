@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
-import { A_FEW, christmas, FAR_OFF, listenerAt, ON_A_PIN, WithSet } from '../map/samples';
+import {
+  A_FEW,
+  christmas,
+  FAR_OFF,
+  listenerAt,
+  listening,
+  ON_A_PIN,
+  WithSet,
+} from '../map/samples';
 import Screensaver from './index';
 
 /** The screensaver fills its window, so here it fills a box the size of one. */
@@ -48,6 +56,10 @@ export default defineBench({
     {
       name: 'The listener off the map (a VPN)',
       render: () => <WithSet make={() => listenerAt(FAR_OFF)}>{phone}</WithSet>,
+    },
+    {
+      name: 'Listener numbers, with Santa hats',
+      render: () => <WithSet make={() => listening(christmas())}>{phone}</WithSet>,
     },
     {
       name: 'Santa hats on every station',

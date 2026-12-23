@@ -12,7 +12,7 @@ import {
   sampleSet,
 } from '../../api';
 import MapScreen from './index';
-import { A_FEW, christmas, FAR_OFF, listenerAt, ON_A_PIN } from './samples';
+import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN } from './samples';
 
 /** 21 Dec 2026, 18:17 UTC. */
 const NOW = Date.UTC(2026, 11, 21, 18, 17) / 1000;
@@ -298,5 +298,29 @@ describe('Santa hats (#279)', () => {
     const { container } = show(christmas());
     const swinging = hats(container).filter((h) => h.hasAttribute('data-swing'));
     expect(swinging.map((h) => h.closest('[data-chip]')?.getAttribute('data-chip'))).toEqual(['4']);
+  });
+});
+
+describe('listener numbers (#278)', () => {
+  const counts = (c: HTMLElement) =>
+    [...c.querySelectorAll('.map-count')].map((n) => [
+      n.closest('[data-chip]')?.getAttribute('data-chip'),
+      n.textContent,
+    ]);
+
+  it('writes a small number by each station somebody hears, and says it', () => {
+    const { container } = show(listening(sampleSet('house'), { 2: 128, 4: 1, 6: 0 }));
+    expect(counts(container)).toEqual(
+      expect.arrayContaining([
+        ['2', '128'],
+        ['4', '1'],
+      ]),
+    );
+    expect(counts(container)).toHaveLength(2);
+    expect(chip('Tune KEXP 90.3, Seattle. 128 listening')).toBeInTheDocument();
+  });
+
+  it('draws none where the server sends no count, as on the Mac', () => {
+    expect(counts(show().container)).toHaveLength(0);
   });
 });

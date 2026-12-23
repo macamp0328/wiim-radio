@@ -4,10 +4,13 @@
 import { type CSSProperties, useMemo } from 'react';
 import { type DeviceWord, type Place, type StationRow, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
+import { showsListeners } from '../keys/what';
+import { countSides } from '../map/counts';
 import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
 import { useUnit } from '../map/measure';
 import { type HatLook, hatLook, SantaHat } from '../map/SantaHat';
 import { faceSizes, frameFor, layOut, routePath, type Site } from '../map/spread';
+import { tuneName } from '../map/words';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -65,6 +68,24 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
     return spot ? [{ st, spot }] : [];
   });
   const spot = focus ? spots.get(String(focus.slot)) : undefined;
+  // In CSS pixels, for where each listener number goes: the faces' own sizes (screensaver.css).
+  const wide = MAP_WIDTH / unit;
+  const sides = countSides(
+    placed.map(({ st, spot: s }) => {
+      const half =
+        st.slot === focus?.slot ? Math.max(32, 0.116 * wide) / 2 : Math.max(20, 0.064 * wide) / 2;
+      return {
+        id: String(st.slot),
+        x: s.chip.x / unit,
+        y: (s.chip.y - top) / unit,
+        half,
+        in: half * 0.76 - 3,
+        hat: wearsTree(st),
+        count: showsListeners(st) ? st.listeners : null,
+      };
+    }),
+    { left: -10, top: -10, right: wide + 10, bottom: height / unit + 10 },
+  );
   const live = Boolean(focus) && !tuning;
   const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
   const at = spot
@@ -167,7 +188,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             }}
             data-face={st.slot}
             data-state={state}
-            aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}${wearsTree(st) ? '. Christmas music' : ''}`}
+            aria-label={tuneName(st)}
             aria-pressed={st.playing}
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
             onClick={() => onTune(st)}
@@ -177,6 +198,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
               hat={wearsTree(st) ? hatLook(st.slot) : null}
               swing={state === 'playing' && !still}
             />
+            {showsListeners(st) ? (
+              <span
+                className="saver-count"
+                data-side={sides.get(String(st.slot))}
+                aria-hidden="true"
+              >
+                {st.listeners}
+              </span>
+            ) : null}
           </button>
         );
       })}
