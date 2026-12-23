@@ -1,6 +1,7 @@
 """Offline tests for the parsing half of each feed and for the preset XML.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import io
 import os
 import sys
 import unittest
@@ -99,6 +100,148 @@ class IcyTests(unittest.TestCase):
 
         with mock.patch.object(np.urllib.request, "urlopen", return_value=ShortStream()):
             self.assertEqual(np.read_icy_title("https://example.org/stream"), "")
+
+
+class SongByArtistTests(unittest.TestCase):
+    """What WFMU and WKCR put in their streams, as seen on 23 Dec 2026."""
+
+    def parse(self, text):
+        return np.parse_icy(text, "title-by-artist")
+
+    def test_wfmu(self):
+        self.assertEqual(self.parse('"Merry Christmas Mr. Lawrence" by Ryuichi Sakamoto on Buried In The Backseat on WFMU'),
+                         {"title": "Merry Christmas Mr. Lawrence", "artist": "Ryuichi Sakamoto", "show": "Buried In The Backseat"})
+
+    def test_wkcr(self):
+        self.assertEqual(self.parse("Duérmete Niño Bonito by Gabriele Tranchina on Sin Fronteras"),
+                         {"title": "Duérmete Niño Bonito", "artist": "Gabriele Tranchina", "show": "Sin Fronteras"})
+
+    def test_the_joining_words_inside_a_song(self):
+        self.assertEqual(self.parse("Stand by Me by Ben E. King on Night Train"),
+                         {"title": "Stand by Me", "artist": "Ben E. King", "show": "Night Train"})
+        self.assertEqual(self.parse('"Stay on It" by Julius Eastman on Put The Needle On The Record on WFMU'),
+                         {"title": "Stay on It", "artist": "Julius Eastman", "show": "Put The Needle On The Record"})
+        self.assertEqual(self.parse("Blues - Part 2 by Someone on Out to Lunch")["title"], "Blues - Part 2")
+
+    def test_a_dj_talking_over_a_record_is_not_a_song(self):
+        self.assertEqual(self.parse('Your DJ speaks over "Mercy, Mercy, Mercy" by Willie Mitchell on Buried In The Backseat on WFMU'),
+                         {"show": "Buried In The Backseat"})
+        self.assertEqual(self.parse('Quartet "Fate" by Someone on Early Music')["title"], 'Quartet "Fate"')     # WKCR quotes nothing
+
+    def test_a_show_with_no_song_is_never_a_song(self):
+        self.assertEqual(self.parse("Someone talking on Sin Fronteras"), {"show": "Sin Fronteras"})
+        for text in ("WKCR 89.9 FM", "", '"" by  on Show', "Advert - Advert"):
+            self.assertNotIn("title", self.parse(text), text)
+
+
+class ComposerWorkTests(unittest.TestCase):
+    """What WFMT puts in its stream, as seen on 23 Dec 2026."""
+
+    def parse(self, text):
+        return np.parse_icy(text, "composer-work")
+
+    def test_a_piece(self):
+        self.assertEqual(self.parse("Nigel Hess - A Christmas Overture - Royal Phil Orch/John Rutter - A Christmas Festival - Collegium"),
+                         {"artist": "Nigel Hess", "title": "A Christmas Overture", "album": "Royal Phil Orch/John Rutter"})
+
+    def test_a_work_with_a_dash_in_its_name(self):
+        self.assertEqual(self.parse("Composer - Sonata No. 1 - Allegro - Player, p - Album - Label")["title"], "Sonata No. 1 - Allegro")
+
+    def test_anything_shorter_is_not_a_piece(self):
+        for text in ("WFMT - Chicago", "WFMT", "Exploring Music - with Bill McGlaughlin - Hour 1", ""):
+            self.assertEqual(self.parse(text), {}, text)
+
+
+class OpeningAdvertTests(unittest.TestCase):
+    """A stream that plays each new listener an advert, and names its songs only after it (WNXP)."""
+    ADVERT = b"StreamTitle='';StreamUrl='';adw_ad='true';durationMilliseconds='13931';"
+
+    def read(self, *blocks, **more):
+        body = b""
+        for said in blocks:
+            size = -(-len(said) // 16)
+            body += b"audio..." + bytes([size]) + said.ljust(size * 16, b"\0")
+        stream = io.BytesIO(body)
+        stream.headers = {"icy-metaint": "8"}
+        with mock.patch.object(np.urllib.request, "urlopen", return_value=stream) as opened:
+            found = np.read_icy_title("https://example.org/stream", **more)
+        self.assertEqual(opened.call_args[0][0].get_header("User-agent"), np.USER_AGENT)    # it says who it is
+        return found
+
+    def test_the_advert_is_sat_through(self):
+        self.assertEqual(self.read(self.ADVERT, b"", b"", b"StreamTitle='A - B';", sit_through=True), "A - B")
+        self.assertEqual(self.read(self.ADVERT, b"StreamTitle='A - B';"), "")
+
+    def test_an_advert_without_end_is_a_failed_look(self):
+        with mock.patch.object(np, "ADVERT_PATIENCE", -1), self.assertRaises(TimeoutError):
+            self.read(self.ADVERT, self.ADVERT, sit_through=True)
+
+
+class SpinitronTests(unittest.TestCase):
+    """The parts of https://spinitron.com/<CALL> that are read, as they were on 23 Dec 2026."""
+    AT = datetime(2026, 12, 23, 18, 50, tzinfo=timezone.utc).timestamp()        # 10:50 AM in Los Angeles
+    SPIN = ('<tr id="sp-1" class="spin-item" data-spin="{&quot;i&quot;:&quot;X&quot;,&quot;a&quot;:&quot;Malone &amp;amp; Barnes&quot;,'
+            '&quot;s&quot;:&quot;Butterfly&quot;,&quot;r&quot;:&quot;This Is Your Life&quot;}" data-key="1">'
+            '<td class="spin-time"><a href="/KXLU/pl/1/x?sp=1">10:42 AM</a></td><td class="spin-art">\n'
+            '<div class="spin-art-container"><img src="https://is1-ssl.mzstatic.com/a/225x225bb.jpg" alt=""></div></td></tr>')
+    HEAD = ('<div class="playlist-block onair">\n<h4>On air</h4>\n<h3 class="show-title">\n<a href="/KXLU/pl/1/x">DJ Hana</a> </h3>'
+            '<p class="timeslot">Dec 23, 2026 10:00 AM&nbsp;–&nbsp;12:00 PM</p>'
+            '<p class="dj-name">\n With <a href="/KXLU/dj/1/x">thx 4 everything</a> </p>')
+
+    def parse(self, page, at=AT):
+        return np.parse_spinitron(page, "America/Los_Angeles", at)
+
+    def test_the_newest_song(self):
+        older = self.SPIN.replace("Butterfly", "Older").replace("10:42", "10:38")
+        page = self.HEAD + self.SPIN.replace("&amp;amp;", "&amp;") + older + "</div>"
+        self.assertEqual(self.parse(page), {
+            "title": "Butterfly", "artist": "Malone & Barnes", "album": "This Is Your Life", "show": "DJ Hana with thx 4 everything",
+            "art": "https://is1-ssl.mzstatic.com/a/225x225bb.jpg", "started": utc(2026, 12, 23, 18, 42)})
+
+    def test_a_time_before_midnight_read_after_it_is_yesterdays(self):
+        page = self.HEAD + self.SPIN.replace("10:42 AM", "11:58 PM")
+        self.assertEqual(self.parse(page, utc(2026, 12, 24, 8, 1))["started"], utc(2026, 12, 24, 7, 58))
+
+    def test_a_show_with_no_songs_yet(self):
+        self.assertEqual(self.parse(self.HEAD), {"show": "DJ Hana with thx 4 everything"})
+
+    def test_songs_of_an_earlier_show_are_not_on_air(self):
+        earlier = '<div class="playlist-block"><h4>Earlier</h4>' + self.SPIN
+        self.assertEqual(self.parse(self.HEAD + earlier), {"show": "DJ Hana with thx 4 everything"})
+        self.assertEqual(self.parse(earlier), {})
+
+    def test_no_picture_is_no_art(self):
+        page = self.HEAD + self.SPIN.replace("https://is1-ssl.mzstatic.com/a/", "https://spinitron.com/static/pictures/placeholders/")
+        self.assertNotIn("art", self.parse(page))
+
+    def test_a_changed_page_gives_nothing_and_never_raises(self):
+        for page in ("", "<html>Just a moment...</html>", self.HEAD.replace("onair", "on-air") + self.SPIN):
+            self.assertEqual(self.parse(page), {}, page)
+        for spin in ("{", "[]", "null", "{&quot;s&quot;:3}", "{&quot;s&quot;:&quot;Only a title&quot;}"):
+            page = self.HEAD + f'<tr data-spin="{spin}"><td class="spin-time">nonsense</td></tr>'
+            self.assertNotIn("title", self.parse(page), spin)
+        self.assertNotIn("started", self.parse(self.HEAD + self.SPIN.replace("10:42 AM", "25:99 XM")))
+
+
+class WxycTests(unittest.TestCase):
+    SONG = {"entry_type": "track", "add_time": "2026-12-23T18:49:53.113Z", "artist_name": "Tony Allen", "track_title": "Cruising",
+            "album_title": "The Source", "artwork_url": "https://i.discogs.com/x.jpeg"}
+    ON = {"dj_name": "DJ Moo", "show_id": 1, "show_name": None, "specialty": None}
+
+    def test_a_song(self):
+        self.assertEqual(np.parse_wxyc({"entries": [self.SONG], "on_air": self.ON}), {
+            "title": "Cruising", "artist": "Tony Allen", "album": "The Source", "show": "Freeform with DJ Moo",
+            "art": "https://i.discogs.com/x.jpeg", "started": utc(2026, 12, 23, 18, 49, 53)})
+
+    def test_every_other_kind_of_entry_gives_only_the_show(self):
+        for kind in ("talkset", "breakpoint", "show_start", "show_end", "something new"):
+            entry = {"entry_type": kind, "message": "Talkset", "add_time": "2026-12-23T18:35:57.263Z"}
+            self.assertEqual(np.parse_wxyc({"entries": [entry], "on_air": {**self.ON, "show_name": "Backyard BBQ"}}),
+                             {"show": "Backyard BBQ with DJ Moo"}, kind)
+
+    def test_odd_answers_give_no_song_and_never_raise(self):
+        for odd in (None, [], {}, {"entries": None, "on_air": 3}, {"entries": [4]}, {"entries": [{**self.SONG, "track_title": None}]}):
+            self.assertFalse(np.parse_wxyc(odd).get("title"), odd)
 
 
 class CadenceTests(unittest.TestCase):
