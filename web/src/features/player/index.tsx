@@ -12,7 +12,8 @@ import { useTabTitle } from './tabTitle';
  * layer (`createBrowserAudio`, driven by `actions.play` and `actions.stop` while the mode is This
  * phone), so there is one speaker and one truth. This layer adds what the page around the audio
  * needs: the Media Session (lock screen and headset controls), the tab's title (the house's too,
- * tabTitle.ts) and what is said when the signal is gone. Play for a paused phone is in the strip, where the paused thing is.
+ * tabTitle.ts) and what is said when the signal is gone. Play for a paused phone is in the strip,
+ * where the paused thing is.
  */
 export default function Player() {
   const onAir = useOnAir();

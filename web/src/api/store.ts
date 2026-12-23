@@ -1031,7 +1031,7 @@ export function createStore(options: StoreOptions): Store {
       // A phone that plays is being listened to, locked or not: the lock screen must keep up. So
       // must the tab's title while the house plays (#254).
       const { status } = state.phone;
-      const house = snapshot.mode === 'house' && snapshot.houseLive;
+      const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
       if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', onVisible);

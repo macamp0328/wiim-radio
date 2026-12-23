@@ -909,10 +909,15 @@ describe('polling', () => {
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
     expect(n).toBe(3);
+    // A streamer that is still loading is on its way to playing: ask again (a preset pressed
+    // elsewhere).
+    state = 'loading';
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    expect(n).toBe(5);
     // The house stops: one answer says so, and the asking ends.
     state = 'stop';
     await vi.advanceTimersByTimeAsync(REFRESH_MS * 3);
-    expect(n).toBe(4);
+    expect(n).toBe(6);
   });
 
   it('stops asking when nothing is looking any more', async () => {
