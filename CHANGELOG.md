@@ -11,6 +11,26 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v98 (23 Dec 2026): Readers for the songs of eight more stations
+
+- New: On Air can read what WFMU, WKCR, WFMT, WNXP, WXYC, KXLU, WMSE and KALX say they are playing.
+  Nothing on the page changes yet: the stations themselves come in with the new lineup (#257).
+- New: it is a gentle guest. Each of these sources is asked once a minute at most, Spinitron with 10
+  seconds between two requests as it asks, and a site that refuses is left alone for longer each time.
+- Changed: WNCU's stream is asked for its song once a minute at most, also while the page is open, and
+  On Air says who it is when it reads the text in a stream. It used to call itself VLC.
+
+## v97 (23 Dec 2026): A page left open picks up the newest version
+
+- Fixed: a phone that kept On Air open for days stayed on the old page. Now, when you come back to it
+  and this phone isn't playing anything, it quietly loads the newest version (#304). It never
+  interrupts music, and you stay on the same screen. Pages opened before this version still need one
+  reload by hand.
+
+## v96 (23 Dec 2026): A new top for the README
+
+- Changed: the README now opens with what On Air is, a link to the site and one picture, for someone who has never seen it. Running it at home follows (#282).
+
 ## v95 (23 Dec 2026): The site can be opened without its password
 
 - New: `python3 -m hosted.deploy open` lets everyone in without the password, and `python3 -m hosted.deploy shut` asks for it again, the same one as before (#280). Until you run the first, nothing changes: the site stays shut. A later merge keeps it the way you left it.

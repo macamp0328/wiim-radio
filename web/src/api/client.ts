@@ -1,5 +1,6 @@
 // The one place that talks to the server: same-origin, JSON, a timeout on every call, and errors
 // as values (never a throw) that a feature can show in a toast.
+import { beginChange } from './changing';
 import type {
   ApplyResult,
   GuideAnswer,
@@ -79,6 +80,7 @@ export function createClient(options: ClientOptions = {}) {
   ): Promise<Result<T>> {
     const controller = new AbortController();
     let timedOut = false;
+    const ended = method === 'POST' ? beginChange() : undefined;
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
@@ -141,6 +143,7 @@ export function createClient(options: ClientOptions = {}) {
         : { ok: false, error: { kind: 'network', message: NOT_REACHABLE } };
     } finally {
       clearTimeout(timer);
+      ended?.();
     }
   }
 
