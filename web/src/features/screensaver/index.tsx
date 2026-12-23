@@ -14,6 +14,7 @@ import {
   isSong,
   type StationRow,
   safeHref,
+  sounds,
   UNREACHABLE,
   useServerClock,
 } from '../../api';
@@ -162,8 +163,17 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   const reduced = useReducedMotion();
   const held = still ?? reduced;
   const { onAir, tuning: motion } = useTunedOnAir();
-  const { stations, playing, mode, switching, listener, ready, connection, publicSite, actions } =
-    onAir;
+  const {
+    stations,
+    playing: latched,
+    mode,
+    switching,
+    listener,
+    ready,
+    connection,
+    publicSite,
+    actions,
+  } = onAir;
   const now = useServerClock(5000);
   const deviceNow = useDeviceClock();
   const [x, y] = useDrift();
@@ -180,6 +190,8 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   useWakeLock(!preview);
   const leaving = useLeaving(preview);
 
+  // A station waiting for its first tap (#297) is not on this screen's stage.
+  const playing = latched && sounds(latched) ? latched : null;
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;

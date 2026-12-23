@@ -10,6 +10,7 @@ import {
   type PhoneState,
   type StationRow,
   type Switching,
+  sounds,
   UNREACHABLE,
   useOnAir,
   wearsTree,
@@ -72,7 +73,7 @@ export interface MapScreenProps {
 export default function MapScreen({ quiet = false }: MapScreenProps) {
   const {
     stations,
-    playing,
+    playing: held,
     mode,
     switching,
     phone,
@@ -85,6 +86,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   const clip = useId();
 
   const tuningSlot = useTuningSlot(mode, switching, phone);
+  // A station waiting for its first tap (#297) has no route and no rings.
+  const playing = held && sounds(held) ? held : null;
   const tuning = stations.find((s) => s.slot === tuningSlot) ?? null;
   const focus = tuning ?? playing;
 
@@ -117,7 +120,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       id: String(st.slot),
       x: spot.chip.x / unit,
       y: (spot.chip.y - top) / unit,
-      half: st.playing || st.slot === tuningSlot ? 19 : 14,
+      half: sounds(st) || st.slot === tuningSlot ? 19 : 14,
       hat: wearsTree(st),
       count: showsListeners(st) ? st.listeners : null,
     })),
@@ -284,9 +287,9 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                   top: percent(spot.chip.y - top, height),
                 }}
                 data-chip={st.slot}
-                data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}
+                data-state={st.slot === tuningSlot ? 'tuning' : sounds(st) ? 'playing' : 'idle'}
                 aria-label={tuneName(st)}
-                aria-pressed={st.playing}
+                aria-pressed={sounds(st)}
                 // Washed out only when it truly cannot play. While another switch is underway a
                 // chip looks as it did, and a tap says why it waits (as the keys do).
                 aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
@@ -299,8 +302,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                       look={hatLook(st.slot)}
                       x={hatLook(st.slot).side > 0 ? '42%' : '58%'}
                       y="1px"
-                      width={st.playing || st.slot === tuningSlot ? '40px' : '29px'}
-                      swing={st.playing && !tuning}
+                      width={sounds(st) || st.slot === tuningSlot ? '40px' : '29px'}
+                      swing={sounds(st) && !tuning}
                     />
                   ) : null}
                 </span>

@@ -413,4 +413,6 @@ export interface PhoneState {
   status: PhoneStatus;
   /** The signal is gone: the stream dropped or would not start, and did not come back at once. */
   lost?: boolean;
+  /** Paused because the page came back to it (#297): it has not sounded since the page opened. */
+  ready?: boolean;
 }

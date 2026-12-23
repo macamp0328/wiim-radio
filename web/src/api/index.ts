@@ -39,6 +39,7 @@ export {
   songKey,
   songProgress,
   songWords,
+  sounds,
   stateOf,
   thenLine,
   wearsTree,

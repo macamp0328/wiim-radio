@@ -215,3 +215,11 @@ export function needsLook(d: Device): '' | 'firmware changed' | 'presets behind'
 export function wearsTree(st: Pick<Station, 'badges'>): boolean {
   return st.badges?.some((badge) => badge.id === 'christmas') ?? false;
 }
+
+/**
+ * Draw this station as playing. A station waiting for its first tap (#297) has its key down and is
+ * in the strip with Play, and nothing else on the page may say it plays.
+ */
+export function sounds(st: { playing: boolean; ready?: boolean }): boolean {
+  return st.playing && !st.ready;
+}

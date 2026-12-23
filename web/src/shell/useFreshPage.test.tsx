@@ -1,8 +1,9 @@
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleSetName } from '../api';
+import { createSampleStore, OnAirProvider, type SampleSetName, sampleSet } from '../api';
 import { changing } from '../api/changing';
 import { createClient } from '../api/client';
+import { takeReload } from '../api/reload';
 import { nativeShare } from '../api/share';
 import {
   ANSWER_MS,
@@ -349,5 +350,37 @@ describe('any failure', () => {
     asked.mockImplementation(() => page(NEW));
     await comeBack();
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the page it loads', () => {
+  it('is told that the load was its own, so that it starts no sound (#297)', async () => {
+    open();
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(takeReload()).toBe(true);
+    expect(takeReload()).toBe(false);
+  });
+});
+
+describe('a station waiting for its first tap (#297)', () => {
+  it('does not keep a newer version from loading', async () => {
+    const { store } = open();
+    const slot = store.getSnapshot().stations[0]?.slot ?? 0;
+    await act(() => store.getSnapshot().actions.play(slot));
+    act(() => store.getSnapshot().actions.pausePhone());
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    cleanup();
+    const sample = sampleSet('hosted');
+    sample.phone = { slot, status: 'paused', ready: true };
+    const waiting = createSampleStore({ set: sample });
+    render(
+      <OnAirProvider store={waiting.store}>
+        <Page />
+      </OnAirProvider>,
+    );
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

@@ -805,3 +805,20 @@ describe('the Christmas tree sticker (#34)', () => {
     expect(rule).not.toMatch(/animation|transition/);
   });
 });
+
+describe('keys: a station waiting for its first tap (#297)', () => {
+  it('is down, with a dark lamp and no word that it plays', () => {
+    const set = sampleSet('phone');
+    set.phone = { slot: set.phone.slot, status: 'paused', ready: true };
+    const { container } = render(
+      <OnAirSample set={set}>
+        <Keys />
+      </OnAirSample>,
+    );
+    const key = container.querySelector(`[data-station="${set.phone.slot}"]`) as HTMLElement;
+    expect(key).toHaveAttribute('data-latched', 'true');
+    expect(key).toHaveAttribute('data-playing', 'false');
+    expect(key.querySelector('.stkey-lamp')).toHaveAttribute('data-lamp', 'off');
+    expect(key.getAttribute('aria-label')).not.toContain('Playing');
+  });
+});

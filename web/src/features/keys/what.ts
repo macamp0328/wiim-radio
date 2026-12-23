@@ -1,6 +1,6 @@
 // What a station key says about its station: the song box and the spoken name. Plain functions
 // of one station's row, so the same words reach the screen and the screen reader.
-import { isSong, type StationRow, showName } from '../../api';
+import { isSong, type StationRow, showName, sounds } from '../../api';
 import { bare } from '../strip/words';
 
 export interface SongBox {
@@ -107,7 +107,7 @@ export function nameEms(name: string): number {
 export function spokenName(st: StationRow): string {
   const box = songBox(st);
   const head = `${st.name}, ${st.city}.`;
-  const lead = st.tuning ? 'Tuning in.' : st.playing ? 'Playing:' : 'On now:';
+  const lead = st.tuning ? 'Tuning in.' : sounds(st) ? 'Playing:' : 'On now:';
   let said: string;
   switch (box.kind) {
     case 'song':

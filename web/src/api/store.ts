@@ -5,6 +5,7 @@
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import type { ApiError, Client, Result } from './client';
+import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { isSong, leaderOf, songKey } from './helpers';
 import { sampleListeners } from './listeners';
 import type { StoreSeed } from './sample';
@@ -85,6 +86,11 @@ export interface Resource<T> {
 export interface StationRow extends Station {
   /** Latched: playing in the current mode (a phone stream that is loading or paused counts). */
   playing: boolean;
+  /**
+   * This phone holds it since the page was opened and it has not sounded: its key is down, and
+   * nothing on the key says it plays (#297).
+   */
+  ready?: boolean;
   /** Being tuned: the house is switching to it, or this phone's stream is loading. */
   tuning: boolean;
   /** The key may be pressed: the leader is on and no switch is underway (house), or it has a stream (phone). */
@@ -189,6 +195,8 @@ export interface OnAir {
   leader: Device | null;
   savedCount: number;
   youtube: YouTubeStatus | null;
+  /** The station this page came back to stopped, by name: kept, and not playing (#297). */
+  last: string | null;
   /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
   listener: Place | null;
   /** When the server last asked the stations, by its clock; null before the first answer. */
@@ -215,7 +223,7 @@ export interface OnAir {
 
 // ---- the store ----
 
-export interface StoreOptions {
+export interface StoreOptions extends ComeBackOptions {
   client: Client;
   audio: PhoneAudio;
   /** Where the mode is remembered. `null` remembers nothing. Default: the device's local storage. */
@@ -246,6 +254,7 @@ interface State {
   skew: number;
   mode: Mode;
   phone: PhoneState;
+  last: string | null;
   localSwitching: Switching | null;
   stopping: boolean;
   savedKeys: ReadonlySet<string>;
@@ -304,6 +313,7 @@ export function createStore(options: StoreOptions): Store {
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
     phone: options.initial?.phone ?? { slot: null, status: 'stopped' },
+    last: null,
     localSwitching: null,
     stopping: false,
     savedKeys: new Set(seed?.saved?.items.map((i) => songKey(i.title, i.artist)) ?? []),
@@ -371,6 +381,7 @@ export function createStore(options: StoreOptions): Store {
       return {
         ...st,
         playing,
+        ready: phoneHere && Boolean(s.phone.ready),
         tuning: switchingHere || phoneLoading,
         canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
@@ -407,6 +418,7 @@ export function createStore(options: StoreOptions): Store {
       leader,
       savedCount: s.savedCount,
       youtube: now?.youtube ?? null,
+      last: mode === 'phone' ? s.last : null,
       listener: now?.listener ?? null,
       updated: now?.updated || null,
       age,
@@ -428,6 +440,7 @@ export function createStore(options: StoreOptions): Store {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
+    back.sounding(snapshot.phoneLive);
     // Started, stopped or moved: say so now, not at the next round.
     if (countDue()) void refresh();
   }
@@ -547,6 +560,7 @@ export function createStore(options: StoreOptions): Store {
     if (!held) return { patch, guide };
     const to = answer.stations.find((s) => s.name === held.name);
     if (!to) {
+      back.forget();
       patch.phone = { slot: null, status: 'stopped' };
       return { patch, left: held.name, guide };
     }
@@ -596,12 +610,13 @@ export function createStore(options: StoreOptions): Store {
     });
     if (moves) {
       if (moves.left) {
-        stopPhone();
+        dropPhone();
         toast(`${moves.left} has left On Air`);
       }
       if (moves.guide) void loadGuide();
     }
     catchUp(answer);
+    void back.comeBack();
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
     // The public site saves nothing, so it has no list to ask for.
@@ -752,6 +767,7 @@ export function createStore(options: StoreOptions): Store {
     clearTimeout(retryTimer);
     clearTimeout(stallTimer);
     clearTimeout(steadyTimer);
+    back.answered();
     retryTimer = stallTimer = steadyTimer = undefined;
     swapping = false;
     connection++;
@@ -769,10 +785,39 @@ export function createStore(options: StoreOptions): Store {
     );
   }
 
-  function stopPhone(): void {
+  function dropPhone(): void {
     settle();
     set({ phone: { slot: null, status: 'stopped' } });
     audio.stop();
+  }
+
+  function keepPhone(as: Last['as']): void {
+    back.keep(state.now?.stations.find((s) => s.slot === state.phone.slot)?.name, as);
+  }
+
+  // Coming back to the last station (#297) is in `comeback.ts`.
+  const back = createComeBack(options, {
+    remember,
+    audio,
+    now: () => ({
+      now: state.now,
+      locked: state.locked,
+      mode: derive(state).mode,
+      phone: state.phone,
+    }),
+    setPhone: (phone) => set({ phone }),
+    setLast: (last) => set({ last }),
+    settle,
+    connection: () => connection,
+    watchForSilence,
+    lose: () => lose(),
+  });
+
+  /** The person's own Stop: the station is remembered, and stays stopped. */
+  function stopPhone(): void {
+    back.drop();
+    keepPhone('stopped');
+    dropPhone();
   }
 
   /** Silent, with the station kept: asked for, or taken by a call or another app. */
@@ -780,6 +825,7 @@ export function createStore(options: StoreOptions): Store {
     const { slot, status } = state.phone;
     if (slot === null || (status !== 'playing' && status !== 'loading')) return;
     settle();
+    keepPhone('paused');
     set({ phone: { slot, status: 'paused' } });
   }
 
@@ -829,7 +875,7 @@ export function createStore(options: StoreOptions): Store {
     const { slot } = state.phone;
     const url = state.now?.stations.find((s) => s.slot === slot)?.url;
     if (!url) {
-      stopPhone();
+      dropPhone();
       return;
     }
     const mine = ++connection;
@@ -853,6 +899,8 @@ export function createStore(options: StoreOptions): Store {
   async function playPhone(slot: number): Promise<void> {
     const station = state.now?.stations.find((s) => s.slot === slot);
     if (!station) return;
+    back.drop();
+    back.keep(station.name, 'on');
     const { phone } = state;
     const same = phone.slot === slot;
     // Already on it. A stream that is being got back is not: a tap tries at once.
@@ -884,6 +932,8 @@ export function createStore(options: StoreOptions): Store {
       }, STEADY_MS);
       swapping = false;
       heard = true;
+      back.answered();
+      keepPhone('on');
       set({ phone: { slot, status: 'playing' } });
     } else if (event === 'paused') {
       if (!swapping) hold(); // a pause nobody here asked for: a call, another app, the earphones out
@@ -1144,6 +1194,7 @@ export function createStore(options: StoreOptions): Store {
     destroy() {
       stopTimers();
       settle();
+      back.close();
       unlisten();
       listeners.clear();
     },

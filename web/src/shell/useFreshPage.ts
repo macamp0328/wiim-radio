@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 import { useOnAir } from '../api';
 import { changing } from '../api/changing';
+import { markReload } from '../api/reload';
 import type { PhoneState } from '../api/types';
 
 /** Ask at most this often. */
@@ -122,9 +123,10 @@ export function useFreshPage(options: FreshPageOptions = {}): void {
     let touchedAt = -Infinity;
 
     const goodMoment = (): boolean => {
-      const { status } = now.current.phone;
+      const { status, ready } = now.current.phone;
       if (status === 'playing' || status === 'loading') return false;
-      if (status !== 'stopped') {
+      // A station waiting for its first tap (#297) has sounded nowhere: nothing to keep.
+      if (status !== 'stopped' && !ready) {
         if (heldSince.current === null || Date.now() - heldSince.current < HELD_MS) return false;
       }
       if (document.hidden || navigator.onLine === false || now.current.busy) return false;
@@ -142,6 +144,8 @@ export function useFreshPage(options: FreshPageOptions = {}): void {
       asking = false;
       // Looked at again: the answer took a moment, and the moment may have gone.
       if (!live || live === own || !goodMoment() || !firstTry(live)) return;
+      // The page that loads next must start no sound (#297).
+      markReload();
       // The address stays, so the person is on the same screen afterwards.
       if (reload.current) reload.current();
       else window.location.reload();
