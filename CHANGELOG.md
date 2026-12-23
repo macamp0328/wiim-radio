@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v113 (23 Dec 2026): Two fetches may meet
+
+- Fixed: waiting for a deploy no longer fails, and the dashboard no longer reports a problem, because two sessions asked GitHub for the newest version at the same moment. The one that lost tries again a second later, up to twice (#324).
+
 ## v112 (23 Dec 2026): Only the stations have colour
 
 - Changed: a colour on the page now means a station (#228). The page's own keys are cream, Stop
