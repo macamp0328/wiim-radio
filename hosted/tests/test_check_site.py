@@ -72,7 +72,7 @@ class Streams(unittest.TestCase):
         secure = asked.call_args.kwargs["secure"]
         self.assertIn("AES256-GCM-SHA384", {c["name"] for c in secure.get_ciphers()})      # WMSE's only one
         self.assertEqual((secure.verify_mode, secure.check_hostname), (ssl.CERT_REQUIRED, True))
-        self.assertGreaterEqual(secure.minimum_version, ssl.TLSVersion.TLSv1_2)
+        self.assertEqual(secure.minimum_version, ssl.create_default_context().minimum_version)      # no looser than usual
 
     def test_the_streams_alone_are_asked_at_the_addresses_the_page_plays(self):
         with mock.patch.object(check_site, "check_streams") as checked, mock.patch("builtins.print"):
