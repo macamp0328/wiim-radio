@@ -541,7 +541,10 @@ export function createStore(options: StoreOptions): Store {
     const held = was.find((s) => s.slot === phone.slot);
     if (!held) return { patch, guide };
     const to = answer.stations.find((s) => s.name === held.name);
-    if (!to) return { patch, left: held.name, guide };
+    if (!to) {
+      patch.phone = { slot: null, status: 'stopped' };
+      return { patch, left: held.name, guide };
+    }
     if (to.slot !== phone.slot) patch.phone = { ...phone, slot: to.slot };
     return { patch, guide };
   }

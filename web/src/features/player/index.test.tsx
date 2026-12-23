@@ -52,7 +52,7 @@ function setup(
   made.push(store);
   const view = () => store.getSnapshot();
   const ui = (children: React.ReactNode) => <OnAirProvider store={store}>{children}</OnAirProvider>;
-  return { store, audio, kept, view, ui };
+  return { store, server, audio, kept, view, ui };
 }
 
 const slotOf = (s: { view(): { stations: { slot: number; name: string }[] } }, name: string) => {
@@ -397,6 +397,33 @@ describe('the Media Session', () => {
     });
     expect(h.view().phone.slot).toBe(kexp);
   });
+
+  it.each([
+    ['moved', 'KEXP 90.3', (slot: number) => slot + 1],
+    ['left', undefined, () => null],
+  ] as const)(
+    'Play after a Stop goes to the same station, or nowhere: it has %s',
+    async (what, name, to) => {
+      const { handlers } = session();
+      const h = setup('hosted');
+      render(h.ui(<Player />));
+      const was = slotOf(h, 'KEXP');
+      await act(async () => {
+        await h.view().actions.play(was);
+      });
+      await act(async () => handlers.get('stop')?.());
+      // KEXP changes places with the next key, or its key goes to that station.
+      const { now } = h.server.state;
+      now.stations = now.stations.flatMap((st) => {
+        if (st.slot === was) return what === 'moved' ? [{ ...st, slot: was + 1 }] : [];
+        return st.slot === was + 1 ? [{ ...st, slot: was }] : [st];
+      });
+      await act(() => h.view().actions.refresh());
+      await act(async () => handlers.get('play')?.());
+      expect(h.view().phone.slot).toBe(to(was));
+      expect(h.view().playing?.name).toBe(name);
+    },
+  );
 
   it('keeps the controls while House is chosen and this phone still plays', async () => {
     const { handlers } = session();
