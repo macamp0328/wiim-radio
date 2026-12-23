@@ -61,6 +61,7 @@ CHECK_HEADER, GATE_HEADER = "x-onair-check", "x-onair-gate"     # as in web/func
 UNSEEN = ("NOT CHECKED: the stations and songs. Cloudflare challenged this machine at the domain, and the Pages address did not take "
           f"the check's secret, so GitHub has no {CHECK_SECRET} or another one than the Pages project. The page itself is well, "
           "and this alone takes nothing back. To put it right: docs/going-live.md, step 8.")
+FETCH_TRIES = 3                             # how often `wait` makes a fetch that met another one, in all, a second apart
 FAR = 100                                   # commits of main to look back over
 OFF = "The site is switched off on AWS (`python3 -m hosted.deploy off`)"
 HOW = ("To let it through, Miles runs this on his Mac, from a clean copy of main, and reads AWS's list before he says yes:\n"
@@ -585,9 +586,21 @@ class Waiter:
         self.robot.say(f"Live: the site is made of what main has ({live['commit'][:7]} is up; the newest merge is {commit[:7]}).")
         return True
 
+    def fetch(self) -> None:
+        """Every worktree shares origin/main, so a fetch in another one (`service.py wait`, the dashboard) can move it under
+        this one, and git then says "cannot lock ref". That passes by itself, so it alone is tried again (#324)."""
+        for left in reversed(range(FETCH_TRIES)):
+            try:
+                git("fetch", "--quiet", "origin", "main", root=self.root)
+                return
+            except Stop as e:
+                if "cannot lock ref" not in str(e) or not left:
+                    raise
+            self.robot.nap(1)
+
     def look(self) -> Optional[int]:
         """The exit code, or None while it is under way."""
-        git("fetch", "--quiet", "origin", "main", root=self.root)
+        self.fetch()
         commit = newest(None, self.root) or git("rev-parse", "origin/main", root=self.root)
         wanted = made_of("origin/main", self.root)
         # A fork's branch called main makes runs here too, in which every job is skipped.
