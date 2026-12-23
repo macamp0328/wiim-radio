@@ -50,6 +50,7 @@ from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 TURNS_SECONDS = 32      # how far into a round the stations that take turns may be waited for
+TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
 GUIDE_BY = 110          # what it does after them ends by this many seconds into the run
@@ -96,12 +97,22 @@ def gather(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Dict[Hash
 
 def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: float) -> Iterator[Tuple[Station, Answer]]:
     """Ask one station after another on a thread of their own, which starts at once, and hand back each
-    answer as it comes, until `end` on the monotonic clock. Those not asked by then are not named at all."""
-    answers: "queue.Queue[Tuple[Station, Answer]]" = queue.Queue()
+    answer as it comes, until `end` on the monotonic clock. A turn is begun only if the wait at its site
+    (`guest.GAPS`, none for the first) and TURN_REQUEST fit before then: a request sent after the round
+    stopped listening would be wasted. Those not asked are not named at all, and once the thread is
+    done there is no more waiting, so that the rest of the round has the time."""
+    answers: "queue.Queue[Optional[Tuple[Station, Answer]]]" = queue.Queue()     # None: no more will come
 
     def run() -> None:
-        for st in stations:
-            if time.monotonic() > end:
+        try:
+            ask_each()
+        finally:
+            answers.put(None)
+
+    def ask_each() -> None:
+        for i, st in enumerate(stations):
+            wait = guest.GAPS.get(nowplaying.SPACED.get(st.feed, ""), 0) if i else 0
+            if time.monotonic() + wait + TURN_REQUEST > end:
                 return
             try:
                 answers.put((st, (ask(st), None)))
@@ -115,11 +126,14 @@ def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: flo
         thread.start()
 
     def come() -> Iterator[Tuple[Station, Answer]]:
-        for _ in stations if started else ():
+        while started:
             try:
-                yield answers.get(timeout=max(0.01, end - time.monotonic()))
+                answer = answers.get(timeout=max(0.01, end - time.monotonic()))
             except queue.Empty:
                 return
+            if answer is None:
+                return
+            yield answer
     return come()
 
 

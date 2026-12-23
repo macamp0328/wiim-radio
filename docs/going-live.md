@@ -1,7 +1,7 @@
 # Going live
 
 How On Air goes on the internet at `impressivelyadequate.com` (#94), what each step makes, what it costs
-and how to undo it. **It is live since 22 Dec 2026.** To have merges go live by themselves, see "Once"; for all else, "Afterwards". How it works inside is in
+and how to undo it. **It is live since 22 Dec 2026, and open without a password since 23 Dec 2026.** To have merges go live by themselves, see "Once"; for all else, "Afterwards". How it works inside is in
 [`hosted/README.md`](../hosted/README.md).
 
 Two companies are involved. **Cloudflare** has your domain and will hand out the page. **AWS** will run
@@ -126,8 +126,21 @@ the typing is yours. They run from a clean copy of `main`.
 7. **Always https.** The domain, SSL/TLS, Edge Certificates, Always Use HTTPS: on. *Undo:* off.
 
 8. **One brake (worth it, not needed).** The domain, Security, rate limiting rules: when the path starts with `/api/`,
-   more than 100 requests in 10 seconds from one address, block. The free plan has one such rule. It keeps one person
-   from using up the day's 100,000. *Undo:* delete the rule.
+   more than 100 requests in 10 seconds from one address, block. The free plan has one such rule. It slows down one
+   person who would use up the day's 100,000; it does not make that impossible. *Undo:* delete the rule. On since 23 Dec 2026, blocking for 10 seconds, the only
+   length the free plan has. A fast test from one computer meets it too: the answer is then 429.
+
+   **Three more, all free and set on 23 Dec 2026** (#281):
+   - **Only the USA for now.** Security rules, custom rule "Only the USA for now": everything at `impressivelyadequate.com` is blocked when
+     `ip.src.country ne "US" and ip.src.asnum ne 8075`. AS8075 is Microsoft's network, where GitHub's machines run:
+     without it, a check after a deploy from a machine abroad would fail and take a good deploy back. *Undo:* disable
+     the rule (#307).
+   - **Both this rule and the brake cover `impressivelyadequate.com` only,** not the Pages project's own address, which
+     is Cloudflare's. So take them as brakes, not as locks. Closing that is #310.
+   - **No email comes from this domain.** Three TXT records under DNS (SPF, DKIM and DMARC) tell mail services to
+     refuse any that claims to. Change them first if the domain is ever to send email. *Undo:* delete the three.
+   - **DNSSEC** (DNS, Settings), so that nobody can forge the domain's address. *Undo:* disable it there, and do that
+     well before moving the domain to another company.
 
 9. **Check the real address:**
 
