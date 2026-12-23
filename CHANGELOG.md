@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v91 (23 Dec 2026): The design drawings are in the repository
+
+- New: the drawings made for looks that were still open are in `docs/design/drawings/`, with every picture, what each option gains and costs, and what was picked. New drawings are kept there too.
+
 ## v90 (23 Dec 2026): Stop on every screen
 
 - New: the red Stop key stays in the same corner over More, Status, Saved songs, the map, the Guide, Last 10 and the screensaver. It stops the sound and leaves you where you are (#237).
