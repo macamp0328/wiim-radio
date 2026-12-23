@@ -58,23 +58,32 @@ song data **only where the feed is undocumented**. Volume jumps can wait.
 **Call letters are hard to tell apart**: Miles kept mixing them up while choosing. The table above is how he could tell the
 stations apart, so the city and a few words may serve listeners better than the letters.
 
-### A suggested order (not agreed yet)
+### The order (agreed 23 Dec 2026)
 
-Slots 1 to 12 are also the WiiM presets. They are all music, grouped by sound. None of the 8 new stations has been
-played on a WiiM yet, so try each one before it becomes a preset. KALX and WMSE, the two most likely to be refused, sit
-below slot 12.
+Mixed on purpose, not grouped by style: moving along it should feel like turning a dial.
 
 | Slot | Station | Slot | Station |
 | --- | --- | --- | --- |
-| 1 | KUTX | 10 | WKCR |
-| 2 | KEXP | 11 | WNCU |
-| 3 | The Current | 12 | WFMT |
-| 4 | WXPN | 13 | KALX |
-| 5 | WYEP | 14 | WMSE |
-| 6 | WFMU | 15 | WNXP |
-| 7 | WXYC | 16 | WUNC |
-| 8 | KXLU | 17 | 104.5 Dave FM |
-| 9 | WWOZ | | |
+| 1 | KUTX, Austin | 10 | KXLU, Los Angeles |
+| 2 | WFMU, Jersey City | 11 | WYEP, Pittsburgh |
+| 3 | KEXP, Seattle | 12 | WNCU, Durham |
+| 4 | WWOZ, New Orleans | 13 | 104.5 Dave FM, Helena |
+| 5 | WFMT, Chicago | 14 | WMSE, Milwaukee |
+| 6 | WXYC, Chapel Hill | 15 | WXPN, Philadelphia |
+| 7 | The Current, Minneapolis | 16 | KALX, Berkeley |
+| 8 | WKCR, New York | 17 | WNXP, Nashville |
+| 9 | WUNC, Chapel Hill news | | |
+
+What it balances, for whoever adds or moves a station later:
+
+- **Style:** no two neighbours share one, and the first six stations cover five.
+- **Easy and adventurous:** a challenging station is always followed by an easier one.
+- **Place:** never the same region twice in a row, and the three local stations are spread out (6, 9, 12).
+- **Loudness:** jumps are kept small where possible. The biggest measured is about 10 dB, from slot 7 to 8.
+- **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. None of the 8 new stations has been played on a
+  WiiM yet, so try each one before it becomes a preset. KALX and WMSE, the two most likely to be refused, sit below slot 12.
+
+Today the key colours run through the rainbow in slot order. This order mixes them, which suits a shuffled dial.
 
 ## The radio field in short
 
