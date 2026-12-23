@@ -54,6 +54,7 @@ def check_tls() -> None:
         pass
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
 NOT_A_SONG = "RETURN_TO_PROGRAM"       # and one that only says the programme is back on
+ADVERT = "advert"                      # "Advert - Advert": the stream is in an advert (WQXR, 22 Dec 2026)
 PROGRAMME = "programme"                # the `kind` of an answer that names a show, not a song
 NOTHING = "Nothing reported right now"  # the note when a feed answers and names neither a song nor a show
 
@@ -136,6 +137,8 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
     if BREAK_MARKER in text.upper():
         return {"note": "Station break"}
     parts = [p.strip() for p in text.split(" - ")]
+    if all(p.casefold() == ADVERT for p in parts):    # every part, so a song with the word in its title stays
+        return {}
     if len(parts) < 2:
         return {"title": text}
     if order == "title-artist":
@@ -148,10 +151,20 @@ def fetch_icy(st: Station) -> Info:
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
+def cadence_hosts(hosts, show: str) -> str:
+    """Cadence's `hosts`, a list of names, as one line. "" where it is missing or odd. A name the
+    show's title already says ("The Dave Koz Radio Show") is left out."""
+    listed = hosts if isinstance(hosts, list) else []
+    title = (show or "").lower()
+    names = (h.strip() for h in listed if isinstance(h, str))
+    return ", ".join(n for n in names if n and n.lower() not in title)
+
+
 def _cadence_show(data: dict) -> str:
     on = data.get("onNow") or {}
-    hosts = ", ".join(on.get("hosts") or [])
-    return (on.get("programName") or "") + (f" with {hosts}" if hosts else "")
+    name = on.get("programName") or ""
+    hosts = cadence_hosts(on.get("hosts"), name)
+    return name + (f" with {hosts}" if hosts else "")
 
 
 def parse_cadence_song(data: dict) -> Info:
@@ -172,7 +185,8 @@ def parse_cadence_program(data: dict) -> Info:
     on = data.get("onNow") or {}
     if not on.get("programName"):
         return {}
-    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "kind": PROGRAMME}
+    return {"title": on["programName"], "artist": cadence_hosts(on.get("hosts"), on["programName"]) or None,
+            "kind": PROGRAMME}
 
 
 def fetch_cadence(st: Station) -> Info:
@@ -275,14 +289,26 @@ def parse_current(page: str) -> Info:
             **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
 
 
+def parse_current_stream(text: str) -> Info:
+    """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
+    hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
+    one side ("The Current-") it is the station naming itself, not a song."""
+    info = parse_icy(text)
+    if not info or "note" in info:       # empty, an advert or a break; its song and artist cuts are not ours
+        return info
+    if text.count("-") != 1:
+        return {"title": text}
+    title, artist = (p.strip() for p in text.split("-"))
+    return {"title": title, "artist": artist} if title and artist else {}
+
+
 def fetch_current(st: Station) -> Info:
     try:
         info = parse_current(http_get("https://www.thecurrent.org/playlist/the-current", timeout=8))
     except Exception:
         info = {}
     if not info.get("title"):   # fall back to the MP3 mount, which carries a "Title-Artist" string
-        text = read_icy_title("https://current.stream.publicradio.org/current.mp3")
-        info = {"title": text} if text else {}
+        info = parse_current_stream(read_icy_title("https://current.stream.publicradio.org/current.mp3"))
     return info
 
 

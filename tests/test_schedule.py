@@ -298,6 +298,17 @@ class NprTests(unittest.TestCase):
                          [("20 19:00", "20 22:00", "Barb Steinberg"), ("20 22:00", "21 01:00", "Roots & Rhythm")])
         self.assertEqual(schedule.parse_cadence_day({}), [])
 
+    def test_cadence_day_names_the_hosts(self):
+        times = {"start": {"utc": "2026-12-20T19:00:00Z"}, "end": {"utc": "2026-12-20T22:00:00Z"}}
+        def hosts(name, sent):
+            data = {"episodes": [{"episode": {"programName": name, **times}, "hosts": sent}]}
+            return schedule.parse_cadence_day(data)[0].get("host")
+        self.assertEqual(hosts("Singers Unlimited", ["Lezlie Harrison", "Janis Sigel"]), "Lezlie Harrison, Janis Sigel")
+        self.assertIsNone(hosts("The Dave Koz Radio Show", ["Dave Koz"]))
+        self.assertEqual(hosts("The Dave Koz Radio Show", ["Dave Koz", "Pat Prescott"]), "Pat Prescott")
+        for odd in (None, [], "Gary Walker", [None, 3, {"name": "x"}], 7, {}):
+            self.assertIsNone(hosts("Daybreak", odd), odd)
+
 
 class WeeklySourceTests(unittest.TestCase):
     KEXP = {"count": 4, "results": [

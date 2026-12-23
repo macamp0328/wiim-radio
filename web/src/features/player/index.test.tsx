@@ -13,7 +13,7 @@ import {
 } from '../../api';
 import { BASE_NOW } from '../../api/fixtures/sets';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
-import { ANTENNA_JOKES, hasDial } from './antenna';
+import { ANTENNA_JOKES } from './antenna';
 import Player, { PlayerSwitch } from './index';
 import { mediaFields } from './mediaSession';
 import { look } from './picture';
@@ -102,7 +102,7 @@ describe('the switch', () => {
     render(h.ui(<PlayerSwitch />));
     fireEvent.click(screen.getByRole('button', { name: /this phone/i }));
     expect(h.view().mode).toBe('phone');
-    expect(kept.get('mode')).toBe('device'); // the key today's page uses, so both agree
+    expect(kept.get('mode')).toBe('device'); // the value phones already hold
     expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -223,22 +223,21 @@ describe('the phone audio states', () => {
     expect(second).not.toBe(first);
   });
 
-  it('tells no antenna joke for a station with no number on the dial', async () => {
+  it.each([
+    ['a web-only channel', false],
+    ['a station an older server says nothing about', undefined],
+  ])('tells no antenna joke for %s', async (_, signal) => {
     const h = setup('hosted', { start: 'hold' });
     render(h.ui(<Player />));
+    const station = h.view().stations.find((s) => s.name.includes('KEXP'))!;
+    if (signal === undefined) delete station.look!.signal;
+    else station.look!.signal = signal;
     await act(async () => {
-      await h.view().actions.play(slotOf(h, 'KCRW'));
+      await h.view().actions.play(station.slot);
     });
     act(() => h.audio.emit('error'));
     expect(screen.getByRole('button', { name: /try .*again/i })).toBeInTheDocument();
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
-  });
-
-  it('knows a dial number from another number', () => {
-    for (const name of ['KUTX 98.9', 'WQXR 105.9', '104.5 Dave FM'])
-      expect(hasDial(name)).toBe(true);
-    for (const name of ['KCRW Eclectic24', 'Radio 1', 'The Current'])
-      expect(hasDial(name)).toBe(false);
   });
 
   it('leaves Play to the strip while paused, and the PHONE key plays too', async () => {

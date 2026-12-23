@@ -14,8 +14,6 @@ import type {
   Switching,
   SyncResult,
   VersionAnswer,
-  YouTubeConfigBody,
-  YouTubeConfigResult,
 } from './types';
 
 /** What went wrong, as a value. `message` is plain words that are safe to show on screen. */
@@ -77,6 +75,7 @@ export function createClient(options: ClientOptions = {}) {
     path: string,
     body?: unknown,
     timeout = method === 'GET' ? readTimeout : writeTimeout,
+    headers?: Record<string, string>,
   ): Promise<Result<T>> {
     const controller = new AbortController();
     let timedOut = false;
@@ -86,6 +85,7 @@ export function createClient(options: ClientOptions = {}) {
     }, timeout);
     try {
       const init: RequestInit = { method, signal: controller.signal, cache: 'no-store' };
+      if (headers) init.headers = headers;
       if (body !== undefined) {
         init.headers = { 'Content-Type': 'application/json' };
         init.body = JSON.stringify(body);
@@ -146,7 +146,15 @@ export function createClient(options: ClientOptions = {}) {
 
   return {
     // ---- reads ----
-    now: () => call<NowAnswer>('GET', '/api/now'),
+    /** `listening`: what a page that is playing says, for the public site's counts (#98). */
+    now: (listening?: string) =>
+      call<NowAnswer>(
+        'GET',
+        '/api/now',
+        undefined,
+        readTimeout,
+        listening ? { 'X-Listening': listening } : undefined,
+      ),
     /** What a station played before now. Works for any slot in the lineup, not only the playing one. */
     history: (slot: number) => call<HistoryAnswer>('GET', `/api/history/${slot}`),
     guide: () => call<GuideAnswer>('GET', '/api/guide'),
@@ -175,8 +183,6 @@ export function createClient(options: ClientOptions = {}) {
     syncSaved: () => call<SyncResult>('POST', '/api/saved/sync'),
     /** Back up, then write the lineup to one streamer. Only the Status screen's button calls this. */
     applyPresets: (ip: string) => call<ApplyResult>('POST', '/api/presets/apply', { ip }, 40_000),
-    youtubeConfig: (body: YouTubeConfigBody) =>
-      call<YouTubeConfigResult>('POST', '/api/youtube/config', body),
   };
 }
 

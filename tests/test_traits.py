@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from onair import history                                             # noqa: E402
 from onair import nowplaying as np                                    # noqa: E402
 from onair import traits                                              # noqa: E402
 from onair.stations import BY_SLOT, PRESETS, STATIONS, Station   # noqa: E402
@@ -110,7 +111,7 @@ class LineupTraitTests(unittest.TestCase):
         self.assertEqual(names("marks_breaks", YES), ["KUTX"])
         self.assertEqual(names("stream_text", "song"), ["KUTX", "KEXP", "The", "WFUV", "WYEP", "WBGO", "WNCU", "WQXR"])
         self.assertEqual(names("stream_text", "empty"), ["KCRW", "WWOZ", "104.5"])
-        self.assertEqual(names("stream_text_order", "title-artist"), ["KUTX", "The", "WNCU"])
+        self.assertEqual(names("stream_text_order", "title-artist"), ["KUTX", "The", "WBGO", "WNCU"])
         self.assertEqual(names("timing", "start_and_length"), ["KUTX", "The", "WYEP", "WWOZ", "WBGO", "WQXR"])
         self.assertEqual(names("timing", "start_only"), ["KEXP", "KCRW", "WXPN", "WFUV", "104.5"])
         self.assertEqual(names("timing", "none"), ["WNCU", "WUNC"])
@@ -172,6 +173,20 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
             self.assertEqual(np.fetch_icy(station(traits={"stream_text_order": "title-artist"}))["artist"], "Pat Metheny Trio")
             self.assertEqual(np.fetch_icy(station())["artist"], "Giant Steps")
 
+    def test_wbgo_s_stream_names_the_title_first(self):
+        with mock.patch.object(np, "http_json", return_value={"onNow": {"programName": "Jazz Overnight"}}), \
+             mock.patch.object(np, "read_icy_title", return_value="Thedia - Thad Jones"):
+            info = np.now_playing(BY_SLOT[9])
+        self.assertEqual((info["title"], info["artist"]), ("Thedia", "Thad Jones"))
+
+    def test_an_advert_in_the_stream_shows_the_programme_and_logs_no_song(self):
+        answer = {"current_show": {"title": "Exploring Music"}}
+        with mock.patch.object(np, "http_json", return_value=answer), \
+             mock.patch.object(np, "read_icy_title", return_value="Advert - Advert"):
+            info = np.now_playing(BY_SLOT[11])
+        self.assertEqual(info["title"], "Exploring Music")
+        self.assertEqual(history.entry_for("WQXR", info, 1000)["kind"], np.PROGRAMME)
+
     def test_wxpn_times_are_read_in_the_station_s_zone(self):
         rows = [{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}]
         with mock.patch.object(np, "http_json", return_value=rows):
@@ -221,7 +236,7 @@ class LookTests(unittest.TestCase):
                 self.assertNotEqual(st.trait(name), UNKNOWN, f"{st.name} has no {name}")
             self.assertEqual(traits.problems(st.traits, st.bundles), [], st.name)
             look = st.look()
-            self.assertEqual(sorted(look), ["frequency", "hue", "lat", "lightness", "lon", "pulse", "zone"], st.name)
+            self.assertEqual(sorted(look), ["frequency", "hue", "lat", "lightness", "lon", "pulse", "signal", "zone"], st.name)
             self.assertEqual(sorted(look["pulse"]), ["kind", "period"], st.name)
 
     def test_a_station_without_its_look_has_none_and_is_not_guessed_at(self):
@@ -233,7 +248,13 @@ class LookTests(unittest.TestCase):
         st = station(traits={"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
                              "latitude": 40.5, "longitude": -74.25, "time_zone": "America/New_York"})
         self.assertEqual(st.look(), {"hue": 40, "lightness": 0.7, "pulse": {"kind": "beat", "period": 1.5},
-                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York", "frequency": None})
+                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York",
+                                     "frequency": None, "signal": None})
+
+    def test_only_the_web_only_channel_has_no_signal_of_its_own(self):
+        said = {st.slot: st.look()["signal"] for st in STATIONS}
+        self.assertEqual([slot for slot, signal in said.items() if signal is not True], [3])    # KCRW Eclectic24
+        self.assertIs(said[3], False)
 
     def test_every_station_states_its_place_on_the_fm_dial(self):
         said = {st.slot: st.look()["frequency"] for st in STATIONS}

@@ -1,5 +1,4 @@
-// Small pure helpers every feature shares. Each one is a port of what today's page does
-// (house/static/dashboard.html, v27), kept in one place so the pieces agree.
+// Small pure helpers every feature shares, kept in one place so the pieces agree.
 import type { Device, Show, Station } from './types';
 
 // ---- songs: how a song is matched to the saved list ----

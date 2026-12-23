@@ -97,7 +97,7 @@ export function Https({ status }: { status: StatusAnswer }) {
       ) : null}
       {h.expires ? <p>Certificate valid through {certificateDay(h.expires)}.</p> : null}
       {h.error ? <p className="status-bad">{h.error}</p> : null}
-      {/* Today's page on the Mac, as it is: the redesign does not build screen L. */}
+      {/* The server's own page (house/dashboard.py), as it is: the design's screen L is not built. */}
       <Row
         href="/https"
         title={h.mode === 'local_ca' ? 'Phone setup for full screen' : 'Full-screen app setup'}

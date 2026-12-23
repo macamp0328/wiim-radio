@@ -58,6 +58,7 @@ describe('sample sets', () => {
       lon: -122.68,
       zone: 'America/Los_Angeles',
       frequency: 89.1,
+      signal: true,
     });
     expect(status.feeds).toHaveLength(18);
     expect(guide.stations).toHaveLength(18);

@@ -65,6 +65,24 @@ class IcyTests(unittest.TestCase):
     def test_ad_break_placeholder(self):
         self.assertEqual(np.parse_icy("THIS STATION WILL CONTINUE AFTER THIS BREAK"), {"note": "Station break"})
 
+    def test_an_advert_marker_is_not_a_song(self):
+        self.assertEqual(np.parse_icy("Advert - Advert"), {})
+        self.assertEqual(np.parse_icy("ADVERT"), {})
+
+    def test_a_song_with_the_word_in_it_is_still_a_song(self):
+        self.assertEqual(np.parse_icy("Sam Cooke - Advert")["title"], "Advert")
+        self.assertEqual(np.parse_icy("Advert Band - Advert Song")["title"], "Advert Song")
+
+    def test_the_current_s_mount(self):
+        self.assertEqual(np.parse_current_stream("Hands Tied-Emma Ogier"), {"title": "Hands Tied", "artist": "Emma Ogier"})
+        self.assertEqual(np.parse_current_stream("Anti-Hero-Taylor Swift"), {"title": "Anti-Hero-Taylor Swift"})
+        self.assertEqual(np.parse_current_stream("Song - Remastered 2011-Some Artist"),
+                         {"title": "Song - Remastered 2011-Some Artist"})
+        self.assertEqual(np.parse_current_stream("Song - Some Artist"), {"title": "Song", "artist": "Some Artist"})
+        self.assertEqual(np.parse_current_stream("The Current-"), {})
+        self.assertEqual(np.parse_current_stream("Advert - Advert"), {})
+        self.assertEqual(np.parse_current_stream(""), {})
+
     def test_empty_and_undelimited(self):
         self.assertEqual(np.parse_icy(""), {})
         self.assertEqual(np.parse_icy("Morning Jazz"), {"title": "Morning Jazz"})
@@ -95,6 +113,16 @@ class CadenceTests(unittest.TestCase):
 
     def test_no_song(self):
         self.assertEqual(np.parse_cadence_song(self.TALK), {})
+
+    def test_a_host_the_show_already_names_is_not_said_twice(self):
+        song = {**self.MUSIC, "onNow": {"programName": "The Dave Koz Radio Show", "hosts": ["Dave Koz"]}}
+        self.assertEqual(np.parse_cadence_song(song)["show"], "The Dave Koz Radio Show")
+        self.assertIsNone(np.parse_cadence_program(song)["artist"])
+
+    def test_odd_hosts_give_no_host(self):
+        for odd in ("Pat", [None, 3], 7, {}):
+            song = {**self.MUSIC, "onNow": {"programName": "Favorite Things", "hosts": odd}}
+            self.assertEqual(np.parse_cadence_song(song)["show"], "Favorite Things", odd)
 
     def test_program_for_talk_station(self):
         self.assertEqual(np.parse_cadence_program(self.TALK),

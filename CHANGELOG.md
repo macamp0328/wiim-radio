@@ -11,6 +11,46 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v85 (23 Dec 2026): Who else is listening
+
+- New: on the website, a station's key shows how many are listening to it right now, counting only phones and browsers that are really playing it. It is a number and nothing else: no address, no account, nothing that follows anyone from one day to the next.
+
+## v84 (23 Dec 2026): Fewer sleeves missed for much played songs
+
+- Fixed: a song with a great many live recordings no longer goes without its sleeve because of which of them MusicBrainz happened to send back.
+
+## v83 (23 Dec 2026): Nights that do not wait for a click
+
+- Changed: when Miles is away, `/orchestrate` merges nothing, because every merge asks him first and holds up everything else until he answers. Finished work waits for him, tested together.
+- Changed: each worker gets its whole list before he goes, and every kind of command is tried while he is still there.
+
+## v82 (22 Dec 2026): The antenna joke for every station on the air
+
+- Changed: when the signal is lost, every station that is really on the air now gets the antenna joke, The Current too (#206). KCRW Eclectic24, which is web-only, gets none.
+
+## v81 (22 Dec 2026): The Guide names WBGO's hosts
+
+- New: WBGO's shows in the Guide say who is hosting them, as the cards already did (#198).
+- Changed: a card no longer repeats a host the show's name already holds, such as "The Dave Koz Radio Show with Dave Koz".
+
+## v80 (22 Dec 2026): WBGO's song and artist are the right way round
+
+- Fixed: when WBGO's own feed names no song, the card reads it from the stream, which puts the title first. It no longer swaps the two (#221).
+- Fixed: a stream that says "Advert - Advert" (seen on WQXR) now shows the programme, not a song called Advert, and nothing goes into the song history.
+- Fixed: The Current's back-up reading splits "Title-Artist" into song and artist, and no longer shows the station's own name as a song.
+
+## v79 (22 Dec 2026): Shared links show the picture
+
+- Fixed: a link to the public site names its card picture by full address, so apps that preview links can show it (#225).
+
+## v78 (22 Dec 2026): The browser tab says what is playing
+
+- New: the browser tab, and the window of the installed app, show the song, artist and station while something plays, on this phone or in the house, also while the tab is in the background (#254).
+
+## v77 (22 Dec 2026): The station keys hold still
+
+- Fixed: no station key moves when a station starts or stops. The row peeking in at the foot no longer shrinks for a moment, and at rest it is now full size. Keys still come in as you scroll (#236).
+
 ## v76 (22 Dec 2026): More Christmas songs recognised
 
 - Fixed: about a hundred more Christmas songs wear the tree, found by reading what the stations have played this season, and a few songs that only sound like Christmas ones by name no longer do (#249).

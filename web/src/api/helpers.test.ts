@@ -94,7 +94,7 @@ describe('songProgress', () => {
     expect(p?.label).toBe('About 2 minutes left');
   });
 
-  it("words what is left the way today's page does", () => {
+  it('words what is left in round minutes', () => {
     expect(songProgress(song, 1010)?.label).toBe('About 3 minutes left');
     expect(songProgress(song, 1120)?.label).toBe('About a minute left');
     expect(songProgress(song, 1180)?.label).toBe('Almost over');

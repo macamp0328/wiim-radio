@@ -149,6 +149,9 @@ and `c-stopped.jpg` show the older strip.
 - **Listener numbers are hidden** in the strip and on the keys until they are real (#98): they are
   drawn only when the server sends a count. They are made up today, and beside real songs a made-up
   "8 in" reads as a fact. This replaces "show sample numbers" above.
+- **With the real count (#98), 22 Dec 2026:** nobody is no bubble, and one is a "1", your own play
+  included: it is true, and pressing a key that then reads 1 is how the number explains itself. A key
+  with the Christmas tree on its top right corner wears the bubble on the top left.
 
 ### From the sweep, 22 Dec 2026
 

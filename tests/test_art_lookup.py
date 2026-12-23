@@ -126,6 +126,36 @@ class Find(unittest.TestCase):
             self.assertEqual(art.find(song), art.COVER.format("x"))
         self.assertEqual(asked.call_count, 3)
 
+    def test_a_search_cut_short_with_nothing_in_it_is_asked_again_without_the_live_ones(self):
+        # Pearl Jam's "Last Kiss" (23 Dec 2026): 165 recordings, mostly concerts, 100 to an answer,
+        # and which 100 changed from one asking to the next, so the single was sometimes not in it
+        song = art.Song("Pearl Jam", "Last Kiss", "")
+        concerts = {**search(release("live", "Lisbon", secondary=["Live"]), title="Last Kiss",
+                             artist="Pearl Jam"), "count": 165}
+        single = {**search(release("single", "Last Kiss", "Single"), title="Last Kiss", artist="Pearl Jam"),
+                  "count": 1}
+        with mock.patch.dict(art._answered, clear=True), mock.patch.object(art, "has_sleeve", return_value=True), \
+             mock.patch.object(art, "search", side_effect=[concerts, single]) as asked:
+            self.assertEqual(art.find(song), art.COVER.format("single"))
+        first, second = [urllib.parse.parse_qs(urllib.parse.urlsplit(call.args[0]).query)["query"][0]
+                         for call in asked.call_args_list]
+        self.assertEqual(second, first + " AND NOT secondarytype:live")
+
+    def test_a_search_cut_short_with_no_sleeve_in_it_is_asked_again_too(self):
+        # the other answer "Last Kiss" got: one release group, and the archive has no sleeve for it
+        first = {**search(release("bare")), "count": 165}
+        whole = {**search(release("bare"), release("single", kind="Single", date="1999")), "count": 2}
+        self.assertEqual(self.run_find(SONG, [first, whole], [False, True]), (art.COVER.format("single"), 2))
+
+    def test_a_whole_answer_is_not_asked_again(self):
+        self.assertEqual(self.run_find(SONG, [{**search(), "count": 1}], []), ("", 1))
+
+    def test_a_title_with_the_word_live_in_it_is_asked_again_too(self):
+        song = art.Song("Oasis", "Live Forever", "")
+        first = {"recordings": [], "count": 200}
+        whole = search(release("x"), title="Live Forever", artist="Oasis")
+        self.assertEqual(self.run_find(song, [first, whole], [True]), (art.COVER.format("x"), 2))
+
     def test_no_match_is_a_miss_and_a_failure_is_not(self):
         self.assertEqual(self.run_find(SONG, [{}], []), ("", 1))
         with self.assertRaises(OSError):

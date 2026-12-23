@@ -1,8 +1,8 @@
-// The one store every feature reads. It polls `/api/now` the way today's page does (every 30
-// seconds, a quick second look when the answer is old), pausing while the page is hidden unless this
-// phone plays. It measures song progress by the server's clock, remembers House or This phone on the
-// device, owns every action, and gets a dropped stream back with a growing wait and an end to it. It
-// has no React in it: `react.tsx` puts it behind `useOnAir()`.
+// The one store every feature reads. It polls `/api/now` (every 30 seconds, and a quick second
+// look when the answer is old, so a card is soon right), pausing while the page is hidden unless
+// this phone or the house plays. It measures song progress by the server's clock, remembers House
+// or This phone on the device, owns every action, and gets a dropped stream back with a growing
+// wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import type { ApiError, Client, Result } from './client';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -28,15 +28,18 @@ import type {
   Switching,
   SyncResult,
   VersionAnswer,
-  YouTubeConfigBody,
-  YouTubeConfigResult,
   YouTubeStatus,
 } from './types';
 
-// ---- timing, the same as today's page ----
+// ---- timing ----
 
 /** Ask for `/api/now` this often while the page is visible. */
 export const REFRESH_MS = 30_000;
+
+const pageId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
 /** An answer older than this (seconds) means the page was away: ask again shortly. */
 export const OLD_AFTER_S = 45;
 /** How soon to ask again for the answer the server is fetching. */
@@ -46,7 +49,7 @@ export const CATCH_UP_TRIES = 6;
 export const FIRST_RETRY_MS = [3000, 6000, 12_000];
 /** How long a toast stays. */
 export const TOAST_MS = 4000;
-/** The key the device remembers House or This phone under. Shared with today's page. */
+/** The key the device remembers House or This phone under. Renaming it forgets every phone's choice. */
 export const MODE_KEY = 'mode';
 
 // ---- This phone: getting a dropped stream back ----
@@ -138,7 +141,6 @@ export interface Actions {
   syncSaved(): Promise<SyncResult | null>;
   /** Write the lineup to one streamer (Status's "Bring up to date"). */
   applyPresets(ip: string): Promise<Result<ApplyResult>>;
-  saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>>;
   toast(message: string, kind?: Toast['kind']): void;
   dismissToast(): void;
 }
@@ -289,7 +291,7 @@ export function createStore(options: StoreOptions): Store {
     return null;
   };
 
-  // Today's page stores "device" for This phone. Keep that, so both pages agree on one phone.
+  // This phone is stored as "device". Keep that: phones already hold it, and would forget the choice.
   const rememberedMode = (): Mode => (remember(MODE_KEY) === 'device' ? 'phone' : 'house');
 
   const seed = options.seed;
@@ -426,6 +428,37 @@ export function createStore(options: StoreOptions): Store {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
+    // Started, stopped or moved: say so now, not at the next round.
+    if (countDue()) void refresh();
+  }
+
+  // ---- being counted as a listener (#98) ----
+
+  // The public site counts the pages that are really playing each station. A page says so on the
+  // `/api/now` it asks anyway, with an id made when it starts to play, kept in memory only and
+  // forgotten when it stops (hosted/listeners.py). The Mac's dashboard counts nobody.
+  let counted: { id: string; slot: number } | null = null; // what the server was last told
+
+  function countDue(): boolean {
+    if (!snapshot.publicSite) return false;
+    const { slot, status } = state.phone;
+    if (status === 'playing') return counted?.slot !== slot;
+    // While it loads nothing is said either way: a hiccup is not a stop.
+    return status !== 'loading' && counted !== null;
+  }
+
+  /** What to say with this ask: `<slot>.<id>`, slot 0 once after playing, or nothing. */
+  function listening(): string | undefined {
+    if (!snapshot.publicSite) return undefined;
+    const { slot, status } = state.phone;
+    if (status === 'loading') return undefined;
+    if (status === 'playing' && slot !== null) {
+      counted = { id: counted?.id ?? pageId(), slot };
+      return `${slot}.${counted.id}`;
+    }
+    const gone = counted;
+    counted = null;
+    return gone ? `0.${gone.id}` : undefined;
   }
 
   // ---- toasts ----
@@ -488,7 +521,7 @@ export function createStore(options: StoreOptions): Store {
   let newestAsk: Promise<void> = Promise.resolve();
   async function askNow(): Promise<void> {
     const seq = ++loadSeq;
-    const result = await client.now();
+    const result = await client.now(listening());
     if (seq !== loadSeq) return newestAsk; // a newer ask is on its way
     if (!result.ok && result.error.kind === 'locked') {
       // Whatever this phone plays goes on: its sound comes from the station, not from this server.
@@ -969,12 +1002,6 @@ export function createStore(options: StoreOptions): Store {
     return result;
   }
 
-  async function saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>> {
-    const result = await client.youtubeConfig(body);
-    if (result.ok) void refresh();
-    return result;
-  }
-
   // ---- actions ----
 
   const actions: Actions = {
@@ -1006,7 +1033,6 @@ export function createStore(options: StoreOptions): Store {
     share,
     syncSaved,
     applyPresets,
-    saveYouTubeConfig,
     toast,
     dismissToast: () => {
       clearTimeout(toastTimer);
@@ -1028,9 +1054,11 @@ export function createStore(options: StoreOptions): Store {
     globalThis.addEventListener?.('online', onOnline);
     if (!polling) return;
     interval = setInterval(() => {
-      // A phone that plays is being listened to, locked or not: the lock screen must keep up.
+      // A phone that plays is being listened to, locked or not: the lock screen must keep up. So
+      // must the tab's title while the house plays (#254).
       const { status } = state.phone;
-      if (!document.hidden || status === 'playing' || status === 'loading') void refresh();
+      const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
+      if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', onVisible);
   }

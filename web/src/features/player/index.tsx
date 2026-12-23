@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { deviceWord, type StationRow, useOnAir } from '../../api';
 import { Key, Paper } from '../../theme';
-import { ANTENNA_JOKES, hasDial } from './antenna';
+import { ANTENNA_JOKES } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
 import { useLockPicture } from './picture';
 import './player.css';
+import { useTabTitle } from './tabTitle';
 
 /**
  * The engine layer over the deck: no box of its own. The audio element itself lives in the data
  * layer (`createBrowserAudio`, driven by `actions.play` and `actions.stop` while the mode is This
  * phone), so there is one speaker and one truth. This layer adds what the page around the audio
- * needs: the Media Session (lock screen and headset controls) and what is said when the signal is
- * gone. Play for a paused phone is in the strip, where the paused thing is.
+ * needs: the Media Session (lock screen and headset controls), the tab's title (the house's too,
+ * tabTitle.ts) and what is said when the signal is gone. Play for a paused phone is in the strip,
+ * where the paused thing is.
  */
 export default function Player() {
-  const { mode, phone, stations, actions } = useOnAir();
+  const onAir = useOnAir();
+  const { mode, phone, stations, actions } = onAir;
   const station = stations.find((s) => s.slot === phone.slot) ?? null;
+  useTabTitle(onAir);
 
   // Where Play on the lock screen should go back to after a Stop.
   const lastSlot = useRef<number | null>(null);
@@ -77,7 +81,8 @@ function SignalGone({
   const head = trying ? 'Signal lost. Trying again' : lost ? 'Signal lost' : 'It would not start';
   return (
     <Paper className="player-gone" title={head} aria-live="polite">
-      {lost && hasDial(station.name) ? <p className="player-joke">{joke}</p> : null}
+      {/* Only a station on the air itself can be caught; an older server does not say. */}
+      {lost && station.look?.signal === true ? <p className="player-joke">{joke}</p> : null}
       <Key
         tone="red"
         className="player-again"

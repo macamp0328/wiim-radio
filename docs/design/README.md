@@ -35,8 +35,8 @@ for history only: do not build from them.
 ## What in the pictures is not real
 
 - **Songs, shows and listener counts are samples.** The pink bubbles and "3 in (sample)" are the
-  listener count, which Miles kept "as a concept". The built page shows sample counts too, until
-  the real feature (#98) exists.
+  listener count, which Miles kept "as a concept". The built page draws only real counts, which the
+  public site has (#98).
 - **Five of the eighteen stations are not in the lineup** (KALX, KMHD, KUVO, WMOT, WFMU). They pad the real
   lineup of thirteen to show that the tray scrolls, since the lineup may grow to 15 or 20.
 - **Station marks are lettered squares.** The built page shows the station's own remote logo, fetched through the safe-address check, with the drawn lettered mark as the fallback (settled 21 Dec 2026).

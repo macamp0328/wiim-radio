@@ -152,7 +152,7 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
 
   const delta = () => clock() - BASE_NOW;
   let switching: Switching | null = state.now.switching ?? null;
-  let youtube: YouTubeStatus = state.now.youtube ?? state.saved.youtube;
+  const youtube: YouTubeStatus = state.now.youtube ?? state.saved.youtube;
   const saved: SavedSong[] = [...state.saved.items];
   const baseSaved = new Set(saved.map((s) => s.id));
   const devices: Device[] | undefined = state.now.devices
@@ -393,17 +393,6 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
           presets: device.presets,
           firmware: device.firmware,
         });
-      }
-      case '/api/youtube/config': {
-        const hasClient = Boolean(body.client_id && body.client_secret) || youtube.has_client;
-        youtube = {
-          ...youtube,
-          has_client: hasClient,
-          has_search: youtube.has_search || Boolean(body.api_key),
-          playlist_name: String(body.playlist_name || youtube.playlist_name),
-        };
-        // No real sign-in page exists in the sample: nothing to send the person to.
-        return json({ ok: true, status: youtube, authorize_url: '' });
       }
       default:
         return json({ ok: false, error: 'No such station or action' }, 404);

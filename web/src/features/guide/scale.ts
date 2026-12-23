@@ -1,5 +1,5 @@
-// Where things sit on the Guide's time grid, and what it says about a show. Pure functions, ported
-// from today's page (house/static/dashboard.html: guideSpan, guideX, fitGuide, describeShow).
+// Where things sit on the Guide's time grid, and what it says about a show. Pure functions, apart
+// from the screen so the sums and the wording can be tested by themselves.
 // Times are seconds since 1970; the listener's own clock and zone turn them into words.
 
 import type { GuideStation, Show } from '../../api';

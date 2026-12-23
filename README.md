@@ -190,6 +190,11 @@ each station's best stream directly in the browser with no re-encoding, with loc
 (station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
 acts on whichever is chosen.
 
+The browser tab, and an installed app's window, say what is playing: song, artist and station, or
+the show and station between songs, so you can tell without switching to it. With nothing playing
+it says On Air. While the house plays, a tab in the background keeps up too (it may be a minute
+behind). Music started from elsewhere while the house was quiet shows when you next look at the tab.
+
 **Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
 is paused and has a **Play** key where the station's picture was (the station's key and **Phone**
 start it again too). A dropped stream is tried again by itself, and only if that fails does the
@@ -331,7 +336,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), `icon.py` (pure-Python PNG icon of the old page, no longer served), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (rolling 30-day song log), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
 | `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
@@ -388,7 +393,8 @@ from the audio, since the label a stream sends can be wrong: WYEP and WUNC both 
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
 and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
-`frequency` (never read from the name; a web-only channel gives its parent station's). The dashboard
+`frequency` (never read from the name; a web-only channel gives its parent station's), and whether
+it is on the air itself (`own_signal`; the page's antenna joke is told only for one that is). The dashboard
 sends them with every station in `/api/now` as one `look` object, for the page's keys,
 ON AIR light, map and tuning. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
 has a step to choose them.
@@ -426,7 +432,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | NPR Composer | KUTX | Older NPR service. |
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
-| Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
+| Stream metadata (ICY) | WNCU; the back-up for WYEP, WBGO, WUNC, WQXR and The Current when their feed names no song | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
@@ -524,7 +530,7 @@ and where a station's now-playing feed names its show the two agreed.
 | Station | Where its schedule comes from | What it cannot show |
 | --- | --- | --- |
 | KUTX | NPR Composer, one day at a time | |
-| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | No hosts. |
+| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | Only WBGO names hosts. A host the show's name already holds is not repeated. |
 | KEXP | The station's weekly time slots | The regular week only: no guest hosts or specials. |
 | WXPN | The station's list of programmes, each with its weekly times | The regular week only. |
 | WNCU | The station's weekly schedule | The regular week only. Nothing is listed from midnight to 3 AM on Mondays or before 6 AM on Sundays. |
