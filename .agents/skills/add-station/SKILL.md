@@ -144,4 +144,14 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 
 A merge puts the new lineup on the Mac and on the public site by itself (`docs/agents/shipping.md`). An open page follows its station to its new key without stopping the sound.
 
-**The presets on the streamers do not change by themselves.** If anything in slots 1 to 12 changed, every streamer is behind: its own Preset button and the WiiM app still start the old station of that number, while the page plays the right one by its address. The status page says so and offers Bring up to date. `python3 wiim_presets.py check all` shows the differences and writes nothing. **Ask Miles before** `python3 wiim_presets.py apply all`, which backs up first; streamers that are switched off are written when they are on again and he says so.
+**Look at both when it is live**, after `python3 service.py wait` and then `python3 -m hosted.autodeploy wait` (one after the other: two fetches at once make one fail):
+
+1. `/api/now` on `http://onair.local` and on `https://impressivelyadequate.com`: the right number of stations, each with a song, a programme or a note. New ones are blank for about a minute.
+2. `/api/guide` on both: every station has a show. On the public site a new station's guide takes about five minutes.
+3. `python3 -m hosted.check_site --streams`: "All well".
+4. The keys on a real streamer, **muted and put back afterwards**, and only if nothing is playing (`AGENTS.md`, "Secret and hardware safety"). Press the new stations and one that moved, and compare the address that plays with the station's `url`. Until there is a command for it, #323 has a script that does all of this: use that, not a new one.
+5. If a station left: the guide function's log on AWS has `"kept"` with a number above 0 on a run within about 10 minutes of the deploy. The first run may have none: a station is left alone until its last round is 3 minutes old. Reading the logs is fine, changing anything there is not.
+6. The number of stations in the GitHub description (`gh repo view --json description`). The words are Miles's: change the number only, and ask him first.
+7. Open issues that name a station that came or went: `gh issue list --search "<call sign>"`.
+
+**The presets on the streamers do not change by themselves.** If anything in slots 1 to 12 changed, every streamer is behind: its own Preset button and the WiiM app still start the old station of that number, while the page plays the right one by its address. The status page says so and offers Bring up to date. `python3 wiim_presets.py check all` shows the differences and writes nothing. **Ask Miles before** `python3 wiim_presets.py apply all`, which backs up first; streamers that are switched off are written when they are on again and he says so. Then run `check` on each one written, and press one or two of the new presets as in 4.

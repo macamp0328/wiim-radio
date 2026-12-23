@@ -2,7 +2,7 @@
 // big and singing with rings and a sunburst pouring out of its city, and the listener's house with
 // the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
 import { type CSSProperties, useMemo } from 'react';
-import { type DeviceWord, type Place, type StationRow, wearsTree } from '../../api';
+import { type DeviceWord, type Place, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
 import { countSides } from '../map/counts';
@@ -197,7 +197,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             data-face={st.slot}
             data-state={state}
             aria-label={tuneName(st)}
-            aria-pressed={st.playing}
+            aria-pressed={sounds(st)}
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
             onClick={() => onTune(st)}
           >

@@ -254,6 +254,16 @@ A page left open picks up a newer version by itself the next time you come back 
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
 middle of something.
 
+### Coming back
+
+Each phone or computer remembers the last station it played itself, on that device only, and
+takes it up again when the page is opened. A browser that will not start sound without a touch
+(most will not on a first visit) leaves it waiting: the key is down with its lamp dark, and
+**Play** in the strip, or the key, starts it. Beside that Play, **Stop** is faded; pressing it
+lets the station go. If you pressed **Stop**, it stays stopped and the
+strip says which station was last; if you paused it, it waits for Play. Choosing **House** means
+nothing is started, and opening the page never starts the speakers.
+
 ### Saving and sharing songs
 
 **Save** and **Share**, along the bottom, act on the song that is playing. Every row of a
