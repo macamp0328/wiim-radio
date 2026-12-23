@@ -155,13 +155,13 @@ from Jazz Fest. No other station here sounds like its city as much. Hosts are vo
 **WBGO 88.3, Newark.** Jazz, with close ties to the New York scene. *Stream:* it once sent nothing for 7.9
 seconds and then caught up. The player did not stop, but a phone with a small buffer might.
 
-**WNCU 90.7, Durham.** NCCU's jazz station, and Miles's local one.
+**WNCU 90.7, Durham.** North Carolina Central University's jazz station.
 
 **WQXR 105.9, New York.** The only classical station in the lineup. WFMT is the alternative.
 
 **WUNC 91.5, Chapel Hill.** News and talk, so outside the music criteria. It is there as the local NPR station.
 *Stream:* **it did not play in WebKit, the engine behind Safari, on any of 7 tries** (5 AAC, 2 MP3), and played every time in
-Chrome. The WebKit was the Linux one, which is not quite Safari: **check it on a real iPhone.**
+Chrome. The WebKit was the Linux one, which is not quite Safari: check it on a real iPhone (#252).
 
 **104.5 Dave FM, Helena.** Commercial variety hits on
 [KIMO's HD2 subchannel, relayed at 104.5](https://en.wikipedia.org/wiki/KIMO); its group is being bought by
@@ -189,7 +189,7 @@ stream has no audio processing, so it is quieter.
 *Songs:* `https://kfjc.org/api/playlists/current.php` gives song, artist, show and DJ as JSON.
 
 **WXYC 89.3, Chapel Hill.** UNC's [student-run freeform station](https://wxyc.org/about), about 150 students
-and alumni. Says it was the first station to simulcast its signal on the internet, in November 1994. Local.
+and alumni. Says it was the first station to simulcast its signal on the internet, in November 1994.
 *Stream:* `https://audio-mp3.ibiblio.org/wxyc.mp3`. *Songs:* `https://api.wxyc.org/flowsheet/latest` gives
 song, artist, album and cover art as JSON; its rows can also be other kinds of entry (`entry_type`). It is not a documented public API: ask them first.
 
@@ -229,7 +229,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 | KVRX 91.7 | UT Austin students, "none of the hits, all of the time". Its page said "KVRX Automation" when we looked, so check how often a person is on | `https://kvrx.org/now_playing/stream` |
 | WTUL 91.5 | Tulane. Song in the stream | `https://stream.wtulneworleans.com/` |
 | WZBC 90.3 | Boston College. Song in the stream | `https://stream.wzbc.org/wzbc` |
-| WHUP 104.7 | Low-power community station in Hillsborough, near Durham | `https://audio-mp3.ibiblio.org/whup-128k` |
+| WHUP 104.7 | Low-power community station in Hillsborough NC | `https://audio-mp3.ibiblio.org/whup-128k` |
 | WNXP 91.1 | Nashville Public Radio, since 2020; the nearest in spirit to KUTX. [Local hosts, "handpicked music"](https://wnxp.org/about/). 96k MP3 at 32 kHz is the weakest sound of the candidates, and it opened with an advert | `https://wpln.streamguys1.com/wnxpfm.mp3` |
 | KXT 91.7 | Dallas AAA | `https://kera.streamguys1.com/kxtlive128` |
 | WUSC 90.5 | University of South Carolina students, Columbia. Its server answers in an old style (`ICY 200 OK`): browsers played it, but Python's web client refuses it, so the repo's stream check would too | `https://stream.wusc.fm/listen.mp3` |
@@ -280,7 +280,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 ## How the streams were tested
 
 One connection to each stream at the same time, for 10 minutes, on the evening of 22 Dec 2026, from a cloud
-server and not from a phone. WMSE was tested later for 4 minutes. The bitrate is the bytes received divided by
+server and not from a phone. WMSE was tested later for 4 minutes, and WUSC for 1 minute, too short to say anything about drops. The bitrate is the bytes received divided by
 the length of the decoded sound. A pretend player started with 3 seconds in hand and noted every time it ran dry.
 
 Then every stream was played for 20 seconds in Chrome 159 and WebKit 27.2, in a page with the public site's own
@@ -292,12 +292,7 @@ stable for months. Loudness is the integrated EBU R128 value for those minutes, 
 
 ## Still to find out
 
-- [ ] How much the hosts choose at WXPN, WFUV, WYEP, WWOZ, WBGO, WNCU and WQXR. Asking them is the only sure way.
-- [ ] How many hours a day are automated at the student stations, above all at night and in holidays.
-- [ ] KALX, WXDU and WMBR, from a home network and from mobile data.
-- [ ] WUNC on a real iPhone: it is in the lineup now and may be silent there.
-- [ ] A 24-hour test of every finalist, and one on a locked iPhone.
-- [ ] Which stations are happy to be played on the site, and to have their song data read.
+The open questions and tests are in issue #253; WUNC on an iPhone is #252.
 
 The station facts came from station websites, press and Wikipedia on 22 Dec 2026, and station finances and
 staffing change quickly. Check again before quoting any of it in public.
