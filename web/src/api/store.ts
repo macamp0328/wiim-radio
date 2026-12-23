@@ -1,8 +1,8 @@
 // The one store every feature reads. It polls `/api/now` the way today's page does (every 30
-// seconds, a quick second look when the answer is old), pausing while the page is hidden unless this
-// phone plays. It measures song progress by the server's clock, remembers House or This phone on the
-// device, owns every action, and gets a dropped stream back with a growing wait and an end to it. It
-// has no React in it: `react.tsx` puts it behind `useOnAir()`.
+// seconds, a quick second look when the answer is old), pausing while the page is hidden unless
+// this phone or the house plays. It measures song progress by the server's clock, remembers House
+// or This phone on the device, owns every action, and gets a dropped stream back with a growing
+// wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import type { ApiError, Client, Result } from './client';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -1028,9 +1028,11 @@ export function createStore(options: StoreOptions): Store {
     globalThis.addEventListener?.('online', onOnline);
     if (!polling) return;
     interval = setInterval(() => {
-      // A phone that plays is being listened to, locked or not: the lock screen must keep up.
+      // A phone that plays is being listened to, locked or not: the lock screen must keep up. So
+      // must the tab's title while the house plays (#254).
       const { status } = state.phone;
-      if (!document.hidden || status === 'playing' || status === 'loading') void refresh();
+      const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
+      if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', onVisible);
   }

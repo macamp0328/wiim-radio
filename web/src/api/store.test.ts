@@ -876,7 +876,8 @@ describe('polling', () => {
   });
 
   it('does not ask while the page is hidden, and asks as it comes back', async () => {
-    const { client, count } = counting(() => 1);
+    // No streamers, so nothing plays in a house that the tab's title would have to follow.
+    const { client, count } = counting(() => 1, { devices: [] });
     createStoreOn(client);
     await vi.advanceTimersByTimeAsync(0);
     let hidden = true;
@@ -887,6 +888,36 @@ describe('polling', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
     expect(count()).toBe(2);
+  });
+
+  it('keeps asking with the page hidden while the house plays, for the tab title', async () => {
+    const answer = (state: string) => ({
+      ...fixedNow(),
+      age: 1,
+      devices: [{ ip: '10.0.0.1', name: 'Kitchen', ok: true, leader: true, state, slot: 1 }],
+    });
+    let state = 'play';
+    let n = 0;
+    const client = fakeClient({
+      now: async () => {
+        n++;
+        return { ok: true, data: answer(state) };
+      },
+    });
+    createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    expect(n).toBe(3);
+    // A streamer that is still loading is on its way to playing: ask again (a preset pressed
+    // elsewhere).
+    state = 'loading';
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    expect(n).toBe(5);
+    // The house stops: one answer says so, and the asking ends.
+    state = 'stop';
+    await vi.advanceTimersByTimeAsync(REFRESH_MS * 3);
+    expect(n).toBe(6);
   });
 
   it('stops asking when nothing is looking any more', async () => {
