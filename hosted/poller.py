@@ -16,6 +16,9 @@ back: for songs whose station sends none, `ART_SECONDS` of looking a round, and 
 written to the station's item and kept for everyone. A song the round had no time for, or that the
 catalogue was too busy for, is tried again by a later round while it is still on.
 
+**Listener totals** (listeners.py): once the cards are written, each round looks once at how many are
+listening, for the quarter's average and highest.
+
 **The song log stays right when a run goes wrong.**
 - A run holds a lease in the table while it works. A second run that overlaps it (Lambda may deliver
   a minute twice) finds the lease taken and does nothing. A run that dies holds it only until the
@@ -31,6 +34,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, Hashable, List, Optional, Sequence, Tuple
 
+from hosted import listeners
 from hosted import store as storage
 from onair import art, badges, history, live, schedule
 from onair.stations import STATIONS, Station
@@ -231,6 +235,10 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             except Exception as e:
                 unwritten.append(st.name)
                 _fault(f"{st.name}: not written", e)
+        try:                                    # a nicety, as in api.py: no page's id may get in the log
+            listeners.look(store, {st.slot: st.name for st in stations}, clock)
+        except Exception as e:
+            print(f"The listener totals went wrong: {type(e).__name__}", flush=True)
         left = min(art_patience, ART_BY - (time.monotonic() - began))
         if look and wanting and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
             _find_art(store, sorted(wanting, key=lambda want: want["tries"] + want["busy"]), look, left)

@@ -3,7 +3,8 @@
 // everything, and its session cookie is its own.
 //
 // It adds what only it knows: a secret that api.py wants to see, the visitor's city and rounded place
-// (Cloudflare's guess from the address, for the map) and the visitor's address (for counting wrong passwords).
+// (Cloudflare's guess from the address, for the map) and the visitor's address (for counting wrong
+// passwords, and how many listen from one address).
 // The request it sends is made afresh, so nothing a visitor writes in a header of that kind gets through.
 //
 // Its two settings are secrets of the Pages project, and without good ones it answers 503:

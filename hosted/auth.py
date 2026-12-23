@@ -16,7 +16,8 @@ WINDOW seconds: TRIES from one address, and TRIES_BY_ALL from everyone together,
 many addresses. A try is taken before the password is looked at and handed back if it was right, so
 tries sent at the same moment cannot slip past the count. A listener who is already in is never
 asked, whatever the counts say. The address (from the proxy) is stored only as a keyed hash that is
-different in every window, and logged nowhere.
+different in every window, and logged nowhere. The listener counts use the same kind of name, and never the
+same one (listeners.py).
 """
 import base64
 import hashlib
@@ -150,8 +151,11 @@ class Gate:
         return False
 
     def _who(self, address: str, window: int) -> str:
-        """A name for whoever asks that says nothing about them. Everyone the proxy sends no address
-        for has one name between them."""
+        return self.name("address", address, window)
+
+    def name(self, purpose: str, address: str, window: int) -> str:
+        """A name for whoever asks that says nothing about them, another one for each purpose and window.
+        Everyone the proxy sends no address for has one name between them."""
         try:
             ip: Any = ipaddress.ip_address(address.strip())
         except ValueError:
@@ -160,7 +164,7 @@ class Gate:
             ip = getattr(ip, "ipv4_mapped", None) or ip
             # a home is given 256 or more IPv6 networks of its own, so those count as one
             network = str(ipaddress.ip_network((int(ip), 56), strict=False) if ip.version == 6 else ip)
-        return self._sign("address", f"{window}|{network}")[:22]
+        return self._sign(purpose, f"{window}|{network}")[:22]
 
 
 def read_cookies(event: Mapping[str, Any], headers: Mapping[str, str]) -> Dict[str, List[str]]:
