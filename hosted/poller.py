@@ -50,6 +50,7 @@ from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 TURNS_SECONDS = 32      # how far into a round the stations that take turns may be waited for
+TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
@@ -94,12 +95,15 @@ def gather(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Dict[Hash
 
 def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: float) -> Iterator[Tuple[Station, Answer]]:
     """Ask one station after another on a thread of their own, which starts at once, and hand back each
-    answer as it comes, until `end` on the monotonic clock. Those not asked by then are not named at all."""
+    answer as it comes, until `end` on the monotonic clock. A turn is begun only if the wait at its site
+    (`guest.GAPS`, none for the first) and TURN_REQUEST fit before then: a request sent after the round
+    stopped listening would be wasted. Those not asked are not named at all."""
     answers: "queue.Queue[Tuple[Station, Answer]]" = queue.Queue()
 
     def run() -> None:
-        for st in stations:
-            if time.monotonic() > end:
+        for i, st in enumerate(stations):
+            wait = guest.GAPS.get(nowplaying.SPACED.get(st.feed, ""), 0) if i else 0
+            if time.monotonic() + wait + TURN_REQUEST > end:
                 return
             try:
                 answers.put((st, (ask(st), None)))

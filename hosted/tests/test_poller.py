@@ -145,10 +145,20 @@ class Rounds(unittest.TestCase):
         late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
         hang = threading.Event()
         self.addCleanup(hang.set)
-        with mock.patch.object(poller, "TURNS_SECONDS", 0.05):
+        with mock.patch.object(poller, "TURNS_SECONDS", 0.05), mock.patch.object(poller, "TURN_REQUEST", 0):
             done = poller.poll(self.store, [late], clock=lambda: self.now, ask=lambda st: hang.wait(5) and song("Late"))
         self.assertEqual(done["failed"], [])
         self.assertIsNone(self.store.station("Three FM"))
+
+    def test_no_turn_is_begun_that_cannot_finish_in_time(self):
+        turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
+                 for slot, name in ((3, "Three FM"), (4, "Four FM"))]
+        asked = []
+        # the first has nothing to wait for; the second would wait 10 s and then need its 5
+        with mock.patch.object(poller, "TURNS_SECONDS", 14):
+            poller.poll(self.store, turns, clock=lambda: self.now, ask=lambda st: asked.append(st.name) or song("Puppet"))
+            poller._asking["in turn"].join(5)
+        self.assertEqual(asked, ["Three FM"])
 
     def test_one_that_missed_its_turn_is_said_so_and_goes_first_next_time(self):
         turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
@@ -163,7 +173,8 @@ class Rounds(unittest.TestCase):
             return song("Puppet")
 
         out = io.StringIO()
-        with mock.patch.object(poller, "TURNS_SECONDS", 0.5), contextlib.redirect_stdout(out):
+        with mock.patch.object(poller, "TURNS_SECONDS", 0.5), mock.patch.object(poller, "TURN_REQUEST", 0), \
+                mock.patch.object(guest, "GAPS", {}), contextlib.redirect_stdout(out):
             poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
         self.assertIn("Five FM: no turn within", out.getvalue())
         self.assertNotIn("Four FM: no turn", out.getvalue())
