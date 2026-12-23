@@ -23,7 +23,6 @@ import email.message
 import http.client
 import math
 import shutil
-import signal
 import ssl
 import subprocess
 import sys
@@ -39,10 +38,10 @@ from urllib.parse import urlsplit
 
 from hosted import check_site
 from house import wiim
-from onair import config, nowplaying
+from onair import nowplaying
 from onair.stations import STATIONS
+from tools import muted
 
-ROOT = Path(__file__).resolve().parent.parent
 AGENT = check_site.AGENT["User-Agent"]           # listened to as the page would be
 LISTEN = 30.0              # seconds of the first, long listen
 SECOND_AFTER = 10.0        # when the second connection opens, as in #250
@@ -52,7 +51,6 @@ MOST_BYTES = 6_000_000     # FLAC is about 55 kB a second
 SAME_CLIP_SECONDS = 2.0    # two openings alike for this long are a clip, not chance
 HUE_APART, HUE_NEIGHBOUR = 15, 20      # tests/test_traits.py
 NEIGHBOURS = (-3, -1, 1, 3)            # beside it on the tray's three columns, and above and below
-BUSY = ("play", "load", "loading", "pause")
 STANDARD_KBPS = (32, 48, 56, 64, 96, 112, 128, 160, 192, 224, 256, 320)
 
 
@@ -479,164 +477,25 @@ def free_hues(taken: Dict[int, float], slot: Optional[int] = None) -> List[Tuple
 
 
 # ---- the streamers -----------------------------------------------------------------
-class Refused(Exception):
-    """The streamers were left alone, or given back early, for the reason given."""
-
-
-def _called(device) -> str:
-    """Its name, never its address."""
-    return device.name if device.name != device.ip else "a streamer with no name"
-
-
-def find_streamers() -> Tuple[object, List[object]]:
-    """The leader and every remembered streamer that answers. Reads the config; writes nothing."""
-    path = config.data_dir(ROOT) / "config.json"
-    remembered = [d.ip for d in wiim.remembered(path)]
-    live = wiim.probe_known(remembered)
-    wanted = (config.read_config(path).get("leader") or "").lower()
-    leader = (next((d for d in live if wanted in (d.name.lower(), d.ip)), None) if wanted
-              else next((d for d in live if "pro" in d.model.lower()), None))
-    if not leader:
-        raise Refused("the leader is not answering (or none is remembered)")
-    return leader, live
-
-
-def _in_use(leader, devices) -> str:
-    known = {d.ip for d in devices}
-    for d in devices:
-        if d.status()["state"] in BUSY:
-            return f"{_called(d)} is playing or paused"
-        following = d.leader_ip()
-        if following and (d.ip == leader.ip or following != leader.ip):
-            return f"{_called(d)} is in another group"
-    if any(ip not in known for ip in leader.follower_ips()):
-        return "the leader has a follower that is not answering here, so it could not be muted"
-    return ""
-
-
-def _hush(devices) -> bool:
-    """Mute every one, and turn the volume of all but a Pro down to nothing. True when it held."""
-    for d in devices:
-        d.set_mute(True)
-        if "pro" not in d.model.lower():          # a Pro's volume is fixed at 100 and is left alone
-            d.api("setPlayerCmd:vol:0")
-    time.sleep(0.3)
-    held = True
-    for d in devices:
-        state = d.status()
-        held = held and bool(state["muted"]) and ("pro" in d.model.lower() or str(state["volume"]) == "0")
-    return held
-
-
-def _find(ip: str):
-    """The streamer at an address, with its name and model where it will say them."""
-    found = wiim.probe_known([ip])
-    return found[0] if found else wiim.WiiM(ip)
-
-
-def _take_in(leader, devices: list, before: dict, followed: set, joined: list, find) -> None:
-    """Hush any streamer that has joined the leader since the test began. The running dashboard's
-    auto-join pulls in one that is idle or has just been switched on, as soon as the leader plays."""
-    for ip in leader.follower_ips():
-        if ip in followed or ip in joined:
-            continue
-        joined.append(ip)                       # released at the end, whether or not it answers here
-        device = next((d for d in devices if d.ip == ip), None)
-        if device is None:
-            device = find(ip)
-        if ip not in before:
-            before[ip] = device.status()        # as it was, noted before it is muted
-            devices.append(device)
-        if not _hush([device]):
-            raise Refused(f"{_called(device)} joined the leader and would not mute, so it was stopped")
-
-
-def _give_back(leader, devices, before, followed, joined, find, say) -> None:
-    """Stop, let go of any streamer that joined meanwhile, then volume and mute as they were. A leader
-    that will not stop keeps everyone muted."""
-    try:
-        leader.stop()
-        time.sleep(1)
-        stopped = leader.status()["state"] not in ("play", "load", "loading")
-    except wiim.WiiMError:
-        stopped = False
-    if not stopped:
-        say(f"  {_called(leader)} did not stop: everything is left muted. Stop it, then unmute by hand.")
-        return
-    try:
-        _take_in(leader, devices, before, followed, joined, find)    # one that joined just as it stopped
-    except (wiim.WiiMError, Refused):
-        say("  A streamer that joined the leader could not be reached: check its volume and mute.")
-    kept = set()
-    for ip in joined:
-        try:
-            leader.release(ip)
-        except wiim.WiiMError:
-            kept.add(ip)
-            say("  A streamer that joined could not be taken out of the group again: it is left muted.")
-    for d in devices:
-        if d.ip in kept or d.ip not in before:
-            continue
-        try:
-            if "pro" not in d.model.lower():
-                d.api(f"setPlayerCmd:vol:{int(before[d.ip]['volume'])}")
-            d.set_mute(before[d.ip]["muted"])
-        except (wiim.WiiMError, TypeError, ValueError):
-            say(f"  {_called(d)} could not be put back: check its volume and mute.")
-
-
-STOPPERS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)     # Ctrl-C, a kill, a closed terminal
-
-
 def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, clock=time.monotonic,
-                find=_find) -> str:
+                find=muted.find) -> str:
     """Play `url` on the leader, muted, and see its position move. Says what it saw."""
-    busy = _in_use(leader, devices)
-    if busy:
-        raise Refused(busy)
-    devices = list(devices)
-    before = {d.ip: d.status() for d in devices}
-    followed, joined = set(leader.follower_ips()), []
-    def interrupted(*_):
-        raise KeyboardInterrupt
-
-    def tell(line: str) -> None:
-        try:
-            say(line)
-        except OSError:
-            pass                        # the terminal is gone, and the putting back goes on
-
-    # Ctrl-C already raises; a kill and a closed terminal would end without putting anything back.
-    handlers = {number: signal.signal(number, interrupted) for number in STOPPERS if number != signal.SIGINT}
-    handlers[signal.SIGINT] = signal.getsignal(signal.SIGINT)
-    try:
-        if not _hush(devices):
-            raise Refused("the mute did not hold, so nothing was played")
+    with muted.Quiet(leader, devices, say, find) as quiet:
         began = clock()
         leader.play_url(url, title="Trying a station")
-        if not _hush(devices):
-            raise Refused("the mute was lost after play, so it was stopped")
+        quiet.check()
         first = None
         while clock() - began < 9:
-            _take_in(leader, devices, before, followed, joined, find)
-            raw = leader._api_json("getPlayerStatus")
-            position = int(raw.get("curpos") or 0)
-            if raw.get("status") == "play" and position > 0:
+            quiet.take_in()
+            state, position = muted.position(leader)
+            if state == "play" and position > 0:
                 if first is None:
                     first = (position, clock() - began)
-                elif position - first[0] >= 1500:
+                elif position - first[0] >= muted.MOVED:
                     same = "" if leader.current_uri() == url else "; it reports another address"
-                    return f"plays on {_called(leader)}, started within {first[1]:.1f} s{same}"
+                    return f"plays on {muted.called(leader)}, started within {first[1]:.1f} s{same}"
             time.sleep(0.4)
-        return f"NOT PLAYING on {_called(leader)} after 9 s (it says {raw.get('status')})"
-    finally:
-        for number in STOPPERS:
-            signal.signal(number, signal.SIG_IGN)       # a second one waits until everything is back
-        try:
-            _give_back(leader, devices, before, followed, joined, find, tell)
-        finally:
-            for number, handler in handlers.items():
-                signal.signal(number, handler)
+        return f"NOT PLAYING on {muted.called(leader)} after 9 s (it says {state})"
 
 
 # ---- the report --------------------------------------------------------------------
@@ -741,10 +600,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if good else 1
     print("")
     try:
-        said = try_on_wiim(args.url, *find_streamers())
+        said = try_on_wiim(args.url, *muted.find_streamers())
         print(f"WiiM: {said}")
         good = good and said.startswith("plays")
-    except Refused as e:
+    except muted.Refused as e:
         print(f"WiiM: not tried, {e}")
         good = False
     except wiim.WiiMError:
