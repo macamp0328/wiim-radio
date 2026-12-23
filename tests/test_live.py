@@ -197,11 +197,21 @@ class BadgeTests(unittest.TestCase):
                          [("christmas", "6 of the last 6 songs were Christmas music")])
 
     def test_no_log_no_badges_and_a_row_always_has_the_list(self):
-        with mock.patch.object(nowplaying, "now_playing", return_value={"title": "Silent Night"}):
+        with mock.patch.object(nowplaying, "now_playing", return_value={"title": "Blue Monk"}):
             cache = live.NowPlayingCache([WWOZ])
             cache.refresh()
             self.assertEqual(cache.snapshot()["stations"][0]["badges"], [])
         self.assertEqual(live.station_row(KEXP, None, {}, NOW)["badges"], [])
+
+    def test_the_christmas_song_on_the_card_wears_the_tree_until_it_is_over(self):
+        song = {"title": "Silent Night", "started": SEEN_AT, "duration": 200}    # SEEN_AT is in season
+        entry = live.settle(None, SEEN_AT, song, song)
+        for at, up in ((SEEN_AT, True), (SEEN_AT + 200 + live.SONG_GRACE + 1, False)):
+            with mock.patch.object(live.time, "time", return_value=at):
+                row = live.station_row(KEXP, entry, {}, at)
+            self.assertEqual(bool(row["badges"]), up, at)
+        failed = live.settle(entry, SEEN_AT + 30, {}, {}, OSError("no"))       # a stale card
+        self.assertEqual(live.station_row(KEXP, failed, {}, SEEN_AT + 30)["badges"], [])
 
 
 class GuideStoreTests(unittest.TestCase):

@@ -82,6 +82,114 @@ class WordTests(unittest.TestCase):
             self.assertTrue(self.merry(title=title), title)
 
 
+class MissesSeenOnAirTests(unittest.TestCase):
+    """Issue #243: songs on the stations' playlists of 22 Dec 2026 that had no tree."""
+
+    def merry(self, title, artist="Somebody", album=""):
+        return badges.is_christmas({"title": title, "artist": artist, "album": album})
+
+    def test_each_one_now_counts(self):
+        for title, artist, album in (
+                ("Do You Hear What I Hear?", "Bing Crosby", ""),
+                ("A Holly & Ivy Calypso", "West Edge String Quartet", ""),
+                ("Brazilian Sleigh Bells", "Ferrante & Teicher", ""),
+                ("Parade Of The Wooden Soldiers", "Esquivel", ""),
+                ("Light Of The Stable", "Emmylou Harris", ""),
+                ("Careless Santa", "They Might Be Giants", "Holidayland"),
+                ("Santa Lost A Ho", "The Christmas Jug Band", ""),
+                ("Santafly", "Martin Mull", ""), ("Santa is A Spy (feat. Nur-D)", "Chaz Kangas", ""),
+                ("Soul Santa", "Brook Benton", "Jolly Old Soul"), ("Dear Santa", "Rotten Frank", ""),
+                ("I Like Santa", "Odd Shaped Head", ""), ("Wife Swappin Santa", "The Von Zippers", ""),
+                ("At War With Santa", "Angry Raindeer", ""), ("Merry Twist-mas", "The Marcels", ""),
+                ("Baby in the Hay", "Fruit Bats", ""), ("Old Fashioned Holiday", "Andrean van Kampen", ""),
+                ("Put A Bow On It (Holidays Are Hard)", "Brittany Ann Tranbaugh", ""),
+                ("Joy To The World", "Aretha Franklin", "89.3 Holiday Disc"),
+                ("My Favorite Things feat. Aby Wolf", "The New Standards", ""),
+                ("25th December", "Everything But The Girl", ""),
+                ("Bring The Torch", "Eric Tingstad & Nancy Rumbel", ""),
+                ("Everyday Will Be Like a Holiday", "William Bell", ""),
+                ("Good Morning Blues", "Ella Fitzgerald", ""),
+                ("Shortest Day of the Year", "Superchunk", ""), ("Socks", "JD McPherson", ""),
+                ("Carol: Lullay, lullay: Als I lay on Yoolis Night", "Anonymous 4", "")):
+            self.assertTrue(self.merry(title, artist, album), title)
+
+    def test_the_same_titles_by_others_and_near_words_do_not(self):
+        for title, artist in (("25th December", "Somebody"), ("Good Morning Blues", "Count Basie"),
+                              ("Socks", "Somebody"), ("Holiday Road", "Matt Pond PA"),
+                              ("Song For A Winter's Night", "The Pines"), ("Santa Monica", "Everclear"),
+                              ("Jingle Jangle", "The Penguins"), ("Ring My Bell", "Anita Ward")):
+            self.assertFalse(self.merry(title, artist), title)
+
+
+class MessiahTests(unittest.TestCase):
+    """Handel's Messiah: the Christmas part and the Hallelujah chorus, not the Passion or Easter."""
+
+    HANDEL = "George Frideric Handel"
+
+    def merry(self, title, artist=HANDEL, album="Academy of Ancient Music"):
+        return badges.is_christmas({"title": title, "artist": artist, "album": album})
+
+    def test_the_christmas_part(self):
+        for title in ("Messiah: For Unto Us a Child is Born", "Messiah: Glory to God", "Messiah: Hallelujah",
+                      "Hallelujah Chorus", "Messiah: Comfort Ye... Every Valley", "Messiah: Rejoice Greatly",
+                      "Messiah: And the Glory of the Lord", "Messiah: Pastoral Symphony",
+                      "Messiah, HWV 56: Part I. There were shepherds abiding in the field",
+                      "Messiah: Thus Saith the Lord", "Messiah: But Who May Abide",
+                      "Messiah: And He Shall Purify", "Messiah: For Behold, Darkness Shall Cover the Earth",
+                      "Messiah: Then Shall the Eyes of the Blind", "Messiah: Come Unto Him",
+                      "Messiah: Sinfony", "Messiah: Overture",
+                      "Messiah: And Lo, the Angel of the Lord Came Upon Them",
+                      "Messiah: And Suddenly There Was With the Angel", "Messiah, Pt. 1", "Messiah: Pt 1",
+                      "Messiah: Part 1", "Messiah", "The Messiah", "Messiah, HWV 56 (highlights)",
+                      "Handel's Messiah"):
+            self.assertTrue(self.merry(title), title)
+        self.assertTrue(self.merry("Glory to God", "London Symphony Chorus", "Handel: Messiah"))
+        self.assertTrue(self.merry("For Unto Us a Child Is Born", "Somebody", ""))
+
+    def test_the_passion_and_easter_parts_do_not(self):
+        for title in ("Messiah: I Know That My Redeemer Liveth", "Messiah: The Trumpet Shall Sound",
+                      "Messiah: Worthy Is the Lamb; Amen", "Messiah: Behold the Lamb of God",
+                      "Messiah: He Was Despised", "Messiah: All We Like Sheep", "Messiah: Part II",
+                      "Messiah: Part III", "Messiah: Pt. 2",
+                      "Messiah: Come unto Me"):
+            self.assertFalse(self.merry(title), title)
+
+    def test_near_misses_that_are_not_handels_messiah(self):
+        for title, artist, album in (
+                ("Hallelujah", "Jeff Buckley", "Grace"), ("Hallelujah", "Leonard Cohen", ""),
+                ("Glory to God", self.HANDEL, "Joshua"), ("Water Music: Suite No. 1", self.HANDEL, ""),
+                ("Sugah Daddy", "D'Angelo and The Vanguard", "Black Messiah"),
+                ("Messiah", "Phoenix", ""), ("Glory to God", "Somebody", "Messiah")):
+            self.assertFalse(self.merry(title, artist, album), title)
+
+
+class SongOnNowTests(unittest.TestCase):
+    """Issue #243: the tree for the song on the card, however few songs the station has played."""
+
+    def worn(self, info, stale=False, at=NOW, had=()):
+        return badges.with_song_on(had, info, stale, at)
+
+    def test_one_christmas_song_is_enough(self):
+        self.assertEqual(self.worn({"title": CAROL}),
+                         [{"id": "christmas", "name": "Christmas music",
+                           "reason": "The song on now is Christmas music"}])
+
+    def test_other_cards_earn_none(self):
+        self.assertEqual(self.worn({"title": PLAIN}), [])
+        self.assertEqual(self.worn({"title": "The Christmas Show", "kind": "programme"}), [])
+        self.assertEqual(self.worn({"note": "Feed unavailable"}), [])
+        self.assertEqual(self.worn({"title": CAROL}, stale=True), [])
+        self.assertEqual(self.worn({}), [])
+
+    def test_only_in_season(self):
+        self.assertEqual(self.worn({"title": CAROL}, at=datetime(2027, 1, 7, 12).timestamp()), [])
+
+    def test_a_station_that_has_the_tree_keeps_the_one_it_had(self):
+        had = badges.station_badges(mix(6, 4), NOW)
+        for info in ({"title": CAROL}, {"title": PLAIN}):
+            self.assertEqual(self.worn(info, had=had), had)
+
+
 # Real plays of December 2026, labelled by hand (issue #219): titles, artists and albums from the
 # stations' public playlists and, in the first file, the dashboard's /api/history.
 # The first file is the one the rule was improved against; the second was set aside and only
@@ -89,12 +197,11 @@ class WordTests(unittest.TestCase):
 # missing one, so no play labelled "no" may count.
 KNOWN_MISSES = {
     "christmas_plays.tsv": {
-        "25th December", "Baby in the Hay", "baby jesus us nobody's baby now", "Better Than Snow",
-        "Bring The Torch", "Bunny & Skully", "Carol: Ave Maria",
-        "Carol: Lullay, lullay: Als I lay on Yoolis Night", "Come Thou Fount of Every Blessing",
-        "Good Morning Blues", "Holiday Blues", "Home Alone: Main Title (Somewhere In My Memory)",
+        "baby jesus us nobody's baby now", "Better Than Snow",
+        "Bunny & Skully", "Come Thou Fount of Every Blessing",
+        "Holiday Blues", "Home Alone: Main Title (Somewhere In My Memory)",
         "Linus And Lucinda", "Linus and Lucy", "Manchester Orchestra", "March of the Wooden Soldiers",
-        "Old Fashioned Holiday", "Presents", "Put A Bow On It (Holidays Are Hard)", "Shortest Day of the Year", "Socks",
+        "Presents", 
         "That Holiday Feeling", "Theres No Place Like Home", "There\x92s No Place Like Home", "Under Any Limb"},
     "christmas_plays_held_back.tsv": {
         "Il Est Ne Le Divin Enfant", "Mr. Grinch", "Santa T te- -T te",
