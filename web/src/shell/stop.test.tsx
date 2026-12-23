@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OnAirSample } from '../api';
 import { stubMedia, unstubMedia } from '../theme/testMedia';
@@ -48,5 +48,20 @@ describe('Stop over what covers the deck (#237)', () => {
       await go(hash);
       expect(corner(), hash).toHaveLength(1);
     }
+  });
+
+  it('is reached and pressed from a keyboard on the screensaver, which stays', async () => {
+    page();
+    await go('#/screensaver');
+    const stop = corner()[0] as HTMLElement;
+    for (let i = 0; i < 40 && document.activeElement !== stop; i++) {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab' });
+    }
+    expect(stop).toHaveFocus();
+    for (const key of ['Enter', ' ']) {
+      // Left alone: the button's own press does the stopping.
+      expect(fireEvent.keyDown(stop, { key }), key).toBe(true);
+    }
+    expect(window.location.hash).toBe('#/screensaver');
   });
 });

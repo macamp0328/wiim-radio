@@ -473,7 +473,7 @@ describe('screensaver, coming back', () => {
     document.removeEventListener('keydown', heard);
   });
 
-  it('moves between the faces and the back key with Tab and the arrows, and stays', () => {
+  it('moves between the faces, the back key and Stop with Tab and the arrows, and stays', () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     page('#/map');
     go('#/screensaver');
@@ -487,6 +487,8 @@ describe('screensaver, coming back', () => {
     expect(faces[1]).toHaveFocus();
     press('Tab', { shiftKey: true });
     expect(faces[0]).toHaveFocus();
+    press('ArrowUp'); // round the end: Stop (#237), then the back key before it
+    expect(document.querySelector('.corner-stop .bk-stop')).toHaveFocus();
     press('ArrowUp');
     expect(within(saver()).getByRole('button', { name: /^Back/ })).toHaveFocus();
     expect(back).not.toHaveBeenCalled();

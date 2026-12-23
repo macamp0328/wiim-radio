@@ -139,7 +139,7 @@ songs go back to More; the Screensaver is bare (the frame draws nothing round it
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
 Escape does what the back crumb does, and closing goes one step Back where that is where it leads.
-On the Screensaver, Tab and the arrow keys move between the faces and the back key, Enter or Space
+On the Screensaver, Tab and the arrow keys move between the faces, the back key and Stop, Enter or Space
 presses the one in focus, and any other key leaves.
 
 Focus the page moves after a touch or a mouse press draws no ring, and after a key press it does
