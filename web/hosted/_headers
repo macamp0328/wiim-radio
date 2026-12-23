@@ -20,6 +20,9 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+# Which commit is live (hosted/package.py). A deploy is waited for by reading it.
+/build.json
+  Cache-Control: no-store
 
 # The name of each of these changes when what is in it does.
 /assets/*
