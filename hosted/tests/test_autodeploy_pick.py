@@ -213,6 +213,14 @@ class Repo(unittest.TestCase):
             got, said = self.wait(revert, old, [ran(revert)], [run], steps=steps, undo=undo)
             self.assertEqual((got, "NOT well" in said), (code, bool(code)), undo)
 
+    def test_merges_that_put_nothing_up_do_not_hide_what_was_not_taken_back(self):
+        def jobs(path):
+            steps = {autodeploy.UP: "success", autodeploy.WELL: "failure", autodeploy.BACK: "failure"} if path == "actions/runs/99/jobs" else {}
+            return {"jobs": [{"name": "page", "conclusion": "failure", "steps": [{"name": n, "conclusion": c} for n, c in steps.items()]}]}
+        waiter = autodeploy.Waiter(Robot(), self.work)
+        with mock.patch.object(waiter, "api", jobs):
+            self.assertEqual(waiter.left_unwell([{"id": n, "html_url": f"run {n}"} for n in range(100)]), "run 99")
+
     def test_a_forks_run_in_which_all_is_skipped_says_nothing(self):
         old = self.go_live()
         commit = self.commit("Merge", **{"onair/a.py": "2"})
