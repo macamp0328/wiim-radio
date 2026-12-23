@@ -164,6 +164,7 @@ STATIONS: List[Station] = [
             "https://cdn-profiles.tunein.com/s27437/images/logod.jpg", bundles=("npr_cadence",),
             traits={**_look(295, 0.64, "swing", 2.3, 40.74, -74.17, "America/New_York", 88.3), "delay": _delay(50, "2 songs, 49 and 52 s"),
                     "stream_text": Seen("song", LOOKED, how='2 songs while its delay was timed; the three looks all showed "return to program"'),
+                    "stream_text_order": "title-artist",    # 4 songs matched against its feed, 22 Dec 2026
                     "marks_breaks": Seen(_traits.UNKNOWN, LOOKED, how='"return to program" on every look, which may be a stuck value and not a signal'),
                     "opens_with_advert": _advert(0)}),
     Station(10, "WNCU 90.7", "Durham", "Jazz", "128k MP3",

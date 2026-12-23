@@ -65,6 +65,21 @@ class IcyTests(unittest.TestCase):
     def test_ad_break_placeholder(self):
         self.assertEqual(np.parse_icy("THIS STATION WILL CONTINUE AFTER THIS BREAK"), {"note": "Station break"})
 
+    def test_an_advert_marker_is_not_a_song(self):
+        self.assertEqual(np.parse_icy("Advert - Advert"), {})
+        self.assertEqual(np.parse_icy("ADVERT"), {})
+
+    def test_a_song_with_the_word_in_it_is_still_a_song(self):
+        self.assertEqual(np.parse_icy("Sam Cooke - Advert")["title"], "Advert")
+        self.assertEqual(np.parse_icy("Advert Band - Advert Song")["title"], "Advert Song")
+
+    def test_the_current_s_mount(self):
+        self.assertEqual(np.parse_current_stream("Hands Tied-Emma Ogier"), {"title": "Hands Tied", "artist": "Emma Ogier"})
+        self.assertEqual(np.parse_current_stream("Anti-Hero-Taylor Swift"), {"title": "Anti-Hero-Taylor Swift"})
+        self.assertEqual(np.parse_current_stream("The Current-"), {})
+        self.assertEqual(np.parse_current_stream("Advert - Advert"), {})
+        self.assertEqual(np.parse_current_stream(""), {})
+
     def test_empty_and_undelimited(self):
         self.assertEqual(np.parse_icy(""), {})
         self.assertEqual(np.parse_icy("Morning Jazz"), {"title": "Morning Jazz"})

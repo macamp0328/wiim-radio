@@ -426,7 +426,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | NPR Composer | KUTX | Older NPR service. |
 | Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
-| Stream metadata (ICY) | WNCU, fallback for WYEP and WQXR | Read from the audio stream itself, once a minute for WNCU. |
+| Stream metadata (ICY) | WNCU; the back-up for WYEP, WBGO, WUNC, WQXR and The Current when their feed names no song | Read from the audio stream itself, once a minute for WNCU. |
 | Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
