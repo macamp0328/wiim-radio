@@ -1,7 +1,8 @@
 """Is the public site well? Reads only, and changes nothing (#94).
 
     python3 -m hosted.check_site                        the live site; asks for its password, if it wants one
-    python3 -m hosted.check_site --site https://x.pages.dev
+    python3 -m hosted.check_site --site https://x.pages.dev      another address. The Pages project's own says WRONG for the
+                                                        door once ONAIR_CHECK_SECRET is in force (#310): ask the domain
     python3 -m hosted.check_site --streams              only the stations' streams: no site needed
     python3 -m hosted.check_site --no-aws               do not ask the `aws` command for the Function URL and the door
     python3 -m hosted.check_site --door open            the door is meant to be open (or `password`): do not ask AWS that

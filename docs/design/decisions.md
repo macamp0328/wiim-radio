@@ -170,6 +170,18 @@ and `c-stopped.jpg` show the older strip.
   bubble is always on the top right corner. The Christmas tree moved to the top left for it, "even if
   it covers the radio logo" (23 Dec 2026).
 
+### Coming back to a station, 23 Dec 2026 (#297)
+
+- Miles: this phone only; after Stop it stays stopped; where the browser blocks sound the station
+  "waits one tap away and does not look as if it plays".
+- Built from the paused strip (Play in the logo's square) and the folded strip's "Last:" line. The
+  waiting key is down with its lamp dark and no glow. **Miles picked that look** of three (lit as
+  a paused key, dark, or up): "I like B."
+- With it: "But its confusing have both the play and stop button active". Wherever the strip offers
+  Play for a silent station, waiting or paused, Stop wears the faded look of nothing to stop
+  (#237), on the deck and in the corner of every screen. A press still lets the station go. The
+  house is unchanged.
+
 ### From the sweep, 22 Dec 2026
 
 - **Before the first answer the strip is open and empty,** so nothing jumps when the answer comes.

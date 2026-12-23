@@ -34,7 +34,7 @@ function Lost() {
 
 function LockPanel({ lock }: { lock: Lock }) {
   const { phase, busy, says, submit } = lock;
-  const { playing, actions } = useOnAir();
+  const { playing, phoneLive, actions } = useOnAir();
   const field = useRef<HTMLInputElement>(null);
   const leaving = phase === 'waking';
   const reduced = useReducedMotion();
@@ -72,7 +72,7 @@ function LockPanel({ lock }: { lock: Lock }) {
 
   return (
     <Panel tone="strip" className="lock" aria-label="Password" inert={leaving}>
-      {playing && !leaving ? (
+      {playing && phoneLive && !leaving ? (
         // The session ran out while this phone was playing. The sound goes on, so Stop has to be here.
         <div className="lock-on">
           <span className="lock-station">{playing.name} is playing</span>

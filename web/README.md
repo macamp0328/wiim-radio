@@ -241,7 +241,7 @@ page keeps it.
 it comes back into view (or out of the back and forward cache) it asks for `index.html` past the
 cache, at most every 3 minutes, and reloads if that names other script or style files than it
 started with. It reads the files' names, not `build.json`'s commit, which moves for deploys that
-leave the page alone. It never reloads with sound on this phone, within an hour of a pause, over a
+leave the page alone. It never reloads with sound on this phone, within an hour of a pause (a `ready` station is none), over a
 dialog or sheet, typed words, a key at work, a request that changes something or the share sheet
 (`src/api/changing.ts`), or once the person has touched the page. It loads for a build once
 (`sessionStorage`; refused storage means never), and any failure means nothing happens. A new
@@ -254,6 +254,16 @@ else the programme or show and the station, else `SITE_NAME`
 the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
+
+**Coming back** (#297, `api/comeback.ts`). The store keeps this phone's station in `localStorage` under `last`, by
+name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
+visible page gets, in This phone mode and past the lock, it takes the station up. It is held first,
+`phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
+with no error and no tuning-in. It is only held, never asked for, after a pause, after
+`useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
+tab of the site sounds (asked over a `BroadcastChannel`, which plain http has too). A station that left the lineup is forgotten. The strip's
+`Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not
+`station.playing`: a `ready` station is latched and must not look or read as playing.
 
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
