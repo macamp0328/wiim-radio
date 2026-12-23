@@ -86,7 +86,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 - **Sound quality comes first:** always pick each station's highest-quality direct stream (prefer lossless over compressed, AAC over MP3 at equal bitrate). Never re-encode or resample audio on its way to streamers. Measure bitrates from audio frames or `afinfo`, never trust `icy-br` headers (WYEP and WUNC report 56k while sending 128k).
 - **No em dashes** (`\u2014`) in docs, changelog fragments, or user-facing HTML/UI (enforced by `dev.py check`).
-- **Scraped parsers** (The Current, WFUV, scraped schedules) return `{}` or `[]` on layout changes and never raise.
+- **Scraped parsers** (The Current, Spinitron pages, scraped schedules) return `{}` or `[]` on layout changes and never raise.
 - **Streamers are often switched off.** That is normal, never an error. Never auto-write presets or hijack a grouped or playing room.
 - **Python 3.9:** root `service.py`, `house/service.py`, `house/wiim.py` and `onair/config.py` must still parse on it.
 - **Status screen** (`web/src/features/status/`) stays read-only apart from Bring up to date. Ask Miles before adding actions.

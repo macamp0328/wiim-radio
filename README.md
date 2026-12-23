@@ -244,9 +244,9 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 
 The bar in the strip shows roughly how far through the song you are, with the times. It is only
 drawn where the song's start and length are known, and goes with the song once that has finished
-(see below). It is an estimate. On the eight stations timed against their audio it is usually
-within 20 seconds (WFUV within 30); on KCRW, WWOZ and 104.5 Dave FM it may run about a minute
-early.
+(see below). It is an estimate. On the stations timed against their audio (the table further
+down) it is usually within 20 seconds; on WWOZ, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM it may run
+about a minute early.
 
 So that a key never offers a song that has finished, a song gives way to the programme from the
 guide ("Overnight Music") half a minute after it ends. An open page asks every 30 seconds, so
@@ -257,11 +257,11 @@ stops reporting songs overnight. There is no Save or Share then (the song is sti
 
 How close it can be depends on what the station says:
 
-- KUTX, The Current, WYEP, WBGO, WWOZ and WQXR give each song's length.
-- For KEXP, KCRW, WXPN, WFUV and 104.5 Dave FM the length is looked up. A longer take than the
+- KUTX, The Current, WYEP and WWOZ give each song's length.
+- For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up. A longer take than the
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
-- A song with no length is taken to run 5 minutes. One with no start time either (WNCU) is
-  counted from when the dashboard first heard it, so a restart starts that count again.
+- A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
+  WKCR, WNCU, WFMT and WNXP) is counted from when the dashboard first heard it, so a restart starts that count again.
 
 ### The last 10 songs
 
@@ -303,8 +303,8 @@ names and the hours stay put, and a line marks now.
 - Tap a station's name to play it.
 - A show with a dashed outline that says "usually" is a guess: The Current does not publish
   what is coming, so its later hours show what it had on the same day a week before.
-- A blank stretch means the station has not said. WFUV lists only its next few shows.
-- KEXP, WXPN, WWOZ and WNCU publish their regular week, so a guest host or a special is not
+- A blank stretch means the station has not said. WXYC names only the show that is on.
+- WFMU, KEXP, WWOZ, KXLU, WNCU, WMSE, WXPN and WNXP publish their regular week, so a guest host or a special is not
   shown there.
 
 Where each station's schedule comes from is in "Where the programme guide comes from" below.
@@ -408,7 +408,8 @@ streamers; extra stations (slot 13+) are played directly by URL and need no `app
 stream the station offers, and record its real bitrate and codec on that line. Measure the bitrate
 from the audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send
 128k. A station whose stream will not play in every browser can state a second address for the page
-alone (`web_url`); the presets keep `url`. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
+alone (`web_url`, with `web_quality` where its format differs); the presets keep `url`. KALX is one: the
+streamers get FLAC and the page gets AAC. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
 and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
@@ -447,19 +448,21 @@ until its presets have been read by hand (`show`, `backup`) and
 
 | Source | Stations | Notes |
 | --- | --- | --- |
-| NPR Cadence (`cadence.nprstations.org`) | WYEP, WBGO, WUNC | What the stations' own web players call. Needs the channel id from the station site. |
+| NPR Cadence (`cadence.nprstations.org`) | WYEP, WUNC | What the stations' own web players call. Needs the channel id from the station site. |
 | NPR Composer | KUTX | Older NPR service. |
-| Station API | KEXP, KCRW, WWOZ, WQXR, WXPN | |
+| Station API | KEXP, WWOZ, WXPN, WXYC | WXYC's is the feed behind its own playlist page. |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
-| Stream metadata (ICY) | WNCU; the back-up for WYEP, WBGO, WUNC, WQXR and The Current when their feed names no song | Read from the audio stream itself, once a minute for WNCU. |
-| Scraped web page | The Current, WFUV | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, KCRW, WXPN, WFUV, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
+| Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP; the back-up for WYEP, WUNC and The Current when their feed names no song | Read from the audio stream itself, once a minute at most for the first five. |
+| Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
+| Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
 
-Song timing for the progress bar: KUTX, The Current, WYEP, WBGO, WWOZ and WQXR publish both the start
-time and the length. WNCU publishes neither, so it never shows one.
+Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
+time and the length. The five read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP) publish neither, so
+they never show one.
 
-For KEXP, KCRW, WXPN, WFUV and 104.5 Dave FM the length is looked up by artist and title, and that is the
+For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up by artist and title, and that is the
 roughest part of the bar. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
 played, comparing the looked-up length with how long each song was really on air:
 
@@ -488,32 +491,28 @@ by watching the song titles inside each audio stream and timing them against the
 | The Current | 70 s | 12 songs, 64 to 74 s |
 | WYEP | 75 s | 13 songs, 70 to 86 s |
 | KUTX | 63 s | 5 songs, 60 to 82 s |
-| WQXR | 50 s | 3 pieces, 45 to 69 s |
-| WBGO | 50 s | 2 songs, 49 and 52 s |
 | KEXP | 40 s | 6 songs, 37 to 46 s |
 | WXPN | 40 s | 3 programme segments, 37 to 38 s (no songs were on air) |
-| WFUV | 60 s | 7 songs, 32 to 80 s |
 
-The first five were timed with a fresh connection every 10 seconds, which hears what a player
-that has just pressed play hears. KEXP, WXPN and WFUV only show their titles to a listener that
+The first three were timed with a fresh connection every 10 seconds, which hears what a player
+that has just pressed play hears. KEXP and WXPN only show their titles to a listener that
 stays connected, and such a listener reads the stream's newest audio, about 10 seconds ahead of
 a player (each of these streams hands a new listener its last 10 seconds to start on, and a
 player stays that far behind). Their figures include those 10 seconds. The Current, measured
 both ways, came out at 70 and 67 seconds.
 
-WFUV's feed gives start times to the minute only, so its bar can be half a minute out either way
-whatever the delay. KCRW, WWOZ and 104.5 Dave FM send no titles in their streams; their delay is
-recorded as unknown and nothing is shifted, so their bars probably fill early. They would have to
+WWOZ, WXYC, KXLU, KALX and 104.5 Dave FM send no titles in their streams, and WMSE's has not been
+looked at; their delay is recorded as unknown and nothing is shifted, so their bars probably fill early. They would have to
 be timed by ear.
 
 The delay is one of the station traits. `python3 -m onair.traits` prints all of them as a grid, with
 what each observation rests on: which streams were seen to open with an advert on 18 Dec 2026
-(KEXP and WFUV on one of three looks, WXPN and WUNC on two), which carry song titles, which
+(KEXP on one of three looks, WXPN and WUNC on two), which carry song titles, which
 feeds give a song's length, and so on. An answer nobody has checked shows as "?".
 
 ### Cover art
 
-A station's own cover art is always used (KEXP, KCRW, The Current, WXPN and 104.5 Dave FM send
+A station's own cover art is always used (KEXP, WXYC, The Current, WXPN and 104.5 Dave FM send
 it; WWOZ and KUTX have a field for it that was empty on every play looked at). For any other song
 On Air looks the sleeve up by artist and title, preferring the album the feed names, in
 MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is
@@ -521,11 +520,11 @@ shown, so the picture can arrive a little after it does. The page shows cover ar
 screen only.
 
 No art is better than wrong art: a compilation, a live recording or a various-artists collection is
-only used when the station names that very album, and nothing is looked up for WQXR, whose feed
+only used when the station names that very album, and nothing is looked up for WFMT, whose stream
 gives the composer, so any recording of the piece would look like a match. Programmes and talk are
 never looked up. Each song is looked up once and a miss is remembered.
 
-Scored on 22 Dec 2026 against 95 songs from the stations that send no art (KUTX, WFUV, WWOZ,
+Scored on 22 Dec 2026 against 95 songs from the stations of that day that sent no art (KUTX, WFUV, WWOZ,
 WYEP, WBGO, WNCU and WQXR): 64 got a sleeve, 8 were WQXR's and are never looked up, and 23 got
 none. The sleeves were looked at where the same one had come up in a first pass (52); the other 12
 were judged by the album's name, and none seemed wrong. Four show a real release of the song that
@@ -543,40 +542,44 @@ this waiting, 5 and 11.
 ## Where the programme guide comes from
 
 Each station publishes its schedule its own way, so `schedule.py` has a reader per kind, and
-each station names its reader in the `guide` trait. All twelve were read live on 20 Dec 2026,
+each station names its reader in the `guide` trait. All were read live on 20 or 23 Dec 2026,
 and where a station's now-playing feed names its show the two agreed.
 
 | Station | Where its schedule comes from | What it cannot show |
 | --- | --- | --- |
 | KUTX | NPR Composer, one day at a time | |
-| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | Only WBGO names hosts. A host the show's name already holds is not repeated. |
+| WYEP, WUNC | NPR Cadence, one day at a time | No hosts. |
 | KEXP | The station's weekly time slots | The regular week only: no guest hosts or specials. |
 | WXPN | The station's list of programmes, each with its weekly times | The regular week only. |
 | WNCU | The station's weekly schedule | The regular week only. Nothing is listed from midnight to 3 AM on Mondays or before 6 AM on Sundays. |
 | WWOZ | The weekly table on its site, read from the web page | The regular week only. |
-| WQXR | Its schedule page for each day, read from the web page | |
-| WFUV | The "on air" strip on its home page, read from the web page | Only its next few shows, about ten hours ahead. |
+| WFMU | The weekly table on the station's site, read from the web page | The regular week only, so a fill-in or a special is not shown. |
+| KXLU | The weekly grid on the station's site, read from the web page | The regular week only, with no hosts. |
+| WMSE | The weekly schedule inside its page of shows | The regular week only. Shows that take turns in one slot are both named. |
+| WNXP | The weekly timetable on the station's site, read from the web page | The regular week only. |
+| KALX, WKCR | The station's calendar on Spinitron | It is read every six hours, so a late change of DJ may not show. |
+| WXYC | The station's own playlist feed | Nothing ahead, and a new DJ can take up to half an hour to show. |
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
-| KCRW Eclectic24, 104.5 Dave FM | Nothing to read | One programme around the clock. |
+| WFMT, 104.5 Dave FM | Nothing to read (WFMT's schedule page turns programs away) | One programme around the clock. WFMT's stream names its programme when no piece is on. |
 
 Where a station says something about a programme, the Guide shows it (at most 300
-characters, as plain text). WUNC, WYEP, WBGO and KUTX send it with the schedule, only for the
-programmes they have written one for, and so do WQXR and WXPN. KEXP (its programme list, else the
-slot's tags) and WNCU (its show pages) each take one more request, once a day. WWOZ, WFUV, The
+characters, as plain text). WUNC, WYEP and KUTX send it with the schedule, only for the
+programmes they have written one for, and so does WXPN. KEXP (its programme list, else the
+slot's tags) and WNCU (its show pages) each take one more request, once a day. WWOZ, The
 Current and the two one-programme stations send nothing to show.
 
-The four read from web pages are fragile in the same way as the scraped now-playing feeds: when
+Those read from web pages are fragile in the same way as the scraped now-playing feeds: when
 a site is redesigned that station's row in the guide says there is no schedule, the strip loses
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
 
-A day-by-day schedule and the two that only know the near future (WFUV, The Current) are read
+A day-by-day schedule and the two that only know the near future (WXYC, The Current) are read
 again every 30 minutes; a weekly pattern every 6 hours; one that failed, five minutes later.
 Nothing is written to disk, so after a restart the guide says "Reading the schedules" for about
 20 seconds.
 
 On the page the station's own now-playing feed wins where it names the show, because it knows
-about today (WQXR's names a guest host). The schedule fills in where the feed names none.
+about today (a guest host, or a special). The schedule fills in where the feed names none.
 
 ## Things to know
 
@@ -585,7 +588,8 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
 - The dashboard has no login. Keep it on the home network. The status page shows no keys or
   tokens, but it does show the streamers' addresses.
 - It asks every station what it is playing once a minute, round the clock, for the song log
-  (every 20 seconds while the page is open), and reads each station's programme schedule every
+  (every 20 seconds while the page is open, except those read from their stream or from Spinitron, which
+  stay at once a minute), and reads each station's programme schedule every
   30 minutes or every 6 hours.
 - For a song whose station sends no cover art it asks MusicBrainz (artist, title and album) and
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).

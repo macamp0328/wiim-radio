@@ -142,7 +142,7 @@ The first three are for while the site wants its password. Once it is open, the 
 - [ ] Open `https://impressivelyadequate.com` in Chrome. The sleeping deck and the password field show.
 - [ ] Type a wrong password once: it says so. Type the right one: the deck wakes and no key moves.
 - [ ] Reload, then close Chrome and open it again: no password is asked.
-- [ ] Play each of the 13 stations for a few seconds. Each makes sound.
+- [ ] Play each of the 17 stations for a few seconds. Each makes sound.
 - [ ] Play one and lock the phone. After five minutes it still plays, with the station on the lock screen.
 - [ ] Pause and play from the lock screen, and from Bluetooth earphones or the car if you have them.
 - [ ] While it plays, turn Wi-Fi on and off again. The music comes back by itself.
