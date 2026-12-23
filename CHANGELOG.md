@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v96 (23 Dec 2026): A new top for the README
+
+- Changed: the README now opens with what On Air is, a link to the site and one picture, for someone who has never seen it. Running it at home follows (#282).
+
 ## v95 (23 Dec 2026): The site can be opened without its password
 
 - New: `python3 -m hosted.deploy open` lets everyone in without the password, and `python3 -m hosted.deploy shut` asks for it again, the same one as before (#280). Until you run the first, nothing changes: the site stays shut. A later merge keeps it the way you left it.
