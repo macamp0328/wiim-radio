@@ -13,7 +13,7 @@ function look(
   zone: string,
   frequency: number,
 ): Look {
-  return { hue, lightness, pulse: { kind, period }, lat, lon, zone, frequency };
+  return { hue, lightness, pulse: { kind, period }, lat, lon, zone, frequency, signal: true };
 }
 
 /** `now` is the recorded moment (seconds); songs started a little before it. */

@@ -121,6 +121,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "The station's FM frequency in MHz, for where it sits on the page's tuning dial. Stated here, never read "
           "out of the station's name. A web-only channel gives its parent station's; a station with none says n/a.",
           None, UNKNOWN, read_by="Station.look, sent in /api/now"),
+    Trait("own_signal", "signal",
+          "Whether the station is on the air itself, for an antenna to catch. A web-only channel is not, "
+          "whatever frequency it gives for the dial.",
+          (YES, NO, UNKNOWN), UNKNOWN, read_by="Station.look, sent in /api/now for the page's antenna joke"),
 ]}
 
 BUNDLES: Dict[str, Dict[str, Any]] = {
