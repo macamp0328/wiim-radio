@@ -1,15 +1,19 @@
 """Is the public site well? Reads only, and changes nothing (#94).
 
-    python3 -m hosted.check_site                        the live site; asks for its password
+    python3 -m hosted.check_site                        the live site; asks for its password, if it wants one
     python3 -m hosted.check_site --site https://x.pages.dev
     python3 -m hosted.check_site --streams              only the stations' streams: no site needed
-    python3 -m hosted.check_site --no-aws               do not ask the `aws` command for the Function URL
+    python3 -m hosted.check_site --no-aws               do not ask the `aws` command for the Function URL and the door
+    python3 -m hosted.check_site --door open            the door is meant to be open (or `password`): do not ask AWS that
 
-It tells whether the page comes with its headers, the lock is shut to someone without the password, a
+It tells whether the page comes with its headers, the door is the way it is meant to be, a
 header made up by a visitor is thrown away, AWS refuses a caller that skips Cloudflare, the poller ran in
 the last two minutes, every station has data and a schedule, and every stream the page plays stays on https
 all the way through its redirects, asked as Chrome on Android and as Safari on iPhone (a page on https may not play
 anything else, and a host may answer each browser differently).
+
+**The door** (`python3 -m hosted.deploy open`, #280). Which way it is meant to be is asked of AWS, never of the site: one
+that is open by mistake would say that it is open. When AWS cannot be asked it counts as shut, so an open one is WRONG.
 
 The password is typed and never shown, is used for one login, and the session is ended afterwards. The
 Function URL is asked of AWS and never printed. Exit code 1 when anything is wrong.
@@ -23,7 +27,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, List, Mapping, NamedTuple, Optional, Tuple
+from typing import Any, Callable, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
 from hosted import api, auth, deploy
@@ -138,20 +142,58 @@ def check_page(report: Report, site: str, get: Fetch = fetch) -> None:
                     "http leads to https", f"status {plain.status}; turn on Always Use HTTPS in Cloudflare")
 
 
+# what else a listener's page reads, and what a visitor could make up. A proxy that let the headers through would send a
+# wrong secret, and AWS would say 403
+READS = ("/api/guide", "/api/status", "/api/history/1", "/api/version", "/api/saved")
+FORGED = {api.PROXY_HEADER: "made-up", api.ADDRESS_HEADER: "192.0.2.1", "Cookie": f"{auth.COOKIE}=9999999999.made-up"}
+
+
+def check_door(report: Report, site: str, door: str, get: Fetch = fetch, clock: Callable[[], float] = time.time,
+               ours: bool = True) -> bool:
+    """Whether the API is there at all, and its door the way it is meant to be: open only when `door` says just that.
+    `ours`: the site should run this very code. One that was put back may have other stations and fewer routes. (The lock
+    needs no such care: it is asked before the route, so it says 401 to a route it does not have.)"""
+    return check_open(report, site, get, clock, ours) if door == auth.OPEN else check_lock(report, site, get)
+
+
+def check_open(report: Report, site: str, get: Fetch = fetch, clock: Callable[[], float] = time.time, ours: bool = True) -> bool:
+    first = get(f"{site}/api/now")
+    now = first.json()
+    if not report.line(first.status == 200, "the door is open, as it should be", f"/api/now says {first.status} {now.get('error', '')}"):
+        return False
+    names = {row.get("name") for row in now.get("stations") or []}
+    if ours:
+        missing = [st.name for st in STATIONS if st.name not in names]
+        report.line(not missing, "it has every station", f"not {', '.join(missing)}")
+    else:
+        report.line(bool(names), "it has stations", "it has none")
+    check_fresh(report, now, clock)
+    for path in READS if ours else ():
+        status = get(site + path).status
+        report.line(status == 200, f"{path} is open too", f"it says {status}")
+    status = get(f"{site}/api/now", headers=FORGED).status
+    report.line(status == 200, "made-up headers and cookies change nothing", f"it says {status}")
+    return True
+
+
+def check_fresh(report: Report, now: Mapping[str, Any], clock: Callable[[], float]) -> None:
+    late = clock() - (now.get("updated") or 0)
+    report.line(late <= FRESH, "the poller ran in the last two minutes",
+                f"last {late / 60:.0f} minutes ago" if now.get("updated") else "it has not run")
+
+
 def check_lock(report: Report, site: str, get: Fetch = fetch) -> bool:
-    """Whether the API is there at all, and shut."""
     first = get(f"{site}/api/now")
     said = first.json()
     if not report.line(first.status == 401 and bool(said.get("asleep")), "the lock is shut without a password",
+                       "it is OPEN, and nothing says that it should be" if first.status == 200 else
                        f"/api/now says {first.status} {said.get('error', '')}"):
         return False
     report.line(not any(st.name.encode() in first.body for st in STATIONS), "and names no station")
-    for path in ("/api/guide", "/api/status", "/api/history/1", "/api/version", "/api/saved"):
+    for path in READS:
         status = get(site + path).status
         report.line(status == 401, f"{path} is shut too", f"it says {status}")
-    # a proxy that let these through would send a wrong secret, and AWS would say 403
-    forged = {api.PROXY_HEADER: "made-up", api.ADDRESS_HEADER: "192.0.2.1", "Cookie": f"{auth.COOKIE}=9999999999.made-up"}
-    status = get(f"{site}/api/now", headers=forged).status
+    status = get(f"{site}/api/now", headers=FORGED).status
     report.line(status == 401, "made-up headers and cookies change nothing", f"it says {status}")
     return True
 
@@ -166,7 +208,7 @@ def check_direct(report: Report, address: str, get: Fetch = fetch) -> None:
 
 def check_radio(report: Report, site: str, password: str, get: Fetch = fetch,
                 clock: Callable[[], float] = time.time) -> List[Tuple[str, str]]:
-    """What someone who is let in gets. Returns the streams the site gives out."""
+    """What someone who has the password gets. Returns the streams the site gives out."""
     login = get(f"{site}/api/auth/login", "POST", {"password": password})
     cookie = (login.headers.get("Set-Cookie") or "").split(";")[0]
     if not report.line(login.status == 200 and cookie.startswith(auth.COOKIE), "the password opens it",
@@ -176,57 +218,66 @@ def check_radio(report: Report, site: str, password: str, get: Fetch = fetch,
     inside = {"Cookie": cookie}
     try:
         now = get(f"{site}/api/now", headers=inside).json()
-        late = clock() - (now.get("updated") or 0)
-        report.line(late <= FRESH, "the poller ran in the last two minutes",
-                    f"last {late / 60:.0f} minutes ago" if now.get("updated") else "it has not run")
-        rows = {row["name"]: row for row in now.get("stations", [])}
-        status = get(f"{site}/api/status", headers=inside).json()
-        feeds = {row["name"]: row for row in status.get("feeds", [])}
-        for st in STATIONS:
-            feed = feeds.get(st.name, {})
-            plan = feed.get("guide")
-            report.line(st.name in rows and feed.get("state") in ("ok", "stale"), f"data: {st.name}",
-                        f"its feed is {feed.get('state', 'missing')}")
-            if plan and plan.get("state") != "none":     # reading one needs the time zones, so this shows AWS has them
-                report.line(bool(plan.get("shows")), f"schedule: {st.name}", plan.get("error") or "no shows yet")
-        report.say(f"       (listener's place: {'known' if now.get('listener') else 'not known'}; "
-                   f"code {status.get('version', {}).get('commit') or 'unknown'})")
-        return [(name, row.get("url", "")) for name, row in rows.items()]
+        check_fresh(report, now, clock)
+        return check_data(report, site, now, inside, get)
     finally:
         get(f"{site}/api/auth/logout", "POST", {}, inside)
 
 
-def function_url() -> Optional[str]:
-    """The API's own address, from AWS. None when this computer is not signed in there."""
+def check_data(report: Report, site: str, now: Mapping[str, Any], headers: Optional[Mapping[str, str]] = None,
+               get: Fetch = fetch) -> List[Tuple[str, str]]:
+    """Every station's feed and schedule. Returns the streams the site gives out."""
+    rows = {row["name"]: row for row in now.get("stations", [])}
+    status = get(f"{site}/api/status", headers=headers).json()
+    feeds = {row["name"]: row for row in status.get("feeds", [])}
+    for st in STATIONS:
+        feed = feeds.get(st.name, {})
+        plan = feed.get("guide")
+        report.line(st.name in rows and feed.get("state") in ("ok", "stale"), f"data: {st.name}",
+                    f"its feed is {feed.get('state', 'missing')}")
+        if plan and plan.get("state") != "none":     # reading one needs the time zones, so this shows AWS has them
+            report.line(bool(plan.get("shows")), f"schedule: {st.name}", plan.get("error") or "no shows yet")
+    report.say(f"       (listener's place: {'known' if now.get('listener') else 'not known'}; "
+               f"code {status.get('version', {}).get('commit') or 'unknown'})")
+    return [(name, row.get("url", "")) for name, row in rows.items()]
+
+
+def on_aws() -> Optional[dict]:
+    """The site's settings on AWS. None when this computer is not signed in there."""
     try:
-        site = deploy.Deploy().stack(deploy.SITE)
+        return deploy.Deploy().stack(deploy.SITE)
     except deploy.Stop:
         return None
-    return site["outputs"].get("ApiUrl") if site else None
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m hosted.check_site", description="Is the public site well? Reads only.")
     parser.add_argument("--site", default=SITE)
     parser.add_argument("--streams", action="store_true", help="only the stations' streams")
-    parser.add_argument("--no-aws", action="store_true", help="do not ask the aws command for the Function URL")
+    parser.add_argument("--no-aws", action="store_true", help="do not ask the aws command for the Function URL and the door")
+    parser.add_argument("--door", choices=[auth.OPEN, deploy.SHUT], help="which way it is meant to be; without it AWS is asked")
     args = parser.parse_args(argv)
     site, report = args.site.rstrip("/"), Report()
     streams = [(st.name, st.page_url) for st in STATIONS]
     if not args.streams:
-        password = ""
-        if sys.stdin.isatty():
+        aws = None if args.no_aws else on_aws()
+        door, password = args.door or deploy.wanted_door(aws), ""
+        if not (aws or args.door):
+            print("Not known from AWS which way the door is meant to be, so it counts as shut. If it is open on purpose: --door open")
+        if door != auth.OPEN and sys.stdin.isatty():
             password = getpass.getpass("The site's password (nothing shows; Enter to leave that part out): ")
         try:
             check_page(report, site)
-            if check_lock(report, site):
-                if password:
+            if check_door(report, site, door, fetch):
+                if door == auth.OPEN:
+                    streams = check_data(report, site, fetch(f"{site}/api/now").json(), get=fetch) or streams
+                elif password:
                     streams = check_radio(report, site, password) or streams
                 else:
                     report.skip("the poller, the stations and the schedules", "no password was given")
         except (OSError, http.client.HTTPException) as e:
             report.line(False, site, f"did not answer ({type(e).__name__})")
-        address = None if args.no_aws else function_url()
+        address = aws["outputs"].get("ApiUrl") if aws else None
         if address:
             try:
                 check_direct(report, address)

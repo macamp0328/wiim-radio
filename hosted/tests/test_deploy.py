@@ -23,7 +23,7 @@ class Machine:
     def __init__(self, stacks=(), unreserved=1000, dirty="", projects=(), accounts=1, changed=True, fails=False):
         self.stacks = {name: dict(found) for name, found in dict(stacks).items()}
         self.unreserved, self.dirty, self.projects, self.changed = unreserved, dirty, list(projects), changed
-        self.copies = None
+        self.copies, self.runs = None, []
         self.accounts, self.calls, self.pending, self.fails = accounts, [], None, fails
 
     def __call__(self, command, input=None, **_):
@@ -41,6 +41,8 @@ class Machine:
                 out = json.dumps({"loggedIn": True, "email": "x", "accounts": [{"name": f"account {n}"} for n in range(self.accounts)]})
             elif "list" in command:
                 out = json.dumps([{"Project Name": name} for name in self.projects])
+        elif command[0] == "gh":
+            code, out = (1, "") if self.runs is None else (0, json.dumps({"workflow_runs": self.runs}))
         elif command[0] == "git":
             out = {"status": self.dirty, "rev-parse": "abc1234\n"}.get(command[3], "")
         return subprocess.CompletedProcess(command, code, out, err)
@@ -310,6 +312,71 @@ class Deploys(unittest.TestCase):
         machine.stacks[deploy.SITE]["parameters"]["Reserve"] = "no"
         self.assertIn("no cap of its own", self.go(machine, "on")[1])
         self.assertTrue(machine.ran("delete-function-concurrency"))
+
+    def with_door(self, door=None, **more):
+        machine = Machine(LIVE, **more)
+        machine.stacks[deploy.SITE]["parameters"] = {**LIVE[deploy.SITE]["parameters"], **({"Door": door} if door else {})}
+        return machine
+
+    def door_of(self, machine):
+        return machine.stacks[deploy.SITE]["parameters"].get("Door")
+
+    def test_open_and_shut_change_that_one_setting_and_put_no_code_up(self):
+        for what, before, after in (("open", "password", "open"), ("shut", "open", "password")):
+            machine = self.with_door(before)
+            code, said = self.go(machine, what)
+            self.assertEqual((code, self.door_of(machine)), (0, after), said)
+            self.assertTrue(machine.ran("--use-previous-template"))
+            self.assertEqual({k: v for k, v in machine.pending.items() if v is not None}, {"Door": after})     # all else as AWS has it
+            self.assertFalse(machine.ran("cp") or machine.ran("npm") or machine.ran("npx"))
+            self.assertIn("The door is", said)
+
+    def test_the_door_stays_when_the_answer_is_no_or_it_is_that_way_already(self):
+        machine = self.with_door("password")
+        self.assertEqual(self.go(machine, "open", answers=["n"])[0], 1)
+        self.assertEqual((self.door_of(machine), machine.ran("execute-change-set")), ("password", []))
+        for what, door in (("open", "open"), ("shut", "password")):
+            machine = self.with_door(door)
+            code, said = self.go(machine, what, answers=[])
+            self.assertEqual((code, "already" in said, machine.ran("create-change-set")), (0, True, []))
+
+    def test_a_version_from_before_the_door_is_shut_and_cannot_be_opened(self):
+        for what in ("open", "shut"):
+            machine = self.with_door()
+            code, said = self.go(machine, what)
+            self.assertEqual((code, "from before there was a door" in said, machine.ran("create-change-set")), (1, True, []))
+        self.assertEqual(deploy.wanted_door(LIVE[deploy.SITE]), "password")
+        self.assertEqual(deploy.wanted_door(None), "password")
+        self.assertEqual(deploy.wanted_door({"parameters": {"Door": "Open"}}), "password")
+
+    def test_the_door_is_not_opened_under_a_deploy_but_can_always_be_shut(self):
+        for status, answer in (("in_progress", None), ("queued", None), ("completed", "open")):
+            machine = self.with_door("password")
+            machine.runs = [{"status": "completed"}, {"status": status}]
+            code, said = self.go(machine, "open")
+            self.assertEqual(self.door_of(machine), answer or "password", said)
+            self.assertEqual("a few minutes" in said, answer is None)
+        machine = self.with_door("open")
+        machine.runs = [{"status": "in_progress"}]
+        code, said = self.go(machine, "shut")
+        self.assertEqual((code, self.door_of(machine), "may be taken back" in said), (0, "password", True))
+        machine = self.with_door("password")
+        machine.runs = None                                 # GitHub cannot be asked
+        code, said = self.go(machine, "open")
+        self.assertEqual((code, "could not be asked" in said), (0, True))
+
+    def test_a_deploy_by_hand_keeps_the_door_and_a_first_one_makes_it_shut(self):
+        for door in ("open", "password"):
+            machine = self.with_door(door)
+            self.go(machine, "api", "--new-password")
+            self.assertIsNone(machine.pending["Door"])      # None: the one AWS has
+            self.assertEqual(self.door_of(machine), door)
+        machine = Machine(READY)
+        self.go(machine, "api")
+        self.assertNotIn("Door", machine.pending)           # the template's own word, which is shut
+        template = (deploy.HERE / "template.yaml").read_text(encoding="utf-8")
+        self.assertRegex(template, r'\n  Door:\n    Type: String\n    AllowedValues: \["password", "open"\]\n    Default: "password"\n')
+        self.assertIn("DOOR: !Ref Door", template)
 
     def test_it_runs_only_where_someone_can_answer_and_in_its_own_region(self):
         with redirect_stderr(io.StringIO()), mock.patch("sys.stdin") as stdin:

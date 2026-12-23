@@ -5,6 +5,7 @@
     python3 -m hosted.deploy api        only AWS
     python3 -m hosted.deploy page       only the page and its proxy
     python3 -m hosted.deploy back       AWS runs the code of an earlier deploy again
+    python3 -m hosted.deploy open       the site wants no password any more. `shut` undoes it: the old one works again.
     python3 -m hosted.deploy off        in a hurry: AWS answers nobody. `on` undoes it.
     python3 -m hosted.deploy github     once: let GitHub do it after each merge (hosted/autodeploy.py)
     python3 -m hosted.deploy down       delete the site (--everything: the budget and the bucket too)
@@ -56,6 +57,9 @@ REGION = "us-east-1"                    # nearest to Miles, and where AWS keeps 
 FIRST, SITE, GITHUB = "onair-first", "onair-site", "onair-github"
 REPO = "macamp0328/wiim-radio"
 ENVIRONMENT = "public-site"             # on GitHub: holds the keys, and only `main` may use it
+WORKFLOW = "deploy.yml"
+DOOR = "Door"                           # the template's parameter: auth.OPEN, or the password is wanted
+SHUT = "password"
 SWITCH = "PUBLIC_SITE_DEPLOYS"          # a variable of the repository: "on" once `github` is done
 CLOUDFLARE = "https://api.cloudflare.com/client/v4"
 NEW_TOKEN = ("https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys="
@@ -70,6 +74,11 @@ Run = Callable[..., subprocess.CompletedProcess]
 
 class Stop(Exception):
     """Nothing more is done, and why."""
+
+
+def wanted_door(site: Optional[dict]) -> str:
+    """Which way the door is meant to be, from AWS's settings of the site (`Deploy.stack`). Shut, when they do not say."""
+    return auth.OPEN if site and site["parameters"].get(DOOR) == auth.OPEN else SHUT
 
 
 def project() -> str:
@@ -471,6 +480,45 @@ class Deploy:
                      "--reserved-concurrent-executions", str(MOST_COPIES if on else 0))
         self.say("AWS answers again." if on else "AWS answers nobody. Undo it with: python3 -m hosted.deploy on")
 
+    def door(self, to: str) -> None:
+        """Open the site to everyone, or want the password again. One setting changes, and no code."""
+        self.right_account()
+        site = self.stack(SITE)
+        if not site:
+            raise Stop("There is no site.")
+        opens = to == auth.OPEN
+        if DOOR not in site["parameters"]:
+            raise Stop("What AWS runs is from before there was a door to open: it wants the password from everyone.\n"
+                       "Nothing was changed." + (" Put the newest up first: python3 -m hosted.deploy" if opens else ""))
+        if wanted_door(site) == to:
+            return self.say("It is open already. Nothing was changed." if opens else
+                            "It is shut already: everyone is asked for the password. Nothing was changed.")
+        if self._deploying():
+            if opens:
+                raise Stop("GitHub is putting a merge live at this moment, and its last check would find the door other than it\n"
+                           "expects. Nothing was changed. Run this again in a few minutes.")
+            self.say("GitHub is putting a merge live at this moment. Shutting the door is safe, but that merge may be taken back:\n"
+                     f"put it up again afterwards with: gh workflow run {WORKFLOW} --repo {REPO}")
+        self.say("\nThis opens the site: anyone with the address uses it, with no password." if opens else
+                 "\nThis shuts the site: everyone is asked for the password, the same one as before. Someone who typed it in\n"
+                 "the last 30 days is still let in. Music that plays goes on.")
+        self.say("AWS's list should have ApiFunction to change, and nothing to make or DELETE. Else answer n.")
+        self.change(SITE, None, {DOOR: to})
+        self.say("The door is open. To shut it again: python3 -m hosted.deploy shut" if opens else
+                 "The door is shut. To open it again: python3 -m hosted.deploy open")
+        if self._is_off(self.stack(SITE)):
+            self.say("But AWS is switched off and answers nobody. To undo that: python3 -m hosted.deploy on")
+        self.say("Check it: python3 -m hosted.check_site")
+
+    def _deploying(self) -> bool:
+        """Is GitHub at work on the site? When it cannot be asked, that is said and taken for no."""
+        try:
+            runs = json.loads(self.gh("api", f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=20"))["workflow_runs"]
+            return any(run["status"] != "completed" for run in runs)
+        except (Stop, ValueError, KeyError, TypeError):
+            self.say("(GitHub could not be asked whether it is putting a merge live just now. If it is, wait until it has.)")
+            return False
+
     def down(self, everything: bool = False) -> None:
         account = self.account()
         first = self.stack(FIRST)
@@ -502,7 +550,7 @@ def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) 
     parser = argparse.ArgumentParser(prog="python3 -m hosted.deploy", formatter_class=argparse.RawDescriptionHelpFormatter,
                                      description=(__doc__ or "").split("\n\ndocs/")[0])
     parser.add_argument("what", nargs="?", default="all",
-                        choices=["first", "all", "api", "page", "back", "off", "on", "github", "down"])
+                        choices=["first", "all", "api", "page", "back", "open", "shut", "off", "on", "github", "down"])
     parser.add_argument("--new-password", action="store_true")
     parser.add_argument("--new-secret", action="store_true")
     parser.add_argument("--youtube-key", action="store_true")
@@ -532,6 +580,8 @@ def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) 
             deploy.github()
         if args.what == "back":
             deploy.back()
+        if args.what in ("open", "shut"):
+            deploy.door(auth.OPEN if args.what == "open" else SHUT)
         if args.what in ("on", "off"):
             deploy.switch(args.what == "on")
         if args.what == "down":

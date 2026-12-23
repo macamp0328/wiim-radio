@@ -1,11 +1,14 @@
 """The check of the live site, against made-up answers."""
+import contextlib
+import io
 import json
+import time
 import unittest
 from email.message import Message
 from pathlib import Path
 from unittest import mock
 
-from hosted import auth, check_site
+from hosted import api, auth, check_site, store
 from hosted.check_site import Reply
 from onair.stations import STATIONS
 
@@ -94,6 +97,72 @@ class Site(unittest.TestCase):
         check_site.check_lock(self.report, SITE, self.get({"/api/now": named}))
         self.assertEqual(len(self.bad()), 2)
         self.assertFalse(check_site.check_lock(self.report, SITE, self.get({"/api/now": reply(200, {"stations": []})})))
+
+    def open_site(self, updated=NOW - 40, **more):
+        answers = {path: reply(200, {}) for path in check_site.READS}
+        return {**answers, **self.answers(updated), **more}
+
+    def door(self, answers, door):
+        self.lines.clear()
+        self.report.wrong = 0
+        check_site.check_door(self.report, SITE, door, self.get(answers), lambda: NOW)
+        return self.report.wrong
+
+    def test_an_open_site_is_well_only_when_it_should_be_open(self):
+        self.assertEqual(self.door(self.open_site(), "open"), 0)
+        for door in ("password", "", "Open", "nonsense"):       # whatever is not known counts as shut
+            self.assertEqual(self.door(self.open_site(), door), 1)
+            self.assertIn("it is OPEN", self.lines[0])
+
+    def test_a_shut_site_that_should_be_open_is_wrong(self):
+        asleep = {"/api/now": reply(401, {"asleep": [{"slot": 1}]})}
+        self.assertEqual(self.door(asleep, "open"), 1)
+        self.assertEqual(self.door(asleep, "password"), 0)
+
+    def test_an_open_site_that_is_broken_is_told_from_a_good_one(self):
+        half = reply(200, {"updated": NOW, "stations": [{"name": STATIONS[0].name}]})
+        for broken in ({"updated": NOW - 600}, {"updated": 0}, {"/api/now": half}, {"/api/guide": reply(500, {})},
+                       {"/api/now": reply(503, {})}, {"/api/now": reply(200, b"<html>")}, {"/api/status": reply(401, {})}):
+            self.assertGreaterEqual(self.door(self.open_site(**broken), "open"), 1, broken)
+
+    def test_the_lock_answers_for_a_route_the_site_does_not_have(self):
+        app = api.Api(store.Store(store.MemoryTable()), auth.Gate(None, auth.hash_password("x", log_n=14), "k" * 40), secret="s")
+
+        def get(url, method="GET", headers=None, **_):
+            sent = {**(headers or {}), api.PROXY_HEADER: "s"}      # as the proxy writes it over
+            out = app.handle({"rawPath": url.removeprefix(SITE), "headers": sent, "requestContext": {"http": {"method": method}}})
+            return reply(out["statusCode"], json.loads(out["body"]))
+        with mock.patch.object(check_site, "READS", (*check_site.READS, "/api/brand-new")):
+            self.assertTrue(check_site.check_lock(self.report, SITE, get))
+        self.assertEqual(self.bad(), [])
+
+    def test_a_proxy_that_lets_made_up_headers_through_is_found_on_an_open_site(self):
+        well = self.get(self.open_site())
+
+        def get(url, headers=None, **more):
+            return reply(403, {}) if headers and api.PROXY_HEADER in headers else well(url, headers=headers, **more)
+        check_site.check_open(self.report, SITE, get, lambda: NOW)
+        self.assertEqual(len(self.bad()), 1)
+
+    def test_the_command_asks_an_open_site_for_no_password_and_aws_which_way_it_should_be(self):
+        def run(aws, *argv):
+            site = None if aws is None else {"outputs": {}, "parameters": aws}
+            get = self.get(self.open_site(updated=time.time()))
+            with mock.patch.object(check_site, "fetch", get), mock.patch.object(check_site, "on_aws", lambda: site), \
+                    mock.patch.object(check_site, "check_page"), mock.patch.object(check_site, "check_streams") as streams, \
+                    mock.patch.object(check_site.sys, "stdin") as stdin, mock.patch("getpass.getpass", return_value="") as asked, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                stdin.isatty.return_value = True
+                code = check_site.main(["--site", SITE, *argv])
+            return code, asked.called, said.getvalue(), streams.called
+        code, asked, said, streams = run({"Door": "open"})
+        self.assertEqual((code, asked, streams), (0, False, True), said)
+        self.assertIn(f"data: {STATIONS[0].name}", said)
+        self.assertEqual(run(None, "--door", "open")[:2], (0, False))
+        for aws in (None, {}, {"Door": "password"}):
+            code, asked, said, _ = run(aws)
+            self.assertEqual((code, asked, "it is OPEN" in said), (1, True, True))
+            self.assertEqual("counts as shut" in said, aws is None)
 
     def test_only_the_apis_own_refusal_counts(self):
         def after(answer):
