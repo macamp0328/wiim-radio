@@ -13,9 +13,10 @@ import urllib.error
 from contextlib import redirect_stdout
 from email.message import Message
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
-from hosted import autodeploy, deploy, package
+from hosted import autodeploy, check_site, deploy, package
 from hosted.autodeploy import Held, Robot, Site, Stop, held
 from hosted.check_site import Reply
 from hosted.tests import test_deploy
@@ -362,6 +363,7 @@ class Web:
 
     def __init__(self, commit="a" * 40, challenged=False, gate=401, updated=0.0, **record):
         self.now = {"updated": updated or time.time(), "stations": [{"name": st.name} for st in STATIONS]}
+        self.routes = check_site.READS
         self.record, self.challenged, self.gate, self.asked = {"commit": commit, **record}, challenged, gate, []
 
     def __call__(self, url, method="GET", body=None, headers=None, most=0):
@@ -381,6 +383,8 @@ class Web:
             return reply(body=b"js", Cache_Control="immutable")
         if path.startswith("/assets"):
             return reply(404)
+        if self.gate == 200 and path not in ("/api/now", *self.routes):
+            return reply(404)
         now = self.now if self.gate == 200 else {"asleep": [{"slot": 1}]}
         return reply(self.gate, now if path == "/api/now" else {})
 
@@ -391,11 +395,11 @@ class Looks(unittest.TestCase):
         (self.page / "assets").mkdir()
         (self.page / "assets" / "a.js").write_bytes(b"js")
 
-    def check(self, web, commit="a" * 40, tries=2, **more):
+    def check(self, web, commit="a" * 40, tries=2, page=True, **more):
         naps = []
         with redirect_stdout(io.StringIO()) as said:
             try:
-                Robot(site=Site(web), nap=naps.append).check(commit, self.page, tries, **more)
+                Robot(site=Site(web), nap=naps.append).check(commit, self.page if page else None, tries, **more)
                 return "", said.getvalue(), naps
             except Stop as e:
                 return str(e), said.getvalue(), naps
@@ -417,6 +421,24 @@ class Looks(unittest.TestCase):
         self.assertIn("the door is open, as it should be", self.check(Web(gate=401), door="open")[0])
         self.assertIn("the poller", self.check(Web(gate=200, updated=1.0), door="open")[0])
         self.assertIn("the door", self.check(Web(gate=503), door="open")[0])
+
+    def test_an_open_site_that_was_put_back_is_not_asked_for_the_new_stations_and_routes(self):
+        new = [*STATIONS[1:], SimpleNamespace(name="Brand New FM")]             # one gone, one added
+        with mock.patch.object(check_site, "STATIONS", new):
+            self.assertEqual(self.check(Web(gate=200), page=False, door="open")[0], "")
+            self.assertIn("not Brand New FM", self.check(Web(gate=200), door="open")[0])        # the new build has to have it
+        with mock.patch.object(check_site, "READS", (*check_site.READS, "/api/brand-new")):
+            web = Web(gate=200)
+            web.routes = check_site.READS[:-1]
+            self.assertEqual(self.check(web, page=False, door="open")[0], "")
+            self.assertIn("/api/brand-new", self.check(web, door="open")[0])
+
+    def test_a_site_that_was_put_back_can_still_be_wrong(self):
+        empty = Web(gate=200)
+        empty.now = {**empty.now, "stations": []}
+        for web, door, words in ((empty, "open", "it has none"), (Web(gate=200, updated=1.0), "open", "the poller"),
+                                 (Web(gate=200), "password", "it is OPEN"), (Web(gate=401), "open", "the door is open")):
+            self.assertIn(words, self.check(web, page=False, door=door)[0])
 
     def test_the_check_is_told_the_door_by_the_command(self):
         for argv, wrong in ((["--door", "open"], 0), (["--door", "password"], 1), (["--door", ""], 1), ([], 1), (["--door", "opne"], 1)):

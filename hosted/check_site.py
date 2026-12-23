@@ -148,20 +148,27 @@ READS = ("/api/guide", "/api/status", "/api/history/1", "/api/version", "/api/sa
 FORGED = {api.PROXY_HEADER: "made-up", api.ADDRESS_HEADER: "192.0.2.1", "Cookie": f"{auth.COOKIE}=9999999999.made-up"}
 
 
-def check_door(report: Report, site: str, door: str, get: Fetch = fetch, clock: Callable[[], float] = time.time) -> bool:
-    """Whether the API is there at all, and its door the way it is meant to be: open only when `door` says just that."""
-    return check_open(report, site, get, clock) if door == auth.OPEN else check_lock(report, site, get)
+def check_door(report: Report, site: str, door: str, get: Fetch = fetch, clock: Callable[[], float] = time.time,
+               ours: bool = True) -> bool:
+    """Whether the API is there at all, and its door the way it is meant to be: open only when `door` says just that.
+    `ours`: the site should run this very code. One that was put back may have other stations and fewer routes. (The lock
+    needs no such care: it is asked before the route, so it says 401 to a route it does not have.)"""
+    return check_open(report, site, get, clock, ours) if door == auth.OPEN else check_lock(report, site, get)
 
 
-def check_open(report: Report, site: str, get: Fetch = fetch, clock: Callable[[], float] = time.time) -> bool:
+def check_open(report: Report, site: str, get: Fetch = fetch, clock: Callable[[], float] = time.time, ours: bool = True) -> bool:
     first = get(f"{site}/api/now")
     now = first.json()
     if not report.line(first.status == 200, "the door is open, as it should be", f"/api/now says {first.status} {now.get('error', '')}"):
         return False
     names = {row.get("name") for row in now.get("stations") or []}
-    report.line(names >= {st.name for st in STATIONS}, "it has every station", f"it has {len(names)}")
+    if ours:
+        missing = [st.name for st in STATIONS if st.name not in names]
+        report.line(not missing, "it has every station", f"not {', '.join(missing)}")
+    else:
+        report.line(bool(names), "it has stations", "it has none")
     check_fresh(report, now, clock)
-    for path in READS:
+    for path in READS if ours else ():
         status = get(site + path).status
         report.line(status == 200, f"{path} is open too", f"it says {status}")
     status = get(f"{site}/api/now", headers=FORGED).status

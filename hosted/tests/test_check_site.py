@@ -8,7 +8,7 @@ from email.message import Message
 from pathlib import Path
 from unittest import mock
 
-from hosted import api, auth, check_site
+from hosted import api, auth, check_site, store
 from hosted.check_site import Reply
 from onair.stations import STATIONS
 
@@ -124,6 +124,17 @@ class Site(unittest.TestCase):
         for broken in ({"updated": NOW - 600}, {"updated": 0}, {"/api/now": half}, {"/api/guide": reply(500, {})},
                        {"/api/now": reply(503, {})}, {"/api/now": reply(200, b"<html>")}, {"/api/status": reply(401, {})}):
             self.assertGreaterEqual(self.door(self.open_site(**broken), "open"), 1, broken)
+
+    def test_the_lock_answers_for_a_route_the_site_does_not_have(self):
+        app = api.Api(store.Store(store.MemoryTable()), auth.Gate(None, auth.hash_password("x", log_n=14), "k" * 40), secret="s")
+
+        def get(url, method="GET", headers=None, **_):
+            sent = {**(headers or {}), api.PROXY_HEADER: "s"}      # as the proxy writes it over
+            out = app.handle({"rawPath": url.removeprefix(SITE), "headers": sent, "requestContext": {"http": {"method": method}}})
+            return reply(out["statusCode"], json.loads(out["body"]))
+        with mock.patch.object(check_site, "READS", (*check_site.READS, "/api/brand-new")):
+            self.assertTrue(check_site.check_lock(self.report, SITE, get))
+        self.assertEqual(self.bad(), [])
 
     def test_a_proxy_that_lets_made_up_headers_through_is_found_on_an_open_site(self):
         well = self.get(self.open_site())

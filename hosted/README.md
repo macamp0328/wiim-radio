@@ -372,6 +372,7 @@ has no cap of its own until AWS raises that.
 - **No secret of the site is needed.** Cloudflare's [settings stay from one deployment to the next](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth);
   if they ever did not, the proxy would answer 503, the check would fail and the page would go back.
 - **The door** (above) is asked for in both states: shut, a 401 that names no station; open, every station and a round of the poller in the last two minutes.
+  A site that was put back is older than the code that checks it, so there it is enough that it has stations at all.
 - **`wait`** says that a merge changes nothing only when the run says so itself. When a run put a page up that this computer does not get yet,
   it looks for another 90 seconds and then ends with 1 (#286).
 - **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of the new poller stands in for the first.

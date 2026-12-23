@@ -202,14 +202,15 @@ class Site:
 
     def wrong(self, commit: str = "", page: Optional[Path] = None, say: Callable[[str], None] = print, door: str = SHUT) -> int:
         """How many things are wrong with it. `page` is the build that should be there, file for file. (Its first page
-        is not compared: Cloudflare adds a script to that one at the real address, #94.)"""
+        is not compared: Cloudflare adds a script to that one at the real address, #94.) Without it the site may be one that was
+        put back, older than this code, so it is not asked for this code's stations and routes."""
         def look() -> int:
             report = check_site.Report(say)
             if commit:
                 live = self.record().get("commit", "")
                 report.line(live == commit, f"commit {commit[:7]} is live", f"it is {live[:7] or 'not known which'}")
             check_site.check_page(report, self.address, self.get)
-            check_site.check_door(report, self.address, door, self.get)
+            check_site.check_door(report, self.address, door, self.get, ours=page is not None)
             for path in sorted((page / "assets").glob("*")) if page else []:
                 body = self.get(f"{self.address}/assets/{quote(path.name)}", most=50_000_000).body
                 report.line(hashlib.sha256(body).digest() == hashlib.sha256(path.read_bytes()).digest(),
