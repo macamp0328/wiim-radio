@@ -663,6 +663,42 @@ describe('the tray and its keys (keys.css, shell.css)', () => {
   });
 });
 
+// #236. The browser check (check:hold) measures the keys; this holds the rule where CI sees it.
+describe('the tray height the scroll-in effect goes by', () => {
+  it('follows a scroll and a taller tray, never a shorter one by itself', () => {
+    let height = 600;
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: () => void) {
+          resized = tell;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const size = vi
+      .spyOn(Element.prototype, 'clientHeight', 'get')
+      .mockImplementation(() => height);
+    sample('house');
+    const grid = document.querySelector<HTMLElement>('.keys-grid');
+    const seen = () => grid?.style.getPropertyValue('--keys-seen');
+    expect(seen()).toBe('600px');
+    height = 500;
+    resized();
+    expect(seen()).toBe('600px');
+    grid?.dispatchEvent(new Event('scroll'));
+    expect(seen()).toBe('500px');
+    height = 580;
+    resized();
+    expect(seen()).toBe('580px');
+    size.mockRestore();
+    vi.unstubAllGlobals();
+    expect(keysCss).toContain('calc(100% - var(--keys-seen, 100%))');
+  });
+});
+
 describe('how many lines the first text of a song box has', () => {
   /** The lines the stylesheet gives it, beyond --song-lines, in a box with these parts. */
   const extra = (over: Partial<StationRow>) => {
