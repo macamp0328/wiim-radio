@@ -21,7 +21,10 @@ between two looks at one. A site that refuses us is remembered in the table.
 **Cover art** (onair/art.py) is looked up after every card is written, so no catalogue can hold one
 back: for songs whose station sends none, `ART_SECONDS` of looking a round, and what is found is
 written to the station's item and kept for everyone. A song the round had no time for, or that the
-catalogue was too busy for, is tried again by a later round while it is still on.
+catalogue was too busy for, is tried again by a later round while it is still on. In a round with
+stations that take turns, the other stations' art is looked for while those are still being asked, which
+is mostly waiting, and theirs has `ART_NEEDS` seconds afterwards: one after the other made rounds of 31
+seconds (#316).
 
 **Listener totals** (listeners.py): once the cards are written, each round looks once at how many are
 listening, for the quarter's average and highest.
@@ -293,6 +296,11 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 unwritten.append(st.name)
                 _fault(f"{st.name}: not written", e)
 
+        def art_for(found: List[dict], seconds: float) -> None:
+            left = min(seconds, ART_BY - (time.monotonic() - began))
+            if look and found and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
+                _find_art(store, sorted(found, key=lambda want: want["tries"] + want["busy"]), look, left)
+
         look_at = lambda st: (ask(st), clock())
         with guest.kept_in(store):
             asked_at = lambda st: ((before.get(st.name) or {}).get("health") or {}).get("asked") or 0
@@ -303,6 +311,11 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             now = clock()
             for st in others:
                 settle(st, answers[st.name], now)
+            meanwhile = None
+            if line and wanting:            # their art, while the stations that take turns are still out
+                meanwhile = threading.Thread(target=art_for, args=(wanting[:], art_patience), daemon=True)
+                wanting.clear()
+                meanwhile.start()
             answered = []
             for st, answer in turns:
                 answered.append(st)
@@ -315,9 +328,9 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             listeners.look(store, {st.slot: st.name for st in stations}, clock)
         except Exception as e:
             print(f"The listener totals went wrong: {type(e).__name__}", flush=True)
-        left = min(art_patience, ART_BY - (time.monotonic() - began))
-        if look and wanting and left >= min(ART_NEEDS, art_patience):      # too late a start is no try
-            _find_art(store, sorted(wanting, key=lambda want: want["tries"] + want["busy"]), look, left)
+        if meanwhile:
+            meanwhile.join()                # it keeps to its own time (`_find_art`)
+        art_for(wanting, min(art_patience, ART_NEEDS) if line else art_patience)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)
         return done

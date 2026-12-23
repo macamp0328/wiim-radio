@@ -71,8 +71,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   function has 40). A station that has not answered counts as a failed look, the others are written,
   and the slow one is not asked again while its request is still open.
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
-  one after another beside the rest, and written as they come: about 20 seconds more for three of them, in
-  which nobody else's card waits. The one looked at longest ago goes first, so one that missed its turn on a slow round
+  one after another beside the rest, and written as they come: about 23 seconds a round for three of them, in
+  which nobody else's card waits and the others' cover art is looked for. The one looked at longest ago goes first, so one that missed its turn on a slow round
   (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
@@ -283,7 +283,8 @@ python3 -m hosted.deploy shut        # the password again, the same one as befor
 ## Cover art
 
 For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
-the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`),
+the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`; with stations that take turns, while they are being asked,
+and 3 more for theirs),
 and writes what it finds to the station's item and to an `ART#` item shared by everyone. A song it had
 no time for, or that MusicBrainz was too busy to answer, is tried by a later round while it is still on;
 a catalogue that otherwise fails is tried three times. MusicBrainz allows one request a second per
@@ -391,7 +392,7 @@ Looked up on 22 Dec 2026; prices are for `us-east-1`, from [AWS's public price l
 | | Free each month | This site, normally | Beyond it |
 | :--- | :--- | :--- | :--- |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) requests | 1 million | 53,000 for the poller and the guide, and 2 a minute for each page that is open or playing | $0.20 a million |
-| Lambda time | 400,000 GB-s | about 60,000 (280,000 once three stations take turns, see "Free tier arithmetic"); 346,000 if every round were at its slowest | $0.0000133 a GB-s |
+| Lambda time | 400,000 GB-s | about 60,000 (300,000 once three stations take turns, see "Free tier arithmetic"); 346,000 if every round were at its slowest | $0.0000133 a GB-s |
 | [DynamoDB](https://aws.amazon.com/dynamodb/pricing/provisioned/) | 25 and 25 units, 25 GB, for each region | 20 and 20, under 1 GB | the units are a ceiling: more is refused, not billed |
 | [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/) | 14 million | 52,000 | |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | 5 GB | well under 0.1 GB | $0.50 a GB |
@@ -533,8 +534,10 @@ the listener counts' ("Listener counts"). The
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
-seconds are 32,000, about 250,000 once three stations take turns (23 seconds a round, nearly all of it
-waiting), and 346,000 even if every round ran to 32 seconds, past which no cover art is
+seconds are 32,000. With three stations taking turns their answers come about 1, 12 and 23 seconds into a
+round (measured 23 Dec 2026), nearly all of it waiting, so a round is 24 to 27 seconds: 260,000 to
+290,000. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is
+346,000 even if every round ran to 32 seconds, past which no cover art is
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
 

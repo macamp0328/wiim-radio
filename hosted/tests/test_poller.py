@@ -161,6 +161,25 @@ class Rounds(unittest.TestCase):
             poller._asking["in turn"].join(5)
         self.assertEqual(asked, ["Three FM"])
 
+    def test_cover_art_is_looked_for_while_turns_are_still_out(self):
+        late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        looked = threading.Event()
+
+        def ask(st):
+            if st is late:
+                self.assertTrue(looked.wait(5))        # a round that looks only afterwards fails here
+                return song("Marionette")
+            return song("Puppet")
+
+        def look(found):
+            looked.set()
+            return "https://example.org/a.jpg"
+
+        done = poller.poll(self.store, [self.one, late], clock=lambda: self.now, ask=ask, look=look)
+        self.assertEqual((done["failed"], done["unwritten"]), ([], []))
+        for st in (self.one, late):                     # and the one that took its turn has its art too
+            self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
+
     def test_a_thread_that_gives_up_is_not_waited_for(self):
         late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
         began = time.monotonic()
