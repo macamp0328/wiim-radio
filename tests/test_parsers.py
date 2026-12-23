@@ -160,6 +160,27 @@ class OpeningAdvertTests(unittest.TestCase):
     """A stream that plays each new listener an advert, and names its songs only after it (WNXP)."""
     ADVERT = b"StreamTitle='';StreamUrl='';adw_ad='true';durationMilliseconds='13931';"
 
+    def setUp(self):
+        self.now = 1000.0
+        clock = mock.Mock(monotonic=lambda: self.now, time=lambda: self.now)
+        for name, value in (("time", clock), ("_spent", {}), ("_resting", {}), ("_store", None)):
+            patcher = mock.patch.object(np.guest, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_one_advert_an_hour_is_sat_through_and_no_more(self):
+        song = b"StreamTitle='A - B';"
+        self.assertEqual(self.read(self.ADVERT, song, sit_through=True), "A - B")
+        self.assertEqual(self.read(song, sit_through=True), "A - B")               # no advert: read as ever
+        with self.assertRaises(np.AdvertAgain):
+            self.read(self.ADVERT, song, sit_through=True)
+        self.now += np.ADVERT_REST - 1
+        with mock.patch.object(np.urllib.request, "urlopen", side_effect=AssertionError("it connected")), \
+                self.assertRaises(np.AdvertAgain):
+            np.read_icy_title("https://example.org/stream", sit_through=True)
+        self.now += np.ADVERT_EVERY
+        self.assertEqual(self.read(self.ADVERT, song, sit_through=True), "A - B")
+
     def read(self, *blocks, **more):
         body = b""
         for said in blocks:

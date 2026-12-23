@@ -176,8 +176,9 @@ class NowPlayingCache:
 
     A round asks everyone at once, but for two kinds of station (nowplaying.py says which). One whose
     source is asked `seldom` is left out of a round that comes within SELDOM_SECONDS of its last
-    answer. Those that wait their turn at a site they share (`spaced`) are asked one after another on
-    a thread of their own, so a round never waits for them.
+    answer. Those that wait their turn at a site they share (`spaced`), and those whose stream may
+    hold a look while it plays an advert, are asked `apart`: one after another on a thread of their
+    own, so a round, and a page's first load, never waits for them.
     """
 
     def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
@@ -191,7 +192,8 @@ class NowPlayingCache:
         self._refreshing = False
         self._updated = 0.0
         self._answered: Dict[int, float] = {}  # per station: when the last look at it ended, on the monotonic clock
-        self._walker: Optional[threading.Thread] = None     # asks the stations that wait their turn
+        self._walker: Optional[threading.Thread] = None     # asks the stations that nobody waits for
+        self._walked: Optional[float] = None   # when it last set out, on the monotonic clock
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
         self._guide_said = ""                  # the guide's last fault as logged, so it is said once
         self._badges: Dict[int, list] = {}     # per station: the badges it had at the last look
@@ -234,11 +236,28 @@ class NowPlayingCache:
         last = self._answered.get(st.slot)
         return last is None or not nowplaying.seldom(st) or time.monotonic() - last >= SELDOM_SECONDS
 
+    @staticmethod
+    def _apart(st: Station) -> bool:
+        return nowplaying.spaced(st) or nowplaying.waits_for_advert(st)
+
     def _walk(self) -> None:
-        """Ask the stations that wait their turn, one after another."""
+        """Ask the stations that nobody waits for, one after another. Every one of them, each time:
+        how often is settled by when the walk sets out (`_set_out`), not by when each last answered,
+        which the wait between two of them would put later for every one after the first."""
         for st in self.stations:
-            if nowplaying.spaced(st) and self._due(st):
+            if self._apart(st):
                 self._fetch(st)
+
+    def _set_out(self) -> None:
+        """Start a walk, unless one is under way or the last set out within SELDOM_SECONDS."""
+        if (self._walker and self._walker.is_alive()) or not any(map(self._apart, self.stations)):
+            return
+        now = time.monotonic()
+        if self._walked is not None and now - self._walked < SELDOM_SECONDS:
+            return
+        self._walked = now
+        self._walker = threading.Thread(target=self._walk, daemon=True)
+        self._walker.start()
 
     def wait_for_everyone(self, seconds: float) -> None:
         """Wait until the stations that take turns have been asked too: for `--check`, not for a page."""
@@ -247,10 +266,8 @@ class NowPlayingCache:
 
     def refresh(self) -> None:
         try:
-            if not (self._walker and self._walker.is_alive()) and any(map(nowplaying.spaced, self.stations)):
-                self._walker = threading.Thread(target=self._walk, daemon=True)
-                self._walker.start()
-            now = [st for st in self.stations if not nowplaying.spaced(st) and self._due(st)]
+            self._set_out()
+            now = [st for st in self.stations if not self._apart(st) and self._due(st)]
             with ThreadPoolExecutor(max_workers=max(1, len(now))) as pool:
                 list(pool.map(self._fetch, now))
         finally:

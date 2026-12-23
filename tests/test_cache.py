@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from house import dashboard                 # noqa: E402
 from onair import live                  # noqa: E402
 from onair.stations import STATIONS, Station    # noqa: E402
+from onair.traits import SOMETIMES, Seen     # noqa: E402
 
 
 class CacheAgeTests(unittest.TestCase):
@@ -131,6 +132,51 @@ class GentleSourceTests(unittest.TestCase):
         cache.wait_for_everyone(5)
         self.assertEqual([name for name in self.asked if name != "Other"], ["One", "Two"])
         self.assertEqual([row["title"] for row in cache.snapshot()["stations"]], ["Song on One", "Song on Two", "Song on Other"])
+
+
+class QuietRoundTests(unittest.TestCase):
+    """With no page open, on a clock that only moves when the test moves it."""
+
+    def test_every_station_that_takes_turns_is_asked_each_minute(self):
+        clock, asked = [1_800_000_000.0], {}
+        fake_time = mock.Mock(time=lambda: clock[0], monotonic=lambda: clock[0], strftime=time.strftime)
+
+        def fake(st):
+            clock[0] += 11 if st.feed == "spinitron" else 1          # the wait for a turn, then the look
+            asked.setdefault(st.name, []).append(clock[0])
+            return {"artist": "A", "title": "T"}
+
+        cache = dashboard.NowPlayingCache([Station(i, f"S{i}", "City", "tag", "q", f"https://example.org/{i}", "spinitron")
+                                           for i in (1, 2, 3)])
+        with mock.patch.object(live, "time", fake_time), mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            for _ in range(100):                                      # keep_fresh, every 5 seconds
+                clock[0] += 5
+                cache.refresh_if_older(live.LOG_SECONDS)
+                cache.wait_for_everyone(5)
+        for name in ("S1", "S2", "S3"):
+            gaps = [b - a for a, b in zip(asked[name], asked[name][1:])]
+            self.assertGreater(len(gaps), 3, name)
+            self.assertTrue(all(live.SELDOM_SECONDS <= gap < 2 * live.SELDOM_SECONDS for gap in gaps), (name, gaps))
+
+
+class AdvertWaitTests(unittest.TestCase):
+    def test_a_first_page_load_does_not_wait_for_an_advert(self):
+        go = threading.Event()
+
+        def fake(st):
+            if st.name == "Advert":
+                go.wait(5)
+            return {"artist": "A", "title": f"Song on {st.name}"}
+
+        cache = dashboard.NowPlayingCache([
+            Station(1, "Advert", "City", "tag", "q", "https://example.org/1", "icy",
+                    traits={"opens_with_advert": Seen(SOMETIMES, "2026-12-23", 1, 2)}),
+            Station(2, "Other", "City", "tag", "q", "https://example.org/2", "kexp")])
+        with mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            self.assertEqual([row.get("title") for row in cache.snapshot()["stations"]], [None, "Song on Other"])
+            go.set()
+            cache.wait_for_everyone(5)
+        self.assertEqual(cache.snapshot()["stations"][0]["title"], "Song on Advert")
 
 
 class Notebook:
