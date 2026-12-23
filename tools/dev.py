@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Developer and agent guardrails for wiim-radio.
 
-    python3 dev.py check              run all fast checks (syntax, stdlib, tests, JS, docs, secrets, web/); offline once web/ is installed
+    python3 dev.py check              run all fast checks (syntax, stdlib, tests, JS, docs, secrets, linters, web/); offline once web/ is installed
     python3 dev.py secrets            scan all tracked files for secrets or forbidden local files
     python3 dev.py secrets --staged   scan only staged changes (used by the pre-commit hook)
     python3 dev.py pre-commit         fast checks on staged files only
@@ -43,6 +43,10 @@ BUILT_KEEP = (f"{BUILT_DIR}/.gitkeep",)
 WEB_SCREEN_SUFFIXES = (".ts", ".tsx", ".css", ".html")
 WEB_INSTALL_SECONDS = 240      # `npm ci` that hangs on a dead network must not hang dev.py check
 WEB_CHECK_SECONDS = 300
+# Outside linters, used when they are installed (the Mac needs neither). CI installs the version in each
+# pin file and reads the same file, so it is the one place a version is changed. A pin file holds the
+# version, and for a downloaded binary its SHA-256 after it.
+LINT_SECONDS = 60
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
 
@@ -523,6 +527,40 @@ def _node_too_old(node: str, root: Path = HERE) -> str:
     return ""
 
 
+def lint_checks(root: Path = HERE) -> List[Tuple[str, List[str]]]:
+    """Run ruff and actionlint where they are installed. Returns (label, problems) for each, as
+    `web_checks` does: a label that starts "skipped" says the tool is not there and how to get it.
+    A version other than the pinned one is named in the label and is not a failure by itself."""
+    results = [_lint("ruff", ["--version"], ["check", "--no-cache", "."], ".ruff-version",
+                     "pipx install ruff=={}", root)]
+    workflows = sorted(p.relative_to(root).as_posix() for p in (root / ".github" / "workflows").glob("*.y*ml"))
+    if workflows:
+        results.append(_lint("actionlint", ["-version"], workflows, ".actionlint-version",
+                             "brew install actionlint, for CI's {} or newer", root))
+    return results
+
+
+def _lint(tool: str, version_args: List[str], run_args: List[str], pin_file: str, install: str,
+          root: Path) -> Tuple[str, List[str]]:
+    words = (root / pin_file).read_text(encoding="utf-8").split() if (root / pin_file).is_file() else []
+    pinned = words[0] if words else ""
+    path = shutil.which(tool)
+    if not path:
+        return f"skipped {tool}: not installed ({install.format(pinned)}); CI runs it", []
+    try:
+        said = subprocess.run([path, *version_args], capture_output=True, text=True, timeout=LINT_SECONDS).stdout
+        found = re.search(r"\d+\.\d+\.\d+", said)
+        proc = subprocess.run([path, *run_args], cwd=root, capture_output=True, text=True, timeout=LINT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return tool, [f"could not run: {e}"]
+    label = tool
+    if found and pinned and found.group(0) != pinned:
+        label = f"{tool} {found.group(0)} here, CI runs {pinned} ({pin_file})"
+    if proc.returncode == 0:
+        return label, []
+    return label, (proc.stdout + proc.stderr).strip().splitlines()[-40:]
+
+
 def _preferred_python(choice: str = "auto") -> str:
     if choice == "current":
         return sys.executable
@@ -567,11 +605,11 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: b
     secret_problems = scan_secrets(staged=False, root=HERE)
     report("Secret & forbidden-file scan", secret_problems)
 
-    web_label, web_problems = web_checks(HERE, enabled=not skip_web)
-    if web_label.startswith("skipped"):
-        print(f"[SKIP] {web_label.removeprefix('skipped ')} (skipped)")
-    else:
-        report(web_label, web_problems)
+    for label, problems in [*lint_checks(HERE), web_checks(HERE, enabled=not skip_web)]:
+        if label.startswith("skipped"):
+            print(f"[SKIP] {label.removeprefix('skipped ')} (skipped)")
+        else:
+            report(label, problems)
 
     if not skip_tests:
         py = _preferred_python(python_choice)

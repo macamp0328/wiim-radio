@@ -75,7 +75,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, web/, tests
+python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, ruff and actionlint if installed, web/, tests
 (cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)

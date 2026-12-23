@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v72 (22 Dec 2026): A lint failure is found before the push
+
+- New: `python3 dev.py check` runs ruff and actionlint (for the GitHub workflow files) when they are installed, and says how to install them when they are not (#220).
+- Changed: ruff also looks for likely bugs, CI lints the workflow files, and each tool's version is pinned in one file that CI and `dev.py` both read.
+- Fixed: a test no longer reads the real `deploy.json` (#217), and the release tests pass where git has `safe.bareRepository=explicit` (#214).
+
 ## v71 (22 Dec 2026): Hold a station key and its last 10 come out of it
 
 - New: hold a station key and a slip of paper slides out of it, comes free, rolls up, flies over and unrolls as that station's last 10 songs, as one piece of paper. Closing sends it back into its key (#169).

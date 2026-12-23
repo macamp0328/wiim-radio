@@ -45,8 +45,20 @@ jobs:
       - name: Lint (ruff)
         if: ${{ !cancelled() }}
         run: |
-          python3 -m pip install --quiet ruff==0.17.8
+          python3 -m pip install --quiet "ruff==$(cat .ruff-version)"
           ruff check .
+      - name: Lint the workflows (actionlint)
+        if: ${{ !cancelled() }}
+        # Its `run:` blocks are checked with the runner's shellcheck. Left on the path for dev.py below.
+        run: |
+          read -r version sum < .actionlint-version
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v$version/actionlint_${version}_linux_amd64.tar.gz"
+          echo "$sum  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/bin" actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/actionlint"
       - name: Release and deploy tools on the runner's own Python (what those workflows run them with)
         if: ${{ !cancelled() }}
         run: |
