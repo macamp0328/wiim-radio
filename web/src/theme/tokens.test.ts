@@ -32,6 +32,7 @@ const HELD = [
     'status',
     'saved',
   ].map((name) => `features/${name}/${name}.css`),
+  'features/strip/sleeve.css',
 ];
 
 const value = (name: string): string => {

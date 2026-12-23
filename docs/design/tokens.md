@@ -301,6 +301,7 @@ beat of it. Under reduced motion it sounds and holds still.
 | Stop: the light goes out | `off`, then `loff` per letter | 0.7 s, 0.5 s |
 | Stop: the strip folds away (not beside the wide column) | `fold` | 0.45 s |
 | Play from stopped: the strip rises | `rise` | 0.3 s |
+| The sleeve behind the strip (#239) | a transition (`sleeve.css`) | It comes up in 0.38 s, a little too far, and settles; it goes down in 0.26 s; a finger holds it exactly |
 | Save: the heart | `heart`, `puff` | 0.5 s |
 | Share: the arrow flies | `fly` | 0.55 s |
 | A key is held: the slip comes out | `film.ts` | The 0.5 s of the hold, from 0.09 s on |

@@ -18,6 +18,7 @@ import {
   Well,
 } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
+import { Sleeve } from './Sleeve';
 import './strip.css';
 import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
 
@@ -50,7 +51,8 @@ function Logo({ row }: { row: StationRow }) {
  * The now-playing strip: what is on, how far through the song, the stream's quality and the show
  * line at its foot, with the Screensaver key at the end of it. A tap opens the station's Last 10; a
  * tap on the key, or on the logo, the screensaver. Folds when nothing plays, and opens again when
- * something does. While This phone is paused the logo's square is a Play key.
+ * something does. While This phone is paused the logo's square is a Play key. The sleeve of the song
+ * stands behind it (Sleeve.tsx).
  */
 export default function Strip({ sweep, saverKey = true }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
@@ -91,63 +93,67 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
   const says = announcement(state, row, paused);
 
   return (
-    <Panel
-      // A new box when the first answer comes, so that it takes its height at once. Opening and
-      // folding are for a real change, not for the page loading.
-      key={state === 'loading' ? 'loading' : 'known'}
-      tone="strip"
-      as="section"
-      className="strip"
-      data-state={state}
-      data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
-      data-saver={saverKey ? 'true' : undefined}
-      aria-label="Now playing"
-      style={stationStyle(row?.look)}
-    >
-      {/* Polite, and the words stay the same for a whole song, so it speaks once per song. No role="status": the shell's one toast owns that role. */}
-      <span
-        className="visually-hidden"
-        aria-live="polite"
-        aria-atomic="true"
-        data-slot="strip-announce"
+    <>
+      {/* Before the strip, which stands in front of it. The deck's only: a map's strip has none. */}
+      {saverKey ? <Sleeve row={state === 'playing' ? row : null} /> : null}
+      <Panel
+        // A new box when the first answer comes, so that it takes its height at once. Opening and
+        // folding are for a real change, not for the page loading.
+        key={state === 'loading' ? 'loading' : 'known'}
+        tone="strip"
+        as="section"
+        className="strip"
+        data-state={state}
+        data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
+        data-saver={saverKey ? 'true' : undefined}
+        aria-label="Now playing"
+        style={stationStyle(row?.look)}
       >
-        {says}
-      </span>
-      {row && (state === 'playing' || state === 'tuning') ? (
-        <Filled
-          row={row}
-          state={state}
-          now={now}
-          saverKey={saverKey}
-          quality={(onAir.mode === 'phone' && row.page_quality) || row.quality}
-          play={paused ? () => void actions.resumePhone() : null}
-        />
-      ) : state === 'quiet' ? (
-        <div className="strip-quiet">
-          <Led tone="off" size={13} />
-          <span>No speakers are on</span>
-          {/* Only chooses where it plays. It does not start anything. */}
-          <Key className="strip-phone" depth="flat" onClick={() => actions.setMode('phone')}>
-            This {deviceWord()}
-          </Key>
+        {/* Polite, and the words stay the same for a whole song, so it speaks once per song. No role="status": the shell's one toast owns that role. */}
+        <span
+          className="visually-hidden"
+          aria-live="polite"
+          aria-atomic="true"
+          data-slot="strip-announce"
+        >
+          {says}
+        </span>
+        {row && (state === 'playing' || state === 'tuning') ? (
+          <Filled
+            row={row}
+            state={state}
+            now={now}
+            saverKey={saverKey}
+            quality={(onAir.mode === 'phone' && row.page_quality) || row.quality}
+            play={paused ? () => void actions.resumePhone() : null}
+          />
+        ) : state === 'quiet' ? (
+          <div className="strip-quiet">
+            <Led tone="off" size={13} />
+            <span>No speakers are on</span>
+            {/* Only chooses where it plays. It does not start anything. */}
+            <Key className="strip-phone" depth="flat" onClick={() => actions.setMode('phone')}>
+              This {deviceWord()}
+            </Key>
+          </div>
+        ) : state === 'loading' ? null : (
+          <div className="strip-idle">
+            <Led tone="off" size={13} />
+            <span>Nothing playing</span>
+            {last ? <span>Last: {last}</span> : null}
+          </div>
+        )}
+        {/* The way into the screensaver, by name, in every state and in one place (#196). */}
+        {saverKey ? (
+          <a className="strip-key" href="#/screensaver">
+            <span>Screensaver</span>
+          </a>
+        ) : null}
+        <div className="strip-sweep" data-slot="strip-sweep">
+          {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
         </div>
-      ) : state === 'loading' ? null : (
-        <div className="strip-idle">
-          <Led tone="off" size={13} />
-          <span>Nothing playing</span>
-          {last ? <span>Last: {last}</span> : null}
-        </div>
-      )}
-      {/* The way into the screensaver, by name, in every state and in one place (#196). */}
-      {saverKey ? (
-        <a className="strip-key" href="#/screensaver">
-          <span>Screensaver</span>
-        </a>
-      ) : null}
-      <div className="strip-sweep" data-slot="strip-sweep">
-        {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
-      </div>
-    </Panel>
+      </Panel>
+    </>
   );
 }
 
