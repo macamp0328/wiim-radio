@@ -238,15 +238,6 @@ each station's best stream directly in the browser with no re-encoding, with loc
 (station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
 acts on whichever is chosen.
 
-### Coming back
-
-Each phone or computer remembers the last station it played itself, on that device only, and
-takes it up again when the page is opened. A browser that will not start sound without a touch
-(most will not on a first visit) leaves it waiting: the key is down with its lamp dark, and
-**Play** in the strip, or the key, starts it. If you pressed **Stop**, it stays stopped and the
-strip says which station was last; if you paused it, it waits for Play. Choosing **House** means
-nothing is started, and opening the page never starts the speakers.
-
 The browser tab, and an installed app's window, say what is playing: song, artist and station, or
 the show and station between songs, so you can tell without switching to it. With nothing playing
 it says On Air. While the house plays, a tab in the background keeps up too (it may be a minute
@@ -260,6 +251,16 @@ page say the signal is lost, with **Try again**.
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
 middle of something.
+
+### Coming back
+
+Each phone or computer remembers the last station it played itself, on that device only, and
+takes it up again when the page is opened. A browser that will not start sound without a touch
+(most will not on a first visit) leaves it waiting: the key is down with its lamp dark, and
+**Play** in the strip, or the key, starts it. Beside that Play, **Stop** is faded; pressing it
+lets the station go. If you pressed **Stop**, it stays stopped and the
+strip says which station was last; if you paused it, it waits for Play. Choosing **House** means
+nothing is started, and opening the page never starts the speakers.
 
 ### Saving and sharing songs
 

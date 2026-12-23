@@ -1,5 +1,6 @@
 // Coming back to the station this phone last had (#297): what is kept, and what a return does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nothingToStop } from '../features/bottom-keys/nothingToStop';
 import { readLight } from '../features/light/state';
 import { heardHue } from '../features/player/tabIcon';
 import { heard, tabTitle } from '../features/player/tabTitle';
@@ -324,5 +325,35 @@ describe('a station that waits for its tap', () => {
     const page = await open({ storage: device(last('KEXP 90.3')), sound: 'fail' });
     const held = page.view().playing;
     expect(held && sounds(held)).toBe(false);
+  });
+});
+
+describe('Stop beside the Play of a silent station', () => {
+  it('is faded while it waits, and a press lets it go', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), sound: 'fail' });
+    expect(nothingToStop(page.view())).toBe(true);
+    await page.view().actions.stop();
+    expect(page.view().phone).toEqual({ slot: null, status: 'stopped' });
+  });
+
+  it('is faded at a pause, and lit again once the stream is asked for', async () => {
+    const page = await open({ sound: 'hold' });
+    await page.view().actions.play(page.view().stations[0]?.slot as number);
+    expect(nothingToStop(page.view())).toBe(false);
+    page.view().actions.pausePhone();
+    expect(nothingToStop(page.view())).toBe(true);
+    await page.view().actions.resumePhone();
+    expect(nothingToStop(page.view())).toBe(false);
+  });
+
+  it('is left as it was in the house', async () => {
+    const page = await open({ set: 'stopped', sound: 'hold' });
+    page.view().actions.setMode('phone');
+    await page.view().actions.play(page.view().stations[0]?.slot as number);
+    page.view().actions.pausePhone();
+    page.view().actions.setMode('house');
+    expect(page.view().canStop).toBe(false);
+    await page.view().actions.play(page.view().stations[1]?.slot as number);
+    expect(nothingToStop(page.view())).toBe(false);
   });
 });
