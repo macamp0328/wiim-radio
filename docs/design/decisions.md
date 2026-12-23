@@ -333,7 +333,7 @@ A row for the screensaver is there instead, and it comes first.
 - **Lines keep clear of "Your house"** (#289, 23 Dec 2026), the strings too: where one would cross
   the words, they take another side of the house, and if need be the chips and the house move a
   little. A string may touch the house, being tied to it. Where clearing them would put the house far
-  off, one string is let across (parts of Colorado and Kansas today).
+  off, one string is let across (a few inland places today).
 
 ## 10. Screensaver (H, O, #82)
 

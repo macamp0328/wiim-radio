@@ -361,9 +361,16 @@ Where each station's schedule comes from is in "Where the programme guide comes 
 ### Where you are, for the signal map
 
 The signal map draws a route from the station to where you are listening.
+The Mac finds that itself, to the city, from its public internet address: at start and then once a
+day it asks **https://ipwho.is/** (free, no account; its terms allow personal use). Nothing is sent
+but the request, which like any web request shows the service the house's public address. Only the
+city's name and its latitude and longitude, rounded to one decimal place (about 11 km), are kept,
+in memory: nothing is written to disk, and the address is never stored, logged or sent to the page.
+On a VPN the route ends wherever the VPN comes out. Anyone who can open the dashboard can see the
+city.
+
 The house may stand a little way off, with a line to the real place, so that no station's line or
-string crosses the words by it. In a few places inland (parts of Colorado and Kansas) one string
-still does.
+string crosses the words by it. In a few inland places one string still does.
 
 `"listener_place"` in `config.json` changes it, within half a minute:
 
