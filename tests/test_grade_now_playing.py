@@ -197,6 +197,13 @@ class Manners(unittest.TestCase):
         g.poll(20, said.append, {"public": "x"}, cut_off, lambda: now[0], sleep)
         self.assertEqual([e["type"] for e in said], ["missed_poll", "missed_poll"])
 
+    def test_a_round_is_not_written_over_an_earlier_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "round.jsonl"
+            out.write_text("kept\n")
+            self.assertEqual(g.watch([], 0, out, {}), 2)
+            self.assertEqual(out.read_text(), "kept\n")
+
     def test_stations_are_named_by_how_they_start(self):
         self.assertEqual(g.chosen("kutx, wfmu")[1].name, "WFMU 91.1")
         with self.assertRaises(ValueError):

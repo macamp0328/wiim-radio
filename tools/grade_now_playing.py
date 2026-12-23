@@ -232,7 +232,12 @@ def watch(stations: List[Station], minutes: float, out: Path, sites: Dict[str, s
     lock = threading.Lock()
     until = time.time() + minutes * 60
     stamp = Path(tempfile.gettempdir()) / "onair-advert-connection"
-    with out.open("a", encoding="utf-8") as log:
+    try:
+        log = out.open("x", encoding="utf-8")   # one run a file: a second would cut off the first's connections
+    except FileExistsError:
+        print(f"{out} is already there: give each round its own file (report takes several)", file=sys.stderr)
+        return 2
+    with log:
         def note(event: dict) -> None:
             with lock:
                 log.write(json.dumps(event) + "\n")
@@ -527,7 +532,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     w = commands.add_parser("watch", help="listen and write down what happens")
     w.add_argument("--stations", default="", help='how their names start, such as "KUTX,KEXP"; none: cards only')
     w.add_argument("--minutes", type=float, default=30)
-    w.add_argument("--out", type=Path, required=True, help="a .jsonl file, added to")
+    w.add_argument("--out", type=Path, required=True, help="a new .jsonl file")
     w.add_argument("--no-mac", action="store_true", help="ask the public site only")
     r = commands.add_parser("report", help="the table from one or more of those files")
     r.add_argument("files", nargs="+", type=Path)
