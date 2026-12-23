@@ -78,8 +78,9 @@ What it balances, for whoever adds or moves a station later:
 
 - **Style:** no two neighbours share one, and the first six stations cover five.
 - **Easy and adventurous:** a challenging station is always followed by an easier one.
-- **Place:** never the same region twice in a row, and the three local stations are spread out (6, 9, 12).
-- **Loudness:** jumps are kept small where possible. The biggest measured is about 10 dB, from slot 7 to 8.
+- **Place:** never the same region twice in a row, and the three North Carolina stations are spread out (6, 9, 12).
+- **Loudness:** jumps are kept small where possible. The biggest measured is about 9 to 11 dB, from slot 7 to
+  8 (two samples). KALX, slot 16, has not been measured.
 - **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. None of the 8 new stations has been played on a
   WiiM yet, so try each one before it becomes a preset. KALX and WMSE, the two most likely to be refused, sit below slot 12.
 
