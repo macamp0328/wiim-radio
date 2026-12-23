@@ -16,11 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from house import dashboard                           # noqa: E402
 from onair import live, traits                        # noqa: E402
 from onair.stations import STATIONS, Station     # noqa: E402
+from lineup import named                        # noqa: E402
 
-
-def named(start: str) -> Station:
-    """A station of the lineup by how its name starts: its slot may change."""
-    return next(st for st in STATIONS if st.name.startswith(start))
 
 
 class FeedHealthTests(unittest.TestCase):

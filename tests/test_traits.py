@@ -12,22 +12,43 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from onair import history                                             # noqa: E402
 from onair import nowplaying as np                                    # noqa: E402
 from onair import traits                                              # noqa: E402
-from onair.stations import STATIONS, Station   # noqa: E402
+from onair.stations import SHELF, STATIONS, Station   # noqa: E402
 from onair.traits import NOT_SEEN, SOMETIMES, UNKNOWN, YES, Seen  # noqa: E402
+from lineup import named                        # noqa: E402
+
+EVERY = STATIONS + SHELF
 
 
 def station(**kwargs):
     return Station(99, "T", "C", "tag", "q", "http://x", "_test", **kwargs)
 
 
-def names(trait, value):
-    """The short names of the stations that give this answer, in slot order."""
-    return [st.name.split()[0] for st in STATIONS if st.trait(trait) == value]
-
-
-def named(start: str) -> Station:
-    """A station of the lineup by how its name starts: its slot may change."""
-    return next(st for st in STATIONS if st.name.startswith(start))
+# What was measured or read for each station, on the air or on the shelf, so that a slip of the keyboard in
+# stations.py shows. A station that is not here yet breaks nothing: add its line once its facts are known.
+FACTS = ("frequency", "delay", "timing", "opens_with_advert", "stream_text_order", "artist_is", "scraped", "platform", "guide", "marks_breaks")
+KNOWN = {
+    "KUTX 98.9": (98.9, 63, "start_and_length", "not_seen", "title-artist", "performer", "no", "NPR Composer", "composer", "yes"),
+    "WFMU 91.1": (91.1, "n/a", "none", "unknown", "title-by-artist", "performer", "no", "", "wfmu", "unknown"),
+    "KEXP 90.3": (90.3, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "kexp", "unknown"),
+    "WWOZ 90.7": (90.7, "unknown", "start_and_length", "not_seen", "artist-title", "performer", "no", "", "wwoz", "unknown"),
+    "WFMT 98.7": (98.7, "n/a", "none", "unknown", "composer-work", "composer", "no", "", "one_programme", "unknown"),
+    "WXYC 89.3": (89.3, "unknown", "start_only", "unknown", "artist-title", "performer", "no", "", "wxyc", "unknown"),
+    "The Current": (89.3, 70, "start_and_length", "not_seen", "title-artist", "performer", "yes", "", "current", "unknown"),
+    "WKCR 89.9": (89.9, "n/a", "none", "unknown", "title-by-artist", "performer", "no", "", "spinitron", "unknown"),
+    "WUNC 91.5": (91.5, "n/a", "none", "sometimes", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
+    "KXLU 88.9": (88.9, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "kxlu", "unknown"),
+    "WYEP 91.3": (91.3, 75, "start_and_length", "not_seen", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
+    "WNCU 90.7": (90.7, "n/a", "none", "not_seen", "title-artist", "performer", "no", "", "wncu", "unknown"),
+    "104.5 Dave FM": (104.5, "unknown", "start_only", "unknown", "artist-title", "performer", "no", "SecureNet Systems", "one_programme", "unknown"),
+    "WMSE 91.7": (91.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "wmse", "unknown"),
+    "WXPN 88.5": (88.5, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
+    "KALX 90.7": (90.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "spinitron", "unknown"),
+    "WNXP 91.1": (91.1, "n/a", "none", "sometimes", "artist-title", "performer", "no", "", "wnxp", "unknown"),
+    "KCRW Eclectic24": (89.9, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "", "one_programme", "unknown"),
+    "WFUV 90.7": (90.7, 60, "start_only", "sometimes", "artist-title", "performer", "yes", "", "wfuv", "unknown"),
+    "WBGO 88.3": (88.3, 50, "start_and_length", "not_seen", "title-artist", "performer", "no", "NPR Cadence", "cadence", "unknown"),
+    "WQXR 105.9": (105.9, 50, "start_and_length", "not_seen", "artist-title", "composer", "no", "", "wqxr", "unknown"),
+}
 
 
 class ModelTests(unittest.TestCase):
@@ -98,61 +119,43 @@ class ModelTests(unittest.TestCase):
 
 class LineupTraitTests(unittest.TestCase):
     def test_every_station_states_only_sound_traits(self):
-        for st in STATIONS:
+        for st in EVERY:
             self.assertEqual(traits.problems(st.traits, st.bundles), [], st.name)
 
     def test_observations_carry_a_real_date(self):
-        for st in STATIONS:
+        for st in EVERY:
             for name in st.traits:
                 seen = st.observation(name)
                 if seen:
                     self.assertRegex(seen.on, r"^\d{4}-\d\d-\d\d$", f"{st.name} {name}")
 
-    def test_the_grid_matches_expected_traits(self):
-        # Nine stations were looked at on 18 Dec 2026, and eight more came in on 23 Dec (#257).
-        self.assertEqual(names("opens_with_advert", SOMETIMES), ["KEXP", "WUNC", "WXPN", "WNXP"])
-        self.assertEqual(names("opens_with_advert", NOT_SEEN), ["KUTX", "WWOZ", "The", "WYEP", "WNCU"])
-        self.assertEqual(names("marks_breaks", YES), ["KUTX"])
-        self.assertEqual(names("stream_text_order", "title-artist"), ["KUTX", "The", "WNCU"])
-        self.assertEqual(names("stream_text_order", "title-by-artist"), ["WFMU", "WKCR"])
-        self.assertEqual(names("stream_text_order", "composer-work"), ["WFMT"])
-        self.assertEqual(names("artist_is", "composer"), ["WFMT"])
-        self.assertEqual(names("timing", "start_and_length"), ["KUTX", "WWOZ", "The", "WYEP"])
-        self.assertEqual(names("timing", "none"), ["WFMU", "WFMT", "WKCR", "WUNC", "WNCU", "WNXP"])
-        self.assertEqual(names("timing", UNKNOWN), [])
-        self.assertEqual(names("scraped", YES), ["The", "KXLU", "WMSE", "KALX"])
-        self.assertEqual(names("platform", "NPR Cadence"), ["WUNC", "WYEP"])
-        self.assertEqual(names("platform", "Spinitron"), ["KXLU", "WMSE", "KALX"])
-        self.assertEqual(names("delay", UNKNOWN), ["WWOZ", "WXYC", "KXLU", "104.5", "WMSE", "KALX"])
+    def test_the_known_facts_are_the_ones_stated(self):
+        for name, expected in KNOWN.items():
+            st = named(name)
+            self.assertEqual({fact: st.trait(fact) for fact in FACTS}, dict(zip(FACTS, expected)), name)
 
     def test_a_station_read_from_its_stream_says_so(self):
-        for st in STATIONS:
+        for st in EVERY:
             if st.feed == "icy":
                 self.assertEqual(st.observation("stream_text").value, "song", st.name)
                 self.assertEqual((st.trait("timing"), st.trait("delay"), st.trait("scraped")), ("none", traits.NOT_APPLICABLE, traits.NO), st.name)
 
     def test_a_call_sign_on_spinitron_is_the_same_for_the_songs_and_the_guide(self):
-        for st in STATIONS:
+        for st in EVERY:
             if st.feed == "spinitron":
                 self.assertRegex(st.feed_arg, r"^[KW][A-Z]{2,3}$", st.name)
                 self.assertIn(st.trait("spinitron"), ("", st.feed_arg), st.name)
 
-    def test_the_delays_are_the_measured_ones(self):
-        delays = {st.name.split()[0]: st.trait("delay") for st in STATIONS if isinstance(st.trait("delay"), int)}
-        self.assertEqual(delays, {"KUTX": 63, "KEXP": 40, "The": 70, "WXPN": 40, "WYEP": 75})
-
-    def test_a_zone_is_stated_by_all_but_the_station_that_needs_none(self):
-        # Dave FM's feed gives its times in UTC and it has no schedule.
-        self.assertEqual([st.name for st in STATIONS if not st.trait("feed_zone")], ["104.5 Dave FM"])
+    def test_a_station_that_states_no_zone_needs_none(self):
+        for st in EVERY:
+            if not st.trait("feed_zone"):
+                self.assertEqual(st.trait("guide"), "one_programme", st.name)
 
     def test_every_station_names_its_programme_guide(self):
-        self.assertEqual(names("guide", "cadence"), ["WUNC", "WYEP"])       # from their bundle
-        self.assertEqual(names("guide", "one_programme"), ["WFMT", "104.5"])
-        self.assertEqual(names("guide", "spinitron"), ["WKCR", "KALX"])
-        self.assertEqual(names("guide", ""), [])
+        self.assertEqual([st.name for st in EVERY if not st.trait("guide")], [])
 
     def test_adverts_say_what_they_rest_on(self):
-        for st in STATIONS:
+        for st in EVERY:
             seen = st.observation("opens_with_advert")
             if seen is not None:
                 self.assertTrue(seen.looks or seen.how, st.name)
@@ -266,10 +269,8 @@ class LookTests(unittest.TestCase):
         self.assertEqual([st.name for st in STATIONS if st.look()["signal"] is not True], [])
 
     def test_every_station_states_its_place_on_the_fm_dial(self):
-        said = {st.name.split()[0]: st.look()["frequency"] for st in STATIONS}
-        self.assertEqual(said, {"KUTX": 98.9, "WFMU": 91.1, "KEXP": 90.3, "WWOZ": 90.7, "WFMT": 98.7, "WXYC": 89.3, "The": 89.3,
-                                "WKCR": 89.9, "WUNC": 91.5, "KXLU": 88.9, "WYEP": 91.3, "WNCU": 90.7, "104.5": 104.5,
-                                "WMSE": 91.7, "WXPN": 88.5, "KALX": 90.7, "WNXP": 91.1})
+        for st in EVERY:
+            self.assertIsInstance(st.look()["frequency"], float, st.name)
 
     def test_a_station_with_no_frequency_keeps_its_look(self):
         base = {"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
@@ -288,9 +289,9 @@ class LookTests(unittest.TestCase):
         self.assertEqual(traits.problems({"frequency": traits.NOT_APPLICABLE}), [])
 
     def test_a_steady_light_has_no_period(self):
-        steady = [st for st in STATIONS if st.trait("pulse") == "steady"]
-        self.assertEqual([st.name.split()[0] for st in steady], ["WUNC"])
-        for st in STATIONS:
+        steady = [st for st in EVERY if st.trait("pulse") == "steady"]
+        self.assertIn(named("WUNC"), steady)
+        for st in EVERY:
             has_period = st.trait("pulse_period") != traits.NOT_APPLICABLE
             self.assertEqual(has_period, st.trait("pulse") != "steady", st.name)
             self.assertIs(st.look()["pulse"]["period"] is not None, has_period, st.name)
@@ -312,25 +313,24 @@ class LookTests(unittest.TestCase):
                     self.assertGreaterEqual(min(gap, 360 - gap), 20, f"slots {slot} and {near}")
 
     def test_places_are_real_latitudes_and_longitudes_in_the_united_states(self):
-        for st in STATIONS:
+        for st in EVERY:
             self.assertTrue(24 <= st.trait("latitude") <= 50, st.name)
             self.assertTrue(-125 <= st.trait("longitude") <= -66, st.name)
 
     def test_two_stations_in_one_city_share_a_place_and_a_nudge_is_not_a_trait(self):
         # Close cities are spread by the page by rule (issue #77), so no station carries a nudge or picture coordinates.
         self.assertEqual({n for n in traits.TRAITS} & {"nudge", "map_x", "map_y", "pin_x", "pin_y"}, set())
-        chapel_hill = [(st.trait("latitude"), st.trait("longitude")) for st in STATIONS if st.city == "Chapel Hill"]
-        self.assertEqual(len(chapel_hill), 2)
-        self.assertEqual(len(set(chapel_hill)), 1)
+        one, other = ([named(name).trait(part) for part in ("latitude", "longitude")] for name in ("WUNC", "WXYC"))
+        self.assertEqual(one, other)
 
     def test_the_time_zone_agrees_with_the_feed_zone_where_both_are_stated(self):
-        for st in STATIONS:
+        for st in EVERY:
             if st.trait("feed_zone"):
                 self.assertEqual(st.trait("time_zone"), st.trait("feed_zone"), st.name)
 
     def test_every_time_zone_exists(self):
         from zoneinfo import ZoneInfo
-        for st in STATIONS:
+        for st in EVERY:
             self.assertTrue(ZoneInfo(st.trait("time_zone")), st.name)
 
     def test_the_grid_has_a_column_for_every_part_of_the_look(self):

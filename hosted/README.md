@@ -83,6 +83,9 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   own rule (`schedule.Guide.due`): day-by-day ones every half hour, weekly ones every six hours, a
   failed one after five minutes. One that gives nothing keeps the shows stored before.
 
+A station whose page gives no start time for the show on air (WFUV, off the air here since #257) gets it from
+the stored schedule when a refresher has just started, else the top of the hour.
+
 ## The API
 
 | Asked | Answered |

@@ -1,5 +1,6 @@
-// The heads of #195 ("B, its town"), and the radio creature a station gets until somebody
-// draws its thing. Each is drawn in a 100 by 100 box, `fill` being the station's own gradient.
+// The heads of #195 ("B, its town"), and the radio creature a station gets until somebody draws its
+// thing. A station that leaves the lineup keeps its head here (SHELF in onair/stations.py): it may
+// come back. Each is drawn in a 100 by 100 box, `fill` being the station's own gradient.
 import type { ReactNode } from 'react';
 import type { StationRow } from '../../../api';
 import {
@@ -39,11 +40,24 @@ export interface Head {
   draw: (props: HeadProps) => ReactNode;
 }
 
+const LEAF = 'oklch(0.62 0.15 145)';
 const COFFEE = 'oklch(0.42 0.07 50)';
 const pale = (hue: number) => `oklch(0.95 0.05 ${hue})`;
 const deep = (hue: number) => `oklch(0.62 0.15 ${hue})`;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
+
+const SUN_RAYS = Array.from({ length: 10 }, (_, i) => {
+  const a = (i * Math.PI) / 5;
+  const at = (turn: number, far: number) =>
+    `${r1(50 + far * Math.cos(turn))} ${r1(50 + far * Math.sin(turn))}`;
+  return `M${at(a - 0.22, 30)}L${at(a, 52)}L${at(a + 0.22, 30)}Z`;
+}).join('');
+
+const PETALS = [0, 1, 2, 3, 4].map((i) => {
+  const a = -Math.PI / 2 + i * Math.PI * 0.4;
+  return { x: r1(50 + 27 * Math.cos(a)), y: r1(52 + 27 * Math.sin(a)), a };
+});
 
 const eyesAndMouth = (
   eyes: [EyeKind, number, number, number, number?],
@@ -109,6 +123,22 @@ export const HEADS: { station: RegExp; head: Head }[] = [
     },
   },
   {
+    // the FM station is another one, which nobody has drawn
+    station: /\bKCRW\b(?! FM)/,
+    head: {
+      id: 'sun',
+      dance: 'shimmer',
+      hat: { x: 50, y: 21, width: 70 },
+      draw: ({ fill, singing }) => (
+        <>
+          <g className="face-rays">{outlined(SUN_RAYS, fill)}</g>
+          <circle className="face-line" cx="50" cy="50" r="33" fill={fill} />
+          {eyesAndMouth(['shut', 50, 43, 14, 0.95], ['smile', 50, 60, 0.9], singing)}
+        </>
+      ),
+    },
+  },
+  {
     station: /\bThe Current\b/,
     head: {
       id: 'mitten',
@@ -150,6 +180,25 @@ export const HEADS: { station: RegExp; head: Head }[] = [
           )}
           <Stroke d="M74 86L69 76L73 69L69 62" width={4} />
           {eyesAndMouth(['dot', 50, 42, 13], ['smile', 50, 62, 0.9], singing)}
+        </>
+      ),
+    },
+  },
+  {
+    station: /\bWFUV\b/,
+    head: {
+      id: 'apple',
+      dance: 'shimmer',
+      hat: { x: 36, y: 30, width: 62, tilt: -10 },
+      draw: ({ fill, singing }) => (
+        <>
+          {outlined('M50 26C50 14 54 8 60 4', 'none')}
+          {outlined('M55 17C62 2 80 2 88 8C82 22 66 26 55 17Z', LEAF)}
+          {outlined(
+            'M50 28C62 18 92 20 92 50C92 76 74 94 60 92Q50 88 40 92C26 94 8 76 8 50C8 20 38 18 50 28Z',
+            fill,
+          )}
+          {eyesAndMouth(['happy', 50, 48, 17], ['smile', 50, 68, 0.9], singing)}
         </>
       ),
     },
@@ -199,6 +248,33 @@ export const HEADS: { station: RegExp; head: Head }[] = [
     },
   },
   {
+    station: /\bWBGO\b/,
+    head: {
+      id: 'blossom',
+      dance: 'swing',
+      hat: { x: 50, y: 17, width: 64 },
+      draw: ({ fill, singing }) => (
+        <>
+          {PETALS.map((p) => (
+            <circle key={p.a} className="face-line" cx={p.x} cy={p.y} r="22" fill={fill} />
+          ))}
+          {PETALS.map((p) => (
+            <circle key={p.a} cx={p.x} cy={p.y} r="20.5" fill={fill} />
+          ))}
+          <circle cx="50" cy="52" r="16" fill={fill} />
+          {PETALS.map((p) => (
+            <Stroke
+              key={p.a}
+              width={4}
+              d={`M${r1(p.x + 21 * Math.cos(p.a))} ${r1(p.y + 21 * Math.sin(p.a))}L${r1(p.x + 13 * Math.cos(p.a))} ${r1(p.y + 13 * Math.sin(p.a))}`}
+            />
+          ))}
+          {eyesAndMouth(['lid', 50, 46, 15], ['smirk', 50, 65, 0.9], singing)}
+        </>
+      ),
+    },
+  },
+  {
     station: /\bWNCU\b/,
     head: {
       id: 'bull',
@@ -227,6 +303,22 @@ export const HEADS: { station: RegExp; head: Head }[] = [
               <Stroke d="M43 80Q50 92 57 80" width={5} />
             </>
           )}
+        </>
+      ),
+    },
+  },
+  {
+    station: /\bWQXR\b/,
+    head: {
+      id: 'skyscraper',
+      dance: 'swell',
+      hat: { x: 50, y: 15, width: 56 },
+      draw: ({ fill, singing }) => (
+        <>
+          {outlined('M50 -14V8', 'none')}
+          {outlined('M36 26V12Q50 -2 64 12V26H76V50H86V94H14V50H24V26Z', fill)}
+          {eyesAndMouth(['shut', 50, 41, 11, 0.8], ['aria', 50, 66, 1], singing)}
+          <Stroke d="M25 64V70M25 80V86M75 64V70M75 80V86" width={5} />
         </>
       ),
     },

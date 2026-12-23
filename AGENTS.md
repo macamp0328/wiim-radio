@@ -61,7 +61,7 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 
 - `check` (`/check`): run guardrails (`dev.py check`, offline once `web/` is installed) plus live feed/schedule check (`dashboard.py --check`).
 - `dashboard` (`/dashboard`): inspect whether the live Mac dashboard is up, on latest `main`, and seeing streamers.
-- `add-station` (`/add-station`): add or swap a station (measure real bitrate, wire feed + schedule + traits).
+- `add-station` (`/add-station`): change the lineup: add, swap, move, remove or bring back a station.
 - `orchestrate` (`/orchestrate`): work through the issues with cheap worker sessions, with Miles's go or no-go and every question in one conversation.
 - `ship` (`/ship`): verify, update docs, add `changelog.d/` fragment, push PR, and confirm live deploy after merge.
 

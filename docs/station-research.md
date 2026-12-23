@@ -4,7 +4,13 @@ What we know about the stations On Air plays and the ones it could play, and the
 independent radio that explains them. Gathered on 22 Dec 2026, with Miles's decisions of the day after.
 **`onair/stations.py` is the lineup**; nothing here is live until it is there.
 
-To add a station after deciding, follow `.agents/skills/add-station/SKILL.md`.
+To change the lineup after deciding, follow `.agents/skills/add-station/SKILL.md`.
+
+**To put a station in this record:** give it a line in "Candidates", with the city, the stream, the loudness and the decision,
+and a note with who picks the music, the stream's address, where its songs are, and a link for each claim. Every fact gets a
+mark from the table below and, if measured, a date. `python3 -m tools.try_station <stream-url>` measures the codec, the
+bitrate, the loudness and how it plays in browsers in 46 seconds. The figures of 22 Dec come from ten-minute runs ("How the
+streams were tested"), so they say more about stability. A station that leaves the lineup keeps its note.
 
 ## What a station has to be
 
@@ -49,7 +55,7 @@ Miles's criteria, 22 Dec 2026:
 | Helena | Variety hits: the odd one out, kept for comparison | 104.5 Dave FM | stays |
 
 **Going:** KCRW Eclectic24 (web-only), WFUV (too close to WXPN and WYEP), WBGO (one jazz station too many), WQXR (WFMT
-covers classical). **Considered and left out:** KCRW's FM signal (too much talk), KFJC,
+covers classical). Their entries are kept (`SHELF` in `onair/stations.py`), since a station may come back. **Considered and left out:** KCRW's FM signal (too much talk), KFJC,
 and the rest of the table below.
 
 His rules: **all 8 go in, and what a station publishes about its songs and shows may be read without writing to it first**

@@ -7,7 +7,7 @@ The stations differ in many small ways, and each difference applies to only a fe
 there are no tidy families. Every difference is a trait: it has a name, a plain meaning, the
 values it can take and a default. A station (in stations.py) states only the traits where it
 differs from the default. Code asks about a trait, never about a station's name:
-`st.trait("scraped")`, not "is this KXLU?".
+`st.trait("scraped")`, not "is this WFUV?".
 
 Two kinds:
 
@@ -79,7 +79,7 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "How the stream's text is laid out: the artist or the title first, 'title by artist on show', "
           "or 'composer - work - performers - album - label'.",
           ("artist-title", "title-artist", "title-by-artist", "composer-work"), "artist-title",
-          read_by="nowplaying: fetch_icy, and the stream fallbacks of fetch_cadence"),
+          read_by="nowplaying: fetch_icy, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
     Trait("opens_with_advert", "advert",
           "Whether a new connection to the stream opens with an advert.",
           (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True,

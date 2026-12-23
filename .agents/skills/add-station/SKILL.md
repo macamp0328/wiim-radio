@@ -1,23 +1,141 @@
 ---
 name: add-station
-description: Add or swap a radio station in the lineup with measured bitrate, now-playing feed, programme schedule, traits, and tests.
+description: Change the station lineup. Add, swap, move, remove or bring back a station, with its measured stream, songs, schedule, traits, colour and tests.
 ---
 
-# Add or Swap a Station
+# Change the Station Lineup
 
-These are the steps the change to 17 stations took (#257, 23 Dec 2026), in the order that saved the most work. `docs/station-research.md` may already have the station's stream, song data and background: start there, and measure again. Miles decides which stations come and go; a new station is a US one with an FM signal of its own.
+The stations change from time to time (Miles, 23 Dec 2026), so every change is one of the jobs below, done the same way each time. **Miles decides which stations come and go.** A new one is a US station with an FM signal of its own.
 
-**Be a guest.** What a station publishes may be read without writing to it first (Miles, 23 Dec 2026), gently: read "Be a good guest" in `docs/agents/engine.md`, look at the site's `robots.txt`, and where a site refuses programs, stop and say so. Never work around a block, a login or a browser challenge.
+| Job | Do |
+| :--- | :--- |
+| Add a station | "Add", then "Finish" |
+| Swap one for another | "Remove" the old one, "Add" the new one in its slot, then "Finish" |
+| Take one out | "Remove", then "Finish" |
+| Bring one back | "Bring back", then "Finish" |
+| Move one, or change the order | "Move", then "Finish" |
+| Give one another name | "Another name": read it first |
 
-Follow these steps in order:
+**Two rules that keep people's songs right**
 
-1. **Stream URL and measured bitrate:** Find the station's highest-quality direct HTTPS stream URL. Confirm it plays and measure its real bitrate and codec from the audio itself (frame headers or `afinfo` on a short scratch capture of 20 to 30 seconds, with a time limit), never from the `icy-br` header or the address's name. `python3 -m tools.try_station <stream-url> --slot N` does this in about 46 seconds: how it plays in browsers and in Python, codec and bitrate counted from the frames, the text in the stream, an opening clip, loudness, and the free hues. Its `--wiim` plays the stream, muted, on the streamer: hold that while Miles is using the system. At equal bitrate, prefer AAC over MP3. A lossless stream goes to the house as `url`; where browsers need another, give `web_url` and its `web_quality`.
-2. **Now-playing source:** Try in order: the station's own API, NPR Cadence (check `data-stream-channel-id` in site HTML), the text in the stream (`icy`), or a playlist page (`spinitron` with the call sign). Watch it for an hour before writing the parser: note what it says for a song, for talk, for a break and for an advert, since a sentence taken for a song goes into the log. The trait `stream_text_order` covers the layouts seen so far. If a new source type is needed, add pure `parse_x` and thin `fetch_x` to `onair/nowplaying.py`, register it in `FEEDS` (and in `SELDOM` where it is not an API made for programs, `SPACED` where stations share the site), and add unit tests with real answers in `tests/test_parsers.py`.
-3. **Programme schedule:** Try in order: the same platform as the now-playing feed (NPR Cadence and Composer have per-day schedules, Spinitron a calendar), the station's own API, or a schedule page. Reuse a reader in `onair/schedule.py` (`one_programme` for a station with nothing to read), or add `parse_x`, `fetch_x`, and tests in `tests/test_schedule.py`, plus a row in `README.md`.
-4. **Lineup and traits:** Update `onair/stations.py`. Slots 1 to 12 are WiiM presets (cycled by the Pro's front Preset button); slots 13+ are extra dashboard-only stations played by direct stream URL. If no slot was specified, ask whether to add as an extra station or replace one of the 12 presets; "What it balances" in `docs/station-research.md` says how the order was made. Use a square PNG/JPEG logo (>= 150px) from the station's site when available. State only differing traits (see `onair/traits.py` and `python3 -m onair.traits`): `timing`, `guide`, `feed_zone`, `scraped`, etc. Leave unmeasured observed traits (`delay`, `opens_with_advert`) unstated, and record measured ones as `Seen(..., on="YYYY-MM-DD", how=...)`.
-5. **Choose its colour and place:** A station states its whole look as traits (the `_look(...)` helper in `onair/stations.py` writes all nine): `hue` (an OKLCH angle, 0 to 360, at least 15 degrees from every other station's and 20 from its neighbours on the tray, so look at `python3 -m onair.traits`), `lightness` (about 0.6 to 0.85, lower for hues that glow poorly), `pulse` (`breathe` for indie and roots, `beat` for livelier, `swing` for jazz, `swell` for classical, `shimmer` for eclectic, `steady` for news) with its `pulse_period` in seconds (`steady` has none), the city's real `latitude` and `longitude` (never a picture coordinate or a nudge: the page spreads close cities itself), the city's `time_zone` (always stated, even where no `feed_zone` is), and the station's FM `frequency` in MHz (look it up, never read it from the name; a web-only channel gives its parent station's, with a comment that says so). Say too whether it is on the air itself (`own_signal`: `NO` only for a web-only channel). `tests/test_traits.py` fails until the look is complete. On the screensaver a new station gets the radio creature by itself; a thing of its own town is drawn in `web/src/features/screensaver/faces/heads.tsx`, matched by its call sign.
-6. **Verify:** Run `python3 dev.py check`, `python3 dashboard.py --check` and `python3 -m hosted.check_site --streams`. The last asks each stream as Chrome and as Safari: if one of them is sent to plain `http`, the public page cannot play it, so give the station a `web_url` (the same sound, `https` all the way) and leave `url` for the presets. On `python3 dashboard.py --trial`, `/api/now` must show the new station with a `look`.
-7. **What a moved or dropped station leaves behind:** Songs, totals and saved songs are kept by the station's name (a station that leaves keeps its songs for when it returns, #300), so a slot can change hands freely, but **a station's `name` cannot be reworded without losing its history**. Remove a reader, trait or test only when no station uses it (`grep` the reader's name), and the station's head in `heads.tsx`; saved songs keep the old name and still play and share.
-8. **Everything that shows the lineup:** Record the sample data again for the new stations (`web/src/api/fixtures/`: `now.ts`, `guide.ts` and `status.ts` from a `--trial` run, with no listener, device or playlist in it), then run `npx vitest run` in `web/`: tests find stations by slot in places. The map is worked out by itself and `web/src/features/map/*.test.ts` say if a new city crowds it. Then `npm run check:design`, `check:entry` and `check:hold`. Update `README.md` (three tables: song data, delays, guide), `docs/station-research.md`, the counts in `hosted/README.md` when the number of stations changes, and add a changelog fragment.
-9. **Colours are Miles's to pick by eye:** show him the whole tray at 427 px wide with two or three choices before calling it done.
-10. **Hardware presets:** If a preset slot (1 to 12) changed, every streamer's presets are behind until they are written again: its own Preset button and the WiiM app still start the old station, while the page plays the right one by its address. Show the diff and ask Miles before running `python3 wiim_presets.py apply all`. Extra stations (slots 13+) need no `apply`.
+- **A slot is a place. A name is a station.** Songs, totals, guides and saved songs are kept by the station's `name`. So a slot changes hands freely, and a name in `onair/stations.py` is never reworded.
+- **A station that leaves is never deleted.** Its whole entry goes to `SHELF` in `onair/stations.py`, and its readers, tests and drawn head stay.
+
+**Be a guest.** What a station publishes may be read without writing to it first (Miles, 23 Dec 2026), gently: read "Be a good guest" in `docs/agents/engine.md`, and look at the site's `robots.txt` first. Where a site refuses programs, stop and say so. Never work around a block, a login or a browser challenge.
+
+## Before you start
+
+1. A worktree and a branch, as in `AGENTS.md`.
+2. Read the station's entry in `docs/station-research.md`: it may have the stream, the song source and the background. Measure again all the same.
+3. `python3 -m onair.traits` prints the lineup and every trait. Look which slot is free or which one changes.
+4. No slot given? Ask Miles: slots 1 to 12 are the presets on the streamers, 13 and up are on the page only. "What it balances" in `docs/station-research.md` has the rules of the order: no two neighbours of one style or one region, an easy station after a challenging one, small jumps in loudness.
+
+## Add
+
+**1. The stream.** Find the best direct `https` address the station gives (its "listen" page, or the player's network requests). Then:
+
+```bash
+python3 -m tools.try_station <stream-url> --slot <N>
+```
+
+About 46 seconds. A good answer: both browsers ok, codec and bitrate counted from the audio, and a list of free hues. Never trust the address's name or its `icy-br` header. At equal bitrate take AAC over MP3, and lossless over either.
+
+- **Not ok in a browser** (sent to plain `http`, or a format one of them lacks): give the entry a `web_url`, the same sound at an address that is ok in both, and a `web_quality` if its format differs. `url` stays the best one for the streamers.
+- **Python cannot connect, browsers can:** `hosted.check_site --streams` offers the older ciphers that browsers do, so run that before you call it broken. Never switch the certificate check off.
+- `--wiim` plays it on the streamer, muted. Do that only for a brief that allows it, and not while Miles is using the system.
+
+**2. The songs.** Use a reader that exists, in this order:
+
+| Look for | Feed | `feed_arg` |
+| :--- | :--- | :--- |
+| `data-stream-channel-id` in the station's page | `cadence` (and `bundles=("npr_cadence",)`) | the channel id |
+| An NPR Composer widget | `composer` | the UCS id in the widget |
+| Song titles in the stream (step 1 prints them) | `icy`, with `stream_text_order` for the layout | none |
+| `https://spinitron.com/<CALL>` with songs on it | `spinitron` | the call sign |
+| The station's own feed (look at what its playlist page asks for) | write one, below | |
+
+There is no reader for TuneGenie: its `robots.txt` asks programs to stay away. Watch the source for an hour and note what it says for a song, for talk, for a break and for an advert: a sentence taken for a song goes into the song log.
+
+A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, a line in `FEEDS`, and tests in `tests/test_parsers.py` with answers the station really gave, one of them damaged. Add it to `SELDOM` unless it is an API made for programs, and to `SPACED` where stations share the site.
+
+**3. The programme guide.** The same platform as the songs if it has one (`cadence`, `composer`, `spinitron` with the `spinitron` trait), else a feed or a schedule page of the station's, else `one_programme`. A new reader goes in `GUIDES` in `onair/schedule.py`, with tests in `tests/test_schedule.py`.
+
+**4. The entry** in `STATIONS`, at its place in slot order. Copy one with the same `feed` and change every field:
+
+- **`name`**: call sign and frequency (`WPRB 103.3`), for good.
+- **`logo`**: a square PNG or JPEG of 150 px or more from the station's site, over `https`.
+- **Traits**: only where it differs. `timing` (`none` for a feed with no start times, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
+- **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
+  - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it.
+  - **lightness**: about 0.6 to 0.85. Take it from a station with a near hue.
+  - **pulse**: `breathe` for indie and roots, `beat` livelier, `swing` jazz, `swell` classical, `shimmer` eclectic, `steady` news (with `None` seconds).
+  - **place**: the city's real position, never a nudge. The map spreads close cities by itself.
+  - **frequency**: looked up, never read from the name.
+
+**5. What is known**: add its line to `KNOWN` in `tests/test_traits.py`, by hand from what you measured, not copied from the entry.
+
+## Remove
+
+1. Cut the whole entry out of `STATIONS` and paste it into `SHELF`, with `OFF_AIR` for its slot. Change nothing else in it.
+2. Close the gap. Slots 1 to 12 may have none, so another station takes a freed preset slot. Which one is Miles's choice. Above 12, move the rest up.
+3. Leave its readers, tests, `KNOWN` line, drawn head and research entry where they are.
+
+Its songs on file are then kept for good, by themselves: on the Mac in `history/kept/` from the next restart, on the public site over some hours (`hosted/shelf.py`). Never delete `history/kept/`. Saved songs stay on the list, and still play and share.
+
+## Bring back
+
+1. Run `python3 -m tools.try_station <its url> --slot <N>`: an address or a format may have changed since.
+2. Move its entry from `SHELF` to `STATIONS` and give it a slot. **Keep the name to the letter**: that is how it finds its old songs.
+3. If the hue test fails, another station has its colour now: choose a free one.
+4. Its reader may have aged. "Finish" shows whether it still answers.
+
+Its Last 10 goes on from the old songs. Those stay for good, and what it plays from then on is kept 31 days, as for every station.
+
+## Move
+
+Change the slot numbers, and put the entries in slot order. Nothing kept about a station moves with it or is lost. The hue rule for neighbours may now fail: choose the order or a hue so that it holds.
+
+## Another name
+
+Avoid it. A reworded `name` counts as a station that left and a new one: its Last 10, its totals and its badge start empty, and the old songs stay under the old name. If the station really has a new name, ask Miles, and say that in the changelog.
+
+## Finish
+
+**1. Checks.** Run all of them. Each stops at what is wrong and names it:
+
+```bash
+python3 dev.py check
+python3 dashboard.py --check
+python3 -m hosted.check_site --streams
+```
+
+`--check` has to say `ok` for the station's song or programme and for its schedule. "Nothing reported" now and then is normal between songs; run it again.
+
+**2. Look at it.** `python3 dashboard.py --trial` prints its address. In `/api/now` the station has a `look`, and a song, a programme or a note. Stop the trial when you are done.
+
+**3. The colour is Miles's, by eye.** With the trial running, one choice for each colour that could do:
+
+```bash
+cd web && npm run shots:tray -- --port=<port> "A" "B: WPRB=205/0.78"
+```
+
+Show him `web/.shots/tray/*-phone.png` with your pick. A station that comes back in its old colour, or moves, needs no question unless its hue changed.
+
+**4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/`. When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that.
+
+**5. The words.**
+
+| File | What |
+| :--- | :--- |
+| `README.md` | the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
+| `docs/station-research.md` | the decision, the order table, and what was measured and how |
+| `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |
+| `changelog.d/<name>.md` | which stations came, went or moved, and that presets are behind until they are written |
+
+**6. The pull request** says what came, went and moved, what was measured, and what the next step means for the streamers.
+
+## After the merge
+
+A merge puts the new lineup on the Mac and on the public site by itself (`docs/agents/shipping.md`). An open page follows its station to its new key without stopping the sound.
+
+**The presets on the streamers do not change by themselves.** If anything in slots 1 to 12 changed, every streamer is behind: its own Preset button and the WiiM app still start the old station of that number, while the page plays the right one by its address. The status page says so and offers Bring up to date. `python3 wiim_presets.py check all` shows the differences and writes nothing. **Ask Miles before** `python3 wiim_presets.py apply all`, which backs up first; streamers that are switched off are written when they are on again and he says so.

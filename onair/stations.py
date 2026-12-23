@@ -4,6 +4,8 @@ The order is Miles's (docs/station-research.md says what it balances). Slots 1 t
 the order the WiiM Pro's front Preset button cycles through.
 Stations with slot > 12 are dashboard-only extra stations: they are not written to the streamers'
 preset tables, and Play starts them by handing their stream address directly to the leader.
+A station that leaves goes to SHELF, below the lineup, and is never deleted: it may come back. Everything kept
+about a station is kept by its `name`, which is therefore never reworded.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 
 `web_url` is the address a web page plays instead of `url`, for a station whose `url` will not play in every
@@ -41,10 +43,11 @@ from dataclasses import dataclass, field
 from typing import Any, List, Mapping, Tuple
 
 from onair import traits as _traits
-from onair.traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, YES, Seen
+from onair.traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, NO, YES, Seen
 
 
 PRESET_SLOTS = 12   # the WiiM app shows 12 presets, and the Pro's front button cycles them
+OFF_AIR = 0         # the slot of a station on the shelf, which has none
 
 
 @dataclass(frozen=True)
@@ -242,6 +245,39 @@ STATIONS: List[Station] = [
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "stream_text": Seen("song", ADDED, how="empty while the opening advert plays"),
                     "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it")}),
+]
+
+# Stations that were on the air here and have left. Each keeps its whole entry, what was measured included, so
+# that bringing one back is moving its entry into STATIONS and giving it a slot (the add-station skill). Nobody
+# asks their feeds, and neither a page nor a preset gets them. A colour here is free for others to take.
+SHELF: List[Station] = [
+    # Eclectic24 is a web-only channel with no frequency of its own, so it sits on the tuning dial at KCRW's 89.9.
+    Station(OFF_AIR, "KCRW Eclectic24", "Los Angeles", "Eclectic", "256k AAC",
+            "https://streams.kcrw.com/e24_aac", "kcrw", "Music",
+            "https://cdn-profiles.tunein.com/s25510/images/logod.png",
+            traits={**_look(88, 0.85, "shimmer", 5, 34.05, -118.24, "America/Los_Angeles", 89.9, own_signal=NO), "timing": "start_only", "guide": "one_programme",
+                    "stream_text": Seen("empty", LOOKED, how="no titles, so its delay cannot be timed this way"),
+                    "opens_with_advert": _advert(0)}),
+    Station(OFF_AIR, "WFUV 90.7", "New York", "AAA", "128k MP3",
+            "https://onair.wfuv.org/onair-hi", "wfuv", "",
+            "https://cdn-profiles.tunein.com/s28907/images/logod.png",
+            traits={**_look(195, 0.78, "shimmer", 4.2, 40.86, -73.89, "America/New_York", 90.7, own_signal=YES), "scraped": YES, "timing": "start_only", "guide": "wfuv", "feed_zone": "America/New_York",
+                    "delay": _delay(60, "7 songs, 32 to 80 s; its feed gives start times to the minute only"),
+                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(1, 7)}),
+    Station(OFF_AIR, "WBGO 88.3", "Newark", "Jazz", "128k MP3",
+            "https://ais-sa8.cdnstream1.com/3629_128.mp3", "cadence", "cdfdb56e-fb92-4c34-adbc-3797f96e98b0",
+            "https://cdn-profiles.tunein.com/s27437/images/logod.jpg", bundles=("npr_cadence",),
+            traits={**_look(295, 0.64, "swing", 2.3, 40.74, -74.17, "America/New_York", 88.3, own_signal=YES), "delay": _delay(50, "2 songs, 49 and 52 s"),
+                    "stream_text": Seen("song", LOOKED, how='2 songs while its delay was timed; the three looks all showed "return to program"'),
+                    "stream_text_order": "title-artist",    # 4 songs matched against its feed, 22 Dec 2026
+                    "marks_breaks": Seen(_traits.UNKNOWN, LOOKED, how='"return to program" on every look, which may be a stuck value and not a signal'),
+                    "opens_with_advert": _advert(0)}),
+    Station(OFF_AIR, "WQXR 105.9", "New York", "Classical", "128k MP3",
+            "https://stream.wqxr.org/wqxr", "wqxr", "",
+            "https://media.wnyc.org/i/500/500/c/80/1/wqxr_1_1.png",
+            traits={**_look(350, 0.68, "swell", 7, 40.71, -74.0, "America/New_York", 105.9, own_signal=YES), "timing": "start_and_length", "guide": "wqxr", "feed_zone": "America/New_York", "artist_is": "composer",
+                    "delay": _delay(50, "3 pieces, 45 to 69 s"),
+                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
 ]
 
 PRESETS: List[Station] = [s for s in STATIONS if s.is_preset]

@@ -402,7 +402,8 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 release.py                           # versions in the change log, and which are on GitHub
     gh issue list                                # planned features, bugs, and real-hardware testing checklists
 
-To change a station: edit its line in `onair/stations.py`. If you changed one of the twelve presets
+To change the stations: follow `.agents/skills/add-station/SKILL.md`, or ask an agent to. The lineup is in
+`onair/stations.py`, where a station that has left keeps its entry in `SHELF`, so that it can come back. If you changed one of the twelve presets
 (slots 1 to 12), run `python3 wiim_presets.py apply all` to write the updated preset table to the
 streamers; extra stations (slot 13+) are played directly by URL and need no `apply`. Use the best
 stream the station offers, and record its real bitrate and codec on that line. Measure the bitrate

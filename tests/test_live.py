@@ -15,11 +15,8 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from onair import history, live, nowplaying, schedule   # noqa: E402
-from onair.stations import STATIONS, Station       # noqa: E402
-
-def named(start: str) -> Station:
-    """A station of the lineup by how its name starts: its slot may change."""
-    return next(st for st in STATIONS if st.name.startswith(start))
+from onair.stations import STATIONS       # noqa: E402
+from lineup import named                        # noqa: E402
 
 
 KEXP = named("KEXP")

@@ -135,13 +135,12 @@ class SwitchHoldTests(unittest.TestCase):
             self.assertEqual(self.devices._state(self.pro, PRO)["slot"], st.slot, st.name)
 
     def test_a_preset_left_from_an_older_lineup_is_never_pressed(self):
-        # Slot 2 was KEXP before 23 Dec 2026 and is WFMU since. Until the presets are written again, the
-        # streamer's own slot 2 still starts KEXP, so the page's WFMU has to go by address (#257).
-        wfmu, kutx = (next(s for s in STATIONS if s.slot == n) for n in (2, 1))
-        kexp = next(s for s in STATIONS if s.name.startswith("KEXP"))
-        self.pro.presets = [kutx, dataclasses.replace(kexp, slot=2)]
+        # The lineup changed and the presets are not written again yet: the streamer's own slot 2 still starts
+        # the station that used to be there, so the one that is there now has to go by address (#257).
+        first, second, older = STATIONS[:3]
+        self.pro.presets = [first, dataclasses.replace(older, slot=2)]
         self.assertTrue(self.devices.switch_to(2)["ok"])
-        self.assertEqual((self.pro.played_slots, self.pro.uri), ([], wfmu.url))
+        self.assertEqual((self.pro.played_slots, self.pro.uri), ([], second.url))
         self.assertEqual(self.devices._state(self.pro, PRO)["slot"], 2)
         self.devices.switch_to(1)
         self.assertEqual(self.pro.played_slots, [1])      # that one still holds its station
