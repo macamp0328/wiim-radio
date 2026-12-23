@@ -47,9 +47,10 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   template.yaml         AWS SAM template, provisioned capacity inside the free tier (arithmetic in hosted/README.md)
   tests/                Offline tests, run by dev.py check and not by the Mac's preflight
 
-tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
+tools/                  Repo guardrails, release and station tooling (Python 3.14.3 stdlib only)
   dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
+  try_station.py        Try a station's stream before it joins: browsers, codec and bitrate, text, opening clip, free hues (`python3 -m tools.try_station <url>`; `--wiim` also plays it, muted)
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
