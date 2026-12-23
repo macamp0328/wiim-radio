@@ -88,6 +88,10 @@ Worker rules
   wrong or makes the code worse: reply on the pull request with the reason.
 - A bug you find in the code you are changing: fix it in this pull request. Any other bug or idea:
   search the issues first, then file one with area and size labels.
+- If your brief lists more issues, go on by yourself. Before each one read the plan limits
+  (`mcp__ccd_session_mgmt__get_usage`) and stop at 85% of the weekly limit. Start a new branch from
+  `main`, or from your earlier branch when both touch the same files. The pull request always targets
+  `main`, and says which one goes first when it builds on another.
 - Never merge, never enable auto-merge, and do not test on the real streamers unless this brief says so.
 - End each turn with STATUS: working, question, ready or stuck; the pull request; what you checked
   and what you could not; review items declined; issues filed.
