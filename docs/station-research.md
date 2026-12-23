@@ -1,8 +1,8 @@
 # Station research: US FM radio where people pick the music
 
 What we know about the stations On Air plays and the ones it could play, and the background on
-independent radio that explains them. Gathered on 22 Dec 2026. **This is not a lineup.** Miles
-decides that; `onair/stations.py` is the lineup.
+independent radio that explains them. Gathered on 22 Dec 2026, with Miles's decisions of that evening.
+**`onair/stations.py` is the lineup**; nothing here is live until it is there.
 
 To add a station after deciding, follow `.agents/skills/add-station/SKILL.md`.
 
@@ -23,6 +23,35 @@ Miles's criteria, 22 Dec 2026:
 | **Station** | The station says so about itself: a claim, not independent proof |
 | **Source** | Someone else says so; the link is given |
 | **Not confirmed** | Nobody has checked. It does not mean "no" |
+
+## What Miles decided, 22 Dec 2026
+
+- **Keep (8):** KUTX, KEXP, WXPN, WYEP, WWOZ, WNCU, WUNC, 104.5 Dave FM
+- **Add (8):** WFMU, WXYC, KXLU, WMSE, WKCR, WNXP, KCRW 89.9 (the FM signal), WFMT
+- **Drop (2):** KCRW Eclectic24, WQXR
+- **Still open (5):** The Current, WFUV and WBGO, which stay in the lineup until he decides; KALX and KFJC, which wait
+- **Skip:** the other candidates in the table below, and WXDU and WMBR
+
+His rules: where it is not confirmed who picks the music, **ask the station first**. Email a station before reading its
+song data **only where the feed is undocumented**. Volume jumps can wait.
+
+### A suggested order (not agreed yet)
+
+Slots 1 to 12 are also the WiiM presets, grouped by sound: eclectic, freeform, AAA, jazz and roots, classical, news. Only
+streams expected to play on a WiiM are up there. WMSE sits lower until it is tried on one.
+
+| Slot | Station | Slot | Station |
+| --- | --- | --- | --- |
+| 1 | KUTX | 9 | WKCR |
+| 2 | KEXP | 10 | WNCU |
+| 3 | WFMU | 11 | WFMT |
+| 4 | WXYC | 12 | WUNC |
+| 5 | KXLU | 13 | 104.5 Dave FM |
+| 6 | WXPN | 14 | WMSE |
+| 7 | WYEP | 15 | WNXP |
+| 8 | WWOZ | 16 | KCRW FM |
+
+The Current, WFUV and WBGO would follow at 17 to 19 until they are decided.
 
 ## The radio field in short
 
@@ -46,7 +75,7 @@ the licence of a station whose DJs are free, and a listener-supported station ca
 
 | Level | How it works | Stations with evidence |
 | --- | --- | --- |
-| Freeform | The DJ picks everything | WFMU, WPRB, KFJC, WXYC, KXLU, KDVS |
+| Freeform | The DJ picks everything | WFMU, WPRB, KFJC, WXYC, KXLU, KALX, KDVS |
 | Shows by volunteers or hosts | The DJ picks within the show's style | WMSE, XRAY |
 | Mixed | Some songs are scheduled, the host picks the rest | KUTX (nearly half), KEXP (about half comes from a rotation list the DJ chooses from), The Current |
 | Playlist | A music director or a computer picks | Most commercial stations |
@@ -68,51 +97,104 @@ stations usually have real hosts and some scheduled songs, so expect "mixed" unt
 ## Every stream, side by side
 
 All **measured**, over https, except KALX. "Loudness" is LUFS: closer to zero is louder. "DJ picks" repeats the
-evidence in the notes below. The last column is for Miles.
+evidence in the notes below. The last column is what Miles decided.
 
 ### In the lineup today
 
 | Slot | Station | City | Stream | Loudness | DJ picks | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | KUTX 98.9 | Austin | 192k MP3 | -14.4 | Nearly half | |
-| 2 | KEXP 90.3 | Seattle | 160k AAC | -13.2 | All, about half from a rotation list | |
-| 3 | KCRW Eclectic24 | Los Angeles | 256k AAC | -14.2 | Not confirmed; web-only | |
-| 4 | The Current 89.3 | Minneapolis | 128k AAC | -12.9 | Some | |
-| 5 | WXPN 88.5 | Philadelphia | 128k MP3 | -12.3 | Not confirmed | |
-| 6 | WFUV 90.7 | New York | 128k MP3 | -12.8 | Not confirmed | |
-| 7 | WYEP 91.3 | Pittsburgh | 128k MP3 | -15.4 | Not confirmed | |
-| 8 | WWOZ 90.7 | New Orleans | 128k MP3 | -12.8 | Not confirmed; volunteer hosts | |
-| 9 | WBGO 88.3 | Newark | 128k MP3 | -13.2 | Not confirmed | |
-| 10 | WNCU 90.7 | Durham | 128k MP3 | -11.4 | Not confirmed | |
-| 11 | WQXR 105.9 | New York | 128k MP3 | -15.6 | Not confirmed | |
-| 12 | WUNC 91.5 | Chapel Hill | 128k AAC | -15.7 | No: news and talk | |
-| 13 | 104.5 Dave FM | Helena | 64k HE-AAC | -11.2 | Not confirmed; commercial hits | |
+| 1 | KUTX 98.9 | Austin | 192k MP3 | -14.4 | Nearly half | Keep |
+| 2 | KEXP 90.3 | Seattle | 160k AAC | -13.2 | All, about half from a rotation list | Keep |
+| 3 | KCRW Eclectic24 | Los Angeles | 256k AAC | -14.2 | Not confirmed; web-only | Drop |
+| 4 | The Current 89.3 | Minneapolis | 128k AAC | -12.9 | Some | Open |
+| 5 | WXPN 88.5 | Philadelphia | 128k MP3 | -12.3 | Not confirmed | Keep |
+| 6 | WFUV 90.7 | New York | 128k MP3 | -12.8 | Not confirmed | Open |
+| 7 | WYEP 91.3 | Pittsburgh | 128k MP3 | -15.4 | Not confirmed | Keep |
+| 8 | WWOZ 90.7 | New Orleans | 128k MP3 | -12.8 | Not confirmed; volunteer hosts | Keep |
+| 9 | WBGO 88.3 | Newark | 128k MP3 | -13.2 | Not confirmed | Open |
+| 10 | WNCU 90.7 | Durham | 128k MP3 | -11.4 | Not confirmed | Keep |
+| 11 | WQXR 105.9 | New York | 128k MP3 | -15.6 | Not confirmed | Drop |
+| 12 | WUNC 91.5 | Chapel Hill | 128k AAC | -15.7 | No: news and talk | Keep |
+| 13 | 104.5 Dave FM | Helena | 64k HE-AAC | -11.2 | Not confirmed; commercial hits | Keep |
 
 ### Candidates
 
 | Station | City | Stream | Loudness | DJ picks | Decision |
 | --- | --- | --- | --- | --- | --- |
-| WFMU 91.1 | Jersey City | 256k AAC | -19.0 | Everything | |
-| WPRB 103.3 | Princeton | 96k AAC | -10.7 | Freeform | |
-| KFJC 89.7 | Los Altos Hills | 192k AAC (320k is shaky in Chrome) | -20.3 (the 320k) | Freeform | |
-| WXYC 89.3 | Chapel Hill | 128k MP3 | -18.2 | Freeform | |
-| XRAY 91.1 and 107.1 | Portland | 256k MP3 | -27.1 | DJ-run shows | |
-| WMSE 91.7 | Milwaukee | 128k MP3 | -10.2 | Mostly, within a format | |
-| KXLU 88.9 | Los Angeles | 320k MP3 | -20.0 | Freeform | |
-| KALX 90.7 | Berkeley | up to FLAC, not tested | | Freeform | |
-| KMHD 89.1 | Portland | 256k AAC | -14.8 | Hosts programme music | |
-| WKCR 89.9 | New York | 160k MP3 | -23.8 | Not confirmed | |
-| KDVS 90.3 | Davis | 128k AAC | -19.4 | Freeform | |
-| WREK 91.1 | Atlanta | 320k MP3 | -24.6 | Not confirmed | |
-| KVRX 91.7 | Austin | 192k MP3 | -12.1 | Not confirmed; student-run | |
-| WTUL 91.5 | New Orleans | 160k MP3 | -14.4 | Not confirmed | |
-| WZBC 90.3 | Newton | 128k MP3 | -12.8 | Not confirmed | |
-| WHUP 104.7 | Hillsborough | 192k MP3 | -21.1 | Not confirmed; volunteers | |
-| WNXP 91.1 | Nashville | 96k MP3 | -12.9 | "Handpicked", by whom not confirmed | |
-| KXT 91.7 | Dallas | 128k MP3 | -14.1 | Not confirmed | |
-| KCRW 89.9 (the FM signal) | Santa Monica | 256k AAC | -18.1 | Not confirmed; much news and talk | |
-| WFMT 98.7 | Chicago | 256k AAC | -13.6 | Not confirmed | |
-| WUSC 90.5 | Columbia SC | 128k HE-AAC (1 minute only) | -10.7 | Not confirmed; student-run | |
+| WFMU 91.1 | Jersey City | 256k AAC | -19.0 | Everything | Add |
+| WPRB 103.3 | Princeton | 96k AAC | -10.7 | Freeform | Skip |
+| KFJC 89.7 | Los Altos Hills | 192k AAC (320k is shaky in Chrome) | -20.3 (the 320k) | Freeform | Open |
+| WXYC 89.3 | Chapel Hill | 128k MP3 | -18.2 | Freeform | Add |
+| XRAY 91.1 and 107.1 | Portland | 256k MP3 | -27.1 | DJ-run shows | Skip |
+| WMSE 91.7 | Milwaukee | 128k MP3 | -10.2 | Mostly, within a format | Add |
+| KXLU 88.9 | Los Angeles | 320k MP3 | -20.0 | Freeform | Add |
+| KALX 90.7 | Berkeley | up to FLAC, not tested | | Freeform | Open |
+| KMHD 89.1 | Portland | 256k AAC | -14.8 | Hosts programme music | Skip |
+| WKCR 89.9 | New York | 160k MP3 | -23.8 | Not confirmed | Add |
+| KDVS 90.3 | Davis | 128k AAC | -19.4 | Freeform | Skip |
+| WREK 91.1 | Atlanta | 320k MP3 | -24.6 | Not confirmed | Skip |
+| KVRX 91.7 | Austin | 192k MP3 | -12.1 | Not confirmed; student-run | Skip |
+| WTUL 91.5 | New Orleans | 160k MP3 | -14.4 | Not confirmed | Skip |
+| WZBC 90.3 | Newton | 128k MP3 | -12.8 | Not confirmed | Skip |
+| WHUP 104.7 | Hillsborough | 192k MP3 | -21.1 | Not confirmed; volunteers | Skip |
+| WNXP 91.1 | Nashville | 96k MP3 | -12.9 | "Handpicked", by whom not confirmed | Add |
+| KXT 91.7 | Dallas | 128k MP3 | -14.1 | Not confirmed | Skip |
+| KCRW 89.9 (the FM signal) | Santa Monica | 256k AAC | -18.1 | Not confirmed; much news and talk | Add |
+| WFMT 98.7 | Chicago | 256k AAC | -13.6 | Not confirmed | Add |
+| WUSC 90.5 | Columbia SC | 128k HE-AAC (1 minute only) | -10.7 | Not confirmed; student-run | Skip |
+
+## A week of real songs
+
+Every song these stations logged from 16 to 22 November 2026, read from their own playlists. November, so no Christmas
+music. *Repeats* is the share of plays that were songs heard more than once that week. *Overlap* is the share of plays by
+artists also heard that week on KUTX, KEXP, WXPN or WYEP.
+
+| Station | Plays logged | Different artists | Repeats | Overlap | Logged under a person or show |
+| --- | --- | --- | --- | --- | --- |
+| KUTX | 2,313 | 1,098 | 41% | | |
+| KEXP | 2,295 | 1,618 | 14% | | |
+| WXPN | 1,908 | 946 | 37% | | |
+| WYEP | 2,288 | 935 | 39% | | |
+| The Current | 2,398 | 834 | 51% | 77% | not in the log |
+| WFUV | 2,201 | 682 | 34% | 86% | not in the log |
+| WBGO | 1,338 | 762 | 16% | 11% | not in the log |
+| WQXR | 660 | 280 | 0% | 5% | not in the log |
+| WXYC | 1,770 | 1,200 | 18% | 23% | 100% |
+| KXLU | 2,066 | 1,667 | 9% | 13% | 92% (the rest "KXLU Archives") |
+| WMSE | 1,778 | 1,438 | 3% | 26% | 100% |
+| WKCR | 1,472 | 474 | 8% | 12% | rarely named |
+| KALX | 1,950 | 1,435 | 11% | 28% | 80% (the rest "KALX Overnights") |
+| KDVS | 1,937 | 1,486 | 13% | 29% | 96% (the rest "KDVS DJ") |
+| WTUL | 1,953 | 1,339 | 14% | 21% | **70% (the rest "TULbot")** |
+| KFJC | 1,112 | 765 | 11% | 9% | 68% of hours (the rest rebroadcasts) |
+| XRAY | 632 | 567 | 9% | 15% | show makers named; some reruns |
+| WXDU | 2,585 | 1,296 | 39% | 18% | **38% (the rest "Lunokhod 3")** |
+
+How to read it: it is one week, songs a DJ did not log are missing, and "Lunokhod 3", "TULbot" and the like are taken to be
+automation from their names and hours, not because the stations said so. The other stations were not measured this way.
+
+What the 14 undecided stations sounded like. Times are Eastern.
+
+- **The Current:** polished indie, pop and 90s favorites, much of it Minnesotan. One song played 19 times.
+- **WFUV:** singer-songwriters and 80s and 90s alternative. The Stone Roses 4 times, Big Thief 8.
+- **WBGO:** mainstream jazz with a good deal of smooth jazz. Herbie Hancock 9 times.
+- **WQXR:** mostly the great names, a named host for each part of the day.
+- **WXYC:** anything next to anything, with a shelf of new releases the DJs dip into.
+- **KXLU:** student indie by day, then specialists; salsa for much of the weekend. Part Time Punks, Thursday 6 pm.
+- **WMSE:** regular weekly shows by record collectors. Squid Inc., Wednesday 1 pm; Dr. Sushi's Free Jazz BBQ, Tuesday 10 am.
+- **WKCR:** jazz in depth, hours on one artist. 199 Coleman Hawkins plays around his birthday, 21 November. Late nights are
+  rap, R&B and dance.
+- **KALX:** dreamy indie, soul, electronic and folk. DJ Slates, Saturday 1 pm.
+- **KDVS:** the most shoegaze and dream pop. The same role as WXYC.
+- **WTUL:** new indie and New Orleans bands, with the robot filling gaps in the daytime too.
+- **KFJC:** drone, modern composition, soundtracks and free jazz.
+- **XRAY:** carefully made themed shows, but **talk shows between them**: only 37 of 82 time slots listed any songs.
+- **WXDU:** lovely when a person is on (Local Show, Sunday 4 pm), which is mostly the daytime.
+
+**Where past playlists are**, for anyone measuring again: `https://api.wxyc.org/flowsheet?limit=200&page=N`;
+`https://kfjc.org/api2/playlist/summary?date=YYYY-MM-DD`; `https://api.wxdu.art/api/playlists/recent?start=YYYY-MM-DD`;
+`https://spinitron.com/<CALL>/calendar-feed?start=...&end=...` (KXLU, WMSE, KALX, KDVS, WTUL, WKCR), which links to each
+playlist; `https://xray.fm/broadcasts/<id>`.
 
 ## Notes: in the lineup today
 
@@ -194,7 +276,7 @@ and alumni. Says it was the first station to simulcast its signal on the interne
 song, artist, album and cover art as JSON; its rows can also be other kinds of entry (`entry_type`). It is not a documented public API: ask them first.
 
 **XRAY 91.1 and 107.1, Portland.** Community nonprofit; [80+ local DJs](https://xray.fm/about), and openly not an
-algorithm. *Stream:* `https://listen.xray.fm/stream`. By far the quietest one measured. *Songs:*
+algorithm. Not all music: see "A week of real songs". *Stream:* `https://listen.xray.fm/stream`. By far the quietest one measured. *Songs:*
 `https://xray.fm/api/broadcasting` gives the show, its hosts and the track with its start time (Portland time) as JSON.
 
 **WMSE 91.7, Milwaukee.** Licensed to the Milwaukee School of Engineering.
@@ -233,13 +315,13 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 | WNXP 91.1 | Nashville Public Radio, since 2020; the nearest in spirit to KUTX. [Local hosts, "handpicked music"](https://wnxp.org/about/). 96k MP3 at 32 kHz is the weakest sound of the candidates, and it opened with an advert | `https://wpln.streamguys1.com/wnxpfm.mp3` |
 | KXT 91.7 | Dallas AAA | `https://kera.streamguys1.com/kxtlive128` |
 | WUSC 90.5 | University of South Carolina students, Columbia. Its server answers in an old style (`ICY 200 OK`): browsers played it, but Python's web client refuses it, so the repo's stream check would too | `https://stream.wusc.fm/listen.mp3` |
+| WXDU 88.7 | Duke's station, Durham. Its mission gives DJs freedom, but most of its songs were logged by what looks like a robot. 320k MP3, quiet (-24.7), tested for 4 minutes and not in browsers | `https://stream.wxdu.art/wxdu320.mp3` |
 | WFMT 98.7 | Chicago classical since 1951, [nonprofit owner](https://en.wikipedia.org/wiki/WFMT); hosts read the advertisements. Twice WQXR's bitrate | `https://wfmt.streamguys1.com/main-source` |
 
 ### Could not be tested, or no secure stream found
 
 | Station | Why |
 | --- | --- |
-| WXDU 88.7, Durham (Duke) | On port 8443, which the test machine cannot reach. Try `https://weeping.wxdu.duke.edu:8443/wxdu128.mp3` |
 | WMBR 88.1, Cambridge (MIT) | On port 8002, same reason. Try `https://wmbr.org:8002/hi` |
 | KBOO, WCBN, WRUV, WXNA | No working https stream found; only http ones are listed |
 
@@ -273,7 +355,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
   *JSON:* KFJC, WXYC, XRAY. *Spinitron page:* KXLU, WMSE, KALX, KDVS (also WPRB and WZBC): each song on
   `https://spinitron.com/<CALL>` carries a `data-spin` attribute with artist and title, so it can be read as a scraped
   source. Spinitron also has a proper API, for which the station gives the key. WREK, WHUP, KVRX, WNXP, KXT and
-  KMHD: no source worked out yet.
+  KMHD: no source worked out yet. KCRW's FM signal was not looked at. WKCR also has a Spinitron page.
 - **Song data needs asking for.** The addresses above are ones we found, not ones the stations promised.
   A polite email first is right, and is also a way to tell a station that On Air exists.
 
