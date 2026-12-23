@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v108 (23 Dec 2026): The other door has a lock
+
+- New: the public site also has an address of Cloudflare's own, ending in `.pages.dev`, where the request limit and "Only the USA for now" do not count. Once Miles has stored one secret, the stations and songs answer there only to GitHub's check after a deploy (`docs/going-live.md`, step 8, #310).
+- Same as before: `impressivelyadequate.com` never needs that secret, and no deploy is taken back because it is missing.
+
 ## v107 (23 Dec 2026): The guide and the status page follow a station too
 
 - Fixed: when stations change places while a page is open, the show you tapped in the guide, the feed you opened on the
