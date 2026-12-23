@@ -163,7 +163,7 @@ export function ChevronIcon({ size }: IconProps) {
   );
 }
 
-/** Back, on the amber key. */
+/** Back. */
 export function BackIcon({ size }: IconProps) {
   return (
     <Icon size={size} line={3}>

@@ -33,7 +33,7 @@ export function ScreenAside({ children }: { children?: ReactNode }) {
 
 /**
  * The frame of a screen that stacks over the deck: the faceplate, a heading, a body that
- * scrolls, and the amber back crumb at the bottom. The shell draws it round each screen, so a
+ * scrolls, and the back crumb at the bottom. The shell draws it round each screen, so a
  * feature only draws what goes in the body.
  */
 export function ScreenFrame({

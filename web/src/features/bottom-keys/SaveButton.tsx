@@ -23,7 +23,7 @@ export function SaveButton({ song, station, size = 'deck', className }: SongButt
   const picked = pickSong(song, station);
   const saved = picked.ok && isSaved(picked.song.title, picked.song.artist);
   const saving = picked.ok && isSaving(picked.song.title, picked.song.artist);
-  // The key goes down with a pink heart the moment it is pressed, and reads SAVED once it is.
+  // The key goes down with a filled heart the moment it is pressed, and reads SAVED once it is.
   const down = saved || saving;
   const popping = picked.ok && tap.id === picked.id ? tap.n : 0;
 
