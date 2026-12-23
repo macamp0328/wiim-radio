@@ -1,4 +1,34 @@
-# WiiM radio presets and On Air dashboard
+# On Air
+
+On Air is a radio for your phone or computer with real stations on it: public and independent radio
+from around the United States, most of it paid for by its listeners. It is for anyone who wants to
+find new music, or a new station to keep.
+
+It was made to get people listening to radio and exploring, and to show that human DJs and
+listener-supported independent radio can play music just as well as a big tech company's algorithm.
+This is radio picked by people, not by an algorithm.
+
+**Listen at https://impressivelyadequate.com**
+
+<img src="docs/pictures/deck.jpg" width="320" alt="On Air on a phone: a key for each radio station with the song it is playing, and a strip below saying what you are listening to">
+
+The picture shows made-up sample data.
+
+## Two ways in
+
+- **Listen on the site.** Open https://impressivelyadequate.com and tap a station. There is nothing
+  to install. **Guide** shows what is on later and **Last 10** what you just missed. Have a look
+  around: not everything is obvious.
+- **Run it at home with WiiM streamers.** A [WiiM](https://www.wiimhome.com) streamer is a small box
+  that plays internet radio through your own speakers or hi-fi. With one or more of them and a Mac,
+  On Air puts twelve of the stations on the streamers' preset buttons and plays the house in step from
+  a page on your home Wi-Fi. The rest of this page is its guide: start with
+  [Everyday use](#everyday-use), and see [Common jobs](#common-jobs) for the commands.
+
+Station names, logos, streams and song data belong to their owners. This project is not connected
+with them ([more under License](#license)).
+
+## Running it at home
 
 Twelve public and independent radio stations, loaded as presets on the WiiM streamers, plus extra
 dashboard-only stations beyond the twelve (starting with 104.5 Dave FM in Helena, Montana), and a
@@ -20,11 +50,10 @@ To see how it is doing from the couch, tap **More**, then **Open the status page
 **http://onair.local/status** (see "The status page" below).
 
 <p>
-  <img src="docs/pictures/deck.jpg" width="260" alt="The front of the page: a tray of coloured station keys, the strip saying what is playing, and the Last 10, Save, Share, Guide and Stop keys">
   <img src="docs/pictures/guide.jpg" width="260" alt="The programme guide: the stations down the side, hours across the top, shows as coloured blocks">
 </p>
 
-The pictures show made-up sample data.
+The programme guide, with made-up sample data.
 
 ### What is on the page
 
