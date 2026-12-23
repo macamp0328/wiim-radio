@@ -21,9 +21,11 @@ export default function Player() {
   const station = stations.find((s) => s.slot === phone.slot) ?? null;
   useTabTitle(onAir);
 
-  // Where Play on the lock screen should go back to after a Stop.
-  const lastSlot = useRef<number | null>(null);
-  if (phone.slot !== null) lastSlot.current = phone.slot;
+  // The station Play on the lock screen goes back to after a Stop. By name: its key can change (#257).
+  const lastName = useRef<string | null>(null);
+  if (station) lastName.current = station.name;
+  const lineup = useRef(stations);
+  lineup.current = stations;
 
   // The station, song, artist and picture, as they change.
   const picture = useLockPicture(station?.art, station?.logo);
@@ -43,7 +45,10 @@ export default function Player() {
     const session = browserMediaSession();
     if (!session || !ours) return;
     return bindActions(session, {
-      play: () => void resumePhone(lastSlot.current ?? undefined),
+      play: () => {
+        const last = lineup.current.find((s) => s.name === lastName.current);
+        if (last) void resumePhone(last.slot); // one that has left is not replaced by another
+      },
       pause: pausePhone,
       stop: stopPhone,
     });
