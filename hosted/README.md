@@ -457,6 +457,9 @@ station out starts it. It finds the station by its card, which stays in the tabl
 station any more, and notes on that card how far it is. When the station is back, the poller's cards keep
 only how far it came, so that a second leaving goes on right after the rows already kept. Its list goes on from the
 old songs, and those stay: only what it plays from then on goes after 31 days.
+A station that is back before the walk has finished (a quick revert, say) keeps the end date on the rows not reached
+yet: they go 31 days after they were played, unless it leaves again first. That window is about 3 hours after the deploy for one station
+with a full log, and about 13 for four at once.
 A run looks at 300 rows, oldest first, and writes 5 a second for at most 75 seconds. It may stop anywhere or run
 twice. `{"kept": 300}` in the refresher's log is this at work. Cover art and YouTube links that were
 found have no end date and belong to a song, not to a station, and the listener totals keep their year.
