@@ -1,10 +1,15 @@
 """Badges: things worth saying about a station on its key, read from its song log.
 
-One so far, the Christmas tree (issue #34): a station whose recent songs are mostly Christmas
-music. A badge is a plain dict, sent in each station row of /api/now as `badges`:
+One so far, the Christmas tree (issues #34 and #243): a station whose song on now is Christmas
+music, or whose recent songs mostly are. A badge is a plain dict, sent in each station row of /api/now as `badges`:
 
     {"id": "christmas", "name": "Christmas music",
      "reason": "7 of the last 10 songs were Christmas music"}
+
+The two halves differ. `station_badges` reads the song log for the station that has mostly been
+playing Christmas music, whose tree stays up between songs. `with_song_on` adds the tree for the
+song on the card, however few songs the station has played; it is worked out each time a row is
+made (live.station_row) and never handed back as `had`.
 
 `station_badges` works from plain song log entries (see history.entry_for), newest first, so it
 can read the log from any store, and no station is ever judged by name. It keeps nothing: the
@@ -44,7 +49,34 @@ _WORDS = re.compile(
     r"o holy night|holy night|silver bells|santa clause?|santa baby|santa's|here comes santa|"
     r"rudolph the red|red nosed reindeer|frosty the snowman|let it snow|winter wonderland|"
     r"holly jolly|deck the halls?|drummer boy|god rest ye|good king wenceslas|o come all ye faithful|we three kings|hark!? the herald|"
-    r"happy holidays?|(?:for|of) the holidays|holiday soul party|joyful holiday|season'?s greetings)\b")
+    r"happy holidays?|(?:for|of) the holidays|holiday soul party|joyful holiday|season'?s greetings|"
+    r"yoolis|unto us a child is born)\b")
+
+# Handel's Messiah (issue #243). Only Part I tells of the birth; Parts II and III are the Passion
+# and Easter. So a Messiah piece counts when its title names a Part I number or the Hallelujah
+# chorus (Part II, but sung at Christmas everywhere), or is just the work's own name. It has to
+# name Handel: "Messiah" and "Glory to God" turn up elsewhere.
+_HANDEL = re.compile(r"\bha?e?ndel\b")
+_MESSIAH_NUMBERS = re.compile(
+    r"\b(?:comfort ye|every valley|and the glory of the lord|behold,? a virgin|o thou that tellest|"
+    r"the people that walked|for unto us|pifa|pastoral(?:e)? symphony|sinfonia pastorale|"
+    r"there were shepherds|and the angel said|glory to god|rejoice greatly|he shall feed|"
+    r"his yoke is easy|hallelujah)\b|\bpart (?:1|i|one)\b")
+_MESSIAH_WHOLE = re.compile(
+    r"\W*(?:(?:george fri?der(?:ic|ick|ik) )?ha?e?ndel(?:'s)?\W+)?(?:the )?messiah"
+    r"(?:\W+hwv ?56)?(?:\W+(?:highlights|excerpts|selections))?\W*")
+
+
+def _messiah_at_christmas(entry: dict) -> bool:
+    """Is this a piece of Handel's Messiah that belongs to Christmas?"""
+    title, artist, album = (_plain(entry.get(key)) for key in ("title", "artist", "album"))
+    if not any(_HANDEL.search(text) for text in (title, artist, album)):
+        return False
+    if re.search(r"\bhallelujah chorus\b", title):
+        return True
+    if "messiah" not in title and "messiah" not in album:
+        return False
+    return bool(_MESSIAH_NUMBERS.search(title) or _MESSIAH_WHOLE.fullmatch(title))
 
 
 def _key_words(text) -> list:
@@ -110,6 +142,7 @@ def is_christmas(entry: dict) -> bool:
     """Does this song log entry look like Christmas music?"""
     return (_christmas_genre(entry.get("genre"))
             or _known_christmas_song(entry)
+            or _messiah_at_christmas(entry)
             or any(_WORDS.search(_plain(entry.get(key))) for key in ("title", "album")))
 
 
@@ -139,6 +172,19 @@ def christmas_badge(entries: Iterable[dict], at: float, was_on: bool = False) ->
         return None
     return {"id": CHRISTMAS, "name": "Christmas music",
             "reason": f"{merry} of the last {len(songs)} songs were Christmas music"}
+
+
+def with_song_on(worn: Iterable[dict], info: dict, stale: bool, at: float) -> List[dict]:
+    """A station's badges with the tree the song on its card earns by itself (issue #243). `worn`
+    is what `station_badges` said, and `info` what the card shows: live.station_row has already
+    taken a finished song off it. A programme, a note and a `stale` card earn nothing."""
+    worn = list(worn)
+    if (not stale and in_season(at) and info.get("title") and not info.get("note")
+            and info.get("kind") != PROGRAMME and is_christmas(info)
+            and not any(badge.get("id") == CHRISTMAS for badge in worn)):
+        worn.append({"id": CHRISTMAS, "name": "Christmas music",
+                     "reason": "The song on now is Christmas music"})
+    return worn
 
 
 def station_badges(entries: Iterable[dict], at: float, had: Iterable[dict] = ()) -> List[dict]:

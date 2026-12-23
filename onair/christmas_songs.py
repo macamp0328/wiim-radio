@@ -43,7 +43,7 @@ Mary's Boy Child
 No Room at the Inn
 Noel Nouvelet
 Noel Blanc
-Joy to the World | nat king cole; bing crosby; sufjan stevens; mariah carey; andy williams
+Joy to the World | nat king cole; bing crosby; sufjan stevens; mariah carey; andy williams; aretha franklin
 Go Tell It on the Mountain | mahalia jackson; colossus brass; blind boys; simon garfunkel
 The First Snowfall | over the rhine; bing crosby
 
@@ -73,6 +73,24 @@ The Man With the Bag
 A Great Big Sled
 Little Drum Machine Boy
 Little Donkey | beverly sisters; gracie fields
+Do You Hear What I Hear
+A Holly and Ivy Calypso
+Brazilian Sleigh Bells
+Parade of the Wooden Soldiers
+Light of the Stable
+Careless Santa
+Santa Lost a Ho
+Santafly
+Santa Is a Spy
+Soul Santa
+Dear Santa
+I Like Santa
+Wife Swappin Santa
+At War With Santa
+Merry Twist-mas
+Baby in the Hay | fruit bats
+Old Fashioned Holiday | andrean van kampen
+Put a Bow on It (Holidays Are Hard)
 My Girlfriend Is an Elf
 You're a Mean One, Mr. Grinch
 Ain't No Chimneys in the Projects
@@ -92,6 +110,12 @@ Last Month of the Year | staple singers
 Like a Snowman | tracey thorn
 Skating | vince guaraldi; andrew bird
 Linus and Lucy | vince guaraldi; moe
-My Favorite Things | supremes; tony bennett
+My Favorite Things | supremes; tony bennett; new standards
+25th December | everything but the girl
+Bring the Torch | tingstad
+Everyday Will Be Like a Holiday | william bell
+Good Morning Blues | ella fitzgerald
+Shortest Day of the Year | superchunk
+Socks | jd mcpherson
 December | earth wind fire
 """
