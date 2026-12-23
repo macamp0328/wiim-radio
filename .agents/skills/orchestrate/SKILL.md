@@ -116,7 +116,7 @@ If the review did not run, review the diff yourself and say so on the pull reque
 
 Then:
 
-1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
+1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. Claude Code asks him to allow it every time: that is the `ask` rule in `.claude/settings.json`. Leave the rule alone and let him answer. While it waits you can do nothing else, so never run it when he is away (section 6).
 2. `python3 service.py wait` and `python3 -m hosted.autodeploy wait` (the public site), then the live smoke test in `.agents/skills/ship/SKILL.md`. Look at the change itself with real data, not only at whether pages answer. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
 3. Check that the issue closed, and add checks only Miles can do (his phone, his ears) to #42, or #86 for the new page.
 4. Tell the workers still building to merge `main` if the change touches their files.
@@ -133,7 +133,17 @@ A change to `hosted/template.yaml` may be held: say so to Miles before you merge
 
 **Testing on the real house:** mute first, as `AGENTS.md` describes, and put back what was there before. One test at a time, run by you or by one worker you name.
 
-## 6. Tell Miles
+## 6. When Miles is away
+
+A command that asks him holds you until he answers, and neither a worker's report nor a timer gets through. On 22 Dec 2026 one merge waited from 23:46 to 07:10, and the workers ran out of work. So, for a night or a day without him:
+
+1. **Merge nothing.** Finished pull requests wait, reviewed and tested together, and he allows them one after the other when he is back. Do not look for a way around the rule.
+2. **Give each worker its whole list before he goes**, in order, with every choice he made. It goes on to the next issue without you, on a new branch from `main`, or on top of its last branch where the two touch the same files.
+3. **Rehearse while he is still there.** You and each worker run one harmless command of every kind the night needs. What asks him is settled then or left out. `gh pr merge --help` asks too, so it shows whether the rule is on. Editing the settings in your own worktree did not switch it off for a session already running.
+4. **Start no new kind of command while he is away.** Put it on the list for when he is back.
+5. **A wait is a warning.** When a quick command took long to come back, look for `Emitted tool permission request` in `~/Library/Logs/Claude/main.log` before you go on.
+
+## 7. Tell Miles
 
 After each merge, one or two lines: what he would notice, and anything he has to do. When he asks where things stand, or at the end of the run, a short table: issue, state (building, in review, needs you, live), and pull request. Lead with what needs him.
 
