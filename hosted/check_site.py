@@ -7,8 +7,9 @@
 
 It tells whether the page comes with its headers, the lock is shut to someone without the password, a
 header made up by a visitor is thrown away, AWS refuses a caller that skips Cloudflare, the poller ran in
-the last two minutes, every station has data and a schedule, and every stream stays on https all the way
-through its redirects (a page on https may not play anything else).
+the last two minutes, every station has data and a schedule, and every stream the page plays stays on https
+all the way through its redirects, asked as Chrome on Android and as Safari on iPhone (a page on https may not play
+anything else, and a host may answer each browser differently).
 
 The password is typed and never shown, is used for one login, and the session is ended afterwards. The
 Function URL is asked of AWS and never printed. Exit code 1 when anything is wrong.
@@ -33,6 +34,8 @@ SITE = json.loads((Path(__file__).resolve().parent.parent / "web" / "site.json")
 FRESH = 120             # seconds: the poller runs every 60
 REDIRECTS = 6
 AGENT = {"User-Agent": "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36"}
+SAFARI = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"}
+BROWSERS = (("Chrome on Android", AGENT), ("Safari on iPhone", SAFARI))
 
 
 class Reply(NamedTuple):
@@ -84,13 +87,13 @@ class Report:
 
 
 # ---- the streams -------------------------------------------------------------------
-def stream(url: str, get: Fetch = fetch) -> str:
-    """What is wrong with a stream's address for a page on https, or ""."""
+def stream(url: str, get: Fetch = fetch, agent: Mapping[str, str] = AGENT) -> str:
+    """What is wrong with a stream's address for a page on https, asked as `agent`, or ""."""
     for _ in range(REDIRECTS):
         if urlsplit(url).scheme != "https":
             return f"leads to {urlsplit(url).scheme}://{urlsplit(url).netloc}, which a page on https may not play"
         try:
-            reply = get(url, most=2048)
+            reply = get(url, headers=agent, most=2048)
         except (OSError, http.client.HTTPException) as e:
             return f"{urlsplit(url).netloc} did not answer ({type(e).__name__})"
         if reply.status in (301, 302, 303, 307, 308) and reply.headers.get("Location"):
@@ -104,8 +107,12 @@ def stream(url: str, get: Fetch = fetch) -> str:
 
 
 def check_streams(report: Report, streams: List[Tuple[str, str]], get: Fetch = fetch) -> None:
+    def asked(one: Tuple[str, str]) -> str:
+        found = ((browser, stream(one[1], get, agent)) for browser, agent in BROWSERS)
+        return next((f"as {browser}, {wrong}" for browser, wrong in found if wrong), "")
+
     with ThreadPoolExecutor(len(streams) or 1) as pool:
-        for (name, _), wrong in zip(streams, pool.map(lambda one: stream(one[1], get), streams)):
+        for (name, _), wrong in zip(streams, pool.map(asked, streams)):
             report.line(not wrong, f"stream: {name}", wrong)
 
 
@@ -205,7 +212,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--no-aws", action="store_true", help="do not ask the aws command for the Function URL")
     args = parser.parse_args(argv)
     site, report = args.site.rstrip("/"), Report()
-    streams = [(st.name, st.url) for st in STATIONS]
+    streams = [(st.name, st.page_url) for st in STATIONS]
     if not args.streams:
         password = ""
         if sys.stdin.isatty():

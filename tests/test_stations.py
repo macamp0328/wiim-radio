@@ -8,7 +8,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import nowplaying                               # noqa: E402
+from house import wiim                                   # noqa: E402
+from onair import live                                   # noqa: E402
+from onair import nowplaying                             # noqa: E402
 from onair import schedule                                 # noqa: E402
 from onair import traits                                   # noqa: E402
 from onair.stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
@@ -43,6 +45,25 @@ class LineupTests(unittest.TestCase):
     def test_streams_are_secure_addresses(self):
         for st in STATIONS:
             self.assertTrue(st.url.startswith("https://"), st.name)
+            self.assertTrue(st.page_url.startswith("https://"), st.name)
+
+    def test_the_pages_own_address_never_reaches_the_presets(self):
+        # WUNC's host sends Safari to plain http, so the page asks another way (#252). The presets keep the
+        # address they have always had: changing it would leave every streamer looking out of date.
+        wunc = BY_SLOT[12]
+        self.assertEqual(wunc.url, "https://wunc-ice.streamguys1.com/wunc-128-aac")
+        self.assertEqual(wunc.page_url, "https://wunc-ice.streamguys1.com/wunc-128-aac?_ic2=1")
+        self.assertIs(BY_URL[wunc.url], wunc)
+        for st in STATIONS:
+            self.assertEqual(st.page_url, st.web_url or st.url, st.name)
+            held = wiim._key_xml(st)
+            if st.web_url:
+                self.assertIn(f"<Url>{st.url}</Url>", held, st.name)
+                self.assertNotIn(st.web_url, held, st.name)
+
+    def test_the_page_is_given_its_own_address(self):
+        for st in STATIONS:
+            self.assertEqual(live.station_row(st, None, {}, 0)["url"], st.page_url, st.name)
 
     def test_quality_reads_as_bitrate_and_codec(self):
         for st in STATIONS:

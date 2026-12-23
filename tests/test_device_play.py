@@ -38,7 +38,7 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             self.assertEqual(row["city"], st.city)
             self.assertEqual(row["tag"], st.tag)
             self.assertEqual(row["quality"], st.quality)
-            self.assertEqual(row["url"], st.url)
+            self.assertEqual(row["url"], st.page_url)
             self.assertEqual(row["logo"], st.logo)
             self.assertEqual(row["stale"], False)
             self.assertEqual(row["artist"], f"Artist {st.slot}")
@@ -52,7 +52,7 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             cache = dashboard.NowPlayingCache(STATIONS[:2])
             snap = cache.snapshot()
         for st, row in zip(STATIONS[:2], snap["stations"]):
-            self.assertEqual(row["url"], st.url)
+            self.assertEqual(row["url"], st.page_url)
             self.assertEqual(row["logo"], st.logo)
             self.assertEqual(row["note"], "Feed unavailable")
 

@@ -37,6 +37,7 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
   local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
   deploy.py             Makes, updates, rolls back and deletes the site on AWS and Cloudflare, asking first (`python3 -m hosted.deploy --help`; only Miles answers it)
+  totals.py             How many listened and for how long, against the launch goal: reads only (`python3 -m hosted.totals`, signed in to AWS)
   autodeploy.py         The steps of `.github/workflows/deploy.yml`, which puts each merge live, and `wait` for after a merge
   github.yaml           The AWS role that workflow may take (`python3 -m hosted.deploy github` makes it)
   wrangler/             Cloudflare's wrangler for that workflow, pinned with a lockfile
@@ -86,7 +87,8 @@ python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py c
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
 python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested, 2 not set up)
-python3 -m hosted.check_site --streams   # is every stream https all the way? (needs internet, no site)
+python3 -m hosted.totals                 # listener totals of the last days (Miles: needs his AWS sign-in; reads only)
+python3 -m hosted.check_site --streams   # is every stream the page plays https all the way, asked as Chrome and as Safari? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?

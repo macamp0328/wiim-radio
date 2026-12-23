@@ -446,7 +446,8 @@ To change a station: edit its line in `onair/stations.py`. If you changed one of
 streamers; extra stations (slot 13+) are played directly by URL and need no `apply`. Use the best
 stream the station offers, and record its real bitrate and codec on that line. Measure the bitrate
 from the audio, since the label a stream sends can be wrong: WYEP and WUNC both say 56 and send
-128k. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
+128k. A station whose stream will not play in every browser can state a second address for the page
+alone (`web_url`); the presets keep `url`. Preset art is a square PNG or JPEG of 150 pixels or more. The same line states the station's
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
 and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
