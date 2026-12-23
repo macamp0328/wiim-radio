@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v79 (22 Dec 2026): Shared links show the picture
+
+- Fixed: a link to the public site names its card picture by full address, so apps that preview links can show it (#225).
+
 ## v78 (22 Dec 2026): The browser tab says what is playing
 
 - New: the browser tab, and the window of the installed app, show the song, artist and station while something plays, on this phone or in the house, also while the tab is in the background (#254).
