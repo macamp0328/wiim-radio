@@ -346,7 +346,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 | `hosted/` | The public site's backend, live since 22 Dec 2026 (epic #33): see [hosted/README.md](hosted/README.md), and [docs/going-live.md](docs/going-live.md) for how it was put live and how to update it. |
 | `runtests.py` | Runs the offline tests one process per test file, several at a time (~10s). Used by `dev.py check` and the preflight update gate. |
 | `.python-version` / `.node-version` | Pinned Python (`3.14.3`) and Node.js (`26.15.1`) versions shared by local checks and CI. |
-| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff`, `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), `Claude PR Review` on every push to a pull request (`claude-review.yml`, Claude Sonnet 5.6 on the Claude membership; it says so on the pull request when it cannot run), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
+| `.github/` | GitHub Actions: single-job CI (pinned Python `3.14.3`, Node `26.15.1`, `ruff` (`.ruff-version`), `actionlint` (`.actionlint-version`), `gitleaks`, `dev.py check`, SHA-pinned Actions on `ubuntu-24.04`), `Claude PR Review` on every push to a pull request (`claude-review.yml`, Claude Sonnet 5.6 on the Claude membership; it says so on the pull request when it cannot run), automatic version stamping and GitHub Releases from `changelog.d/` (the same job builds `web/` into `house/static/next/` when it changed), daily feed/schedule health checks, Dependabot, and issue/PR templates. |
 | `AGENTS.md` / `CLAUDE.md` / `.agents/skills/` | Unified standing rules and shared runbooks for Antigravity and Claude Code. |
 
 ## Common jobs
@@ -368,7 +368,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m onair.youtube setup               # one-time Google OAuth setup (or open /youtube/setup)
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
     python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
-    python3 dev.py check                         # tests, Python and web/ checks, docs, secrets; offline once web/ is installed
+    python3 dev.py check                         # tests, Python and web/ checks, linters if installed, docs, secrets; offline once web/ is installed
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port

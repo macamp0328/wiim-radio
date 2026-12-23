@@ -48,6 +48,8 @@ jobs:
             # The output holds titles from outside. An indented code block cannot be closed by anything
             # inside it, as long as every line is indented (a lone CR also ends a line).
             QUOTED=$(tr '\r' '\n' < feed_check.txt | sed 's/^/    /')
+            # The backticks in the single-quoted text are Markdown for the issue, not a command.
+            # shellcheck disable=SC2016
             BODY=$(printf 'One or more station feeds or programme schedules failed `python3 dashboard.py --check` (after a retry):\n\n%s\n\nRun: %s/actions/runs/%s' \
               "$QUOTED" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
             if [ -n "$OPEN_ISSUE" ]; then

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -312,8 +313,64 @@ class VersionPinTests(unittest.TestCase):
                 ref = match.group(1)
                 if not ref.startswith("./"):
                     self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$", f"{wf.name}: unpinned action {ref}")
-            for match in re.finditer(r"pip install[^\n]*\bruff(\S*)", text):
-                self.assertRegex(match.group(1), r"^==\d+\.\d+\.\d+$", f"{wf.name}: unpinned ruff")
+            for match in re.finditer(r"pip install[^\n]*?\bruff(\S*)", text):
+                self.assertEqual(match.group(1), "==$(cat", f"{wf.name}: ruff's version is .ruff-version's")
+
+    def test_each_linter_is_pinned_in_one_file_that_ci_reads(self):
+        ci = (dev.HERE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertRegex((dev.HERE / ".ruff-version").read_text(encoding="utf-8"), r"^\d+\.\d+\.\d+\n$")
+        self.assertRegex((dev.HERE / ".actionlint-version").read_text(encoding="utf-8"),
+                         r"^\d+\.\d+\.\d+ [0-9a-f]{64}\n$")
+        self.assertIn('"ruff==$(cat .ruff-version)"', ci)
+        self.assertIn("read -r version sum < .actionlint-version", ci)
+        self.assertIn("sha256sum -c", ci)
+
+
+class LintCheckTests(unittest.TestCase):
+    """`dev.py check` runs ruff and actionlint where they are installed. The tools here are stand-ins:
+    the Mac and the bare copy that gates an update have neither."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / ".ruff-version").write_text("1.2.3\n", encoding="utf-8")
+        (self.root / ".actionlint-version").write_text("4.5.6 " + "0" * 64 + "\n", encoding="utf-8")
+        (self.root / ".github" / "workflows").mkdir(parents=True)
+        (self.root / ".github" / "workflows" / "ci.yml").write_text("name: CI\n", encoding="utf-8")
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+
+    def tool(self, name, version, exit_code=0):
+        path = self.bin / name
+        path.write_text(f'#!/bin/sh\ncase "$1" in *version) echo "{name} {version}"; exit 0;; esac\n'
+                        f'echo "asked: $*"\nexit {exit_code}\n', encoding="utf-8")
+        path.chmod(0o755)
+
+    def run_lint(self):
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin)}):
+            return dev.lint_checks(self.root)
+
+    def test_a_missing_tool_is_skipped_and_says_how_to_get_it(self):
+        ruff, actionlint = self.run_lint()
+        self.assertTrue(ruff[0].startswith("skipped ruff: not installed (pipx install ruff==1.2.3)"), ruff[0])
+        self.assertIn("brew install actionlint", actionlint[0])
+        self.assertIn("4.5.6", actionlint[0])
+        self.assertEqual((ruff[1], actionlint[1]), ([], []))
+
+    def test_the_pinned_version_passes(self):
+        self.tool("ruff", "1.2.3")
+        self.tool("actionlint", "4.5.6")
+        self.assertEqual(self.run_lint(), [("ruff", []), ("actionlint", [])])
+
+    def test_another_version_is_named_and_is_not_a_failure(self):
+        self.tool("ruff", "9.9.9")
+        label, problems = self.run_lint()[0]
+        self.assertEqual((label, problems), ("ruff 9.9.9 here, CI runs 1.2.3 (.ruff-version)", []))
+
+    def test_what_a_tool_finds_is_a_failure(self):
+        self.tool("actionlint", "4.5.6", exit_code=1)
+        self.assertEqual(self.run_lint()[1], ("actionlint", ["asked: .github/workflows/ci.yml"]))
 
 
 class WebFolderTests(unittest.TestCase):
