@@ -5,7 +5,7 @@ import { heardHue } from '../features/player/tabIcon';
 import { heard, tabTitle } from '../features/player/tabTitle';
 import { createSampleAudio } from './audio';
 import { createClient } from './client';
-import { ASKING_MS, LAST_KEY, SOUNDING_LOCK } from './comeback';
+import { ANSWER_MS, ASKING_MS, LAST_KEY, type Tabs } from './comeback';
 import { BASE_NOW } from './fixtures/sets';
 import { sounds } from './helpers';
 import { takeReload } from './reload';
@@ -38,6 +38,18 @@ function device(start: Record<string, string> = {}) {
   };
 }
 
+/** Two tabs of one browser: what one says, the other hears. */
+function pair(): [Tabs, Tabs] {
+  const make = (other: () => Tabs): Tabs => ({
+    onmessage: null,
+    postMessage: (data) =>
+      queueMicrotask(() => other().onmessage?.({ data } as MessageEvent<string>)),
+    close: () => {},
+  });
+  const tabs: [Tabs, Tabs] = [make(() => tabs[1]), make(() => tabs[0])];
+  return tabs;
+}
+
 const last = (name: string, as = 'on') => ({ [LAST_KEY]: JSON.stringify({ name, as }) });
 
 interface Opening {
@@ -45,7 +57,7 @@ interface Opening {
   storage?: Parameters<typeof createStore>[0]['storage'];
   sound?: 'play' | 'hold' | 'fail';
   reloaded?: boolean;
-  elsewhere?: boolean;
+  tabs?: Tabs;
   locked?: boolean;
 }
 
@@ -70,24 +82,23 @@ async function open(over: Opening = {}) {
       return server.fetch(input, init);
     },
   });
-  const locks = {
-    query: async () => ({
-      held: over.elsewhere ? [{ name: SOUNDING_LOCK }] : [],
-    }),
-    request: vi.fn(async (_name: string, _options: unknown, run: () => Promise<void>) => run()),
+  const tabs: Tabs = over.tabs ?? {
+    onmessage: null,
+    postMessage: () => {},
+    close: () => {},
   };
   const store = createStore({
     client,
     audio,
     storage: over.storage === undefined ? device() : over.storage,
     reloaded: over.reloaded,
-    locks: locks as unknown as LockManager,
+    tabs,
     poll: false,
     clock: () => BASE_NOW,
   });
   made.push(store);
   const view = () => store.getSnapshot();
-  const settled = () => vi.advanceTimersByTimeAsync(ASKING_MS);
+  const settled = () => vi.advanceTimersByTimeAsync(ANSWER_MS + ASKING_MS);
   await view().actions.refresh();
   await settled();
   const plays = () => audio.log.filter((line) => line.startsWith('play '));
@@ -95,7 +106,7 @@ async function open(over: Opening = {}) {
   const unlock = () => {
     locked = false;
   };
-  return { store, audio, view, plays, slotOf, settled, counts, unlock, locks };
+  return { store, audio, view, plays, slotOf, settled, counts, unlock };
 }
 
 const silent = (view: () => ReturnType<Store['getSnapshot']>) => {
@@ -234,14 +245,20 @@ describe('coming back', () => {
   });
 
   it('does not join a second tab to one that is sounding', async () => {
-    const page = await open({ storage: device(last('KEXP 90.3')), elsewhere: true });
-    expect(page.plays()).toEqual([]);
-    expect(page.view().phone.status).toBe('paused');
+    const [one, two] = pair();
+    const first = await open({ storage: device(last('KEXP 90.3')), tabs: one });
+    expect(first.plays()).toHaveLength(1);
+    const second = await open({ storage: device(last('KEXP 90.3')), tabs: two });
+    expect(second.plays()).toEqual([]);
+    expect(second.view().phone.status).toBe('paused');
   });
 
-  it('holds a lock while it sounds', async () => {
-    const page = await open({ storage: device(last('KEXP 90.3')) });
-    expect(page.locks.request).toHaveBeenCalledTimes(1);
+  it('joins when the other tab is quiet', async () => {
+    const [one, two] = pair();
+    const first = await open({ storage: device(last('KEXP 90.3', 'stopped')), tabs: one });
+    expect(first.plays()).toEqual([]);
+    const second = await open({ storage: device(last('KEXP 90.3')), tabs: two });
+    expect(second.plays()).toHaveLength(1);
   });
 
   it('starts nothing under a link that names a station', async () => {

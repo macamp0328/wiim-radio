@@ -261,7 +261,7 @@ visible page gets, in This phone mode and past the lock, it takes the station up
 `phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
 with no error and no tuning-in. It is only held, never asked for, after a pause, after
 `useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
-tab of the site sounds (a Web Lock). A station that left the lineup is forgotten. The strip's
+tab of the site sounds (asked over a `BroadcastChannel`, which plain http has too). A station that left the lineup is forgotten. The strip's
 `Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not
 `station.playing`: a `ready` station is latched and must not look or read as playing.
 

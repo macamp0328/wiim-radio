@@ -163,6 +163,18 @@ describe('the deck asleep', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Stop' }));
     expect(store.getSnapshot().phoneLive).toBe(false);
   });
+
+  it('says no station is playing when the one held is silent (#297)', async () => {
+    const { store, server } = open('hosted');
+    const slot = store.getSnapshot().stations[0]?.slot ?? 0;
+    await act(() => store.getSnapshot().actions.play(slot));
+    act(() => store.getSnapshot().actions.pausePhone());
+    server.state.locked = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    const panel = screen.getByRole('region', { name: 'Password' });
+    expect(within(panel).queryByText(/ is playing$/)).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Stop' })).toBeNull();
+  });
 });
 
 describe('a server that gives nothing to draw', () => {

@@ -1183,6 +1183,7 @@ export function createStore(options: StoreOptions): Store {
     destroy() {
       stopTimers();
       settle();
+      back.close();
       unlisten();
       listeners.clear();
     },

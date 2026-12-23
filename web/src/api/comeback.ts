@@ -1,5 +1,5 @@
 // Coming back to the station this phone last had (#297): what the device keeps, when a return takes
-// it up, and the lock that stops a second tab joining in. The store (`store.ts`) owns the phone's
+// it up, and the word between tabs that stops a second one joining in. The store (`store.ts`) owns the phone's
 // state and the speaker, and hands in what this needs of them.
 import type { PhoneAudio } from './audio';
 import { takeReload } from './reload';
@@ -9,8 +9,12 @@ import type { Mode, NowAnswer, PhoneState } from './types';
 export const LAST_KEY = 'last';
 /** A browser that refuses sound says so at once. Longer than this, and the stream is on its way. */
 export const ASKING_MS = 100;
-/** The name of the lock a page holds while it sounds. */
-export const SOUNDING_LOCK = 'onair-sounding';
+/** Where the site's tabs ask each other whether one of them is sounding. */
+export const TABS_CHANNEL = 'onair-sounding';
+/** A tab that sounds answers well within this; silence means none does. */
+export const ANSWER_MS = 200;
+const ASK = 'sounding?';
+const YES = 'sounding';
 
 /**
  * What is kept of the station. `on`: it was meant to sound, so coming back plays it. `paused`: it
@@ -32,7 +36,12 @@ function readLast(text: string | null): Last | null {
   }
 }
 
-export type Locks = Pick<LockManager, 'request' | 'query'>;
+/** The slice of `BroadcastChannel` used here. It works on plain http too, as the house's page is. */
+export interface Tabs {
+  postMessage(message: string): void;
+  onmessage: ((event: MessageEvent) => void) | null;
+  close(): void;
+}
 
 /** What the store lends. */
 export interface Phone {
@@ -54,28 +63,50 @@ export interface Phone {
 export interface ComeBackOptions {
   /** The page loaded itself again (`useFreshPage`): it starts no sound. Default: read the note. */
   reloaded?: boolean;
-  /** The other pages of this site in this browser. Default: the browser's own locks. */
-  locks?: Locks | null;
+  /** The other pages of this site in this browser. Default: the browser's own channel. */
+  tabs?: Tabs | null;
 }
 
 export function createComeBack(options: ComeBackOptions, phone: Phone) {
   /** What to come back to, until it is done or the person does something first. */
   let pending = readLast(phone.remember(LAST_KEY));
   const reloaded = options.reloaded ?? takeReload();
-  const locks = options.locks === undefined ? (globalThis.navigator?.locks ?? null) : options.locks;
   let askingTimer: ReturnType<typeof setTimeout> | undefined;
-  let release: (() => void) | null = null;
+  let tabs: Tabs | null | undefined = options.tabs;
+  let live = false;
+  let answeredYes: (() => void) | null = null;
+
+  /** The channel, opened when first wanted: to ask, or to be there to answer. */
+  function channel(): Tabs | null {
+    if (tabs === undefined) {
+      tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(TABS_CHANNEL);
+    }
+    if (tabs && !tabs.onmessage) {
+      const open = tabs;
+      open.onmessage = (event) => {
+        if (event.data === ASK && live) open.postMessage(YES);
+        else if (event.data === YES) answeredYes?.();
+      };
+    }
+    return tabs;
+  }
 
   const answered = () => clearTimeout(askingTimer);
   const forget = () => phone.remember(LAST_KEY, '');
 
-  async function soundingElsewhere(): Promise<boolean> {
-    try {
-      const found = await locks?.query();
-      return Boolean(found?.held?.some((lock) => lock.name === SOUNDING_LOCK));
-    } catch {
-      return false;
-    }
+  function soundingElsewhere(): Promise<boolean> {
+    const open = channel();
+    if (!open) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const done = (found: boolean) => {
+        clearTimeout(timer);
+        answeredYes = null;
+        resolve(found);
+      };
+      const timer = setTimeout(() => done(false), ANSWER_MS);
+      answeredYes = () => done(true);
+      open.postMessage(ASK);
+    });
   }
 
   /**
@@ -120,18 +151,14 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
     },
     /** The stream answered, or the try was given up. */
     answered,
-    /** Hold the lock while this page sounds, and let it go when it does not. */
-    sounding(live: boolean): void {
-      if (!live) {
-        release?.();
-        release = null;
-        return;
-      }
-      if (release || !locks) return;
-      const held = new Promise<void>((done) => {
-        release = done;
-      });
-      locks.request(SOUNDING_LOCK, { mode: 'shared' }, () => held).catch(() => {});
+    /** Whether this page sounds now, which is what it answers another tab. */
+    sounding(now: boolean): void {
+      live = now;
+      if (now) channel();
+    },
+    close(): void {
+      tabs?.close();
+      tabs = null;
     },
     /**
      * Once, on the first answer a visible page gets: take up the station this phone had. Never the
