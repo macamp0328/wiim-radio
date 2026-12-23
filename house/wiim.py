@@ -219,6 +219,14 @@ def _slot_difference(keylist: str, st: Station) -> str:
     return "; ".join(issues)
 
 
+def preset_plays(keylist: str, st: Station) -> bool:
+    """Whether pressing this station's slot would start this station. After the lineup changes, a streamer
+    holds the old one in its presets until they are written again."""
+    m = re.search(rf"<Key{st.slot}>(.*?)</Key{st.slot}>", keylist, re.S)
+    url = re.search(r"<Url>(.*?)</Url>", m.group(1), re.S) if m else None
+    return bool(url) and html.unescape(url.group(1)) == st.url
+
+
 def preset_differences(keylist: str, stations: Iterable[Station]) -> List[str]:
     """How a streamer's preset table (from get_keylist) differs from the lineup, one line per
     slot that is not what write_presets would put there. Empty means it is up to date.

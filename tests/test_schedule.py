@@ -4,6 +4,7 @@ Run from the project folder:  python3 -m unittest discover tests
 
 The samples are cut down from what each station really sent on 20 Dec 2026.
 """
+import contextlib
 import io
 import json
 import os
@@ -11,12 +12,13 @@ import random
 import socket
 import sys
 import unittest
+import urllib.error
 from datetime import date, datetime, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import schedule, traits              # noqa: E402
+from onair import guest, schedule, traits              # noqa: E402
 from onair.stations import STATIONS, Station    # noqa: E402
 
 HOUR = 3600
@@ -878,7 +880,7 @@ class SpinitronTests(unittest.TestCase):
     ]
 
     def setUp(self):
-        for memory in (schedule._ASKED, schedule._REFUSED):
+        for memory in (guest._asked, guest._refused):
             patcher = mock.patch.dict(memory, {}, clear=True)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -912,23 +914,20 @@ class SpinitronTests(unittest.TestCase):
             if st.trait("guide") == "spinitron":
                 self.assertTrue(st.trait("spinitron"), st.name)
 
-    def test_two_stations_are_asked_ten_seconds_apart(self):
-        with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), \
-                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
-                mock.patch.object(schedule.time, "sleep") as waited:
-            schedule.fetch_spinitron(self.kalx(), NOW)
-            waited.assert_not_called()
+    def test_it_waits_its_turn_with_the_song_readers(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), mock.patch.object(guest.time, "sleep") as waited:
+            with guest.visit("spinitron.com"):          # a song reader, just before
+                pass
             schedule.fetch_spinitron(self.kalx("WKCR"), NOW)
-        waited.assert_called_once_with(schedule.SPINITRON_GAP)
+        self.assertGreater(waited.call_args[0][0], 9)
 
-    def test_a_refusal_is_not_asked_again_for_a_day(self):
-        refusal = schedule.urllib.error.HTTPError("https://spinitron.com", 429, "Too Many Requests", {}, io.BytesIO())
+    def test_after_a_refusal_nothing_is_asked(self):
+        refusal = urllib.error.HTTPError("https://spinitron.com", 429, "Too Many Requests", {}, io.BytesIO())
         with mock.patch.object(schedule.nowplaying, "http_json", side_effect=refusal) as asked, \
-                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
-                mock.patch.object(schedule.time, "sleep"):
-            with self.assertRaises(schedule.urllib.error.HTTPError):
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(urllib.error.HTTPError):
                 schedule.fetch_spinitron(self.kalx(), NOW)
-            with self.assertRaises(RuntimeError):
+            with self.assertRaises(guest.Refused):
                 schedule.fetch_spinitron(self.kalx(), NOW)
         self.assertEqual(asked.call_count, 1)
 
@@ -968,7 +967,7 @@ class WxycTests(unittest.TestCase):
 
     def test_the_guide_has_the_show_on_air(self):
         with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.FEED), \
-                mock.patch.dict(schedule._ASKED, {}, clear=True), mock.patch.dict(schedule._REFUSED, {}, clear=True):
+                mock.patch.dict(guest._asked, {}, clear=True), mock.patch.dict(guest._refused, {}, clear=True):
             guide = schedule.Guide([station("wxyc")], clock=lambda: NOW)
             guide.refresh()
         self.assertEqual(guide.on_now(guide.stations[0])["host"], "DJ Moo")

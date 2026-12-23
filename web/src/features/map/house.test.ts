@@ -16,7 +16,7 @@ import {
 const sites: Site[] = sampleSet('house').now.stations.flatMap((s) =>
   s.look ? [{ id: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
 );
-const NEW_YORK = ['WFUV 90.7', 'WQXR 105.9', 'WBGO 88.3'];
+const NEW_YORK = ['WFMU 91.1', 'WKCR 89.9'];
 const PLACES = {
   'New York': { lat: 40.71, lon: -74.0 },
   Newark: { lat: 40.73, lon: -74.17 },

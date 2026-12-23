@@ -34,8 +34,8 @@ export function afterRestart(): SampleSet {
 /** One station has no schedule to read (KEXP's row here), and one failed and holds nothing. */
 export function missingSchedule(): SampleSet {
   return sampleWith((guide) => {
-    Object.assign(guide.stations[1] ?? {}, { state: 'none', shows: [] });
-    Object.assign(guide.stations[5] ?? {}, { state: 'failing', shows: [] });
+    Object.assign(guide.stations[2] ?? {}, { state: 'none', shows: [] });
+    Object.assign(guide.stations[14] ?? {}, { state: 'failing', shows: [] });
   });
 }
 

@@ -38,18 +38,12 @@ describe('sample sets', () => {
     for (const d of sampleSet('house').now.devices ?? []) expect(d.ip).toMatch(/^192\.0\.2\./);
   });
 
-  it('pads the lineup to eighteen with the five stations that are not in it', () => {
+  it('pads the lineup to eighteen with a station that is not in it', () => {
     const { now, status, guide } = sampleSet('padded');
     expect(now.stations).toHaveLength(18);
-    expect(now.stations.slice(13).map((s) => s.name)).toEqual([
-      'KALX 90.7',
-      'KMHD 89.1',
-      'KUVO 89.3',
-      'WMOT 89.5',
-      'WFMU 91.1',
-    ]);
+    expect(now.stations.slice(17).map((s) => s.name)).toEqual(['KMHD 89.1']);
     // The values in docs/design/tokens.md.
-    const kmhd = now.stations[14];
+    const kmhd = now.stations[17];
     expect(kmhd?.look).toEqual({
       hue: 146,
       lightness: 0.8,
@@ -62,7 +56,7 @@ describe('sample sets', () => {
     });
     expect(status.feeds).toHaveLength(18);
     expect(guide.stations).toHaveLength(18);
-    expect(now.stations.slice(13).every((s) => !s.preset)).toBe(true);
+    expect(now.stations.slice(17).every((s) => !s.preset)).toBe(true);
   });
 
   it('leaves `devices` out of the hosted set, like a hosted server', () => {
@@ -86,7 +80,7 @@ describe('sample sets', () => {
     const a = sampleSet('house');
     const b = sampleSet('house');
     a.now.stations.length = 0;
-    expect(b.now.stations.length).toBe(13);
+    expect(b.now.stations.length).toBe(17);
   });
 
   it('never has a failing feed that last answered after it began to fail', () => {
@@ -180,7 +174,7 @@ describe('sample server', () => {
     const res = await server.fetch('/api/play/1', { method: 'POST' });
     expect(res.status).toBe(409);
     const body = await res.json();
-    expect(body).toMatchObject({ busy: true, switching: { slot: 7 } });
+    expect(body).toMatchObject({ busy: true, switching: { slot: 11 } });
   });
 
   it('cannot play in a hosted set: no streamers', async () => {
@@ -194,10 +188,10 @@ describe('sample server', () => {
     const devices = async () => (await (await server.fetch('/api/now')).json()).devices;
     const own = { state: 'stop', title: 'Unknown', artist: 'Unknown', grouped: true, synced: true };
     expect((await devices()).slice(1)).toMatchObject([own, own]);
-    await server.fetch('/api/play/4', { method: 'POST' });
+    await server.fetch('/api/play/7', { method: 'POST' });
     t += 60;
     const playing = await devices();
-    expect(playing[0]).toMatchObject({ state: 'play', slot: 4 });
+    expect(playing[0]).toMatchObject({ state: 'play', slot: 7 });
     expect(playing.slice(1)).toMatchObject([own, own]);
     for (const d of sampleSet('house').now.devices?.slice(1) ?? []) expect(d).toMatchObject(own);
   });

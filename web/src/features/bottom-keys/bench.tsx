@@ -16,7 +16,7 @@ import BottomKeys, { type KeyedSong, SaveButton, ShareButton } from './index';
 /** The `house` set, with the leader on another station: slot 12 is on a programme. */
 export function programmeSet(): SampleSet {
   const set = sampleSet('house');
-  const on = set.now.stations.find((s) => s.kind === 'programme' && s.slot === 12);
+  const on = set.now.stations.find((s) => s.kind === 'programme' && s.slot === 9);
   const leader = set.now.devices?.find((d) => d.leader);
   if (on && leader) Object.assign(leader, { slot: on.slot, title: on.title ?? '', artist: '' });
   return set;
@@ -44,7 +44,7 @@ export function savedSet(): SampleSet {
 /** The public site with this phone playing The Current: four keys, and no Save. */
 function publicSet(): SampleSet {
   const set = sampleSet('hosted');
-  set.phone = { slot: 4, status: 'playing' };
+  set.phone = { slot: 7, status: 'playing' };
   return set;
 }
 

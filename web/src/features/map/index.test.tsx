@@ -46,9 +46,9 @@ describe('the signal map, playing', () => {
 
   it('rings the playing city and routes it home, with no time for there', () => {
     const { container } = show();
-    expect(rings(container)).toHaveAttribute('data-rings', '4');
+    expect(rings(container)).toHaveAttribute('data-rings', '7');
     expect(rings(container)?.closest('[clip-path]')).not.toBeNull();
-    expect(route(container)).toHaveAttribute('data-to', '4');
+    expect(route(container)).toHaveAttribute('data-to', '7');
     expect(route(container)).toHaveAttribute('data-state', 'playing');
     expect(chip('Tune The Current, Minneapolis')).toHaveAttribute('aria-pressed', 'true');
     expect(words(container)).toBe('Minneapolis to your house, over the internet.');
@@ -58,7 +58,7 @@ describe('the signal map, playing', () => {
   it('says the same in words: every station and its city', () => {
     show();
     const list = screen.getByRole('list', { name: 'Every station and its city' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(13);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(17);
     expect(within(list).getByText('KEXP 90.3, Seattle')).toBeInTheDocument();
   });
 
@@ -82,7 +82,7 @@ describe('the signal map, playing', () => {
     await act(async () => {
       fireEvent.click(chip('Tune KEXP 90.3, Seattle'));
     });
-    expect(server.calls).toContain('POST /api/play/2');
+    expect(server.calls).toContain('POST /api/play/3');
     expect(chip('Tune KEXP 90.3, Seattle')).toHaveAttribute('aria-pressed', 'true');
   });
 });
@@ -96,14 +96,14 @@ describe('the signal map, stopped', () => {
     expect(container.querySelectorAll('.map-chip[aria-pressed="true"]')).toHaveLength(0);
     // The house and everyone's faint way there stay.
     expect(container.querySelector('.map-house')).not.toBeNull();
-    expect(container.querySelectorAll('.map-faint')).toHaveLength(13);
+    expect(container.querySelectorAll('.map-faint')).toHaveLength(17);
   });
 });
 
 describe('the signal map, tuning', () => {
   it('draws the route to the station the house is switching to, with no rings yet', () => {
     const { container } = show('switching');
-    expect(route(container)).toHaveAttribute('data-to', '7');
+    expect(route(container)).toHaveAttribute('data-to', '11');
     expect(route(container)).toHaveAttribute('data-state', 'tuning');
     expect(rings(container)).toBeNull();
     expect(words(container)).toContain('Tuning in WYEP 91.3 from Pittsburgh.');
@@ -116,13 +116,13 @@ describe('the signal map, tuning', () => {
     await act(async () => {
       fireEvent.click(chip('Tune KEXP 90.3, Seattle'));
     });
-    expect(route(container)).toHaveAttribute('data-to', '2');
+    expect(route(container)).toHaveAttribute('data-to', '3');
     expect(route(container)).toHaveAttribute('data-state', 'tuning');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4000);
     });
     expect(route(container)).toHaveAttribute('data-state', 'playing');
-    expect(rings(container)).toHaveAttribute('data-rings', '2');
+    expect(rings(container)).toHaveAttribute('data-rings', '3');
   });
 
   it('says why a second tap waits, and washes nothing out', () => {
@@ -151,7 +151,7 @@ describe('the signal map, tuning', () => {
     await act(async () => {
       fireEvent.click(chip('Tune WYEP 91.3, Pittsburgh'));
     });
-    expect(route(container)).toHaveAttribute('data-to', '7');
+    expect(route(container)).toHaveAttribute('data-to', '11');
     expect(route(container)).toHaveAttribute('data-state', 'tuning');
   });
 });
@@ -173,7 +173,7 @@ describe('the signal map and where the listener is', () => {
     expect(rings(container)).not.toBeNull();
     expect(words(container)).toContain('The Current, from Minneapolis.');
     expect(words(container)).not.toMatch(/your house|internet/i);
-    expect(container.querySelectorAll('.map-chip')).toHaveLength(13);
+    expect(container.querySelectorAll('.map-chip')).toHaveLength(17);
   });
 
   it("keeps the house and the route to be seen on a station's own pin", () => {
@@ -206,7 +206,7 @@ describe('the signal map and the way into Last 10', () => {
 
   it("opens the station's being tuned to while the house switches", () => {
     show('switching');
-    expect(last10()).toHaveAttribute('href', '#/last10/7');
+    expect(last10()).toHaveAttribute('href', '#/last10/11');
   });
 
   it('keeps the key when nothing plays, as the deck does', () => {
@@ -233,16 +233,16 @@ describe('the signal map when something is missing', () => {
     const { server, store } = show(set);
     expect(chip('Tune KEXP 90.3, Seattle')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(chip('Tune KEXP 90.3, Seattle'));
-    expect(server.calls).not.toContain('POST /api/play/2');
+    expect(server.calls).not.toContain('POST /api/play/3');
     expect(store.getSnapshot().toast?.message).toBe('The speakers are off or not answering');
   });
 
   it('leaves a station with no place off the drawing but in the words', () => {
     const set = sampleSet('house');
-    const kexp = set.now.stations.find((s) => s.slot === 2);
+    const kexp = set.now.stations.find((s) => s.slot === 3);
     if (kexp) kexp.look = null;
     const { container } = show(set);
-    expect(container.querySelectorAll('.map-chip')).toHaveLength(12);
+    expect(container.querySelectorAll('.map-chip')).toHaveLength(16);
     expect(screen.getByText('KEXP 90.3, Seattle')).toBeInTheDocument();
   });
 
@@ -291,13 +291,13 @@ describe('Santa hats (#279)', () => {
   });
 
   it('has none without the tree', () => {
-    expect(hats(show().container)).toHaveLength(0);
+    expect(hats(show(christmas([])).container)).toHaveLength(0);
   });
 
   it('swings the bobble on the station that plays only', () => {
     const { container } = show(christmas());
     const swinging = hats(container).filter((h) => h.hasAttribute('data-swing'));
-    expect(swinging.map((h) => h.closest('[data-chip]')?.getAttribute('data-chip'))).toEqual(['4']);
+    expect(swinging.map((h) => h.closest('[data-chip]')?.getAttribute('data-chip'))).toEqual(['7']);
   });
 });
 
@@ -309,11 +309,11 @@ describe('listener numbers (#278)', () => {
     ]);
 
   it('writes a small number by each station somebody hears, and says it', () => {
-    const { container } = show(listening(sampleSet('house'), { 2: 128, 4: 1, 6: 0 }));
+    const { container } = show(listening(sampleSet('house'), { 3: 128, 7: 1, 6: 0 }));
     expect(counts(container)).toEqual(
       expect.arrayContaining([
-        ['2', '128'],
-        ['4', '1'],
+        ['3', '128'],
+        ['7', '1'],
       ]),
     );
     expect(counts(container)).toHaveLength(2);

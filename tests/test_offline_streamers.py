@@ -50,23 +50,25 @@ class PresetDifferenceTests(unittest.TestCase):
         self.assertIn("<Key13>\n<RoutineId>Empty</RoutineId>\n</Key13>", written["xml"])
 
     def test_streamer_that_missed_a_lineup_change(self):
+        now = PRESETS[2]
         # It was off when slot 3 changed, so it still has the station that used to be there.
         old = [st for st in PRESETS if st.slot != 3] + [
-            wiim.Station(3, "WFMU 91.1", "Jersey City", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
+            wiim.Station(3, "KFJC 89.7", "Los Altos Hills", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
         differences = wiim.preset_differences(keylist_for(old), STATIONS)
         self.assertEqual(len(differences), 1)
-        self.assertIn("slot 3: is WFMU 91.1 Jersey City, should be KCRW Eclectic24 Los Angeles", differences[0])
+        self.assertIn(f"slot 3: is KFJC 89.7 Los Altos Hills, should be {now.name} {now.city}", differences[0])
 
     def test_same_station_moved_to_a_better_stream(self):
-        # It was off when WUNC's address changed: the name matches, the address does not.
-        old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/wunc-old") for st in PRESETS]
+        # It was off when that station's address changed: the name matches, the address does not.
+        old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/older") for st in PRESETS]
         self.assertEqual(wiim.preset_differences(keylist_for(old), STATIONS),
                          ["slot 12: same station at an older stream address"])
 
     def test_renamed_preset_with_same_stream(self):
-        table = keylist_for(PRESETS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
+        st = PRESETS[9]
+        table = keylist_for(PRESETS).replace(f"{st.name} {st.city}_#~", f"{st.name} Elsewhere_#~")
         self.assertEqual(wiim.preset_differences(table, STATIONS),
-                         ['slot 11: named "WQXR 105.9 Classical NYC", should be "WQXR 105.9 New York"'])
+                         [f'slot 10: named "{st.name} Elsewhere", should be "{st.name} {st.city}"'])
 
 
 class FakeStreamer:
