@@ -168,7 +168,8 @@ class OpeningAdvertTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def test_one_advert_an_hour_is_sat_through_and_no_more(self):
+    def test_one_advert_in_half_an_hour_is_sat_through_and_no_more(self):
+        self.assertEqual(np.ADVERT_EVERY, 1800)
         song = b"StreamTitle='A - B';"
         self.assertEqual(self.read(self.ADVERT, song, sit_through=True), "A - B")
         self.assertEqual(self.read(song, sit_through=True), "A - B")               # no advert: read as ever
@@ -200,6 +201,16 @@ class OpeningAdvertTests(unittest.TestCase):
     def test_an_advert_without_end_is_a_failed_look(self):
         with mock.patch.object(np, "ADVERT_PATIENCE", -1), self.assertRaises(TimeoutError):
             self.read(self.ADVERT, self.ADVERT, sit_through=True)
+
+
+class SpinitronAddressTests(unittest.TestCase):
+    def test_the_page_is_asked_for_where_it_is(self):
+        st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "spinitron", "KALX",
+                     traits={"feed_zone": "America/Los_Angeles"})
+        with mock.patch.object(np, "http_get", return_value="") as got, \
+                mock.patch.object(np.guest, "_asked", {}), mock.patch.object(np.guest, "_refused", {}):
+            np.fetch_spinitron(st)
+        self.assertEqual(got.call_args[0][0], "https://spinitron.com/KALX/")      # without it, a 301
 
 
 class SpinitronTests(unittest.TestCase):

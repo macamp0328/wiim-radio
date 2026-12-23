@@ -147,23 +147,32 @@ class Rounds(unittest.TestCase):
         self.addCleanup(hang.set)
         with mock.patch.object(poller, "TURNS_SECONDS", 0.05):
             done = poller.poll(self.store, [late], clock=lambda: self.now, ask=lambda st: hang.wait(5) and song("Late"))
-        self.assertEqual((done["failed"], done["missed"]), ([], ["Three FM"]))
+        self.assertEqual(done["failed"], [])
         self.assertIsNone(self.store.station("Three FM"))
 
-    def test_the_station_that_missed_its_turn_is_first_in_the_next_round(self):
-        three, four = (Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
-                       for slot, name in ((3, "Three FM"), (4, "Four FM")))
-        asking = []
+    def test_one_that_missed_its_turn_is_said_so_and_goes_first_next_time(self):
+        turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
+                 for slot, name in ((3, "Three FM"), (4, "Four FM"), (5, "Five FM"))]
+        asked, gate = [], threading.Event()
+        self.addCleanup(gate.set)
 
         def ask(st):
-            asking.append(st.name)
+            asked.append(st.name)
+            if st.name == "Five FM" and not gate.is_set():
+                gate.wait(5)
             return song("Puppet")
 
-        self.assertNotIn("missed", poller.poll(self.store, [three], clock=lambda: self.now, ask=ask))
+        out = io.StringIO()
+        with mock.patch.object(poller, "TURNS_SECONDS", 0.5), contextlib.redirect_stdout(out):
+            poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+        self.assertIn("Five FM: no turn within", out.getvalue())
+        self.assertNotIn("Four FM: no turn", out.getvalue())
+        gate.set()
+        poller._asking["in turn"].join(5)
+        del asked[:]
         self.now += 60
-        asking.clear()
-        poller.poll(self.store, [three, four], clock=lambda: self.now, ask=ask)     # Four FM was never looked at
-        self.assertEqual(asking, ["Four FM", "Three FM"])
+        poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+        self.assertEqual(asked, ["Five FM", "Three FM", "Four FM"])
 
     def test_a_refusal_outlives_the_run_and_a_welcome_ends_it(self):
         row = {"until": NOW * 2, "times": 1, "code": 403}

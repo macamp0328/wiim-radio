@@ -73,7 +73,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
   one after another beside the rest, and written as they come: about 20 seconds more for three of them, in
   which nobody else's card waits. The one looked at longest ago goes first, so one that missed its turn on a slow round
-  (`"missed"` in the log) is first in the next. The functions take turns there with each other too, through a lease
+  (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
