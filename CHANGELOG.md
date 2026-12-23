@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v112 (23 Dec 2026): Only the stations have colour
+
+- Changed: a colour on the page now means a station (#228). The page's own keys are cream, Stop
+  alone is a dark red, the chosen side of a switch is white and pressed in, and a saved heart is
+  dark. On the map and the screensaver the route takes the colour of the station that is playing.
+
 ## v111 (23 Dec 2026): The right station, the right show
 
 - Fixed: when the stations have just changed, a tap on a page that still shows the old ones no longer starts another station in the house. The page says that the stations have changed and shows the new ones.
