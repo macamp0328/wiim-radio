@@ -19,6 +19,7 @@
 // alone: tall, with room under the country, only when the house is south of it or off the map.
 
 import {
+  inOutline,
   MAP_HEIGHT,
   MAP_WIDTH,
   onTheMap,
@@ -29,6 +30,9 @@ import {
   toEdge,
 } from './geo';
 
+/** How far from its city a round face is far from it, in map units, and what that costs over land. */
+const FAR = 34;
+const INLAND = 150;
 /** A chip's tap box, and the face drawn inside it, in CSS pixels. */
 export const CHIP = 40;
 export const FACE = 28;
@@ -93,8 +97,8 @@ export function faceSizes(unit = 1): Sizes {
     across: CHIP * room,
     down: (CHIP + 3) * room,
     round: true,
-    half: 11 * px,
-    pin: 14 * px,
+    half: 13.5 * px,
+    pin: 16 * px,
     // a small map's face on air is as big as a tap circle allows, so it asks for a little more
     own: 26 * room + 5 * (px - room),
     // The one on air jumps 5 px and wears a 5 px ring; the window's own padding is room too.
@@ -424,8 +428,11 @@ function alone(item: Pinned, at: Point, field: Field): number {
       stranger = Math.max(stranger, 40 + 3 * Math.max(0, nearer));
     }
   }
+  // A round face has no letters to say where it is from: far from its city it goes out over the sea,
+  // and not over somebody else's state (#195: New York looked like Maine).
+  const inland = field.sizes.round && own > FAR && inOutline(at) ? INLAND : 0;
+  const astray = stranger + 15 * strangers + mate + onDots + inland;
   // Long leaders cost more than their length: better two chips move a little than one a long way.
-  const astray = stranger + 15 * strangers + mate + onDots;
   return length + length * length * field.sizes.pull + 10 * (1 - along) + astray;
 }
 

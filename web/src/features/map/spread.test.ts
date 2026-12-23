@@ -245,7 +245,10 @@ describe('on every size of screen', () => {
     for (const name of NEW_YORK) {
       const spot = spots.get(name);
       if (!spot) throw new Error(`no ${name}`);
-      expect(distance(spot.chip, spot.pin), name).toBeLessThan(45);
+      const far = distance(spot.chip, spot.pin);
+      // close by, or else out over the sea: never over somebody else's state (#195)
+      if (far >= 45) expect(inOutline(spot.chip), name).toBe(false);
+      expect(far, name).toBeLessThan(90);
     }
   });
 

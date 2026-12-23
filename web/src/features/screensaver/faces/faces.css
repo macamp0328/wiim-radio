@@ -1,0 +1,223 @@
+/*
+ * The screensaver's faces (#195). The head's shapes are in heads.tsx; its size and the ring round
+ * the one on air are screensaver.css's. Only a singing face moves, and reduce motion stops it
+ * (theme/motion.css), as the screensaver's own `still` does (screensaver.css).
+ */
+.face-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+}
+
+.face-body > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.face-body > svg * {
+  transform-box: view-box;
+}
+
+.face-line {
+  stroke: var(--ink);
+  stroke-width: var(--face-line, 2px);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-sing] .face-mouth {
+  animation: face-mouth 0.5s ease-in-out infinite alternate;
+}
+
+[data-sing] .face-talk {
+  animation: face-talk 0.9s steps(1) infinite;
+}
+
+[data-dance="swell"] .face-mouth {
+  animation-duration: 1.4s;
+}
+
+[data-sing] .face-wing-left {
+  transform-origin: 28px 56px;
+  animation: face-wing-left 0.25s ease-in-out infinite alternate;
+}
+
+[data-sing] .face-wing-right {
+  transform-origin: 72px 56px;
+  animation: face-wing-right 0.25s ease-in-out infinite alternate;
+}
+
+[data-sing] .face-rays {
+  transform-origin: 50px 50px;
+  animation: face-turn 9s linear infinite;
+}
+
+[data-sing] .face-clapper {
+  transform-origin: 50px 40px;
+  animation: face-clapper 0.65s ease-in-out infinite alternate;
+}
+
+[data-sing] .face-steam {
+  animation: face-steam 1s ease-in-out infinite alternate;
+}
+
+[data-dance="breathe"] {
+  animation: face-breathe 0.8s ease-in-out infinite alternate;
+}
+
+[data-dance="beat"] {
+  animation: face-beat 0.5s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+
+[data-dance="swing"] {
+  animation: face-swing 1.3s ease-in-out infinite;
+}
+
+[data-dance="swell"] {
+  animation: face-swell 2.8s ease-in-out infinite alternate;
+}
+
+[data-dance="shimmer"] {
+  animation: face-shimmer 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes face-mouth {
+  from {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes face-talk {
+  0% {
+    transform: scale(0.8, 0.3);
+  }
+  20% {
+    transform: none;
+  }
+  35% {
+    transform: scale(0.6, 0.8);
+  }
+  55% {
+    transform: scale(1, 0.4);
+  }
+  70% {
+    transform: none;
+  }
+  85% {
+    transform: scale(0.7, 0.3);
+  }
+}
+
+@keyframes face-breathe {
+  to {
+    transform: scale(1.03, 1.08);
+  }
+}
+
+@keyframes face-beat {
+  30% {
+    transform: translateY(-10%) scale(0.98, 1.04);
+  }
+  60% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+}
+
+@keyframes face-swing {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  35% {
+    transform: translateY(-4%);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: translateY(-2%) rotate(2deg);
+  }
+}
+
+@keyframes face-swell {
+  to {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes face-shimmer {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+
+@keyframes face-wing-left {
+  to {
+    transform: rotate(22deg) scaleX(0.85);
+  }
+}
+
+@keyframes face-wing-right {
+  to {
+    transform: rotate(-22deg) scaleX(0.85);
+  }
+}
+
+@keyframes face-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes face-clapper {
+  from {
+    transform: rotate(14deg);
+  }
+  to {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes face-steam {
+  to {
+    transform: translateY(-6px);
+    opacity: 0.4;
+  }
+}
+
+/* The bench's sheet (FaceSheet.tsx). */
+.face-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 12px;
+  margin: 0;
+  padding: 36px 8px 8px;
+  list-style: none;
+}
+
+.face-sheet li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 112px;
+  text-align: center;
+}
+
+.face-sheet .saver-face {
+  width: 84px;
+  --face-line: 3.5px;
+}
+
+.face-sheet .face-small .saver-face {
+  width: 27px;
+  --face-line: 2.2px;
+}
