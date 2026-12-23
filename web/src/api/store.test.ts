@@ -890,15 +890,15 @@ describe('what is read on request', () => {
       history: async (slot) => {
         calls.push(slot);
         return calls.length === 1
-          ? { ok: true, data: { slot, name: 'x', entries: [] } }
+          ? { ok: true, data: { slot, name: nameAt(3), entries: [] } }
           : { ok: false, error: { kind: 'network', message: 'Dashboard server not reachable' } };
       },
     });
     const store = createStoreOn(client);
-    await store.getSnapshot().actions.loadHistory(2);
-    await store.getSnapshot().actions.loadHistory(2);
-    const h = store.getSnapshot().history[2];
-    expect(h?.data).toEqual({ slot: 2, name: 'x', entries: [] });
+    await store.getSnapshot().actions.loadHistory(3);
+    await store.getSnapshot().actions.loadHistory(3);
+    const h = store.getSnapshot().history[3];
+    expect(h?.data).toEqual({ slot: 3, name: nameAt(3), entries: [] });
     expect(h?.error).toBe('Dashboard server not reachable');
     expect(h?.loading).toBe(false);
   });
@@ -1152,16 +1152,19 @@ describe('polling', () => {
   });
 });
 
-describe('only the latest answer lands', () => {
-  /** A promise a test settles by hand, so the first ask can finish last. */
-  function later<T>() {
-    let settle: (v: T) => void = () => {};
-    const promise = new Promise<T>((resolve) => {
-      settle = resolve;
-    });
-    return { promise, settle };
-  }
+/** The sample lineup's own name for a key: an answer for any other station is not kept. */
+const nameAt = (slot: number) => sampleSeed().now.stations.find((s) => s.slot === slot)?.name ?? '';
 
+/** A promise a test settles by hand, so the first ask can finish last. */
+function later<T>() {
+  let settle: (v: T) => void = () => {};
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, settle };
+}
+
+describe('only the latest answer lands', () => {
   const guideOf = (name: string): Result<GuideAnswer> => ({
     ok: true,
     data: {
@@ -1216,22 +1219,22 @@ describe('only the latest answer lands', () => {
     expect(store.getSnapshot().guide.error).toBeNull();
   });
 
+  const past = (slot: number, name: string, title: string): Result<HistoryAnswer> => ({
+    ok: true,
+    data: { slot, name, entries: [{ seen: 1, station: name, title }] },
+  });
+  const top = (store: Store, slot: number) =>
+    store.getSnapshot().history[slot]?.data?.entries[0]?.title;
+
   it("keeps each station's Last 10 to its latest answer, and slots apart", async () => {
     const slow = later<Result<HistoryAnswer>>();
-    const answer = (name: string): Result<HistoryAnswer> => ({
-      ok: true,
-      data: { slot: 3, name, entries: [] },
-    });
-    const queue = [slow.promise, Promise.resolve(answer('new'))];
+    const queue = [slow.promise, Promise.resolve(past(3, nameAt(3), 'new'))];
     const store = createStoreOn(
       fakeClient({
         history: (slot: number) =>
           slot === 3
             ? (queue.shift() as Promise<Result<HistoryAnswer>>)
-            : Promise.resolve({
-                ok: true,
-                data: { slot, name: 'other', entries: [] },
-              } as Result<HistoryAnswer>),
+            : Promise.resolve(past(slot, nameAt(slot), 'other')),
       }),
       { poll: false },
     );
@@ -1239,10 +1242,10 @@ describe('only the latest answer lands', () => {
     await store.getSnapshot().actions.loadHistory(3);
     // Another slot asked meanwhile is its own thing: it must not cancel slot 3's answer.
     await store.getSnapshot().actions.loadHistory(5);
-    slow.settle(answer('old'));
+    slow.settle(past(3, nameAt(3), 'old'));
     await first;
-    expect(store.getSnapshot().history[3]?.data?.name).toBe('new');
-    expect(store.getSnapshot().history[5]?.data?.name).toBe('other');
+    expect(top(store, 3)).toBe('new');
+    expect(top(store, 5)).toBe('other');
   });
 
   it('lets the older of two overlapping asks for different slots both land', async () => {
@@ -1250,20 +1253,121 @@ describe('only the latest answer lands', () => {
     const store = createStoreOn(
       fakeClient({
         history: (slot: number) =>
-          slot === 3
-            ? slow.promise
-            : Promise.resolve({
-                ok: true,
-                data: { slot, name: 'five', entries: [] },
-              } as Result<HistoryAnswer>),
+          slot === 3 ? slow.promise : Promise.resolve(past(slot, nameAt(slot), 'five')),
       }),
       { poll: false },
     );
     const three = store.getSnapshot().actions.loadHistory(3);
     await store.getSnapshot().actions.loadHistory(5);
-    slow.settle({ ok: true, data: { slot: 3, name: 'three', entries: [] } });
+    slow.settle(past(3, nameAt(3), 'three'));
     await three;
-    expect(store.getSnapshot().history[3]?.data?.name).toBe('three');
+    expect(top(store, 3)).toBe('three');
+  });
+});
+
+describe('a lineup that changes under an open page (#257)', () => {
+  const lineup = (...names: string[]): NowAnswer => {
+    const now = structuredClone(sampleSeed().now);
+    now.stations = names.map((name, i) => {
+      const st = now.stations.find((s) => s.name === name);
+      if (!st) throw new Error(`no ${name}`);
+      return { ...st, slot: i + 1 };
+    });
+    return now;
+  };
+  const past = (slot: number, name: string): Result<HistoryAnswer> => ({
+    ok: true,
+    data: { slot, name, entries: [{ seen: 1, station: name, title: `A song on ${name}` }] },
+  });
+  const OLD = ['KUTX 98.9', 'KEXP 90.3', 'The Current'];
+  const NEW = ['KUTX 98.9', 'WXPN 88.5', 'KEXP 90.3'];
+
+  function open(over: Partial<Client> = {}) {
+    const audio = createSampleAudio();
+    let names = OLD;
+    const store = createStoreOn(
+      fakeClient({
+        now: async () => ({ ok: true, data: lineup(...names) }),
+        history: async (slot) => past(slot, names[slot - 1] ?? ''),
+        ...over,
+      }),
+      { poll: false, audio, storage: null },
+    );
+    return { store, audio, change: () => (names = NEW), actions: store.getSnapshot().actions };
+  }
+
+  it('keeps what this phone plays with its station, not with its key', async () => {
+    const { store, audio, change, actions } = open();
+    await actions.refresh();
+    actions.setMode('phone');
+    await actions.play(2);
+    audio.emit('playing');
+    const played = audio.log.length;
+    change();
+    await actions.refresh();
+    const v = store.getSnapshot();
+    expect(v.phone).toMatchObject({ slot: 3, status: 'playing' });
+    expect(v.playing?.name).toBe('KEXP 90.3');
+    expect(audio.log).toHaveLength(played); // the sound never stopped
+  });
+
+  it('stops a station that has left, and says so', async () => {
+    const { store, audio, change, actions } = open();
+    await actions.refresh();
+    actions.setMode('phone');
+    await actions.play(3);
+    audio.emit('playing');
+    change();
+    await actions.refresh();
+    const v = store.getSnapshot();
+    expect(v.phone).toMatchObject({ slot: null, status: 'stopped' });
+    expect(v.playing).toBeNull();
+    expect(v.toast?.message).toBe('The Current has left On Air');
+  });
+
+  it('shows no old songs under a new key, not even an answer that was on its way', async () => {
+    const slow = later<Result<HistoryAnswer>>();
+    const queue = [Promise.resolve(past(2, 'KEXP 90.3')), slow.promise];
+    const { store, change, actions } = open({
+      history: () => queue.shift() as Promise<Result<HistoryAnswer>>,
+    });
+    await actions.refresh();
+    await actions.loadHistory(2);
+    expect(store.getSnapshot().history[2]?.data?.name).toBe('KEXP 90.3');
+    const asked = actions.loadHistory(2);
+    change();
+    await actions.refresh();
+    expect(store.getSnapshot().history).toEqual({});
+    slow.settle(past(2, 'KEXP 90.3'));
+    await asked;
+    expect(store.getSnapshot().history).toEqual({});
+  });
+
+  it('looks again when the server answers for another station than the key it was asked for', async () => {
+    const { store, change, actions } = open();
+    await actions.refresh();
+    change();
+    await actions.loadHistory(2);
+    expect(store.getSnapshot().history[2]?.data?.name).not.toBe('WXPN 88.5');
+    await vi.waitFor(() => expect(store.getSnapshot().stations.map((s) => s.name)).toEqual(NEW));
+  });
+
+  it('asks for the programme guide again, if the page had it', async () => {
+    let asked = 0;
+    const { store, change, actions } = open({
+      guide: async () => {
+        asked++;
+        return { ok: true, data: { now: BASE_NOW, ready: true, stations: [] } };
+      },
+    });
+    await actions.refresh();
+    await actions.loadGuide();
+    await actions.refresh();
+    expect(asked).toBe(1);
+    change();
+    await actions.refresh();
+    await vi.waitFor(() => expect(asked).toBe(2));
+    expect(store.getSnapshot().guide.data?.ready).toBe(true);
   });
 });
 

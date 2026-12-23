@@ -518,6 +518,37 @@ export function createStore(options: StoreOptions): Store {
     return asked;
   }
 
+  /**
+   * The lineup can change under an open page, and then a slot is another station (#257). What this
+   * page holds by slot is put right by the station's name, or let go. Null when nothing moved.
+   */
+  function lineupMoves(
+    answer: NowAnswer,
+  ): { patch: Partial<State>; left?: string; guide: boolean } | null {
+    const was = state.now?.stations;
+    if (!was) return null;
+    const names = new Map(answer.stations.map((s) => [s.slot, s.name]));
+    if (was.length === names.size && was.every((s) => names.get(s.slot) === s.name)) return null;
+    // An answer on its way is about the old slots: let none of them land.
+    for (const id of Object.keys(askSeq)) if (id.startsWith('history:')) nextAsk(id);
+    const patch: Partial<State> = { history: {} };
+    const guide = state.guide.at !== null || state.guide.loading;
+    if (guide) {
+      nextAsk('guide');
+      patch.guide = empty();
+    }
+    const { phone } = state;
+    const held = was.find((s) => s.slot === phone.slot);
+    if (!held) return { patch, guide };
+    const to = answer.stations.find((s) => s.name === held.name);
+    if (!to) {
+      patch.phone = { slot: null, status: 'stopped' };
+      return { patch, left: held.name, guide };
+    }
+    if (to.slot !== phone.slot) patch.phone = { ...phone, slot: to.slot };
+    return { patch, guide };
+  }
+
   let newestAsk: Promise<void> = Promise.resolve();
   async function askNow(): Promise<void> {
     const seq = ++loadSeq;
@@ -548,7 +579,9 @@ export function createStore(options: StoreOptions): Store {
     }
     const answer = result.data;
     const previousCount = state.savedCount;
+    const moves = lineupMoves(answer);
     set({
+      ...moves?.patch,
       now: answer,
       locked: false,
       failures: 0,
@@ -556,6 +589,13 @@ export function createStore(options: StoreOptions): Store {
       skew: answer.now ? answer.now - clock() : state.skew, // phone clocks drift; use the server's
       savedCount: typeof answer.saved_count === 'number' ? answer.saved_count : state.savedCount,
     });
+    if (moves) {
+      if (moves.left) {
+        stopPhone();
+        toast(`${moves.left} has left On Air`);
+      }
+      if (moves.guide) void loadGuide();
+    }
     catchUp(answer);
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
@@ -626,6 +666,13 @@ export function createStore(options: StoreOptions): Store {
     const result = await client.history(slot);
     if (askSeq[id] !== seq) return; // a newer ask for this station is on its way, or has landed
     const now = state.history[slot] ?? had;
+    const here = state.now?.stations.find((s) => s.slot === slot)?.name;
+    if (result.ok && here !== undefined && result.data.name !== here) {
+      // The server's lineup is newer than this page's: these are another station's songs.
+      set({ history: { ...state.history, [slot]: { ...now, loading: false } } });
+      void refresh();
+      return;
+    }
     set({
       history: {
         ...state.history,
