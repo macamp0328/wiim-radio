@@ -284,7 +284,7 @@ python3 -m hosted.deploy shut        # the password again, the same one as befor
 
 For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
 the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`; with stations that take turns, while they are being asked,
-and 3 more for theirs),
+and 3 more for theirs, or all 8 for theirs where no other station wants art),
 and writes what it finds to the station's item and to an `ART#` item shared by everyone. A song it had
 no time for, or that MusicBrainz was too busy to answer, is tried by a later round while it is still on;
 a catalogue that otherwise fails is tried three times. MusicBrainz allows one request a second per
@@ -536,7 +536,7 @@ API also needs `dynamodb:UpdateItem`, for the count.
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
 seconds are 32,000. With three stations taking turns their answers come about 1, 12 and 23 seconds into a
 round (measured 23 Dec 2026), nearly all of it waiting, so a round is 24 to 27 seconds: 260,000 to
-290,000. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is
+290,000, and more only for rounds where art is wanted for nothing but their songs. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is
 346,000 even if every round ran to 32 seconds, past which no cover art is
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.

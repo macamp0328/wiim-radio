@@ -23,7 +23,8 @@ back: for songs whose station sends none, `ART_SECONDS` of looking a round, and 
 written to the station's item and kept for everyone. A song the round had no time for, or that the
 catalogue was too busy for, is tried again by a later round while it is still on. In a round with
 stations that take turns, the other stations' art is looked for while those are still being asked, which
-is mostly waiting, and theirs has `ART_NEEDS` seconds afterwards: one after the other made rounds of 31
+is mostly waiting, and theirs then has `ART_NEEDS` seconds afterwards (`ART_SECONDS` where no other wanted
+any): one after the other made rounds of 31
 seconds (#316).
 
 **Listener totals** (listeners.py): once the cards are written, each round looks once at how many are
@@ -239,6 +240,10 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
                 _fault(f"{want['item']['name']}: cover art could not be looked up", e)
                 answers.append((want, None, "tries"))
 
+    out = _asking.get("art")
+    if out and out.is_alive():              # MusicBrainz is never asked by two of ours at once
+        print(f"A cover art lookup is still out, so no other is begun: {len(wanting)} wait for a later round.", flush=True)
+        return
     gather({"art": work}, seconds)
     done = list(answers)
     done += [(want, None, "busy") for want in started[len(done):]]  # cut off: at most the one running
@@ -330,7 +335,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             print(f"The listener totals went wrong: {type(e).__name__}", flush=True)
         if meanwhile:
             meanwhile.join()                # it keeps to its own time (`_find_art`)
-        art_for(wanting, min(art_patience, ART_NEEDS) if line else art_patience)
+        art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)
         return done
