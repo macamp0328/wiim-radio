@@ -24,7 +24,7 @@ function show(set: SampleSetName | SampleSet = 'house') {
 /** KEXP's row holds two shows: 3:00 to 4:00 (on now) and 4:00 to 6:00. */
 const twoShows = () =>
   sampleWith((guide) => {
-    const row = guide.stations[1];
+    const row = guide.stations[2];
     if (!row) return;
     row.shows = [
       { start: mins(-40), end: mins(20), title: 'The Afternoon Show', host: 'Larry Mizell' },
@@ -57,7 +57,7 @@ describe('the grid', () => {
 
   it('draws a name without its frequency, as its key does, and reads it out whole', () => {
     const { container } = show(twoShows());
-    const name = container.querySelector('[data-slot-row="2"] .guide-tune');
+    const name = container.querySelector('[data-slot-row="3"] .guide-tune');
     expect(name?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('KEXP');
     expect(name).toHaveAccessibleName('Play KEXP 90.3');
   });
@@ -65,7 +65,7 @@ describe('the grid', () => {
   it('puts a show where its hours are, and the now line at now', () => {
     const { container } = show(twoShows());
     // The grid starts at 2 PM, so a show from 3:00 to 4:00 starts an hour in.
-    const [on, next] = blocks(container, 2);
+    const [on, next] = blocks(container, 3);
     expect(on?.style.left).toBe(`${NAMES_PX + PX_PER_HOUR + 3}px`);
     expect(on?.style.width).toBe(`${PX_PER_HOUR - 5}px`);
     expect(next?.style.left).toBe(`${NAMES_PX + 2 * PX_PER_HOUR + 3}px`);
@@ -76,7 +76,7 @@ describe('the grid', () => {
 
   it('outlines the shows that are on, and only those', () => {
     const { container } = show(twoShows());
-    const [on, next] = blocks(container, 2);
+    const [on, next] = blocks(container, 3);
     expect(on).toHaveAttribute('data-live', 'true');
     expect(next).not.toHaveAttribute('data-live');
   });
@@ -94,7 +94,7 @@ describe('tapping', () => {
     const { container, server, audio } = show(twoShows());
     expect(plate().textContent).toContain('Tap a show for more');
     expect(plate().textContent).toContain("Times are your phone's own");
-    const [, next] = blocks(container, 2);
+    const [, next] = blocks(container, 3);
     await act(async () => fireEvent.click(next as HTMLElement));
     expect(plate().textContent).toMatch(/KEXP: Drive Time/);
     expect(plate().textContent).toMatch(/(4:00\sPM|16:00) to (6:00\sPM|18:00) · in 20 min/);
@@ -113,8 +113,8 @@ describe('tapping', () => {
 
   it('wraps a name before its number, not inside it', () => {
     const { container } = show();
-    const name = container.querySelector('[data-slot-row="3"] .guide-tune > span');
-    expect(name?.innerHTML).toBe('KCRW Eclectic<wbr>24');
+    const name = container.querySelector('[data-slot-row="13"] .guide-tune > span');
+    expect(name?.innerHTML).toBe('104.5 Dave FM');
   });
 });
 
@@ -124,7 +124,7 @@ describe('the box', () => {
 
   const told = () =>
     sampleWith((guide) => {
-      const row = guide.stations[1];
+      const row = guide.stations[2];
       if (!row) return;
       row.shows = [
         {
@@ -140,7 +140,7 @@ describe('the box', () => {
 
   it("says who is on, when, how long is left and the station's own words", async () => {
     const { container } = show(told());
-    await tap(blocks(container, 2)[0]);
+    await tap(blocks(container, 3)[0]);
     expect(plate().textContent).toContain('KEXP: The Afternoon Show');
     expect(plate().textContent).toContain('1 hr 40 min left');
     expect(plate().textContent).toContain('With Larry Mizell');
@@ -156,7 +156,7 @@ describe('the box', () => {
         <Guide />
       </OnAirProvider>,
     );
-    await tap(blocks(view.container, 2)[0]);
+    await tap(blocks(view.container, 3)[0]);
     const said = () => document.querySelector('.guide-said')?.textContent;
     const first = said();
     expect(first).toMatch(/^KEXP: The Afternoon Show\. .*With Larry Mizell\. New releases/);
@@ -169,7 +169,7 @@ describe('the box', () => {
 
   it('says what follows where the station says nothing about a show', async () => {
     const { container } = show(twoShows());
-    await tap(blocks(container, 2)[0]);
+    await tap(blocks(container, 3)[0]);
     expect(plate().textContent).toContain('20 min left');
     expect(plate().textContent).toContain('Then Drive Time with DJ Riz.');
   });
@@ -177,16 +177,16 @@ describe('the box', () => {
   it('has a Play key only once a show is tapped, which tunes to its station', async () => {
     const { container, server } = show(told());
     expect(plate().querySelector('button')).toBeNull();
-    await tap(blocks(container, 2)[0]);
+    await tap(blocks(container, 3)[0]);
     const key = within(plate()).getByRole('button', { name: 'Play KEXP 90.3' });
     expect(key.textContent).toBe('Play');
     await tap(key);
-    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+    expect(played(server.calls)).toEqual(['POST /api/play/3']);
   });
 
   it('shows the Play key latched on the station that is playing', async () => {
     const { container } = show();
-    await tap(blocks(container, 4)[0]);
+    await tap(blocks(container, 7)[0]);
     const key = within(plate()).getByRole('button', { name: 'Playing The Current' });
     expect(key).toHaveAttribute('aria-pressed', 'true');
   });
@@ -198,7 +198,7 @@ describe("a station's name is its key", () => {
   it('tunes to it, with the same action as the deck', async () => {
     const { server } = show();
     await tap(nameKey('KEXP 90.3'));
-    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+    expect(played(server.calls)).toEqual(['POST /api/play/3']);
   });
 
   it('never tunes when the grid was dragged from it', async () => {
@@ -220,7 +220,7 @@ describe("a station's name is its key", () => {
     expect(played(server.calls)).toEqual([]);
     // A finger that barely trembled is a tap.
     await act(async () => drag({ clientX: 23, clientY: 102 }));
-    expect(played(server.calls)).toEqual(['POST /api/play/2']);
+    expect(played(server.calls)).toEqual(['POST /api/play/3']);
   });
 
   it('says why when it cannot play, and asks nothing', async () => {
@@ -247,8 +247,8 @@ describe('by keyboard', () => {
     const { container } = show(twoShows());
     const stops = () => container.querySelectorAll('.guide-show[tabindex="0"]');
     expect(stops()).toHaveLength(1);
-    expect(stops()[0]?.closest('[data-slot-row]')).toHaveAttribute('data-slot-row', '4');
-    const [on, next] = blocks(container, 2);
+    expect(stops()[0]?.closest('[data-slot-row]')).toHaveAttribute('data-slot-row', '7');
+    const [on, next] = blocks(container, 3);
     act(() => on?.focus());
     fireEvent.keyDown(on as HTMLElement, { key: 'ArrowRight' });
     expect(next).toHaveFocus();
@@ -257,7 +257,7 @@ describe('by keyboard', () => {
     fireEvent.keyDown(next as HTMLElement, { key: 'ArrowUp' });
     expect(document.activeElement?.closest('[data-slot-row]')).toHaveAttribute(
       'data-slot-row',
-      '1',
+      '2',
     );
   });
 
@@ -269,13 +269,13 @@ describe('by keyboard', () => {
     const kexp = nameKey('KEXP 90.3');
     act(() => kexp.focus());
     fireEvent.keyDown(kexp, { key: 'ArrowDown' });
-    expect(document.activeElement).toHaveAccessibleName('Play KCRW Eclectic24');
+    expect(document.activeElement).toHaveAccessibleName('Play WWOZ 90.7');
     expect(stops()).toHaveLength(1);
     // Right goes into the row at what is on, and left from its first show comes back.
     act(() => kexp.focus());
     fireEvent.keyDown(kexp, { key: 'ArrowRight' });
-    expect(blocks(container, 2)[0]).toHaveFocus();
-    fireEvent.keyDown(blocks(container, 2)[0] as HTMLElement, { key: 'ArrowLeft' });
+    expect(blocks(container, 3)[0]).toHaveFocus();
+    fireEvent.keyDown(blocks(container, 3)[0] as HTMLElement, { key: 'ArrowLeft' });
     expect(kexp).toHaveFocus();
   });
 });
@@ -283,11 +283,11 @@ describe('by keyboard', () => {
 describe('a station with no schedule', () => {
   it('has a quiet empty row, not an error', () => {
     const set = sampleWith((guide) => {
-      Object.assign(guide.stations[1] ?? {}, { state: 'none', shows: [] });
-      Object.assign(guide.stations[2] ?? {}, { state: 'failing', shows: [] });
+      Object.assign(guide.stations[2] ?? {}, { state: 'none', shows: [] });
+      Object.assign(guide.stations[3] ?? {}, { state: 'failing', shows: [] });
     });
     const { container } = show(set);
-    for (const slot of [2, 3]) {
+    for (const slot of [3, 4]) {
       const row = container.querySelector(`[data-slot-row="${slot}"]`);
       expect(row?.querySelector('.guide-show')).toBeNull();
       expect(row?.querySelector('.guide-empty')).toBeNull();
@@ -363,5 +363,49 @@ describe('when it will not load', () => {
     expect(asks).toBe(2);
     expect(plate().textContent).toContain('Could not load the guide');
     store.destroy();
+  });
+});
+
+describe('a lineup that changes while the guide is open (#257)', () => {
+  /** WFMU and KEXP, with a show at the same hours each, in this order from key 2. */
+  const swapped = (sample: SampleSet): SampleSet => {
+    const other: SampleSet = structuredClone(sample);
+    for (const list of [other.now.stations, other.guide.stations]) {
+      const [a, b] = [list[1], list[2]];
+      if (!a || !b) throw new Error('no such rows');
+      [a.slot, b.slot] = [b.slot, a.slot];
+      (list as unknown[]).splice(1, 2, b, a);
+    }
+    return other;
+  };
+  const both = () =>
+    sampleWith((guide) => {
+      for (const i of [1, 2]) {
+        const row = guide.stations[i];
+        if (row)
+          row.shows = [{ start: mins(-40), end: mins(20), title: `Show on ${row.name}`, host: '' }];
+      }
+    });
+
+  it('keeps the show that was tapped, not the one now on its key', async () => {
+    const s = show(both());
+    fireEvent.click(blocks(s.container, 3)[0] as HTMLElement);
+    expect(plate()).toHaveTextContent('Show on KEXP 90.3');
+    const after = swapped(both());
+    s.server.state.now = after.now;
+    s.server.state.guide = after.guide;
+    await act(() => s.store.getSnapshot().actions.refresh());
+    await vi.waitFor(() => expect(blocks(s.container, 2)[0]).toHaveTextContent('KEXP'));
+    expect(plate()).toHaveTextContent('Show on KEXP 90.3');
+  });
+
+  it('plays nothing from a row that is another station on the page', async () => {
+    const s = show(both());
+    s.server.state.guide = swapped(both()).guide; // and the page's own lineup is still the old one
+    await act(() => s.store.getSnapshot().actions.loadGuide());
+    expect(nameKey('KEXP 90.3')).toHaveAttribute('aria-disabled', 'true'); // and it looks it
+    fireEvent.click(nameKey('KEXP 90.3'));
+    expect(played(s.server.calls)).toEqual([]);
+    expect(nameKey('KUTX 98.9')).not.toHaveAttribute('aria-disabled'); // the same on both
   });
 });

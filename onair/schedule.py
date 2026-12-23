@@ -24,7 +24,6 @@ import json
 import re
 import threading
 import time
-import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -32,7 +31,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from onair import nowplaying
+from onair import guest, nowplaying
 from onair.stations import Station
 
 Show = Dict[str, Any]
@@ -809,29 +808,11 @@ def fetch_current(st: Station, now: float) -> List[Show]:
 
 
 # ---- Calendars and feeds that stations publish, asked gently ------------------------
-SPINITRON_GAP = 10                 # seconds between two requests to spinitron.com: its robots.txt asks for this
-REFUSED_SECONDS = 24 * 3600        # how long a site that has refused is left alone
-_ASKING = threading.Lock()         # one of these requests at a time, so the gap holds
-_ASKED: Dict[str, float] = {}      # site -> when it was last asked, on the monotonic clock
-_REFUSED: Dict[str, float] = {}    # site -> when it may be asked again after a refusal
-
-
-def _ask_gently(site: str, url: str, gap: float = 0) -> Any:
-    """A site's JSON answer, no sooner than `gap` seconds after its last one. A site that says no
-    (403 or 429) is not asked again for `REFUSED_SECONDS`."""
-    with _ASKING:
-        if time.monotonic() < _REFUSED.get(site, 0):
-            raise RuntimeError(f"{site} refused us, so it is not being asked")
-        if site in _ASKED:
-            time.sleep(max(0, _ASKED[site] + gap - time.monotonic()))
-        try:
-            return nowplaying.http_json(url, PAGE_WAIT)
-        except urllib.error.HTTPError as e:
-            if e.code in (403, 429):
-                _REFUSED[site] = time.monotonic() + REFUSED_SECONDS
-            raise
-        finally:
-            _ASKED[site] = time.monotonic()
+def _ask_gently(site: str, url: str) -> Any:
+    """A site's JSON answer, asked as guest.py says: in turn with the song readers, and not at all
+    while the site is being left alone after a refusal."""
+    with guest.visit(site):
+        return nowplaying.http_json(url, PAGE_WAIT)
 
 
 def parse_spinitron(rows, call: str) -> List[Show]:
@@ -855,7 +836,7 @@ def fetch_spinitron(st: Station, now: float) -> List[Show]:
     zone = ZoneInfo(st.trait("feed_zone") or "America/New_York")
     first, last = (datetime.fromtimestamp(t, zone).strftime("%Y-%m-%dT%H:%M:%S") for t in span(now, GUIDE_SLOW_SECONDS))
     address = f"https://spinitron.com/{urllib.parse.quote(call)}/calendar-feed?start={first}&end={last}"
-    return parse_spinitron(_ask_gently("spinitron.com", address, SPINITRON_GAP), call.upper())
+    return parse_spinitron(_ask_gently("spinitron.com", address), call.upper())
 
 
 def parse_wxyc(data: dict) -> List[Show]:

@@ -38,7 +38,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from house import service, tls, upkeep, webbuild, wiim
 from onair import art, history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
-from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS
+from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 from tools import release
 
 PORT = 8377                  # always served, so an address saved earlier keeps working
@@ -251,11 +251,21 @@ class Devices:
         return next((d for d in devices if "pro" in d.model.lower()), devices[0] if devices else None)
 
     def _play_station(self, leader: wiim.WiiM, slot: int) -> None:
+        """Start the station in `slot`: by the streamer's own preset when it holds that station, else by its
+        address. After a lineup change a streamer keeps its old presets until they are written again, and
+        pressing one then would start the station that used to be there."""
         station = BY_SLOT.get(slot)
-        if station and not station.is_preset:
-            leader.play_url(station.url, title=station.name, art=station.logo)
-        else:
+        if station is None or (station.is_preset and self._preset_plays(leader, station)):
             leader.play_preset(slot)
+        else:
+            leader.play_url(station.url, title=station.name, art=station.logo)
+
+    @staticmethod
+    def _preset_plays(leader: wiim.WiiM, station: Station) -> bool:
+        try:
+            return wiim.preset_plays(leader.get_keylist(), station)
+        except wiim.WiiMError:
+            return False      # its table cannot be read: the address is right whatever the table holds
 
     def play_everywhere(self, slot: int) -> List[str]:
         """Start a station on the leader (by preset or direct URL) and pull every other streamer into its group."""

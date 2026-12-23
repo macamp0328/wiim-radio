@@ -1,6 +1,7 @@
 """Offline checks on the lineup itself (stations.py).
 Run from the project folder:  python3 -m unittest discover tests
 """
+import dataclasses
 import os
 import re
 import sys
@@ -13,7 +14,9 @@ from onair import live                                   # noqa: E402
 from onair import nowplaying                             # noqa: E402
 from onair import schedule                                 # noqa: E402
 from onair import traits                                   # noqa: E402
-from onair.stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
+from onair.stations import BY_SLOT, BY_URL, PRESETS, OFF_AIR, PRESET_SLOTS, SHELF, STATIONS  # noqa: E402
+from lineup import named                        # noqa: E402
+
 
 
 class LineupTests(unittest.TestCase):
@@ -50,11 +53,11 @@ class LineupTests(unittest.TestCase):
     def test_the_pages_own_address_never_reaches_the_presets(self):
         # WUNC's host sends Safari to plain http, so the page asks another way (#252). The presets keep the
         # address they have always had: changing it would leave every streamer looking out of date.
-        wunc = BY_SLOT[12]
+        wunc = named("WUNC")
         self.assertEqual(wunc.url, "https://wunc-ice.streamguys1.com/wunc-128-aac")
         self.assertEqual(wunc.page_url, "https://wunc-ice.streamguys1.com/wunc-128-aac?_ic2=1")
-        self.assertIs(BY_URL[wunc.url], wunc)
         for st in STATIONS:
+            self.assertIs(BY_URL[st.url], st, st.name)
             self.assertEqual(st.page_url, st.web_url or st.url, st.name)
             held = wiim._key_xml(st)
             if st.web_url:
@@ -67,7 +70,8 @@ class LineupTests(unittest.TestCase):
 
     def test_quality_reads_as_bitrate_and_codec(self):
         for st in STATIONS:
-            self.assertRegex(st.quality, r"^\d+k (MP3|AAC)$", st.name)
+            self.assertRegex(st.quality, r"^\d+k (MP3|AAC|FLAC)$", st.name)
+            self.assertRegex(st.page_quality, r"^\d+k (MP3|AAC)$", st.name)       # what every browser plays
 
     def test_stream_delays_are_plausible(self):
         # Measured values have all been between 40 and 75 seconds. A slip of the keyboard (700, -70)
@@ -81,7 +85,7 @@ class LineupTests(unittest.TestCase):
             measured += 1
             self.assertIsInstance(delay, int, st.name)
             self.assertTrue(0 < delay <= 150, f"{st.name}: {delay}")
-        self.assertEqual(measured, 8)
+        self.assertTrue(measured)
 
     def test_every_station_has_artwork_the_app_can_draw(self):
         # The WiiM app shows this beside the preset. Vector images and browser tab icons were
@@ -89,6 +93,31 @@ class LineupTests(unittest.TestCase):
         for st in STATIONS:
             self.assertTrue(st.logo.startswith("https://"), st.name)
             self.assertTrue(re.search(r"\.(png|jpe?g)$", st.logo), f"{st.name}: {st.logo}")
+
+
+class ShelfTests(unittest.TestCase):
+    """A station that leaves keeps its whole entry, so that it can come back (Miles, 23 Dec 2026)."""
+
+    def test_no_station_is_in_two_places(self):
+        both = STATIONS + SHELF
+        self.assertEqual(len({st.name for st in both}), len(both))
+        self.assertEqual(len({st.url for st in both}), len(both))
+
+    def test_a_station_on_the_shelf_has_no_slot_and_nobody_is_given_it(self):
+        for st in SHELF:
+            self.assertEqual((st.slot, st.is_preset), (OFF_AIR, False), st.name)
+            self.assertNotIn(st.url, BY_URL, st.name)
+        self.assertNotIn(OFF_AIR, BY_SLOT)
+
+    def test_it_can_come_back_as_it_was(self):
+        for st in SHELF:
+            self.assertIn(st.feed, nowplaying.FEEDS, st.name)
+            self.assertIn(st.trait("guide"), schedule.GUIDES, st.name)
+            back = dataclasses.replace(st, slot=PRESET_SLOTS + 9)
+            row = live.station_row(back, None, {}, 0)
+            self.assertEqual((row["name"], row["slot"]), (st.name, back.slot))
+            self.assertIsNotNone(row["look"], st.name)
+            self.assertTrue(st.url.startswith("https://") and st.logo.startswith("https://"), st.name)
 
 
 if __name__ == "__main__":

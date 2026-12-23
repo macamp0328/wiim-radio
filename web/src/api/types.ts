@@ -72,7 +72,10 @@ export interface Station {
   name: string;
   city: string;
   tag: string;
+  /** What the streamers play. */
   quality: string;
+  /** What `url` plays in a browser. Absent from a server older than 23 Dec 2026. */
+  page_quality?: string;
   /** The direct stream address (what "This phone" plays). */
   url: string;
   /** The station's logo address, or empty. Check it with `safeHref` before using it. */

@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard                           # noqa: E402
 from onair import live, traits                        # noqa: E402
-from onair.stations import BY_SLOT, STATIONS, Station     # noqa: E402
+from onair.stations import STATIONS, Station     # noqa: E402
+from lineup import named                        # noqa: E402
+
 
 
 class FeedHealthTests(unittest.TestCase):
@@ -120,22 +122,23 @@ class FeedWordsTests(unittest.TestCase):
     """What the status page says about a station comes from its traits, never its name."""
 
     def test_source(self):
-        self.assertEqual(live.feed_source(BY_SLOT[1]), "NPR Composer")
-        self.assertEqual(live.feed_source(BY_SLOT[7]), "NPR Cadence")
-        self.assertEqual(live.feed_source(BY_SLOT[4]), "A web page")
-        self.assertEqual(live.feed_source(BY_SLOT[10]), "Text in the audio stream")
-        self.assertEqual(live.feed_source(BY_SLOT[2]), "The station's own feed")
+        self.assertEqual(live.feed_source(named("KUTX")), "NPR Composer")
+        self.assertEqual(live.feed_source(named("WYEP")), "NPR Cadence")
+        self.assertEqual(live.feed_source(named("The Current")), "A web page")
+        self.assertEqual(live.feed_source(named("WNCU")), "Text in the audio stream")
+        self.assertEqual(live.feed_source(named("KEXP")), "The station's own feed")
 
     def test_notes(self):
-        wfuv = " ".join(live.feed_notes(BY_SLOT[6]))
-        for part in ("Read from a web page", "no song lengths", "60 s behind the feed (measured 18 Dec 2026)",
-                     "advert (seen on 1 of 3 looks, 18 Dec 2026)"):
-            self.assertIn(part, wfuv)
-        self.assertIn("Nobody has measured", " ".join(live.feed_notes(BY_SLOT[3])))     # KCRW: unknown, not 0
-        wncu = " ".join(live.feed_notes(BY_SLOT[10]))
+        wxpn = " ".join(live.feed_notes(named("WXPN")))
+        for part in ("no song lengths", "40 s behind the feed (measured 18 Dec 2026)",
+                     "advert (seen on 2 of 3 looks, 18 Dec 2026)"):
+            self.assertIn(part, wxpn)
+        self.assertIn("Read from a web page", " ".join(live.feed_notes(named("KXLU"))))
+        self.assertIn("Nobody has measured", " ".join(live.feed_notes(named("104.5"))))     # unknown, not 0
+        wncu = " ".join(live.feed_notes(named("WNCU")))
         self.assertIn("no pie", wncu)
         self.assertNotIn("measured", wncu)                # a delay does not apply, which is not "unknown"
-        self.assertNotIn("advert", " ".join(live.feed_notes(BY_SLOT[1])))               # not seen: nothing to say
+        self.assertNotIn("advert", " ".join(live.feed_notes(named("KUTX"))))               # not seen: nothing to say
 
     def test_no_em_dashes_and_every_note_is_a_sentence(self):
         for st in STATIONS:
@@ -302,16 +305,17 @@ class StatusEndpointTests(unittest.TestCase):
     def test_feeds_carry_health_source_and_notes(self):
         self.cache.refresh()
         feeds = {f["slot"]: f for f in self.status()["feeds"]}
-        self.assertEqual((feeds[4]["state"], feeds[4]["said"], feeds[4]["source"], feeds[4]["scraped"]), ("ok", "A / T", "A web page", True))
-        self.assertFalse(feeds[1]["scraped"])
-        self.assertEqual(feeds[6]["notes"], live.feed_notes(BY_SLOT[6]))
+        current, wxpn = feeds[named("The Current").slot], feeds[named("WXPN").slot]
+        self.assertEqual((current["state"], current["said"], current["source"], current["scraped"]), ("ok", "A / T", "A web page", True))
+        self.assertFalse(wxpn["scraped"])
+        self.assertEqual(wxpn["notes"], live.feed_notes(named("WXPN")))
 
     def test_feeds_carry_their_programme_schedule(self):
         guide = {f["slot"]: f["guide"] for f in self.status()["feeds"]}
         self.assertEqual(set(guide), {st.slot for st in STATIONS})
         self.assertEqual({g["state"] for g in guide.values()}, {"waiting"})      # nothing reads a schedule in a test
         self.assertEqual(set(guide[1]), {"state", "source", "scraped", "shows", "good", "error", "notes"})
-        self.assertTrue(guide[4]["scraped"])
+        self.assertTrue(guide[named("The Current").slot]["scraped"])
         self.assertFalse(guide[1]["scraped"])
 
     def test_the_guide_answers_from_what_it_holds(self):

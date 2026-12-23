@@ -229,13 +229,13 @@ class CacheAndSongLogTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.log = Notebook()
-        self.cache = dashboard.NowPlayingCache(STATIONS[:2], self.log)
+        self.cache = dashboard.NowPlayingCache([st for st in STATIONS if not live.nowplaying.seldom(st)][:2], self.log)
 
     def test_every_good_answer_is_offered_to_the_log(self):
         before = time.time()
         self.cache.refresh()
         self.assertEqual([(name, title) for name, title, at in self.log.offered],
-                         [(STATIONS[0].name, "Song"), (STATIONS[1].name, "Song")])
+                         [(st.name, "Song") for st in self.cache.stations])
         self.assertTrue(all(before <= at <= time.time() for name, title, at in self.log.offered))
 
     def test_failed_and_stale_answers_are_not_offered(self):

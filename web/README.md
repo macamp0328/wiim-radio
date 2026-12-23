@@ -29,6 +29,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
 | `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run shots:tray` | Pictures of the whole tray in two or three sets of colours, for Miles to choose from. Reads the stations from a running trial: `-- --port=<port> A "B: WFMU=244/0.67"`. |
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
@@ -249,7 +250,8 @@ dialog has `role="dialog"` or is a `<dialog>`, and a new key that works for a wh
 
 **The tab's title** (and an installed app window's) says what is heard: "Song · Artist · Station",
 else the programme or show and the station, else `SITE_NAME`
-(`features/player/tabTitle.ts`). In a hidden tab with nothing playing the store does not ask, so
+(`features/player/tabTitle.ts`). The tab's icon goes by the same rule: the station's colour with
+the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
 

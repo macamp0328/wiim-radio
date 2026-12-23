@@ -48,10 +48,10 @@ export default defineBench({
       ),
     },
     {
-      name: 'Lit: KCRW, shimmer 5 s',
+      name: 'Lit: WFMU, shimmer 3.6 s',
       sample: 'house',
       render: () => (
-        <TunedTo slot={3}>
+        <TunedTo slot={2}>
           <Light />
         </TunedTo>
       ),
@@ -60,16 +60,16 @@ export default defineBench({
       name: 'Lit: WWOZ, swing 1.7 s',
       sample: 'house',
       render: () => (
-        <TunedTo slot={8}>
+        <TunedTo slot={4}>
           <Light />
         </TunedTo>
       ),
     },
     {
-      name: 'Lit: WQXR, swell 7 s',
+      name: 'Lit: WFMT, swell 7 s',
       sample: 'house',
       render: () => (
-        <TunedTo slot={11}>
+        <TunedTo slot={5}>
           <Light />
         </TunedTo>
       ),
@@ -78,7 +78,7 @@ export default defineBench({
       name: 'Lit: WUNC, steady (no pulse)',
       sample: 'house',
       render: () => (
-        <TunedTo slot={12}>
+        <TunedTo slot={9}>
           <Light />
         </TunedTo>
       ),

@@ -191,7 +191,7 @@ describe('the row of keys on the public site', () => {
     browser({ share });
     const { store, server } = mount({ set: 'hosted' });
     await act(async () => {
-      await store.getSnapshot().actions.play(4);
+      await store.getSnapshot().actions.play(7);
     });
     await tap(button(/^Share /));
     expect(share).toHaveBeenCalledWith(
@@ -274,7 +274,7 @@ describe('Stop', () => {
         audio: createSampleAudio(),
         storage: null,
         poll: false,
-        initial: { mode: 'phone', phone: { slot: 2, status: 'loading' } },
+        initial: { mode: 'phone', phone: { slot: 3, status: 'loading' } },
         seed: server.seed(),
       });
       render(
@@ -595,7 +595,7 @@ describe('Save and Share with no song', () => {
 
   it('are unavailable when the feed has only a note', () => {
     const set = savedSet();
-    const on = set.now.stations.find((s) => s.slot === 4);
+    const on = set.now.stations.find((s) => s.slot === 7);
     Object.assign(on ?? {}, { title: undefined, note: 'Feed unavailable' });
     mount({ set });
     expect(button('Save: the station has not named a song')).toHaveAttribute('aria-disabled');

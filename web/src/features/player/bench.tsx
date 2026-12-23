@@ -64,7 +64,7 @@ function engine(
   // A state of its own wraps itself so each has its own pretend speaker.
   return () => (
     <OnAirSample set={set} audio={createSampleAudio({ start })}>
-      {play ? <Harness mode={mode} slot={5} /> : <Player />}
+      {play ? <Harness mode={mode} slot={15} /> : <Player />}
     </OnAirSample>
   );
 }
@@ -124,17 +124,17 @@ export default defineBench({
     {
       name: 'Signal lost, trying again',
       sample: 'phone',
-      render: held({ slot: 2, status: 'loading', lost: true }),
+      render: held({ slot: 3, status: 'loading', lost: true }),
     },
     {
       name: 'Signal lost',
       sample: 'phone',
-      render: held({ slot: 2, status: 'error', lost: true }),
+      render: held({ slot: 3, status: 'error', lost: true }),
     },
     {
       name: 'Signal lost, no dial number (no joke)',
       sample: 'phone',
-      render: held({ slot: 3, status: 'error', lost: true }),
+      render: held({ slot: 10, status: 'error', lost: true }),
     },
     {
       name: 'Player stopped',

@@ -14,7 +14,7 @@ function playingSlot(set: SampleSet, slot: number): SampleSet {
 /** A song the feed gives no start or length for (most scrapers). */
 const noTiming = (() => {
   const set = sampleSet('house');
-  const st = set.now.stations.find((s) => s.slot === 4);
+  const st = set.now.stations.find((s) => s.slot === 7);
   if (st) {
     delete st.started;
     delete st.duration;
@@ -25,7 +25,7 @@ const noTiming = (() => {
 /** The Current, playing a long song: the title has the width, the artist keeps its own line. */
 function longSong(title: string, artist: string): SampleSet {
   const set = sampleSet('house');
-  const st = set.now.stations.find((s) => s.slot === 4);
+  const st = set.now.stations.find((s) => s.slot === 7);
   if (st) {
     st.title = title;
     st.artist = artist;
@@ -38,7 +38,7 @@ const longB = longSong('It Serves You Right to Suffer (The Avener rework)', 'Joh
 /** A real listener count, which is the only kind the strip draws. */
 const counted = (() => {
   const set = sampleSet('house');
-  const st = set.now.stations.find((s) => s.slot === 4);
+  const st = set.now.stations.find((s) => s.slot === 7);
   if (st) st.listeners = 7;
   return set;
 })();
@@ -46,13 +46,13 @@ const counted = (() => {
 /** The playing station's feed failed lately: its last good answer, with no bar. */
 const stale = (() => {
   const set = sampleSet('house');
-  const st = set.now.stations.find((s) => s.slot === 4);
+  const st = set.now.stations.find((s) => s.slot === 7);
   if (st) st.stale = true;
   return set;
 })();
 
-/** A programme name where the song would be (WXPN, slot 5). */
-const programme = playingSlot(sampleSet('house'), 5);
+/** A programme name where the song would be (WXPN, slot 15). */
+const programme = playingSlot(sampleSet('house'), 15);
 
 /** This phone holding a station without a sound: the logo's square is Play. */
 function paused(slot: number, change?: (st: SampleSet['now']['stations'][number]) => void) {
@@ -66,7 +66,7 @@ const pausedNoTiming = paused(4, (st) => {
   delete st.started;
   delete st.duration;
 });
-const pausedProgramme = paused(5);
+const pausedProgramme = paused(15);
 
 export default defineBench({
   title: 'strip',

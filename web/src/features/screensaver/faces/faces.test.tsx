@@ -9,11 +9,17 @@ const lineup = () => sampleSet('house').now.stations;
 const stranger = (of: StationRow, name: string): StationRow => ({ ...of, name });
 
 describe('the faces', () => {
-  it('has a drawing for every station in the lineup, each its own', () => {
+  it('has a drawing of its own for each station somebody drew', () => {
+    // The rest are the radio creature. A station off the air keeps its drawing, so HEADS may hold more.
     const ids = lineup().map((st) => headFor(st).id);
-    expect(ids).not.toContain('creature');
-    expect(new Set(ids).size).toBe(lineup().length);
-    expect(ids).toHaveLength(HEADS.length);
+    const drawn = ids.filter((id) => id !== 'creature');
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(new Set(HEADS.map((h) => h.head.id)).size).toBe(HEADS.length);
+    // another station of KCRW's, not the one that was drawn
+    const [first] = lineup() as [StationRow];
+    expect(headFor(stranger(first, 'KCRW Eclectic24')).id).toBe('sun');
+    expect(headFor(stranger(first, 'KCRW FM')).id).toBe('creature');
   });
 
   it('follows the station and not the slot', () => {
@@ -21,8 +27,6 @@ describe('the faces', () => {
     const moved: StationRow = { ...second, slot: first.slot };
     expect(headFor(moved).id).toBe(headFor(second).id);
     expect(headFor(stranger(first, 'WFMU')).id).toBe('creature');
-    // another station of KCRW's, not the one that was drawn
-    expect(headFor(stranger(first, 'KCRW FM')).id).toBe('creature');
   });
 
   it('gives each station nobody drew a creature of its own, even with no look', () => {

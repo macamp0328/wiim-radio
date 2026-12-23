@@ -80,7 +80,7 @@ describe('the deck asleep', () => {
   it('draws every key in its place, with nothing on it and out of reach', async () => {
     open();
     expect(await field()).toHaveFocus();
-    expect(keys()).toHaveLength(13);
+    expect(keys()).toHaveLength(17);
     for (const key of keys()) {
       expect(key).toHaveAttribute('tabindex', '-1');
       expect(key.querySelector('.stkey-name')).toHaveTextContent(/^$/);

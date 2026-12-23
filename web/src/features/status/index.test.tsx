@@ -115,6 +115,19 @@ describe('station feeds', () => {
     expect(within(panel('Station feeds')).getByText('18 of 18 answering')).toBeInTheDocument();
   });
 
+  it('keeps the row that was opened when stations change places (#257)', async () => {
+    const { server, store } = await show();
+    await tap(row('KEXP'));
+    const { feeds } = server.state.status;
+    const [a, b] = [feeds[1], feeds[2]];
+    if (!a || !b) throw new Error('no such feeds');
+    [a.slot, b.slot] = [b.slot, a.slot];
+    feeds.splice(1, 2, b, a);
+    await act(() => store.getSnapshot().actions.loadStatus());
+    expect(row('KEXP')).toHaveAttribute('aria-expanded', 'true');
+    expect(row('WFMU')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('opens a row for its details, keeps it open as data comes, and closes it again', async () => {
     const { server } = await show();
     const kexp = row('KEXP');
@@ -143,7 +156,7 @@ describe('station feeds', () => {
 
   it('says a feed is down, how long, and what went wrong', async () => {
     await show('down');
-    expect(within(panel('Station feeds')).getByText('12 of 13 answering')).toBeInTheDocument();
+    expect(within(panel('Station feeds')).getByText('16 of 17 answering')).toBeInTheDocument();
     const wncu = row('WNCU');
     expect(wncu).toHaveTextContent('Not answering');
     expect(wncu).toHaveTextContent('15 min');
@@ -153,12 +166,14 @@ describe('station feeds', () => {
 
   it('says a stale feed still shows its last answer', async () => {
     await show('stale');
-    expect(within(panel('Station feeds')).getByText('11 of 13 answering')).toBeInTheDocument();
-    await tap(row('WFUV'));
+    expect(within(panel('Station feeds')).getByText('15 of 17 answering')).toBeInTheDocument();
+    await tap(row('WXPN'));
     expect(
       screen.getByText('Its key still shows the last good answer, greyed out.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Last said: Everything Now, Arcade Fire \(.*\)$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Last said: Hudson Freeman .*, World Cafe \(.*\)$/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -230,9 +245,7 @@ describe('streamers', () => {
     const bedroom = streamer('Bedroom');
     expect(bedroom.getByText(/Presets will not be written to it until/)).toBeInTheDocument();
     expect(
-      bedroom.getByText(
-        'slot 3: holds KCRW Eclectic24 Los Angeles, but not the way this code writes it',
-      ),
+      bedroom.getByText('slot 3: holds KEXP 90.3 Seattle, but not the way this code writes it'),
     ).toBeInTheDocument();
     expect(bedroom.getByText('3 of 12 presets are behind the lineup.')).toBeInTheDocument();
     expect(bedroom.queryByRole('button')).toBeNull();
@@ -528,7 +541,7 @@ describe('on the public site', () => {
       'Version',
     ]);
     expect(reads(server.calls)).toHaveLength(1);
-    expect(within(panel('Station feeds')).getByText('13 of 13 answering')).toBeInTheDocument();
+    expect(within(panel('Station feeds')).getByText('17 of 17 answering')).toBeInTheDocument();
     expect(within(panel('Version')).getByText('v31')).toBeInTheDocument();
     expect(within(panel('Version')).queryByText(/Running since|updates/i)).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
