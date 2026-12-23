@@ -16,6 +16,7 @@ PLAIN = Station(1, "Test FM", "City", "tag", "q", "http://x", "icy")
 
 
 CLASSICAL = named("WFMT")
+OURS_FIRST = Station(2, "Other FM", "City", "tag", "q", "http://y", "icy", traits={"art_first": "lookup"})
 SONG = art.Song("The Cure", "Close To Me", "")
 PLAYING = {"title": "Close To Me", "artist": "The Cure"}
 
@@ -42,6 +43,12 @@ class Subject(unittest.TestCase):
         for info in ({**PLAYING, "art": "https://example.org/a.jpg"}, {**PLAYING, "kind": nowplaying.PROGRAMME},
                      {**PLAYING, "note": "Station break"}, {"title": "Close To Me"}, {"artist": "The Cure"}, {}):
             self.assertIsNone(art.subject(PLAIN, info), info)
+
+    def test_a_station_whose_art_comes_second_is_looked_up_all_the_same(self):
+        info = {**PLAYING, "art": "https://example.org/theirs.jpg"}
+        self.assertEqual(art.subject(OURS_FIRST, info), SONG)
+        self.assertIsNone(art.subject(OURS_FIRST, {**info, "note": "Commercial break"}))
+        self.assertEqual(named("104.5 Dave FM").trait("art_first"), "lookup")
 
     def test_a_composer_is_never_looked_up(self):
         self.assertIsNone(art.subject(CLASSICAL, {"title": "La valse", "artist": "Maurice Ravel"}))
@@ -99,6 +106,38 @@ class Candidates(unittest.TestCase):
         url = art.search_url(art.Song("Them", "Puppet feat. Someone", ""), False)
         asked = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["query"][0]
         self.assertEqual(asked, 'recording:"Puppet" AND artist:(them)')
+
+
+class Remixes(unittest.TestCase):
+    def test_which_extras_name_a_remix(self):
+        for title, name in (("Close to Me (Ester Dean No Lies Remix)", {"ester", "dean", "no", "lies"}),
+                            ("Close to Me - Mokita Remix", {"mokita"}), ("Close to Me [Remix]", set()),
+                            ("Close to Me (Club Mix)", {"club"}), ("Close to Me (Remix) [feat. X]", set())):
+            self.assertEqual(art.remix_of(title), name, title)
+        for title in ("Close to Me", "Close to Me (Remastered)", "Close to Me - Remastered 2011",
+                      "Close to Me (Live)", "Close to Me (Radio Edit)", "Close to Me (Single Version)",
+                      "Close to Me (Radio Mix)", "Close to Me (Original Mix)", "Close to Me (5.1 mix)",
+                      "Close to Me (Version Mary)", "Close to Me (feat. Mix Master)", "Remix to Ignition"):
+            self.assertIsNone(art.remix_of(title), title)
+
+    def test_only_a_release_of_that_remix_will_do(self):
+        song = SONG._replace(title="Close to Me (Closer Mix)")
+        plain = search(release("album"))
+        other = search(release("other"), title="Close to Me (Acid remix)")
+        self.assertEqual(art.candidates(plain, song), [])
+        self.assertEqual(art.candidates(other, song), [])
+        single = release("single", "Close to Me", "Single", secondary=["Remix"])
+        for data in (search(single, title="Close to Me (Closer mix)"), search(single, disambiguation="Closer Mix"),
+                     search(release("single", "Close to Me (Closer Mix)", "Single", secondary=["Remix"]))):
+            self.assertEqual(art.candidates(data, song), ["single"])
+
+    def test_a_bracket_that_is_no_remix_loses_nothing(self):
+        for title in ("Close to Me (Remastered)", "Close to Me (Live)", "Close to Me (Radio Edit)"):
+            self.assertEqual(art.candidates(search(release("x")), SONG._replace(title=title)), ["x"], title)
+
+    def test_an_answer_kept_before_remixes_were_told_apart_is_not_used(self):
+        self.assertEqual(SONG.key, "the cure\nclose to me\n")
+        self.assertTrue(SONG._replace(title="Close to Me (Closer Mix)").key.endswith("\nremix"))
 
 
 class Find(unittest.TestCase):
@@ -215,7 +254,7 @@ class Background(unittest.TestCase):
         release_it = threading.Event()
         finder = art.Finder(lambda song: release_it.wait(5) and "https://example.org/a.jpg")
         finder.want("Test FM", SONG)
-        self.assertEqual(finder.known(SONG), "")
+        self.assertIsNone(finder.known(SONG))
         release_it.set()
         settled(finder)
         self.assertEqual(finder.known(SONG), "https://example.org/a.jpg")
@@ -295,6 +334,18 @@ class Cards(unittest.TestCase):
         self.assertNotIn("art", over)
         own = live.station_row(PLAIN, self.entry({**PLAYING, "art": "https://example.org/own.jpg"}), {}, 1, cover=url)
         self.assertEqual(own["art"], "https://example.org/own.jpg")
+
+    def test_where_ours_comes_first_theirs_waits_and_then_stands_in(self):
+        theirs, ours = "https://example.org/theirs.jpg", "https://example.org/ours.jpg"
+        entry = self.entry({**PLAYING, "art": theirs, "started": 0, "duration": 600})
+        shown = lambda cover, at: live.station_row(OURS_FIRST, entry, {}, at, cover=cover).get("art")
+        self.assertEqual(shown(ours, 1), ours)
+        self.assertIsNone(shown(None, 1))                   # still looking: nothing flashes up
+        self.assertIsNone(shown(None, art.HOLD - 1))
+        self.assertEqual(shown(None, art.HOLD), theirs)     # a catalogue that does not answer
+        self.assertEqual(shown("", 1), theirs)              # we found none
+        self.assertEqual(live.station_row(OURS_FIRST, entry, {}, 1, cover=None)["title"], PLAYING["title"])
+        self.assertEqual(live.station_row(PLAIN, entry, {}, 1, cover=None)["art"], theirs)
 
     def test_the_cache_asks_in_the_background_and_shows_what_came(self):
         finder = art.Finder(lambda song: "https://example.org/a.jpg")

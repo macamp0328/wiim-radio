@@ -94,6 +94,19 @@ class Rounds(unittest.TestCase):
         self.assertEqual(len(looked), art.LOOKUPS)
         self.assertEqual(self.entry()["info"]["title"], "Puppet")
 
+    def test_where_ours_comes_first_the_stations_art_is_looked_up_past_and_is_the_fallback(self):
+        first = self.one = Station(1, "One FM", "City", "tag", "q", "https://example.org/1", "icy",
+                                   traits={"art_first": "lookup"})
+        self.says["One FM"] = song("Puppet", art="https://example.org/theirs.jpg")
+
+        def busy(found):
+            raise art.Busy(1)
+
+        self.round(look=busy)
+        self.assertIsNone(poller.cover_of(first, self.store.station("One FM")))         # not found out
+        self.round(look=lambda found: "")
+        self.assertEqual(poller.cover_of(first, self.store.station("One FM")), "")      # none: theirs shows
+
     def test_a_busy_catalogue_does_not_cost_a_song_its_sleeve(self):
         self.says["One FM"] = song("Puppet")
 

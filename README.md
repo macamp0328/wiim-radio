@@ -560,15 +560,19 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
 
 ### Cover art
 
-A station's own cover art is always used (KEXP, WXYC, The Current, WXPN and 104.5 Dave FM send
-it; WWOZ and KUTX have a field for it that was empty on every play looked at). For any other song
+A station's own cover art is used (KEXP, WXYC, The Current and WXPN send it; WWOZ and KUTX have
+a field for it that was empty on every play looked at). 104.5 Dave FM sends it too, but once sent a
+tribute album's sleeve, so there On Air's own lookup comes first and the station's picture stands in
+where that finds nothing. Its card goes without a picture while we look, for a minute from when the
+song was first heard at most. For any other song
 On Air looks the sleeve up by artist and title, preferring the album the feed names, in
 MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is
 shown, so the picture can arrive a little after it does. The page shows cover art on the lock
 screen only.
 
 No art is better than wrong art: a compilation, a live recording or a various-artists collection is
-only used when the station names that very album, and nothing is looked up for WFMT, whose stream
+only used when the station names that very album. A feed that names a remix gets a sleeve only from
+a release with that very remix on it, and most often none. Nothing is looked up for WFMT, whose stream
 gives the composer, so any recording of the piece would look like a match. Programmes and talk are
 never looked up. Each song is looked up once and a miss is remembered.
 
@@ -576,7 +580,8 @@ Scored on 22 Dec 2026 against 95 songs from the stations of that day that sent n
 WYEP, WBGO, WNCU and WQXR): 64 got a sleeve, 8 were WQXR's and are never looked up, and 23 got
 none. The sleeves were looked at where the same one had come up in a first pass (52); the other 12
 were judged by the album's name, and none seemed wrong. Four show a real release of the song that
-is not the album the station named. Apple's iTunes search would have found about 73 of the same
+is not the album the station named. A play of 23 Dec that named a remix (Cardi B, "I Like It (Ester
+Dean No Lies Remix)") used to get the sleeve of an instrumental release, and now gets none. Apple's iTunes search would have found about 73 of the same
 87, faster and more reliably, but Apple only allows its artwork to be used to promote its own
 store. `tests/test_art.py`
 holds the plays and the answers.

@@ -263,11 +263,14 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
             _fault(f"{want['item']['name']}: cover art not written", e)
 
 
-def cover_of(st: Station, item: dict) -> str:
-    """The art looked up for the song in a station's kept item, or ""."""
+def cover_of(st: Station, item: dict) -> Optional[str]:
+    """The art looked up for the song in a station's kept item, "" for none, or None where that
+    has not been found out."""
     song = art.subject(st, (item.get("entry") or {}).get("info") or {})
+    if not song:
+        return ""
     known = item.get("art") or {}
-    return known.get("url", "") if song and known.get("key") == song.key else ""
+    return known.get("url") if known.get("key") == song.key else None
 
 
 def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
