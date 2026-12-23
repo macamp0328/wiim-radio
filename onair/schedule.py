@@ -421,15 +421,20 @@ def parse_wncu_shows(rows) -> Dict[str, str]:
     return notes
 
 
+def _zone_or_own(zone: str, st: Station) -> str:
+    """The zone a source says its times are in, or the station's where it gives none that is known."""
+    try:
+        ZoneInfo(zone)
+        return zone
+    except Exception:                           # no zone given, or one this Mac does not know
+        return st.trait("feed_zone") or "America/New_York"
+
+
 def fetch_wncu(st: Station, now: float) -> List[Show]:
     slots, zone = parse_wncu(nowplaying.http_json("https://www.wncu.org/wp-json/onair/v1/schedule", PAGE_WAIT))
     _noted(st, now, slots, lambda: parse_wncu_shows(
         nowplaying.http_json("https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content", PAGE_WAIT)))
-    try:
-        ZoneInfo(zone)
-    except Exception:                           # no zone given, or one this Mac does not know
-        zone = st.trait("feed_zone") or "America/New_York"
-    return weekly(slots, zone, *span(now, GUIDE_SLOW_SECONDS))
+    return weekly(slots, _zone_or_own(zone, st), *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wwoz(page: str) -> List[Slot]:
@@ -471,6 +476,167 @@ def parse_wwoz(page: str) -> List[Slot]:
 
 def fetch_wwoz(st: Station, now: float) -> List[Show]:
     return weekly(parse_wwoz(nowplaying.http_get("https://www.wwoz.org/schedule", PAGE_WAIT)), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wfmu(page: str) -> List[Slot]:
+    """WFMU's week is one table on its site: a row per half hour from 6 AM, a column per day from
+    Monday, and a show's cell stretched down over the rows it lasts. The rows past midnight belong
+    to the next day. A table that does not add up to whole days is a page that has changed."""
+    found = re.search(r"(?is)<table\b.*?</table>", page)
+    rows = re.split(r"(?i)<tr\b[^>]*>", found.group(0))[1:] if found else []
+    days = [[_text(c).lower() for c in re.findall(r'(?is)<th class="day">(.*?)</th>', row)] for row in rows]
+    head = next((i for i, names in enumerate(days) if [n for n in names if n in DAYS] == list(DAYS)), None)
+    body = []
+    for row in rows[head + 1:] if head is not None else []:
+        if re.search(r"(?i)<th\b", row):
+            break                               # the days again, under the table
+        body.append(row)
+    opening = re.search(r'class="hour">\s*(\d{1,2})\s*([ap]m)\s*<', body[0]) if body else None
+    first = clock_minutes(f"{opening.group(1)}:00{opening.group(2)}") if opening else None
+    if first is None or 1440 % len(body):
+        return []
+    step, busy, slots = 1440 // len(body), [0] * 7, []
+    for number, row in enumerate(body):
+        cells = [c for c in re.findall(r"(?s)<td\b([^>]*)>(.*?)</td>", row) if 'class="program"' in c[0]]
+        for column in range(7):
+            if busy[column]:
+                busy[column] -= 1
+                continue
+            if not cells:
+                return []
+            attributes, inner = cells.pop(0)
+            rowspan = re.search(r'rowspan="(\d+)"', attributes)
+            length = int(rowspan.group(1)) if rowspan else 1
+            busy[column] = length - 1
+            begins = first + number * step
+            for offset, ends, title, host, about in _wfmu_cell(inner, begins % 1440, length * step):
+                day, minutes = (column + (begins + offset) // 1440) % 7, (begins + offset) % 1440
+                slot = {"day": day, "start": minutes, "end": minutes + ends - offset, "title": title, "host": host}
+                _say(slot, about)
+                slots.append(slot)
+        if cells:
+            return []
+    return [] if any(busy) else slots
+
+
+def _wfmu_cell(inner: str, begins: int, length: int) -> List[Tuple[int, int, str, str, str]]:
+    """The shows in one cell as (minutes into it, where it ends, title, host, about). A cell shared
+    by two shows says when each has it, "(3 - 3:01)", on a twelve-hour clock. Where it does not
+    say, both are named."""
+    parts = []
+    for piece in re.split(r'<span class="show-title">', inner)[1:]:
+        name = re.search(r"(?s)<a\b([^>]*)>(.*?)</a>", piece)
+        if not name or not _text(name.group(2)):
+            continue
+        said = re.search(r'title="([^"]*)"', name.group(1))
+        hosts = re.search(r'(?s)<span class="djs">(.*?)</span>', piece)
+        host = re.sub(r"^with\s+", "", _text(hosts.group(1))) if hosts else ""
+        about = about_text(html.unescape(said.group(1)).split("Click here")[0]) if said else ""
+        hours = re.search(r"\(\s*(\d{1,2})(?::(\d\d))?\s*-\s*(\d{1,2})(?::(\d\d))?\s*\)", piece)
+        parts.append((_text(name.group(2)), host, about, hours))
+    if len(parts) < 2:
+        return [(0, length, title, host, about) for title, host, about, _ in parts]
+    shows = []
+    for title, host, about, hours in parts:
+        if not hours:
+            break
+        first, last = (int(h) % 12 * 60 + int(m or 0) for h, m in (hours.group(1, 2), hours.group(3, 4)))
+        offset = (first - begins) % 720
+        ends = (last - begins) % 720 or 720
+        if not offset < ends <= length:
+            break
+        shows.append((offset, ends, title, host, about))
+    if len(shows) == len(parts):
+        return shows
+    return [(0, length, " / ".join(p[0] for p in parts), ", ".join(filter(None, (p[1] for p in parts))), "")]
+
+
+def fetch_wfmu(st: Station, now: float) -> List[Show]:
+    return weekly(parse_wfmu(nowplaying.http_get("https://wfmu.org/table", PAGE_WAIT)), st.trait("feed_zone"),
+                  *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_kxlu(page: str) -> List[Slot]:
+    """KXLU draws its week as seven columns, Sunday first, each show with its times written out.
+    A page without all seven days is a page that has changed."""
+    slots: List[Slot] = []
+    for column in page.split('class="schedule-days-column"')[1:]:
+        heading = re.search(r"<h2>\s*([A-Za-z]{3})\s*</h2>", column)
+        day = next((i for i, d in enumerate(DAYS) if heading and d.startswith(heading.group(1).lower())), None)
+        for item in column.split('class="day-item-content"')[1:]:
+            name = re.search(r"(?s)<h3>(.*?)</h3>", item)
+            hours = re.search(r'<span class="time">([^<]*?)\s+-\s+([^<]*?)</span>', item)
+            if day is None or not name or not hours:
+                continue
+            first, last = clock_minutes(hours.group(1)), clock_minutes(hours.group(2), end=True)
+            # A long name is broken in two with a tag that the page writes out as text.
+            title = _text(html.unescape(name.group(1)))
+            # One that ends when it starts is a slip in the page, not a show all day long.
+            if first is not None and last is not None and first != last and title:
+                slots.append({"day": day, "start": first, "end": last, "title": title})
+    return slots if {s["day"] for s in slots} == set(range(7)) else []
+
+
+def fetch_kxlu(st: Station, now: float) -> List[Show]:
+    return weekly(parse_kxlu(nowplaying.http_get("https://kxlu.com/schedule/", PAGE_WAIT)), st.trait("feed_zone"),
+                  *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wmse(page: str) -> Tuple[List[Slot], str]:
+    """WMSE's page of shows carries its week as data, and the zone it is written in. The first day
+    is Sunday and times are seconds past midnight. Two shows listed for the same hours take turns,
+    and nothing says whose week it is, so both are named."""
+    found = re.search(r"(?s)<script[^>]*\bdata-wmse-schedule\b[^>]*>(.*?)</script>", page)
+    try:
+        data = _dict(json.loads(found.group(1))) if found else {}
+    except (ValueError, RecursionError):
+        data = {}
+    days = _list(data.get("days"))
+    if len(days) != 7:
+        return [], ""
+    slots: List[Slot] = []
+    for number, listed in enumerate(days):
+        hours: Dict[Tuple[int, int], List[Tuple[str, str]]] = {}
+        for show in map(_dict, _list(listed)):
+            first, last, title = show.get("start"), show.get("end"), _words(show.get("title"))
+            if title and all(type(t) is int and 0 <= t <= 86400 for t in (first, last)) and first < 86400 and first != last:
+                hours.setdefault((first // 60, last // 60), []).append((title, _words(show.get("djs"))))
+        for (first, last), shows in hours.items():
+            slots.append({"day": (number - 1) % 7, "start": first, "end": last,
+                          "title": " / ".join(title for title, _ in shows),
+                          "host": ", ".join(filter(None, (host for _, host in shows)))})
+    return slots, _words(data.get("tz"))
+
+
+def fetch_wmse(st: Station, now: float) -> List[Show]:
+    slots, zone = parse_wmse(nowplaying.http_get("https://wmse.org/the-shows/", PAGE_WAIT))
+    return weekly(slots, _zone_or_own(zone, st), *span(now, GUIDE_SLOW_SECONDS))
+
+
+def parse_wnxp(page: str) -> List[Slot]:
+    """WNXP's schedule page holds its week twice, as a grid and as a list for each day. The list is
+    read. A page without all seven days is a page that has changed."""
+    slots: List[Slot] = []
+    for column in page.split('class="mptt-column-title"')[1:]:
+        heading = re.match(r"\s*>\s*([A-Za-z]+)\s*<", column)
+        name = heading.group(1).lower() if heading else ""
+        if name not in DAYS:
+            continue
+        for item in column.split('class="mptt-list-event"')[1:]:
+            item = item.split("</li>")[0]
+            first = re.search(r'<time datetime="([^"]*)" class="timeslot-start"', item)
+            last = re.search(r'<time datetime="([^"]*)" class="timeslot-end"', item)
+            linked = re.search(r'(?s)<a\b[^>]*class="mptt-event-title"[^>]*>(.*?)</a>', item)
+            title = _text(linked.group(1) if linked else item.partition(">")[2].split("<p")[0])
+            first, last = clock_minutes(first.group(1) if first else ""), clock_minutes(last.group(1) if last else "", end=True)
+            if title and first is not None and last is not None and first != last:
+                slots.append({"day": DAYS.index(name), "start": first, "end": last, "title": title})
+    return slots if {s["day"] for s in slots} == set(range(7)) else []
+
+
+def fetch_wnxp(st: Station, now: float) -> List[Show]:
+    return weekly(parse_wnxp(nowplaying.http_get("https://wnxp.org/schedule/", PAGE_WAIT)), st.trait("feed_zone"),
+                  *span(now, GUIDE_SLOW_SECONDS))
 
 
 # ---- Stations read from a web page, day by day ---------------------------------------
@@ -669,6 +835,15 @@ GUIDES: Dict[str, Reader] = {
     "wncu": Reader(fetch_wncu, "The station's weekly schedule", every=GUIDE_SLOW_SECONDS, limit=REGULAR_WEEK,
                    recall=recall_about),
     "wwoz": Reader(fetch_wwoz, "The weekly table on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
+                   limit=REGULAR_WEEK),
+    "wfmu": Reader(fetch_wfmu, "The weekly table on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
+                   limit=REGULAR_WEEK),
+    "kxlu": Reader(fetch_kxlu, "The weekly grid on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
+                   limit=REGULAR_WEEK),
+    "wmse": Reader(fetch_wmse, "The weekly schedule inside the station's page of shows", scraped=True,
+                   every=GUIDE_SLOW_SECONDS,
+                   limit="It is the station's regular week. Shows that take turns in one slot are both named."),
+    "wnxp": Reader(fetch_wnxp, "The weekly timetable on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
                    limit=REGULAR_WEEK),
     "wqxr": Reader(fetch_wqxr, "The station's schedule page for each day", scraped=True),
     "wfuv": Reader(fetch_wfuv, "The next few shows on the station's home page", scraped=True, recall=recall_wfuv,

@@ -691,6 +691,180 @@ class CurrentTests(unittest.TestCase):
         self.assertEqual(len(shows), 3)
 
 
+# Cut down from what each station's own page held on 23 Dec 2026.
+def wfmu_cell(rowspan: int, *shows: str) -> str:
+    return f'<td rowspan="{rowspan}" colspan="1" align="center" class="program">' + '<div></div>'.join(shows) + "</td>"
+
+
+def wfmu_show(title: str, host: str = "", said: str = "", hours: str = "") -> str:
+    with_ = f"<br>with\n{host}\n" if host else ""
+    return (f'<span class="show-title">\n<a href="/playlists/XX" class="show-title-link" title="{said}">{title}</a>\n</span>\n'
+            f'{hours}\n<span class="djs">\n{with_}</span>\n<br>\n<span class="program_time">\nx\n</span>')
+
+
+def wfmu_page(days=("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"), rows: int = 48) -> str:
+    """WFMU's table: from 6 AM, one show a day until 3 PM, a shared cell until 6 PM, then one show
+    until 9 PM, one until 3 AM and one until 6 AM."""
+    head = "<TR>\n<TH class=\"day\">&nbsp;</TH>\n" + "".join(f'<th class="day">{d}</th>\n' for d in days) + "</tr>\n"
+    cells = {0: [wfmu_cell(18, wfmu_show("Wake", "Clay Pigeon",
+                                         "A morning show &amp; more.\nClick here to subscribe.")) for _ in range(7)],
+             18: [wfmu_cell(6, wfmu_show("Jim Price", hours="(3 - 3:01)"), wfmu_show("Scott Williams", hours="(3:01 - 6)"))
+                  for _ in range(7)],
+             24: [wfmu_cell(6, wfmu_show("Three Chord Monte", "Joe")) for _ in range(7)],
+             30: [wfmu_cell(12, wfmu_show("Sydney")) for _ in range(7)],
+             42: [wfmu_cell(6, wfmu_show("Tastefully Yours")) for _ in range(7)]}
+    body = ""
+    for row in range(rows):
+        hour = '<td align="center" valign="top" class="hour">6am</td>\n' if row == 0 else ""
+        body += f"<tr>\n{hour}{''.join(cells.get(row, []))}</tr>\n"
+    foot = '<tr><TH class="hour">6am</TH>' + "".join(f'<th class="day">{d}</th>' for d in days) + "</tr>"
+    return f'<html><TABLE border=1><CAPTION>Program Schedule</CAPTION>\n{head}{body}{foot}</TABLE></html>'
+
+
+def kxlu_item(title: str, hours: str) -> str:
+    return (f'<div class="day-item start-0-0"><div class="day-item-content" data-tooltip-content="#t">'
+            f'<div class="day-item-frame"><span></span></div>\n<h3>{title}</h3>\n<span class="time">{hours}</span>\n</div>'
+            f'<div class="day-item-tooltip"><h4>{title}</h4><span class="time">SUN: {hours}</span></div></div>')
+
+
+def kxlu_page(days=("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")) -> str:
+    columns = ""
+    for day in days:
+        items = (kxlu_item("In a Dream with &lt;br&gt;Mystic Pete", "12:00 AM - 2:00 AM")
+                 + kxlu_item("Many Voices Replay", "12:28 AM - 12:28 AM")
+                 + kxlu_item("Ned&#039;s Mystery Machine", "9:00 PM - 11:00 PM")
+                 + kxlu_item(f"Stray Pop {day}", "11:00 PM - 12:00 AM"))
+        columns += (f'<div class="swiper-slide"><div class="schedule-days-column">\n<div class="day-header">\n<h2>{day}</h2>\n'
+                    f'</div><div class="day-items">{items}</div></div></div>')
+    return f'<html><section class="schedule-grid">{columns}</section></html>'
+
+
+def wmse_show(start: int, end: int, title: str, djs: str = "") -> dict:
+    return {"start": start * 3600, "end": end * 3600, "title": title, "djs": djs, "genre": ""}
+
+
+def wmse_data(tz: str = "America/Chicago") -> dict:
+    """A week that is the same every day but for Sunday, listed first and in no order."""
+    day = [wmse_show(21, 24, "Into Battle!!", "Jason and Edgar"), wmse_show(0, 3, "Mondo Radio"),
+           wmse_show(6, 9, "Dark Entry", "Ann"), wmse_show(6, 9, "Chillosophy", "Bo")]
+    return {"tz": tz, "days": [[wmse_show(6, 8, "Sunday Morning Jazz")]] + [day] * 6}
+
+
+def wmse_page(data) -> str:
+    return f'<html><script type="application/json" data-wmse-schedule>{json.dumps(data)}</script></html>'
+
+
+def wnxp_event(title: str, first: str, last: str, linked: bool = True) -> str:
+    name = f'<a title="{title}" href="/x/" class="mptt-event-title">\n{title}\t</a>' if linked else title
+    return (f'<li class="mptt-list-event" data-event-id="x"\n>\n{name}\t<p class="timeslot">\n'
+            f'<time datetime="{first}" class="timeslot-start">a</time>\n<span class="timeslot-delimiter"> - </span>\n'
+            f'<time datetime="{last}" class="timeslot-end">b</time>\n</p>\n</li>')
+
+
+def wnxp_page(days=("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")) -> str:
+    day = (wnxp_event("Music Mix", "00:00", "06:00", linked=False) + wnxp_event("Celia Gregory", "07:00", "11:00")
+           + wnxp_event("Music Mix", "22:00", "00:00", linked=False) * 2)
+    return "<html>" + "".join(f'<div class="mptt-column">\n<h3 class="mptt-column-title">{d}</h3>\n'
+                              f'<ul class="mptt-events-list">{day}</ul></div>' for d in days) + "</html>"
+
+
+class WfmuTests(unittest.TestCase):
+    def test_the_table_becomes_a_week_from_six_in_the_morning(self):
+        slots = schedule.parse_wfmu(wfmu_page())
+        self.assertEqual(slots[0], {"day": 0, "start": 360, "end": 900, "title": "Wake", "host": "Clay Pigeon",
+                                    "about": "A morning show & more."})
+        self.assertEqual(len(slots), 42)
+
+    def test_a_cell_two_shows_share_says_when_each_has_it(self):
+        monday = [s for s in schedule.parse_wfmu(wfmu_page()) if s["day"] == 0]
+        self.assertEqual([(s["start"], s["end"], s["title"]) for s in monday if s["title"] in ("Jim Price", "Scott Williams")],
+                         [(900, 901, "Jim Price"), (901, 1080, "Scott Williams")])
+
+    def test_a_shared_cell_that_says_no_hours_names_both(self):
+        page = wfmu_page().replace("(3 - 3:01)", "").replace("(3:01 - 6)", "")
+        self.assertIn((900, 1080, "Jim Price / Scott Williams"),
+                      [(s["start"], s["end"], s["title"]) for s in schedule.parse_wfmu(page)])
+
+    def test_the_hours_after_midnight_belong_to_the_next_day(self):
+        slots = schedule.parse_wfmu(wfmu_page())
+        self.assertIn((0, 1260, 1620, "Sydney"), [(s["day"], s["start"], s["end"], s["title"]) for s in slots])
+        # Sunday night's last show is Monday morning's.
+        self.assertIn((0, 180), [(s["day"], s["start"]) for s in slots if s["title"] == "Tastefully Yours"])
+
+    def test_jersey_city_time(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=wfmu_page()):
+            shows = schedule.fetch_wfmu(station("wfmu"), NOW)
+        self.assertIn(("21 02:00", "21 08:00", "Sydney"), brief(shows))        # Sunday 9 PM to Monday 3 AM
+
+    def test_a_page_that_has_changed_gives_nothing(self):
+        for page in ("", "<html>A new site</html>", wfmu_page(days=("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")),
+                     wfmu_page(rows=47), wfmu_page().replace(">6am</td>", ">dawn</td>"),
+                     wfmu_page().replace('rowspan="18"', 'rowspan="12"', 1)):
+            self.assertEqual(schedule.parse_wfmu(page), [])
+
+
+class KxluTests(unittest.TestCase):
+    def test_seven_columns_from_sunday(self):
+        slots = schedule.parse_kxlu(kxlu_page())
+        self.assertEqual(slots[:3], [{"day": 6, "start": 0, "end": 120, "title": "In a Dream with Mystic Pete"},
+                                     {"day": 6, "start": 1260, "end": 1380, "title": "Ned's Mystery Machine"},
+                                     {"day": 6, "start": 1380, "end": 0, "title": "Stray Pop SUN"}])
+        self.assertNotIn("Many Voices Replay", [s["title"] for s in slots])    # it ends as it starts
+
+    def test_los_angeles_time_over_midnight(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=kxlu_page()):
+            shows = schedule.fetch_kxlu(station("kxlu", "America/Los_Angeles"), NOW)
+        self.assertIn(("21 07:00", "21 08:00", "Stray Pop SUN"), brief(shows))     # 11 PM to midnight on Sunday
+
+    def test_a_page_that_has_changed_gives_nothing(self):
+        for page in ("", "<html>A new site</html>", kxlu_page(days=("SUN", "MON")),
+                     kxlu_page().replace("day-item-content", "show")):
+            self.assertEqual(schedule.parse_kxlu(page), [])
+
+
+class WmseTests(unittest.TestCase):
+    def test_the_data_in_the_page_becomes_a_week_from_sunday(self):
+        slots, zone = schedule.parse_wmse(wmse_page(wmse_data()))
+        self.assertEqual(zone, "America/Chicago")
+        self.assertEqual(slots[0], {"day": 6, "start": 360, "end": 480, "title": "Sunday Morning Jazz", "host": ""})
+        self.assertIn({"day": 0, "start": 360, "end": 540, "title": "Dark Entry / Chillosophy", "host": "Ann, Bo"}, slots)
+
+    def test_milwaukee_time_up_to_midnight(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=wmse_page(wmse_data())):
+            shows = schedule.fetch_wmse(station("wmse", "America/New_York"), NOW)
+        self.assertIn(("22 03:00", "22 06:00", "Into Battle!!"), brief(shows))     # Monday 9 PM to midnight
+
+    def test_a_zone_nobody_knows_falls_back_to_the_station_s(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=wmse_page(wmse_data("Mars/Olympus_Mons"))):
+            shows = schedule.fetch_wmse(station("wmse", "America/New_York"), NOW)
+        self.assertIn(("22 02:00", "22 05:00", "Into Battle!!"), brief(shows))
+
+    def test_a_page_that_has_changed_gives_nothing(self):
+        for page in ("", "<html>A new site</html>", wmse_page({"days": []}), wmse_page([1]),
+                     wmse_page(wmse_data()).replace("data-wmse-schedule", "data-week"),
+                     '<script data-wmse-schedule>{"days":' + "[" * 100000 + "</script>"):
+            self.assertEqual(schedule.parse_wmse(page), ([], ""))
+
+
+class WnxpTests(unittest.TestCase):
+    def test_the_lists_become_a_week(self):
+        slots = schedule.parse_wnxp(wnxp_page())
+        self.assertEqual(slots[:3], [{"day": 0, "start": 0, "end": 360, "title": "Music Mix"},
+                                     {"day": 0, "start": 420, "end": 660, "title": "Celia Gregory"},
+                                     {"day": 0, "start": 1320, "end": 0, "title": "Music Mix"}])
+
+    def test_nashville_time_over_midnight_and_a_show_listed_twice(self):
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=wnxp_page()):
+            shows = schedule.tidy(schedule.fetch_wnxp(station("wnxp", "America/Chicago"), NOW), NOW)
+        # Sunday 10 PM to Monday 6 AM is one show.
+        self.assertIn(("21 04:00", "21 12:00", "Music Mix"), brief(shows))
+
+    def test_a_page_that_has_changed_gives_nothing(self):
+        for page in ("", "<html>A new site</html>", wnxp_page(days=("Monday",)),
+                     wnxp_page().replace("mptt-list-event", "event")):
+            self.assertEqual(schedule.parse_wnxp(page), [])
+
+
 class DamagedAnswerTests(unittest.TestCase):
     """Whatever a station's site sends, a parser gives back what it can and never raises. Each
     sample is damaged thousands of ways: every piece of a JSON answer swapped for something of
@@ -771,6 +945,13 @@ class DamagedAnswerTests(unittest.TestCase):
         self.survives(lambda p: schedule.parse_wfuv(p, NOW, "America/New_York"), self.damaged_pages(ScrapedDayTests.WFUV))
         self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.TODAY))
         self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.LAST_SUNDAY))
+
+    def test_the_new_stations_pages(self):
+        self.survives(schedule.parse_wfmu, self.damaged_pages(wfmu_page(), scribbled=150))
+        self.survives(schedule.parse_kxlu, self.damaged_pages(kxlu_page()))
+        self.survives(schedule.parse_wmse, self.damaged_pages(wmse_page(wmse_data())), "America/Chicago")
+        self.survives(lambda d: schedule.parse_wmse(wmse_page(d)), self.damaged_answers(wmse_data()), "America/Chicago")
+        self.survives(schedule.parse_wnxp, self.damaged_pages(wnxp_page()))
 
     def test_wncu_naming_a_zone_nobody_knows_falls_back_to_the_station_s(self):
         answer = dict(WeeklySourceTests.WNCU, tz="Mars/Olympus_Mons")
@@ -1144,7 +1325,7 @@ class ReaderListTests(unittest.TestCase):
 
     def test_the_readers_that_scrape_are_the_ones_that_read_web_pages(self):
         self.assertEqual(sorted(name for name, reader in schedule.GUIDES.items() if reader.scraped),
-                         ["current", "wfuv", "wqxr", "wwoz"])
+                         ["current", "kxlu", "wfmu", "wfuv", "wmse", "wnxp", "wqxr", "wwoz"])
 
 
 if __name__ == "__main__":
