@@ -137,8 +137,9 @@ def candidates(data: dict, song: Song) -> List[str]:
     return sorted(found, key=found.get)
 
 
-def search_url(song: Song, with_album: bool) -> str:
-    """The search for a recording of the song, and with `with_album` only those on the album named."""
+def search_url(song: Song, with_album: bool, studio: bool = False) -> str:
+    """The search for a recording of the song: with `with_album` only those on the album named, and
+    with `studio` none that is on a live release."""
     plain = lambda text: re.sub(r"[(\[].*?[)\]]", " ", text)
     title = _GUEST.split(plain(song.title.split(" - ")[0]))[0]
     said = lambda text: '"' + " ".join(text.replace("\\", " ").replace('"', " ").split()) + '"'
@@ -146,6 +147,8 @@ def search_url(song: Song, with_album: bool) -> str:
     query = f"recording:{said(title)} AND artist:({names})"
     if with_album:
         query += f" AND release:{said(plain(song.album))}"
+    if studio:
+        query += " AND NOT secondarytype:live"
     return SEARCH + urllib.parse.urlencode({"query": query, "fmt": "json", "limit": 100})
 
 
@@ -167,7 +170,7 @@ class Busy(Exception):
 _turn = threading.Lock()
 _asked_at = 0.0
 _hold = 0.0                                     # asked nothing before this, after a "busy"
-_answered: Dict[tuple, List[str]] = {}          # searches that did answer, so none is asked twice
+_answered: Dict[tuple, tuple] = {}              # searches that did answer, so none is asked twice
 
 
 def _retry_after(e: urllib.error.HTTPError) -> float:
@@ -208,17 +211,18 @@ def search(url: str, timeout: float = 6) -> dict:
     raise Busy(wait)
 
 
-def _groups(song: Song, with_album: bool) -> List[str]:
-    """`candidates` of one search. An answer is kept, so that a lookup cut short by a busy
-    catalogue takes up where it left off."""
-    url = search_url(song, with_album)
-    groups = _answered.get((url, song.key))
-    if groups is None:
-        groups = candidates(search(url), song)
+def _groups(song: Song, with_album: bool, studio: bool = False) -> tuple:
+    """`candidates` of one search, and whether MusicBrainz held results back (it sends 100 at most).
+    An answer is kept, so that a lookup cut short by a busy catalogue takes up where it left off."""
+    url = search_url(song, with_album, studio)
+    found = _answered.get((url, song.key))
+    if found is None:
+        data = search(url)
+        found = candidates(data, song), (data.get("count") or 0) > len(data.get("recordings") or [])
         if len(_answered) >= KEPT:
             _answered.clear()
-        _answered[(url, song.key)] = groups
-    return groups
+        _answered[(url, song.key)] = found
+    return found
 
 
 def has_sleeve(url: str, timeout: float = 6) -> bool:
@@ -240,11 +244,23 @@ def find(song: Song) -> str:
     if not nowplaying.words(_artist(song.artist)) or not nowplaying._song(song.title):
         return ""           # "The The", "!!!": nothing to search for, and nothing could match
     groups: List[str] = []
+    cut = False
     if nowplaying.words(song.album):
-        groups = _groups(song, True)
+        groups = _groups(song, True)[0]
     if not groups:
-        groups = _groups(song, False)
-    for group in groups[:SLEEVES]:
+        groups, cut = _groups(song, False)
+    url = _sleeve(groups[:SLEEVES])
+    # A much played song has more recordings than one answer holds, mostly concerts, and which
+    # hundred come back changes from one asking to the next: ask again without the live ones.
+    if not url and cut and not re.search(r"\blive\b", f"{song.title} {song.album}", re.I):
+        studio = _groups(song, False, studio=True)[0]
+        url = _sleeve([group for group in studio if group not in groups[:SLEEVES]][:SLEEVES])
+    return url
+
+
+def _sleeve(groups: List[str]) -> str:
+    """The first of these release groups' sleeves that the archive has, or ""."""
+    for group in groups:
         url = COVER.format(group)
         if has_sleeve(url):
             return url
