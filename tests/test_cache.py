@@ -13,7 +13,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard                 # noqa: E402
-from onair.stations import STATIONS    # noqa: E402
+from onair import live                  # noqa: E402
+from onair.stations import STATIONS, Station    # noqa: E402
 
 
 class CacheAgeTests(unittest.TestCase):
@@ -77,6 +78,59 @@ class CacheAgeTests(unittest.TestCase):
         self.feed_answers.set()
         first.join(timeout=5)
         self.assertEqual(self.calls, 1)
+
+
+class GentleSourceTests(unittest.TestCase):
+    """Stations whose source is asked once a minute at most, and those that take turns at one site."""
+
+    def setUp(self):
+        self.asked, self.go = [], threading.Event()
+        self.go.set()
+
+        def fake(st):
+            if st.feed == "spinitron":
+                self.go.wait(5)
+            self.asked.append(st.name)
+            if st.name == "Down":
+                raise OSError("down")
+            return {"artist": "Artist", "title": f"Song on {st.name}"}
+
+        patcher = mock.patch.object(dashboard.nowplaying, "now_playing", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.go.set)
+
+    def cache(self, *stations):
+        return dashboard.NowPlayingCache([Station(i, name, "City", "tag", "q", f"https://example.org/{i}", feed)
+                                          for i, (name, feed) in enumerate(stations, 1)])
+
+    def test_a_page_that_asks_often_does_not_ask_them_often(self):
+        cache = self.cache(("Often", "kexp"), ("Seldom", "icy"))
+        cache.refresh()
+        cache.refresh()
+        self.assertEqual(sorted(self.asked), ["Often", "Often", "Seldom"])
+        cache._answered[2] -= live.SELDOM_SECONDS
+        cache.refresh()
+        self.assertEqual(self.asked.count("Seldom"), 2)
+        self.assertEqual(cache.snapshot()["stations"][1]["title"], "Song on Seldom")
+
+    def test_a_failed_look_at_one_is_not_repeated_at_once(self):
+        self.cache(("Down", "icy")).refresh()
+        self.assertEqual(self.asked, ["Down"])
+        self.asked.clear()
+        self.cache(("Down", "kexp")).refresh()
+        self.assertEqual(self.asked, ["Down", "Down"])
+
+    def test_nobody_waits_for_those_that_take_turns(self):
+        self.go.clear()
+        cache = self.cache(("One", "spinitron"), ("Two", "spinitron"), ("Other", "kexp"))
+        rows = cache.snapshot()["stations"]
+        self.assertEqual([row.get("title") for row in rows], [None, None, "Song on Other"])
+        cache.refresh()                         # another round while they wait starts no second walk
+        self.go.set()
+        cache.wait_for_everyone(5)
+        self.assertEqual([name for name in self.asked if name != "Other"], ["One", "Two"])
+        self.assertEqual([row["title"] for row in cache.snapshot()["stations"]], ["Song on One", "Song on Two", "Song on Other"])
 
 
 class Notebook:

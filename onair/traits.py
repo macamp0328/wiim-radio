@@ -76,12 +76,14 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "What the text inside the audio stream carries: the song, nothing, or something else.",
           ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),
     Trait("stream_text_order", "order",
-          "Which comes first in the stream's text, the artist or the title.",
-          ("artist-title", "title-artist"), "artist-title",
+          "How the stream's text is laid out: the artist or the title first, 'title by artist on show', "
+          "or 'composer - work - performers - album - label'.",
+          ("artist-title", "title-artist", "title-by-artist", "composer-work"), "artist-title",
           read_by="nowplaying: fetch_icy, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
     Trait("opens_with_advert", "advert",
           "Whether a new connection to the stream opens with an advert.",
-          (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True, read_by="the status page"),
+          (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True,
+          read_by="nowplaying.fetch_icy, which listens on until the advert is over; the status page"),
     Trait("marks_breaks", "breaks",
           "Whether the stream's text announces the station's own breaks.",
           (YES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True),
@@ -206,7 +208,7 @@ def _look_problems(name: str, plain: Any) -> List[str]:
 # ---- the grid ----------------------------------------------------------------
 _BRIEF = {"": ".", NO: ".", UNKNOWN: "?", NOT_APPLICABLE: "n/a", NOT_SEEN: "not seen",
           "start_and_length": "start+length", "start_only": "start", "artist-title": ".",
-          "title-artist": "title first"}
+          "title-artist": "title first", "title-by-artist": "by", "composer-work": "composer"}
 
 
 def cell(found: Any) -> str:

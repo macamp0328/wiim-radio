@@ -1595,6 +1595,8 @@ def check() -> int:
     Exit code 1 if any of either failed."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
+    CACHE.snapshot()
+    CACHE.wait_for_everyone(90)             # some take turns at a site they share, 10 seconds apart
     for row in CACHE.snapshot()["stations"]:
         ok = row.get("note") != "Feed unavailable"
         failures += not ok

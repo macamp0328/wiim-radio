@@ -32,7 +32,9 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional
 
+from onair import guest
 from onair.stations import Station
+from onair.traits import SOMETIMES, YES
 
 Info = Dict[str, Any]
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) wiim-dashboard/1.0"
@@ -111,14 +113,26 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 
 
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
-def read_icy_title(url: str, timeout: float = 6) -> str:
-    """Return the StreamTitle from a Shoutcast/Icecast stream, or "" if it sends none."""
-    req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": "VLC/3.0"})
+OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
+ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
+
+
+def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
+    """Return the StreamTitle from a Shoutcast/Icecast stream, or "" if it sends none.
+
+    `sit_through` is for a stream that names its songs only once its opening advert is over: it is
+    listened to until then, and a TimeoutError says that the advert went on for too long."""
+    req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
+    end = time.monotonic() + ADVERT_PATIENCE
     with urllib.request.urlopen(req, timeout=timeout, context=_TLS) as r:
         interval = int(r.headers.get("icy-metaint") or 0)
         if not interval:
             return ""
-        for _ in range(2):
+        blocks, in_advert = 0, False
+        while blocks < 2 or in_advert:
+            if in_advert and time.monotonic() > end:
+                raise TimeoutError("the stream was still in its opening advert")
+            blocks += 1
             if len(r.read(interval)) < interval:
                 break
             size = r.read(1)
@@ -126,9 +140,46 @@ def read_icy_title(url: str, timeout: float = 6) -> str:
                 break
             length = size[0] * 16
             if length:
-                m = re.search(r"StreamTitle='(.*?)';", r.read(length).decode("utf-8", "replace"))
+                said = r.read(length).decode("utf-8", "replace")
+                if sit_through and OPENING_ADVERT in said:
+                    in_advert = True
+                    continue
+                m = re.search(r"StreamTitle='(.*?)';", said)
                 return m.group(1).strip() if m else ""
     return ""
+
+
+def _between_quotes(text: str) -> str:
+    return text[1:-1].strip() if len(text) > 2 and text[0] == text[-1] == '"' else text
+
+
+def parse_title_by_artist(text: str) -> Info:
+    """'"Song" by Artist on Show on WFMU', and the same without the quotes and the call sign (WKCR).
+    The joining words are always in small letters and no show there has them in its name (120 shows
+    looked at, 23 Dec 2026), so it is cut at the last of each. Anything else is not a song, and nor is
+    'Your DJ speaks over "Song" by Artist on Show on WFMU': a station that signs its text with its call
+    sign has every song wholly in quotes."""
+    text, signed = re.subn(r"\s+on [WK][A-Z]{2,3}$", "", text.strip())
+    song, on, show = text.rpartition(" on ")
+    title, by, artist = (song if on else text).rpartition(" by ")
+    whole, artist = title.strip(), artist.strip()
+    title = _between_quotes(whole)
+    if by and title and artist and not (signed and title == whole):
+        return {"title": title, "artist": artist, "show": show.strip()}
+    return {"show": show.strip()} if on else {}
+
+
+def parse_composer_work(text: str) -> Info:
+    """'Composer - work - performers - album - label' (WFMT). As WQXR's feed is read, the performers go
+    where a song's album would: they are what tells one recording from another. A work may have " - " in
+    its own name, so the last three are counted from the end. Fewer parts than five are not a piece. A programme comes with every other part empty:
+    ' - Live from London -  -  - '."""
+    parts = [p.strip() for p in f" {text} ".split(" - ")]
+    if len(parts) > 1 and parts[1] and not any(parts[:1] + parts[2:]):
+        return {"show": parts[1]}
+    if len(parts) < 5 or not parts[0] or not parts[1]:
+        return {}
+    return {"artist": parts[0], "title": " - ".join(parts[1:-3]), "album": parts[-3]}
 
 
 def parse_icy(text: str, order: str = "artist-title") -> Info:
@@ -139,6 +190,10 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
     parts = [p.strip() for p in text.split(" - ")]
     if all(p.casefold() == ADVERT for p in parts):    # every part, so a song with the word in its title stays
         return {}
+    if order == "title-by-artist":
+        return parse_title_by_artist(text)
+    if order == "composer-work":
+        return parse_composer_work(text)
     if len(parts) < 2:
         return {"title": text}
     if order == "title-artist":
@@ -147,7 +202,9 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
 
 
 def fetch_icy(st: Station) -> Info:
-    return parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
+    with guest.visit(urllib.parse.urlsplit(st.url).netloc):
+        text = read_icy_title(st.url, sit_through=st.trait("opens_with_advert") in (YES, SOMETIMES))
+    return parse_icy(text, st.trait("stream_text_order"))
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
@@ -407,6 +464,95 @@ def fetch_securenetsystems(st: Station) -> Info:
     return parse_securenetsystems(http_get(url))
 
 
+# ---- Spinitron: the public playlist page of a station whose DJs log their songs there ----
+SPINITRON = "spinitron.com"
+
+
+def _plain(markup: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", markup)).split())
+
+
+def _clock_to_epoch(text: str, tz: str, at: float) -> Optional[float]:
+    """ "10:42 AM" in `tz` as the last such moment before `at`, a few minutes' grace given."""
+    m = re.fullmatch(r"(\d{1,2}):(\d\d) ([AP])M", text)
+    if not m or not 1 <= int(m.group(1)) <= 12 or int(m.group(2)) > 59:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        now = datetime.fromtimestamp(at, ZoneInfo(tz))
+    except Exception:
+        return None
+    hour = int(m.group(1)) % 12 + (12 if m.group(3) == "P" else 0)
+    then = now.replace(hour=hour, minute=int(m.group(2)), second=0, microsecond=0)
+    if then.timestamp() > at + 300:
+        then -= timedelta(days=1)
+    return then.timestamp()
+
+
+def parse_spinitron(page: str, tz: str, at: float) -> Info:
+    """The newest song under "On air" on a station's page, and the show with its DJ. The page has times
+    to the minute, in the station's own clock (`tz`). A show with no songs logged yet gives only its
+    name, and a page with nothing on air, or one that has changed, gives nothing."""
+    _, found, block = page.partition('class="playlist-block onair"')
+    if not found:
+        return {}
+    block = block.split('class="playlist-block')[0]
+    name = re.search(r'(?s)class="show-title">(.*?)</h3>', block)
+    dj = re.search(r'(?s)class="dj-name">(.*?)</p>', block)
+    show = _plain(name.group(1)) if name else ""
+    host = re.sub(r"^With ", "", _plain(dj.group(1))) if dj else ""
+    info: Info = {"show": f"{show} with {host}" if show and host and host.lower() not in show.lower() else show or host}
+    row = re.search(r'(?s)<tr[^>]*\bdata-spin="([^"]*)"[^>]*>(.*?)</tr>', block)
+    try:
+        spin = json.loads(html.unescape(row.group(1))) if row else {}
+    except ValueError:
+        spin = {}
+    said = {key: " ".join(spin[key].split()) for key in ("s", "a", "r")
+            if isinstance(spin, dict) and isinstance(spin.get(key), str)}
+    if not said.get("s") or not said.get("a"):
+        return info
+    logged = re.search(r'(?s)class="spin-time">(.*?)</td>', row.group(2))
+    cover = re.search(r'(?s)class="spin-art">.*?<img[^>]*\bsrc="([^"]*)"', row.group(2))
+    return {"title": said["s"], "artist": said["a"], "album": said.get("r"), **info,
+            **_cover(html.unescape(cover.group(1)) if cover and "/placeholders/" not in cover.group(1) else None),
+            **_timing(_clock_to_epoch(_plain(logged.group(1)), tz, at) if logged else None)}
+
+
+def fetch_spinitron(st: Station) -> Info:
+    """`feed_arg` is the call sign the station has there."""
+    with guest.visit(SPINITRON):
+        page = http_get(f"https://{SPINITRON}/{st.feed_arg}", timeout=10)
+    return parse_spinitron(page, st.trait("feed_zone"), time.time())
+
+
+def _named(value) -> str:
+    """A name given as text, or inside a record of its own."""
+    value = value.get("name") if isinstance(value, dict) else value
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def parse_wxyc(data: Any) -> Info:
+    """WXYC's playlist as its DJs write it. The newest entry is a song (`track`), or says that the DJ is
+    talking, that a new hour or show has begun or that a show has ended: then only the show is given.
+    Few shows have a name. The rest are the DJ's own free choice, which is called Freeform here."""
+    data = data if isinstance(data, dict) else {}
+    on, entries = data.get("on_air"), data.get("entries")
+    on = on if isinstance(on, dict) else {}
+    newest = entries[0] if isinstance(entries, list) and entries and isinstance(entries[0], dict) else {}
+    show, dj = _named(on.get("show_name")) or _named(on.get("specialty")), _named(on.get("dj_name"))
+    info: Info = {"show": f"{show or 'Freeform'} with {dj}" if dj else show}
+    title, artist = _named(newest.get("track_title")), _named(newest.get("artist_name"))
+    if newest.get("entry_type") != "track" or not title or not artist:
+        return info
+    return {"title": title, "artist": artist, "album": _named(newest.get("album_title")), **info,
+            **_cover(newest.get("artwork_url")), **_timing(to_epoch(newest.get("add_time")))}
+
+
+def fetch_wxyc(st: Station) -> Info:
+    with guest.visit("api.wxyc.org"):
+        return parse_wxyc(http_json("https://api.wxyc.org/flowsheet?limit=1&page=0"))
+
+
 # ---- Song length from a public catalogue ------------------------------------
 # Four feeds say when a song started but not how long it is. Apple's free search API fills
 # that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
@@ -491,7 +637,20 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
     "icy": fetch_icy, "cadence": fetch_cadence, "composer": fetch_composer, "kexp": fetch_kexp,
     "kcrw": fetch_kcrw, "wwoz": fetch_wwoz, "wqxr": fetch_wqxr, "current": fetch_current,
     "wxpn": fetch_wxpn, "wfuv": fetch_wfuv, "securenetsystems": fetch_securenetsystems,
+    "spinitron": fetch_spinitron, "wxyc": fetch_wxyc,
 }
+SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once
+SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
+
+
+def seldom(st: Station) -> bool:
+    return st.feed in SELDOM
+
+
+def spaced(st: Station) -> bool:
+    """Must this station wait its turn at a site it shares? Then ask such stations one after another,
+    where nobody waits for them."""
+    return st.feed in SPACED
 
 
 def _between_songs(show: str) -> Info:

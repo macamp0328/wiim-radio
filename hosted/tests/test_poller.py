@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from hosted import poller, store
-from onair import art, live, nowplaying, schedule
+from onair import art, guest, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
 
@@ -112,6 +112,78 @@ class Rounds(unittest.TestCase):
         self.assertEqual(done["unwritten"], [])
         self.assertIsNone(self.store.art(art.subject(self.one, self.entry()["info"]).key))
         self.assertEqual(self.store.station("One FM")["art"]["busy"], 1)        # so others go first
+
+    def test_stations_that_take_turns_are_asked_one_by_one_and_hold_nobody_up(self):
+        turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
+                 for slot, name in ((3, "Three FM"), (4, "Four FM"))]
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+        asking = []
+
+        def ask(st):
+            if st in turns:
+                asking.append(st.name)
+                self.assertTrue(gate.wait(5))
+                self.assertEqual(self.entry("One FM")["info"]["title"], "Puppet")   # written before they answered
+            return song("Puppet")
+
+        real = poller._settle_one
+
+        def settle(store_, guide, st, *rest):
+            out = real(store_, guide, st, *rest)
+            if st is self.one:
+                self.assertEqual(asking, ["Three FM"])          # and the second waits for the first
+                gate.set()
+            return out
+
+        with mock.patch.object(poller, "_settle_one", side_effect=settle):
+            done = poller.poll(self.store, [turns[0], self.one, turns[1]], clock=lambda: self.now, ask=ask)
+        self.assertEqual((done["failed"], done["unwritten"], done["logged"]), ([], [], 3))
+        self.assertEqual(asking, ["Three FM", "Four FM"])
+
+    def test_one_whose_turn_does_not_come_is_left_as_it_was(self):
+        late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        hang = threading.Event()
+        self.addCleanup(hang.set)
+        with mock.patch.object(poller, "TURNS_SECONDS", 0.05):
+            done = poller.poll(self.store, [late], clock=lambda: self.now, ask=lambda st: hang.wait(5) and song("Late"))
+        self.assertEqual(done["failed"], [])
+        self.assertIsNone(self.store.station("Three FM"))
+
+    def test_a_refusal_outlives_the_run_and_a_welcome_ends_it(self):
+        row = {"until": NOW * 2, "times": 1, "code": 403}
+
+        def refused(st):
+            guest._store.put_refusal("example.org", row)
+            raise OSError("403")
+
+        with mock.patch.object(guest, "_refused", {}):
+            poller.poll(self.store, [self.one], clock=lambda: self.now, ask=refused)
+            self.assertEqual(self.store.refusals(), {"example.org": row})
+            asked = []
+
+            def ask(st):
+                with guest.visit("example.org"):
+                    asked.append(st)
+
+            poller.poll(self.store, [self.one], clock=lambda: self.now, ask=ask)
+            self.assertEqual(asked, [])
+            self.assertIn("refused us", self.store.station("One FM")["health"]["error"])
+        self.store.put_refusal("example.org", None)
+        self.assertEqual(self.store.refusals(), {})
+
+    def test_two_functions_take_turns_at_a_site(self):
+        self.assertTrue(self.store.claim("turn at spinitron.com", 10))      # the other one was just there
+        waits = []
+
+        def sleep(seconds):
+            waits.append(seconds)
+            self.now += seconds
+
+        with mock.patch.object(guest.time, "sleep", side_effect=sleep), mock.patch.object(guest, "_asked", {}), \
+                guest.kept_in(self.store), guest.visit("spinitron.com"):
+            pass
+        self.assertGreaterEqual(sum(waits), 10)
 
     def test_the_same_answer_twice_logs_one_song_and_keeps_when_it_was_first_heard(self):
         self.says["One FM"] = song("Puppet")
