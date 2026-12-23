@@ -9,7 +9,11 @@
  * or line width of their own, and every pair of type and background below is measured there.
  */
 :root {
-  /* ---- Colours ------------------------------------------------------------------------- */
+  /* ---- Colours -------------------------------------------------------------------------
+     Only the stations have colour (#228, docs/design/decisions.md). A colour here is a neutral
+     (OKLab chroma under 0.07) or at least 15 (OKLab distance times 100) from every part of a
+     station of any hue. Lamps, words on the dark readouts and the focus ring do not count.
+     colourRule.test.ts holds it. */
   --faceplate: #efe2c4;
   --faceplate-speckle: #dccba3;
   --ink: #2a1a2e;
@@ -23,6 +27,7 @@
   --groove: #ece2c4; /* an empty bar, waiting to fill */
   --key-cream: #fff8e6;
   --key-cream-side: #b9a77f;
+  --switch-off: #c9b88f; /* the side of a switch that is not chosen */
   --well-white: #fffdf6;
   --well-dark: #11150f;
   --well-faded: #45443a; /* the readout of a faded key */
@@ -30,20 +35,17 @@
   --readout-teal: #7fe0d4;
   --readout-cream: #ffd9b0; /* a programme, not a song */
   --readout-sand: #c9b8a4; /* and the line under it */
-  --pink: #ff7be9;
-  --pink-deep: #b2409f;
-  --amber: #ffb347;
-  --amber-deep: #c77f1e; /* the side of an amber key */
-  --amber-pale: #ffe2ad; /* a note that something needs a look */
-  --teal: #8fe3d6;
-  --teal-deep: #3f9c90;
-  --red: #ff6a4d;
-  --red-deep: #b3321c;
-  --red-hot: #ff3b1f;
+  --amber-pale: #f8e3b9; /* a note that something needs a look */
   --red-pale: #ffd0c4; /* a note that something failed */
+
+  /* Stop, the one key with a colour: a dark red no station can have */
+  --red: #6b1a1f;
+  --red-deep: #33090d;
+
+  /* Lamps. They mean the same on every station, so the colour rule does not count them */
   --led-green: #35d46a;
-  --led-amber: var(--amber);
-  --led-red: var(--red-hot);
+  --led-amber: #ffb347;
+  --led-red: #ff3b1f;
   --led-off: #6a5560;
 
   /* The ON AIR sign: its plate, and its letters lit, warming and dark */
@@ -53,10 +55,7 @@
   --sign-letter-warm: #a8929c;
   --sign-letter-off: #8b7681;
 
-  --saved-pink: #ffc2dc; /* a latched Save key */
-  --saved-pink-side: #c96a94;
-  --heart: #ff3b6b;
-  --hand-red: #8a2b1e; /* the handwritten times on paper */
+  --hand-red: #7d2316; /* the handwritten times on paper */
   --rule-blue: rgb(60 90 160 / 0.3); /* the ruled lines on paper */
   --ok-green: #c9efcf;
   --focus: #1f5fff; /* the keyboard focus ring (new: the sketches do not draw one) */

@@ -226,7 +226,7 @@ function BottomKeys({ stopped }: { stopped?: boolean }) {
         <ShareIcon />
         <span>SHARE</span>
       </Key>
-      <Key tone="teal">Guide</Key>
+      <Key>Guide</Key>
       <Key tone="red" disabled={stopped}>
         Stop
       </Key>
@@ -258,9 +258,9 @@ const TYPE = [
 
 const COLOURS = [
   ...['faceplate', 'tray', 'panel', 'paper', 'key-cream', 'groove', 'well-white', 'well-dark'],
-  ...['well-faded', 'ink', 'ink-soft', 'ink-faded', 'amber', 'amber-deep', 'amber-pale', 'teal'],
-  ...['teal-deep', 'red', 'red-deep', 'red-hot', 'red-pale', 'pink', 'pink-deep', 'saved-pink'],
-  ...['ok-green', 'led-green', 'led-off', 'shade-1', 'shade-2', 'shade-3', 'shade-4', 'shade-dark'],
+  ...['well-faded', 'ink', 'ink-soft', 'ink-faded', 'amber-pale', 'red', 'red-deep', 'red-pale'],
+  ...['ok-green', 'switch-off', 'led-green', 'led-amber', 'led-red', 'led-off'],
+  ...['shade-1', 'shade-2', 'shade-3', 'shade-4', 'shade-dark'],
 ];
 
 const longList = Array.from({ length: 14 }, (_, i) => `Song ${i + 1}, and who plays it`);
@@ -311,10 +311,9 @@ export default defineBench({
       render: () => (
         <div className="demo-row">
           <Key>Last 10</Key>
-          <Key tone="teal">Guide</Key>
           <Key tone="red">Stop</Key>
-          <Key tone="amber">Back</Key>
-          <Key tone="pink" latched aria-label="Saved">
+          <Key tone="ink">Try again</Key>
+          <Key tone="white" latched aria-label="Saved">
             Saved
           </Key>
         </div>
@@ -396,7 +395,7 @@ export default defineBench({
                 <Key
                   depth="flat"
                   latched={i === 1}
-                  tone={i === 1 ? 'pink' : 'cream'}
+                  tone={i === 1 ? 'white' : 'cream'}
                   aria-label="Save"
                 >
                   <HeartIcon filled={i === 1} size={21} />

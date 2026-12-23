@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
-from house import service, tls, upkeep, webbuild, wiim
+from house import logos, service, tls, upkeep, webbuild, wiim
 from onair import art, history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
@@ -1608,7 +1608,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def check() -> int:
     """One round of lookups, printed as a table: every feed, then every programme schedule.
-    Exit code 1 if any of either failed."""
+    Exit code 1 if any of either failed. A logo that will not do is noted after them (logos.py),
+    and is not a failure."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     CACHE.snapshot()
@@ -1626,6 +1627,10 @@ def check() -> int:
     for line, ok in schedule_lines(GUIDE, time.time()):
         failures += not ok
         print(line)
+    faults = logos.notes(CACHE.stations)
+    if faults:
+        print()
+        print("\n".join(faults))
     return 1 if failures else 0
 
 

@@ -52,7 +52,7 @@ export default defineBench({
       render: () => tray(),
     },
     {
-      name: 'Listener numbers from the server: the pink bubble shows on the keys that have one',
+      name: 'Listener numbers from the server: the bubble shows on the keys that have one',
       render: () => {
         // The sample sets carry no real listener count (#98), so give four stations one here.
         const set = sampleSet('house');

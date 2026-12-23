@@ -221,7 +221,7 @@
   padding: 0 5px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
-  background: var(--pink);
+  background: var(--key-cream);
   font: 400 var(--text-1) / 1 var(--font-label);
   white-space: nowrap;
 }
@@ -306,7 +306,7 @@
   padding: 2px 9px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 7px;
-  background: var(--pink);
+  background: var(--key-cream);
   box-shadow: 0 3px 0 var(--drop);
   font: 400 var(--text-2) / 1 var(--font-label);
   text-transform: uppercase;

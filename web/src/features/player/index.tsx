@@ -89,7 +89,7 @@ function SignalGone({
       {/* Only a station on the air itself can be caught; an older server does not say. */}
       {lost && station.look?.signal === true ? <p className="player-joke">{joke}</p> : null}
       <Key
-        tone="red"
+        tone="ink"
         className="player-again"
         onClick={retry}
         aria-label={`Try ${station.name} again on this ${deviceWord()}`}

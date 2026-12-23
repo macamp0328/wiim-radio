@@ -26,6 +26,7 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   wiim.py               WiiM HTTPS API, UPnP PlayQueue/AVTransport client, grouping, discovery
   presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
   upkeep.py             Preset drift and firmware change monitor
+  logos.py              The station logo notes in `dashboard.py --check`
   tls.py                Local Root CA and leaf cert manager (`python3 -m house.tls`)
   service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
   webbuild.py           What the committed build of the page is made from, and the check that it is whole

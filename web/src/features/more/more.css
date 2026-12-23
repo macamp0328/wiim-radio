@@ -52,7 +52,7 @@
 
 .more-streamer-state[data-look="true"] {
   border-color: var(--ink);
-  background: var(--amber);
+  background: var(--amber-pale);
 }
 
 .key.more-status-key {

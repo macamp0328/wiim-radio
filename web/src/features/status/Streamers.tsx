@@ -39,7 +39,7 @@ function Behind({ device, armed, writing, locked, onTap, onLeave }: FixProps) {
         <>
           <Key
             className="status-apply"
-            tone={armed ? 'red' : 'amber'}
+            tone={armed ? 'ink' : 'cream'}
             data-apply={device.ip}
             disabled={locked}
             onClick={onTap}

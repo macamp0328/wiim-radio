@@ -122,24 +122,26 @@
 }
 
 /* Colour. A station key takes its colours from --st-* (see station.ts), set inline. */
-.key[data-tone="teal"] {
-  --key-face: var(--teal);
-  --key-side: var(--teal-deep);
-}
-
+/* Only the stations have colour (#228): a page key is cream. Stop alone is red. A latched Save is
+   white, and a key that asks to be pressed again, or to try again, is ink. */
 .key[data-tone="red"] {
   --key-face: var(--red);
   --key-side: var(--red-deep);
 }
 
-.key[data-tone="amber"] {
-  --key-face: var(--amber);
-  --key-side: var(--amber-deep);
+.key[data-tone="ink"] {
+  --key-face: var(--ink);
+  --key-side: var(--well-dark);
 }
 
-.key[data-tone="pink"] {
-  --key-face: var(--saved-pink);
-  --key-side: var(--saved-pink-side);
+.key[data-tone="white"] {
+  --key-face: var(--well-white);
+}
+
+.key[data-tone="red"],
+.key[data-tone="ink"] {
+  /* pale enough faded that the soft ink still reads on it */
+  --key-face-faded: color-mix(in srgb, var(--key-face) 18%, var(--faceplate));
 }
 
 .key[data-tone="station"] {
@@ -189,6 +191,12 @@
   --key-lip: var(--key-side);
   transform: translateY(var(--y));
   box-shadow: var(--side);
+}
+
+/* A dark key has cream words and icons, until it is faded and takes the soft ink again. */
+.key:is([data-tone="red"], [data-tone="ink"]):not(:disabled, [aria-disabled="true"]) {
+  --icon: var(--key-cream);
+  color: var(--key-cream);
 }
 
 /* ---- Panel, Well, Led, Paper ------------------------------------------------------------ */
@@ -438,13 +446,9 @@
   animation: toastIn var(--dur-toast) var(--ease-out) both;
 }
 
+/* A warning is cream; a failure is ink, like any other word. The words say which. */
 .toast[data-tone="warn"] {
-  background: var(--amber);
-  color: var(--ink);
-}
-
-.toast[data-tone="error"] {
-  background: var(--red);
+  background: var(--key-cream);
   color: var(--ink);
 }
 
@@ -548,7 +552,7 @@
   gap: 2px;
   min-height: var(--tap);
   padding: 8px 12px;
-  border: var(--border-mid) dashed var(--amber-deep);
+  border: var(--border-mid) dashed var(--ink-soft);
   border-radius: var(--radius-small);
   background: var(--light-1);
   font: 400 var(--text-4) / 1 var(--font-label);

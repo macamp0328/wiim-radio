@@ -381,7 +381,7 @@ describe('Save', () => {
     expect(save).toHaveAccessibleName(`Saved: ${playing?.title} by ${playing?.artist}`);
     expect(save).toHaveAttribute('aria-pressed', 'true');
     expect(save).toHaveTextContent('SAVED');
-    expect(save).toHaveAttribute('data-tone', 'pink');
+    expect(save).toHaveAttribute('data-tone', 'white');
     expect(said(store)).toBe('Added to "On Air, late evenings" on YouTube Music');
   });
 

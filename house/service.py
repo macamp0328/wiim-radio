@@ -65,6 +65,7 @@ NOW_URL = "http://localhost:8377/api/now"
 STATUS_URL = "http://localhost:8377/api/status"
 SITE = "http://onair.local"
 FETCH_WAIT = 60                      # seconds to wait for GitHub before giving up on an update
+FETCH_TRIES = 3                      # how often a fetch that met another one is made in all, a second apart (see `_fetch`)
 LOOK_WAIT = 10                       # seconds one look at where GitHub's main is may take (`git ls-remote`)
 FRAGMENTS = "changelog.d"            # a `.md` file here on GitHub's main means its `Release vN` commit is still to come
 RELEASE_WAIT = 90                    # longest the dashboard waits for that commit before taking main as it is (it was 60
@@ -544,11 +545,18 @@ def _not_ready() -> str:
 
 
 def _fetch() -> Tuple[str, str]:
-    """Ask GitHub where its main is. Returns (commit, "") or ("", why not)."""
-    try:
-        fetched = _git_run("fetch", "--quiet", "origin", "main", timeout=FETCH_WAIT)
-    except subprocess.TimeoutExpired:
-        return "", "GitHub did not answer in time."
+    """Ask GitHub where its main is. Returns (commit, "") or ("", why not).
+
+    Every worktree shares origin/main, so a fetch in another one can move it under this one, and git
+    then says "cannot lock ref". That passes by itself, so it alone is tried again."""
+    for left in reversed(range(FETCH_TRIES)):
+        try:
+            fetched = _git_run("fetch", "--quiet", "origin", "main", timeout=FETCH_WAIT)
+        except subprocess.TimeoutExpired:
+            return "", "GitHub did not answer in time."
+        if fetched.returncode == 0 or "cannot lock ref" not in fetched.stderr or not left:
+            break
+        time.sleep(1)
     if fetched.returncode != 0:
         lines = (fetched.stderr.strip() or "no reason given").splitlines()
         return "", f"could not reach GitHub ({lines[-1]})."
