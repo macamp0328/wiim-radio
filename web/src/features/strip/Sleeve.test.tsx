@@ -179,6 +179,22 @@ describe('a new song', () => {
     expect(out()).toBe(false);
   });
 
+  it('comes back only to its edge when the same song drops away and returns', async () => {
+    const { rerender } = await standing();
+    fireEvent.click(shown());
+    rerender(<Sleeve row={{ ...row, art: undefined }} />);
+    rerender(<Sleeve row={row} />); // before it had gone
+    expect(out()).toBe(false);
+    fireEvent.click(shown());
+    rerender(<Sleeve row={{ ...row, art: undefined }} />);
+    await pass(DOWN_MS);
+    rerender(<Sleeve row={row} />);
+    await load();
+    expect(button()).toBeInTheDocument();
+    expect(out()).toBe(false);
+    expect(document.querySelector('[data-guard]')).toBeNull();
+  });
+
   it('goes down and stays down when the next has none', async () => {
     const { rerender, container } = await standing();
     rerender(<Sleeve row={{ ...row, title: 'Low Bridge', art: undefined }} />);

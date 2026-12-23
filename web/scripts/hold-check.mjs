@@ -572,6 +572,35 @@ const CHECKS = {
     }
   },
 
+  // #239: only a browser can say it, since what keeps the keys out of reach is pointer-events.
+  async 'a finger held on a key only puts the sleeve back'(size) {
+    const tab = await open(size);
+    tab.pictures.resolve();
+    await until(tab, 'the sleeve', `Boolean(document.querySelector('.sleeve-hit'))`);
+    const f = finger(tab);
+    const [slot] = await places(tab);
+    const at = await spot(tab, keyAt(slot));
+    const edge = await spot(tab, '.sleeve-hit');
+    await f.down(...edge);
+    await f.up(...edge);
+    await until(tab, 'the sleeve to be out', `Boolean(document.querySelector('.sleeve[data-up]'))`);
+    await f.down(...at);
+    await wait(900);
+    await f.up(...at);
+    await wait(150);
+    same(
+      !(await tab.evaluate(`Boolean(document.querySelector('.sleeve[data-up]'))`)),
+      'it is still out',
+    );
+    same(/^(#\/)?$/.test(await hash(tab)), `the hold opened ${await hash(tab)}`);
+    same(asked(tab).length === 0, `it asked for ${asked(tab)}`);
+    // The same finger again, now that the sleeve is back: the key answers.
+    await f.down(...at);
+    await landed(tab);
+    await f.up(...at);
+    same((await hash(tab)) === `#/last10/${slot}`, 'the key stayed out of reach');
+  },
+
   async 'reduce motion: no flight'(size) {
     const tab = await open(size, { calm: true });
     const f = finger(tab);

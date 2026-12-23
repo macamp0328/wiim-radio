@@ -108,6 +108,9 @@ function useOut(id: string | null, hit: RefObject<HTMLButtonElement | null>) {
   const [upId, setUpId] = useState<string | null>(null);
   const [guard, setGuard] = useState(false);
   const up = id !== null && upId === id;
+  // Forgotten when that sleeve goes, or the same song coming back would come back fully out.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is the change of id that clears it
+  useEffect(() => () => setUpId(null), [id]);
   useEffect(() => {
     if (!up) return;
     const drop = () => setUpId(null);
