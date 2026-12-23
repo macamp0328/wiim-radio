@@ -125,7 +125,8 @@ it shuts the site, it does not open it. The listener is kept nowhere and logged 
 
 ## Listener counts
 
-The number on a station's key (#98): the pages whose phone or browser is really playing it, on the
+The number on a station's key, and on its place on the signal map and the screensaver (#98, #278):
+the pages whose phone or browser is really playing it, on the
 public site only. The house is not counted and the Mac's dashboard sends nothing.
 
 A page that is playing adds `X-Listening: <slot>.<id>` to the `/api/now` it already asks every 30

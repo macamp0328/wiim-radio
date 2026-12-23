@@ -128,6 +128,13 @@ face's width. Seven shapes, each leaning left or right, with a smooth, fluffy or
 2 to 18 degrees. Red `#d4182f`, white fur `#fffdf6`, ink outline; the holly is the tree's green. It
 takes no taps. Only the bobble on the station on air swings (1 s each way, 16 degrees).
 
+### The listener number by a station
+
+On the map and the screensaver: the key's pink bubble made smaller, 15 px (more on a big
+screensaver map), at a bottom corner of the chip or face, under the letters or eyes. The right
+corner, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
+(`features/map/counts.ts`). It does not move and takes no taps.
+
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
