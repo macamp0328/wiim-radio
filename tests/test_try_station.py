@@ -119,6 +119,12 @@ class ListenTests(unittest.TestCase):
         self.assertEqual(heard.audio, audio)
         self.assertEqual((heard.titles, heard.carries_text), (["Low - Sunflower"], True))
 
+    def test_an_advert_the_text_marks(self):
+        # WNXP's preroll, 23 Dec 2026: no title, and a mark beside it.
+        heard = self.listen(laced(mp3(100), 8192, "';adw_ad='true"), icy_metaint="8192")
+        self.assertEqual((heard.titles, heard.advert), ([], True))
+        self.assertFalse(self.listen(laced(mp3(100), 8192, "Low - Sunflower"), icy_metaint="8192").advert)
+
     def test_a_server_with_no_text(self):
         heard = self.listen(mp3(10))
         self.assertEqual((len(heard.audio), heard.titles, heard.carries_text), (4170, [], False))

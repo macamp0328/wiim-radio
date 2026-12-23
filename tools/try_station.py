@@ -155,6 +155,7 @@ class Heard(NamedTuple):
     audio: bytes
     titles: List[str]          # the stream's text, each new one once, in order
     carries_text: bool         # the server offers text inside the stream at all
+    advert: bool = False       # that text marked an advert, as an inserted preroll does
 
 
 def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int = MOST_BYTES) -> Heard:
@@ -164,7 +165,7 @@ def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int =
         if opened.status not in (200, 206):
             raise OSError(f"answered {opened.status}")
         step = int(opened.headers.get("icy-metaint") or 0)
-        end, pending, audio, titles = clock() + seconds, b"", bytearray(), []
+        end, pending, audio, titles, advert = clock() + seconds, b"", bytearray(), [], False
         left = step
         while clock() < end and len(audio) < most:
             more = opened.read(65536)
@@ -186,13 +187,14 @@ def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int =
                     break
                 text = pending[1:1 + size].decode("utf-8", "replace")
                 pending, left = pending[1 + size:], step
+                advert = advert or "adw_ad='true'" in text
                 start = text.find("StreamTitle='")
                 stop = text.find("';", start + 13)
                 if start >= 0 and stop >= 0:
                     title = text[start + 13:stop].strip()
                     if title and title not in titles:
                         titles.append(title)
-        return Heard(bytes(audio), titles, bool(step))
+        return Heard(bytes(audio), titles, bool(step), advert)
     finally:
         opened.close()
 
@@ -644,6 +646,10 @@ def report(url: str, web: Web, slot: Optional[int] = None, say: Callable[[str], 
         for title in titles:
             parsed = nowplaying.parse_icy(title)
             say(f"  {title!r}" + ("" if parsed else "  (the reader treats this as no song)"))
+
+    marked = sum(h.advert for h in looks)
+    if marked:
+        say(f"Advert: the stream's text marks one (adw_ad) on {marked} of {len(looks)} looks")
 
     if found and isinstance(second, Heard):
         alike, to_the_end = same_opening(first, second, found)
