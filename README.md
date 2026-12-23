@@ -1,12 +1,44 @@
-# WiiM radio presets and On Air dashboard
+# On Air
 
-Twelve public and independent radio stations, loaded as presets on the WiiM streamers, plus extra
-dashboard-only stations beyond the twelve (starting with 104.5 Dave FM in Helena, Montana), and a
-phone-friendly page showing what each one is playing right now.
+Streaming was a solution in search of a problem.\
+Radio was already on.
+
+Thirteen stations. Touch one.
+
+https://impressivelyadequate.com
+
+<p>
+  <img src="docs/pictures/deck.jpg" width="300" alt="On Air on a phone: a coloured key for each radio station showing the song it is playing, one of them pressed down, and below them the current song with Last 10, Share, Guide and Stop keys. Sample data.">
+</p>
+
+Twelve of them are paid for by the people who listen.\
+If one gets you, send it some money.
+
+## Run it at home with WiiM streamers
+
+[WiiM](https://www.wiimhome.com) streamers are small boxes that play internet radio through your
+speakers. This needs at least one, an Apple silicon Mac on the same network, and Python 3.14 from
+Homebrew (`brew install python@3.14`; On Air is tested on 3.14.3). There are no Python packages to
+install.
+
+Twelve stations go on the preset buttons. The Mac serves the page to your home, and a station
+plays in every room.
 
 **Sound quality comes first.** This plays over the hi-fi, so wherever there is a choice the
 project takes the option that sounds best: each station's highest quality stream, lossless over
 compressed where both exist, and nothing that re-encodes the audio on its way to the streamers.
+
+    git clone https://github.com/macamp0328/wiim-radio.git
+    cd wiim-radio
+    python3 wiim_presets.py find         # find your streamers
+    python3 wiim_presets.py apply all    # replace their presets with On Air's (backed up first)
+    python3 service.py install           # run the page in the background
+
+Open **http://onair.local**. macOS has to allow Python to find devices on the local network
+(System Settings > Privacy & Security > Local Network). The dashboard updates itself from this
+repository. `"auto_update": false` in `config.json` stops that.
+
+The rest of this page is the guide to running it at home.
 
 ## Everyday use
 
@@ -20,11 +52,10 @@ To see how it is doing from the couch, tap **More**, then **Open the status page
 **http://onair.local/status** (see "The status page" below).
 
 <p>
-  <img src="docs/pictures/deck.jpg" width="260" alt="The front of the page: a tray of coloured station keys, the strip saying what is playing, and the Last 10, Save, Share, Guide and Stop keys">
   <img src="docs/pictures/guide.jpg" width="260" alt="The programme guide: the stations down the side, hours across the top, shows as coloured blocks">
 </p>
 
-The pictures show made-up sample data.
+The picture shows sample data.
 
 ### What is on the page
 
@@ -591,7 +622,7 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).
 - Once a day it asks ipwho.is which city the house's internet address is in, for the signal map
   (`"listener_place": "off"` stops that).
-- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
+- Needs Python 3.14 from Homebrew on an Apple silicon Mac (`/opt/homebrew/bin/python3.14`); it is tested on 3.14.3, pinned in `.python-version`. No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
 - Planned ideas, bugs, and real-hardware testing checklists live in **GitHub Issues**. What changed and when
   is in `CHANGELOG.md`.
 
