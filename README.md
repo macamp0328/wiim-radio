@@ -36,7 +36,9 @@ The front is a deck, like a portable radio:
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
-- **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom.
+- **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
+  stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
+  the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers
   and **Open the status page**, and **Saved songs**.

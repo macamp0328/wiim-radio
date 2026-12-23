@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
+import { CornerStop } from '../features/bottom-keys/StopKey';
 import { Last10Sheet } from '../features/last10/Last10Sheet';
 import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
@@ -120,17 +121,22 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // The full Guide is a timeline, too wide for the column: it covers a wide window as it does a
   // phone. The other screens open in the column, with the deck still in reach.
   const stacked = screen && (!wide || screen === 'guide') ? screen : null;
+  // Stacked screens cover the deck on a phone. The screensaver covers it on any width. Last 10
+  // covers a phone; on a wide window it lies in the column, and the deck stays in reach.
+  const covered =
+    screen === 'screensaver' || Boolean(stacked) || (!wide && Boolean(sheet || screen));
+  // How many keys the deck's row has, which says how wide Stop is (no Save on the public site,
+  // and no Guide beside the column, where this is not asked).
+  const keys = publicSite ? 4 : 5;
 
   return (
-    <div className="shell" data-wide={wide ? 'true' : 'false'} data-lock={lock.attr}>
-      {/* Stacked screens cover the deck on a phone. The screensaver covers it on any width. Last 10
-          covers a phone; on a wide window it lies in the column, and the deck stays in reach. */}
-      <Deck
-        lock={lock}
-        covered={
-          screen === 'screensaver' || Boolean(stacked) || (!wide && Boolean(sheet || screen))
-        }
-      />
+    <div
+      className="shell"
+      data-wide={wide ? 'true' : 'false'}
+      data-lock={lock.attr}
+      data-stop={covered ? keys : undefined}
+    >
+      <Deck lock={lock} covered={covered} />
       <features.auth lock={lock} />
       {wide ? (
         <aside
@@ -156,13 +162,16 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
         </div>
       ) : null}
       {/* Always here: it stays on the page until its paper is back in the key it came from. */}
-      <Last10Sheet at={sheet} onClose={closeSheet} beside={wide}>
+      {/* Never modal: Stop stays in reach outside it (#237), and on a phone the deck is inert. */}
+      <Last10Sheet at={sheet} onClose={closeSheet} beside>
         {(slot) => (
           <div data-slot="last10" data-of={slot}>
             <features.last10 slot={slot} />
           </div>
         )}
       </Last10Sheet>
+      {/* Over whatever covers the deck: the same Stop, in the same corner (#237). */}
+      {covered ? <CornerStop keys={keys} saver={screen === 'screensaver'} /> : null}
       {/* Draws nothing: it starts the screensaver when the page is left alone. */}
       <watchers.screensaver />
     </div>

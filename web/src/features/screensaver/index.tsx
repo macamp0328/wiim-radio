@@ -39,9 +39,15 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 
 /** Keys that are only ever half of a press. */
 const HALVES = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
 
-/** The next face or back key from the one in focus, going round. */
+/** The Stop key the shell draws beside the back key (#237): outside this screen's own box. */
+const STOP = '.corner-stop .bk-stop';
+
+/** The next face, back key or Stop from the one in focus, going round. */
 function moveFocus(root: HTMLElement, step: number): void {
-  const stops = [...root.querySelectorAll<HTMLElement>('[data-face], .saver-back')];
+  const stops = [
+    ...root.querySelectorAll<HTMLElement>('[data-face], .saver-back'),
+    ...document.querySelectorAll<HTMLElement>(STOP),
+  ];
   const at = stops.indexOf(document.activeElement as HTMLElement);
   const from = at === -1 && step < 0 ? 0 : at;
   stops[(from + step + stops.length) % stops.length]?.focus();
@@ -95,9 +101,10 @@ function useLeaving(preview: boolean) {
         moveFocus(root.current, step);
         return;
       }
-      const onStop = (event.target as Element).closest?.('[data-face], [data-also], .saver-back');
-      if (!browsers && onStop && (event.key === 'Enter' || event.key === ' ')) {
-        event.stopPropagation(); // the button's own press tunes, or goes back
+      const own = `[data-face], [data-also], .saver-back, ${STOP}`;
+      const onKeyOfIts = (event.target as Element).closest?.(own);
+      if (!browsers && onKeyOfIts && (event.key === 'Enter' || event.key === ' ')) {
+        event.stopPropagation(); // the button's own press tunes, stops, or goes back
         return;
       }
       if (!browsers) event.preventDefault();
@@ -160,6 +167,16 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   const now = useServerClock(5000);
   const deviceNow = useDeviceClock();
   const [x, y] = useDrift();
+  // The corner Stop (#237) is outside this screen's box: it takes the same small steps from here,
+  // held still or not (holding still stops the glide, not the steps).
+  useEffect(() => {
+    if (preview) return;
+    const root = document.documentElement.style;
+    root.setProperty('--saver-drift', `${x}px ${y}px`);
+    return () => {
+      root.removeProperty('--saver-drift');
+    };
+  }, [preview, x, y]);
   useWakeLock(!preview);
   const leaving = useLeaving(preview);
 
