@@ -75,7 +75,8 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
   // What played last, to say so when it is folded away. Nothing on a fresh page.
   const lastName = useRef<string | null>(null);
   // Only a station that really played counts: a switch that is cancelled while tuning is not it.
-  const last = playing?.name ?? lastName.current;
+  // A page come back to stopped says which station it kept (#297).
+  const last = playing?.name ?? lastName.current ?? onAir.last;
   useEffect(() => {
     if (playing) lastName.current = playing.name;
   }, [playing]);

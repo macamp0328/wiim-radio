@@ -7,6 +7,7 @@ import type { AudioEvent, PhoneAudio } from './audio';
 import type { ApiError, Client, Result } from './client';
 import { isSong, leaderOf, songKey } from './helpers';
 import { sampleListeners } from './listeners';
+import { takeReload } from './reload';
 import type { StoreSeed } from './sample';
 import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayload } from './share';
 import { hostedBuild, siteAddress } from './site';
@@ -51,6 +52,12 @@ export const FIRST_RETRY_MS = [3000, 6000, 12_000];
 export const TOAST_MS = 4000;
 /** The key the device remembers House or This phone under. Renaming it forgets every phone's choice. */
 export const MODE_KEY = 'mode';
+/** And the last station this phone had, by name (#297): a slot can change owners. */
+export const LAST_KEY = 'last';
+/** A browser that refuses sound says so at once. Longer than this, and the stream is on its way. */
+export const ASKING_MS = 100;
+/** The name of the lock a page holds while it sounds, so that a second tab does not join in. */
+export const SOUNDING_LOCK = 'onair-sounding';
 
 // ---- This phone: getting a dropped stream back ----
 
@@ -85,6 +92,11 @@ export interface Resource<T> {
 export interface StationRow extends Station {
   /** Latched: playing in the current mode (a phone stream that is loading or paused counts). */
   playing: boolean;
+  /**
+   * This phone holds it since the page was opened and it has not sounded: its key is down, and
+   * nothing on the key says it plays (#297).
+   */
+  ready?: boolean;
   /** Being tuned: the house is switching to it, or this phone's stream is loading. */
   tuning: boolean;
   /** The key may be pressed: the leader is on and no switch is underway (house), or it has a stream (phone). */
@@ -189,6 +201,8 @@ export interface OnAir {
   leader: Device | null;
   savedCount: number;
   youtube: YouTubeStatus | null;
+  /** The station this page came back to stopped, by name: kept, and not playing (#297). */
+  last: string | null;
   /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
   listener: Place | null;
   /** When the server last asked the stations, by its clock; null before the first answer. */
@@ -220,6 +234,10 @@ export interface StoreOptions {
   audio: PhoneAudio;
   /** Where the mode is remembered. `null` remembers nothing. Default: the device's local storage. */
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+  /** The page loaded itself again (`useFreshPage`): it starts no sound. Default: read the note. */
+  reloaded?: boolean;
+  /** The other pages of this site in this browser. Default: the browser's own locks. */
+  locks?: Pick<LockManager, 'request' | 'query'> | null;
   /** Ask the server by itself every 30 seconds while visible. Default true. */
   poll?: boolean;
   /** Seconds by the local clock. Default the real one. */
@@ -237,6 +255,26 @@ export interface Store {
   destroy(): void;
 }
 
+/**
+ * What the device keeps of this phone's station. `on`: it was meant to sound, so coming back plays
+ * it. `paused`: it was held without a sound, so it is held again. `stopped`: only the name is kept.
+ */
+interface Last {
+  name: string;
+  as: 'on' | 'paused' | 'stopped';
+}
+
+function readLast(text: string | null): Last | null {
+  try {
+    const kept = JSON.parse(text ?? '') as Partial<Last> | null;
+    const { name, as } = kept ?? {};
+    if (typeof name !== 'string' || !name) return null;
+    return as === 'on' || as === 'paused' || as === 'stopped' ? { name, as } : null;
+  } catch {
+    return null; // nothing kept, or nothing we wrote
+  }
+}
+
 interface State {
   now: NowAnswer | null;
   connection: Connection;
@@ -246,6 +284,7 @@ interface State {
   skew: number;
   mode: Mode;
   phone: PhoneState;
+  last: string | null;
   localSwitching: Switching | null;
   stopping: boolean;
   savedKeys: ReadonlySet<string>;
@@ -294,6 +333,12 @@ export function createStore(options: StoreOptions): Store {
   // This phone is stored as "device". Keep that: phones already hold it, and would forget the choice.
   const rememberedMode = (): Mode => (remember(MODE_KEY) === 'device' ? 'phone' : 'house');
 
+  const keep = (name: string, as: Last['as']) => remember(LAST_KEY, JSON.stringify({ name, as }));
+  /** What to come back to, until it is done or the person does something first. */
+  let pending = readLast(remember(LAST_KEY));
+  const reloaded = options.reloaded ?? takeReload();
+  const locks = options.locks === undefined ? (globalThis.navigator?.locks ?? null) : options.locks;
+
   const seed = options.seed;
   let state: State = {
     now: seed?.now ?? null,
@@ -304,6 +349,7 @@ export function createStore(options: StoreOptions): Store {
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
     phone: options.initial?.phone ?? { slot: null, status: 'stopped' },
+    last: null,
     localSwitching: null,
     stopping: false,
     savedKeys: new Set(seed?.saved?.items.map((i) => songKey(i.title, i.artist)) ?? []),
@@ -371,6 +417,7 @@ export function createStore(options: StoreOptions): Store {
       return {
         ...st,
         playing,
+        ready: phoneHere && Boolean(s.phone.ready),
         tuning: switchingHere || phoneLoading,
         canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
@@ -407,6 +454,7 @@ export function createStore(options: StoreOptions): Store {
       leader,
       savedCount: s.savedCount,
       youtube: now?.youtube ?? null,
+      last: mode === 'phone' ? s.last : null,
       listener: now?.listener ?? null,
       updated: now?.updated || null,
       age,
@@ -428,6 +476,7 @@ export function createStore(options: StoreOptions): Store {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
+    holdSound();
     // Started, stopped or moved: say so now, not at the next round.
     if (countDue()) void refresh();
   }
@@ -459,6 +508,99 @@ export function createStore(options: StoreOptions): Store {
     const gone = counted;
     counted = null;
     return gone ? `0.${gone.id}` : undefined;
+  }
+
+  // ---- one page sounding at a time ----
+
+  let release: (() => void) | null = null;
+
+  /** Hold the lock while this page sounds, and let it go when it does not. */
+  function holdSound(): void {
+    if (!snapshot.phoneLive) {
+      release?.();
+      release = null;
+      return;
+    }
+    if (release || !locks) return;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    locks.request(SOUNDING_LOCK, { mode: 'shared' }, () => held).catch(() => {});
+  }
+
+  async function soundingElsewhere(): Promise<boolean> {
+    try {
+      const found = await locks?.query();
+      return Boolean(found?.held?.some((lock) => lock.name === SOUNDING_LOCK));
+    } catch {
+      return false;
+    }
+  }
+
+  // ---- coming back to the last station (#297) ----
+
+  let askingTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Once, on the first answer a visible page gets: take up the station this phone had. Never the
+   * house's. A page whose person chose House is left alone.
+   */
+  async function comeBack(): Promise<void> {
+    const kept = pending;
+    if (!kept || !state.now || state.locked || document.hidden) return;
+    pending = null;
+    if (derive(state).mode !== 'phone' || state.phone.slot !== null) return;
+    const station = state.now.stations.find((s) => s.name === kept.name);
+    if (!station) {
+      remember(LAST_KEY, ''); // it has left the lineup: nothing to say
+      return;
+    }
+    if (kept.as === 'stopped') {
+      set({ last: station.name });
+      return;
+    }
+    if (!station.url) return;
+    // Ready: held without a sound, one tap away. Nothing on the page says it plays.
+    settle();
+    const mine = connection;
+    set({ phone: { slot: station.slot, status: 'paused', ready: true } });
+    // A link that names a station opens that station's list, and starts nothing.
+    const named = /^#\/?last10\/./.test(globalThis.location?.hash ?? '');
+    if (kept.as !== 'on' || reloaded || named) return;
+    if (await soundingElsewhere()) return;
+    if (mine !== connection) return; // the person got there first
+    await tryOnReturn(station.url, mine);
+  }
+
+  /**
+   * Ask the browser for sound with no tap behind it. It stays "ready" while the browser makes up its
+   * mind, so a refusal shows nothing: no tuning, no light, no error.
+   */
+  async function tryOnReturn(url: string, mine: number): Promise<void> {
+    const waking = () => {
+      const { slot, status } = state.phone;
+      if (mine !== connection || slot === null || status !== 'paused') return;
+      set({ phone: { slot, status: 'loading' } });
+      watchForSilence();
+    };
+    try {
+      const asked = audio.play(url);
+      askingTimer = setTimeout(waking, ASKING_MS);
+      await asked;
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : '';
+      if (mine !== connection || name === 'AbortError') return;
+      clearTimeout(askingTimer);
+      if (name !== 'NotAllowedError') {
+        waking();
+        lose();
+        return;
+      }
+      const { slot } = state.phone;
+      if (slot === null) return;
+      settle();
+      set({ phone: { slot, status: 'paused', ready: true } });
+    }
   }
 
   // ---- toasts ----
@@ -542,6 +684,7 @@ export function createStore(options: StoreOptions): Store {
     if (!held) return { patch, guide };
     const to = answer.stations.find((s) => s.name === held.name);
     if (!to) {
+      remember(LAST_KEY, '');
       patch.phone = { slot: null, status: 'stopped' };
       return { patch, left: held.name, guide };
     }
@@ -591,12 +734,13 @@ export function createStore(options: StoreOptions): Store {
     });
     if (moves) {
       if (moves.left) {
-        stopPhone();
+        dropPhone();
         toast(`${moves.left} has left On Air`);
       }
       if (moves.guide) void loadGuide();
     }
     catchUp(answer);
+    void comeBack();
     // Know which songs are saved from the start, and again whenever the count moves.
     const moved = typeof answer.saved_count === 'number' && answer.saved_count !== previousCount;
     // The public site saves nothing, so it has no list to ask for.
@@ -741,6 +885,7 @@ export function createStore(options: StoreOptions): Store {
     clearTimeout(retryTimer);
     clearTimeout(stallTimer);
     clearTimeout(steadyTimer);
+    clearTimeout(askingTimer);
     retryTimer = stallTimer = steadyTimer = undefined;
     swapping = false;
     connection++;
@@ -758,10 +903,22 @@ export function createStore(options: StoreOptions): Store {
     );
   }
 
-  function stopPhone(): void {
+  function dropPhone(): void {
     settle();
     set({ phone: { slot: null, status: 'stopped' } });
     audio.stop();
+  }
+
+  function keepPhone(as: Last['as']): void {
+    const name = state.now?.stations.find((s) => s.slot === state.phone.slot)?.name;
+    if (name) keep(name, as);
+  }
+
+  /** The person's own Stop: the station is remembered, and stays stopped. */
+  function stopPhone(): void {
+    pending = null;
+    keepPhone('stopped');
+    dropPhone();
   }
 
   /** Silent, with the station kept: asked for, or taken by a call or another app. */
@@ -769,6 +926,7 @@ export function createStore(options: StoreOptions): Store {
     const { slot, status } = state.phone;
     if (slot === null || (status !== 'playing' && status !== 'loading')) return;
     settle();
+    keepPhone('paused');
     set({ phone: { slot, status: 'paused' } });
   }
 
@@ -818,7 +976,7 @@ export function createStore(options: StoreOptions): Store {
     const { slot } = state.phone;
     const url = state.now?.stations.find((s) => s.slot === slot)?.url;
     if (!url) {
-      stopPhone();
+      dropPhone();
       return;
     }
     const mine = ++connection;
@@ -842,6 +1000,8 @@ export function createStore(options: StoreOptions): Store {
   async function playPhone(slot: number): Promise<void> {
     const station = state.now?.stations.find((s) => s.slot === slot);
     if (!station) return;
+    pending = null;
+    keep(station.name, 'on');
     const { phone } = state;
     const same = phone.slot === slot;
     // Already on it. A stream that is being got back is not: a tap tries at once.
@@ -873,6 +1033,8 @@ export function createStore(options: StoreOptions): Store {
       }, STEADY_MS);
       swapping = false;
       heard = true;
+      clearTimeout(askingTimer);
+      keepPhone('on');
       set({ phone: { slot, status: 'playing' } });
     } else if (event === 'paused') {
       if (!swapping) hold(); // a pause nobody here asked for: a call, another app, the earphones out

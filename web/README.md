@@ -255,6 +255,16 @@ the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with noth
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
 
+**Coming back** (#297). The store keeps this phone's station in `localStorage` under `last`, by
+name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
+visible page gets, in This phone mode and past the lock, it takes the station up. It is held first,
+`phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
+with no error and no tuning-in. It is only held, never asked for, after a pause, after
+`useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
+tab of the site sounds (a Web Lock). A station that left the lineup is forgotten. The strip's
+`Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not
+`station.playing`: a `ready` station is latched and must not look or read as playing.
+
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
 `npm run dev:trial` and a production build send the same calls to same-origin `/api`. The built page

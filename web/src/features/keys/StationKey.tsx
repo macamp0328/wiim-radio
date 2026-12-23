@@ -6,7 +6,7 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { type StationRow, safeHref, wearsTree } from '../../api';
+import { type StationRow, safeHref, sounds, wearsTree } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
 import type { Slip } from '../last10/slip';
 import { Tree } from './Tree';
@@ -188,7 +188,9 @@ export function StationKey(props: StationKeyProps) {
     }
   };
 
-  const lamp = st.tuning ? 'tuning' : st.playing ? 'on' : 'off';
+  // A station waiting for its first tap (#297) is down, and neither lit nor glowing.
+  const playing = sounds(st);
+  const lamp = st.tuning ? 'tuning' : playing ? 'on' : 'off';
   // Washed out only when it truly cannot play (a switched-off streamer, no stream address). While
   // another switch is underway the key looks normal and a tap says why it waits.
   const unplayable = !st.canPlay && !st.playing && !st.tuning && !waiting;
@@ -206,7 +208,7 @@ export function StationKey(props: StationKeyProps) {
       aria-disabled={unplayable ? true : undefined}
       aria-busy={st.tuning ? true : undefined}
       data-station={st.slot}
-      data-playing={String(st.playing)}
+      data-playing={String(playing)}
       data-tuning={String(st.tuning)}
       data-stale={String(st.stale)}
       data-tune={tune}

@@ -156,6 +156,14 @@ and `c-stopped.jpg` show the older strip.
   bubble is always on the top right corner. The Christmas tree moved to the top left for it, "even if
   it covers the radio logo" (23 Dec 2026).
 
+### Coming back to a station, 23 Dec 2026 (#297)
+
+- Miles: this phone only; after Stop it stays stopped; where the browser blocks sound the station
+  "waits one tap away and does not look as if it plays".
+- Built from the paused strip (Play in the logo's square) and the folded strip's "Last:" line. The
+  waiting key is down with its lamp dark and no glow; **the look of that key is for Miles to
+  confirm.**
+
 ### From the sweep, 22 Dec 2026
 
 - **Before the first answer the strip is open and empty,** so nothing jumps when the answer comes.

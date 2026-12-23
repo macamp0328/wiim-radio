@@ -17,7 +17,7 @@ import {
   useState,
 } from 'react';
 import type { GuideStation, Show, StationRow } from '../../api';
-import { dayLabel, deviceWord, hourLabel, useOnAir, useServerClock } from '../../api';
+import { dayLabel, deviceWord, hourLabel, sounds, useOnAir, useServerClock } from '../../api';
 import { Key, PlayIcon, stationStyle } from '../../theme';
 import './guide.css';
 import { shortName } from '../keys/what';
@@ -276,8 +276,8 @@ export default function Guide({
   } else if (!keys.length) {
     head = 'No schedules to show';
   }
-  const playing = Boolean(picking?.playing || picking?.tuning);
-  const playWord = picking?.tuning ? 'Tuning' : picking?.playing ? 'Playing' : 'Play';
+  const playing = Boolean((picking && sounds(picking)) || picking?.tuning);
+  const playWord = picking?.tuning ? 'Tuning' : picking && sounds(picking) ? 'Playing' : 'Play';
 
   // ---- drawing ----
 
@@ -340,7 +340,7 @@ export default function Guide({
                     depth="flat"
                     className="guide-tune"
                     latched={on}
-                    data-playing={station?.playing || undefined}
+                    data-playing={(station && sounds(station)) || undefined}
                     data-tuning={station?.tuning || undefined}
                     aria-disabled={(station && faded(station)) || undefined}
                     aria-label={`Play ${row.name}`}

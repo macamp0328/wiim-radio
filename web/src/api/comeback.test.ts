@@ -1,0 +1,310 @@
+// Coming back to the station this phone last had (#297): what is kept, and what a return does.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readLight } from '../features/light/state';
+import { heardHue } from '../features/player/tabIcon';
+import { heard, tabTitle } from '../features/player/tabTitle';
+import { createSampleAudio } from './audio';
+import { createClient } from './client';
+import { BASE_NOW } from './fixtures/sets';
+import { sounds } from './helpers';
+import { takeReload } from './reload';
+import { createSampleServer } from './sample';
+import { SITE_NAME } from './site';
+import { ASKING_MS, createStore, LAST_KEY, MODE_KEY, SOUNDING_LOCK, type Store } from './store';
+
+const made: Store[] = [];
+let hidden = false;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  hidden = false;
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+});
+afterEach(() => {
+  for (const s of made.splice(0)) s.destroy();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  window.location.hash = '';
+  window.sessionStorage.clear();
+});
+
+function device(start: Record<string, string> = {}) {
+  const kept = new Map(Object.entries(start));
+  return {
+    kept,
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  };
+}
+
+const last = (name: string, as = 'on') => ({ [LAST_KEY]: JSON.stringify({ name, as }) });
+
+interface Opening {
+  set?: 'hosted' | 'stopped';
+  storage?: Parameters<typeof createStore>[0]['storage'];
+  sound?: 'play' | 'hold' | 'fail';
+  reloaded?: boolean;
+  elsewhere?: boolean;
+  locked?: boolean;
+}
+
+/** A page as it is opened: a new store on the sample server, asked for its first answer. */
+async function open(over: Opening = {}) {
+  const server = createSampleServer({ set: over.set ?? 'hosted', clock: () => BASE_NOW });
+  const audio = createSampleAudio({ start: over.sound ?? 'play' });
+  let locked = over.locked ?? false;
+  /** What the page told the server it was listening to. */
+  const counts: string[] = [];
+  const client = createClient({
+    fetch: async (input, init) => {
+      const url = String(input);
+      const listening = new Headers(init?.headers).get('X-Listening');
+      if (listening) counts.push(listening);
+      if (locked && url.startsWith('/api/now')) {
+        return new Response('{"ok":false,"locked":true}', {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return server.fetch(input, init);
+    },
+  });
+  const locks = {
+    query: async () => ({
+      held: over.elsewhere ? [{ name: SOUNDING_LOCK }] : [],
+    }),
+    request: vi.fn(async (_name: string, _options: unknown, run: () => Promise<void>) => run()),
+  };
+  const store = createStore({
+    client,
+    audio,
+    storage: over.storage === undefined ? device() : over.storage,
+    reloaded: over.reloaded,
+    locks: locks as unknown as LockManager,
+    poll: false,
+    clock: () => BASE_NOW,
+  });
+  made.push(store);
+  const view = () => store.getSnapshot();
+  const settled = () => vi.advanceTimersByTimeAsync(ASKING_MS);
+  await view().actions.refresh();
+  await settled();
+  const plays = () => audio.log.filter((line) => line.startsWith('play '));
+  const slotOf = (name: string) => view().stations.find((s) => s.name === name)?.slot;
+  const unlock = () => {
+    locked = false;
+  };
+  return { store, audio, view, plays, slotOf, settled, counts, unlock, locks };
+}
+
+const silent = (view: () => ReturnType<Store['getSnapshot']>) => {
+  expect(view().phoneLive).toBe(false);
+  expect(view().stations.some((s) => s.tuning)).toBe(false);
+  expect(view().toast).toBeNull();
+};
+
+describe('what the device keeps', () => {
+  it('keeps the station by name, and whether it was sounding', async () => {
+    const storage = device();
+    const page = await open({ storage });
+    const read = () => JSON.parse(storage.kept.get(LAST_KEY) ?? 'null');
+    const slot = page.slotOf('KEXP 90.3') as number;
+    await page.view().actions.play(slot);
+    expect(read()).toEqual({ name: 'KEXP 90.3', as: 'on' });
+    page.view().actions.pausePhone();
+    expect(read()).toEqual({ name: 'KEXP 90.3', as: 'paused' });
+    await page.view().actions.resumePhone();
+    expect(read()).toEqual({ name: 'KEXP 90.3', as: 'on' });
+    await page.view().actions.stop();
+    expect(read()).toEqual({ name: 'KEXP 90.3', as: 'stopped' });
+  });
+
+  it('keeps nothing of what plays in the house', async () => {
+    const storage = device();
+    const page = await open({ storage, set: 'stopped' });
+    await page.view().actions.play(page.view().stations[0]?.slot as number);
+    await page.view().actions.stop();
+    expect(storage.kept.has(LAST_KEY)).toBe(false);
+  });
+});
+
+describe('coming back', () => {
+  it('plays the station again', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    expect(page.plays()).toHaveLength(1);
+    expect(page.view().phone).toEqual({ slot: page.slotOf('KEXP 90.3'), status: 'playing' });
+  });
+
+  it('says it is listening only once it really plays', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), sound: 'hold' });
+    expect(page.view().phone.status).toBe('loading');
+    expect(page.counts).toEqual([]);
+    page.audio.emit('playing');
+    await page.settled();
+    expect(page.counts).toHaveLength(1);
+  });
+
+  it('waits one tap away where the browser refuses, with no word of it', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), sound: 'fail' });
+    const slot = page.slotOf('KEXP 90.3') as number;
+    expect(page.plays()).toHaveLength(1);
+    expect(page.view().phone).toEqual({ slot, status: 'paused', ready: true });
+    silent(page.view);
+    expect(page.counts).toEqual([]);
+    // The tap: this pretend speaker keeps refusing, but it is asked again.
+    await page.view().actions.play(slot);
+    expect(page.plays()).toHaveLength(2);
+  });
+
+  it('says silence on the sign, the tab and its icon after a refusal', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), sound: 'fail' });
+    expect(readLight(page.view()).state).toBe('dark');
+    expect(tabTitle(page.view())).toBe(SITE_NAME);
+    expect(heardHue(heard(page.view()))).toBeUndefined();
+  });
+
+  it('still wants sound next time after a refusal', async () => {
+    const storage = device(last('KEXP 90.3'));
+    await open({ storage, sound: 'fail' });
+    expect(storage.kept.get(LAST_KEY)).toBe(last('KEXP 90.3')[LAST_KEY]);
+  });
+
+  it('stays stopped after Stop, and still knows the station', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3', 'stopped')) });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone).toEqual({ slot: null, status: 'stopped' });
+    expect(page.view().last).toBe('KEXP 90.3');
+  });
+
+  it('is held again after a pause', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3', 'paused')) });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone.status).toBe('paused');
+    expect(page.view().playing?.ready).toBe(true);
+  });
+
+  it('starts nothing after the page loaded itself again', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), reloaded: true });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone.status).toBe('paused');
+  });
+
+  it('reads the note of its own reload once', async () => {
+    window.sessionStorage.setItem('fresh-reload', '1');
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    expect(page.plays()).toEqual([]);
+    expect(takeReload()).toBe(false);
+  });
+
+  it('starts nothing for someone who chose House', async () => {
+    const storage = device({ ...last('KEXP 90.3'), [MODE_KEY]: 'house' });
+    const page = await open({ storage, set: 'stopped' });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone).toEqual({ slot: null, status: 'stopped' });
+    page.view().actions.setMode('phone');
+    await page.view().actions.refresh();
+    expect(page.plays()).toEqual([]);
+  });
+
+  it('plays for someone in the house who chose This phone', async () => {
+    const storage = device({ ...last('KEXP 90.3'), [MODE_KEY]: 'device' });
+    const page = await open({ storage, set: 'stopped' });
+    expect(page.plays()).toHaveLength(1);
+  });
+
+  it('starts nothing behind the password, and plays once they are in', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), locked: true });
+    expect(page.view().locked).toBe(true);
+    expect(page.plays()).toEqual([]);
+    page.unlock();
+    await page.view().actions.refresh();
+    await page.settled();
+    expect(page.plays()).toHaveLength(1);
+  });
+
+  it('waits until a hidden page is looked at', async () => {
+    hidden = true;
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    expect(page.plays()).toEqual([]);
+    hidden = false;
+    await page.view().actions.refresh();
+    await page.settled();
+    expect(page.plays()).toHaveLength(1);
+  });
+
+  it('does not join a second tab to one that is sounding', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), elsewhere: true });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone.status).toBe('paused');
+  });
+
+  it('holds a lock while it sounds', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    expect(page.locks.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts nothing under a link that names a station', async () => {
+    window.location.hash = '#/last10/3';
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone.status).toBe('paused');
+  });
+
+  it('forgets a station that has left, without a word', async () => {
+    const storage = device(last('Radio Gone'));
+    const page = await open({ storage });
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone.slot).toBeNull();
+    expect(storage.kept.get(LAST_KEY)).toBe('');
+    silent(page.view);
+  });
+
+  it('leaves a first visit as it was', async () => {
+    const page = await open();
+    expect(page.plays()).toEqual([]);
+    expect(page.view().phone).toEqual({ slot: null, status: 'stopped' });
+    expect(page.view().last).toBeNull();
+  });
+
+  it.each(['not json', '{"name":7}', 'null'])('ignores what it did not write: %s', async (text) => {
+    const page = await open({ storage: device({ [LAST_KEY]: text }) });
+    expect(page.view().phone.slot).toBeNull();
+  });
+
+  it.each([
+    ['no storage', null],
+    [
+      'storage that refuses',
+      {
+        getItem: () => {
+          throw new Error('refused');
+        },
+        setItem: () => {
+          throw new Error('refused');
+        },
+      },
+    ],
+  ])('is none the worse for %s', async (_name, storage) => {
+    const page = await open({ storage });
+    await page.view().actions.play(page.view().stations[0]?.slot as number);
+    await page.view().actions.stop();
+    expect(page.view().phone.status).toBe('stopped');
+  });
+
+  it('gives way to a tap made before it could try', async () => {
+    hidden = true;
+    const page = await open({ storage: device(last('KEXP 90.3')) });
+    await page.view().actions.play(page.slotOf('WYEP 91.3') as number);
+    hidden = false;
+    await page.view().actions.refresh();
+    expect(page.view().phone.slot).toBe(page.slotOf('WYEP 91.3'));
+  });
+});
+
+describe('a station that waits for its tap', () => {
+  it('is drawn as playing nowhere', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), sound: 'fail' });
+    const held = page.view().playing;
+    expect(held && sounds(held)).toBe(false);
+  });
+});

@@ -12,7 +12,7 @@ export type Heard = Pick<OnAir, 'mode' | 'playing' | 'phone' | 'stations' | 'con
  * The station that is heard: the house's while the house is chosen and plays, else this phone's.
  * A paused or failed stream is not heard.
  */
-function heard({ mode, playing, phone, stations }: Heard): StationRow | null {
+export function heard({ mode, playing, phone, stations }: Heard): StationRow | null {
   if (mode === 'house' && playing) return playing;
   if (phone.status !== 'playing' && phone.status !== 'loading') return null;
   return stations.find((s) => s.slot === phone.slot) ?? null;

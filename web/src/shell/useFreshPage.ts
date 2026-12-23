@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 import { useOnAir } from '../api';
 import { changing } from '../api/changing';
+import { markReload } from '../api/reload';
 import type { PhoneState } from '../api/types';
 
 /** Ask at most this often. */
@@ -142,6 +143,8 @@ export function useFreshPage(options: FreshPageOptions = {}): void {
       asking = false;
       // Looked at again: the answer took a moment, and the moment may have gone.
       if (!live || live === own || !goodMoment() || !firstTry(live)) return;
+      // The page that loads next must start no sound (#297).
+      markReload();
       // The address stays, so the person is on the same screen afterwards.
       if (reload.current) reload.current();
       else window.location.reload();

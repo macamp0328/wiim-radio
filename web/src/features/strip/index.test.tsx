@@ -210,6 +210,35 @@ describe('strip: before the first answer', () => {
   });
 });
 
+describe('strip: come back to stopped (#297)', () => {
+  it('names the station it kept, and plays nothing', async () => {
+    const server = createSampleServer({ set: 'hosted' });
+    const name = server.seed().now.stations[0]?.name as string;
+    const audio = createSampleAudio();
+    const store = createStore({
+      client: createClient({ fetch: server.fetch }),
+      audio,
+      storage: {
+        getItem: (key: string) => (key === 'last' ? JSON.stringify({ name, as: 'stopped' }) : null),
+        setItem: () => {},
+      },
+      poll: false,
+    });
+    render(
+      <OnAirProvider store={store}>
+        <Strip />
+      </OnAirProvider>,
+    );
+    await act(async () => {
+      await store.getSnapshot().actions.refresh();
+    });
+    expect(region()).toHaveAttribute('data-state', 'stopped');
+    expect(region()).toHaveTextContent(`Last: ${name}`);
+    expect(audio.log).toEqual([]);
+    store.destroy();
+  });
+});
+
 describe('strip: no timing', () => {
   it('has no bar for a station with no timing, and no empty one either', () => {
     const set = sampleSet('house');
