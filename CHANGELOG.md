@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v76 (22 Dec 2026): More Christmas songs recognised
+
+- Fixed: about a hundred more Christmas songs wear the tree, found by reading what the stations have played this season, and a few songs that only sound like Christmas ones by name no longer do (#249).
+
 ## v75 (22 Dec 2026): Only tested changes can reach main
 
 - New: `python3 -m tools.protect`, run twice by Miles with a release in between, makes GitHub itself refuse anything on `main` but a pull request whose checks passed. No approval is needed. `python3 -m tools.protect off` undoes it. (#125)
