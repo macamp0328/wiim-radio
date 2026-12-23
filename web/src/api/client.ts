@@ -167,8 +167,11 @@ export function createClient(options: ClientOptions = {}) {
     // ---- actions ----
     /** A hosted site only. The session is a cookie that no script can read. */
     login: (password: string) => call<{ ok: boolean }>('POST', '/api/auth/login', { password }),
-    /** Switch the whole house to a station. Nothing here starts playback on this phone. */
-    play: (slot: number) => call<PlayResult>('POST', `/api/play/${slot}`),
+    /**
+     * Switch the whole house to a station. Nothing here starts playback on this phone. The name goes
+     * along so that the server can refuse when its lineup has another station in that slot by now.
+     */
+    play: (slot: number, name: string) => call<PlayResult>('POST', `/api/play/${slot}`, { name }),
     stop: () => call<{ ok: boolean }>('POST', '/api/stop'),
     save: (song: { station: string; title: string; artist?: string; album?: string }) =>
       call<SaveResult>('POST', '/api/save', {

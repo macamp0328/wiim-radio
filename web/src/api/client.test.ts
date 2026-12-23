@@ -23,7 +23,7 @@ describe('client', () => {
     await c.saved();
     await c.status();
     await c.version();
-    await c.play(4);
+    await c.play(4, 'KEXP 90.3');
     await c.stop();
     await c.syncSaved();
     await c.applyPresets('192.0.2.10');
@@ -73,7 +73,7 @@ describe('client', () => {
       fetch: async () =>
         reply({ ok: false, busy: true, switching, error: 'Switching to WYEP 91.3' }, 409),
     });
-    const r = await c.play(1);
+    const r = await c.play(1, 'KEXP 90.3');
     expect(r).toEqual({
       ok: false,
       error: { kind: 'busy', message: 'Switching to WYEP 91.3', status: 409, switching },
@@ -94,7 +94,7 @@ describe('client', () => {
     const said = createClient({
       fetch: async () => reply({ ok: false, error: 'No streamer found on the network' }, 502),
     });
-    const r1 = await said.play(1);
+    const r1 = await said.play(1, 'KEXP 90.3');
     if (!r1.ok)
       expect(r1.error).toMatchObject({
         kind: 'http',
@@ -102,7 +102,7 @@ describe('client', () => {
         status: 502,
       });
     const silent = createClient({ fetch: async () => reply('<html>oops</html>', 500) });
-    const r2 = await silent.play(1);
+    const r2 = await silent.play(1, 'KEXP 90.3');
     if (!r2.ok)
       expect(r2.error).toMatchObject({ kind: 'http', message: 'That did not work', status: 500 });
   });
@@ -140,7 +140,7 @@ describe('client', () => {
       ok: false,
       error: { kind: 'timeout', message: 'The dashboard took too long to answer' },
     });
-    const slow = c.play(1);
+    const slow = c.play(1, 'KEXP 90.3');
     await vi.advanceTimersByTimeAsync(1001);
     // A write waits longer than a read.
     await vi.advanceTimersByTimeAsync(4000);

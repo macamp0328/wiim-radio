@@ -925,6 +925,14 @@ class HandlerApiTests(unittest.TestCase):
         self.assertNotIn("Phishing message", err_html)
         self.assertIn("state token was missing or expired", err_html)
 
+    def test_a_page_with_the_old_lineup_does_not_start_another_station(self):
+        code, body = self._request("POST", "/api/play/2", {"name": "KCRW Eclectic24"})
+        self.assertEqual((code, body["ok"]), (409, False))
+        self.assertNotIn("busy", body)
+        self.assertEqual((self.pro.played_slots, self.pro.played_urls), ([], []))
+        code, body = self._request("POST", "/api/play/2", {"name": STATIONS[1].name})
+        self.assertEqual((code, body["ok"]), (200, True))
+
     def test_extra_station_play_and_history_endpoints(self):
         extra = next(s for s in STATIONS if not s.is_preset)
         code, body = self._request("POST", f"/api/play/{extra.slot}")

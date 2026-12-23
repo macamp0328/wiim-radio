@@ -64,11 +64,23 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
     return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
 
 
+def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Optional[dict], at: float) -> dict:
+    """What the card says after a look that `nowplaying.AdvertAgain` passed up. A song stays
+    (`song_is_over` takes it off). A programme or a note has no end of its own, and this can go on for
+    half an hour, so the guide is asked afresh which show is on now."""
+    before = previous or {}
+    heard = before.get("heard") or {}
+    if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
+        return before["info"]
+    now = with_guide_show(guide, st, {"note": nowplaying.NOTHING}, at)
+    return now if now.get("title") or not heard.get("title") else heard
+
+
 def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
-    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: it says nothing
-    new, so the previous answer stands for as long as that goes on (a finished song still leaves the card).
+    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: the previous answer
+    stands for as long as that goes on, with `info` (from `during_advert`) on the card when it is given.
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either."""
@@ -81,7 +93,8 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
                 last = {"song": song, "since": at}
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if isinstance(error, nowplaying.AdvertAgain):
-        return dict(previous) if previous else {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
+        stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
+        return {**stands, "info": info or stands["info"]}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
     return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
@@ -216,6 +229,11 @@ class NowPlayingCache:
                 self.history.note(st, info, at)
         except Exception as e:
             error, at = e, time.time()
+            if isinstance(e, nowplaying.AdvertAgain):
+                try:
+                    info = during_advert(self.guide, st, self._entries.get(st.slot), at)
+                except Exception as fault:
+                    self._guide_fault(fault)
         with self._lock:                            # the card and its health change together, so the
                                                     # status page never sees one without the other
             self._answered[st.slot] = time.monotonic()

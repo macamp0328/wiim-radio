@@ -97,6 +97,16 @@ class MemoryTable:
             self.put(pk, sk, data, expires)
             return True
 
+    def put_if_same(self, pk: str, sk: str, data: str, expires: int) -> bool:
+        """Put the item only where the one there holds this very `data`: a new end for it. One step
+        that nothing can come between."""
+        with self._lock:
+            held = self._items.get(pk, {}).get(sk)
+            if not held or held["data"] != data:
+                return False
+            self.put(pk, sk, data, expires)
+            return True
+
     def count_up(self, pk: str, sk: str, limit: int, expires: int) -> bool:
         """Add one to the count at this key unless it has reached `limit`. One step that nothing can
         come between. True if it was added."""
@@ -153,6 +163,14 @@ class DynamoTable:
         try:
             self.put(pk, sk, data, expires, ConditionExpression="attribute_not_exists(pk) OR expires <= :now",
                      ExpressionAttributeValues={":now": {"N": str(int(now))}})
+        except self.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
+    def put_if_same(self, pk: str, sk: str, data: str, expires: int) -> bool:
+        try:
+            self.put(pk, sk, data, expires, ConditionExpression="#data = :data",      # `data` is a reserved word
+                     ExpressionAttributeNames={"#data": "data"}, ExpressionAttributeValues={":data": {"S": data}})
         except self.client.exceptions.ConditionalCheckFailedException:
             return False
         return True
@@ -298,6 +316,11 @@ class Store:
         """Give `job` back, unless the claim ran out and another run has it by now."""
         if self._get(f"{LEASE}#{job}", LEASE, consistent=True) == token:
             self._put(f"{LEASE}#{job}", LEASE, token, expires=self._clock() - 1)
+
+    def hold(self, job: str, token: str, seconds: float) -> bool:
+        """Have the claim on `job` end `seconds` from now, sooner or later than it would have. False when
+        it ran out and another run has it by now. Nobody can take the job in between."""
+        return self.table.put_if_same(f"{LEASE}#{job}", LEASE, json.dumps(token), int(self._clock() + seconds) + 1)
 
     # ---- sites that have refused us (onair/guest.py) -----------------------------
     def refusals(self) -> Dict[str, dict]:

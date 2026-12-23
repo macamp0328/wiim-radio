@@ -729,7 +729,7 @@ export function createStore(options: StoreOptions): Store {
     if (!station) return;
     const seq = ++switchSeq;
     set({ localSwitching: { slot, name: station.name } });
-    const result = await client.play(slot);
+    const result = await client.play(slot, station.name);
     // Stop (or a newer press) cancelled this switch while it was in flight: say nothing and look
     // at nothing, because Stop does its own looking.
     if (switchSeq !== seq) return;
