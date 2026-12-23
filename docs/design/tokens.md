@@ -17,7 +17,7 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 | Tray | `#d9c79f` | The well the station keys sit in |
 | Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |
 | Paper | `#fbf4dc` | The handwritten Last 10 sheet |
-| Cream key | `#fff8e6`, pressed side `#b9a77f` | Every page key but Stop |
+| Cream key | `#fff8e6`, pressed side `#b9a77f` | Every plain page key |
 | Switch, not chosen | `#c9b88f` | The side of House or This phone that is not chosen; the chosen one is white and pressed in |
 | White well | `#fffdf6` | Logo squares |
 | Dark well | `#11150f` | Song boxes and readouts |
@@ -51,6 +51,10 @@ Not counted, because they are small and mean the same on every station: **lamps*
 the Christmas tree) are drawings, not colours of the page, and the tab's and app's icon keeps #254's
 pick. `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
 colour that is not counted is used for anything else, or when something but Stop takes the red.
+
+**The one exception, on purpose** (Miles, 23 Dec 2026): the screensaver's sunburst, rings and title
+shadow are a rainbow of four hues turned from the playing station's
+(`web/src/features/screensaver/words.ts`).
 
 ### Shades
 

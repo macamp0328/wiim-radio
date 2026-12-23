@@ -54,6 +54,10 @@ colour". This overrides the colours of the page's own parts in the pictures and 
   same on every station. So the drawing has it.
 - **How close is too close** is measured, in [`tokens.md`](tokens.md), "Only the stations have
   colour". A new station never needs checking against the page.
+- **One exception, on purpose: the screensaver's rainbow.** Its sunburst, its rings and the shadow
+  under the song's title keep four colours turned from the playing station's hue, some of which
+  look like other stations. Shown that beside the station's own colour alone, Miles kept the
+  rainbow (23 Dec 2026).
 
 ## 2. The ON AIR light (A, B, C, #69)
 
