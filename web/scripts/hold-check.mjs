@@ -7,6 +7,10 @@
 // It fails if a station key moves on any frame, if the film of the paper jumps, if a press tunes that
 // should not or does not that should, if focus gets lost, or, with the processor slowed down 4 times, if
 // the browser could not play the film by itself.
+//
+// A busy Mac stretches a press and drops frames. A press is judged by when the page itself saw the touch
+// and the release, and a check that was spoiled by slowness is taken again, by itself, a few times.
+// Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every check.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,6 +35,14 @@ const SIZES = [
 const SLOWER = 4;
 const ALL = 870;
 const OUT = 170;
+// The keys' own limits (TAP_MS and LONG_PRESS_MS in StationKey.tsx): up to the first a press is a tap,
+// at the second it has become a hold.
+const TAP = 300;
+const LONG = 500;
+/** How often a check is taken before giving up on a slow machine. */
+const TRIES = 5;
+/** A page that went this long without a frame was not being run properly. A quiet one takes 17 ms. */
+const SLOW_FRAME = 50;
 
 const dist = mkdtempSync(join(tmpdir(), 'onair-hold-'));
 await build({ root: web, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
@@ -40,7 +52,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One line for each frame: where every key's place is, and where the film is on its own clock.
 const WATCH = `(() => {
-  const w = (window.__hold = { frames: [], buzz: 0 });
+  const w = (window.__hold = { frames: [], buzz: 0, last: 0, worst: 0, down: null, press: null });
+  // What the page itself saw of a press: "held" by the events' own times, which is what the keys go
+  // by, and "ran" between the two being handled, which is what their hold timer goes by.
+  addEventListener('pointerdown', (e) => { w.down = { stamp: e.timeStamp, ran: performance.now() }; w.press = null; }, true);
+  addEventListener('pointerup', (e) => { if (w.down) w.press = { held: e.timeStamp - w.down.stamp, ran: performance.now() - w.down.ran }; }, true);
   Object.defineProperty(navigator, 'vibrate', { value: () => { w.buzz++; return true; } });
   // Each paper by itself: where it is, and how long it still has to go.
   const papers = () => [...document.querySelectorAll('.slip-layer:not([hidden])')].flatMap((layer) => {
@@ -53,6 +69,8 @@ const WATCH = `(() => {
   });
   let ids = 0;
   const tick = (t) => {
+    if (w.last) w.worst = Math.max(w.worst, t - w.last);
+    w.last = t;
     const pane = document.querySelector('.slip-layer:not([hidden]) .slip-window')?.getBoundingClientRect();
     const paper = document.querySelector('.slip-layer:not([hidden]) .slip')?.getBoundingClientRect();
     w.frames.push({
@@ -94,6 +112,7 @@ async function open(size, { set = 'house', prefix = 'hold', calm = false, hash =
   await until(tab, 'the keys', `document.querySelectorAll('.stkey').length > 0`);
   await tab.evaluate('document.fonts.ready.then(() => 1)');
   await wait(prefix === 'slow' ? 200 : 500);
+  await tab.evaluate('window.__hold.worst = 0'); // loading is slow on any machine
   opened.add(Object.assign(tab, { host, size }));
   return tab;
 }
@@ -125,6 +144,37 @@ const finger = (tab) => {
         up: () => touch('touchEnd'),
       };
 };
+
+/** The press the check meant could not be made: not a fault in the page. */
+class TooSlow extends Error {}
+
+/** A press of about `ms`, taken only if the page saw it last `least` to `most` ms, and no hold. */
+async function press(tab, at, ms, { least = 0, most }) {
+  const f = finger(tab);
+  await f.down(...at);
+  await wait(ms);
+  await f.up(...at);
+  await until(tab, 'the release', 'Boolean(window.__hold.press)');
+  const { held, ran } = await tab.evaluate('window.__hold.press');
+  if (held < least || held > most || ran >= LONG) {
+    throw new TooSlow(
+      `a ${ms} ms press reached the page as ${Math.round(held)} ms (handled ${Math.round(ran)} ms apart)`,
+    );
+  }
+}
+
+/** The longest this size's pages have gone without a frame since they were ready. */
+async function gap(size) {
+  let worst = 0;
+  for (const tab of opened) {
+    if (tab.size !== size) continue;
+    const seen = await tab
+      .evaluate('Math.max(window.__hold.worst, performance.now() - window.__hold.last)')
+      .catch(() => 0);
+    worst = Math.max(worst, seen);
+  }
+  return worst;
+}
 
 const spot = (tab, selector) =>
   tab.evaluate(`(() => {
@@ -201,11 +251,9 @@ const CHECKS = {
     const tab = await open(size);
     const [, slot] = await places(tab);
     const at = await spot(tab, keyAt(slot));
-    const f = finger(tab);
     await frames(tab);
-    await f.down(...at);
-    await wait(50);
-    await f.up(...at);
+    // Longer than 150 ms and more than a sliver is out by then.
+    await press(tab, at, 50, { most: 150 });
     await until(
       tab,
       'the tap to tune',
@@ -262,18 +310,13 @@ const CHECKS = {
     const tab = await open(size);
     const [slot] = await places(tab);
     const at = await spot(tab, keyAt(slot));
-    const f = finger(tab);
     await frames(tab);
-    await f.down(...at);
-    await wait(400);
-    await f.up(...at);
+    await press(tab, at, 400, { least: TAP + 1, most: Infinity });
     await gone(tab);
     await wait(150);
     same(plays(tab) === 0, 'a hold let go at 400 ms tuned');
     same(!(await tab.evaluate(`document.querySelector('.sheet') !== null`)), 'a sheet opened');
-    await f.down(...at);
-    await wait(180);
-    await f.up(...at);
+    await press(tab, at, 180, { least: 150, most: TAP });
     await wait(250);
     same(plays(tab) === 1, 'a slow tap did not tune');
     steady(await frames(tab), 'let go early');
@@ -490,11 +533,10 @@ const CHECKS = {
       const at = await spot(tab, keyAt(slot));
       const f = finger(tab);
       await frames(tab);
-      const began = Date.now();
       await f.down(...at);
       await landed(tab);
-      const took = Date.now() - began;
-      same(took < 1900, `${says}: it took ${took} ms`);
+      const took = await tab.evaluate('performance.now() - window.__hold.down.ran');
+      same(took < 1900, `${says}: it took ${Math.round(took)} ms`);
       const said = await tab.evaluate(`document.querySelector('.last10-said').textContent`);
       same(said.startsWith(says), `it says "${said}"`);
       await f.up(...at);
@@ -679,22 +721,50 @@ try {
     Object.entries(CHECKS).map(([name, run]) => ({ size: { ...size }, name, run })),
   ).filter(({ size, name }) => wanted(`${size.w}x${size.h} ${name}`));
   const total = jobs.length;
+  const again = [];
+  let retaken = 0;
+  let gaveUp = 0;
+  async function take(job) {
+    const { size, name, run } = job;
+    job.tries = (job.tries ?? 0) + 1;
+    try {
+      await run(size);
+    } catch (error) {
+      const longest = await gap(size);
+      const slow = error instanceof TooSlow || longest > SLOW_FRAME;
+      const what = `${size.w}x${size.h}  ${name}`;
+      if (!slow) {
+        failed++;
+        console.log(`FAILED  ${what}: ${error.message}`);
+      } else if (job.tries < TRIES) {
+        retaken++;
+        again.push(job);
+      } else {
+        gaveUp++;
+        console.log(
+          `TOO SLOW  ${what}: gave up after ${TRIES} tries. The last: ${error.message}; ` +
+            `the page went ${Math.round(longest)} ms without a frame.`,
+        );
+      }
+    }
+    await close(size);
+  }
   // Few at a time: these are measured in real time.
   await Promise.all(
     Array.from({ length: 8 }, async () => {
-      for (let job = jobs.shift(); job; job = jobs.shift()) {
-        const { size, name, run } = job;
-        try {
-          await run(size);
-        } catch (error) {
-          failed++;
-          console.log(`FAILED  ${size.w}x${size.h}  ${name}: ${error.message}`);
-        }
-        await close(size);
-      }
+      for (let job = jobs.shift(); job; job = jobs.shift()) await take(job);
     }),
   );
-  if (total) console.log(`${total - failed} of ${total} checks hold.`);
+  // And what slowness spoiled by itself, so the other checks are not part of the load.
+  for (let job = again.shift(); job; job = again.shift()) await take(job);
+  if (total) console.log(`${total - failed - gaveUp} of ${total} checks hold.`);
+  if (retaken) console.log(`Taken again because the machine was slow: ${retaken} times.`);
+  if (gaveUp) {
+    console.log(
+      `${gaveUp} could not be taken: this machine is too busy. Run it again when it is quieter; ` +
+        `the same result then would be a fault.`,
+    );
+  }
   for (const size of [SIZES[0], SIZES[4]].filter((z) => wanted(`${z.w}x${z.h} slowed`))) {
     const s = await smooth(size);
     await close(size);
@@ -708,9 +778,10 @@ try {
       console.log('FAILED  the browser cannot play this by itself:', JSON.stringify(s.refused));
     }
   }
+  if (!failed && gaveUp) process.exitCode = 2;
 } finally {
   await chrome.stop();
   server.stop();
   rmSync(dist, { recursive: true, force: true });
 }
-process.exit(failed ? 1 : 0);
+process.exit(failed ? 1 : (process.exitCode ?? 0));

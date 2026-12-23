@@ -23,31 +23,39 @@ const go = (hash: string) =>
     window.location.hash = hash;
   });
 
+// A screen to a test: each draws the whole page, and several in one go over 5 seconds on a busy Mac.
 describe('Stop over what covers the deck (#237)', () => {
-  it('is on every screen and the list on a phone, once, and leaves you there', async () => {
+  it('is not on the deck itself', () => {
     page();
     expect(corner()).toHaveLength(0);
-    for (const hash of ['#/more', '#/status', '#/saved', '#/map', '#/guide', '#/last10']) {
-      await go(hash);
-      expect(corner(), hash).toHaveLength(1);
-      await act(async () => corner()[0]?.click());
-      expect(window.location.hash).toBe(hash);
-    }
-    await go('#/screensaver');
-    expect(corner()).toHaveLength(1);
   });
 
-  it('is not doubled where the deck stays in view beside a wide window', async () => {
+  it.each(['#/more', '#/status', '#/saved', '#/map', '#/guide', '#/last10', '#/screensaver'])(
+    'is on %s on a phone, once, and leaves you there',
+    async (hash) => {
+      page();
+      await go(hash);
+      expect(corner()).toHaveLength(1);
+      // The screensaver is pressed from a keyboard, below.
+      if (hash === '#/screensaver') return;
+      await act(async () => corner()[0]?.click());
+      expect(window.location.hash).toBe(hash);
+    },
+  );
+
+  it.each([
+    ['#/more', 0],
+    ['#/status', 0],
+    ['#/saved', 0],
+    ['#/map', 0],
+    ['#/last10', 0],
+    ['#/guide', 1],
+    ['#/screensaver', 1],
+  ])('beside a wide window, %s has %i: the deck in view is not doubled', async (hash, count) => {
     stubMedia({ [WIDE_QUERY]: true });
     page();
-    for (const hash of ['#/more', '#/status', '#/saved', '#/map', '#/last10']) {
-      await go(hash);
-      expect(corner(), hash).toHaveLength(0);
-    }
-    for (const hash of ['#/guide', '#/screensaver']) {
-      await go(hash);
-      expect(corner(), hash).toHaveLength(1);
-    }
+    await go(hash);
+    expect(corner()).toHaveLength(count);
   });
 
   it('is reached and pressed from a keyboard on the screensaver, which stays', async () => {
