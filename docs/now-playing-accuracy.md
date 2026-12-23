@@ -1,0 +1,130 @@
+# How right "now playing" is, station by station
+
+Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.com/macamp0328/wiim-radio/issues/273), on version 107. Nothing about how songs are read or shown was changed.
+
+## In short
+
+- **Eleven stations can be graded, six cannot.** The six send no titles in their streams, so nothing here says what was actually heard.
+- **On the public site most graded stations show the right song for about three quarters of its time.** Most of the rest is lateness: the card changes about half a minute to a minute after the listener hears the change.
+- **WNXP is broken on the public site** (4% right, against 75% on the Mac): [#340](https://github.com/macamp0328/wiim-radio/issues/340).
+- **WXPN is the other way round:** its card names the next song about a minute before the listener hears it.
+- **WFMT drops a long work after five minutes** while it is still playing.
+
+## How it works today
+
+1. **Each station has one source of song information** (`onair/stations.py`): its own JSON feed or playlist page (KUTX, KEXP, WWOZ, WXYC, The Current, WUNC, WYEP, Dave FM, WXPN, the Spinitron stations), or the titles inside its stream (WFMU, WFMT, WKCR, WNCU, WNXP).
+2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Scraped pages and stream titles are asked at most once a minute. Programme guides are read every 5 minutes.
+3. **The page asks the server every 30 seconds.**
+4. **A new song shows as soon as the source names it.** A station's `delay` moves only the song's start time, not the moment the title appears.
+5. **A song leaves the card** at its start (or when it was first seen) plus its length plus 30 seconds. Where the source gives no length it is looked up, and 5 minutes is assumed if that fails. The card then shows the programme, or "Nothing reported right now".
+6. **Talk and breaks** show whatever the source says: an "Air break" card, the programme's name, or the last song until it runs out.
+
+## How it was measured
+
+`tools/grade_now_playing.py` stays connected to a station as a listener would, counts the audio frame by frame, and notes each title at the moment a listener on that connection would hear that place in the audio. Meanwhile it asks the public site and the Mac what is on every 10 seconds. It keeps words and times only; the audio is dropped.
+
+```bash
+python3 -m tools.grade_now_playing watch --minutes 40 --stations "KUTX,KEXP" --out round.jsonl
+python3 -m tools.grade_now_playing report round.jsonl            # --site mac for the Mac
+```
+
+- **Right on the page:** the share of a song's time that the right title and artist were up, for a page that last asked 0 to 30 seconds ago.
+- **Card changes:** how long after the listener hears a song the server's answer names it. A minus means before. The middle value, then the range of eight in ten. A page adds 0 to 30 seconds more, and times are only good to about 10 seconds.
+- **Grade:** from "right on the page". A is 90% or more, B 80, C 65, D 50, F below. Fewer than 5 songs gets no grade.
+- **Songs counted:** the first song of each connection, and songs already on the card, are not timed or counted. They still count towards "right on the page".
+
+### What the numbers can and cannot say
+
+- **The stream's titles are taken as true.** No one listened to check them against the sound.
+- **"Timing only"** (WFMU, WFMT, WKCR, WNCU, WNXP): On Air reads the very same titles, so a wrong title from the station would pass. Only lateness, gaps and how the line is split are tested.
+- **Elsewhere the feed and the stream are separate paths**, often from the same station software. They agreeing does not prove either is right.
+- **The Current and WYEP** can fall back on their streams, so part of their check is circular.
+- **A listener means one who has just connected.** Servers send some seconds of audio at once, and a player that plays all of it stays that far behind. The speakers and each browser may differ.
+- **One late afternoon, 40 minutes a station, 7 to 14 songs each** for most. One song shown badly moves a station several points. Christmas programming was on some of them.
+
+## The grades: public site
+
+Six stations were heard from 4:55 to 5:36 pm (KUTX, KEXP, The Current, WYEP, WMSE, WXPN), five from 5:36 to 6:16 pm.
+
+| Station | Grade | Songs counted | Right on the page | Card changes, against the listener | Missed | Wrong song up | Show, break or nothing up | During talk and breaks: song / show / break or nothing |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| KUTX 98.9 | C | 14 | 75% | +18 s (-5 to +51) | 0 | 10% | 16% | 55% / 45% / 0% of 6 min |
+| WFMU 91.1 | C (timing only) | 7 | 72% | +41 s (+15 to +52) | 0 | 12% | 15% | 10% / 90% / 0% of 9 min |
+| KEXP 90.3 | C | 9 | 75% | +29 s (-4 to +35) | 1 | 9% | 16% | 18% / 0% / 82% of 13 min |
+| WFMT 98.7 | too few (timing only) | 2 | 34% | +53 s (+52 to +55) | 0 | 0% | 66% | under a minute |
+| The Current | C | 8 | 73% | +47 s (+23 to +77) | 0 | 9% | 18% | 45% / 55% / 0% of 7 min |
+| WKCR 89.9 | C (timing only) | 7 | 75% | +29 s (+12 to +49) | 0 | 8% | 17% | under a minute |
+| WYEP 91.3 | C | 9 | 73% | +42 s (+7 to +54) | 1 | 23% | 4% | under a minute |
+| WNCU 90.7 | C (timing only) | 7 | 79% | +36 s (+18 to +67) | 0 | 11% | 10% | under a minute |
+| WMSE 91.7 | C | 13 | 75% | +28 s (+1 to +40) | 0 | 13% | 13% | 43% / 57% / 0% of 2 min |
+| WXPN 88.5 | C | 9 | 74% | -56 s (-77 to -39) | 0 | 12% | 14% | 59% / 41% / 0% of 4 min |
+| WNXP 91.1 | F (timing only) | 9 | 4% | - | 9 | 10% | 86% | under a minute |
+
+## The grades: the Mac's dashboard
+
+The same minutes. The Mac asks its sources more often.
+
+| Station | Grade | Right on the page | Card changes, against the listener | Missed |
+| --- | --- | --- | --- | --- |
+| KUTX 98.9 | B | 81% | +5 s (-5 to +35) | 0 |
+| WFMU 91.1 | C (timing only) | 67% | +73 s (+12 to +87) | 0 |
+| KEXP 90.3 | C | 79% | +13 s (+6 to +25) | 0 |
+| WFMT 98.7 | too few (timing only) | 54% | +39 s (+22 to +56) | 0 |
+| The Current | B | 84% | +26 s (-18 to +42) | 0 |
+| WKCR 89.9 | C (timing only) | 74% | +49 s (+19 to +82) | 0 |
+| WYEP 91.3 | B | 81% | +18 s (-12 to +44) | 1 |
+| WNCU 90.7 | C (timing only) | 80% | +64 s (+15 to +96) | 0 |
+| WMSE 91.7 | D | 62% | +47 s (+29 to +72) | 0 |
+| WXPN 88.5 | C | 72% | -69 s (-77 to -59) | 0 |
+| WNXP 91.1 | C (timing only) | 75% | +37 s (+14 to +67) | 0 |
+
+## Is the title and artist right?
+
+A song not counted as missed appeared on the card with a title and artist matching the stream's words (spelling, punctuation and credits aside). On the public site, leaving WNXP out, two songs counted never did:
+
+- **KEXP,** "Baby Come on Dub": 28 seconds long. The Mac showed it.
+- **WYEP,** Lillie Gazer's "Late Night Rodeo": the card showed a Mitski song while the stream named this one. Which was on air is not known.
+
+One wrong name was seen earlier the same day: WNCU showing `12" Version` as the artist ([#320](https://github.com/macamp0328/wiim-radio/issues/320)). No such song came up while measuring.
+
+## The six that cannot be told this way
+
+No title came from these streams in a 25 second listen each at about 4:50 pm, so there is no grade. The table is only what the public card did over the 80 minutes.
+
+| Station | Song / show / break or nothing on the card | Songs on the card | Card shows a song, after the source's start time |
+| --- | --- | --- | --- |
+| WWOZ 90.7 | 84% / 16% / 0% | 12 | +84 s (+61 to +109) |
+| WXYC 89.3 | 4% / 20% / 76% | 1 | +23 s |
+| WUNC 91.5 | 0% / 100% / 0% | 0 | - |
+| KXLU 88.9 | 68% / 32% / 0% | 21 | +89 s (+74 to +135) |
+| 104.5 Dave FM | 77% / 0% / 23% | 17 | +28 s (+13 to +56) |
+| KALX 90.7 | 69% / 31% / 0% | 22 | +79 s (+64 to +125) |
+
+WXYC is worth a look by ear: its card had nothing for three quarters of the time.
+
+Ways to grade these, none of them tried and none to be taken without a yes:
+
+| Way | What it could tell | Cost and terms |
+| --- | --- | --- |
+| Someone listens and notes each change | Everything, for the minutes listened | Free, takes a person |
+| [Apple's sound classifier](https://developer.apple.com/documentation/soundanalysis/snclassifysoundrequest.md), on the Mac | Talk or music, so roughly when songs and breaks begin. Not which song | Free, on the device, no account, nothing sent out |
+| [ShazamKit](https://developer.apple.com/forums/thread/837008) | Which song, if Shazam knows it | Apple Developer Program (paid yearly), sends a fingerprint to Apple |
+| [AcoustID](https://en.wikipedia.org/wiki/AcoustID) | Meant for whole tracks, a poor fit for a live stream | Free for non-commercial use, needs registration |
+| [ACRCloud](https://www.acrcloud.com) or AudD | Which song | Account, short free trial, then paid per use, audio or fingerprint sent out |
+
+## What would help, in order of worth
+
+Gains are expected, not measured. Each is a choice for Miles.
+
+1. **Fix WNXP on the public site** ([#340](https://github.com/macamp0328/wiim-radio/issues/340)). It should reach about what the Mac does, F to C. A bug fix.
+2. **Keep WFMT's work up while its stream still names it,** instead of dropping it after 5 minutes. Its works run 8 to 16 minutes, so most of the 66% "nothing" would be right. Small, WFMT only.
+3. **Hold WXPN's new title back about a minute,** so it arrives with the sound. Removes most of the early naming. Small.
+4. **Make everything later than a few seconds less late.** A page that asks more often than every 30 seconds saves 10 seconds or so on average, at more requests to the hosted site. A poller that looks more often than once a minute saves up to half a minute, at more cost and more asking of the stations' feeds. This lifts every late station.
+5. **Read titles from the stream** where it carries them and is faster than the feed (KUTX, KEXP, The Current, WYEP, WMSE). Likely the biggest gain, and the biggest change: each look is a connection the station counts as a listener, and this tool could no longer check those stations independently.
+6. **Use what WNCU's stream already says** ([#320](https://github.com/macamp0328/wiim-radio/issues/320)): the artist counted from the end of the line, and the song's length in place of the assumed 5 minutes.
+
+## What more hours would add
+
+- A morning and a weekend, when different hosts and more talk are on, and no Christmas programming.
+- At least 20 songs a station, so one bad song stops moving a grade by a letter. WFMT needs a few hours to reach 5 works.
+- The long tail: how often a song is missed altogether. Almost none was in this round, which is too few to call it rare.
