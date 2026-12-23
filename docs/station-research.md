@@ -249,7 +249,8 @@ most 24 advert plays a day that nobody hears.
 
 ## Who pays for the new stations
 
-Looked at on 23 Dec 2026, for the README's line on stations "paid for by the people who listen": fifteen of the 17.
+Looked at on 23 Dec 2026, for the README's line "Most of them are paid for by the people who listen" (Miles's choice, so that it stays true when
+the lineup changes): fifteen of the 17 by this count.
 
 | Station | Its own words |
 | --- | --- |

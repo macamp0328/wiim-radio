@@ -11,7 +11,7 @@ https://impressivelyadequate.com
   <img src="docs/pictures/deck.jpg" width="300" alt="On Air on a phone: a coloured key for each radio station showing the song it is playing, one of them pressed down, and below them the current song with Last 10, Share, Guide and Stop keys. Sample data.">
 </p>
 
-Fifteen of them are paid for by the people who listen.\
+Most of them are paid for by the people who listen.\
 If one gets you, send it some money.
 
 ## Run it at home with WiiM streamers
