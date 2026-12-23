@@ -185,6 +185,16 @@ describe('screensaver, what it shows', () => {
     expect(one('.saver-clock time')).toHaveTextContent('6:28 PM');
   });
 
+  it('hands the same steps to the corner Stop, held still or not', async () => {
+    stubMedia({ [REDUCED_MOTION_QUERY]: true });
+    show();
+    const step = () => document.documentElement.style.getPropertyValue('--saver-drift');
+    const home = step();
+    await wait(DRIFT_MS);
+    expect(step()).not.toBe(home);
+    expect(step()).toBe((one('.saver-drift') as HTMLElement).style.translate);
+  });
+
   it('drifts the whole picture a few pixels every two minutes, round a loop', async () => {
     show();
     const where = () => (one('.saver-drift') as HTMLElement).style.translate;
@@ -473,7 +483,7 @@ describe('screensaver, coming back', () => {
     document.removeEventListener('keydown', heard);
   });
 
-  it('moves between the faces and the back key with Tab and the arrows, and stays', () => {
+  it('moves between the faces, the back key and Stop with Tab and the arrows, and stays', () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     page('#/map');
     go('#/screensaver');
@@ -487,6 +497,8 @@ describe('screensaver, coming back', () => {
     expect(faces[1]).toHaveFocus();
     press('Tab', { shiftKey: true });
     expect(faces[0]).toHaveFocus();
+    press('ArrowUp'); // round the end: Stop (#237), then the back key before it
+    expect(document.querySelector('.corner-stop .bk-stop')).toHaveFocus();
     press('ArrowUp');
     expect(within(saver()).getByRole('button', { name: /^Back/ })).toHaveFocus();
     expect(back).not.toHaveBeenCalled();

@@ -30,40 +30,18 @@ import './bottom-keys.css';
 import { useOnAir } from '../../api';
 import { useHashRoute } from '../../shell/useHashRoute';
 import { closeSheet } from '../../shell/useScreenNav';
-import { GuideIcon, Key, KeyLink, Last10Icon, StopIcon } from '../../theme';
+import { GuideIcon, KeyLink, Last10Icon } from '../../theme';
 import { SaveButton } from './SaveButton';
 import { ShareButton } from './ShareButton';
+import { StopKey } from './StopKey';
 
+export { nothingToStop } from './nothingToStop';
 export { SaveButton } from './SaveButton';
 export { ShareButton } from './ShareButton';
 export type { KeyedSong, SongButtonProps } from './song';
 
-/**
- * Is there truly nothing to stop? Only then does Stop fade (like Save and Share with no song).
- * Any doubt keeps it lit: something playing, a switch or a tuning underway, this phone still
- * connecting, a Stop being sent, and every moment the page is not sure (the first answer not in
- * yet, the server not answering, an answer that is old).
- */
-export function nothingToStop(o: ReturnType<typeof useOnAir>): boolean {
-  const sure = o.ready && o.connection === 'ok' && !o.refreshing;
-  const busy = o.stations.some((s) => s.playing || s.tuning);
-  return (
-    sure &&
-    !o.canStop &&
-    !o.stopping &&
-    !o.playing &&
-    !o.switching &&
-    !o.starting &&
-    !o.houseLive &&
-    !o.phoneLive &&
-    !busy
-  );
-}
-
 export default function BottomKeys() {
-  const onAir = useOnAir();
-  const { playing, stopping, actions } = onAir;
-  const faded = nothingToStop(onAir);
+  const { playing } = useOnAir();
   // Beside the deck (a wide window) the list stays open while the deck is used, and this key takes
   // it away again. On a phone the sheet covers the key.
   const listed = useHashRoute().name === 'last10';
@@ -99,22 +77,7 @@ export default function BottomKeys() {
         <GuideIcon />
         <span>GUIDE</span>
       </KeyLink>
-      {/* Faded when there is nothing to stop, and it still sends if pressed: the page's news can
-          be 30 s old, so a Stop is never made impossible to press. */}
-      <Key
-        className="bk-stop"
-        tone="red"
-        aria-label="Stop"
-        stack
-        font="label"
-        latched={stopping ? true : undefined}
-        aria-disabled={faded || undefined}
-        aria-busy={stopping || undefined}
-        onClick={() => void actions.stop()}
-      >
-        <StopIcon />
-        <span>STOP</span>
-      </Key>
+      <StopKey />
     </div>
   );
 }

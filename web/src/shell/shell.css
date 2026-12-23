@@ -340,6 +340,117 @@
   }
 }
 
+/*
+ * Stop over whatever covers the deck (#237). On an upright phone it is the deck's own row with the
+ * other places left empty, so it does not move by a pixel; the way back gives up its end for it.
+ * Beside the column the deck stays in view, so only the full Guide and the screensaver get one, at
+ * the end of their back keys.
+ */
+.shell[data-stop="5"] {
+  --stop-w: calc((min(100vw, 560px) - 2 * var(--space-3) - 32px) / 5);
+}
+
+.shell[data-stop="4"] {
+  --stop-w: calc((min(100vw, 560px) - 2 * var(--space-3) - 25px) / 4);
+}
+
+.shell[data-wide="true"][data-stop] {
+  --stop-w: 96px;
+}
+
+.corner-stop {
+  position: fixed;
+  z-index: var(--z-sheet);
+  right: 0;
+  bottom: var(--edge-bottom);
+  left: 0;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+  pointer-events: none;
+}
+
+.corner-stop .key {
+  pointer-events: auto;
+}
+
+/* An empty place takes what a key takes: its border counts in the sharing out. */
+.corner-gap {
+  flex: 1 1 0;
+  border: var(--border) solid transparent;
+}
+
+.shell[data-wide="true"] .corner-stop {
+  max-width: none;
+  padding: 0 var(--space-4);
+}
+
+.shell[data-wide="true"] .corner-stop .corner-gap {
+  display: none;
+}
+
+.shell[data-wide="true"] .corner-stop .bottom-keys {
+  justify-content: flex-end;
+}
+
+.shell[data-wide="true"] .corner-stop .key {
+  flex: 0 0 var(--stop-w);
+}
+
+/* The screensaver fills the window where the other screens keep to a phone's width, so there it
+   goes to the window's edge, where the back key has made room for it. */
+@media (width > 560px) {
+  .shell[data-wide="false"] .corner-stop[data-saver] {
+    max-width: none;
+    padding: 0 var(--space-4);
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .corner-gap {
+    display: none;
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .bottom-keys {
+    justify-content: flex-end;
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .key {
+    flex: 0 0 var(--stop-w);
+  }
+}
+
+/* It moves with the screensaver against burn-in, not one red key in one place for hours. */
+.corner-stop[data-saver] {
+  translate: var(--saver-drift, 0 0);
+  transition: translate 3s ease-in-out;
+}
+
+/* The back keys end short of it, level with it. */
+.shell[data-stop] :is(.shell-overlay, .wide-cover) .screen-back {
+  align-self: stretch;
+  width: auto;
+  height: 46px;
+  margin: auto calc(var(--stop-w) + 7px + var(--space-3) + 2px - var(--space-4))
+    calc(var(--edge-bottom) + 16px - var(--space-4)) 0;
+}
+
+.shell[data-stop] :is(.shell-overlay, .wide-cover) .key.saver-back {
+  height: 46px;
+  margin-right: calc(var(--stop-w) + 7px);
+  margin-bottom: 12px;
+}
+
+/* On a phone the paper stops above it, so that it alone stays lit over the dimmed deck. */
+.shell[data-wide="false"][data-stop] .sheet {
+  max-height: calc(
+    100dvh -
+    66px -
+    env(safe-area-inset-top) -
+    var(--edge-bottom) -
+    var(--bottom-h) -
+    12px
+  );
+}
+
 /* Where the page's one toast appears. */
 .toast-host {
   position: fixed;
