@@ -529,7 +529,7 @@ and where a station's now-playing feed names its show the two agreed.
 | Station | Where its schedule comes from | What it cannot show |
 | --- | --- | --- |
 | KUTX | NPR Composer, one day at a time | |
-| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | No hosts. |
+| WYEP, WBGO, WUNC | NPR Cadence, one day at a time | Only WBGO names hosts. A host the show's name already holds is not repeated. |
 | KEXP | The station's weekly time slots | The regular week only: no guest hosts or specials. |
 | WXPN | The station's list of programmes, each with its weekly times | The regular week only. |
 | WNCU | The station's weekly schedule | The regular week only. Nothing is listed from midnight to 3 AM on Mondays or before 6 AM on Sundays. |
