@@ -10,8 +10,8 @@ import Strip from '../strip';
 import { type Tuning, TuningPreview, useTunedOnAir } from './index';
 
 /** Slots in the samples: these states tune from The Current to WYEP. */
-const FROM = 4;
-const TO = 7;
+const FROM = 7;
+const TO = 11;
 
 /** The light, the strip and the two keys, as the motion plays across them. */
 function Pieces({ still }: { still?: true }) {

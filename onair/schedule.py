@@ -24,7 +24,6 @@ import json
 import re
 import threading
 import time
-import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -32,7 +31,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from onair import nowplaying
+from onair import guest, nowplaying
 from onair.stations import Station
 
 Show = Dict[str, Any]
@@ -642,103 +641,6 @@ def fetch_wnxp(st: Station, now: float) -> List[Show]:
 
 
 # ---- Stations read from a web page, day by day ---------------------------------------
-def parse_wqxr_day(page: str, day: date, zone: str) -> List[Show]:
-    """WQXR's page for one day gives each show's start. A show ends when the next begins, and the
-    last one at midnight."""
-    found = []
-    # Comments go first: the site keeps old markup in them, inside a show's description.
-    for event in re.split(r'<div class="event"', re.sub(r"(?s)<!--.*?-->", " ", page))[1:]:
-        when = re.search(r'<div class="time">(.*?)</div>', event, re.S)
-        name = re.search(r'<div class="program">(.*?)</div>', event, re.S)
-        first = clock_minutes(_text(when.group(1))) if when else None
-        if first is None or not name or not _text(name.group(1)):
-            continue
-        hosts = [_text(h) for h in re.findall(r'<li>\s*<a href="/people/[^"]*">(.*?)</a>\s*</li>', event, re.S)]
-        tease = re.search(r'<div class="no-object">(.*?)</div>', event, re.S)
-        found.append((first, _text(name.group(1)), ", ".join(filter(None, hosts)),
-                      about_text(tease.group(1)) if tease else ""))
-    found.sort()
-    return [_show(at(day, first, zone), at(day, found[i + 1][0] if i + 1 < len(found) else 1440, zone), title, host,
-                  about=about)
-            for i, (first, title, host, about) in enumerate(found)]
-
-
-def fetch_wqxr(st: Station, now: float) -> List[Show]:
-    zone, shows = st.trait("feed_zone"), []
-    for day in local_days(zone, *span(now)):
-        address = (f"https://wqxr-legacy.prod.nypr.digital/schedule/{day.year}/{MONTHS[day.month - 1]}/{day.day:02d}/"
-                   "?scheduleStation=wqxr")
-        shows += parse_wqxr_day(nowplaying.http_get(address, PAGE_WAIT), day, zone)
-    return shows
-
-
-def parse_wfuv(page: str, now: float, zone: str) -> List[Show]:
-    """WFUV's home page lists the show on air and the next few: "Starting Dec 20 at 04:00 PM".
-    No year is given, so it is the one that puts the date nearest to now. The show on air comes
-    back with no start; `fetch_wfuv` fills that in."""
-    start = page.find("on-air-carousel")
-    shows: List[Show] = []
-    here = datetime.fromtimestamp(now, ZoneInfo(zone))
-    for item in re.split(r'<div class="carousel-item', page[start:])[1:] if start >= 0 else []:
-        name = re.search(r'<p class="text">(.*?)</p>', item, re.S)
-        if not name or not _text(name.group(1)):
-            continue
-        when = re.search(r"Starting\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\s+at\s+(\d{1,2}:\d\d\s*[AaPp][Mm])", _text(item))
-        if when and when.group(1).lower() in MONTHS:
-            month, day, minutes = MONTHS.index(when.group(1).lower()) + 1, int(when.group(2)), clock_minutes(when.group(3))
-            times = []
-            for year in (here.year - 1, here.year, here.year + 1):
-                try:
-                    times.append(at(date(year, month, day), minutes or 0, zone))
-                except ValueError:
-                    pass                        # 29 Feb in a year without one
-            if minutes is not None and times:
-                shows.append(_show(min(times, key=lambda t: abs(t - now)), None, _text(name.group(1))))
-        elif "On air now" in item and not shows:
-            shows.append(_show(None, None, _text(name.group(1))))
-    return shows
-
-
-# What two readers remember between reads. Each station has its own, and `_REMEMBERED` is held
-# while one is changed, so a second station on the same reader, or two reads at once, is safe.
-_WFUV_STARTS: Dict[int, Dict[str, List[int]]] = {}   # station slot -> show -> the starts the site gave while they were still to come
-
-
-def recall_wfuv(st: Station, shows: List[Show], good: Optional[float] = None) -> None:
-    """Remember the starts in a schedule held from before, so that a reader started afresh still
-    knows when the show on air began."""
-    with _REMEMBERED:
-        known = _WFUV_STARTS.setdefault(st.slot, {})
-        for show in shows:
-            if show.get("start") and show["start"] not in known.setdefault(show["title"], []):
-                known[show["title"]].append(show["start"])
-
-
-def fetch_wfuv(st: Station, now: float) -> List[Show]:
-    shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
-    with _REMEMBERED:
-        known = _WFUV_STARTS.setdefault(st.slot, {})
-        for title in list(known):
-            known[title] = [start for start in known[title] if start >= now - 24 * 3600]
-            if not known[title]:
-                del known[title]
-        for show in shows:
-            if show["start"] and show["start"] not in known.setdefault(show["title"], []):
-                known[show["title"]].append(show["start"])
-        if shows and not shows[0]["start"]:
-            # The show on air began at the latest start it was given that has passed. The same show
-            # is often listed again further on ("FUV Music"), and that later start is not this one's.
-            starts = known.setdefault(shows[0]["title"], [])
-            begun = [start for start in starts if start <= now]
-            if not begun:
-                # Not seen while it was coming up (the dashboard has only just started): the top of
-                # this hour, remembered so it does not move on an hour with every read.
-                begun = [int(now // 3600 * 3600)]
-                starts.append(begun[0])
-            shows[0]["start"] = max(begun)
-    return shows
-
-
 _CURRENT_SHOW = re.compile(r'"hostName":"((?:[^"\\]|\\.)*)","showName":"((?:[^"\\]|\\.)*)","id":\d+,'
                            r'"startTime":"([^"]*)","endTime":"([^"]*)"')
 
@@ -809,29 +711,11 @@ def fetch_current(st: Station, now: float) -> List[Show]:
 
 
 # ---- Calendars and feeds that stations publish, asked gently ------------------------
-SPINITRON_GAP = 10                 # seconds between two requests to spinitron.com: its robots.txt asks for this
-REFUSED_SECONDS = 24 * 3600        # how long a site that has refused is left alone
-_ASKING = threading.Lock()         # one of these requests at a time, so the gap holds
-_ASKED: Dict[str, float] = {}      # site -> when it was last asked, on the monotonic clock
-_REFUSED: Dict[str, float] = {}    # site -> when it may be asked again after a refusal
-
-
-def _ask_gently(site: str, url: str, gap: float = 0) -> Any:
-    """A site's JSON answer, no sooner than `gap` seconds after its last one. A site that says no
-    (403 or 429) is not asked again for `REFUSED_SECONDS`."""
-    with _ASKING:
-        if time.monotonic() < _REFUSED.get(site, 0):
-            raise RuntimeError(f"{site} refused us, so it is not being asked")
-        if site in _ASKED:
-            time.sleep(max(0, _ASKED[site] + gap - time.monotonic()))
-        try:
-            return nowplaying.http_json(url, PAGE_WAIT)
-        except urllib.error.HTTPError as e:
-            if e.code in (403, 429):
-                _REFUSED[site] = time.monotonic() + REFUSED_SECONDS
-            raise
-        finally:
-            _ASKED[site] = time.monotonic()
+def _ask_gently(site: str, url: str) -> Any:
+    """A site's JSON answer, asked as guest.py says: in turn with the song readers, and not at all
+    while the site is being left alone after a refusal."""
+    with guest.visit(site):
+        return nowplaying.http_json(url, PAGE_WAIT)
 
 
 def parse_spinitron(rows, call: str) -> List[Show]:
@@ -855,7 +739,7 @@ def fetch_spinitron(st: Station, now: float) -> List[Show]:
     zone = ZoneInfo(st.trait("feed_zone") or "America/New_York")
     first, last = (datetime.fromtimestamp(t, zone).strftime("%Y-%m-%dT%H:%M:%S") for t in span(now, GUIDE_SLOW_SECONDS))
     address = f"https://spinitron.com/{urllib.parse.quote(call)}/calendar-feed?start={first}&end={last}"
-    return parse_spinitron(_ask_gently("spinitron.com", address, SPINITRON_GAP), call.upper())
+    return parse_spinitron(_ask_gently("spinitron.com", address), call.upper())
 
 
 def parse_wxyc(data: dict) -> List[Show]:
@@ -917,9 +801,6 @@ GUIDES: Dict[str, Reader] = {
                    limit="It is the station's regular week. Shows that take turns in one slot are both named."),
     "wnxp": Reader(fetch_wnxp, "The weekly timetable on the station's site", scraped=True, every=GUIDE_SLOW_SECONDS,
                    limit=REGULAR_WEEK),
-    "wqxr": Reader(fetch_wqxr, "The station's schedule page for each day", scraped=True),
-    "wfuv": Reader(fetch_wfuv, "The next few shows on the station's home page", scraped=True, recall=recall_wfuv,
-                   limit="The station lists only its next few shows, about ten hours ahead."),
     "current": Reader(fetch_current, "The station's schedule page", scraped=True,
                       limit="The station publishes nothing ahead, so its later hours are what it had on a week before, marked usually."),
     "spinitron": Reader(fetch_spinitron, "The station's calendar on Spinitron", every=GUIDE_SLOW_SECONDS,

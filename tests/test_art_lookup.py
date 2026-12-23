@@ -9,10 +9,15 @@ import urllib.parse
 from unittest import mock
 
 from onair import art, live, nowplaying
-from onair.stations import BY_SLOT, Station
+from onair.stations import STATIONS, Station
 
 PLAIN = Station(1, "Test FM", "City", "tag", "q", "http://x", "icy")
-CLASSICAL = BY_SLOT[11]
+def named(start: str) -> Station:
+    """A station of the lineup by how its name starts: its slot may change."""
+    return next(st for st in STATIONS if st.name.startswith(start))
+
+
+CLASSICAL = named("WFMT")
 SONG = art.Song("The Cure", "Close To Me", "")
 PLAYING = {"title": "Close To Me", "artist": "The Cure"}
 

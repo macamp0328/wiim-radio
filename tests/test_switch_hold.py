@@ -1,6 +1,7 @@
 """Offline tests for L12 switch hold, already-playing no-op, Stop preemption, and dashboard API endpoints.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import dataclasses
 import io
 import json
 import os
@@ -38,6 +39,13 @@ class FakeStreamer(wiim.WiiM):
         self.played_urls = []
         self.stop_calls = 0
         self.joins = []
+        self.presets = STATIONS      # what its own preset table holds
+
+    def get_keylist(self):
+        self._check()
+        if self.presets is None:
+            raise wiim.WiiMError(f"{self.name} returned no preset table")
+        return "<KeyList>" + "".join(wiim._key_xml(st) for st in self.presets if st.is_preset) + "</KeyList>"
 
     def _check(self):
         if not self.on:
@@ -70,7 +78,7 @@ class FakeStreamer(wiim.WiiM):
         self._check()
         self.played_slots.append(slot)
         self.state = "play"
-        st = next((s for s in STATIONS if s.slot == slot), None)
+        st = next((s for s in self.presets if s.slot == slot), None)
         self.uri = st.url if st else ""
 
     def play_url(self, url, title="", art=""):
@@ -125,6 +133,23 @@ class SwitchHoldTests(unittest.TestCase):
             self.pro.play_preset(st.slot)
             self.assertEqual(self.pro.uri, st.url)
             self.assertEqual(self.devices._state(self.pro, PRO)["slot"], st.slot, st.name)
+
+    def test_a_preset_left_from_an_older_lineup_is_never_pressed(self):
+        # Slot 2 was KEXP before 23 Dec 2026 and is WFMU since. Until the presets are written again, the
+        # streamer's own slot 2 still starts KEXP, so the page's WFMU has to go by address (#257).
+        wfmu, kutx = (next(s for s in STATIONS if s.slot == n) for n in (2, 1))
+        kexp = next(s for s in STATIONS if s.name.startswith("KEXP"))
+        self.pro.presets = [kutx, dataclasses.replace(kexp, slot=2)]
+        self.assertTrue(self.devices.switch_to(2)["ok"])
+        self.assertEqual((self.pro.played_slots, self.pro.uri), ([], wfmu.url))
+        self.assertEqual(self.devices._state(self.pro, PRO)["slot"], 2)
+        self.devices.switch_to(1)
+        self.assertEqual(self.pro.played_slots, [1])      # that one still holds its station
+
+    def test_a_table_that_cannot_be_read_goes_by_address(self):
+        self.pro.presets = None
+        self.devices.play_everywhere(2)
+        self.assertEqual((self.pro.played_slots, len(self.pro.played_urls)), ([], 1))
 
     # ---- the hold lasts until the leader says it is playing the station ------------------------
 

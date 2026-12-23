@@ -170,7 +170,7 @@ def parse_title_by_artist(text: str) -> Info:
 
 
 def parse_composer_work(text: str) -> Info:
-    """'Composer - work - performers - album - label' (WFMT). As WQXR's feed is read, the performers go
+    """'Composer - work - performers - album - label' (WFMT). The performers go
     where a song's album would: they are what tells one recording from another. A work may have " - " in
     its own name, so the last three are counted from the end. Fewer parts than five are not a piece. A programme comes with every other part empty:
     ' - Live from London -  -  - '."""
@@ -293,12 +293,6 @@ def fetch_kexp(st: Station) -> Info:
     return parse_kexp(http_json("https://api.kexp.org/v2/plays/?limit=1"))
 
 
-def fetch_kcrw(st: Station) -> Info:
-    j = http_json(f"https://tracklist-api.kcrw.com/{st.feed_arg}/")
-    return {"title": j.get("title"), "artist": j.get("artist"), "album": j.get("album"),
-            "art": j.get("albumImage"), "show": j.get("program_title"), **_timing(to_epoch(j.get("datetime")))}
-
-
 def parse_wwoz(j: dict) -> Info:
     return {"title": j.get("song"), "artist": j.get("artist"), "album": j.get("release"),
             **_cover(j.get("image")), **_timing(to_epoch(j.get("start")), j.get("duration"))}
@@ -309,24 +303,6 @@ def fetch_wwoz(st: Station) -> Info:
     same address, so the plain address named one song for half an hour. The minute in the address
     gets the song on now, and asks the station for a new answer once a minute at most."""
     return parse_wwoz(http_json(f"https://www.wwoz.org/api/tracks/current?_={int(time.time() // 60)}"))
-
-
-def parse_wqxr(data: dict) -> Info:
-    item = data.get("current_playlist_item") or {}
-    entry = item.get("catalog_entry") or {}
-    info: Info = {"show": (data.get("current_show") or {}).get("title")}
-    if entry:
-        info.update(title=entry.get("title"), artist=(entry.get("composer") or {}).get("name"),
-                    album=(entry.get("ensemble") or {}).get("name"),
-                    **_timing(to_epoch(item.get("iso_start_time")), entry.get("length")))
-    return info
-
-
-def fetch_wqxr(st: Station) -> Info:
-    info = parse_wqxr(http_json("https://api.wnyc.org/api/v1/whats_on/wqxr/"))
-    if not info.get("title"):
-        info.update(parse_icy(read_icy_title(st.url), st.trait("stream_text_order")))
-    return info
 
 
 _CURRENT_PLAY = re.compile(
@@ -404,26 +380,6 @@ def fetch_wxpn(st: Station) -> Info:
     if not fetched and last_error is not None:
         raise last_error
     return info
-
-
-def parse_wfuv(page: str) -> Info:
-    """WFUV has no feed; read the first row (time, song, artist) of the on-air playlist table."""
-    start = page.find("view-on-air-playlist")
-    body = page[start:] if start >= 0 else ""
-    body = body[body.find("<tbody"):] if "<tbody" in body else ""
-    row = re.search(r"<tr[^>]*>(.*?)</tr>", body, re.S)
-    if not row:
-        return {}
-    cells = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip())
-             for c in re.findall(r"<td[^>]*>(.*?)</td>", row.group(1), re.S)]
-    if len(cells) < 3:
-        return {}
-    logged = re.search(r'<time[^>]*datetime="([^"]*)"', row.group(1))    # to the minute only
-    return {"title": cells[1], "artist": cells[2], **_timing(to_epoch(logged.group(1)) if logged else None)}
-
-
-def fetch_wfuv(st: Station) -> Info:
-    return parse_wfuv(http_get("https://wfuv.org/playlist", timeout=8))
 
 
 def parse_securenetsystems(xml_text: str) -> Info:
@@ -635,8 +591,8 @@ def song_length(artist: str, title: str) -> Optional[int]:
 
 FEEDS: Dict[str, Callable[[Station], Info]] = {
     "icy": fetch_icy, "cadence": fetch_cadence, "composer": fetch_composer, "kexp": fetch_kexp,
-    "kcrw": fetch_kcrw, "wwoz": fetch_wwoz, "wqxr": fetch_wqxr, "current": fetch_current,
-    "wxpn": fetch_wxpn, "wfuv": fetch_wfuv, "securenetsystems": fetch_securenetsystems,
+    "wwoz": fetch_wwoz, "current": fetch_current,
+    "wxpn": fetch_wxpn, "securenetsystems": fetch_securenetsystems,
     "spinitron": fetch_spinitron, "wxyc": fetch_wxyc,
 }
 SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once

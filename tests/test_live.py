@@ -15,9 +15,14 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from onair import history, live, nowplaying, schedule   # noqa: E402
-from onair.stations import BY_SLOT, STATIONS       # noqa: E402
+from onair.stations import STATIONS, Station       # noqa: E402
 
-KEXP = BY_SLOT[2]
+def named(start: str) -> Station:
+    """A station of the lineup by how its name starts: its slot may change."""
+    return next(st for st in STATIONS if st.name.startswith(start))
+
+
+KEXP = named("KEXP")
 NOW = 1797800000.0
 DOWN = OSError("timed out")
 
@@ -99,8 +104,8 @@ class RoundTests(unittest.TestCase):
                          ("The Roadhouse with Greg Vandy", "The Roadhouse", "Swingin' Doors"))
 
 
-WWOZ = BY_SLOT[8]                      # its feed gives a start and a length
-WNCU = BY_SLOT[10]                     # its feed gives neither
+WWOZ = named("WWOZ")                      # its feed gives a start and a length
+WNCU = named("WNCU")                     # its feed gives neither
 EASTERN = ZoneInfo("America/New_York")
 # #151: a song begun at 2:54 AM Eastern and 6:33 long, still named at 7:06 AM with "Overnight Music" on.
 BEGAN = datetime(2026, 12, 22, 2, 54, tzinfo=EASTERN).timestamp()

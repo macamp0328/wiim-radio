@@ -13,7 +13,12 @@ from onair import live                                   # noqa: E402
 from onair import nowplaying                             # noqa: E402
 from onair import schedule                                 # noqa: E402
 from onair import traits                                   # noqa: E402
-from onair.stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS  # noqa: E402
+from onair.stations import BY_SLOT, BY_URL, PRESETS, PRESET_SLOTS, STATIONS, Station  # noqa: E402
+
+
+def named(start: str) -> Station:
+    """A station of the lineup by how its name starts: its slot may change."""
+    return next(st for st in STATIONS if st.name.startswith(start))
 
 
 class LineupTests(unittest.TestCase):
@@ -50,7 +55,7 @@ class LineupTests(unittest.TestCase):
     def test_the_pages_own_address_never_reaches_the_presets(self):
         # WUNC's host sends Safari to plain http, so the page asks another way (#252). The presets keep the
         # address they have always had: changing it would leave every streamer looking out of date.
-        wunc = BY_SLOT[12]
+        wunc = named("WUNC")
         self.assertEqual(wunc.url, "https://wunc-ice.streamguys1.com/wunc-128-aac")
         self.assertEqual(wunc.page_url, "https://wunc-ice.streamguys1.com/wunc-128-aac?_ic2=1")
         self.assertIs(BY_URL[wunc.url], wunc)
@@ -67,7 +72,8 @@ class LineupTests(unittest.TestCase):
 
     def test_quality_reads_as_bitrate_and_codec(self):
         for st in STATIONS:
-            self.assertRegex(st.quality, r"^\d+k (MP3|AAC)$", st.name)
+            self.assertRegex(st.quality, r"^\d+k (MP3|AAC|FLAC)$", st.name)
+            self.assertRegex(st.page_quality, r"^\d+k (MP3|AAC)$", st.name)       # what every browser plays
 
     def test_stream_delays_are_plausible(self):
         # Measured values have all been between 40 and 75 seconds. A slip of the keyboard (700, -70)
@@ -81,7 +87,7 @@ class LineupTests(unittest.TestCase):
             measured += 1
             self.assertIsInstance(delay, int, st.name)
             self.assertTrue(0 < delay <= 150, f"{st.name}: {delay}")
-        self.assertEqual(measured, 8)
+        self.assertEqual(measured, 5)
 
     def test_every_station_has_artwork_the_app_can_draw(self):
         # The WiiM app shows this beside the preset. Vector images and browser tab icons were

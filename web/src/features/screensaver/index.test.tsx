@@ -95,7 +95,7 @@ describe('screensaver, what it shows', () => {
     const stations = store.getSnapshot().stations;
     expect(stations).toHaveLength(18);
     expect(saver().querySelectorAll('[data-face]')).toHaveLength(18);
-    expect(one('.saver-rings')).toHaveAttribute('data-rings', '4');
+    expect(one('.saver-rings')).toHaveAttribute('data-rings', '7');
     expect(face(/Tune The Current/)).toHaveAttribute('data-state', 'playing');
     expect(face(/Tune KEXP/)).toHaveAttribute('data-state', 'idle');
     expect(saver().querySelectorAll('.saver-note')).toHaveLength(2);
@@ -104,7 +104,7 @@ describe('screensaver, what it shows', () => {
   it('draws the house and the route from the playing city to it', () => {
     show();
     expect(one('.saver-house')).toBeInTheDocument();
-    expect(one('.saver-route')).toHaveAttribute('data-to', '4');
+    expect(one('.saver-route')).toHaveAttribute('data-to', '7');
     expect(screen.getByText('Your house')).toBeInTheDocument();
   });
 
@@ -235,7 +235,7 @@ describe('screensaver, tapping the ticker', () => {
     const { server } = show();
     tap(entry(/^Hear KEXP/));
     await wait(100);
-    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+    expect(sent(server.calls)).toEqual(['POST /api/play/3']);
     expect(back).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('');
   });
@@ -244,7 +244,7 @@ describe('screensaver, tapping the ticker', () => {
     const { server } = show();
     tap(entry(/^Hear KEXP/), entry(/^Hear KUTX/));
     await wait(100);
-    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+    expect(sent(server.calls)).toEqual(['POST /api/play/3']);
   });
 
   /**
@@ -395,7 +395,7 @@ describe('screensaver, tapping a face', () => {
     fireEvent.pointerUp(face(/Tune KEXP/), { clientX: 10, clientY: 10 });
     fireEvent.click(face(/Tune KEXP/));
     await wait(100);
-    expect(sent(server.calls)).toEqual(['POST /api/play/2']);
+    expect(sent(server.calls)).toEqual(['POST /api/play/3']);
     expect(back).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('');
   });
@@ -697,7 +697,7 @@ describe('screensaver, Santa hats (#279)', () => {
       hats()
         .filter((h) => h.hasAttribute('data-swing'))
         .map(onFace),
-    ).toEqual(['4']);
+    ).toEqual(['7']);
     view.unmount();
     show(christmas(), <Screensaver still />);
     expect(hats().filter((h) => h.hasAttribute('data-swing'))).toHaveLength(0);
@@ -708,7 +708,7 @@ describe('screensaver, listener numbers (#278)', () => {
   const counts = () => [...saver().querySelectorAll('.saver-count')].map((n) => n.textContent);
 
   it('writes a small number by each face somebody hears, and says it beside the hat', () => {
-    show(listening(christmas([2]), { 2: 128 }));
+    show(listening(christmas([3]), { 3: 128 }));
     expect(counts()).toEqual(['128']);
     expect(face(/Seattle\. Christmas music\. 128 listening/)).toBeInTheDocument();
   });

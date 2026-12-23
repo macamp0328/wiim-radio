@@ -33,9 +33,11 @@ function sitesOf(set: 'house' | 'padded'): Site[] {
   );
 }
 
-/** Two stations in New York and one in Newark: a single dot at this scale. */
-const NEW_YORK = ['WFUV 90.7', 'WQXR 105.9', 'WBGO 88.3'];
-const trio = () => sitesOf('house').filter((s) => NEW_YORK.includes(s.id));
+/** One station in New York and one in Jersey City. */
+const NEW_YORK = ['WFMU 91.1', 'WKCR 89.9'];
+/** Two stations in Chapel Hill, at the very same place, and one in Durham: a single dot at this scale. */
+const TRIANGLE = ['WXYC 89.3', 'WUNC 91.5', 'WNCU 90.7'];
+const trio = () => sitesOf('house').filter((s) => TRIANGLE.includes(s.id));
 
 /** What must hold for any picture: chips apart and on the map, no dot or corner key covered. */
 function expectReadable({ spots, height }: Layout) {
@@ -63,21 +65,29 @@ function expectReadable({ spots, height }: Layout) {
 
 /**
  * A dot, or a chip, is nearer its own city than it is to any other station's. With `knotsAside`,
- * the other stations of its own knot (all but the same place) are left out.
+ * the other stations of its own knot (all but the same place) are left out. Two stations in one city
+ * are never told apart by this: the city is right for both. `aLittle` is how far over the middle between
+ * two cities still reads as the right one: a chip has its letters and its leader line to say so.
  */
-function expectNearestOwn({ spots }: Layout, what: 'pin' | 'chip', knotsAside = false) {
+function expectNearestOwn(
+  { spots }: Layout,
+  what: 'pin' | 'chip',
+  knotsAside = false,
+  aLittle = 0,
+) {
   for (const [id, spot] of spots) {
     for (const [other, o] of spots) {
-      if (other === id || (knotsAside && o.knot === spot.knot)) continue;
+      if (other === id || distance(spot.city, o.city) < 0.5) continue;
+      if (knotsAside && o.knot === spot.knot) continue;
       expect(
         distance(spot[what], spot.city),
         `the ${what} of ${id} reads as ${other}`,
-      ).toBeLessThan(distance(spot[what], o.city));
+      ).toBeLessThan(distance(spot[what], o.city) + aLittle);
     }
   }
 }
 
-describe('spreading New York and Newark', () => {
+describe('spreading Chapel Hill and Durham', () => {
   it('starts from real places that all but coincide', () => {
     const at = trio().map((s) => project(s.lat, s.lon));
     expect(at).toHaveLength(3);
@@ -105,8 +115,8 @@ describe('spreading New York and Newark', () => {
     const picture = layOut(sitesOf('house'), listener);
     expectReadable(picture);
     expectNearestOwn(picture, 'pin');
-    // Cities a unit apart (New York and Newark, Durham and Chapel Hill) are one place to a chip.
-    expectNearestOwn(picture, 'chip', true);
+    // Cities a unit apart (New York and Jersey City, Durham and Chapel Hill) are one place to a chip.
+    expectNearestOwn(picture, 'chip', true, 8);
   });
 
   it('moves a dot only a few units, and only in a knot', () => {
@@ -121,15 +131,13 @@ describe('spreading New York and Newark', () => {
 });
 
 describe('spreading any lineup', () => {
-  // Jersey City, one of the sample's five extra stations, sits in the middle of three others: no
-  // dot can stand apart from them and still be nearest its own city, so knots are set aside here.
   it('holds eighteen stations readable, every dot nearest its own knot', () => {
     const picture = layOut(sitesOf('padded'), SAMPLE_PLACE);
     expect(picture.spots.size).toBe(18);
     expectReadable(picture);
     expectNearestOwn(picture, 'pin', true);
-    // And the three from New York and Newark are still among their own.
-    for (const name of NEW_YORK) {
+    // And the crowded ones are still among their own.
+    for (const name of [...NEW_YORK, ...TRIANGLE]) {
       const spot = picture.spots.get(name);
       if (!spot) throw new Error(`no ${name}`);
       expect(distance(spot.pin, spot.city), name).toBeLessThan(6);
@@ -210,7 +218,7 @@ describe('on every size of screen', () => {
           expect(a.x - 20 >= 102 || a.y + 20 <= height * px - 49, `${a.id} on the key`).toBe(true);
           for (const b of all.slice(i + 1)) {
             const [dx, dy] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)];
-            expect(dx >= 39.9 || dy >= 43.9, `${a.id} on ${b.id}`).toBe(true);
+            expect(dx >= 39.9 || dy >= 43.9, `${a.id} on ${b.id} (${set})`).toBe(true);
           }
         }
       }
@@ -255,9 +263,11 @@ describe('on every size of screen', () => {
   it('keeps the words by the house off the key when the page is zoomed in', () => {
     // 360 px at 130 percent: the drawing is 229 px wide, and the key covers much more of it.
     const unit = 344 / 224;
-    const { house } = layOut(sitesOf('house'), SAMPLE_PLACE, chipSizes(unit));
+    const { house, top, height } = layOut(sitesOf('house'), SAMPLE_PLACE, chipSizes(unit));
     if (!house) throw new Error('a house');
-    expect(wordsRect(house, WORDS_HALF).left / unit).toBeGreaterThanOrEqual(100);
+    const words = wordsRect(house, WORDS_HALF);
+    const keyTop = top + height - KEY_ROOM.height * unit;
+    expect(words.left / unit >= 100 || words.bottom <= keyTop).toBe(true);
   });
 });
 
@@ -419,25 +429,28 @@ describe('the height of the stage', () => {
     ['the far south of Texas', { lat: 26.2, lon: -98.2 }],
     ['the tip of Florida', { lat: 25.2, lon: -80.6 }],
     ['Los Angeles', { lat: 34.05, lon: -118.25 }],
-  ])('on the short stage no chip is on the key or the words, with %s', (_, place) => {
+  ])('on a 320 px phone no chip is on the key or the words, with %s', (_, place) => {
+    // As the page asks for it there: the map is 272 px wide, and everything on it takes more room.
+    const unit = 344 / 272;
+    const half = (CHIP / 2) * unit;
     for (const set of ['house', 'padded'] as const) {
-      const picture = layOut(sitesOf(set), place);
-      expect(picture.height).toBe(STAGE_SHORT);
-      expectReadable(picture);
+      expectReadable(layOut(sitesOf(set), place));
+      const picture = layOut(sitesOf(set), place, chipSizes(unit));
+      const keyTop = picture.top + picture.height - KEY_ROOM.height * unit;
       const words = picture.house ? wordsRect(picture.house, WORDS_HALF) : null;
       for (const [id, { chip }] of picture.spots) {
         expect(
-          chip.x - HALF_CHIP_AT_320 >= key.right || chip.y + HALF_CHIP_AT_320 <= key.top,
-          `${id} is on the key on a small phone`,
+          chip.x - half >= KEY_ROOM.width * unit || chip.y + half <= keyTop,
+          `${id} is on the key (${set})`,
         ).toBe(true);
         if (!words) continue;
-        // By the chip's tap box as big as it is on a small phone, so no tap on the words tunes.
+        // By the chip's whole tap box, so no tap on the words tunes.
         expect(
-          chip.x + HALF_CHIP_AT_320 <= words.left ||
-            chip.x - HALF_CHIP_AT_320 >= words.right ||
-            chip.y + HALF_CHIP_AT_320 <= words.top ||
-            chip.y - HALF_CHIP_AT_320 >= words.bottom,
-          `${id} is on the words`,
+          chip.x + half <= words.left ||
+            chip.x - half >= words.right ||
+            chip.y + half <= words.top ||
+            chip.y - half >= words.bottom,
+          `${id} is on the words (${set})`,
         ).toBe(true);
       }
     }

@@ -79,7 +79,7 @@ describe('which state each sample set shows', () => {
         <Light />
       </OnAirProvider>,
     );
-    await act(() => s.store.getSnapshot().actions.play(12));
+    await act(() => s.store.getSnapshot().actions.play(9));
     await waitFor(() => expect(heard()).toBe('On air: WUNC 91.5'), LANDED);
     expect(sign()).toHaveAttribute('data-state', 'lit');
     expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
@@ -120,7 +120,7 @@ describe('what a screen reader hears', () => {
     expect(watch.takeRecords()).toHaveLength(0);
     expect(seen).toEqual([]);
 
-    await act(() => s.store.getSnapshot().actions.play(2));
+    await act(() => s.store.getSnapshot().actions.play(3));
     await waitFor(() => expect(words.textContent).toBe('On air: KEXP 90.3'), LANDED);
     await act(() => s.store.getSnapshot().actions.refresh());
     await act(() => s.store.getSnapshot().actions.refresh());
@@ -174,7 +174,7 @@ describe('readLight and pulseOf, on hand-made answers', () => {
   });
 
   it('a switch is not warming on This phone', () => {
-    expect(readLight({ ...base, mode: 'phone', switching: { slot: 5, name: 'X' } }).state).toBe(
+    expect(readLight({ ...base, mode: 'phone', switching: { slot: 15, name: 'X' } }).state).toBe(
       'dark',
     );
   });

@@ -52,21 +52,21 @@ class PresetDifferenceTests(unittest.TestCase):
     def test_streamer_that_missed_a_lineup_change(self):
         # It was off when slot 3 changed, so it still has the station that used to be there.
         old = [st for st in PRESETS if st.slot != 3] + [
-            wiim.Station(3, "WFMU 91.1", "Jersey City", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
+            wiim.Station(3, "KFJC 89.7", "Los Altos Hills", "Freeform", "128k MP3", "https://example.org/wfmu", "icy")]
         differences = wiim.preset_differences(keylist_for(old), STATIONS)
         self.assertEqual(len(differences), 1)
-        self.assertIn("slot 3: is WFMU 91.1 Jersey City, should be KCRW Eclectic24 Los Angeles", differences[0])
+        self.assertIn("slot 3: is KFJC 89.7 Los Altos Hills, should be KEXP 90.3 Seattle", differences[0])
 
     def test_same_station_moved_to_a_better_stream(self):
-        # It was off when WUNC's address changed: the name matches, the address does not.
+        # It was off when WNCU's address changed: the name matches, the address does not.
         old = [st if st.slot != 12 else dataclasses.replace(st, url="https://example.org/wunc-old") for st in PRESETS]
         self.assertEqual(wiim.preset_differences(keylist_for(old), STATIONS),
                          ["slot 12: same station at an older stream address"])
 
     def test_renamed_preset_with_same_stream(self):
-        table = keylist_for(PRESETS).replace("WQXR 105.9 New York_#~", "WQXR 105.9 Classical NYC_#~")
+        table = keylist_for(PRESETS).replace("KXLU 88.9 Los Angeles_#~", "KXLU 88.9 College LA_#~")
         self.assertEqual(wiim.preset_differences(table, STATIONS),
-                         ['slot 11: named "WQXR 105.9 Classical NYC", should be "WQXR 105.9 New York"'])
+                         ['slot 10: named "KXLU 88.9 College LA", should be "KXLU 88.9 Los Angeles"'])
 
 
 class FakeStreamer:

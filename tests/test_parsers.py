@@ -300,13 +300,6 @@ class StationApiTests(unittest.TestCase):
         self.assertEqual(np.parse_kexp({"results": [{"play_type": "airbreak"}]}), {"note": "Air break"})
         self.assertEqual(np.parse_kexp({"results": []}), {})
 
-    def test_wqxr(self):
-        data = {"current_show": {"title": "Middays"},
-                "current_playlist_item": {"catalog_entry": {"title": "Water Music", "composer": {"name": "Handel"},
-                                                            "ensemble": {"name": "English Concert"}}}}
-        self.assertEqual(np.parse_wqxr(data), {"show": "Middays", "title": "Water Music", "artist": "Handel", "album": "English Concert"})
-        self.assertEqual(np.parse_wqxr({"current_show": {"title": "Middays"}}), {"show": "Middays"})
-
     def test_wxpn(self):
         rows = [{"artist": "Michigander", "song": "Taxi", "album": "Over", "image": "http://x/a.jpg"}, {"artist": "Old", "song": "Older"}]
         self.assertEqual(np.parse_wxpn(rows), {"title": "Taxi", "artist": "Michigander", "album": "Over", "art": "http://x/a.jpg"})
@@ -411,15 +404,6 @@ class ScrapedPageTests(unittest.TestCase):
     def test_current_layout_changed(self):
         self.assertEqual(np.parse_current("<html>redesigned</html>"), {})
 
-    def test_wfuv_first_row(self):
-        page = ('<div class="view view-on-air-playlist"><table><thead><tr><th>Time</th></tr></thead><tbody>'
-                '<tr><td> 12/18, 11:32am </td><td> How Can You Really </td><td> Foxygen &amp; Friends </td></tr>'
-                '<tr><td>11:27am</td><td>Rapture</td><td>Blondie</td></tr></tbody></table></div>')
-        self.assertEqual(np.parse_wfuv(page), {"title": "How Can You Really", "artist": "Foxygen & Friends"})
-
-    def test_wfuv_layout_changed(self):
-        self.assertEqual(np.parse_wfuv("<html>nothing here</html>"), {})
-
 
 class NormaliseTests(unittest.TestCase):
     def _with_feed(self, result):
@@ -504,23 +488,12 @@ class TimingTests(unittest.TestCase):
             self.assertEqual(info["started"], self.START)
             self.assertNotIn("duration", info)
 
-    def test_wqxr(self):
-        data = {"current_playlist_item": {"iso_start_time": "2026-12-18T17:45:54+00:00",
-                                          "catalog_entry": {"title": "Les preludes", "length": 959}}}
-        info = np.parse_wqxr(data)
-        self.assertEqual((info["started"], info["duration"]), (self.START, 959))
-
     def test_current(self):
         page = ('{"plays":[{"play_id":1,"played_at":"2026-12-18T11:45:54.000-06:00","song":{"title":"This Modern Love",'
                 '"duration":"4:26","art_url":null,"artist":"Bloc Party","album":"Silent Alarm"}},'
                 '{"played_at":"2026-12-18T11:39:59.000-06:00","song":{"title":"Older","duration":"4:01"}}]}')
         info = np.parse_current(page)
         self.assertEqual((info["title"], info["started"], info["duration"]), ("This Modern Love", self.START, 266))
-
-    def test_wfuv(self):
-        page = ('<div class="view-on-air-playlist"><table><tbody><tr><td><time datetime="2026-12-18T12:45:00-05:00">'
-                '12/18, 12:45pm</time></td><td>Rapture</td><td>Blondie</td></tr></tbody></table></div>')
-        self.assertEqual(np.parse_wfuv(page), {"title": "Rapture", "artist": "Blondie", "started": utc(2026, 12, 18, 17, 45)})
 
     def test_bad_values_leave_timing_out(self):
         data = {"onNow": {"song": {"trackName": "X", "_start_time": "soon", "_duration": "long"}}}

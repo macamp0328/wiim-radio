@@ -23,6 +23,7 @@ import getpass
 import http.client
 import json
 import re
+import ssl
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -60,12 +61,12 @@ Fetch = Callable[..., Reply]
 
 
 def fetch(url: str, method: str = "GET", body: Optional[dict] = None, headers: Optional[Mapping[str, str]] = None,
-          most: int = 2_000_000) -> Reply:
+          most: int = 2_000_000, secure: Optional[ssl.SSLContext] = None) -> Reply:
     """One request, following nothing."""
     parts = urlsplit(url)
-    kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
     began = time.monotonic()
-    connection = kind(parts.netloc, timeout=20)
+    connection = (http.client.HTTPSConnection(parts.netloc, timeout=20, context=secure) if parts.scheme == "https"
+                  else http.client.HTTPConnection(parts.netloc, timeout=20))
     try:
         sent = {**AGENT, **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})}
         connection.request(method, (parts.path or "/") + (f"?{parts.query}" if parts.query else ""),
@@ -91,7 +92,19 @@ class Report:
 
 
 # ---- the streams -------------------------------------------------------------------
-def stream(url: str, get: Fetch = fetch, agent: Mapping[str, str] = AGENT) -> str:
+def as_browsers_do(url: str, **how) -> Reply:
+    """`fetch`, with the ciphers OpenSSL offers by itself and not Python's shorter list.
+
+    WMSE's host only speaks the older key exchange (AES256-GCM-SHA384 over TLS 1.2), which Python leaves out and every
+    browser and the WiiM still take: with Python's list the check called a stream broken that everybody can play. The
+    certificate and the host's name are checked as strictly as ever. For streams only: nothing secret is sent to one.
+    """
+    secure = ssl.create_default_context()
+    secure.set_ciphers("DEFAULT")
+    return fetch(url, secure=secure, **how)
+
+
+def stream(url: str, get: Fetch = as_browsers_do, agent: Mapping[str, str] = AGENT) -> str:
     """What is wrong with a stream's address for a page on https, asked as `agent`, or ""."""
     for _ in range(REDIRECTS):
         if urlsplit(url).scheme != "https":
@@ -110,7 +123,7 @@ def stream(url: str, get: Fetch = fetch, agent: Mapping[str, str] = AGENT) -> st
     return "goes round in redirects"
 
 
-def check_streams(report: Report, streams: List[Tuple[str, str]], get: Fetch = fetch) -> None:
+def check_streams(report: Report, streams: List[Tuple[str, str]], get: Fetch = as_browsers_do) -> None:
     def asked(one: Tuple[str, str]) -> str:
         found = ((browser, stream(one[1], get, agent)) for browser, agent in BROWSERS)
         return next((f"as {browser}, {wrong}" for browser, wrong in found if wrong), "")

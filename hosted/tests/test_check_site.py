@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import ssl
 import time
 import unittest
 from email.message import Message
@@ -64,6 +65,14 @@ class Streams(unittest.TestCase):
                                                                     ("Good", "https://a.example/live?x=1")], get)
         self.assertIn("WRONG  stream: Bad: as Safari on iPhone, leads to http://a.example", lines[0])
         self.assertEqual(lines[1], "ok     stream: Good")
+
+    def test_the_ciphers_browsers_take_are_offered_and_the_certificate_is_still_checked(self):
+        with mock.patch.object(check_site, "fetch", return_value=sound()) as asked:
+            self.assertEqual(check_site.stream("https://a.example/live"), "")
+        secure = asked.call_args.kwargs["secure"]
+        self.assertIn("AES256-GCM-SHA384", {c["name"] for c in secure.get_ciphers()})      # WMSE's only one
+        self.assertEqual((secure.verify_mode, secure.check_hostname), (ssl.CERT_REQUIRED, True))
+        self.assertGreaterEqual(secure.minimum_version, ssl.TLSVersion.TLSv1_2)
 
     def test_the_streams_alone_are_asked_at_the_addresses_the_page_plays(self):
         with mock.patch.object(check_site, "check_streams") as checked, mock.patch("builtins.print"):

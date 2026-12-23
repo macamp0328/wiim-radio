@@ -82,16 +82,16 @@ describe('tuning: a house switch', () => {
   it('warms the light, sweeps the dial and rings the key for as long as the switch takes', async () => {
     deck();
     expect(dial()).toBeNull();
-    await press(7);
+    await press(11);
 
     expect(light()).toHaveAttribute('data-tune', 'tuning');
     expect(light()).toHaveAttribute('data-state', 'warming');
     expect(heard()).toBe('Tuning in: WYEP 91.3');
-    expect(key(7)).toHaveAttribute('data-tune', 'tuning');
-    expect(key(4)).not.toHaveAttribute('data-tune');
+    expect(key(11)).toHaveAttribute('data-tune', 'tuning');
+    expect(key(7)).not.toHaveAttribute('data-tune');
     // screen B: the old station's key pops up, and the others look as they always do
-    expect(key(4)).toHaveAttribute('data-playing', 'false');
-    expect(key(4)).toHaveAttribute('aria-pressed', 'false');
+    expect(key(7)).toHaveAttribute('data-playing', 'false');
+    expect(key(7)).toHaveAttribute('aria-pressed', 'false');
     expect(document.querySelectorAll('.stkey[aria-disabled="true"]')).toHaveLength(0);
     expect(strip()).toHaveAttribute('data-state', 'tuning');
     expect(dial()).toHaveTextContent('Tuning the house to');
@@ -113,37 +113,37 @@ describe('tuning: a house switch', () => {
     expect(light()).toHaveAttribute('data-tune', 'locking');
     expect(light()).toHaveAttribute('data-state', 'lit');
     expect(heard()).toBe('On air: WYEP 91.3');
-    expect(key(7)).toHaveAttribute('data-tune', 'locking');
+    expect(key(11)).toHaveAttribute('data-tune', 'locking');
     expect(strip()).toHaveAttribute('data-state', 'playing');
     expect(dial()).toHaveAttribute('data-phase', 'locking');
 
     await pass(LOCK_MS);
     expect(light()).not.toHaveAttribute('data-tune');
-    expect(key(7)).not.toHaveAttribute('data-tune');
+    expect(key(11)).not.toHaveAttribute('data-tune');
     expect(strip()).not.toHaveAttribute('data-tune');
     expect(dial()).toBeNull();
-    expect(key(7)).toHaveAttribute('data-playing', 'true');
+    expect(key(11)).toHaveAttribute('data-playing', 'true');
   });
 
   it('holds a switch that lands at once for the shortest, with no flash of the old station', async () => {
     deck('house', { switchMs: 0, latencyMs: 100 });
-    await press(7);
+    await press(11);
     await pass(100); // the switch answered; the fresh "what is on" has not
-    expect(key(4)).toHaveAttribute('data-playing', 'false');
-    expect(key(7)).toHaveAttribute('data-tuning', 'true');
+    expect(key(7)).toHaveAttribute('data-playing', 'false');
+    expect(key(11)).toHaveAttribute('data-tuning', 'true');
     expect(heard()).toBe('Tuning in: WYEP 91.3');
     await pass(TUNE_MIN_MS - 101);
     expect(strip()).toHaveAttribute('data-state', 'tuning');
     await pass(2);
     expect(light()).toHaveAttribute('data-tune', 'locking');
-    expect(key(7)).toHaveAttribute('data-playing', 'true');
+    expect(key(11)).toHaveAttribute('data-playing', 'true');
   });
 
   it('after the longest, keeps the words and holds the picture still', async () => {
     deck('switching');
     await pass(TUNE_MAX_MS);
     expect(light()).toHaveAttribute('data-tune', 'waiting');
-    expect(key(7)).toHaveAttribute('data-tune', 'waiting');
+    expect(key(11)).toHaveAttribute('data-tune', 'waiting');
     expect(strip()).toHaveAttribute('data-tune', 'waiting');
     expect(dial()).toHaveAttribute('data-phase', 'waiting');
     expect(heard()).toBe('Tuning in: WYEP 91.3');
@@ -151,7 +151,7 @@ describe('tuning: a house switch', () => {
 
   it('ends at once on Stop, with no lock', async () => {
     const { store } = deck();
-    await press(7);
+    await press(11);
     await act(async () => {
       void store.getSnapshot().actions.stop();
       await vi.advanceTimersByTimeAsync(0);
@@ -167,14 +167,14 @@ describe('tuning: a house switch', () => {
 describe('tuning: a failure', () => {
   it('goes straight back to the old station, and the toast keeps the reason', async () => {
     const { store } = deck('house', { playFails: true, latencyMs: 100 });
-    await press(7);
+    await press(11);
     await pass(100);
     expect(store.getSnapshot().toast?.message).toBe('BeatBaton did not answer');
     await pass(100); // the fresh answer: still The Current
     expect(light()).not.toHaveAttribute('data-tune');
     expect(heard()).toBe('On air: The Current');
-    expect(key(4)).toHaveAttribute('data-playing', 'true');
-    expect(key(7)).toHaveAttribute('data-tuning', 'false');
+    expect(key(7)).toHaveAttribute('data-playing', 'true');
+    expect(key(11)).toHaveAttribute('data-tuning', 'false');
     expect(dial()).toBeNull();
     expect(strip()).toHaveAttribute('data-state', 'playing');
   });
@@ -182,7 +182,7 @@ describe('tuning: a failure', () => {
   it('does not wait for ever when no fresh answer comes', async () => {
     const { server } = deck('house', { playFails: true });
     server.fetch = () => Promise.reject(new TypeError('offline'));
-    await press(7);
+    await press(11);
     // the look for what is on fails too, so only the clock can end it
     await pass(SETTLE_MS - 10);
     expect(light()).toHaveAttribute('data-tune', 'tuning');
@@ -196,11 +196,11 @@ describe('tuning: this phone', () => {
   it('opens the stream, then locks when it plays', async () => {
     const { audio } = deck('phone');
     audio.play = () => new Promise<void>(() => {}); // still loading
-    await press(7);
+    await press(11);
     expect(dial()).toHaveTextContent('Tuning this phone to');
     expect(dial()).toHaveTextContent('Opening the stream ...');
     expect(heard()).toBe('Tuning in: WYEP 91.3');
-    expect(key(7)).toHaveAttribute('data-tune', 'tuning');
+    expect(key(11)).toHaveAttribute('data-tune', 'tuning');
     await pass(TUNE_MIN_MS);
     act(() => audio.emit('playing'));
     expect(light()).toHaveAttribute('data-tune', 'locking');
@@ -212,13 +212,13 @@ describe('tuning: this phone', () => {
   it('a second press mid-motion starts again towards the new station', async () => {
     const { audio } = deck('phone');
     audio.play = () => new Promise<void>(() => {});
-    await press(7);
+    await press(11);
     const first = light().querySelector('.light-sign');
     await pass(500);
     await press(1);
     expect(heard()).toBe(`Tuning in: ${key(1).getAttribute('aria-label')?.split(',')[0]}`);
     expect(key(1)).toHaveAttribute('data-tune', 'tuning');
-    expect(key(7)).not.toHaveAttribute('data-tune');
+    expect(key(11)).not.toHaveAttribute('data-tune');
     // from where the needle was heading (WYEP 91.3), to KUTX 98.9, and the sign warms from cold again
     expect(run()).toHaveAttribute('data-from', String(dialAt(91.3)));
     expect(run()).toHaveAttribute('data-to', String(dialAt(98.9)));
@@ -234,11 +234,11 @@ describe('tuning: this phone', () => {
   it('a stream that will not start ends at once', async () => {
     const { audio } = deck('phone');
     audio.play = () => new Promise<void>(() => {});
-    await press(7);
+    await press(11);
     act(() => audio.emit('error'));
     expect(light()).not.toHaveAttribute('data-tune');
     expect(dial()).toBeNull();
-    expect(key(7)).toHaveAttribute('data-playing', 'false');
+    expect(key(11)).toHaveAttribute('data-playing', 'false');
   });
 
   it('does not tune in again when the station that is on only buffers', async () => {
@@ -253,12 +253,12 @@ describe('tuning: reduced motion', () => {
   it('keeps the words and nothing that sweeps or shivers', async () => {
     stubMedia({ '(prefers-reduced-motion: reduce)': true });
     deck();
-    await press(7);
+    await press(11);
     expect(dial()).toHaveAttribute('data-still', 'true');
     expect(dial()).toHaveTextContent('Tuning the house to');
     expect(heard()).toBe('Tuning in: WYEP 91.3');
     expect(light()).toHaveAttribute('data-still', 'true');
-    expect(key(7)).not.toHaveAttribute('data-tune');
+    expect(key(11)).not.toHaveAttribute('data-tune');
     expect(strip()).not.toHaveAttribute('data-tune');
     await pass(SWITCH_MS);
     expect(dial()).toHaveAttribute('data-phase', 'locking');
@@ -299,14 +299,14 @@ const marks = () =>
 describe('tuning: the FM dial', () => {
   it('puts each pip at its frequency, with the band printed under it', async () => {
     deck();
-    await press(5); // WXPN 88.5
+    await press(15); // WXPN 88.5
     expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'fm');
     expect(marks()).toEqual(['88', '92', '96', '100', '104', '108']);
-    // 88.5 is towards the left end, 105.9 towards the right
+    // 88.5 is towards the left end, 104.5 towards the right
     const target = dial()?.querySelector<HTMLElement>('.tune-pip[data-target="true"]');
     expect(target?.style.left).toBe(`${dialAt(88.5)}%`);
-    expect(pips().map((p) => p.style.left)).toContain(`${dialAt(105.9)}%`);
-    // WWOZ, WFUV and WNCU share 90.7: the same place, each on a row of its own
+    expect(pips().map((p) => p.style.left)).toContain(`${dialAt(104.5)}%`);
+    // WWOZ, WNCU and KALX share 90.7: the same place, each on a row of its own
     const shared = pips().filter((p) => p.style.left === `${dialAt(90.7)}%`);
     expect(shared).toHaveLength(3);
     expect(new Set(shared.map((p) => p.dataset.row)).size).toBe(3);
@@ -314,28 +314,28 @@ describe('tuning: the FM dial', () => {
 
   it('gives a plain, even dial with no numbers when the server sends no frequency', async () => {
     deckWith(() => undefined);
-    await press(7);
+    await press(11);
     expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'even');
     expect(marks()).toEqual([]);
-    expect(pips()).toHaveLength(13);
-    expect(run()).toHaveAttribute('data-from', String(pipAt(3, 13)));
-    expect(run()).toHaveAttribute('data-to', String(pipAt(6, 13)));
+    expect(pips()).toHaveLength(17);
+    expect(run()).toHaveAttribute('data-from', String(pipAt(6, 17)));
+    expect(run()).toHaveAttribute('data-to', String(pipAt(10, 17)));
   });
 
   it('leaves a station with no frequency off the FM dial, and starts off its end from one', async () => {
-    deckWith((slot) => (slot === 4 ? null : 90 + slot));
-    await press(7);
+    deckWith((slot) => (slot === 7 ? null : 88 + slot));
+    await press(11);
     expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'fm');
-    expect(pips()).toHaveLength(12);
+    expect(pips()).toHaveLength(16);
     expect(run()).toHaveAttribute('data-from', '-2');
-    expect(run()).toHaveAttribute('data-to', String(dialAt(97)));
+    expect(run()).toHaveAttribute('data-to', String(dialAt(99)));
   });
 
   it('draws the even dial when the station being tuned has no frequency', async () => {
-    deckWith((slot) => (slot === 7 ? null : 90 + slot));
-    await press(7);
+    deckWith((slot) => (slot === 11 ? null : 90 + slot));
+    await press(11);
     expect(dial()?.querySelector('.tune-dial')).toHaveAttribute('data-dial', 'even');
-    expect(pips()).toHaveLength(13);
+    expect(pips()).toHaveLength(17);
   });
 
   it('runs from 88 to 108, and holds what is off the band at its end', () => {
@@ -361,7 +361,7 @@ describe('tuning: the FM dial', () => {
 describe('tuning: the words and the dial', () => {
   it('adds no status role and no em dash, and the dial is not read aloud', async () => {
     deck();
-    await press(7);
+    await press(11);
     expect(screen.queryByRole('status')).toBeNull();
     expect(dial()).toHaveAttribute('aria-hidden', 'true');
     expect(document.body.textContent).not.toContain('\u2014');

@@ -63,9 +63,9 @@ export default defineBench({
       },
     },
     {
-      name: 'Christmas tree: long names (The Current, KCRW Eclectic24), top row and left column, beside listener numbers',
+      name: 'Christmas tree: long names (The Current, 104.5 Dave FM), top row and left column, beside listener numbers',
       render: () => {
-        const set = trees((name, slot) => /Current|Eclectic/.test(name) || slot <= 3);
+        const set = trees((name, slot) => /Current|Dave/.test(name) || slot <= 3);
         set.now.stations.slice(0, 4).forEach((st, i) => {
           st.listeners = [1, 7, 12, 128][i];
         });

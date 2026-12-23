@@ -11,6 +11,8 @@ export const FAR_OFF: Place = { lat: 50.1, lon: 8.7, city: 'Farville' };
 /** The house set with Christmas music on the stations in these slots (every station by default). */
 export function christmas(slots?: number[], set: SampleSet = sampleSet('house')): SampleSet {
   for (const st of set.now.stations) {
+    // KALX was playing Christmas music when it was recorded: only the ones asked for wear the tree.
+    delete st.badges;
     if (slots && !slots.includes(st.slot)) continue;
     st.badges = [
       {
@@ -35,18 +37,18 @@ export function listening(set: SampleSet, counts: Record<number, number> = BUSY)
 /** Most stations with someone on, the playing one and the crowded east among them. */
 export const BUSY: Record<number, number> = {
   1: 7,
-  2: 128,
-  4: 12,
-  5: 3,
-  6: 1,
-  7: 2,
-  9: 5,
-  11: 41,
+  2: 1,
+  3: 128,
+  5: 41,
+  7: 12,
+  8: 5,
+  11: 2,
   13: 1,
+  15: 3,
 };
 
 /** A few stations with it, the playing one among them. */
-export const A_FEW = [2, 4, 9];
+export const A_FEW = [3, 7, 8];
 
 /** The house set, with the listener somewhere else and another station playing. */
 export function listenerAt(place: Place | null, playing?: number): SampleSet {

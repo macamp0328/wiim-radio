@@ -4,6 +4,7 @@ Run from the project folder:  python3 -m unittest discover tests
 
 The samples are cut down from what each station really sent on 20 Dec 2026.
 """
+import contextlib
 import io
 import json
 import os
@@ -11,12 +12,13 @@ import random
 import socket
 import sys
 import unittest
+import urllib.error
 from datetime import date, datetime, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import schedule, traits              # noqa: E402
+from onair import guest, schedule, traits              # noqa: E402
 from onair.stations import STATIONS, Station    # noqa: E402
 
 HOUR = 3600
@@ -436,163 +438,6 @@ class WwozTests(unittest.TestCase):
         self.assertEqual(brief(shows)[0], ("20 18:00", "21 06:00", "Evening with Sunday & friends"))
 
 
-class ScrapedDayTests(unittest.TestCase):
-    WQXR = """<ul><div class="event" id="event_1200AM">
-      <li class="odd head clearfix"><div class="time">12:00 AM</div>
-      <div class="program"><a href="https://www.wqxr.org/shows/overnight">New York At Night</a></div></li></div>
-    <div class="event" id="event_0800AM">
-      <li class="even head clearfix"><div class="time">08:00 AM</div>
-      <div class="program"><a href="https://www.wqxr.org/shows/x">Weekend Mornings with Lauren Rico</a></div></li>
-      <li class="even details clearfix"><ul class="hosts"><li>Host: </li>
-
-<li><a href="/people/lauren-rico/">Lauren Rico</a></li>
-
-      </ul></li></div>
-    <div class="event" id="event_0700AM">
-      <li class="odd head clearfix current"><div class="time">07:00 AM</div>
-      <div class="program"><a href="https://www.wqxr.org/shows/pt">Performance Today</a></div></li>
-      <li><ul class="hosts"><li>Host: </li><li><a href="/people/valerie-kahler/">Valerie Kahler</a></li></ul></li></div>
-    <div class="event" id="event_bad"><div class="time">later</div><div class="program">Unreadable</div></div></ul>"""
-
-    def test_wqxr_shows_end_when_the_next_begins_and_the_last_at_midnight(self):
-        shows = schedule.parse_wqxr_day(self.WQXR, date(2026, 12, 20), "America/New_York")
-        self.assertEqual(brief(shows), [("20 05:00", "20 12:00", "New York At Night"),
-                                        ("20 12:00", "20 13:00", "Performance Today"),
-                                        ("20 13:00", "21 05:00", "Weekend Mornings with Lauren Rico")])
-        self.assertEqual([s.get("host") for s in shows], [None, "Valerie Kahler", "Lauren Rico"])
-
-    def test_wqxr_page_that_has_changed(self):
-        self.assertEqual(schedule.parse_wqxr_day("<html>Schedule</html>", date(2026, 12, 20), "America/New_York"), [])
-
-    def test_wqxr_asks_for_each_day_by_its_month_name(self):
-        asked = []
-        with mock.patch.object(schedule.nowplaying, "http_get", side_effect=lambda url, wait: asked.append(url) or self.WQXR):
-            schedule.fetch_wqxr(station("wqxr"), utc("2027-01-01 02:00"))        # still 31 Dec in New York
-        self.assertEqual([url.split("/schedule/")[1].split("/?")[0] for url in asked], ["2026/dec/31", "2027/jan/01", "2027/jan/02"])
-
-    WFUV = """<div class="block block-wfuv-npr block-wfuv-block-wfuv-on-air-carousel"><div class="carousel-inner">
-      <div class="carousel-item active"><div class="col-4"><button class="date state on-air badge">
-        <span class="default"> On air now </span><span class="play" aria-hidden="true">On air now</span></button>
-        <img alt="Ceol na nGael"><p class="text">Ceol na nGael</p></div></div>
-      <div class="carousel-item"><div class="col-4"><span class="date">
-        Starting Dec 20 at 04:00 PM
-        </span><p class="text">Cavalcade with Paul Cavalconte</p></div></div>
-      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21 at 12:00 AM </span>
-        <p class="text">FUV Music</p></div></div>
-      <div class="carousel-item"><div class="col-4"><p class="text"> </p></div></div></div></div>"""
-
-    def test_wfuv_show_on_air_and_those_to_come(self):
-        shows = schedule.parse_wfuv(self.WFUV, NOW, "America/New_York")
-        self.assertEqual([(s["start"], s["title"]) for s in shows],
-                         [(None, "Ceol na nGael"), (utc("2026-12-20 21:00"), "Cavalcade with Paul Cavalconte"),
-                          (utc("2026-12-21 05:00"), "FUV Music")])
-
-    def test_wfuv_year_is_the_one_nearest_to_now(self):
-        page = self.WFUV.replace("Dec 21 at 12:00 AM", "Jan 1 at 12:00 AM")
-        late_december = utc("2026-12-31 20:00")
-        self.assertEqual(schedule.parse_wfuv(page, late_december, "America/New_York")[-1]["start"], utc("2027-01-01 05:00"))
-        early_january = utc("2027-01-01 01:00")                                   # and a show already begun
-        page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 31 at 07:00 PM")
-        self.assertEqual(schedule.parse_wfuv(page, early_january, "America/New_York")[1]["start"], utc("2027-01-01 00:00"))
-
-    def test_wfuv_dates_are_new_york_s_on_either_side_of_midnight(self):
-        page = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 21 at 12:00 AM").replace("Dec 21 at 12:00 AM </span>", "Dec 21 at 01:00 AM </span>")
-        want = [utc("2026-12-21 05:00"), utc("2026-12-21 06:00")]
-        for now in (utc("2026-12-20 23:55"),        # five to seven in the evening there: UTC is about to turn
-                    utc("2026-12-21 00:05"),        # and has turned
-                    utc("2026-12-21 04:55"),        # five to midnight in New York
-                    utc("2026-12-21 05:05")):       # five past: the dates on the page are now today's
-            self.assertEqual([s["start"] for s in schedule.parse_wfuv(page, now, "America/New_York")[1:]], want, now)
-
-    def test_wfuv_show_on_air_that_is_listed_again_later_keeps_the_start_that_has_passed(self):
-        # "FUV Music" is on now and is on again after midnight; the later start is not this one's.
-        st = station("wfuv")
-        coming = self.WFUV.replace("Cavalcade with Paul Cavalconte", "FUV Music")           # at 4 PM, and again at midnight
-        on_air = coming.replace(">Ceol na nGael<", ">FUV Music<").replace("Starting Dec 20 at 04:00 PM", "Starting Dec 20 at 09:00 PM").replace(
-            '<p class="text">FUV Music</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21',
-            '<p class="text">The Whole Wide World</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21')
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=coming):
-                schedule.fetch_wfuv(st, NOW + 20 * 60)
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=on_air):
-                shows = schedule.fetch_wfuv(st, NOW + 80 * 60)                  # 4:20 PM
-        self.assertEqual([(s["title"], s["start"]) for s in shows],
-                         [("FUV Music", utc("2026-12-20 21:00")), ("The Whole Wide World", utc("2026-12-21 02:00")),
-                          ("FUV Music", utc("2026-12-21 05:00"))])
-
-    def test_wfuv_start_that_was_never_seen_coming_stays_where_it_was_first_put(self):
-        st = station("wfuv")
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
-            first = schedule.fetch_wfuv(st, NOW + 50 * 60)[0]["start"]
-            second = schedule.fetch_wfuv(st, NOW + 80 * 60)[0]["start"]          # the next hour has begun
-        self.assertEqual((first, second), (NOW, NOW))
-
-    def test_wfuv_show_that_began_before_midnight_keeps_its_start_after_it(self):
-        st = station("wfuv")
-        before = self.WFUV.replace("Dec 20 at 04:00 PM", "Dec 20 at 11:00 PM")
-        after = before.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
-            "Starting Dec 20 at 11:00 PM", "Starting Dec 21 at 02:00 AM")
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=before):
-                schedule.fetch_wfuv(st, utc("2026-12-21 03:30"))                # 10:30 PM: Cavalcade is still to come
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=after):
-                shows = schedule.fetch_wfuv(st, utc("2026-12-21 05:20"))        # 12:20 AM, the next day there
-        self.assertEqual((shows[0]["title"], shows[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-21 04:00")))
-
-    def test_wfuv_reader_started_afresh_is_told_when_the_show_on_air_began(self):
-        st = station("wfuv")
-        held = {"shows": [{"start": NOW - HOUR, "end": NOW + HOUR, "title": "Ceol na nGael"}], "tried": NOW, "good": NOW}
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
-            schedule.Guide([st]).put_back(st, held)
-            self.assertEqual(schedule.fetch_wfuv(st, NOW + 20 * 60)[0]["start"], NOW - HOUR)   # not the top of the hour
-
-    def test_two_stations_on_one_reader_do_not_share_what_they_remember(self):
-        one, two = station("wfuv", slot=6), station("wfuv", slot=13)
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
-            schedule.fetch_wfuv(one, NOW + 20 * 60)
-            self.assertEqual(schedule.fetch_wfuv(two, NOW + 80 * 60)[0]["start"], NOW + HOUR)    # its own top of the hour
-            self.assertEqual(schedule.fetch_wfuv(one, NOW + 80 * 60)[0]["start"], NOW)           # and the first keeps its own
-            self.assertEqual(sorted(schedule._WFUV_STARTS), [6, 13])
-
-    def test_wfuv_page_that_has_changed(self):
-        self.assertEqual(schedule.parse_wfuv("<html>New site</html>", NOW, "America/New_York"), [])
-        self.assertEqual(schedule.parse_wfuv("", NOW, "America/New_York"), [])
-
-    def test_wfuv_strip_with_pieces_missing_gives_what_it_can_and_never_raises(self):
-        zone = "America/New_York"
-        item = '<div class="carousel-item">'
-        for page in ("on-air-carousel",                                                     # the strip's name and nothing else
-                     "on-air-carousel" + item,                                              # an item cut off at its start
-                     "on-air-carousel" + item + '<p class="text">',                         # a name that never closes
-                     "on-air-carousel" + item + "On air now",                               # on air, but no name
-                     "on-air-carousel" + item + 'Starting Dec 20 at 04:00 PM',              # a time, but no name
-                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20',    # a date with no time
-                     "on-air-carousel" + item + '<p class="text">A</p> Starting Foo 20 at 04:00 PM',
-                     "on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM',
-                     "on-air-carousel" + item + '<p class="text">A</p> Starting Dec 20 at 44:00 PM',
-                     self.WFUV[:len(self.WFUV) // 2], self.WFUV[:len(self.WFUV) // 3]):     # the real page, cut short
-            shows = schedule.parse_wfuv(page, NOW, zone)
-            self.assertTrue(all(s["title"] for s in shows), page)
-        self.assertEqual(schedule.parse_wfuv("on-air-carousel" + item + '<p class="text">A</p> Starting Feb 30 at 04:00 PM', NOW, zone), [])
-        st = station("wfuv")
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.object(schedule.nowplaying, "http_get", return_value=""):
-            self.assertEqual(schedule.fetch_wfuv(st, NOW), [])                             # an empty answer from the site
-
-    def test_wfuv_remembers_when_the_show_on_air_was_due_to_start(self):
-        st = station("wfuv")
-        later = self.WFUV.replace(">Ceol na nGael<", ">Cavalcade with Paul Cavalconte<").replace(
-            "Starting Dec 20 at 04:00 PM", "Starting Dec 20 at 07:00 PM").replace(
-            '<p class="text">Cavalcade with Paul Cavalconte</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21',
-            '<p class="text">UKNY with Kara Manning</p></div></div>\n      <div class="carousel-item"><div class="col-4"><span class="date"> Starting Dec 21')
-        with mock.patch.dict(schedule._WFUV_STARTS, clear=True):
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=self.WFUV):
-                first = schedule.fetch_wfuv(st, NOW + 20 * 60)                  # 3:20 PM: nobody saw this one coming
-            self.assertEqual(first[0]["start"], NOW)                            # so, the top of this hour
-            with mock.patch.object(schedule.nowplaying, "http_get", return_value=later):
-                second = schedule.fetch_wfuv(st, NOW + 80 * 60)                 # 4:20 PM: Cavalcade is on
-            self.assertEqual((second[0]["title"], second[0]["start"]), ("Cavalcade with Paul Cavalconte", utc("2026-12-20 21:00")))
-
-
 def current_page(*shows) -> str:
     """Shows as The Current's schedule page carries them: data inside the page, quotes escaped."""
     items = ",".join('{"hostName":"%s","showName":"%s","id":907907,"startTime":"%s","endTime":"%s","songs":[{"song_id":1,"title":"A \\"Song\\""}]}'
@@ -878,7 +723,7 @@ class SpinitronTests(unittest.TestCase):
     ]
 
     def setUp(self):
-        for memory in (schedule._ASKED, schedule._REFUSED):
+        for memory in (guest._asked, guest._refused):
             patcher = mock.patch.dict(memory, {}, clear=True)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -912,23 +757,20 @@ class SpinitronTests(unittest.TestCase):
             if st.trait("guide") == "spinitron":
                 self.assertTrue(st.trait("spinitron"), st.name)
 
-    def test_two_stations_are_asked_ten_seconds_apart(self):
-        with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), \
-                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
-                mock.patch.object(schedule.time, "sleep") as waited:
-            schedule.fetch_spinitron(self.kalx(), NOW)
-            waited.assert_not_called()
+    def test_it_waits_its_turn_with_the_song_readers(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), mock.patch.object(guest.time, "sleep") as waited:
+            with guest.visit("spinitron.com"):          # a song reader, just before
+                pass
             schedule.fetch_spinitron(self.kalx("WKCR"), NOW)
-        waited.assert_called_once_with(schedule.SPINITRON_GAP)
+        self.assertGreater(waited.call_args[0][0], 9)
 
-    def test_a_refusal_is_not_asked_again_for_a_day(self):
-        refusal = schedule.urllib.error.HTTPError("https://spinitron.com", 429, "Too Many Requests", {}, io.BytesIO())
+    def test_after_a_refusal_nothing_is_asked(self):
+        refusal = urllib.error.HTTPError("https://spinitron.com", 429, "Too Many Requests", {}, io.BytesIO())
         with mock.patch.object(schedule.nowplaying, "http_json", side_effect=refusal) as asked, \
-                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
-                mock.patch.object(schedule.time, "sleep"):
-            with self.assertRaises(schedule.urllib.error.HTTPError):
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(urllib.error.HTTPError):
                 schedule.fetch_spinitron(self.kalx(), NOW)
-            with self.assertRaises(RuntimeError):
+            with self.assertRaises(guest.Refused):
                 schedule.fetch_spinitron(self.kalx(), NOW)
         self.assertEqual(asked.call_count, 1)
 
@@ -968,7 +810,7 @@ class WxycTests(unittest.TestCase):
 
     def test_the_guide_has_the_show_on_air(self):
         with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.FEED), \
-                mock.patch.dict(schedule._ASKED, {}, clear=True), mock.patch.dict(schedule._REFUSED, {}, clear=True):
+                mock.patch.dict(guest._asked, {}, clear=True), mock.patch.dict(guest._refused, {}, clear=True):
             guide = schedule.Guide([station("wxyc")], clock=lambda: NOW)
             guide.refresh()
         self.assertEqual(guide.on_now(guide.stations[0])["host"], "DJ Moo")
@@ -1057,8 +899,6 @@ class DamagedAnswerTests(unittest.TestCase):
         day = date(2026, 12, 20)
         self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(rows=8), scribbled=400))
         self.survives(schedule.parse_wwoz, self.damaged_pages(wwoz_page(), scribbled=60))
-        self.survives(lambda p: schedule.parse_wqxr_day(p, day, "America/New_York"), self.damaged_pages(ScrapedDayTests.WQXR))
-        self.survives(lambda p: schedule.parse_wfuv(p, NOW, "America/New_York"), self.damaged_pages(ScrapedDayTests.WFUV))
         self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.TODAY))
         self.survives(schedule.parse_current_schedule, self.damaged_pages(CurrentTests.LAST_SUNDAY))
 
@@ -1202,7 +1042,7 @@ class GuideTests(unittest.TestCase):
             raise OSError("no network in tests")
 
         with mock.patch.object(schedule.nowplaying.urllib.request, "urlopen", refuse), \
-                mock.patch.dict(schedule._WFUV_STARTS, clear=True), mock.patch.dict(schedule._CURRENT_PAST, clear=True):
+                mock.patch.dict(schedule._CURRENT_PAST, clear=True):
             for st in stations.STATIONS:
                 reader = schedule.Guide.reader(st)
                 try:
@@ -1333,13 +1173,6 @@ class AboutTests(unittest.TestCase):
                 {"title": {"rendered": "None"}, "acf": {**day, "header_paragraph": False}}]
         self.assertEqual([s.get("about") for s in schedule.parse_wxpn_programs(rows)], ["Short.", "Long.", None])
 
-    def test_wqxr_reads_the_teaser_without_what_is_commented_out(self):
-        page = ('<div class="event"><div class="time">10:00 AM</div><div class="program">Exploring Music</div>'
-                '<div class="tease"><div class="no-object"><p>Topics in classical music.</p>\n'
-                '<!--<p><a href="x">Playlist</a></p>--></div></div></div>')
-        shows = schedule.parse_wqxr_day(page, date(2026, 12, 20), "America/New_York")
-        self.assertEqual(shows[0]["about"], "Topics in classical music.")
-
     def test_kexp_describes_a_programme_and_else_tags_it(self):
         notes = schedule.parse_kexp_programs(self.KEXP_PROGRAMS)
         self.assertEqual(notes, {"the roadhouse": "A roots programme. The blues & more.",
@@ -1441,7 +1274,7 @@ class ReaderListTests(unittest.TestCase):
 
     def test_the_readers_that_scrape_are_the_ones_that_read_web_pages(self):
         self.assertEqual(sorted(name for name, reader in schedule.GUIDES.items() if reader.scraped),
-                         ["current", "kxlu", "wfmu", "wfuv", "wmse", "wnxp", "wqxr", "wwoz"])
+                         ["current", "kxlu", "wfmu", "wmse", "wnxp", "wwoz"])
 
 
 if __name__ == "__main__":
