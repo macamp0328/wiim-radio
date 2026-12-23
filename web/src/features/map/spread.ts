@@ -866,7 +866,8 @@ function houseAfter(
           labelX: x + side.dx * BESIDE,
           above: side.above,
           beside: side.beside,
-          from: moved ? want : undefined,
+          // Off the map, `want` is only the edge nearest them: not their place to mark.
+          from: moved && !house.off ? want : undefined,
         };
         if (!side.beside) at.labelX = Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x));
         if (!clear(at) || struck(at, pinned, chips)) continue;

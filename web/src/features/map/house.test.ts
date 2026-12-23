@@ -74,6 +74,12 @@ function faults({ spots, house, top, height }: Layout, half: number): string[] {
 }
 
 describe('the north-east on the screensaver', () => {
+  it.each(UNITS)('marks no place for a listener off the map, at %s', (unit) => {
+    const london = layOut(sites, { lat: 51.5, lon: -0.12 }, faceSizes(unit));
+    expect(london.house?.off).toBe(true);
+    expect(london.house?.from).toBeUndefined();
+  });
+
   for (const [city, place] of Object.entries(PLACES)) {
     it.each(UNITS)(`is clear for a listener in ${city} at %s`, (unit) => {
       const sizes = faceSizes(unit);

@@ -53,7 +53,7 @@ strip heads the column and the stations are one row you slide sideways. The **si
 The **signal map** shows where the stations are; tap one to tune to it. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
 any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
-cup for Seattle, a cracked bell for Philadelphia and so on), and it sings and dances while that
+cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
 station plays; a station nobody has drawn gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
 
