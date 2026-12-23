@@ -149,8 +149,8 @@ A merge puts the new lineup on the Mac and on the public site by itself (`docs/a
 1. `/api/now` on `http://onair.local` and on `https://impressivelyadequate.com`: the right number of stations, each with a song, a programme or a note. New ones are blank for about a minute.
 2. `/api/guide` on both: every station has a show. On the public site a new station's guide takes about five minutes.
 3. `python3 -m hosted.check_site --streams`: "All well".
-4. The keys on a real streamer, **muted and put back afterwards**, and only if nothing is playing (`AGENTS.md`, "Secret and hardware safety"). Press the new stations and one that moved, and compare the address that plays with the station's `url`.
-5. If a station left: the guide function's log on AWS has `"kept"` with a number above 0 on its first run. Reading the logs is fine, changing anything there is not.
+4. The keys on a real streamer, **muted and put back afterwards**, and only if nothing is playing (`AGENTS.md`, "Secret and hardware safety"). Press the new stations and one that moved, and compare the address that plays with the station's `url`. Until there is a command for it, #323 has a script that does all of this: use that, not a new one.
+5. If a station left: the guide function's log on AWS has `"kept"` with a number above 0 on a run within about 10 minutes of the deploy. The first run may have none: a station is left alone until its last round is 3 minutes old. Reading the logs is fine, changing anything there is not.
 6. The number of stations in the GitHub description (`gh repo view --json description`). The words are Miles's: change the number only, and ask him first.
 7. Open issues that name a station that came or went: `gh issue list --search "<call sign>"`.
 
