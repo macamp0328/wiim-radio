@@ -13,7 +13,8 @@
 //      chosen is close to its pin, away from the crowd round it, nearer its own city than another,
 //      and crosses no leader line. Then chips look again, and trade places where that is better.
 //   3. The house stands at the listener's city, moved aside when it would cover a pin, and put at
-//      the edge of the map when the city is off it (a VPN).
+//      the edge of the map when the city is off it (a VPN). Where a station's line would then
+//      strike through it, the chips are placed first and the house finds clear room after them.
 //
 // The stage (the drawing and what sits on it) is one of two heights, decided by the listener's place
 // alone: tall, with room under the country, only when the house is south of it or off the map.
@@ -226,6 +227,10 @@ export interface House extends Point {
   labelX: number;
   /** The words are over the house: under it they would meet the Screensaver key. */
   above: boolean;
+  /** The words are level with the house, to one side of it. */
+  beside: boolean;
+  /** The listener's own place, when the house stands well away from it: a line joins them. */
+  from?: Point;
 }
 
 export interface Layout {
@@ -333,6 +338,15 @@ function cross(a: Point, b: Point, c: Point, d: Point): boolean {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
+/** Does the segment a-b cross a side of the rectangle? */
+function through(a: Point, b: Point, r: Rect): boolean {
+  const nw = { x: r.left, y: r.top };
+  const ne = { x: r.right, y: r.top };
+  const sw = { x: r.left, y: r.bottom };
+  const se = { x: r.right, y: r.bottom };
+  return cross(a, b, nw, ne) || cross(a, b, sw, se) || cross(a, b, nw, sw) || cross(a, b, ne, se);
+}
+
 /** How near the segment a-b comes to p. */
 function nearSegment(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
@@ -340,6 +354,19 @@ function nearSegment(p: Point, a: Point, b: Point): number {
   const length = dx * dx + dy * dy;
   const t = length ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0;
   return distance(p, { x: a.x + t * dx, y: a.y + t * dy });
+}
+
+/** Does a face this size, its middle there, stand on the country rather than out at sea? */
+function ashore(at: Point, half: number): boolean {
+  if (inOutline(at)) return true;
+  const out = half * 0.6;
+  const round = [
+    { x: at.x - out, y: at.y },
+    { x: at.x + out, y: at.y },
+    { x: at.x, y: at.y - out },
+    { x: at.x, y: at.y + out },
+  ];
+  return round.filter(inOutline).length >= 2;
 }
 
 /** A spot a chip could take, and how bad it is by itself. */
@@ -354,6 +381,8 @@ interface Field {
   area: Rect;
   blocked: readonly Rect[];
   chips: Map<string, Point>;
+  /** Judge "over land" by the whole face, not its middle: the second try on a crowded coast. */
+  whole: boolean;
   /** For each station, the way out of the crowd round its pin (a unit vector, or zero). */
   out: Map<string, Point>;
   /** For each station, every spot it may ever take, best first. Worked out once. */
@@ -430,7 +459,8 @@ function alone(item: Pinned, at: Point, field: Field): number {
   }
   // A round face has no letters to say where it is from: far from its city it goes out over the sea,
   // and not over somebody else's state (#195: New York looked like Maine).
-  const inland = field.sizes.round && own > FAR && inOutline(at) ? INLAND : 0;
+  const inland =
+    field.sizes.round && own > FAR && ashore(at, field.whole ? field.sizes.half : 0) ? INLAND : 0;
   const astray = stranger + 15 * strangers + mate + onDots + inland;
   // Long leaders cost more than their length: better two chips move a little than one a long way.
   return length + length * length * field.sizes.pull + 10 * (1 - along) + astray;
@@ -603,8 +633,10 @@ function placeChips(
   area: Rect,
   blocked: readonly Rect[],
   sizes: Sizes,
+  whole = false,
 ): Map<string, Point> {
   const shared: Field = {
+    whole,
     sizes,
     all,
     area,
@@ -654,7 +686,7 @@ export const WORDS_HALF = 32;
 
 /** The room the words take, `half` to each side of their middle. */
 export function wordsRect(house: House, half: number): Rect {
-  const top = house.above ? house.y - 27 : house.y + 14;
+  const top = house.y + (house.beside ? -7 : house.above ? -27 : 14);
   return { left: house.labelX - half, top, right: house.labelX + half, bottom: top + 16 };
 }
 
@@ -711,6 +743,7 @@ export function placeHouse(
     off,
     labelX: Math.max(half, Math.min(MAP_WIDTH - half, at.x)),
     above: false,
+    beside: false,
   };
   // On the tall stage the words have the strip to themselves. On the short one the key is beside
   // the country, so near it they go over the house, or failing that a little to the right.
@@ -727,6 +760,122 @@ export function placeHouse(
     if (inTheWay()) house.labelX = KEY_ROOM.width * unit + WORDS_HALF;
   }
   return house;
+}
+
+/** The room the house's own drawing takes. */
+export const houseBody = ({ x, y }: Point): Rect => ({
+  left: x - 12,
+  top: y - 11,
+  right: x + 12,
+  bottom: y + 13,
+});
+
+const within = (p: Point, r: Rect) =>
+  p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
+
+/** Does any station's line run through the house or its words? */
+function struck(house: House, pinned: readonly Pinned[], chips: Map<string, Point>): boolean {
+  const rooms = [houseBody(house), wordsRect(house, WORDS_HALF)];
+  return pinned.some(({ id, pin }) => {
+    const chip = chips.get(id) as Point;
+    return rooms.some((r) => within(pin, r) || within(chip, r) || through(pin, chip, r));
+  });
+}
+
+/** Where the words may be, and what each choice costs: under the house is how it is drawn. */
+const SIDES = [
+  { dx: 0, above: false, beside: false, cost: 0 },
+  { dx: 1, above: false, beside: true, cost: 12 },
+  { dx: -1, above: false, beside: true, cost: 12 },
+  // the route comes down into the roof, through words that stand over it
+  { dx: 0, above: true, beside: false, cost: 40 },
+];
+/**
+ * How far from the listener a house may stand, in map units; within NEAR it is still their part of
+ * the country, and further than that a house on land costs more than one at sea.
+ */
+const REACH = 90;
+const NEAR = 24;
+const INLAND_HOUSE = 60;
+/** What it costs the words to be hemmed in by a face. */
+const CROWDED = 30;
+/** From the middle of the house to the middle of words beside it. */
+const BESIDE = 14 + WORDS_HALF;
+
+/**
+ * The house placed after the faces: the spot nearest the listener where the house and its words
+ * stand clear of every face, pin and line. It may be further out to sea than the place itself; the
+ * route leads there. Null when there is no such spot.
+ */
+function houseAfter(
+  house: House,
+  real: Point,
+  pinned: readonly Pinned[],
+  chips: Map<string, Point>,
+  frame: Frame,
+  sizes: Sizes,
+): House | null {
+  const area = frame.houseArea;
+  const want = toEdge(real, area);
+  const faces = [...chips.values()];
+  const clear = (h: House) => {
+    const words = wordsRect(h, WORDS_HALF);
+    if (words.left < 0 || words.right > MAP_WIDTH) return false;
+    if (words.top < frame.top || words.bottom > frame.height) return false;
+    if (pinned.some(({ pin }) => distance(pin, h) < HOUSE_CLEAR)) return false;
+    if (h.from && (within(h.from, words) || through(h.from, h, words))) return false;
+    return [houseBody(h), words].every((r) => !faces.some((c) => boxHits(c, sizes.half, r)));
+  };
+  // Better a little further than a face's number or hat on the words.
+  const crowded = (h: House) => {
+    const words = wordsRect(h, WORDS_HALF);
+    const margin = {
+      left: words.left - sizes.half * 0.3,
+      top: words.top - sizes.half * 0.6,
+      right: words.right + sizes.half * 0.3,
+      bottom: words.bottom + sizes.half * 0.8,
+    };
+    // a number hangs on the house from a face over it or to its upper left
+    const body = houseBody(h);
+    const roof = { ...body, left: body.left - sizes.half * 0.6, top: body.top - sizes.half * 0.6 };
+    return faces.some((c) => boxHits(c, sizes.half, margin) || boxHits(c, sizes.half, roof));
+  };
+  let found: { house: House; cost: number } | null = null;
+  const span = (low: number, high: number, mid: number) => ({
+    from: Math.max(low, Math.round(mid - REACH)),
+    to: Math.min(high, mid + REACH),
+  });
+  const across = span(area.left, area.right, want.x);
+  const down = span(area.top, area.bottom, want.y);
+  for (let y = down.from; y <= down.to; y += 4) {
+    for (let x = across.from; x <= across.to; x += 4) {
+      let far = distance({ x, y }, want);
+      if (far > REACH) continue;
+      // well away from the listener, only the sea does not say they live somewhere else
+      if (far > NEAR && inOutline({ x, y })) far += INLAND_HOUSE;
+      // north of the country is no sea either: there it reads as Canada
+      far += Math.max(0, want.y - y - NEAR);
+      const moved = distance({ x, y }, want) > NEAR;
+      for (const side of SIDES) {
+        const cost = far + side.cost;
+        if (found && cost >= found.cost) continue;
+        const at = {
+          ...house,
+          x,
+          y,
+          labelX: x + side.dx * BESIDE,
+          above: side.above,
+          beside: side.beside,
+          from: moved ? want : undefined,
+        };
+        if (!side.beside) at.labelX = Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x));
+        if (!clear(at) || struck(at, pinned, chips)) continue;
+        const full = cost + (crowded(at) ? CROWDED : 0);
+        if (!found || full < found.cost) found = { house: at, cost: full };
+      }
+    }
+  }
+  return found?.house ?? null;
 }
 
 /** How much further a chip's 40 px tap box reaches on a 320 px phone, in map units. */
@@ -793,7 +942,25 @@ function layOutOn(
   // The screensaver has no key.
   const key = sizes.round ? [] : [keyRect(frame, sizes.unit)];
   const blocked = [...key, ...(house ? houseRects(house) : [])];
-  const chips = placeChips(pinned, area, blocked, sizes);
+  let chips = placeChips(pinned, area, blocked, sizes);
+  let home = house;
+  // A house placed first can hold the only sea a crowded coast's faces have, and their lines then
+  // strike through it (#195: New York). Then the faces choose first, and the house after them.
+  if (sizes.round && listener && house && struck(house, pinned, chips)) {
+    const free = placeChips(pinned, area, [], sizes, true);
+    const after = houseAfter(
+      house,
+      project(listener.lat, listener.lon),
+      pinned,
+      free,
+      frame,
+      sizes,
+    );
+    if (after) {
+      home = after;
+      chips = free;
+    }
+  }
   return {
     spots: new Map(
       pinned.map((p) => [
@@ -801,7 +968,7 @@ function layOutOn(
         { city: p.city, pin: p.pin, chip: chips.get(p.id) as Point, knot: p.knot },
       ]),
     ),
-    house,
+    house: home,
     top: frame.top,
     height: frame.height - frame.top,
   };

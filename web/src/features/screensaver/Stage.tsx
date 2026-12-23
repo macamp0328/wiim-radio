@@ -8,7 +8,16 @@ import { showsListeners } from '../keys/what';
 import { countSides } from '../map/counts';
 import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
 import { useUnit } from '../map/measure';
-import { faceSizes, frameFor, layOut, routePath, type Site } from '../map/spread';
+import {
+  faceSizes,
+  frameFor,
+  houseBody,
+  layOut,
+  routePath,
+  type Site,
+  WORDS_HALF,
+  wordsRect,
+} from '../map/spread';
 import { tuneName } from '../map/words';
 import { StationFace } from './faces/StationFace';
 
@@ -66,6 +75,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
       };
     }),
     { left: -10, top: -10, right: wide + 10, bottom: height / unit + 10 },
+    // no number on the house or its words
+    house
+      ? [houseBody(house), wordsRect(house, WORDS_HALF)].map((r) => ({
+          left: r.left / unit,
+          top: (r.top - top) / unit,
+          right: r.right / unit,
+          bottom: (r.bottom - top) / unit,
+        }))
+      : [],
   );
   const live = Boolean(focus) && !tuning;
   const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
@@ -142,13 +160,22 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
         ))}
         {house ? (
           <g className="saver-home" data-off={house.off ? 'true' : undefined}>
+            {house.from ? (
+              <>
+                <path
+                  className="saver-leader"
+                  d={`M${house.from.x} ${house.from.y}L${house.x} ${house.y}`}
+                />
+                <circle className="saver-pin" cx={house.from.x} cy={house.from.y} r={2.5} />
+              </>
+            ) : null}
             <path
               className="saver-house"
               transform={`translate(${house.x} ${house.y})`}
               d="M-10 2L0 -9L10 2V11H-10Z"
             />
             <rect className="saver-door" x={house.x - 3} y={house.y + 4} width={6} height={7} />
-            <text x={house.labelX} y={house.above ? house.y - 14 : house.y + 26}>
+            <text x={house.labelX} y={house.y + (house.beside ? 6 : house.above ? -14 : 26)}>
               {house.off ? 'Far off' : `Your ${to}`}
             </text>
           </g>
