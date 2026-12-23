@@ -149,7 +149,7 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     if cover and art.subject(st, info):
         info = {**info, "art": cover}
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
-            "quality": st.quality, "url": st.url, "logo": st.logo,
+            "quality": st.quality, "url": st.page_url, "logo": st.logo,
             "look": st.look(),
             "stale": entry["stale"], **info, **on,
             "badges": badges.with_song_on(worn, info, entry["stale"], at)}

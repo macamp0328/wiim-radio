@@ -86,7 +86,7 @@ python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py c
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
 python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested, 2 not set up)
-python3 -m hosted.check_site --streams   # is every stream https all the way? (needs internet, no site)
+python3 -m hosted.check_site --streams   # is every stream the page plays https all the way, asked as Chrome and as Safari? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
 python3 service.py status                # live dashboard health: running? latest commit? sees streamers?
