@@ -1,13 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSampleStore, OnAirProvider, OnAirSample, type SampleSetName } from '../../api';
+import { afterEach, describe, expect, it } from 'vitest';
+import { OnAirSample, type SampleSetName } from '../../api';
 import { Shell, WIDE_QUERY } from '../../shell/Shell';
 import type { StackedScreen } from '../../shell/screens';
-import { readCss } from '../../theme/readCss';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import Wide, { type WideProps } from './index';
-import { JUST_PLAYED } from './JustPlayed';
-import { VIEW_KEY } from './view';
 
 const panel = (props: WideProps = {}, set: SampleSetName = 'house') => (
   <OnAirSample set={set}>
@@ -15,157 +12,42 @@ const panel = (props: WideProps = {}, set: SampleSetName = 'house') => (
   </OnAirSample>
 );
 
-const key = (name: 'MAP' | 'GUIDE') => screen.getByRole('button', { name });
-const map = () => screen.queryByRole('region', { name: 'Signal map' });
 const guide = () => screen.queryByRole('region', { name: 'Guide' });
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 5))));
 
-beforeEach(() => localStorage.clear());
 afterEach(() => unstubMedia());
 
-describe('wide: the Map or Guide switch', () => {
-  it('shows the map first, with no heading and no back crumb', () => {
+describe('wide: the column', () => {
+  it('is the Guide as a list, each station with what is on and next, and a way to the full one', async () => {
     render(panel());
-    expect(map()).toBeInTheDocument();
-    expect(guide()).toBeNull();
-    expect(key('MAP')).toHaveAttribute('aria-pressed', 'true');
-    expect(key('GUIDE')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('link', { name: /^Back to/ })).toBeNull();
+    await settle();
+    const list = guide() as HTMLElement;
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.length).toBeGreaterThan(1);
+    // what is next has a line of its own
+    const lines = [...list.querySelectorAll('.guide-list-line')];
+    expect(lines.some((line) => line.textContent?.startsWith('then '))).toBe(true);
+    expect(within(list).getByRole('link', { name: 'Full guide' })).toHaveAttribute(
+      'href',
+      '#/guide',
+    );
+    expect(within(list).queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('switches, and remembers the choice on the device', () => {
-    const first = render(panel());
-    fireEvent.click(key('GUIDE'));
-    expect(guide()).toBeInTheDocument();
-    expect(map()).toBeNull();
-    expect(localStorage.getItem(VIEW_KEY)).toBe('guide');
-    first.unmount();
-
-    render(panel());
-    expect(guide()).toBeInTheDocument();
-    fireEvent.click(key('MAP'));
-    expect(localStorage.getItem(VIEW_KEY)).toBe('map');
-  });
-
-  it('shows the map when what was stored makes no sense', () => {
-    localStorage.setItem(VIEW_KEY, 'status');
-    render(panel());
-    expect(map()).toBeInTheDocument();
-  });
-
-  it('still works when the browser refuses storage', () => {
-    const refuse = () => {
-      throw new Error('storage is off');
-    };
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
-    render(panel());
-    expect(map()).toBeInTheDocument();
-    fireEvent.click(key('GUIDE'));
-    expect(guide()).toBeInTheDocument();
-  });
-});
-
-describe('wide: an address that names a view', () => {
-  it('turns the panel to it, and that becomes the remembered choice', () => {
-    const view = render(panel({ screen: 'guide' }));
-    expect(guide()).toBeInTheDocument();
-    expect(key('GUIDE')).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem(VIEW_KEY)).toBe('guide');
-    // back on the deck's own address, the panel stays where it was
-    view.rerender(panel({ screen: null }));
-    expect(guide()).toBeInTheDocument();
-    view.rerender(panel({ screen: 'map' }));
-    expect(map()).toBeInTheDocument();
-    expect(localStorage.getItem(VIEW_KEY)).toBe('map');
-  });
-
-  it('gives the address back when the other view is chosen', async () => {
-    window.location.hash = '#/guide';
-    const view = render(panel({ screen: 'guide' }));
-    fireEvent.click(key('MAP'));
-    await waitFor(() => expect(window.location.hash).toBe('#/'));
-    view.rerender(panel({ screen: null }));
-    expect(map()).toBeInTheDocument();
-    expect(localStorage.getItem(VIEW_KEY)).toBe('map');
-  });
-
-  it('leaves the address alone when the view it names is chosen again', () => {
-    window.location.hash = '#/map';
-    render(panel({ screen: 'map' }));
-    fireEvent.click(key('MAP'));
-    expect(window.location.hash).toBe('#/map');
-  });
-});
-
-describe('wide: a tucked-away screen', () => {
-  const renderScreen = (name: StackedScreen) => <p>the {name} screen</p>;
-
-  it.each(['more', 'status', 'saved'] as const)(
-    'draws %s as the shell frames it, with no switch',
+  it.each(['more', 'status', 'saved', 'map'] as const)(
+    "draws %s as the shell frames it, in the list's place",
     (name) => {
-      render(panel({ screen: name, renderScreen }));
+      render(panel({ screen: name, renderScreen: (n: StackedScreen) => <p>the {n} screen</p> }));
       expect(screen.getByText(`the ${name} screen`)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'MAP' })).toBeNull();
-      expect(localStorage.getItem(VIEW_KEY)).toBeNull();
+      expect(guide()).toBeNull();
     },
   );
 
   it('lifts the screensaver over the deck', () => {
-    const view = render(panel({ screen: 'screensaver', renderScreen }));
-    expect(view.container.querySelector('.wide-cover')).toHaveTextContent('the screensaver screen');
-  });
-
-  it('comes back to the remembered view afterwards', () => {
-    localStorage.setItem(VIEW_KEY, 'guide');
-    const view = render(panel({ screen: 'more', renderScreen }));
-    view.rerender(panel({ screen: null, renderScreen }));
-    expect(guide()).toBeInTheDocument();
-  });
-});
-
-describe('wide: just played, under the map', () => {
-  it('lists the last songs of the station that is on, leaving out the one on now', async () => {
-    const sample = createSampleStore();
-    render(
-      <OnAirProvider store={sample.store}>
-        <Wide />
-      </OnAirProvider>,
+    const view = render(
+      panel({ screen: 'screensaver', renderScreen: (n: StackedScreen) => <p>the {n} screen</p> }),
     );
-    await settle();
-    const playing = sample.store.getSnapshot().playing;
-    // one paper: the map beside it does not draw its own
-    const paper = screen.getByRole('region', { name: 'Just played' });
-    expect(within(paper).getByRole('heading')).toHaveTextContent(`${playing?.name}: just played`);
-    const rows = within(paper).getAllByRole('listitem');
-    expect(rows).toHaveLength(JUST_PLAYED);
-    for (const row of rows) {
-      expect(row).not.toHaveTextContent(playing?.title ?? '');
-      expect(within(row).getByRole('button', { name: /^Save/ })).toBeInTheDocument();
-      expect(within(row).getByRole('button', { name: /^Share/ })).toBeInTheDocument();
-    }
-    expect(sample.server.calls).toContain(`GET /api/history/${playing?.slot}`);
-  });
-
-  it('is not drawn when nothing plays, or beside the guide', async () => {
-    const stopped = render(panel({}, 'stopped'));
-    await settle();
-    expect(screen.queryByRole('region', { name: 'Just played' })).toBeNull();
-    stopped.unmount();
-
-    render(panel({ screen: 'guide' }));
-    await settle();
-    expect(screen.queryByRole('region', { name: 'Just played' })).toBeNull();
-  });
-});
-
-describe('wide: the bench preview', () => {
-  it('draws the asked view and leaves the device alone', () => {
-    render(panel({ preview: 'guide' }));
-    expect(guide()).toBeInTheDocument();
-    fireEvent.click(key('MAP'));
-    expect(map()).toBeInTheDocument();
-    expect(localStorage.getItem(VIEW_KEY)).toBeNull();
+    expect(view.container.querySelector('.wide-cover')).toHaveTextContent('the screensaver screen');
   });
 });
 
@@ -181,15 +63,13 @@ describe('wide: in the shell', () => {
       window.location.hash = hash;
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+  const deck = () => document.querySelector('.shell-deck-col');
 
-  it('turns to the guide and the map when their links are followed, deck still in reach', () => {
+  it('opens More and the map in the column, with the deck still in reach', () => {
     open('#/');
-    go('#/guide');
-    expect(within(side()).getByRole('region', { name: 'Guide' })).toBeInTheDocument();
     go('#/more');
     expect(within(side()).getByRole('region', { name: 'More' })).toBeInTheDocument();
-    expect(within(side()).getByRole('link', { name: 'Back to the deck' })).toBeInTheDocument();
-    expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+    expect(deck()).not.toHaveAttribute('inert');
     go('#/map');
     expect(within(side()).getByRole('region', { name: 'Signal map' })).toBeInTheDocument();
   });
@@ -199,27 +79,30 @@ describe('wide: in the shell', () => {
     expect(side().querySelector('.map-words p[aria-live]')).toHaveAttribute('aria-live', 'off');
   });
 
+  it('covers the whole window with the full Guide, not the column', () => {
+    open('#/');
+    go('#/guide');
+    expect(document.querySelector('[data-slot="screen"] .guide-grid')).not.toBeNull();
+    expect(side().querySelector('.guide-grid')).toBeNull();
+    expect(deck()).toHaveAttribute('inert');
+  });
+
   it('puts the deck out of reach under the screensaver, which covers the whole window', () => {
     open('#/');
     go('#/screensaver');
-    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+    expect(deck()).toHaveAttribute('inert');
   });
 
-  it('is out of reach under the Last 10 sheet, switch and all', () => {
-    open('#/last10');
-    expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
+  it('lays Last 10 in the column, and its key takes it away again', async () => {
+    open('#/');
+    const key = () => screen.getByRole('link', { name: 'Last 10' });
+    expect(key()).toHaveAttribute('aria-expanded', 'false');
+    go('#/last10');
+    expect(screen.getByRole('dialog', { name: 'Last 10' })).toHaveAttribute('aria-modal', 'false');
+    expect(deck()).not.toHaveAttribute('inert');
     expect(side()).toHaveAttribute('inert');
-    expect(within(side()).getByRole('button', { name: 'MAP' }).closest('[inert]')).toBe(side());
-  });
-});
-
-describe('wide: the focus ring on the switch', () => {
-  // jsdom has no layout. In Chrome the side panel leaves 3 px above the switch's keys and 4 px at
-  // their sides, so a ring that stands off from the key is cut.
-  it('hugs the key, so the side panel does not cut it', () => {
-    const css = readCss()['features/wide/wide.css'] ?? '';
-    const ring = css.match(/\n\.wide-key:focus-visible \{([^}]*)\}/)?.[1] ?? '';
-    expect(ring).toMatch(/outline:\s*3px/);
-    expect(ring).toMatch(/outline-offset:\s*0;/);
+    expect(key()).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(key());
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
   });
 });

@@ -13,6 +13,8 @@ export interface Last10SheetProps {
   /** The sheet's address, or null when it is closed. No slot: the playing station. */
   at: { slot?: string } | null;
   onClose: () => void;
+  /** A wide window: the paper lies in the column, and the deck stays in use. */
+  beside?: boolean;
   children: (slot: string | undefined) => ReactNode;
 }
 
@@ -24,7 +26,7 @@ function keyFor(slot: string | undefined): HTMLElement | null {
   return key && inReach(key) ? key : null;
 }
 
-export function Last10Sheet({ at, onClose, children }: Last10SheetProps) {
+export function Last10Sheet({ at, onClose, beside, children }: Last10SheetProps) {
   const { stations, playing, history } = useOnAir();
   const parts = useRef<SheetParts>(null);
   const paper = useRef<Slip | null>(null);
@@ -109,7 +111,7 @@ export function Last10Sheet({ at, onClose, children }: Last10SheetProps) {
 
   if (!shown) return null;
   return (
-    <Sheet label="Last 10" onClose={onClose} leaving={leaving} parts={parts}>
+    <Sheet label="Last 10" onClose={onClose} beside={beside} leaving={leaving} parts={parts}>
       {children(shown.slot)}
     </Sheet>
   );

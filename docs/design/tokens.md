@@ -165,14 +165,15 @@ eye. The light lies under the neighbouring keys and never on them, and it does n
 
 138 px high: under the city, 14 px, the show on now without its host; and three lines of song. The
 show line stays empty where the song box already names the show. Only where the window is 1020 px wide
-and 620 high, or 900 wide and 780 high; a smaller one keeps the phone's key, so no station is pushed
+and 860 high, or 900 wide and 1040 high; a smaller one keeps the phone's key, so no station is pushed
 out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
 
 ### A phone on its side
 
-From 700 px wide and up to 480 px high the page is laid out in two columns like the wide layout: the
-tray has the whole height on the left and stays, and the header, the strip, the keys and the side
-panel scroll on the right.
+From 700 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
+right, the strip at its top and the Guide list under it. The stations are one row that slides
+sideways, a little over four keys in view. Keys are 106 px high, 121 (three lines of song) from
+312 px of page height, and 138 (with the show) from 340.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
@@ -270,7 +271,7 @@ beat of it. Under reduced motion it sounds and holds still.
 | What | Keyframes | Timing |
 | --- | --- | --- |
 | Stop: the light goes out | `off`, then `loff` per letter | 0.7 s, 0.5 s |
-| Stop: the strip folds away | `fold` | 0.45 s |
+| Stop: the strip folds away (not beside the wide column) | `fold` | 0.45 s |
 | Play from stopped: the strip rises | `rise` | 0.3 s |
 | Save: the heart | `heart`, `puff` | 0.5 s |
 | Share: the arrow flies | `fly` | 0.55 s |
@@ -280,7 +281,7 @@ beat of it. Under reduced motion it sounds and holds still.
 | Last 10 closes: the same backwards | `film.ts` | 1.8 times as fast, about 0.6 s |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
-| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest. Only a scroll moves them: a tray the strip has made shorter moves no key (#236) | No clock |
+| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest. Only a scroll moves them (#236); on a phone on its side there is no such motion | No clock |
 
 The paper of Last 10 (`web/src/features/last10/film.ts`, #169) has no keyframes in the stylesheets.
 Each picture is worked out from its time, so it can stop and turn round anywhere, and the browser

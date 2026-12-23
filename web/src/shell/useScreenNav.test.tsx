@@ -175,11 +175,53 @@ describe('Last 10 over the screen it was opened from', () => {
 });
 
 describe('a wide window', () => {
-  it('puts focus on the switch when the map opens beside the deck', async () => {
+  it('puts focus on the screen that opens in the column', async () => {
     stubMedia({ [WIDE_QUERY]: true });
     page();
     await follow(moreKey());
     await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
-    expect(screen.getByRole('button', { name: 'MAP' })).toHaveFocus();
+    expect(region('Signal map')).toHaveFocus();
+  });
+});
+
+describe('a list up beside the deck', () => {
+  const holdKey = () => screen.getByRole('button', { name: /KEXP/ });
+  const enterList = (key: HTMLElement) =>
+    toNewAddress(() => fireEvent.keyDown(key, { key: 'Enter', shiftKey: true }));
+
+  it('gives its place in history to another station, so Back cannot reopen it', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(last10Key());
+    const length = window.history.length;
+    await enterList(holdKey());
+    expect(window.location.hash).toMatch(/^#\/last10\/\d+$/);
+    expect(window.history.length).toBe(length);
+    await follow(screen.getByRole('button', { name: 'Close' }));
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('gives its place to More, whose back key then leaves no list behind', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(last10Key());
+    const length = window.history.length;
+    await follow(moreKey());
+    expect(window.history.length).toBe(length);
+    await follow(within(region('More')).getByRole('link', { name: /Back/ }));
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('steps back to the screen the list was opened from, and leaves no second copy', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    await follow(moreKey());
+    await follow(last10Key());
+    await follow(moreKey());
+    expect(window.location.hash).toBe('#/more');
+    expect(back).toHaveBeenCalledTimes(1);
+    await follow(within(region('More')).getByRole('link', { name: /Back/ }));
+    expect(window.location.hash).toBe('#/');
   });
 });

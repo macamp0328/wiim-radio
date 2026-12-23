@@ -635,7 +635,7 @@ describe('a long station name', () => {
 describe('the tray and its keys (keys.css, shell.css)', () => {
   it('has a place for every row gap: the shell says how high the tray is', () => {
     // the rows are spaced by --tray-h, so it has to come from the shell, for every layout
-    expect(shellCss.match(/--tray-h:/g)).toHaveLength(3);
+    expect(shellCss.match(/--tray-h:/g)).toHaveLength(2);
     expect(keysCss).toContain('var(--tray-h)');
   });
 

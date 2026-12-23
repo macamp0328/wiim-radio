@@ -58,6 +58,8 @@ const SIZES = [
   // Miles's phone on its side: two columns, and hardly any height.
   { name: '897x295', w: 897, h: 295, dpr: 2.25 },
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
+  { name: '1440x900', w: 1440, h: 900, dpr: 1, desktop: true },
+  { name: '1920x1080', w: 1920, h: 1080, dpr: 1, desktop: true },
 ].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
 // On a phone: its own size, whatever that is (filled in when it answers).
 const PHONE = { name: 'phone', w: 0, h: 0, dpr: 1, inset: 0, phone: true };

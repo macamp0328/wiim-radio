@@ -93,7 +93,7 @@
 
 /* A wide window has room for a taller key: the show on now under the city, and a third line of song.
    Not where it would push stations out of sight that the shorter key shows. */
-@media (width >= 1020px) and (height >= 620px), (width >= 900px) and (height >= 780px) {
+@media (width >= 1020px) and (height >= 860px), (width >= 900px) and (height >= 1040px) {
   .shell[data-wide="true"] .keys-tray {
     --key-h: 138px;
     --song-h: 62px;
@@ -106,25 +106,10 @@
   }
 }
 
-@media (265px <= height < 327px), (407px <= height < 468px) {
-  .shell[data-wide="true"] .keys-tray {
-    --key-h: 121px;
-    --song-h: 62px;
-    --song-lines: 3;
-    --cut-5: 98px;
-  }
-}
-
 /* A key that is down stands 12 px lower, so where the page has another place to go the foot never
    cuts under a name: down or not, or the rows would shift when a station starts. */
 @media (height >= 630px) {
   .shell[data-wide="false"] .keys-tray {
-    --cut-1: 83px;
-  }
-}
-
-@media (342px <= height <= 480px) {
-  .shell[data-wide="true"] .keys-tray {
     --cut-1: 83px;
   }
 }
@@ -247,6 +232,42 @@
     animation: keys-in linear both;
     animation-timeline: view(block 0px calc(100% - var(--keys-seen, 100%)));
     animation-range: entry 0px entry 32px;
+  }
+}
+
+/*
+ * A phone on its side: the stations in one row that slides sideways, the next one peeking in at the
+ * right as the hint. Nothing here scrolls up or down. As tall a key as the height takes.
+ */
+@media (max-height: 480px) {
+  .shell[data-wide="true"] .keys-grid {
+    grid-template-columns: none;
+    grid-auto-columns: calc((100% - 4 * var(--keys-col-gap, 7px)) / 4.3);
+    grid-auto-flow: column;
+    align-content: safe center;
+    padding-bottom: 18px;
+    scroll-padding-inline: 8px;
+    --may-cut: moving; /* the row slides: what is off its right end is a slide away */
+    overflow: auto hidden;
+  }
+
+  .shell[data-wide="true"] .keys-grid[data-scroll-in="true"] .keys-cell {
+    animation: none;
+  }
+}
+
+@media (312px <= height <= 480px) {
+  .shell[data-wide="true"] .keys-tray {
+    --key-h: 121px;
+    --song-h: 62px;
+    --song-lines: 3;
+  }
+}
+
+@media (340px <= height <= 480px) {
+  .shell[data-wide="true"] .keys-tray {
+    --key-h: 138px;
+    --show-line: block;
   }
 }
 

@@ -5,7 +5,7 @@ import { ScreenFrame } from '../../theme';
 import More from '../more';
 import Wide from './index';
 
-/** The room the side panel has at 1180 by 820: 400 px wide, under the strip and the bottom keys. */
+/** The room the side panel has at 1180 by 820: 400 px wide, the whole height of the deck. */
 function Side({ children }: { children: ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: 594 }}>
@@ -25,27 +25,19 @@ export default defineBench({
   title: 'wide',
   states: [
     {
-      name: 'Map',
+      name: 'Guide list',
       render: () => (
         <Side>
-          <Wide preview="map" />
+          <Wide />
         </Side>
       ),
     },
     {
-      name: 'Guide',
-      render: () => (
-        <Side>
-          <Wide preview="guide" />
-        </Side>
-      ),
-    },
-    {
-      name: 'Map, nothing playing',
+      name: 'Guide list, nothing playing',
       sample: 'stopped',
       render: () => (
         <Side>
-          <Wide preview="map" />
+          <Wide />
         </Side>
       ),
     },
@@ -53,7 +45,7 @@ export default defineBench({
       name: 'More in the panel',
       render: () => (
         <Side>
-          <Wide screen="more" renderScreen={framed} preview="map" />
+          <Wide screen="more" renderScreen={framed} />
         </Side>
       ),
     },

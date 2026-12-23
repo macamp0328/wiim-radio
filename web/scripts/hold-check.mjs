@@ -129,10 +129,12 @@ const finger = (tab) => {
 const spot = (tab, selector) =>
   tab.evaluate(`(() => {
     const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    const side = document.querySelector('.keys-grid').getBoundingClientRect().right;
     const foot = document.querySelector('.keys-grid').getBoundingClientRect().bottom;
     const inTray = ${selector.includes('data-station')};
     const y = r.top + Math.min(r.height * 0.6, inTray ? (foot - r.top) / 2 : r.height);
-    return [r.left + r.width / 2, y];
+    // A key that only peeks in at the right is pressed on the part of it that shows.
+    return [inTray ? (r.left + Math.min(r.right, side)) / 2 : r.left + r.width / 2, y];
   })()`);
 const keyAt = (slot) => `.stkey[data-station="${slot}"]`;
 const plays = (tab) => server.house(tab.host).calls.filter((c) => /play/.test(c)).length;
@@ -152,11 +154,12 @@ const landed = (tab) =>
     'the sheet to lie still',
     `document.querySelector('.sheet') && !document.querySelector('.sheet-window[data-moving]')`,
   );
-/** A key of the first row, one further down, and the last one that peeks in. None is playing. */
+/** A key of the first row, one further down, and the last one that peeks in. None is playing. On a
+    phone on its side there is one row, and the last one peeks in at the right. */
 const places = (tab) =>
   tab.evaluate(`(() => {
     const box = document.querySelector('.keys-grid').getBoundingClientRect();
-    const seen = [...document.querySelectorAll('.stkey')].filter((k) => k.getBoundingClientRect().top < box.bottom - 20 && k.dataset.playing === 'false');
+    const seen = [...document.querySelectorAll('.stkey')].filter((k) => k.getBoundingClientRect().top < box.bottom - 20 && k.getBoundingClientRect().left < box.right - 20 && k.dataset.playing === 'false');
     const slot = (k) => k.dataset.station;
     return [slot(seen[1]), slot(seen[Math.floor(seen.length / 2)]), slot(seen.at(-1))];
   })()`);
@@ -208,6 +211,8 @@ const CHECKS = {
       'the tap to tune',
       `document.querySelector('${keyAt(slot)}').ariaPressed === 'true'`,
     );
+    // The key lights as it is pressed, which can be before the request is in the server's list.
+    for (let i = 0; i < 100 && !plays(tab); i++) await wait(20);
     same(plays(tab) === 1, `${plays(tab)} plays`);
     await gone(tab);
     await wait(600);
@@ -286,15 +291,20 @@ const CHECKS = {
     await wait(30);
     await f.up();
     await gone(tab);
+    // Up the tray, or along it where the keys are one row (a phone on its side).
+    const row = await tab.evaluate(
+      `(() => { const g = document.querySelector('.keys-grid'); return g.scrollHeight <= g.clientHeight + 1; })()`,
+    );
     await f.down(x, y);
     for (let i = 1; i <= 8; i++) {
       await wait(16);
-      await f.move(x, y - i * 12);
+      await f.move(row ? x - i * 12 : x, row ? y : y - i * 12);
     }
     await wait(550);
     await f.up();
     await gone(tab);
-    same((await tab.evaluate(`document.querySelector('.keys-grid').scrollTop`)) > 20, 'no scroll');
+    const along = row ? 'scrollLeft' : 'scrollTop';
+    same((await tab.evaluate(`document.querySelector('.keys-grid').${along}`)) > 20, 'no scroll');
     same(plays(tab) === 0, 'it tuned');
     same(!/last10/.test(await hash(tab)), 'it opened a list');
     // And the scrolled tray works like any other.
@@ -400,6 +410,8 @@ const CHECKS = {
         await f.up(...next);
       },
       'by the Last 10 key': async () => {
+        // Beside the deck the key closes too: it opens once the browser has gone Back (a few ms).
+        await until(tab, 'the address to be the deck', `!location.hash.includes('last10')`);
         await f.down(...last10);
         await f.up(...last10);
       },

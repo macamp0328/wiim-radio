@@ -140,12 +140,12 @@
   align-self: start;
   justify-self: center;
   width: min(100%, 420px);
-  margin-top: calc(var(--header-h) + var(--under-header) + var(--space-5));
+  margin-top: calc(var(--edge-top) + var(--header-h) + var(--space-4) + var(--space-5));
 }
 
 @media (max-height: 480px) {
   .shell[data-wide="true"] .panel.lock {
-    margin-top: var(--space-3);
+    margin-top: calc(var(--header-h) + var(--deck-gap) + var(--space-2));
     width: calc(100% - 24px);
   }
 }

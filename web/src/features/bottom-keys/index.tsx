@@ -28,6 +28,8 @@
 // draws its own "copy it by hand" box when nothing else could share or copy.
 import './bottom-keys.css';
 import { useOnAir } from '../../api';
+import { useHashRoute } from '../../shell/useHashRoute';
+import { closeSheet } from '../../shell/useScreenNav';
 import { GuideIcon, Key, KeyLink, Last10Icon, StopIcon } from '../../theme';
 import { SaveButton } from './SaveButton';
 import { ShareButton } from './ShareButton';
@@ -62,9 +64,25 @@ export default function BottomKeys() {
   const onAir = useOnAir();
   const { playing, stopping, actions } = onAir;
   const faded = nothingToStop(onAir);
+  // Beside the deck (a wide window) the list stays open while the deck is used, and this key takes
+  // it away again. On a phone the sheet covers the key.
+  const listed = useHashRoute().name === 'last10';
   return (
     <div className="bottom-keys">
-      <KeyLink className="bk-last10" href="#/last10" aria-label="Last 10" stack font="label">
+      <KeyLink
+        className="bk-last10"
+        href="#/last10"
+        aria-label="Last 10"
+        aria-expanded={listed}
+        data-pressed={listed ? 'true' : undefined}
+        stack
+        font="label"
+        onClick={(event) => {
+          if (!listed) return;
+          event.preventDefault();
+          closeSheet();
+        }}
+      >
         <Last10Icon />
         <span>LAST 10</span>
       </KeyLink>
