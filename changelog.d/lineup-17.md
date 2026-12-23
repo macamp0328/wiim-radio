@@ -8,7 +8,5 @@
   and everything measured about them is kept, so any of them can come back.
 - Changed: until the presets on the streamers are written again, a preset pressed on a streamer or in the
   WiiM app still starts the old station of that number. The keys on the page play the right one.
-- Fixed: a page left open while the lineup changes keeps playing its own station, moves the lit key to
-  where the station is now, and never shows one station's songs under another's key.
 - New: KALX plays in lossless FLAC in the house and in AAC in a browser, and the strip says which.
 - New: a written procedure for every change to the lineup: add, swap, move, remove or bring back a station.
