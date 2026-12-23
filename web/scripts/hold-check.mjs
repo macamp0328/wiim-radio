@@ -8,8 +8,9 @@
 // should not or does not that should, if focus gets lost, or, with the processor slowed down 4 times, if
 // the browser could not play the film by itself.
 //
-// A busy Mac stretches a press and drops frames. A press is judged by when the page itself saw the touch
-// and the release, and a check that was spoiled by slowness is taken again, by itself, a few times.
+// A busy Mac stretches a press, delivers a finger late and drops frames. A press is judged by when the
+// page itself saw the touch and the release, and a check that failed while the page or this script was
+// being run late is taken again, by itself, a few times.
 // Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every check.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,8 +42,9 @@ const TAP = 300;
 const LONG = 500;
 /** How often a check is taken before giving up on a slow machine. */
 const TRIES = 5;
-/** A page that went this long without a frame was not being run properly. A quiet one takes 17 ms. */
-const SLOW_FRAME = 50;
+/** Without a frame for this long, or this late with a finger: not run properly. A quiet Mac takes 17 ms
+    for a frame and a few for the rest. */
+const SLOW = 50;
 
 const dist = mkdtempSync(join(tmpdir(), 'onair-hold-'));
 await build({ root: web, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
@@ -84,6 +86,18 @@ const WATCH = `(() => {
   requestAnimationFrame(tick);
 })()`;
 
+const late = (size, ms) => {
+  size.late = Math.max(size.late ?? 0, ms);
+};
+/** The checks under way. This script's own clock ticking late is late for all of them. */
+const running = new Set();
+let beat = performance.now();
+const heartbeat = setInterval(() => {
+  const now = performance.now();
+  for (const size of running) late(size, now - beat - 20);
+  beat = now;
+}, 20);
+
 let names = 0;
 const opened = new Set();
 /** Closes what was opened at this size: tabs left open would slow down the next ones. */
@@ -113,6 +127,16 @@ async function open(size, { set = 'house', prefix = 'hold', calm = false, hash =
   await tab.evaluate('document.fonts.ready.then(() => 1)');
   await wait(prefix === 'slow' ? 200 : 500);
   await tab.evaluate('window.__hold.worst = 0'); // loading is slow on any machine
+  // How long Chrome takes over what it is told to do, a finger's moves above all.
+  const { send } = tab;
+  tab.send = async (method, params) => {
+    const began = performance.now();
+    try {
+      return await send(method, params);
+    } finally {
+      late(size, performance.now() - began);
+    }
+  };
   opened.add(Object.assign(tab, { host, size }));
   return tab;
 }
@@ -163,9 +187,9 @@ async function press(tab, at, ms, { least = 0, most }) {
   }
 }
 
-/** The longest this size's pages have gone without a frame since they were ready. */
-async function gap(size) {
-  let worst = 0;
+/** The longest hold-up of this check: a page without a frame since it was ready, or this script late. */
+async function holdUp(size) {
+  let worst = size.late ?? 0;
   for (const tab of opened) {
     if (tab.size !== size) continue;
     const seen = await tab
@@ -446,15 +470,19 @@ const CHECKS = {
     const next = await spot(tab, keyAt(other));
     const last10 = await spot(tab, '.bk-last10');
     const enter = `document.querySelector('${keyAt(other)}').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }))`;
+    // Until the browser has gone Back, the sheet that lies there is still the first one.
+    const back = () =>
+      until(tab, 'the address to be the deck', `!location.hash.includes('last10')`);
     const ways = {
       'by a hold': async () => {
+        await back();
         await f.down(...next);
         await landed(tab);
         await f.up(...next);
       },
       'by the Last 10 key': async () => {
         // Beside the deck the key closes too: it opens once the browser has gone Back (a few ms).
-        await until(tab, 'the address to be the deck', `!location.hash.includes('last10')`);
+        await back();
         await f.down(...last10);
         await f.up(...last10);
       },
@@ -727,11 +755,13 @@ try {
   async function take(job) {
     const { size, name, run } = job;
     job.tries = (job.tries ?? 0) + 1;
+    size.late = 0;
+    running.add(size);
     try {
       await run(size);
     } catch (error) {
-      const longest = await gap(size);
-      const slow = error instanceof TooSlow || longest > SLOW_FRAME;
+      const longest = await holdUp(size);
+      const slow = error instanceof TooSlow || longest > SLOW;
       const what = `${size.w}x${size.h}  ${name}`;
       if (!slow) {
         failed++;
@@ -743,10 +773,11 @@ try {
         gaveUp++;
         console.log(
           `TOO SLOW  ${what}: gave up after ${TRIES} tries. The last: ${error.message}; ` +
-            `the page went ${Math.round(longest)} ms without a frame.`,
+            `the longest hold-up ${Math.round(longest)} ms.`,
         );
       }
     }
+    running.delete(size);
     await close(size);
   }
   // Few at a time: these are measured in real time.
@@ -780,6 +811,7 @@ try {
   }
   if (!failed && gaveUp) process.exitCode = 2;
 } finally {
+  clearInterval(heartbeat);
   await chrome.stop();
   server.stop();
   rmSync(dist, { recursive: true, force: true });
