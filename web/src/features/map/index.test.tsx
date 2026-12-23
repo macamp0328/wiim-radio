@@ -187,9 +187,100 @@ describe('the signal map and where the listener is', () => {
   it('puts a listener who is off the map at its edge, and says so', () => {
     const { container } = show(listenerAt(FAR_OFF));
     expect(container.querySelector('.map-home')).toHaveAttribute('data-off', 'true');
-    expect(container.querySelector('.map-label')).toHaveTextContent('Far off');
+    expect(container.querySelector('.map-label')).toHaveTextContent('Farville');
     expect(words(container)).toContain('Your network puts you near Farville, off this map.');
     expect(route(container)).not.toBeNull();
+    expect(container.querySelector('.map-island')).not.toBeNull();
+  });
+});
+
+describe('a far-off city with a long name', () => {
+  it('cuts it to fit under the island, and says it whole under the map', () => {
+    const city = 'San Fernando del Valle de Catamarca';
+    const { container } = show(listenerAt({ lat: -28.5, lon: -65.8, city }));
+    expect(container.querySelector('.map-label')?.textContent).toBe('San Fernando…');
+    expect(words(container)).toContain(`near ${city}, off this map.`);
+  });
+});
+
+describe('the strings (#194)', () => {
+  const strings = (c: HTMLElement) => [...c.querySelectorAll('.map-faint')];
+  const paths = (c: HTMLElement) => strings(c).map((p) => p.getAttribute('d'));
+
+  /** A screen for the drawing, and the frames it asks for, run by hand. */
+  function stage(container: HTMLElement) {
+    const svg = container.querySelector('.map-drawing') as SVGSVGElement;
+    const [left, top, width, height] = (svg.getAttribute('viewBox') as string)
+      .split(' ')
+      .map(Number);
+    svg.getBoundingClientRect = () => ({ left, top, width, height }) as DOMRect;
+    return svg.parentElement as HTMLElement;
+  }
+  // jsdom has no PointerEvent: a mouse event of the same name carries the place.
+  const at = (el: Element, type: string, x: number, y: number) =>
+    fireEvent(el, new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+
+  it('ties one straight string to the roof from every pin, and none with no place', () => {
+    const { container } = show();
+    expect(strings(container)).toHaveLength(container.querySelectorAll('.map-pin').length);
+    for (const d of paths(container)) expect(d).toMatch(/^M[\d. ]+L[\d. ]+$/);
+    cleanup();
+    expect(strings(show('no-place').container)).toHaveLength(0);
+  });
+
+  // The first measurement of the map's width lays it out again, after the strings were first drawn.
+  it.each([390, 320])('ties every string to the roof on a first open %i px wide', (screen) => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(screen - 62);
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    const set = sampleSet('stopped');
+    set.now.listener = { lat: 30.3, lon: -97.7, city: 'Austin' };
+    const { container } = show(set);
+    const house = container.querySelector('.map-house')?.getAttribute('transform') as string;
+    const [x = 0, y = 0] = (house.match(/-?[\d.]+/g) ?? []).map(Number);
+    const round = (v: number) => Math.round(v * 10) / 10;
+    // the house's drawing hangs 2 under its middle, and the roof's top 9 over that
+    const roof = `${round(x)} ${round(y - 9)}`;
+    for (const d of paths(container)) expect(d?.split('L')[1]).toBe(roof);
+    width.mockRestore();
+    height.mockRestore();
+  });
+
+  it('bends under a finger going across, and tunes nothing', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const { container, server } = show('stopped');
+    const before = paths(container);
+    const el = stage(container);
+    at(el, 'pointerdown', 0, 160);
+    at(el, 'pointermove', 344, 160);
+    at(el, 'pointerup', 344, 160);
+    act(() => {
+      for (const frame of frames.splice(0)) frame(0);
+    });
+    expect(paths(container)).not.toEqual(before);
+    expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps still under reduce motion', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const { container } = show();
+    const before = paths(container);
+    const el = stage(container);
+    at(el, 'pointerdown', 0, 160);
+    at(el, 'pointermove', 344, 160);
+    expect(frames).toHaveLength(0);
+    expect(paths(container)).toEqual(before);
+    vi.unstubAllGlobals();
   });
 });
 

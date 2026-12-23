@@ -81,7 +81,9 @@ last ten songs in that column, and the same key brings the Guide back. On a phon
 strip heads the column and the stations are one row you slide sideways. The **signal map** is under
 **More**.
 
-The **signal map** shows where the stations are; tap one to tune to it. The **screensaver** puts
+The **signal map** shows where the stations are; tap one to tune to it. A string runs from each
+station to your house: brush a finger across them (up and down still scrolls the page). From off the map
+(abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
 any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
@@ -366,6 +368,9 @@ city's name and its latitude and longitude, rounded to one decimal place (about 
 in memory: nothing is written to disk, and the address is never stored, logged or sent to the page.
 On a VPN the route ends wherever the VPN comes out. Anyone who can open the dashboard can see the
 city.
+
+The house may stand a little way off, with a line to the real place, so that no station's line or
+string crosses the words by it. In a few inland places one string still does.
 
 `"listener_place"` in `config.json` changes it, within half a minute:
 

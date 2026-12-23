@@ -418,7 +418,8 @@ describe('the height of the stage', () => {
     const atlanta = { lat: 33.7, lon: -84.4 };
     expect(layOut(sitesOf('house'), atlanta).house?.above).toBe(false);
     // Austin's words would fall on the key; off the coast the tall stage has room under the house.
-    expect(layOut(sitesOf('house'), AUSTIN).house?.above).toBe(true);
+    const pins = fanPins(sitesOf('house'), SHORT.chipArea).map((p) => p.pin);
+    expect(placeHouse(AUSTIN, pins, SHORT)?.above).toBe(true);
     expect(layOut(sitesOf('house'), SAMPLE_PLACE).house?.above).toBe(false);
   });
 

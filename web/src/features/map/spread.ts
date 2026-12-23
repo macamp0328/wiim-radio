@@ -227,6 +227,8 @@ export interface House extends Point {
   labelX: number;
   /** The words are over the house: under it they would meet the Screensaver key. */
   above: boolean;
+  /** Far off on the letter map: an island is drawn under the house, and the words go under that. */
+  island: boolean;
   /** The words are level with the house, to one side of it. */
   beside: boolean;
   /** The listener's own place, when the house stands well away from it: a line joins them. */
@@ -369,6 +371,9 @@ function ashore(at: Point, half: number): boolean {
   return round.filter(inOutline).length >= 2;
 }
 
+/** What a leader line through the house or its words costs (#289): more than any other fault. */
+const STRIKE = 500;
+
 /** A spot a chip could take, and how bad it is by itself. */
 interface Candidate {
   at: Point;
@@ -380,6 +385,8 @@ interface Field {
   all: readonly Pinned[];
   area: Rect;
   blocked: readonly Rect[];
+  /** The house and its words, which no leader line should run through. */
+  keep: readonly Rect[];
   chips: Map<string, Point>;
   /** Judge "over land" by the whole face, not its middle: the second try on a crowded coast. */
   whole: boolean;
@@ -461,7 +468,8 @@ function alone(item: Pinned, at: Point, field: Field): number {
   // and not over somebody else's state (#195: New York looked like Maine).
   const inland =
     field.sizes.round && own > FAR && ashore(at, field.whole ? field.sizes.half : 0) ? INLAND : 0;
-  const astray = stranger + 15 * strangers + mate + onDots + inland;
+  const strikes = field.keep.some((r) => within(item.pin, r) || through(item.pin, at, r));
+  const astray = (strikes ? STRIKE : 0) + stranger + 15 * strangers + mate + onDots + inland;
   // Long leaders cost more than their length: better two chips move a little than one a long way.
   return length + length * length * field.sizes.pull + 10 * (1 - along) + astray;
 }
@@ -634,8 +642,10 @@ function placeChips(
   blocked: readonly Rect[],
   sizes: Sizes,
   whole = false,
+  keep: readonly Rect[] = [],
 ): Map<string, Point> {
   const shared: Field = {
+    keep,
     whole,
     sizes,
     all,
@@ -677,16 +687,27 @@ function placeChips(
 
 // ---- step 3: the house ----
 
+/** Half the island under a house that is far off (the map's own drawing). */
+const ISLAND = 24;
+
+/** Is the sea all round a house here, for its island? */
+const atSea = ({ x, y }: Point) =>
+  [-ISLAND, -ISLAND / 2, 0, ISLAND / 2, ISLAND].every(
+    (dx) => !inOutline({ x: x + dx, y: y + 12 }) && !inOutline({ x: x + dx, y: y + 18 }),
+  );
+
 /** The icon keeps this far from a pin. */
 export const HOUSE_CLEAR = 17;
 /** Half the width of the words under the house, roughly, so they stay on the drawing. */
-const LABEL_HALF = { on: 46, off: 30 };
+const LABEL_HALF = { on: 46, off: 30, island: 46 };
+/** The most letters of a city's name that fit under an island. */
+export const ISLAND_LETTERS = 14;
 /** Half the width of "Your house" as it is drawn, for telling whether it meets the key. */
 export const WORDS_HALF = 32;
 
 /** The room the words take, `half` to each side of their middle. */
 export function wordsRect(house: House, half: number): Rect {
-  const top = house.y + (house.beside ? -7 : house.above ? -27 : 14);
+  const top = house.y + (house.beside ? -7 : house.above ? -27 : house.island ? 18 : 14);
   return { left: house.labelX - half, top, right: house.labelX + half, bottom: top + 16 };
 }
 
@@ -718,6 +739,7 @@ export function placeHouse(
     p.y >= area.top &&
     p.y <= area.bottom &&
     !(unit > 0 && boxHits(p, 14, keyRect(frame, unit))) &&
+    !(unit > 0 && off && !atSea(p)) &&
     pins.every((pin) => distance(pin, p) >= HOUSE_CLEAR);
   let at = toEdge(real, area);
   if (!open(at)) {
@@ -736,8 +758,10 @@ export function placeHouse(
       }
     }
   }
-  const half = off ? LABEL_HALF.off : LABEL_HALF.on;
+  const island = off && unit > 0;
+  const half = island ? LABEL_HALF.island : off ? LABEL_HALF.off : LABEL_HALF.on;
   const house = {
+    island,
     x: at.x,
     y: at.y,
     off,
@@ -748,7 +772,7 @@ export function placeHouse(
   // On the tall stage the words have the strip to themselves. On the short one the key is beside
   // the country, so near it they go over the house, or failing that a little to the right.
   const inTheWay = () => {
-    const words = wordsRect(house, WORDS_HALF);
+    const words = wordsRect(house, island ? half : WORDS_HALF);
     return (
       unit > 0 &&
       words.left < KEY_ROOM.width * unit &&
@@ -757,7 +781,7 @@ export function placeHouse(
   };
   if (inTheWay()) {
     house.above = frame.height < STAGE_HEIGHT;
-    if (inTheWay()) house.labelX = KEY_ROOM.width * unit + WORDS_HALF;
+    if (inTheWay()) house.labelX = KEY_ROOM.width * unit + (island ? half : WORDS_HALF);
   }
   return house;
 }
@@ -770,8 +794,24 @@ export const houseBody = ({ x, y }: Point): Rect => ({
   bottom: y + 13,
 });
 
+const overlap = (a: Rect, b: Rect) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 const within = (p: Point, r: Rect) =>
   p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
+
+/**
+ * How many strings (from a pin straight to the roof, useStrings.ts) cross the words. A string may
+ * touch the house, being tied to it; the words are what must be clear (#289).
+ */
+export function stringsOnWords(house: House, pins: readonly Point[]): number {
+  const words = wordsRect(house, house.island ? LABEL_HALF.island : WORDS_HALF);
+  const roof = roofOf(house);
+  return pins.filter((pin) => within(pin, words) || through(pin, roof, words)).length;
+}
+
+/** What a string over the words costs: the house may move about this far to clear one. */
+const OVER_WORDS = 45;
 
 /** Does any station's line run through the house or its words? */
 function struck(house: House, pinned: readonly Pinned[], chips: Map<string, Point>): boolean {
@@ -796,11 +836,15 @@ const SIDES = [
  */
 const REACH = 90;
 const NEAR = 24;
+/** An island only shows which side you are on, so it may go further along the shore. */
+const REACH_ISLAND = 140;
 const INLAND_HOUSE = 60;
 /** What it costs the words to be hemmed in by a face. */
 const CROWDED = 30;
 /** From the middle of the house to the middle of words beside it. */
 const BESIDE = 14 + WORDS_HALF;
+/** And beside an island, past its shore. */
+const BESIDE_ISLAND = ISLAND + 4 + LABEL_HALF.island;
 
 /**
  * The house placed after the faces: the spot nearest the listener where the house and its words
@@ -814,17 +858,24 @@ function houseAfter(
   chips: Map<string, Point>,
   frame: Frame,
   sizes: Sizes,
+  keys: readonly Rect[],
 ): House | null {
   const area = frame.houseArea;
   const want = toEdge(real, area);
   const faces = [...chips.values()];
   const clear = (h: House) => {
+    if (h.island && !atSea(h)) return false;
     const words = wordsRect(h, WORDS_HALF);
     if (words.left < 0 || words.right > MAP_WIDTH) return false;
     if (words.top < frame.top || words.bottom > frame.height) return false;
     if (pinned.some(({ pin }) => distance(pin, h) < HOUSE_CLEAR)) return false;
     if (h.from && (within(h.from, words) || through(h.from, h, words))) return false;
-    return [houseBody(h), words].every((r) => !faces.some((c) => boxHits(c, sizes.half, r)));
+    // A chip's unseen tap box stays off them too, on the narrowest phone (the faces may brush).
+    const rooms = sizes.round ? [houseBody(h), words] : houseRects(h);
+    const reach = sizes.round ? sizes.half : sizes.across / 2;
+    return rooms.every(
+      (r) => !faces.some((c) => boxHits(c, reach, r)) && !keys.some((k) => overlap(k, r)),
+    );
   };
   // Better a little further than a face's number or hat on the words.
   const crowded = (h: House) => {
@@ -840,6 +891,7 @@ function houseAfter(
     const roof = { ...body, left: body.left - sizes.half * 0.6, top: body.top - sizes.half * 0.6 };
     return faces.some((c) => boxHits(c, sizes.half, margin) || boxHits(c, sizes.half, roof));
   };
+  const pins = sizes.round ? [] : pinned.map((p) => p.pin);
   let found: { house: House; cost: number } | null = null;
   const span = (low: number, high: number, mid: number) => ({
     from: Math.max(low, Math.round(mid - REACH)),
@@ -856,6 +908,7 @@ function houseAfter(
       // north of the country is no sea either: there it reads as Canada
       far += Math.max(0, want.y - y - NEAR);
       const moved = distance({ x, y }, want) > NEAR;
+      const reach = house.island ? LABEL_HALF.island : WORDS_HALF;
       for (const side of SIDES) {
         const cost = far + side.cost;
         if (found && cost >= found.cost) continue;
@@ -863,15 +916,15 @@ function houseAfter(
           ...house,
           x,
           y,
-          labelX: x + side.dx * BESIDE,
+          labelX: x + side.dx * (house.island ? BESIDE_ISLAND : BESIDE),
           above: side.above,
           beside: side.beside,
           // Off the map, `want` is only the edge nearest them: not their place to mark.
           from: moved && !house.off ? want : undefined,
         };
-        if (!side.beside) at.labelX = Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x));
+        if (!side.beside) at.labelX = Math.max(reach, Math.min(MAP_WIDTH - reach, x));
         if (!clear(at) || struck(at, pinned, chips)) continue;
-        const full = cost + (crowded(at) ? CROWDED : 0);
+        const full = cost + (crowded(at) ? CROWDED : 0) + OVER_WORDS * stringsOnWords(at, pins);
         if (!found || full < found.cost) found = { house: at, cost: full };
       }
     }
@@ -883,33 +936,47 @@ function houseAfter(
  * Where a house could stand with its words whole and no pin near, whatever the faces do: the best
  * few, each well apart from the last. For a coast so full that no room is left after the faces.
  */
-function asides(house: House, real: Point, pinned: readonly Pinned[], frame: Frame): House[] {
+function asides(
+  house: House,
+  real: Point,
+  pinned: readonly Pinned[],
+  frame: Frame,
+  keys: readonly Rect[],
+): House[] {
   const area = frame.houseArea;
   const want = toEdge(real, area);
+  // Only the letter map has a key, and strings.
+  const pins = keys.length ? pinned.map((p) => p.pin) : [];
   const rooms: { house: House; cost: number }[] = [];
   for (let y = area.top; y <= area.bottom; y += 6) {
     for (let x = area.left; x <= area.right; x += 6) {
       const far = distance({ x, y }, want);
-      if (far > REACH || (far > NEAR && inOutline({ x, y }))) continue;
+      if (far > (house.island ? REACH_ISLAND : REACH) || (far > NEAR && inOutline({ x, y })))
+        continue;
+      const reach = house.island ? LABEL_HALF.island : WORDS_HALF;
       for (const side of SIDES) {
         const at: House = {
           ...house,
           x,
           y,
           labelX: side.beside
-            ? x + side.dx * BESIDE
-            : Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x)),
+            ? x + side.dx * (house.island ? BESIDE_ISLAND : BESIDE)
+            : Math.max(reach, Math.min(MAP_WIDTH - reach, x)),
           above: side.above,
           beside: side.beside,
           from: far > NEAR && !house.off ? want : undefined,
         };
+        if (at.island && !atSea(at)) continue;
         const words = wordsRect(at, WORDS_HALF);
         if (words.left < 0 || words.right > MAP_WIDTH) continue;
         if (words.top < frame.top || words.bottom > frame.height) continue;
         if (pinned.some(({ pin }) => distance(pin, at) < HOUSE_CLEAR || within(pin, words)))
           continue;
         if (at.from && (within(at.from, words) || through(at.from, at, words))) continue;
-        rooms.push({ house: at, cost: far + side.cost + Math.max(0, want.y - y - NEAR) });
+        if (keys.some((k) => overlap(k, words) || overlap(k, houseBody(at)))) continue;
+        const north = Math.max(0, want.y - y - NEAR);
+        const over = OVER_WORDS * stringsOnWords(at, pins);
+        rooms.push({ house: at, cost: far + side.cost + north + over });
       }
     }
   }
@@ -917,7 +984,9 @@ function asides(house: House, real: Point, pinned: readonly Pinned[], frame: Fra
   const few: House[] = [];
   for (const { house: room } of rooms) {
     if (few.length === 6) break;
-    if (few.every((h) => distance(h, room) >= 14 || h.beside !== room.beside)) few.push(room);
+    // an island is not where anybody is, so its rooms may be further apart
+    const apart = house.island ? 36 : 14;
+    if (few.every((h) => distance(h, room) >= apart || h.beside !== room.beside)) few.push(room);
   }
   return few;
 }
@@ -930,9 +999,16 @@ const REACH_AT_320 = 6;
  * so a chip's unseen tap box does not lie on them on the narrowest phone either.
  */
 function houseRects(house: House): Rect[] {
-  const words = wordsRect(house, house.off ? LABEL_HALF.off : LABEL_HALF.on);
+  const half = house.island ? LABEL_HALF.island : house.off ? LABEL_HALF.off : LABEL_HALF.on;
+  const words = wordsRect(house, half);
+  const wide = house.island ? ISLAND : 15;
   return [
-    { left: house.x - 15, top: house.y - 11, right: house.x + 15, bottom: house.y + 14 },
+    {
+      left: house.x - wide,
+      top: house.y - 11,
+      right: house.x + wide,
+      bottom: house.y + (house.island ? 19 : 14),
+    },
     {
       left: words.left,
       top: words.top - REACH_AT_320,
@@ -986,31 +1062,52 @@ function layOutOn(
   // The screensaver has no key.
   const key = sizes.round ? [] : [keyRect(frame, sizes.unit)];
   const blocked = [...key, ...(house ? houseRects(house) : [])];
-  let chips = placeChips(pinned, area, blocked, sizes);
+  const keep = house && !sizes.round ? [houseBody(house), wordsRect(house, WORDS_HALF)] : [];
+  let chips = placeChips(pinned, area, blocked, sizes, false, keep);
   let home = house;
   // A house placed first can hold the only sea a crowded coast's faces have, and their lines then
   // strike through it (#195: New York). Then the faces choose first, and the house after them.
-  if (sizes.round && listener && house && struck(house, pinned, chips)) {
+  const strung = sizes.round ? [] : pinned.map((p) => p.pin);
+  if (listener && house && (struck(house, pinned, chips) || stringsOnWords(house, strung))) {
     const real = project(listener.lat, listener.lon);
-    const free = placeChips(pinned, area, [], sizes, true);
-    // With no clear room among those, the first picture may still hold a house a little aside, or
-    // one with its words on another side (Boston, with six stations down the coast).
-    for (const faces of [free, chips]) {
-      const after = houseAfter(house, real, pinned, faces, frame, sizes);
-      if (!after) continue;
-      home = after;
-      chips = faces;
-      break;
-    }
-    // Still through it: hold the nearest clear room for the house first, and let the faces go round.
-    if (struck(home as House, pinned, chips)) {
-      for (const held of asides(house, real, pinned, frame)) {
-        const round = placeChips(pinned, area, houseRects(held), sizes, true);
-        if (struck(held, pinned, round)) continue;
-        home = held;
-        chips = round;
+    const want = toEdge(real, frame.houseArea);
+    /** How bad a place for the house is: strings on its words, then how far it stands. */
+    const badness = (h: House) => OVER_WORDS * stringsOnWords(h, strung) + distance(h, want);
+    // Hold the best clear rooms for the house one at a time, and let the chips go round.
+    const held = () => {
+      for (const room of asides(house, real, pinned, frame, key)) {
+        const rooms = houseRects(room);
+        const round = placeChips(pinned, area, [...key, ...rooms], sizes, sizes.round, [
+          houseBody(room),
+          wordsRect(room, WORDS_HALF),
+        ]);
+        if (!struck(room, pinned, round)) return { home: room, chips: round };
+      }
+      return null;
+    };
+    if (sizes.round) {
+      // The screensaver's faces choose first, and the house finds room after them. A house placed
+      // first can hold the only sea a crowded coast's faces have (#195: New York).
+      const free = placeChips(pinned, area, [], sizes, true);
+      // With no clear room among those, the first picture may still hold a house a little aside, or
+      // one with its words on another side (Boston, with six stations down the coast).
+      for (const faces of [free, chips]) {
+        const after = houseAfter(house, real, pinned, faces, frame, sizes, key);
+        if (!after) continue;
+        home = after;
+        chips = faces;
         break;
       }
+      const round = struck(home as House, pinned, chips) ? held() : null;
+      if (round) ({ home, chips } = round);
+    } else {
+      // Another side for the words, or a small step, with the chips as they are.
+      const aside = houseAfter(house, real, pinned, chips, frame, sizes, key);
+      const settled = aside && !aside.from && !stringsOnWords(aside, strung);
+      // Else moving the chips may keep the house nearer its place, or clear more strings.
+      const round = settled ? null : held();
+      if (round && (!aside || badness(round.home) < badness(aside))) ({ home, chips } = round);
+      else if (aside) home = aside;
     }
   }
   return {
@@ -1025,6 +1122,9 @@ function layOutOn(
     height: frame.height - frame.top,
   };
 }
+
+/** Where the strings are tied: the top of the roof. */
+export const roofOf = ({ x, y }: Point): Point => ({ x, y: y - 7 });
 
 /** The route from a station's pin to the house: down out of the city, then into the roof. */
 export function routePath(pin: Point, house: Point): string {
