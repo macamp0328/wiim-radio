@@ -547,42 +547,32 @@
   opacity: 0.85;
 }
 
-/* The Christmas tree (#34): a sticker on the top right corner, turned a little. It stands high, so
-   that only its foot comes down as far as a name does, and a long name makes way for that by a
-   little. It stands no higher than the tray's top room and no further out than the gap between
-   keys, takes no tap and does not move. The listener bubble has the same corner otherwise, and
-   moves to the left for it. */
+/* The Christmas tree (#34): a sticker on the top left corner, turned a little. Its foot covers a bit
+   of the logo, so that the top right is always the listener bubble's (Miles, 23 Dec 2026). It
+   stands no higher than the tray's top room and no further out than the gap between keys, takes no
+   tap and does not move. */
 .stkey-tree {
   position: absolute;
   top: -13px;
-  right: -7px;
+  left: -7px;
   width: 25px;
   height: 29px;
   overflow: visible;
   pointer-events: none;
-  rotate: 8deg;
+  rotate: -8deg;
 }
 
-.stkey:has(> .stkey-tree) .stkey-top {
-  padding-right: 6px;
-}
-
-/* A smaller one on the narrowest keys, so that no name has to be cut for it. */
+/* A smaller one on the narrowest keys, whose logo is smaller too. */
 @media (max-width: 340px) {
   .stkey-tree {
     top: -11px;
-    right: -6px;
+    left: -6px;
     width: 20px;
     height: 23px;
   }
-
-  .stkey:has(> .stkey-tree) .stkey-top {
-    padding-right: 0;
-  }
 }
 
-/* The listener bubble at the key's top right corner, or the left one where the Christmas tree has
-   the right. */
+/* The listener bubble, always at the key's top right corner. */
 .stkey-count {
   position: absolute;
   top: -9px;
@@ -597,9 +587,4 @@
   font: 400 var(--text-5) / 18px var(--font-label);
   text-align: center;
   pointer-events: none;
-}
-
-.stkey:has(> .stkey-tree) .stkey-count {
-  right: auto;
-  left: -7px;
 }

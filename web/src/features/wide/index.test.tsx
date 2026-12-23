@@ -24,7 +24,9 @@ describe('wide: the column', () => {
     const list = guide() as HTMLElement;
     const rows = within(list).getAllByRole('listitem');
     expect(rows.length).toBeGreaterThan(1);
-    expect(rows.some((row) => /, then /.test(row.textContent ?? ''))).toBe(true);
+    // what is next has a line of its own
+    const lines = [...list.querySelectorAll('.guide-list-shows')];
+    expect(lines.some((line) => line.textContent?.startsWith('then '))).toBe(true);
     expect(within(list).getByRole('link', { name: 'Full guide' })).toHaveAttribute(
       'href',
       '#/guide',

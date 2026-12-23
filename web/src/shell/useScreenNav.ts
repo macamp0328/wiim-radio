@@ -43,6 +43,11 @@ export function goTo(href: string): void {
     window.location.hash = href;
     return;
   }
+  // Where the list was opened from is where this leads: a step Back, not a second copy of it.
+  if (cameFrom() === href) {
+    closeTo(href);
+    return;
+  }
   window.history.replaceState(window.history.state, '', href);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }

@@ -10,13 +10,19 @@ import { useAskForGuide } from './useAskForGuide';
 
 const named = (show: Show) => (show.usual ? 'usually ' : '') + showName(show);
 
-/** "Laurie Gallardo, then Jay Trachtenberg": the one line under a station's name. */
-export function nowThenNext(row: GuideStation, now: number): string {
-  if (!row.shows.length) return row.state === 'waiting' ? 'Reading the schedule' : 'No schedule';
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/**
+ * The lines under a station's name: who is on now ("Laurie Gallardo"), and what is next ("then Jay
+ * Trachtenberg") on a line of its own, so that a long show cannot cut it off.
+ */
+export function nowThenNext(row: GuideStation, now: number): string[] {
+  if (!row.shows.length) return [row.state === 'waiting' ? 'Reading the schedule' : 'No schedule'];
   const on = row.shows.find((s) => isOn(s, now));
   const next = row.shows.find((s) => s.start >= (on ? endOf(on) : now));
-  const said = [on ? named(on) : '', next ? `then ${named(next)}` : ''].filter(Boolean).join(', ');
-  return said ? said.charAt(0).toUpperCase() + said.slice(1) : 'No schedule';
+  const lines = [on ? capital(named(on)) : '', next ? `then ${named(next)}` : ''].filter(Boolean);
+  if (!lines.length) return ['No schedule'];
+  return on ? lines : lines.map(capital);
 }
 
 export function GuideList() {
@@ -47,7 +53,12 @@ export function GuideList() {
           {rows.map((row) => (
             <li key={row.slot}>
               <span className="guide-list-name">{shortName(row.name)}</span>
-              <span className="guide-list-shows">{nowThenNext(row, now)}</span>
+              {nowThenNext(row, now).map((line, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: now, then next: the place is the key
+                <span key={i} className="guide-list-shows">
+                  {line}
+                </span>
+              ))}
             </li>
           ))}
         </ul>
