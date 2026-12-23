@@ -133,7 +133,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 
 | File | What |
 | :--- | :--- |
-| `README.md` | the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
+| `README.md` | the top, which counts the stations and how many their listeners pay for (look at each new station's own page: WXYC, paid for by a student fee, and the commercial 104.5 Dave FM are the two that do not count); its two pictures in `docs/pictures/` (the dev server's `?sample=hosted`, 427 px wide at double size); the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
 | `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |
 | `changelog.d/<name>.md` | which stations came, went or moved, and that presets are behind until they are written |
