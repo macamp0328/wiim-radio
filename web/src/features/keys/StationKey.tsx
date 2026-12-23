@@ -6,7 +6,7 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { type StationRow, safeHref } from '../../api';
+import { type StationRow, safeHref, wearsTree } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
 import type { Slip } from '../last10/slip';
 import { Tree } from './Tree';
@@ -92,7 +92,7 @@ function Logo({ logo, name }: { logo: string; name: string }) {
 export function StationKey(props: StationKeyProps) {
   const { station: st, onTune, onLast10, slipFor, onMeant, hintId, tune, waiting, asleep } = props;
   const box = songBox(st);
-  const tree = st.badges?.some((badge) => badge.id === 'christmas') ?? false;
+  const tree = wearsTree(st);
   const programme = box.kind === 'programme';
   const press = useRef<Press | null>(null);
   /** This press did something else than a tap, so the click that may follow does not tune. */

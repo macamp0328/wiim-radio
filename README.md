@@ -74,6 +74,11 @@ already looked the song up for its length. Of Handel's Messiah, the Christmas pa
 the Hallelujah chorus count, and the Passion and Easter pieces do not. Every station is judged by
 the same rule. To add a song, add its line to `onair/christmas_songs.py`.
 
+While a station wears the tree it also wears a Santa hat, on its chip on the signal map and on its
+face on the screensaver. Each station has a hat of its own (floppy, tall, tiny, striped, bent and so
+on, leaning one way or the other), and it keeps it. The bobble swings only on the station that is
+playing, and holds still under "reduce motion".
+
 ### The menu bar item
 
 The small radio in the Mac's menu bar is the control for it. Click it for:

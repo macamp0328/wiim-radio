@@ -12,6 +12,7 @@ import {
   type Switching,
   UNREACHABLE,
   useOnAir,
+  wearsTree,
 } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
@@ -20,6 +21,7 @@ import Strip from '../strip';
 import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { spareFor, unitFor, useBox } from './measure';
+import { hatLook, SantaHat } from './SantaHat';
 import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
 import { routeLine } from './words';
 
@@ -261,7 +263,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                 }}
                 data-chip={st.slot}
                 data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}
-                aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}`}
+                aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}${wearsTree(st) ? '. Christmas music' : ''}`}
                 aria-pressed={st.playing}
                 // Washed out only when it truly cannot play. While another switch is underway a
                 // chip looks as it did, and a tap says why it waits (as the keys do).
@@ -270,6 +272,15 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               >
                 <span className="map-chip-face" aria-hidden="true">
                   {stationMark(st.name)}
+                  {wearsTree(st) ? (
+                    <SantaHat
+                      look={hatLook(st.slot)}
+                      x={hatLook(st.slot).side > 0 ? '42%' : '58%'}
+                      y="1px"
+                      width={st.playing || st.slot === tuningSlot ? '40px' : '29px'}
+                      swing={st.playing && !tuning}
+                    />
+                  ) : null}
                 </span>
               </button>
             ))}

@@ -205,3 +205,13 @@ export function needsLook(d: Device): '' | 'firmware changed' | 'presets behind'
   if (d.firmware?.problems?.length) return 'firmware changed';
   return d.presets?.behind ? 'presets behind' : '';
 }
+
+// ---- Christmas ----
+
+/**
+ * The server says a station's Christmas badge (`onair/christmas.py`). It wears the tree on its key,
+ * and a Santa hat on the map and the screensaver.
+ */
+export function wearsTree(st: Pick<Station, 'badges'>): boolean {
+  return st.badges?.some((badge) => badge.id === 'christmas') ?? false;
+}

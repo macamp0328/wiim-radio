@@ -1,0 +1,34 @@
+/*
+ * The Santa hat (#279), on a chip and on a face. It is placed by its brim's middle, 20 by 27 in a
+ * drawing 40 by 32 (SantaHat.tsx), and turns about that point. It takes no taps.
+ */
+.santa-hat {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  translate: -50% -84.375%;
+  transform-origin: 50% 84.375%;
+  pointer-events: none;
+  line-height: 0;
+}
+
+.santa-hat svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Only where something is live. Reduce motion stops it (theme/motion.css). */
+.santa-hat[data-swing] .santa-bobble {
+  animation: santa-swing 1s ease-in-out infinite alternate;
+}
+
+@keyframes santa-swing {
+  from {
+    rotate: -16deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}

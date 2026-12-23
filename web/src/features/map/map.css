@@ -177,6 +177,7 @@
 }
 
 .map-chip-face {
+  position: relative;
   display: grid;
   width: 28px;
   height: 28px;

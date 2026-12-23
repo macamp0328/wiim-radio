@@ -267,6 +267,11 @@ A row for the screensaver is there instead, and it comes first.
   the station keys. Closing it leaves you on the map, and the same is true of any screen it is
   opened from.
 
+- **Santa hats** (#279, 23 Dec 2026): a station that wears the tree on its key wears a Santa hat on
+  its chip and on its face on the screensaver. "Each one unique and varied": no two of the 13
+  stations' hats look the same, and a station keeps its hat (by its slot number). No drawing round;
+  he looks at screenshots before it goes live. The keys keep their trees.
+
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
