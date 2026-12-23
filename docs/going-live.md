@@ -202,7 +202,7 @@ do what. Then nothing goes up, the run says **HELD** and what it is about, and a
 | To | Do |
 | --- | --- |
 | Put a new version up | Nothing: a merge does it, once the part above is done. By hand, any time: `python3 -m hosted.deploy`, from a clean copy of `main`. |
-| Stop merges from going live for a while | `gh variable set PUBLIC_SITE_DEPLOYS --body off`, and `on` again |
+| Stop merges from going live for a while | `gh variable set PUBLIC_SITE_DEPLOYS --body off`, and `on` again. A deploy that has already started still finishes. |
 | Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back`. The next merge that changes the site puts the newest up again, so stop merges first. |
