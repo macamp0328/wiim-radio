@@ -115,13 +115,27 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
+ADVERT_EVERY = 3600                   # each advert sat through is a play the station is credited with and
+ADVERT_REST = 600                     # nobody heard: one an hour at most, and after a second, ten minutes off
+
+
+class AdvertAgain(Exception):
+    """The stream is playing its opening advert and it is not time to sit through another."""
+
+    def __init__(self):
+        super().__init__("the stream opened with an advert, and one was already sat through this hour")
 
 
 def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
     """Return the StreamTitle from a Shoutcast/Icecast stream, or "" if it sends none.
 
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
-    listened to until then, and a TimeoutError says that the advert went on for too long."""
+    listened to until then, and a TimeoutError says that the advert went on for too long. That is done
+    once in ADVERT_EVERY seconds at most. An advert met sooner raises AdvertAgain at once, and the
+    stream is left alone for ADVERT_REST seconds."""
+    job = f"advert at {urllib.parse.urlsplit(url).netloc}"
+    if sit_through and guest.resting(job):
+        raise AdvertAgain()
     req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
     end = time.monotonic() + ADVERT_PATIENCE
     with urllib.request.urlopen(req, timeout=timeout, context=_TLS) as r:
@@ -142,6 +156,9 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
             if length:
                 said = r.read(length).decode("utf-8", "replace")
                 if sit_through and OPENING_ADVERT in said:
+                    if not in_advert and not guest.once(job, ADVERT_EVERY):
+                        guest.rest(job, ADVERT_REST)
+                        raise AdvertAgain()
                     in_advert = True
                     continue
                 m = re.search(r"StreamTitle='(.*?)';", said)
@@ -203,7 +220,7 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
 
 def fetch_icy(st: Station) -> Info:
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
-        text = read_icy_title(st.url, sit_through=st.trait("opens_with_advert") in (YES, SOMETIMES))
+        text = read_icy_title(st.url, sit_through=waits_for_advert(st))
     return parse_icy(text, st.trait("stream_text_order"))
 
 
@@ -607,6 +624,11 @@ def spaced(st: Station) -> bool:
     """Must this station wait its turn at a site it shares? Then ask such stations one after another,
     where nobody waits for them."""
     return st.feed in SPACED
+
+
+def waits_for_advert(st: Station) -> bool:
+    """May a look at this station be held for as long as an advert lasts? Then nobody should wait for it."""
+    return st.feed == "icy" and st.trait("opens_with_advert") in (YES, SOMETIMES)
 
 
 def _between_songs(show: str) -> Info:

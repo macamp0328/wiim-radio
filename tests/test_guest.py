@@ -2,6 +2,7 @@
 Run from the project folder:  python3 -m unittest tests.test_guest
 """
 import contextlib
+import email.utils
 import io
 import os
 import sys
@@ -33,7 +34,7 @@ class Clock:
 class GuestTests(unittest.TestCase):
     def setUp(self):
         self.clock = Clock()
-        for name, value in (("time", self.clock), ("_asked", {}), ("_refused", {}), ("_turns", {})):
+        for name, value in (("time", self.clock), ("_asked", {}), ("_refused", {}), ("_turns", {}), ("_spent", {}), ("_resting", {})):
             patcher = mock.patch.object(guest, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -94,6 +95,53 @@ class GuestTests(unittest.TestCase):
             self.visit()
         self.clock.now += 1
         self.visit()
+
+    def test_retry_after_may_be_a_date(self):
+        self.refuse(429, **{"Retry-After": email.utils.formatdate(self.clock.now + 5000, usegmt=True)})
+        self.clock.now += 4998
+        with self.assertRaises(guest.Refused):
+            self.visit()
+        self.clock.now += 2
+        self.visit()
+
+    def test_a_nonsense_retry_after_is_the_usual_wait(self):
+        self.refuse(429, **{"Retry-After": "soon"})
+        self.clock.now += 600
+        self.visit()
+
+    def test_between_functions_the_gap_runs_from_the_end_of_a_request(self):
+        clock = self.clock
+
+        class Table:
+            def __init__(self):
+                self.held = {}
+
+            def refusals(self):
+                return {}
+
+            def claim(self, job, seconds):
+                if self.held.get(job, 0) > clock.now:
+                    return None
+                self.held[job] = clock.now + seconds
+                return job
+
+            def release(self, job, token):
+                self.held[job] = 0
+
+        table = Table()
+        with guest.kept_in(table):
+            self.visit(takes=8)
+            self.assertEqual(table.held[f"turn at {SPINITRON}"] - clock.now, 10)
+            guest._asked.clear()                        # another function knows only what the table says
+            before = clock.now
+            self.assertEqual(self.visit() - before, 10)
+
+    def test_hosted_functions_share_the_one_go(self):
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(side_effect=["token", None]))
+        with guest.kept_in(table):
+            self.assertTrue(guest.once("advert at example.org", 3600))
+            guest._spent.clear()                        # another function
+            self.assertFalse(guest.once("advert at example.org", 3600))
 
     def test_a_missing_page_is_no_refusal(self):
         self.refuse(404)
