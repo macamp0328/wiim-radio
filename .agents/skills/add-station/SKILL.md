@@ -5,6 +5,8 @@ description: Add or swap a radio station in the lineup with measured bitrate, no
 
 # Add or Swap a Station
 
+`docs/station-research.md` may already have the station's stream, song data and background: start there, and measure again.
+
 Follow these steps in order:
 
 1. **Stream URL and measured bitrate:** Find the station's highest-quality direct HTTPS stream URL. Confirm it plays and measure its real bitrate and codec from the audio itself (frame headers or `afinfo` on a short scratch capture), never from the `icy-br` header. At equal bitrate, prefer AAC over MP3.
