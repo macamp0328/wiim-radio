@@ -115,15 +115,15 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
-ADVERT_EVERY = 3600                   # each advert sat through is a play the station is credited with and
-ADVERT_REST = 600                     # nobody heard: one an hour at most, and after a second, ten minutes off
+ADVERT_EVERY = 1800                   # each advert sat through is a play the station is credited with and
+ADVERT_REST = 600                     # nobody heard: one in half an hour at most (Miles, 23 Dec 2026)
 
 
 class AdvertAgain(Exception):
     """The stream is playing its opening advert and it is not time to sit through another."""
 
     def __init__(self):
-        super().__init__("the stream opened with an advert, and one was already sat through this hour")
+        super().__init__("the stream opened with an advert, and one was already sat through in the last half hour")
 
 
 def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
@@ -538,7 +538,7 @@ def parse_spinitron(page: str, tz: str, at: float) -> Info:
 def fetch_spinitron(st: Station) -> Info:
     """`feed_arg` is the call sign the station has there."""
     with guest.visit(SPINITRON):
-        page = http_get(f"https://{SPINITRON}/{st.feed_arg}", timeout=10)
+        page = http_get(f"https://{SPINITRON}/{st.feed_arg}/", timeout=10)     # without the slash: a redirect first
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
 

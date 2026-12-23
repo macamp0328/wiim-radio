@@ -150,6 +150,30 @@ class Rounds(unittest.TestCase):
         self.assertEqual(done["failed"], [])
         self.assertIsNone(self.store.station("Three FM"))
 
+    def test_one_that_missed_its_turn_is_said_so_and_goes_first_next_time(self):
+        turns = [Station(slot, name, "City", "tag", "q", f"https://example.org/{slot}", "spinitron")
+                 for slot, name in ((3, "Three FM"), (4, "Four FM"), (5, "Five FM"))]
+        asked, gate = [], threading.Event()
+        self.addCleanup(gate.set)
+
+        def ask(st):
+            asked.append(st.name)
+            if st.name == "Five FM" and not gate.is_set():
+                gate.wait(5)
+            return song("Puppet")
+
+        out = io.StringIO()
+        with mock.patch.object(poller, "TURNS_SECONDS", 0.5), contextlib.redirect_stdout(out):
+            poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+        self.assertIn("Five FM: no turn within", out.getvalue())
+        self.assertNotIn("Four FM: no turn", out.getvalue())
+        gate.set()
+        poller._asking["in turn"].join(5)
+        del asked[:]
+        self.now += 60
+        poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+        self.assertEqual(asked, ["Five FM", "Three FM", "Four FM"])
+
     def test_a_refusal_outlives_the_run_and_a_welcome_ends_it(self):
         row = {"until": NOW * 2, "times": 1, "code": 403}
 

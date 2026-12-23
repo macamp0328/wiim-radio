@@ -13,9 +13,10 @@ not asked again, so a feed that hangs never has two requests of ours open.
 
 **Stations that take turns.** Some share a site that wants seconds between two requests
 (`nowplaying.spaced`, onair/guest.py). They are asked one after another beside the rest, and each one's
-card is written as its answer comes, so nobody waits for them. The order is the lineup's every round,
-which keeps a minute between two looks at one station. One whose turn does not come within
-`TURNS_SECONDS` is left as it was. A site that refuses us is remembered in the table.
+card is written as its answer comes, so nobody waits for them. One whose turn does not come within
+`TURNS_SECONDS` is left as it was, the log says so, and it goes first next round: the order is by who
+was asked longest ago, so that no station is the one missed every time and there is still about a minute
+between two looks at one. A site that refuses us is remembered in the table.
 
 **Cover art** (onair/art.py) is looked up after every card is written, so no catalogue can hold one
 back: for songs whose station sends none, `ART_SECONDS` of looking a round, and what is found is
@@ -48,7 +49,7 @@ from onair import art, badges, guest, history, live, nowplaying, schedule
 from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
-TURNS_SECONDS = 28      # how far into a round the stations that take turns may be waited for
+TURNS_SECONDS = 32      # how far into a round the stations that take turns may be waited for
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
@@ -173,8 +174,10 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
     entry = live.settle(previous.get("entry"), at, info, heard, error)
-    item = {"name": st.name, "entry": entry, "health": live.settle_health(previous.get("health"), at, heard=heard,
-                                                                         error=error),
+    health = live.settle_health(previous.get("health"), at, heard=heard, error=error)
+    if nowplaying.spaced(st):
+        health["asked"] = at            # who was asked longest ago goes first next round (`poll`)
+    item = {"name": st.name, "entry": entry, "health": health,
             "on": on, "looked": at, "badges": worn}
     over = live.song_is_over(entry["info"], entry.get("since"), at)    # ended: nothing left to ask for
     song = None if over else art.subject(st, entry["info"])
@@ -276,14 +279,22 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
 
         look_at = lambda st: (ask(st), clock())
         with guest.kept_in(store):
-            turns = in_turn([st for st in stations if nowplaying.spaced(st)], look_at, began + TURNS_SECONDS)
+            asked_at = lambda st: ((before.get(st.name) or {}).get("health") or {}).get("asked") or 0
+            line = sorted((st for st in stations if nowplaying.spaced(st)), key=asked_at)
+            turns = in_turn(line, look_at, began + TURNS_SECONDS)
             others = [st for st in stations if not nowplaying.spaced(st)]
             answers = gather({st.name: (lambda st=st: look_at(st)) for st in others}, patience)
             now = clock()
             for st in others:
                 settle(st, answers[st.name], now)
+            answered = []
             for st, answer in turns:
+                answered.append(st)
                 settle(st, answer, clock())
+            for st in line:
+                if st not in answered:
+                    print(f"{st.name}: no turn within {TURNS_SECONDS} s, so its card is left as it was. "
+                          "It goes first next round.", flush=True)
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, {st.slot: st.name for st in stations}, clock)
         except Exception as e:
