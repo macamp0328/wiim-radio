@@ -217,6 +217,21 @@ class Steps(unittest.TestCase):
         self.assertEqual(self.go(machine, "aws-back"), 1)
         self.assertEqual(machine.key, "newer.zip")
 
+    def test_a_way_back_that_is_stopped_says_that_the_new_code_is_still_there(self):
+        machine = Cloud()
+        self.go(machine, "aws")
+        new, machine.changes = machine.key, [*ORDINARY, item("Table", "DynamoDB::Table", action="Remove")]
+        self.assertEqual(self.go(machine, "aws-back"), 1)
+        self.assertEqual(machine.key, new)
+        for part in ("NOT TAKEN BACK. AWS still runs the new code", "Table", "chooses now.zip", "python3 -m hosted.deploy back"):
+            self.assertIn(part, self.said)
+        self.assertNotIn("Nothing was changed", self.said)
+        self.assertNotIn(autodeploy.HOW, self.said)
+        with mock.patch.object(Robot, "sign_in", side_effect=autodeploy.Stop("AWS did not let GitHub in: no")):
+            self.assertEqual(self.go(machine, "aws-back"), 1)
+        for part in ("AWS most likely still runs the new code", "did not let GitHub in", "python3 -m hosted.deploy back"):
+            self.assertIn(part, self.said)
+
     def test_a_rehearsal_is_new_code_even_when_the_commit_is_live(self):
         machine = Cloud()
         self.go(machine, "aws")

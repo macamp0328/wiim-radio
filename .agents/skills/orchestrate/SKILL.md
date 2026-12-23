@@ -126,6 +126,7 @@ Then:
 
 - **Held:** nothing was changed. Tell Miles in plain words what AWS would do and what he would lose, if anything. He lets it through with `python3 -m hosted.deploy`, or you have the change taken out.
 - **Undone:** the version before is live again. Send the worker the failed job's words, or have the merge reverted. Tell Miles in one line.
+- **Not taken back:** AWS still runs the new code, which did not do. Tell Miles at once: he runs `python3 -m hosted.deploy back` and chooses the bundle the run names. A revert does not help.
 - **Checks failed on `main`:** fix that first; nothing went up.
 
 A change to `hosted/template.yaml` may be held: say so to Miles before you merge it. All else on AWS and Cloudflare is his. He runs the commands in `docs/going-live.md` himself, one at a time, and you check each from outside before giving the next. Say in advance what he will see, and what should make him stop. If something he pastes holds a token or a password, tell him at once how to cancel it, and never repeat it.

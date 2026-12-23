@@ -65,6 +65,7 @@ HARMLESS = {
 
 class Held(Stop):
     """Nothing was changed, and it is for Miles to say whether it may be."""
+    lines = ""                              # what of AWS's list it is about
 
 
 def scrub(text: str) -> str:
@@ -268,8 +269,10 @@ class Robot(Deploy):
     def agree(self, found: dict) -> None:
         wrong = held(found)
         if wrong:
-            raise Held("HELD. Nothing was changed. This is for Miles to decide:\n" + "\n".join(f"  {line}" for line in wrong)
-                       + f"\n{HOW}")
+            lines = "\n".join(f"  {line}" for line in wrong)
+            stop = Held(f"HELD. Nothing was changed. This is for Miles to decide:\n{lines}\n{HOW}")
+            stop.lines = lines
+            raise stop
 
     def sign_in(self) -> None:
         """An hour at AWS, for a token GitHub gives only to a job of the right environment. In this process and in no file."""
@@ -293,6 +296,7 @@ class Robot(Deploy):
     # ---- AWS ---------------------------------------------------------------------
     def forward(self) -> None:
         """The AWS half, and one round of the new poller to see that it runs."""
+        self.sign_in()
         bucket = self.right_account()["Bucket"]
         mask(bucket)
         site = self.stack(SITE)
@@ -335,19 +339,28 @@ class Robot(Deploy):
             raise Stop("The new poller fails on AWS, so the songs would stand still.")
 
     def undo(self) -> None:
-        """AWS as it was before `forward`, unless somebody has changed it since."""
+        """AWS as it was before `forward`, unless somebody has changed it since. Signs in too, so that whatever stops it is
+        told as what it is: the new code, which did not do, is still there."""
         was = json.loads(BEFORE.read_text(encoding="utf-8"))
-        self._until(lambda: None if (self.stack(SITE) or {"status": ""})["status"].endswith("_IN_PROGRESS") else "still", SITE)
-        runs = (self.stack(SITE) or {"parameters": {}})["parameters"].get("BundleKey")
-        if runs == was["key"]:
-            return self.say("AWS had already put back what was there before.")
-        if runs != was["put"]:
-            raise Stop("AWS runs neither the new code nor the old: somebody changed it meanwhile. It was left alone.")
-        with tempfile.TemporaryDirectory() as folder:
-            template = Path(folder) / "before.yaml"
-            template.write_text(was["template"], encoding="utf-8")
-            self.change(SITE, str(template), {"BundleKey": was["key"]})
-        self.say("AWS runs the code from before again.")
+        try:
+            self.sign_in()
+            self._until(lambda: None if (self.stack(SITE) or {"status": ""})["status"].endswith("_IN_PROGRESS") else "still", SITE)
+            runs = (self.stack(SITE) or {"parameters": {}})["parameters"].get("BundleKey")
+            if runs == was["key"]:
+                return self.say("AWS had already put back what was there before.")
+            if runs == was["put"]:
+                with tempfile.TemporaryDirectory() as folder:
+                    template = Path(folder) / "before.yaml"
+                    template.write_text(was["template"], encoding="utf-8")
+                    self.change(SITE, str(template), {"BundleKey": was["key"]})
+                return self.say("AWS runs the code from before again.")
+        except Stop as e:
+            still = "still runs" if isinstance(e, Held) else "most likely still runs"
+            why = f"AWS's list for it has something that is Miles's to decide:\n{e.lines}" if isinstance(e, Held) else str(e)
+            raise Stop(f"NOT TAKEN BACK. AWS {still} the new code, which did not do. The way back was stopped: {why}\n"
+                       f"Miles runs this on his Mac and chooses {was['key']}:\n  python3 -m hosted.deploy back\n"
+                       "Not `python3 -m hosted.deploy` alone: that puts the newest code up again.") from None
+        raise Stop("AWS runs neither the new code nor the old: somebody changed it meanwhile. It was left alone.")
 
     # ---- Cloudflare --------------------------------------------------------------
     def _pages(self, method: str = "GET", path: str = "") -> dict:
@@ -430,8 +443,9 @@ def made_of(commit: str, root: Path = ROOT) -> Dict[str, str]:
         return {"api": package.api_id(Path(folder)), "source": release.web_source(root, commit)}
 
 
-# Steps of the job `page` in deploy.yml, by which a finished run says what became of the page it put up.
+# Steps of the job `page` in deploy.yml, by which a finished run says what became of the page it put up, and the job after it.
 UP, WELL, BACK = "Put the page up", "Is the site well?", "Put the page back"
+AWS_BACK = "Put AWS back"
 
 
 class Waiter:
@@ -451,11 +465,14 @@ class Waiter:
         return "\n".join([*dict.fromkeys(said), run["html_url"]])
 
     def left_unwell(self, runs: Sequence[Mapping[str, Any]]) -> str:
-        """The address of the run that put the live page up, if that page failed its check and was not taken back. A run
-        that was held, or whose page went back, says nothing about what is live now: Miles may have put it up by hand."""
+        """The address of the run that put up what is live, if that failed its check and was not taken back. A run that
+        was held, or taken back whole, says nothing about what is live now: Miles may have put it up by hand. The page
+        alone does not tell: with the page back and AWS not, it names the version from before."""
         for run in runs[:20]:
-            ended = {step["name"]: step.get("conclusion") for job in self.api(f"actions/runs/{run['id']}/jobs")["jobs"]
-                     for step in job.get("steps", [])}
+            jobs = self.api(f"actions/runs/{run['id']}/jobs")["jobs"]
+            if any(job.get("name") == AWS_BACK and job.get("conclusion") not in (None, "skipped", "success") for job in jobs):
+                return str(run["html_url"])
+            ended = {step["name"]: step.get("conclusion") for job in jobs for step in job.get("steps", [])}
             if ended.get(BACK) not in (None, "skipped"):
                 return "" if ended[BACK] == "success" else str(run["html_url"])
             if ended.get(WELL) == "success":
@@ -486,8 +503,8 @@ class Waiter:
         if self._is_live(wanted, commit):
             unwell = self.left_unwell(deploys)
             if unwell:
-                self.robot.say("But NOT well: it failed its check, or never had one, and was not taken back. Unless it has been "
-                               f"put up by hand since (`python3 -m hosted.deploy`), look at it now.\n{unwell}")
+                self.robot.say("But NOT well: the last deploy failed its check, or never had one, and was not taken back whole, so AWS or "
+                               f"the page may run code that did not do. Unless Miles has put it right by hand since, look at it now.\n{unwell}")
                 return 1
             return 0
         checks = [run for run in self.api(f"actions/workflows/ci.yml/runs?branch=main&head_sha={commit}")["workflow_runs"]
@@ -556,7 +573,6 @@ def main(argv: Optional[Sequence[str]] = None, robot: Optional[Robot] = None) ->
         if args.what == "build":
             build(robot)
         if args.what in ("aws", "aws-back"):
-            robot.sign_in()
             robot.forward() if args.what == "aws" else robot.undo()
         if args.what == "page":
             robot.put_page()

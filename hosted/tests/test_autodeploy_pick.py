@@ -143,12 +143,13 @@ class Repo(unittest.TestCase):
             autodeploy.build(Robot(site=Site(robots.Web())), self.work, self.page, lambda out, root: "npm failed")
 
     # ---- waiting ---------------------------------------------------------------------
-    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=(), steps=()):
+    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=(), steps=(), undo="skipped"):
         git(self.work, "push", "-q", "origin", "main")
         machine = robots.Cloud()
         machine.answers = {"variables/": {"value": switch}, "ci.yml/runs": {"workflow_runs": list(checks)},
                            "deploy.yml/runs": {"workflow_runs": list(deploys)}, "/jobs": {"jobs": [{"id": 7, "conclusion": "failure", "steps": [
-                               {"name": name, "conclusion": end} for name, end in dict(steps).items()]}]},
+                               {"name": name, "conclusion": end} for name, end in dict(steps).items()]},
+                               {"id": 8, "name": autodeploy.AWS_BACK, "conclusion": undo}]},
                            "annotations": [{"annotation_level": "failure", "message": m} for m in notes]}
         if switch is None:
             del machine.answers["variables/"]
@@ -199,6 +200,19 @@ class Repo(unittest.TestCase):
             got, said = self.wait(commit, live, ok, [run], steps=steps)
             self.assertEqual((got, "NOT well" in said), (code, bool(code)), steps)
 
+    def test_aws_that_was_not_taken_back_is_told_even_after_a_revert(self):
+        old = self.go_live()
+        bad = self.commit("Merge", **{"onair/a.py": "2"})
+        run = {"id": 5, "display_title": f"After the checks of {bad}", "created_at": "2026-12-22T10:00:01Z", "status": "completed",
+               "conclusion": "failure", "html_url": "https://github.example/run"}
+        steps = {autodeploy.UP: "success", autodeploy.WELL: "failure", autodeploy.BACK: "success"}
+        code, said = self.wait(bad, old, [ran(bad)], [run], notes=["NOT TAKEN BACK. AWS still runs the new code"], steps=steps, undo="failure")
+        self.assertEqual((code, "NOT TAKEN BACK" in said), (1, True))
+        revert = self.commit("Revert", **{"onair/a.py": "1"})       # main is what the page says is live, and AWS runs the bad one
+        for undo, code in (("failure", 1), ("cancelled", 1), ("success", 0)):
+            got, said = self.wait(revert, old, [ran(revert)], [run], steps=steps, undo=undo)
+            self.assertEqual((got, "NOT well" in said), (code, bool(code)), undo)
+
     def test_a_forks_run_in_which_all_is_skipped_says_nothing(self):
         old = self.go_live()
         commit = self.commit("Merge", **{"onair/a.py": "2"})
@@ -215,6 +229,7 @@ class Repo(unittest.TestCase):
         text = (autodeploy.ROOT / ".github/workflows" / autodeploy.WORKFLOW).read_text(encoding="utf-8")
         for name in (autodeploy.UP, autodeploy.WELL, autodeploy.BACK):
             self.assertEqual(text.count(f"- name: {name}\n"), 1, name)
+        self.assertEqual(text.count(f"\n    name: {autodeploy.AWS_BACK}\n"), 1)
 
     def test_a_run_from_before_the_checks_is_not_about_this_merge(self):
         old = self.go_live()
