@@ -7,7 +7,7 @@ Read this to find your way around or to look up a command. The core rules are in
 ```text
 onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; ZERO house/ or Mac deps)
   config.py             Worktree-aware data_dir() and atomic 0600 config.json helpers
-  stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations)
+  stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations), and SHELF: those that have left, whole
   traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
   nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
   guest.py              Manners towards sites that are not made for programs: time between requests, and leaving one alone that refuses

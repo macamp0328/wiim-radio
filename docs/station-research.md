@@ -4,7 +4,13 @@ What we know about the stations On Air plays and the ones it could play, and the
 independent radio that explains them. Gathered on 22 Dec 2026, with Miles's decisions of the day after.
 **`onair/stations.py` is the lineup**; nothing here is live until it is there.
 
-To add a station after deciding, follow `.agents/skills/add-station/SKILL.md`.
+To change the lineup after deciding, follow `.agents/skills/add-station/SKILL.md`.
+
+**To put a station in this record:** give it a line in "Candidates", with the city, the stream, the loudness and the decision,
+and a note with who picks the music, the stream's address, where its songs are, and a link for each claim. Every fact gets a
+mark from the table below and, if measured, a date. `python3 -m tools.try_station <stream-url>` measures the codec, the
+bitrate, the loudness and how it plays in browsers in 46 seconds. The figures of 22 Dec come from ten-minute runs ("How the
+streams were tested"), so they say more about stability. A station that leaves the lineup keeps its note.
 
 ## What a station has to be
 
@@ -26,7 +32,7 @@ Miles's criteria, 22 Dec 2026:
 
 ## What Miles decided, 23 Dec 2026
 
-**17 stations.** 9 of today's 13 stay, 4 go and 8 come in. The change to the lineup is issue #257.
+**17 stations.** 9 of the 13 of 22 Dec stay, 4 go and 8 come in (#257). "New" and "Going" below are against those 13.
 
 | Think of it as | What it is for | Station | Change |
 | --- | --- | --- | --- |
@@ -49,11 +55,13 @@ Miles's criteria, 22 Dec 2026:
 | Helena | Variety hits: the odd one out, kept for comparison | 104.5 Dave FM | stays |
 
 **Going:** KCRW Eclectic24 (web-only), WFUV (too close to WXPN and WYEP), WBGO (one jazz station too many), WQXR (WFMT
-covers classical; take it out only once WFMT is in). **Considered and left out:** KCRW's FM signal (too much talk), KFJC,
+covers classical). Their entries are kept (`SHELF` in `onair/stations.py`), since a station may come back. **Considered and left out:** KCRW's FM signal (too much talk), KFJC,
 and the rest of the table below.
 
-His rules: where it is not confirmed who picks the music, **ask the station first**. Email a station before reading its
-song data **only where the feed is undocumented**. Volume jumps can wait.
+His rules: **all 8 go in, and what a station publishes about its songs and shows may be read without writing to it first**
+(On Air makes no money). That goes for WKCR, WNXP and WFMT too, where nobody has confirmed who picks the music. It replaces
+"ask the station first", which this page used to say. What stays is to be a good guest, and never to work around a refusal:
+see "Be a good guest" in `docs/agents/engine.md`. Volume jumps can wait.
 
 **Call letters are hard to tell apart**: Miles kept mixing them up while choosing. The table above is how he could tell the
 stations apart, so the city and a few words may serve listeners better than the letters.
@@ -80,11 +88,11 @@ What it balances, for whoever adds or moves a station later:
 - **Easy and adventurous:** a challenging station is always followed by an easier one.
 - **Place:** never the same region twice in a row, and the three North Carolina stations are spread out (6, 9, 12).
 - **Loudness:** jumps are kept small where possible. The biggest measured is about 9 to 11 dB, from slot 7 to
-  8 (two samples). KALX, slot 16, has not been measured.
-- **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. None of the 8 new stations has been played on a
-  WiiM yet, so try each one before it becomes a preset. KALX and WMSE, the two most likely to be refused, sit below slot 12.
+  8 (two samples). KALX, slot 16, has not been measured for loudness.
+- **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. All 8 new stations
+  were played on a WiiM Pro on 23 Dec 2026, KALX's FLAC and WMSE among them, and all 8 work.
 
-Today the key colours run through the rainbow in slot order. This order mixes them, which suits a shuffled dial.
+The key colours used to run through the rainbow in slot order. This order mixes them, which suits a shuffled dial.
 
 ## The radio field in short
 
@@ -129,10 +137,10 @@ stations usually have real hosts and some scheduled songs, so expect "mixed" unt
 
 ## Every stream, side by side
 
-All **measured**, over https, except KALX. "Loudness" is LUFS: closer to zero is louder. "DJ picks" repeats the
+All **measured**, over https (KALX and the other seven new ones again on 23 Dec). "Loudness" is LUFS: closer to zero is louder. "DJ picks" repeats the
 evidence in the notes below. The last column is what Miles decided.
 
-### In the lineup today
+### In the lineup on 22 Dec 2026
 
 | Slot | Station | City | Stream | Loudness | DJ picks | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -161,7 +169,7 @@ evidence in the notes below. The last column is what Miles decided.
 | XRAY 91.1 and 107.1 | Portland | 256k MP3 | -27.1 | DJ-run shows | Skip |
 | WMSE 91.7 | Milwaukee | 128k MP3 | -10.2 | Mostly, within a format | Add |
 | KXLU 88.9 | Los Angeles | 320k MP3 | -20.0 | Freeform | Add |
-| KALX 90.7 | Berkeley | up to FLAC, not measured | | Freeform | Add |
+| KALX 90.7 | Berkeley | FLAC, about 425k (320k AAC on the page) | | Freeform | Add |
 | KMHD 89.1 | Portland | 256k AAC | -14.8 | Hosts programme music | Skip |
 | WKCR 89.9 | New York | 160k MP3 | -23.8 | Not confirmed | Add |
 | KDVS 90.3 | Davis | 128k AAC | -19.4 | Freeform | Skip |
@@ -234,9 +242,28 @@ What these stations sounded like. Times are Eastern.
 `https://spinitron.com/<CALL>/calendar-feed?start=...&end=...` (KXLU, WMSE, KALX, KDVS, WTUL, WKCR), which links to each
 playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Simulcast/date/YYYY/M/D?page=N`; and for WNXP
 `https://wnxp.tunegenie.com/api/v1/brand/nowplaying/?apiid=m2g_bar&b=wnxp&since=...&until=...`, with a `Referer` of
-`https://wnxp.tunegenie.com/onair/`.
+`https://wnxp.tunegenie.com/onair/`. That site's `robots.txt` asks programs to stay away altogether, so On Air does not
+read it: WNXP's songs come from its stream. That stream opens with an advert, and Miles chose on 23 Dec 2026 to keep reading it:
+at most one look in half an hour sits through the advert, so each of the two readers (the Mac and the public site) is
+counted as at most 48 advert plays a day that nobody hears.
 
-## Notes: in the lineup today
+## Who pays for the new stations
+
+Looked at on 23 Dec 2026, for the README's line "Most of them are paid for by the people who listen" (Miles's choice, so that it stays true when
+the lineup changes): fifteen of the 17 by this count.
+
+| Station | Its own words |
+| --- | --- |
+| WFMU, KXLU, WMSE | Each calls itself listener-supported |
+| KALX | The university pays for "our few career staff"; the rest is ["funded by you, our generous listeners"](https://www.kalx.berkeley.edu/donate) |
+| WKCR | It ["depends on your contributions"](https://www.cc-seas.columbia.edu/wkcr/) |
+| WNXP | Public radio, and asks for gifts |
+| WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read |
+| WXYC | **Not counted:** ["the Student Activity Fee"](https://wxyc.org/about), with T-shirts and fundraising events beside it |
+
+Of those that stayed, only 104.5 Dave FM is not counted: it is commercial.
+
+## Notes: in the lineup on 22 Dec 2026
 
 **KUTX 98.9, Austin.** Eclectic, with a strong bond to the local scene. Noncommercial; the University of
 Texas holds the licence. *DJs:* current songs are scheduled into each hour, and the hosts
@@ -279,7 +306,7 @@ seconds and then caught up. The player did not stop, but a phone with a small bu
 
 **WNCU 90.7, Durham.** North Carolina Central University's jazz station.
 
-**WQXR 105.9, New York.** The only classical station in the lineup. WFMT is the alternative.
+**WQXR 105.9, New York.** The only classical station of those 13. WFMT took its place.
 
 **WUNC 91.5, Chapel Hill.** News and talk, so outside the music criteria. It is there as the local NPR station.
 *Stream:* **it did not play in WebKit, the engine behind Safari, on any of 7 tries** (5 AAC, 2 MP3), and played every time in
@@ -313,7 +340,8 @@ stream has no audio processing, so it is quieter.
 **WXYC 89.3, Chapel Hill.** UNC's [student-run freeform station](https://wxyc.org/about), about 150 students
 and alumni. Says it was the first station to simulcast its signal on the internet, in November 1994.
 *Stream:* `https://audio-mp3.ibiblio.org/wxyc.mp3`. *Songs:* `https://api.wxyc.org/flowsheet/latest` gives
-song, artist, album and cover art as JSON; its rows can also be other kinds of entry (`entry_type`). It is not a documented public API: ask them first.
+song, artist, album and cover art as JSON; its rows can also be other kinds of entry (`entry_type`). It is not a documented public API. On Air asks its
+`/flowsheet?limit=1&page=0` once a minute at most.
 
 **XRAY 91.1 and 107.1, Portland.** Community nonprofit; [80+ local DJs](https://xray.fm/about), and openly not an
 algorithm. Not all music: see "A week of real songs". *Stream:* `https://listen.xray.fm/stream`. By far the quietest one measured. *Songs:*
@@ -323,8 +351,8 @@ algorithm. Not all music: see "A week of real songs". *Stream:* `https://listen.
 *DJs:* [volunteers, mostly in three-hour slots, who program as they wish within their format](https://en.wikipedia.org/wiki/WMSE).
 Local/Live has put a Milwaukee band on the air every week since 2005. *Stream:*
 `https://wmse.streamguys1.com/wmselivemp3` (tested for 4 minutes, not 10). It plays in browsers,
-but Python cannot make a secure connection to it, so `python3 -m hosted.check_site --streams` would call it broken,
-and a WiiM might refuse it too: try one first. *Songs:* its Spinitron page (see "Song data" below).
+and on a WiiM. Its server speaks only an older key exchange (AES256-GCM-SHA384, TLS 1.2) that Python leaves off its own
+list, so `hosted.check_site --streams` offers the ciphers OpenSSL does; the certificate is checked all the same. *Songs:* its Spinitron page (see "Song data" below).
 
 **KXLU 88.9, Los Angeles.** Loyola Marymount University;
 [free-form, by students, faculty and volunteers](http://kxlu.com/about/). *Stream:*
@@ -332,8 +360,8 @@ and a WiiM might refuse it too: try one first. *Songs:* its Spinitron page (see 
 
 **KALX 90.7, Berkeley.** Students and community volunteers, freeform. *Stream:*
 [its own page](https://www.kalx.berkeley.edu/media/live-streaming/) lists MP3 and AAC up to 320k, and FLAC, all on
-port 8443. It played on Miles's phone on 23 Dec (one try). **Not measured:** the test machine cannot reach that port. Some office and guest networks may block it
-too. *Songs:* its Spinitron page.
+port 8443. Measured on 23 Dec 2026: the FLAC is 16-bit 44.1 kHz in Ogg, about 425 to 500k, and the best AAC is 320k at
+48 kHz. The house plays the FLAC and the page the AAC. Some office and guest networks may block the port. *Songs:* its Spinitron page.
 
 **KMHD 89.1, Portland.** Jazz "without boundaries", with soul, funk and hip-hop; owned by Mt. Hood Community
 College and run with Oregon Public Broadcasting. *DJs:* an old
@@ -395,9 +423,10 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
   *JSON:* KFJC, WXYC, XRAY. *Spinitron page:* KXLU, WMSE, KALX, KDVS (also WPRB and WZBC): each song on
   `https://spinitron.com/<CALL>` carries a `data-spin` attribute with artist and title, so it can be read as a scraped
   source. Spinitron also has a proper API, for which the station gives the key. WREK, WHUP, KVRX, KXT and
-  KMHD: no source worked out yet. WNXP's is TuneGenie and KCRW's its tracklist API (see "A week of real songs"). WKCR also has a Spinitron page.
-- **Song data needs asking for.** The addresses above are ones we found, not ones the stations promised.
-  A polite email first is right, and is also a way to tell a station that On Air exists.
+  KMHD: no source worked out yet. WNXP's stream names its songs, after an advert of 12 to 18 seconds; KCRW's is its tracklist API (see "A week of real songs"). WKCR also has a Spinitron page.
+- **Song data is read as a guest.** The addresses above are ones we found, not ones the stations promised, so any of them can
+  change or be closed. Miles decided on 23 Dec 2026 that nobody has to be written to first. A site that refuses us is
+  left alone, never worked around: WFMT's own site turns programs away, and TuneGenie asks them to stay out.
 
 ## How the streams were tested
 

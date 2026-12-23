@@ -39,7 +39,7 @@ function Film({ v, sheet = false }: { v: number; sheet?: boolean }) {
   const { stations, history } = useOnAir();
   const room = useRef<HTMLDivElement>(null);
   const parts = useRef<SheetParts>(null);
-  const three = stations.slice(4, 7);
+  const three = stations.slice(9, 12); // the middle one has songs to write on the paper
   const [, station] = three;
   const lines = useRef<string[]>([]);
   lines.current = songLines(station, station ? history[station.slot]?.data?.entries : undefined);
@@ -147,23 +147,23 @@ export default defineBench({
   title: 'last 10',
   states: [
     { name: 'The playing station', render: () => <OnPaper /> },
-    { name: 'Another station (slot 7)', render: () => <OnPaper slot="7" /> },
-    { name: 'On the public site', sample: 'hosted', render: () => <OnPaper slot="4" /> },
+    { name: 'Another station (slot 11)', render: () => <OnPaper slot="11" /> },
+    { name: 'On the public site', sample: 'hosted', render: () => <OnPaper slot="7" /> },
     { name: 'Nothing playing, no slot', sample: 'stopped', render: () => <OnPaper /> },
-    { name: 'A feed that is down (slot 10)', sample: 'down', render: () => <OnPaper slot="10" /> },
+    { name: 'A feed that is down (slot 12)', sample: 'down', render: () => <OnPaper slot="12" /> },
     { name: 'YouTube Music not connected', sample: 'no-youtube', render: () => <OnPaper /> },
     {
       name: 'Shows instead of songs',
       render: () => (
-        <Scene slot={12} past={shows}>
-          <OnPaper slot="12" />
+        <Scene slot={9} past={shows}>
+          <OnPaper slot="9" />
         </Scene>
       ),
     },
     {
       name: 'Long names',
       render: () => (
-        <Scene slot={4} past={longNames}>
+        <Scene slot={7} past={longNames}>
           <OnPaper />
         </Scene>
       ),
@@ -171,7 +171,7 @@ export default defineBench({
     {
       name: 'Nothing logged yet',
       render: () => (
-        <Scene slot={4} past={() => []}>
+        <Scene slot={7} past={() => []}>
           <OnPaper />
         </Scene>
       ),
@@ -179,7 +179,7 @@ export default defineBench({
     {
       name: 'Loading',
       render: () => (
-        <Scene slot={4} past="never">
+        <Scene slot={7} past="never">
           <OnPaper />
         </Scene>
       ),
@@ -187,7 +187,7 @@ export default defineBench({
     {
       name: 'Failed to load',
       render: () => (
-        <Scene slot={4} past="fail">
+        <Scene slot={7} past="fail">
           <OnPaper />
         </Scene>
       ),
@@ -195,7 +195,7 @@ export default defineBench({
     {
       name: 'Could not refresh',
       render: () => (
-        <Scene slot={4} past="fail" old>
+        <Scene slot={7} past="fail" old>
           <OnPaper />
         </Scene>
       ),

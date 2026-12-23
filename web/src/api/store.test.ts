@@ -49,7 +49,7 @@ describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
       const v = view(sample(name));
       expect(v.ready).toBe(true);
       expect(v.connection).toBe('ok');
-      expect(v.stations.length).toBe(name === 'padded' ? 18 : 13);
+      expect(v.stations.length).toBe(name === 'padded' ? 18 : 17);
       expect(v.inHouse).toBe(name !== 'hosted');
       expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
       // A public site has no saved songs.
@@ -80,7 +80,7 @@ describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
       if (name === 'hosted') expect(s.server.calls).not.toContain('GET /api/saved');
       else await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
       const v = view(s);
-      expect(v.stations).toHaveLength(name === 'padded' ? 18 : 13);
+      expect(v.stations).toHaveLength(name === 'padded' ? 18 : 17);
       expect(v.inHouse).toBe(name !== 'hosted');
       expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
       expect(v.mode).toBe(
@@ -95,7 +95,7 @@ describe('what is playing, where', () => {
   it('house: The Current is latched on every streamer', () => {
     const v = view(sample('house'));
     expect(v.mode).toBe('house');
-    expect(v.playingSlot).toBe(4);
+    expect(v.playingSlot).toBe(7);
     expect(v.playing?.name).toBe('The Current');
     expect(v.houseLive).toBe(true);
     expect(v.phoneLive).toBe(false);
@@ -107,7 +107,7 @@ describe('what is playing, where', () => {
   it('phone: KEXP plays here and the house is quiet', () => {
     const v = view(sample('phone'));
     expect(v.mode).toBe('phone');
-    expect(v.playingSlot).toBe(2);
+    expect(v.playingSlot).toBe(3);
     expect(v.phoneLive).toBe(true);
     expect(v.houseLive).toBe(false);
   });
@@ -120,23 +120,23 @@ describe('what is playing, where', () => {
 
   it('switching: the target is being tuned and no key can be pressed', () => {
     const v = view(sample('switching'));
-    expect(v.switching).toMatchObject({ slot: 7, name: 'WYEP 91.3' });
-    expect(v.stations.find((s) => s.slot === 7)?.tuning).toBe(true);
+    expect(v.switching).toMatchObject({ slot: 11, name: 'WYEP 91.3' });
+    expect(v.stations.find((s) => s.slot === 11)?.tuning).toBe(true);
     expect(v.stations.filter((s) => s.tuning)).toHaveLength(1);
     expect(v.stations.some((s) => s.canPlay)).toBe(false);
     expect(v.canStop).toBe(true);
     // The old station stays latched until the leader says otherwise.
-    expect(v.playingSlot).toBe(4);
+    expect(v.playingSlot).toBe(7);
   });
 
   it('stale: shows the last good answer, marked', () => {
     const v = view(sample('stale'));
-    expect(v.stations.filter((s) => s.stale).map((s) => s.slot)).toEqual([6, 9]);
-    expect(v.stations.find((s) => s.slot === 6)?.title).toBeTruthy();
+    expect(v.stations.filter((s) => s.stale).map((s) => s.slot)).toEqual([9, 15]);
+    expect(v.stations.find((s) => s.slot === 15)?.title).toBeTruthy();
   });
 
   it('down: a feed that never answered has a note and no song', () => {
-    const wnc = view(sample('down')).stations.find((s) => s.slot === 10);
+    const wnc = view(sample('down')).stations.find((s) => s.slot === 12);
     expect(wnc?.note).toBe('Feed unavailable');
     expect(wnc?.title).toBeUndefined();
     expect(wnc?.songSaved).toBe(false);
@@ -145,7 +145,7 @@ describe('what is playing, where', () => {
   it('mini-off: the house still plays, one streamer is offline', () => {
     const v = view(sample('mini-off'));
     expect(v.devices.map((d) => d.ok)).toEqual([true, true, false]);
-    expect(v.playingSlot).toBe(4);
+    expect(v.playingSlot).toBe(7);
   });
 
   it('needs-look: the Status words for each streamer', () => {
@@ -911,7 +911,7 @@ describe('what is read on request', () => {
       view(s).actions.loadVersion(),
     ]);
     expect(view(s).guide.data?.ready).toBe(true);
-    expect(view(s).status.data?.feeds.length).toBe(13);
+    expect(view(s).status.data?.feeds.length).toBe(17);
     expect(view(s).version.data?.commit).toBeTruthy();
   });
 

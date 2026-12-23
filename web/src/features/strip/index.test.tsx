@@ -54,8 +54,8 @@ describe('strip: playing', () => {
     ] as const;
     for (const [title, artist] of long) {
       const set = sampleSet('house');
-      const st = set.now.stations.find((s) => s.slot === 4);
-      if (!st) throw new Error('no slot 4');
+      const st = set.now.stations.find((s) => s.slot === 7);
+      if (!st) throw new Error('no slot 7');
       st.title = title;
       st.artist = artist;
       const { unmount } = render(
@@ -74,13 +74,30 @@ describe('strip: playing', () => {
 
   it('keeps an artist line for a programme or a feed with no artist, so the height holds', () => {
     const set = sampleSet('house');
-    for (const d of set.now.devices ?? []) if (d.leader) d.slot = 5;
+    for (const d of set.now.devices ?? []) if (d.leader) d.slot = 15;
     render(
       <OnAirSample set={set}>
         <Strip />
       </OnAirSample>,
     );
     expect(region().querySelector('.strip-artist')).toBeEmptyDOMElement();
+  });
+});
+
+describe('strip: the stream', () => {
+  it.each([
+    ['house', '425k FLAC'],
+    ['phone', '320k AAC'],
+  ] as const)('names what is really played: %s', (where, said) => {
+    const set = sampleSet(where);
+    for (const d of set.now.devices ?? []) if (d.leader && where === 'house') d.slot = 16;
+    if (where === 'phone') set.phone = { slot: 16, status: 'playing' };
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(document.querySelector('.strip-plate')).toHaveTextContent(said);
   });
 });
 
@@ -93,8 +110,8 @@ describe('strip: listener count', () => {
 
   it('shows a real number, as a bare number, when the server sends one', () => {
     const set = sampleSet('house');
-    const st = set.now.stations.find((s) => s.slot === 4);
-    if (!st) throw new Error('no slot 4');
+    const st = set.now.stations.find((s) => s.slot === 7);
+    if (!st) throw new Error('no slot 7');
     st.listeners = 7;
     render(
       <OnAirSample set={set}>
@@ -132,8 +149,8 @@ describe('strip: progress by the server clock', () => {
     const seed = server.seed();
     seed.now.now = phoneNow() + 3600;
     seed.now.updated = seed.now.now;
-    const st = seed.now.stations.find((s) => s.slot === 4);
-    if (!st) throw new Error('no slot 4');
+    const st = seed.now.stations.find((s) => s.slot === 7);
+    if (!st) throw new Error('no slot 7');
     st.started = seed.now.now - 60;
     st.duration = 240;
     const store = createStore({
@@ -196,7 +213,7 @@ describe('strip: before the first answer', () => {
 describe('strip: no timing', () => {
   it('has no bar for a station with no timing, and no empty one either', () => {
     const set = sampleSet('house');
-    const st = set.now.stations.find((s) => s.slot === 4);
+    const st = set.now.stations.find((s) => s.slot === 7);
     if (st) {
       delete st.started;
       delete st.duration;
@@ -213,7 +230,7 @@ describe('strip: no timing', () => {
 
   it('has no bar for a programme, and says its name once on the song line', () => {
     const set = sampleSet('house');
-    for (const d of set.now.devices ?? []) if (d.leader) d.slot = 5;
+    for (const d of set.now.devices ?? []) if (d.leader) d.slot = 15;
     render(
       <OnAirSample set={set}>
         <Strip />
@@ -226,7 +243,7 @@ describe('strip: no timing', () => {
 
   it('draws no bar when the playing row is stale', () => {
     const set = sampleSet('stale');
-    const st = set.now.stations.find((s) => s.slot === 4);
+    const st = set.now.stations.find((s) => s.slot === 7);
     if (st) st.stale = true;
     render(
       <OnAirSample set={set}>
@@ -261,7 +278,7 @@ describe('strip: stopped', () => {
     );
     expect(region()).toHaveAttribute('data-state', 'stopped');
     await act(async () => {
-      await store.getSnapshot().actions.play(4);
+      await store.getSnapshot().actions.play(7);
     });
     // The tuning-in motion (#81) holds a switch for at least its shortest.
     await waitFor(() => expect(region()).toHaveAttribute('data-state', 'playing'), {
@@ -359,8 +376,8 @@ describe('strip: words', () => {
   });
 
   it('writes the foot line: the show and when it ends, nothing else', () => {
-    const st = sampleSet('house').now.stations.find((s) => s.slot === 4);
-    if (!st) throw new Error('no slot 4');
+    const st = sampleSet('house').now.stations.find((s) => s.slot === 7);
+    if (!st) throw new Error('no slot 7');
     const base: Station = { ...st, on_now: undefined, up_next: undefined, show: undefined };
     const at = (h: number, m = 0, plusDays = 0) =>
       new Date(2026, 11, 21 + plusDays, h, m).getTime() / 1000;
@@ -536,7 +553,7 @@ describe('strip: the Screensaver key', () => {
 });
 
 describe('strip: This phone paused', () => {
-  function paused(slot = 2, node: ReactNode = <Strip />) {
+  function paused(slot = 3, node: ReactNode = <Strip />) {
     const audio = createSampleAudio();
     const set = { ...sampleSet('phone'), phone: { slot, status: 'paused' as const } };
     render(
@@ -589,7 +606,7 @@ describe('strip: This phone paused', () => {
   });
 
   it('is not there while the strip shows the house', () => {
-    const set = { ...sampleSet('house'), phone: { slot: 2, status: 'paused' as const } };
+    const set = { ...sampleSet('house'), phone: { slot: 3, status: 'paused' as const } };
     render(
       <OnAirSample set={set}>
         <Strip />

@@ -37,7 +37,7 @@ const said = (view: { container: HTMLElement }) =>
 describe('last10', () => {
   it('has Share and no Save on each song of the public site', async () => {
     const sample = createSampleStore({ set: 'hosted' });
-    await open(sample, '4');
+    await open(sample, '7');
     expect(rows()).toHaveLength(10);
     for (const line of rows()) {
       expect(within(line).getAllByRole('button')).toHaveLength(1);
@@ -50,7 +50,7 @@ describe('last10', () => {
     const sample = createSampleStore();
     await open(sample);
     const playing = sample.store.getSnapshot().playing;
-    expect(playing?.slot).toBe(4);
+    expect(playing?.slot).toBe(7);
     expect(heading()).toBe('The Current: the last 10');
     expect(rows()).toHaveLength(10);
     expect(document.querySelectorAll('.last10-blank')).toHaveLength(0);
@@ -58,14 +58,14 @@ describe('last10', () => {
     expect(rows()[0]).toHaveTextContent(playing?.title ?? '');
     expect(rows()[1]).not.toHaveTextContent('now');
     expect(rows()[1]?.querySelector('time')).toHaveAttribute('datetime');
-    expect(sample.server.calls).toContain('GET /api/history/4');
+    expect(sample.server.calls).toContain('GET /api/history/7');
   });
 
   it('takes its station from the slot, and saves and shares for that station', async () => {
     const sample = createSampleStore();
-    await open(sample, '7');
+    await open(sample, '11');
     expect(heading()).toBe('WYEP 91.3: the last 10');
-    expect(sample.server.calls).toContain('GET /api/history/7');
+    expect(sample.server.calls).toContain('GET /api/history/11');
     const row = within(rows()[2] as HTMLElement);
     const title = rows()[2]?.querySelector('.last10-title')?.textContent ?? '';
     await act(async () => {
@@ -131,8 +131,8 @@ describe('last10', () => {
 
   it('gives a show no keys, and never calls it a programme', async () => {
     const view = render(
-      <Scene slot={12} past={shows}>
-        <Last10 slot="12" />
+      <Scene slot={9} past={shows}>
+        <Last10 slot="9" />
       </Scene>,
     );
     await settle();
@@ -144,7 +144,7 @@ describe('last10', () => {
 
   it('says when nothing is logged yet', async () => {
     const view = render(
-      <Scene slot={4} past={() => []}>
+      <Scene slot={7} past={() => []}>
         <Last10 />
       </Scene>,
     );
@@ -155,7 +155,7 @@ describe('last10', () => {
 
   it('says it is looking until the list comes', async () => {
     const view = render(
-      <Scene slot={4} past="never">
+      <Scene slot={7} past="never">
         <Last10 />
       </Scene>,
     );
@@ -167,7 +167,7 @@ describe('last10', () => {
 
   it('offers to try again when the list will not load', async () => {
     const view = render(
-      <Scene slot={4} past="fail">
+      <Scene slot={7} past="fail">
         <Last10 />
       </Scene>,
     );
@@ -183,7 +183,7 @@ describe('last10', () => {
 
   it('keeps the old list when it cannot refresh, and says it may be old', async () => {
     const view = render(
-      <Scene slot={4} past="fail" old>
+      <Scene slot={7} past="fail" old>
         <Last10 />
       </Scene>,
     );

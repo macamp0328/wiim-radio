@@ -118,6 +118,7 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
           state={state}
           now={now}
           saverKey={saverKey}
+          quality={(onAir.mode === 'phone' && row.page_quality) || row.quality}
           play={paused ? () => void actions.resumePhone() : null}
         />
       ) : state === 'quiet' ? (
@@ -159,12 +160,15 @@ function Filled({
   state,
   now,
   saverKey,
+  quality,
   play,
 }: {
   row: StationRow;
   state: StripState;
   now: number;
   saverKey: boolean;
+  /** The house and a browser may play the same station in different formats (KALX: FLAC and AAC). */
+  quality: string;
   /** Given while This phone is paused: what Play does. */
   play: (() => void) | null;
 }) {
@@ -179,7 +183,6 @@ function Filled({
   const listeners = playing && !row.listenersAreSample ? row.listeners : null;
   const first = state === 'tuning' ? 'Tuning in' : row.title ? row.title : (row.note ?? 'On air');
   const artist = state === 'playing' && song ? (row.artist ?? '') : '';
-
   return (
     <>
       <div className="strip-main">
@@ -209,7 +212,7 @@ function Filled({
           <div className="strip-id">
             <span className="strip-name">{row.name}</span>
             <span className="strip-city">{row.city}</span>
-            {row.quality ? <span className="strip-plate">{row.quality}</span> : null}
+            {quality ? <span className="strip-plate">{quality}</span> : null}
           </div>
           <div className="strip-title" title={first}>
             {first}

@@ -21,8 +21,8 @@ function Piece({ label = 'piece' }: { label?: string }) {
         {stations.length} stations, {playing ? `playing ${playing.name}` : 'stopped'}, {mode},{' '}
         {inHouse ? 'in the house' : 'not in the house'}
       </p>
-      <button type="button" onClick={() => void actions.play(7)}>
-        play 7
+      <button type="button" onClick={() => void actions.play(11)}>
+        play 11
       </button>
       <button type="button" onClick={() => void actions.stop()}>
         stop
@@ -41,8 +41,8 @@ function Phone() {
       <button type="button" onClick={() => actions.setMode('phone')}>
         this phone
       </button>
-      <button type="button" onClick={() => void actions.play(7)}>
-        play 7
+      <button type="button" onClick={() => void actions.play(11)}>
+        play 11
       </button>
     </>
   );
@@ -56,7 +56,7 @@ describe('useOnAir with nothing mounted above it', () => {
     render(<Piece />);
     expect(screen.getByLabelText('piece')).toHaveTextContent('0 stations');
     await waitFor(() =>
-      expect(screen.getByLabelText('piece')).toHaveTextContent('13 stations, playing The Current'),
+      expect(screen.getByLabelText('piece')).toHaveTextContent('17 stations, playing The Current'),
     );
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -68,8 +68,8 @@ describe('useOnAir with nothing mounted above it', () => {
         <Piece label="b" />
       </>,
     );
-    await waitFor(() => expect(screen.getByLabelText('a')).toHaveTextContent('13 stations'));
-    fireEvent.click(screen.getAllByRole('button', { name: 'play 7' })[0] as HTMLElement);
+    await waitFor(() => expect(screen.getByLabelText('a')).toHaveTextContent('17 stations'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'play 11' })[0] as HTMLElement);
     await waitFor(() => expect(screen.getByLabelText('b')).toHaveTextContent('playing WYEP 91.3'));
   });
 });
@@ -82,7 +82,7 @@ describe('<OnAirSample>', () => {
       </OnAirSample>,
     );
     expect(screen.getByLabelText('piece')).toHaveTextContent(
-      '13 stations, stopped, house, in the house',
+      '17 stations, stopped, house, in the house',
     );
   });
 
@@ -100,7 +100,7 @@ describe('<OnAirSample>', () => {
         </OnAirSample>
       </>,
     );
-    expect(screen.getByLabelText('house')).toHaveTextContent('13 stations, playing The Current');
+    expect(screen.getByLabelText('house')).toHaveTextContent('17 stations, playing The Current');
     expect(screen.getByLabelText('padded')).toHaveTextContent('18 stations');
     expect(screen.getByLabelText('hosted')).toHaveTextContent('phone, not in the house');
   });
@@ -117,7 +117,7 @@ describe('<OnAirSample>', () => {
         </OnAirSample>
       </>,
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'play 7' })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole('button', { name: 'play 11' })[0] as HTMLElement);
     await waitFor(() =>
       expect(screen.getByLabelText('one')).toHaveTextContent('playing WYEP 91.3'),
     );
@@ -152,8 +152,8 @@ describe('<OnAirSample>', () => {
       </StrictMode>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'this phone' }));
-    fireEvent.click(screen.getByRole('button', { name: 'play 7' }));
-    await waitFor(() => expect(screen.getByText('13 stations, playing')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'play 11' }));
+    await waitFor(() => expect(screen.getByText('17 stations, playing')).toBeInTheDocument());
     expect(audio.log[0]).toMatch(/^play /);
   });
 
@@ -178,7 +178,7 @@ describe('<OnAirProvider>', () => {
       </OnAirProvider>,
     );
     expect(screen.getByLabelText('piece')).toHaveTextContent('phone, not in the house');
-    fireEvent.click(screen.getByRole('button', { name: 'play 7' }));
+    fireEvent.click(screen.getByRole('button', { name: 'play 11' }));
     await waitFor(() =>
       expect(screen.getByLabelText('piece')).toHaveTextContent('playing WYEP 91.3'),
     );
@@ -243,7 +243,7 @@ describe('in a build, or under dev:trial', () => {
     });
     render(<Piece />);
     await waitFor(() =>
-      expect(screen.getByLabelText('piece')).toHaveTextContent('13 stations, stopped'),
+      expect(screen.getByLabelText('piece')).toHaveTextContent('17 stations, stopped'),
     );
     expect(asked).toContain('GET /api/now');
     expect(asked).toContain('GET /api/saved');

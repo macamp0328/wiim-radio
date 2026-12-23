@@ -1,12 +1,16 @@
 """The station lineup: single source of truth for presets and the dashboard.
 
-Slots 1 to 12 are WiiM presets (in the order the WiiM Pro's front Preset button cycles through).
+The order is Miles's (docs/station-research.md says what it balances). Slots 1 to 12 are WiiM presets, in
+the order the WiiM Pro's front Preset button cycles through.
 Stations with slot > 12 are dashboard-only extra stations: they are not written to the streamers'
 preset tables, and Play starts them by handing their stream address directly to the leader.
+A station that leaves goes to SHELF, below the lineup, and is never deleted: it may come back. Everything kept
+about a station is kept by its `name`, which is therefore never reworded.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 
 `web_url` is the address a web page plays instead of `url`, for a station whose `url` will not play in every
-browser. It must carry the same sound. The streamers never get it: `url` is what the presets hold and what
+browser. It must carry the same sound (KALX's is the same programme in a smaller format, which `web_quality`
+names). The streamers never get it: `url` is what the presets hold and what
 `BY_URL` knows a playing streamer by, so changing `url` would leave every streamer looking out of date.
 Ask with `st.page_url`, and hand that to a page only.
 
@@ -43,6 +47,7 @@ from onair.traits import NOT_APPLICABLE, NOT_SEEN, SOMETIMES, NO, YES, Seen
 
 
 PRESET_SLOTS = 12   # the WiiM app shows 12 presets, and the Pro's front button cycles them
+OFF_AIR = 0         # the slot of a station on the shelf, which has none
 
 
 @dataclass(frozen=True)
@@ -59,11 +64,17 @@ class Station:
     traits: Mapping[str, Any] = field(default_factory=dict, hash=False)   # where it differs; see traits.py
     bundles: Tuple[str, ...] = ()                                         # shared sets of traits, from traits.BUNDLES
     web_url: str = ""                                                     # for a web page, where `url` will not do
+    web_quality: str = ""                                                 # its bitrate and codec, where they differ
 
     @property
     def page_url(self) -> str:
         """The stream address for a web page to play. Never for a streamer: see `web_url` above."""
         return self.web_url or self.url
+
+    @property
+    def page_quality(self) -> str:
+        """The bitrate and codec of what `page_url` plays."""
+        return self.web_quality or self.quality
 
     @property
     def is_preset(self) -> bool:
@@ -100,6 +111,7 @@ class Station:
 
 
 LOOKED = "2026-12-18"       # the day of the three looks at every stream, and of the delay timings
+ADDED = "2026-12-23"        # the day the eight stations that came in with #257 were looked at
 
 
 def _advert(seen: int, seconds: int = 0) -> Seen:
@@ -132,72 +144,49 @@ STATIONS: List[Station] = [
                     "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
                     "marks_breaks": Seen(YES, LOOKED, how='said "this station will continue after this break"'),
                     "opens_with_advert": _advert(0)}),
-    Station(2, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",
+    Station(2, "WFMU 91.1", "Jersey City", "Freeform", "256k AAC",
+            "https://stream0.wfmu.org/freeform-best-available", "icy", "",
+            "https://cdn-profiles.tunein.com/s28808/images/logod.jpg",
+            traits={**_look(147, 0.8, "shimmer", 3.6, 40.73, -74.08, "America/New_York", 91.1, own_signal=YES), "feed_zone": "America/New_York", "timing": "none", "guide": "wfmu",
+                    "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    "stream_text": Seen("song", ADDED, how='also "Your DJ speaks over ..." while the DJ talks'), "stream_text_order": "title-by-artist"}),
+    Station(3, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",
             "https://kexp.streamguys1.com/kexp160.aac", "kexp", "",
             "https://www.kexp.org/apple-touch-icon.png",
             traits={**_look(58, 0.78, "beat", 1.4, 47.61, -122.33, "America/Los_Angeles", 90.3, own_signal=YES), "timing": "start_only", "guide": "kexp", "feed_zone": "America/Los_Angeles",
                     "delay": _delay(40, "6 songs, 37 to 46 s, heard by a listener that stays connected"),
                     "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(1, 15)}),
-    # Eclectic24 is a web-only channel with no frequency of its own, so it sits on the tuning dial at KCRW's 89.9.
-    Station(3, "KCRW Eclectic24", "Los Angeles", "Eclectic", "256k AAC",
-            "https://streams.kcrw.com/e24_aac", "kcrw", "Music",
-            "https://cdn-profiles.tunein.com/s25510/images/logod.png",
-            traits={**_look(88, 0.85, "shimmer", 5, 34.05, -118.24, "America/Los_Angeles", 89.9, own_signal=NO), "timing": "start_only", "guide": "one_programme",
+    Station(4, "WWOZ 90.7", "New Orleans", "Jazz / roots", "128k MP3",
+            "https://wwoz-sc.streamguys1.com/wwoz-hi.mp3", "wwoz", "",
+            "https://www.wwoz.org/sites/default/files/favicons-bw/android-chrome-192x192.png",
+            traits={**_look(262, 0.64, "swing", 1.7, 29.95, -90.07, "America/Chicago", 90.7, own_signal=YES), "timing": "start_and_length", "guide": "wwoz", "feed_zone": "America/Chicago",
                     "stream_text": Seen("empty", LOOKED, how="no titles, so its delay cannot be timed this way"),
                     "opens_with_advert": _advert(0)}),
-    Station(4, "The Current", "Minneapolis", "Indie / AAA", "128k AAC",
+    Station(5, "WFMT 98.7", "Chicago", "Classical", "256k AAC",
+            "https://wfmt.streamguys1.com/main-source", "icy", "",
+            "https://www.wfmt.com/wp-content/uploads/2018/07/cropped-wfmt-favicon_512-192x192.png",
+            traits={**_look(350, 0.68, "swell", 7, 41.88, -87.63, "America/Chicago", 98.7, own_signal=YES), "feed_zone": "America/Chicago", "timing": "none", "guide": "one_programme", "artist_is": "composer",
+                    "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    "stream_text": Seen("song", ADDED, how="a piece with its performers, or a programme's name alone"), "stream_text_order": "composer-work"}),
+    Station(6, "WXYC 89.3", "Chapel Hill", "Freeform", "128k MP3",
+            "https://audio-mp3.ibiblio.org/wxyc.mp3", "wxyc", "",
+            "https://wxyc.org/apple-touch-icon.png",
+            traits={**_look(243, 0.7, "shimmer", 4.6, 35.91, -79.06, "America/New_York", 89.3, own_signal=YES), "feed_zone": "America/New_York", "timing": "start_only", "guide": "wxyc",
+                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way")}),
+    Station(7, "The Current", "Minneapolis", "Indie / AAA", "128k AAC",
             "https://current.stream.publicradio.org/current.aac", "current", "",
             "https://www.thecurrent.org/images/the-current-default-social-image.png",
             traits={**_look(128, 0.8, "breathe", 2.6, 44.98, -93.27, "America/Chicago", 89.3, own_signal=YES), "scraped": YES, "timing": "start_and_length", "guide": "current", "feed_zone": "America/Chicago",
                     "delay": _delay(70, "12 songs, 64 to 74 s"),
                     "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
                     "opens_with_advert": _advert(0)}),
-    Station(5, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3",
-            "https://wxpnhi.xpn.org/xpnhi", "wxpn", "",
-            "https://xpn.org/wp-content/themes/astra-child/assets/images/wxpnSq150.jpg",
-            traits={**_look(165, 0.78, "breathe", 3.8, 39.95, -75.17, "America/New_York", 88.5, own_signal=YES), "feed_zone": "America/New_York", "timing": "start_only", "guide": "wxpn",
-                    "delay": _delay(40, "3 programme segments, 37 to 38 s (no songs were on air)"),
-                    "stream_text": Seen("other", LOOKED, how="named programme segments while its delay was timed; no song was on air to see"),
-                    "opens_with_advert": _advert(2, 16)}),
-    Station(6, "WFUV 90.7", "New York", "AAA", "128k MP3",
-            "https://onair.wfuv.org/onair-hi", "wfuv", "",
-            "https://cdn-profiles.tunein.com/s28907/images/logod.png",
-            traits={**_look(195, 0.78, "shimmer", 4.2, 40.86, -73.89, "America/New_York", 90.7, own_signal=YES), "scraped": YES, "timing": "start_only", "guide": "wfuv", "feed_zone": "America/New_York",
-                    "delay": _delay(60, "7 songs, 32 to 80 s; its feed gives start times to the minute only"),
-                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(1, 7)}),
-    Station(7, "WYEP 91.3", "Pittsburgh", "AAA", "128k MP3",
-            "https://ais-sa3.cdnstream1.com/2557_128.mp3", "cadence", "d969d497-6e65-4dba-9da9-637bb8006c44",
-            "https://wyep.org/apple-touch-icon.png", bundles=("npr_cadence",),
-            traits={**_look(225, 0.7, "beat", 1.9, 40.44, -80.0, "America/New_York", 91.3, own_signal=YES), "delay": _delay(75, "13 songs, 70 to 86 s"),
-                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
-    Station(8, "WWOZ 90.7", "New Orleans", "Jazz / roots", "128k MP3",
-            "https://wwoz-sc.streamguys1.com/wwoz-hi.mp3", "wwoz", "",
-            "https://www.wwoz.org/sites/default/files/favicons-bw/android-chrome-192x192.png",
-            traits={**_look(262, 0.64, "swing", 1.7, 29.95, -90.07, "America/Chicago", 90.7, own_signal=YES), "timing": "start_and_length", "guide": "wwoz", "feed_zone": "America/Chicago",
-                    "stream_text": Seen("empty", LOOKED, how="no titles, so its delay cannot be timed this way"),
-                    "opens_with_advert": _advert(0)}),
-    Station(9, "WBGO 88.3", "Newark", "Jazz", "128k MP3",
-            "https://ais-sa8.cdnstream1.com/3629_128.mp3", "cadence", "cdfdb56e-fb92-4c34-adbc-3797f96e98b0",
-            "https://cdn-profiles.tunein.com/s27437/images/logod.jpg", bundles=("npr_cadence",),
-            traits={**_look(295, 0.64, "swing", 2.3, 40.74, -74.17, "America/New_York", 88.3, own_signal=YES), "delay": _delay(50, "2 songs, 49 and 52 s"),
-                    "stream_text": Seen("song", LOOKED, how='2 songs while its delay was timed; the three looks all showed "return to program"'),
-                    "stream_text_order": "title-artist",    # 4 songs matched against its feed, 22 Dec 2026
-                    "marks_breaks": Seen(_traits.UNKNOWN, LOOKED, how='"return to program" on every look, which may be a stuck value and not a signal'),
-                    "opens_with_advert": _advert(0)}),
-    Station(10, "WNCU 90.7", "Durham", "Jazz", "128k MP3",
-            "https://wncu.streamguys1.com/live", "icy", "",
-            "https://www.wncu.org/wp-content/uploads/2026/08/512.png",
-            traits={**_look(325, 0.68, "swing", 2.9, 35.99, -78.9, "America/New_York", 90.7, own_signal=YES), "timing": "none", "guide": "wncu", "feed_zone": "America/New_York",
-                    "delay": Seen(NOT_APPLICABLE, LOOKED, how="its feed gives no start times"),
-                    "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
-                    "opens_with_advert": _advert(0)}),
-    Station(11, "WQXR 105.9", "New York", "Classical", "128k MP3",
-            "https://stream.wqxr.org/wqxr", "wqxr", "",
-            "https://media.wnyc.org/i/500/500/c/80/1/wqxr_1_1.png",
-            traits={**_look(350, 0.68, "swell", 7, 40.71, -74.0, "America/New_York", 105.9, own_signal=YES), "timing": "start_and_length", "guide": "wqxr", "feed_zone": "America/New_York", "artist_is": "composer",
-                    "delay": _delay(50, "3 pieces, 45 to 69 s"),
-                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
-    Station(12, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
+    Station(8, "WKCR 89.9", "New York", "Jazz", "160k MP3",
+            "https://wkcr.streamguys1.com/live", "icy", "",
+            "https://cdn-profiles.tunein.com/s30119/images/logod.jpg",
+            traits={**_look(297, 0.64, "swing", 2.5, 40.81, -73.96, "America/New_York", 89.9, own_signal=YES), "feed_zone": "America/New_York", "timing": "none", "guide": "spinitron", "spinitron": "WKCR",
+                    "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist"}),
+    Station(9, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
             "https://wunc-ice.streamguys1.com/wunc-128-aac", "cadence", "2b05b6ee-036c-4249-ad97-a17145b59856",
             "https://www.wunc.org/apple-touch-icon.png", bundles=("npr_cadence",),
             traits={**_look(12, 0.59, "steady", None, 35.91, -79.06, "America/New_York", 91.5, own_signal=YES), "timing": "none",
@@ -206,6 +195,23 @@ STATIONS: List[Station] = [
             # Asked as Safari, the host answers 302 to plain http, which an https page may not play. With this on
             # the address it answers with the same stream over https (23 Dec 2026, #252).
             web_url="https://wunc-ice.streamguys1.com/wunc-128-aac?_ic2=1"),
+    Station(10, "KXLU 88.9", "Los Angeles", "College / punk", "320k MP3",
+            "https://kxlu.streamguys1.com/kxlu-hi", "spinitron", "KXLU",
+            "https://kxlu.com/content/uploads/2019/02/kxlusplatblack.png",
+            traits={**_look(90, 0.85, "beat", 1.5, 34.05, -118.24, "America/Los_Angeles", 88.9, own_signal=YES), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "kxlu", "scraped": YES,
+                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way")}),
+    Station(11, "WYEP 91.3", "Pittsburgh", "AAA", "128k MP3",
+            "https://ais-sa3.cdnstream1.com/2557_128.mp3", "cadence", "d969d497-6e65-4dba-9da9-637bb8006c44",
+            "https://wyep.org/apple-touch-icon.png", bundles=("npr_cadence",),
+            traits={**_look(225, 0.7, "beat", 1.9, 40.44, -80.0, "America/New_York", 91.3, own_signal=YES), "delay": _delay(75, "13 songs, 70 to 86 s"),
+                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
+    Station(12, "WNCU 90.7", "Durham", "Jazz", "128k MP3",
+            "https://wncu.streamguys1.com/live", "icy", "",
+            "https://www.wncu.org/wp-content/uploads/2026/08/512.png",
+            traits={**_look(325, 0.68, "swing", 2.9, 35.99, -78.9, "America/New_York", 90.7, own_signal=YES), "timing": "none", "guide": "wncu", "feed_zone": "America/New_York",
+                    "delay": Seen(NOT_APPLICABLE, LOOKED, how="its feed gives no start times"),
+                    "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
+                    "opens_with_advert": _advert(0)}),
     # Extra stations beyond the 12 presets (played by direct stream URL, not written to WiiM presets).
     # 64k HE-AAC v2 stereo (measured 64,056 bps via afinfo): the only direct stream 104.5 Dave FM offers.
     Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
@@ -213,6 +219,65 @@ STATIONS: List[Station] = [
             "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
             traits={**_look(43, 0.78, "beat", 1.6, 46.59, -112.04, "America/Denver", 104.5, own_signal=YES), "platform": "SecureNet Systems", "timing": "start_only", "guide": "one_programme",
                     "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML")}),
+    Station(14, "WMSE 91.7", "Milwaukee", "Eclectic", "128k MP3",
+            "https://wmse.streamguys1.com/wmselivemp3", "spinitron", "WMSE",
+            "https://wmse.org/wp-content/themes/WMSE_2026/favicon.png",
+            traits={**_look(280, 0.68, "beat", 1.8, 43.04, -87.91, "America/Chicago", 91.7, own_signal=YES), "platform": "Spinitron", "feed_zone": "America/Chicago", "timing": "start_only", "guide": "wmse", "scraped": YES}),
+    Station(15, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3",
+            "https://wxpnhi.xpn.org/xpnhi", "wxpn", "",
+            "https://xpn.org/wp-content/themes/astra-child/assets/images/wxpnSq150.jpg",
+            traits={**_look(165, 0.78, "breathe", 3.8, 39.95, -75.17, "America/New_York", 88.5, own_signal=YES), "feed_zone": "America/New_York", "timing": "start_only", "guide": "wxpn",
+                    "delay": _delay(40, "3 programme segments, 37 to 38 s (no songs were on air)"),
+                    "stream_text": Seen("other", LOOKED, how="named programme segments while its delay was timed; no song was on air to see"),
+                    "opens_with_advert": _advert(2, 16)}),
+    Station(16, "KALX 90.7", "Berkeley", "College / indie", "425k FLAC",
+            "https://stream.kalx.berkeley.edu:8443/kalx.flac", "spinitron", "KALX",
+            "https://www.kalx.berkeley.edu/wp-content/uploads/2023/07/kalx-logo.png",
+            traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
+                    "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way")},
+            # The house gets the lossless stream (16-bit, 44.1 kHz, about 425k to 500k). A page gets the 320k AAC:
+            # FLAC in Ogg does not play in every browser and uses more of a phone's data.
+            web_url="https://stream.kalx.berkeley.edu:8443/kalx-320.aac", web_quality="320k AAC"),
+    Station(17, "WNXP 91.1", "Nashville", "Indie / AAA", "96k AAC",
+            "https://wpln.streamguys1.com/wnxpfm.aac", "icy", "",
+            "https://wnxp.org/wp-content/uploads/2025/08/cropped-WNXP-logo-full-color-scaled-1-192x192.png",
+            traits={**_look(200, 0.78, "breathe", 2.9, 36.16, -86.78, "America/Chicago", 91.1, own_signal=YES), "feed_zone": "America/Chicago", "timing": "none", "guide": "wnxp",
+                    "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    "stream_text": Seen("song", ADDED, how="empty while the opening advert plays"),
+                    "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it")}),
+]
+
+# Stations that were on the air here and have left. Each keeps its whole entry, what was measured included, so
+# that bringing one back is moving its entry into STATIONS and giving it a slot (the add-station skill). Nobody
+# asks their feeds, and neither a page nor a preset gets them. A colour here is free for others to take.
+SHELF: List[Station] = [
+    # Eclectic24 is a web-only channel with no frequency of its own, so it sits on the tuning dial at KCRW's 89.9.
+    Station(OFF_AIR, "KCRW Eclectic24", "Los Angeles", "Eclectic", "256k AAC",
+            "https://streams.kcrw.com/e24_aac", "kcrw", "Music",
+            "https://cdn-profiles.tunein.com/s25510/images/logod.png",
+            traits={**_look(88, 0.85, "shimmer", 5, 34.05, -118.24, "America/Los_Angeles", 89.9, own_signal=NO), "timing": "start_only", "guide": "one_programme",
+                    "stream_text": Seen("empty", LOOKED, how="no titles, so its delay cannot be timed this way"),
+                    "opens_with_advert": _advert(0)}),
+    Station(OFF_AIR, "WFUV 90.7", "New York", "AAA", "128k MP3",
+            "https://onair.wfuv.org/onair-hi", "wfuv", "",
+            "https://cdn-profiles.tunein.com/s28907/images/logod.png",
+            traits={**_look(195, 0.78, "shimmer", 4.2, 40.86, -73.89, "America/New_York", 90.7, own_signal=YES), "scraped": YES, "timing": "start_only", "guide": "wfuv", "feed_zone": "America/New_York",
+                    "delay": _delay(60, "7 songs, 32 to 80 s; its feed gives start times to the minute only"),
+                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(1, 7)}),
+    Station(OFF_AIR, "WBGO 88.3", "Newark", "Jazz", "128k MP3",
+            "https://ais-sa8.cdnstream1.com/3629_128.mp3", "cadence", "cdfdb56e-fb92-4c34-adbc-3797f96e98b0",
+            "https://cdn-profiles.tunein.com/s27437/images/logod.jpg", bundles=("npr_cadence",),
+            traits={**_look(295, 0.64, "swing", 2.3, 40.74, -74.17, "America/New_York", 88.3, own_signal=YES), "delay": _delay(50, "2 songs, 49 and 52 s"),
+                    "stream_text": Seen("song", LOOKED, how='2 songs while its delay was timed; the three looks all showed "return to program"'),
+                    "stream_text_order": "title-artist",    # 4 songs matched against its feed, 22 Dec 2026
+                    "marks_breaks": Seen(_traits.UNKNOWN, LOOKED, how='"return to program" on every look, which may be a stuck value and not a signal'),
+                    "opens_with_advert": _advert(0)}),
+    Station(OFF_AIR, "WQXR 105.9", "New York", "Classical", "128k MP3",
+            "https://stream.wqxr.org/wqxr", "wqxr", "",
+            "https://media.wnyc.org/i/500/500/c/80/1/wqxr_1_1.png",
+            traits={**_look(350, 0.68, "swell", 7, 40.71, -74.0, "America/New_York", 105.9, own_signal=YES), "timing": "start_and_length", "guide": "wqxr", "feed_zone": "America/New_York", "artist_is": "composer",
+                    "delay": _delay(50, "3 pieces, 45 to 69 s"),
+                    "stream_text": Seen("song", LOOKED), "opens_with_advert": _advert(0)}),
 ]
 
 PRESETS: List[Station] = [s for s in STATIONS if s.is_preset]

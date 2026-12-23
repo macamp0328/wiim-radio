@@ -2,7 +2,7 @@ name: Station Feed Health
 
 on:
   schedule:
-    # Once a day (13:17 UTC) so scraped feeds and schedules like The Current's or WFUV's are caught the day they break.
+    # Once a day (13:17 UTC) so scraped feeds and schedules like The Current's or KXLU's are caught the day they break.
     - cron: "17 13 * * *"
   workflow_dispatch:
 
