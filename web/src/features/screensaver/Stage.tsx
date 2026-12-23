@@ -174,7 +174,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
             onClick={() => onTune(st)}
           >
-            <StationFace station={st} singing={state === 'playing' && !still} still={still} />
+            <StationFace station={st} singing={state === 'playing'} still={still} />
             {showsListeners(st) ? (
               <span
                 className="saver-count"
