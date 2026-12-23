@@ -53,12 +53,14 @@ export function GuideList() {
           {rows.map((row) => (
             <li key={row.slot}>
               <span className="guide-list-name">{shortName(row.name)}</span>
-              {nowThenNext(row, now).map((line, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: now, then next: the place is the key
-                <span key={i} className="guide-list-shows">
-                  {line}
-                </span>
-              ))}
+              <span className="guide-list-shows">
+                {nowThenNext(row, now).map((line, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: now, then next: the place is the key
+                  <span key={i} className="guide-list-line">
+                    {line}
+                  </span>
+                ))}
+              </span>
             </li>
           ))}
         </ul>

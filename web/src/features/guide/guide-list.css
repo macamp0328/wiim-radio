@@ -83,8 +83,9 @@
 }
 
 .guide-list-name,
-.guide-list-shows {
+.guide-list-line {
   flex: none;
+  display: block;
   overflow: hidden;
   --may-cut: ellipsis; /* one line each: the full Guide says it whole */
   text-overflow: ellipsis;
@@ -96,6 +97,30 @@
 }
 
 .guide-list-shows {
+  flex: none;
   color: var(--ink-soft);
   font: 400 var(--text-5) / var(--lh-label-clip) var(--font-label);
+}
+
+/* A short column (a phone on its side) has room for two stations only at one line each, so the show
+   on now and the next share it, and the ellipsis takes what does not fit. */
+@container (max-height: 200px) {
+  .guide-list ul {
+    --row: 44px;
+  }
+
+  .guide-list-shows {
+    overflow: hidden;
+    --may-cut: ellipsis;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .guide-list-line {
+    display: inline;
+  }
+
+  .guide-list-line + .guide-list-line::before {
+    content: ", ";
+  }
 }
