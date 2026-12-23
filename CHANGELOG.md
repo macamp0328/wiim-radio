@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v93 (23 Dec 2026): How many listen, and for how long
+
+- New: the public site keeps totals of how much it is listened to (#270): plays begun and how many listen at once, for each station and quarter of an hour, and how many plays last 3 minutes, 30 minutes and 2 hours. Totals only, kept for a year. Nobody is named, and nothing new shows on the page.
+- New: `python3 -m hosted.totals` prints them for the last days against the launch goal. It needs your AWS sign-in and only reads.
+- Changed: at most 20 listeners are counted from one address at once, so that nobody can make a crowd up. The address itself is never kept.
+
 ## v92 (23 Dec 2026): A face of its own for every station
 
 - New: every station has its own face on the screensaver (#195), a thing from its town, such as a
