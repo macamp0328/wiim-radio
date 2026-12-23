@@ -24,7 +24,7 @@ Follow these without asking again. What he says in the current conversation wins
 | Go or no-go | Up to 4 issues per question round, here in the chat. |
 | Design choices | Every option drawn, in the chat or on the Design canvas, whichever suits. |
 | Looks nobody has settled | Draw inspiration from Rafaël Rozendaal's websites, above all how they explain themselves without words: `docs/design/inspiration.md`. |
-| When to ask | At once. Do not save questions up. |
+| When to ask | At once. Do not save questions up, except while he is away (section 6). |
 | Tests on the real house | Full range, without asking. He says when he is using it; hold those tests until he says he is done. |
 
 If something new comes up that this table does not cover, ask once, then add his answer here in the next pull request.
@@ -51,7 +51,7 @@ If something new comes up that this table does not cover, ask once, then add his
 
 ## 3. Start a worker
 
-One issue, one worker, one branch, one pull request. Start it with `mcp__ccd_session__start_session`: `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `wake_when_done: true`.
+One issue, one branch, one pull request. A worker may take several issues, one after the other. Start it with `mcp__ccd_session__start_session`: `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `wake_when_done: true`.
 
 The app takes `user_asked` only in a turn that Miles's own message began. In a turn that a worker's report began it refuses: say which one is next and let him answer "start it", or propose it as a card (`own_initiative`).
 
@@ -79,6 +79,7 @@ Worker rules
 - Do not ask Miles anything and do not use question cards. If you need a choice, end your turn with
   QUESTION: the choice, 2 to 4 options, what each means for him, and your pick. If it is about looks,
   give a screenshot or a sketch of each option. First finish whatever does not depend on the answer.
+  If your brief lists more issues, put the question in your report and go on to the next one.
 - A small design gap is not a question: settle it with docs/design/inspiration.md and name the
   lesson in the pull request. A change to the agreed look is always a question.
 - After you open the pull request, bind it and turn on Auto-fix with the ccd_pr tools. Miles asked
@@ -87,6 +88,10 @@ Worker rules
   wrong or makes the code worse: reply on the pull request with the reason.
 - A bug you find in the code you are changing: fix it in this pull request. Any other bug or idea:
   search the issues first, then file one with area and size labels.
+- If your brief lists more issues, go on by yourself. Before each one read the plan limits
+  (`mcp__ccd_session_mgmt__get_usage`) and stop at 85% of the weekly limit. Start a new branch from
+  `main`, or from your earlier branch when both touch the same files. The pull request always targets
+  `main`, and says which one goes first when it builds on another.
 - Never merge, never enable auto-merge, and do not test on the real streamers unless this brief says so.
 - End each turn with STATUS: working, question, ready or stuck; the pull request; what you checked
   and what you could not; review items declined; issues filed.
@@ -95,7 +100,7 @@ Worker rules
 ## 4. While workers run
 
 - A finished turn wakes you. Its report is a claim, not proof: look at the pull request.
-- Answer a worker's question yourself when the code, the issue or this file answers it. Otherwise ask Miles at once, then send his answer in his own words with `SendMessage` to the worker's `local_...` id.
+- Answer a worker's question yourself when the code, the issue or this file answers it. Otherwise ask Miles at once (while he is away, section 6), then send his answer in his own words with `SendMessage` to the worker's `local_...` id.
 - **Always multiple choice** (`AskUserQuestion`), with your pick first. Never an open question when options can be listed.
 - **Looks are chosen by eye.** Draw every option before you ask, side by side, at phone width (his is about 427 px; the floor is 390 px) and with real station names. Use the chat for a single part. Use the Design canvas for whole screens or several rounds. When the piece is already built, use real screenshots. The options in the question carry the same names as the pictures. Where the settled design is silent, start from `docs/design/inspiration.md`, make one option the most reduced one that still works, and put every option through its first touch test. For a gesture or a motion, give Miles something he can touch, not only a picture.
 - When a worker is waiting on Miles, its place may go to another issue, as long as no more than 2 are working.
@@ -116,7 +121,7 @@ If the review did not run, review the diff yourself and say so on the pull reque
 
 Then:
 
-1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
+1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. Claude Code asks him to allow it every time: that is the `ask` rule in `.claude/settings.json`. Leave the rule alone and let him answer. While it waits you can do nothing else, so never run it when he is away (section 6).
 2. `python3 service.py wait` and `python3 -m hosted.autodeploy wait` (the public site), then the live smoke test in `.agents/skills/ship/SKILL.md`. Look at the change itself with real data, not only at whether pages answer. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
 3. Check that the issue closed, and add checks only Miles can do (his phone, his ears) to #42, or #86 for the new page.
 4. Tell the workers still building to merge `main` if the change touches their files.
@@ -133,7 +138,17 @@ A change to `hosted/template.yaml` may be held: say so to Miles before you merge
 
 **Testing on the real house:** mute first, as `AGENTS.md` describes, and put back what was there before. One test at a time, run by you or by one worker you name.
 
-## 6. Tell Miles
+## 6. When Miles is away
+
+A command that asks him holds you until he answers, and neither a worker's report nor a timer gets through. On 22 Dec 2026 one merge waited from 23:46 to 07:10, and the workers ran out of work. So, for a night or a day without him:
+
+1. **Merge nothing and ask nothing.** A question card holds you too. Park each question with its issue and ask them all when he is back. Finished pull requests wait, reviewed and tested together, and he allows them one after the other when he is back. Do not look for a way around the rule.
+2. **Give each worker its whole list before he goes**, in order, with every choice he made. No file is on two workers' lists, and each brief names the files on the other's. It goes on to the next issue without you, on a new branch from `main`. Where two issues touch the same files, the later branch starts from the earlier one: its pull request still targets `main` (the checks and the review run only for those), says which one goes first, and has its diff read again once that one is merged. Before each new issue the worker reads the plan limits (`mcp__ccd_session_mgmt__get_usage`) and stops at 85% of the weekly limit; if it cannot read them, keep its list short enough to fit.
+3. **Rehearse while he is still there.** You and each worker run one harmless command of every kind the night needs. What asks him is settled then or left out. `gh pr merge --help` asks too, so it shows whether the rule is on. Never edit the settings to get round it.
+4. **Start no new kind of command while he is away.** Put it on the list for when he is back.
+5. **A wait is a warning.** When a quick command took long to come back, look for `Emitted tool permission request` in `~/Library/Logs/Claude/main.log` before you go on.
+
+## 7. Tell Miles
 
 After each merge, one or two lines: what he would notice, and anything he has to do. When he asks where things stand, or at the end of the run, a short table: issue, state (building, in review, needs you, live), and pull request. Lead with what needs him.
 
