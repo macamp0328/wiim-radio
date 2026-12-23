@@ -167,15 +167,16 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   const now = useServerClock(5000);
   const deviceNow = useDeviceClock();
   const [x, y] = useDrift();
-  // The corner Stop (#237) is outside this screen's box: it takes the same small steps from here.
+  // The corner Stop (#237) is outside this screen's box: it takes the same small steps from here,
+  // held still or not (holding still stops the glide, not the steps).
   useEffect(() => {
     if (preview) return;
     const root = document.documentElement.style;
-    root.setProperty('--saver-drift', held ? '0px 0px' : `${x}px ${y}px`);
+    root.setProperty('--saver-drift', `${x}px ${y}px`);
     return () => {
       root.removeProperty('--saver-drift');
     };
-  }, [preview, held, x, y]);
+  }, [preview, x, y]);
   useWakeLock(!preview);
   const leaving = useLeaving(preview);
 

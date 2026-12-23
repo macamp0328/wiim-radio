@@ -185,6 +185,16 @@ describe('screensaver, what it shows', () => {
     expect(one('.saver-clock time')).toHaveTextContent('6:28 PM');
   });
 
+  it('hands the same steps to the corner Stop, held still or not', async () => {
+    stubMedia({ [REDUCED_MOTION_QUERY]: true });
+    show();
+    const step = () => document.documentElement.style.getPropertyValue('--saver-drift');
+    const home = step();
+    await wait(DRIFT_MS);
+    expect(step()).not.toBe(home);
+    expect(step()).toBe((one('.saver-drift') as HTMLElement).style.translate);
+  });
+
   it('drifts the whole picture a few pixels every two minutes, round a loop', async () => {
     show();
     const where = () => (one('.saver-drift') as HTMLElement).style.translate;
