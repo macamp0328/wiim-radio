@@ -127,7 +127,7 @@ only adds a thinner column beside it (`shell.css`), so nothing is mounted again 
 changes width, and the tray reads `--keys-across` and the gaps from the shell (four keys in a row,
 five from 1020 px). On a phone on its side (700 px wide or more, 480 high or less) the deck's boxes
 step aside (`display: contents`): the strip heads the column, the stations are one row that slides
-sideways, and nothing scrolls up or down. Beside the column the strip is one height in every state;
+sideways, and the deck never scrolls up or down. Beside the column the strip is one height in every state;
 an upright phone's folds when nothing plays, and no key moves either way.
 
 A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
