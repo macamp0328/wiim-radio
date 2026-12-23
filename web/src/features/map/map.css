@@ -104,7 +104,7 @@
 }
 
 .map-route-signal {
-  stroke: var(--red-hot);
+  stroke: var(--st-neon); /* the route is the station's */
   stroke-width: 4;
   stroke-dasharray: 10 8;
 }
@@ -155,7 +155,7 @@
 }
 
 .map-door {
-  fill: var(--amber);
+  fill: var(--led-amber); /* a lit window */
 }
 
 .map-label {
@@ -218,13 +218,7 @@
   border-radius: 11px;
   font-size: var(--text-1);
   box-shadow:
-    0 0 0 var(--border) var(--red-hot),
-    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
-}
-
-.map-chip[data-state="tuning"] .map-chip-face {
-  box-shadow:
-    0 0 0 var(--border) var(--amber),
+    0 0 0 var(--border) var(--st-neon),
     0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
@@ -233,7 +227,7 @@
 }
 
 /*
- * How many are listening (#278): the keys' pink bubble, made smaller. It hangs off the face's bottom
+ * How many are listening (#278): the keys' listener bubble, made smaller. It hangs off the face's bottom
  * right corner, clear of the letters above and of the hat on top.
  */
 .map-count {
@@ -246,7 +240,7 @@
   padding: 0 3px;
   border: var(--border-fine) solid var(--ink);
   border-radius: 8px;
-  background: var(--pink);
+  background: var(--key-cream);
   color: var(--ink);
   font: 400 var(--text-2) / 12px var(--font-label);
   text-align: center;
@@ -269,11 +263,7 @@
   right: 32px;
 }
 
-.key.map-saver[data-tone="pink"] {
-  /* The Screensaver key is the bright pink, not the pale one of a saved song. */
-  --key-face: var(--pink);
-  --key-lip: var(--pink);
-  --key-side: var(--pink-deep);
+.key.map-saver {
   position: absolute;
   bottom: 9px;
   left: 3px;

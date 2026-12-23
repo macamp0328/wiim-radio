@@ -134,6 +134,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
           <g
             key={focus.slot}
             className="saver-route"
+            style={stationStyle(focus.look)}
             data-state={tuning ? 'tuning' : 'playing'}
             data-to={focus.slot}
           >

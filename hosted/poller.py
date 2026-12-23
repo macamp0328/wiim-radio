@@ -167,6 +167,8 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     try:                                        # a fault in the guide costs the show and nothing else
         if error is None:
             info = live.with_guide_show(guide, st, heard, at)
+        elif isinstance(error, nowplaying.AdvertAgain):
+            info = live.during_advert(guide, st, previous.get("entry"), at)
         on = live.on_and_next(guide, st, at)
     except Exception as e:
         _fault(f"{st.name}: the programme guide went wrong", e)

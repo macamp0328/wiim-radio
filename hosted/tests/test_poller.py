@@ -268,6 +268,25 @@ class Rounds(unittest.TestCase):
             pass
         self.assertGreaterEqual(sum(waits), 10)
 
+    def test_the_turn_is_never_free_between_a_request_and_its_gap(self):
+        with mock.patch.object(guest, "_asked", {}), guest.kept_in(self.store), \
+                mock.patch.object(self.store.table, "put", wraps=self.store.table.put) as put:
+            with guest.visit("spinitron.com"):
+                self.now += 5
+        ends = [call.args[3] for call in put.call_args_list]
+        self.assertEqual(ends, [self.now - 5 + 31, self.now + 11])      # taken, then the gap: no write that frees it
+
+    def test_a_show_that_ends_while_adverts_repeat_leaves_the_card(self):
+        guide = {"now": "Morning Show"}
+        self.says["One FM"] = {"note": nowplaying.NOTHING}
+        with mock.patch.object(schedule.Guide, "on_now", lambda *_: {"title": guide["now"]}):
+            self.round()
+            self.assertEqual(self.entry()["info"]["title"], "Morning Show")
+            self.says["One FM"] = nowplaying.AdvertAgain()
+            guide["now"] = "Midday Show"
+            self.round()
+        self.assertEqual(self.entry()["info"]["title"], "Midday Show")
+
     def test_the_same_answer_twice_logs_one_song_and_keeps_when_it_was_first_heard(self):
         self.says["One FM"] = song("Puppet")
         self.assertEqual(self.round()["logged"], 1)

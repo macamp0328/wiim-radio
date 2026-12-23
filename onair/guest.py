@@ -21,7 +21,7 @@ import threading
 import time
 import urllib.error
 from datetime import timezone
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Callable, Dict, Iterator, Optional
 
 GAPS = {"spinitron.com": 10.0}      # seconds between two requests; a site not named here needs none
 REFUSALS = {401: 3600, 403: 3600, 429: 600, 451: 3600, 503: 600}    # status -> the first wait, in seconds
@@ -37,6 +37,15 @@ _refused: Dict[str, dict] = {}              # site -> {"until", "times", "code"}
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
+
+
+def _share(what: str, write: Callable[[], Any]) -> None:
+    """Write something for the other functions. The site has answered by now, so a table that will not
+    take it is said in the log and costs that answer nothing. A turn not ended runs out by itself."""
+    try:
+        write()
+    except Exception as e:
+        print(f"{what} could not be kept in the table: {type(e).__name__}: {e}", flush=True)
 
 
 class Refused(Exception):
@@ -74,16 +83,18 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
         wait = min(LONGEST_WAIT, max(REFUSALS[e.code] * 2 ** min(times - 1, 10), _retry_after(e)))
         _refused[site] = row = {"until": round(now + wait), "times": times, "code": e.code}
     print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.", flush=True)
-    if _store:
-        _store.put_refusal(site, row)
+    store = _store
+    if store:
+        _share(f"{site}'s refusal", lambda: store.put_refusal(site, row))
 
 
 def _note_welcome(site: str) -> None:
     with _lock:
         if not _refused.pop(site, None):
             return
-    if _store:
-        _store.put_refusal(site, None)
+    store = _store
+    if store:
+        _share(f"{site}'s welcome", lambda: store.put_refusal(site, None))
 
 
 def _wait_for_turn(site: str) -> Optional[str]:
@@ -105,9 +116,10 @@ def _wait_for_turn(site: str) -> Optional[str]:
 
 
 def _end_turn(site: str, token: str) -> None:
-    """The gap between functions runs from when the request ended, not from when it began."""
-    _store.release(f"turn at {site}", token)
-    _store.claim(f"turn at {site}", GAPS[site])
+    """The gap between functions runs from when the request ended, not from when it began. The turn
+    itself becomes the gap, in one write: given back first, another function could take it in between."""
+    store = _store
+    _share(f"The gap at {site}", lambda: store.hold(f"turn at {site}", token, GAPS[site]))
 
 
 def once(job: str, every: float) -> bool:

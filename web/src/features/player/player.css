@@ -26,7 +26,7 @@
   padding: 0 var(--pad);
   border: 0;
   border-radius: 10px 4px 4px 10px;
-  background: var(--faceplate);
+  background: var(--switch-off);
   box-shadow: var(--raised);
   color: var(--ink);
   font: 400 var(--text-6) / 1 var(--font-label);
@@ -48,9 +48,9 @@
   }
 }
 
-/* The chosen side stays down, in amber. */
+/* The chosen side is white and stays down; the other is shaded. */
 .player-key[aria-pressed="true"] {
-  background: var(--amber);
+  background: var(--well-white);
   box-shadow: var(--sunk);
   transform: translateY(round(7px, var(--px)));
 }

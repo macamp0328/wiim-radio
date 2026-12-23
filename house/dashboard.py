@@ -1505,7 +1505,13 @@ class Handler(BaseHTTPRequestHandler):
         play = re.fullmatch(r"/api/play/(\d{1,3})", path)
         try:
             if play and int(play.group(1)) in BY_SLOT:
-                self._send(200, DEVICES.switch_to(int(play.group(1))))
+                # The page says which station it means: after a lineup change the key may be another's. A
+                # caller that names none (a script, an older page) gets whatever is in the slot.
+                slot, name = int(play.group(1)), self._read_json().get("name")
+                if name and name != BY_SLOT[slot].name:
+                    self._send(409, {"ok": False, "error": "The stations have changed. Try again."})
+                    return
+                self._send(200, DEVICES.switch_to(slot))
             elif path == "/api/stop":
                 DEVICES.stop_everywhere()
                 self._send(200, {"ok": True})

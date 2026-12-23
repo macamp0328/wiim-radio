@@ -296,9 +296,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
           }}
         />
 
-        <Key tone="amber" className="saver-back">
-          {backLabel(preview ? null : returnAddress())}
-        </Key>
+        <Key className="saver-back">{backLabel(preview ? null : returnAddress())}</Key>
       </div>
     </div>
   );

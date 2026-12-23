@@ -63,11 +63,10 @@ describe('type can be read on what it sits on (WCAG AA)', () => {
     ['ink', 'paper'],
     ['ink', 'tray'],
     ['ink', 'key-cream'],
-    ['ink', 'teal'],
-    ['ink', 'red'],
-    ['ink', 'amber'],
-    ['ink', 'saved-pink'],
-    ['ink', 'pink'],
+    ['ink', 'well-white'],
+    ['ink', 'switch-off'],
+    ['key-cream', 'red'],
+    ['key-cream', 'red-deep'],
     ['ink', 'ok-green'],
     ['ink', 'amber-pale'],
     ['ink', 'red-pale'],
@@ -113,9 +112,15 @@ describe('type can be read on what it sits on (WCAG AA)', () => {
 
   it('a faded key keeps its words, in every tone and hue', () => {
     const faded = colour('ink-faded');
-    for (const tone of ['key-cream', 'teal', 'red', 'amber', 'saved-pink']) {
+    // the dark keys are laid thinner than the pale ones (parts.css)
+    for (const [tone, over] of [
+      ['key-cream', 0.35],
+      ['well-white', 0.35],
+      ['red', 0.18],
+      ['ink', 0.18],
+    ] as const) {
       expect(
-        contrast(faded, lay(colour(tone), colour('faceplate'), 0.35)),
+        contrast(faded, lay(colour(tone), colour('faceplate'), over)),
         tone,
       ).toBeGreaterThanOrEqual(4.5);
     }

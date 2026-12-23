@@ -41,6 +41,24 @@ measures most of it.
 - The two deck typefaces travel inside the style sheet, and the page waits for them to be read, so no
   word is drawn in a stand-in and changes width afterwards.
 
+### Only the stations have colour, 23 Dec 2026 (#228)
+
+Shown three ways to stop the page's own colours looking like stations
+([the drawings](drawings/228-station-colours/README.md)), Miles picked A, "only the stations have
+colour". This overrides the colours of the page's own parts in the pictures and sections here.
+
+- **A colour you see means that station.** The page's keys are cream. Stop alone keeps a colour, a
+  dark red no station can have. The chosen side of a switch is white and pressed in, and a saved
+  heart is dark.
+- **Lamps, words on the dark readouts and the keyboard's focus ring are not counted:** they mean the
+  same on every station. So the drawing has it.
+- **How close is too close** is measured, in [`tokens.md`](tokens.md), "Only the stations have
+  colour". A new station never needs checking against the page.
+- **One exception, on purpose: the screensaver's rainbow.** Its sunburst, its rings and the shadow
+  under the song's title keep four colours turned from the playing station's hue, some of which
+  look like other stations. Shown that beside the station's own colour alone, Miles kept the
+  rainbow (23 Dec 2026).
+
 ## 2. The ON AIR light (A, B, C, #69)
 
 - "Lets move the on air light concept, and use that in the top left. So its animated and glows

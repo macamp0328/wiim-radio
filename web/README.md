@@ -156,7 +156,7 @@ colour: the tokens are in `tokens.css`, and `pixel.ts` keeps borders even on a p
 
 | Part | Props | Notes |
 | --- | --- | --- |
-| `Key` | `tone` (`cream` `teal` `red` `amber` `pink`), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (12 px for `deep`, 9 px for `tall`), pale but readable when `disabled`. `::before` is its press area. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
+| `Key` | `tone` (`cream`; `red` is Stop's alone; `white` a latched Save; `ink` a key asking again), `station` (a `{hue, lightness}` look), `depth` (`deep` station key, `tall` default, `low` More key, `flat` list-row icon key), `latched`, `stack` (icon over label), `font` (`name` or `label`), `flush`, plus any button prop | A real `<button>`. Raised, held down while pressed, latched down (12 px for `deep`, 9 px for `tall`), pale but readable when `disabled`. `::before` is its press area. A boolean `latched` also sets `aria-pressed`. Keys draw their own 3 px outline and neighbours never share one. |
 | `KeyLink` | the same without `latched`, and `href` | The same key as an `<a>` |
 | `Panel` | `tone` (`panel` `strip` `tray`), `as` | The inset panel |
 | `Well`, `Readout` | `tone` (`dark` `white`), (`green` `teal`, and `cream` `sand` for a programme) | The black readout box and its kinds of type; the white logo square |

@@ -19,7 +19,7 @@ import {
   STEADY_MS,
   type Store,
 } from './store';
-import type { GuideAnswer, HistoryAnswer, NowAnswer } from './types';
+import type { GuideAnswer, HistoryAnswer, NowAnswer, Station } from './types';
 
 const clock = () => BASE_NOW;
 const made: Store[] = [];
@@ -265,6 +265,34 @@ describe('playing in the house', () => {
       kind: 'error',
     });
     expect(s.getSnapshot().switching).toMatchObject({ slot: 9 });
+  });
+
+  it('names the station it means, and looks again when the lineup has moved on', async () => {
+    const old = fixedNow();
+    const [one, two] = old.stations as [Station, Station];
+    const swapped = [
+      { ...two, slot: one.slot },
+      { ...one, slot: two.slot },
+      ...old.stations.slice(2),
+    ];
+    const asked: [number, string][] = [];
+    const client = fakeClient({
+      play: async (slot, name) => {
+        asked.push([slot, name]);
+        const message = 'The stations have changed. Try again.';
+        return { ok: false, error: { kind: 'http', message, status: 409 } };
+      },
+      now: async () => ({
+        ok: true,
+        data: { ...fixedNow(), stations: asked.length ? swapped : old.stations },
+      }),
+    });
+    const s = createStoreOn(client);
+    await vi.waitFor(() => expect(s.getSnapshot().ready).toBe(true));
+    await s.getSnapshot().actions.play(one.slot);
+    expect(asked).toEqual([[one.slot, one.name]]);
+    expect(s.getSnapshot().toast?.message).toBe('The stations have changed. Try again.');
+    expect(s.getSnapshot().stations[0]?.name).toBe(two.name);
   });
 
   it('warns when the music plays but a streamer would not join', async () => {

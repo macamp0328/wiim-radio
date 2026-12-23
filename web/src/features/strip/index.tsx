@@ -127,12 +127,7 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
           <Led tone="off" size={13} />
           <span>No speakers are on</span>
           {/* Only chooses where it plays. It does not start anything. */}
-          <Key
-            className="strip-phone"
-            tone="amber"
-            depth="flat"
-            onClick={() => actions.setMode('phone')}
-          >
+          <Key className="strip-phone" depth="flat" onClick={() => actions.setMode('phone')}>
             This {deviceWord()}
           </Key>
         </div>
@@ -192,7 +187,6 @@ function Filled({
           // more lies on no words, and nothing has to move for it.
           <Key
             className="strip-play"
-            tone="amber"
             depth="flat"
             stack
             flush

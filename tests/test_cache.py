@@ -200,6 +200,21 @@ class AdvertPassedUpTests(unittest.TestCase):
         health = cache.health()[0]
         self.assertEqual((health["state"], health["failing_since"]), ("ok", None))
 
+    def test_a_show_gives_way_to_the_one_on_now_and_a_song_stays(self):
+        st, advert = Station(1, "X", "City", "tag", "q", "https://example.org/1", "icy"), dashboard.nowplaying.AdvertAgain()
+        nothing, song = {"note": dashboard.nowplaying.NOTHING}, {"title": "T", "artist": "A"}
+        guide = mock.Mock(on_now=lambda st, at: {"title": "Morning" if at < 100 else "Midday"} if at < 200 else None)
+
+        def later(entry, at):
+            return live.settle(entry, at, live.during_advert(guide, st, entry, at), {}, advert)["info"]
+
+        show = live.settle(None, 5.0, live.with_guide_show(guide, st, nothing, 5.0), nothing)
+        self.assertEqual([later(show, at).get("title") for at in (50, 150)], ["Morning", "Midday"])
+        self.assertEqual(later(show, 250), nothing)             # and nothing known is on after it
+        held = live.settle(None, 5.0, live.with_guide_show(guide, st, song, 5.0), song)
+        self.assertEqual(later(held, 150), {**song, "show": "Morning"})
+        self.assertEqual(later(None, 150)["title"], "Midday")
+
     def test_with_nothing_heard_yet_the_card_says_so(self):
         entry = live.settle(None, 5.0, {}, {}, dashboard.nowplaying.AdvertAgain())
         self.assertEqual(entry["info"], {"note": dashboard.nowplaying.NOTHING})

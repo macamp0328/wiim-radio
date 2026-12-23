@@ -247,6 +247,8 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
       const slot = Number(play[1]);
       const st = state.now.stations.find((s) => s.slot === slot);
       if (!st) return json({ ok: false, error: 'No such station or action' }, 404);
+      if (body.name && body.name !== st.name)
+        return json({ ok: false, error: 'The stations have changed. Try again.' }, 409);
       const lead = leader();
       if (!devices || !lead)
         return json({ ok: false, error: 'No streamer found on the network' }, 502);

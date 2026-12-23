@@ -447,15 +447,15 @@
 }
 
 .stkey-lamp[data-lamp="on"] {
-  background: var(--red-hot);
-  box-shadow: 0 0 10px 3px var(--red-hot);
+  background: var(--led-red);
+  box-shadow: 0 0 10px 3px var(--led-red);
 }
 
 .stkey-lamp[data-lamp="on"]::after {
   /* a live ring: only the playing station's lamp moves at rest */
   position: absolute;
   inset: -4px;
-  border: var(--border-mid) solid var(--red-hot);
+  border: var(--border-mid) solid var(--led-red);
   border-radius: 50%;
   content: "";
   opacity: 0;
@@ -583,7 +583,7 @@
   padding: 0 4px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 11px;
-  background: var(--pink);
+  background: var(--key-cream);
   font: 400 var(--text-5) / 18px var(--font-label);
   text-align: center;
   pointer-events: none;
