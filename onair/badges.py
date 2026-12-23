@@ -61,7 +61,7 @@ _MESSIAH_NUMBERS = re.compile(
     r"\b(?:sinfon(?:y|ia)|overture|comfort ye|every valley|and the glory of the lord|thus saith the lord|"
     r"but who may abide|and he shall purify|behold,? a virgin|o thou that tellest|for behold,? darkness|"
     r"the people that walked|for unto us|then shall the eyes|come unto him|pifa|pastoral(?:e)? symphony|sinfonia pastorale|"
-    r"there were shepherds|and the angel said|glory to god|rejoice greatly|he shall feed|"
+    r"there were shepherds|and the angel said|angel of the lord|suddenly there was|glory to god|rejoice greatly|he shall feed|"
     r"his yoke is easy|hallelujah)\b|\bp(?:ar)?t\.? ?(?:1|i|one)\b")
 _MESSIAH_WHOLE = re.compile(
     r"\W*(?:(?:george fri?der(?:ic|ick|ik) )?ha?e?ndel(?:'s)?\W+)?(?:the )?messiah"

@@ -137,7 +137,9 @@ class MessiahTests(unittest.TestCase):
                       "Messiah: Thus Saith the Lord", "Messiah: But Who May Abide",
                       "Messiah: And He Shall Purify", "Messiah: For Behold, Darkness Shall Cover the Earth",
                       "Messiah: Then Shall the Eyes of the Blind", "Messiah: Come Unto Him",
-                      "Messiah: Sinfony", "Messiah: Overture", "Messiah, Pt. 1", "Messiah: Pt 1",
+                      "Messiah: Sinfony", "Messiah: Overture",
+                      "Messiah: And Lo, the Angel of the Lord Came Upon Them",
+                      "Messiah: And Suddenly There Was With the Angel", "Messiah, Pt. 1", "Messiah: Pt 1",
                       "Messiah: Part 1", "Messiah", "The Messiah", "Messiah, HWV 56 (highlights)",
                       "Handel's Messiah"):
             self.assertTrue(self.merry(title), title)
