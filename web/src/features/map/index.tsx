@@ -265,7 +265,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                   <text
                     className="map-label"
                     x={house.labelX}
-                    y={house.above ? house.y - 14 : house.y + 27}
+                    y={house.y + (house.beside ? 6 : house.above ? -14 : 27)}
                   >
                     {homeWords}
                   </text>

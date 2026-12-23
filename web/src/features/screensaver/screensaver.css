@@ -244,23 +244,17 @@
   z-index: 3;
 }
 
+/* A head of its own (faces/), in a round box so that the ring of the one on air is round. */
 .saver-face {
+  --face-line: max(2px, 0.6cqw);
+
   position: relative;
   display: block;
-  width: max(20px, 6.4cqw);
+  width: max(27px, 8cqw);
   aspect-ratio: 1;
-  border: round(down, max(2.5px, 0.73cqw), var(--px)) solid var(--ink);
-  border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
-  background: var(--st-face);
-  box-shadow: 0 3px 0 var(--drop);
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 0 var(--drop));
   transition: width 0.25s;
-}
-
-.saver-face > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: var(--ink);
 }
 
 .saver-spot[data-state="playing"] .saver-face,
@@ -271,11 +265,8 @@
     0 0 0 var(--saver-edge) var(--ink);
 }
 
-.saver-spot[data-state="playing"] .saver-face {
-  animation: saver-bob 0.5s ease-in-out infinite;
-}
-
 .saver-spot[data-state="tuning"] .saver-face {
+  width: max(38px, 12cqw);
   animation: saver-hunt 0.8s ease-out infinite;
 }
 
@@ -288,12 +279,15 @@
  * not on the face, so it stands still while the face sings.
  */
 .saver-spot {
-  --saver-size: max(20px, 6.4cqw);
+  --saver-size: max(27px, 8cqw);
 }
 
-.saver-spot[data-state="playing"],
-.saver-spot[data-state="tuning"] {
+.saver-spot[data-state="playing"] {
   --saver-size: max(32px, 11.6cqw);
+}
+
+.saver-spot[data-state="tuning"] {
+  --saver-size: max(38px, 12cqw);
 }
 
 .saver-count {
@@ -879,6 +873,8 @@
 .saver[data-still="true"] .saver-drift,
 .saver[data-still="true"] .saver-sun,
 .saver[data-still="true"] .saver-face,
+.saver[data-still="true"] .face-body,
+.saver[data-still="true"] .face-body *,
 .saver[data-still="true"] .santa-bobble,
 .saver[data-still="true"] .saver-route path {
   animation: none;
@@ -900,13 +896,6 @@
 @keyframes saver-spin {
   to {
     rotate: 360deg;
-  }
-}
-
-@keyframes saver-bob {
-  50% {
-    translate: 0 -12%;
-    scale: 1.1;
   }
 }
 

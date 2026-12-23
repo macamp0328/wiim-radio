@@ -9,6 +9,7 @@ import {
   ON_A_PIN,
   WithSet,
 } from '../map/samples';
+import { FaceSheet } from './faces/FaceSheet';
 import Screensaver from './index';
 
 /** The screensaver fills its window, so here it fills a box the size of one. */
@@ -68,6 +69,20 @@ export default defineBench({
     {
       name: 'Santa hats on a few stations',
       render: () => <WithSet make={() => christmas(A_FEW)}>{phone}</WithSet>,
+    },
+    { name: 'Faces at rest', sample: 'house', width: 'wide', render: () => <FaceSheet /> },
+    { name: 'Faces singing', sample: 'house', width: 'wide', render: () => <FaceSheet singing /> },
+    {
+      name: 'Faces of new stations',
+      sample: 'house',
+      width: 'wide',
+      render: () => <FaceSheet newcomers />,
+    },
+    {
+      name: 'Faces with Santa hats and numbers',
+      sample: 'house',
+      width: 'wide',
+      render: () => <FaceSheet hats />,
     },
     { name: 'Reduce motion', sample: 'house', render: () => <Room still /> },
     { name: 'A short phone', sample: 'padded', render: () => <Room height={640} /> },

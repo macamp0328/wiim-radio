@@ -64,13 +64,13 @@ export function countSides(
   room: Box,
   blocked: readonly Box[] = [],
 ): Map<string, Side> {
-  const taken: Box[] = [...blocked];
-  for (const m of markers) {
-    taken.push(face(m));
-    if (m.hat) taken.push(hat(m));
-  }
+  // What a number must not cover, and the hats' generous boxes, which it may clip.
+  const solid: Box[] = [...blocked, ...markers.map(face)];
+  const soft = markers.filter((m) => m.hat).map(hat);
   const sides = new Map<string, Side>();
-  for (const m of markers) {
+  const bubbles = new Map<string, Box>();
+  // Twice round: the second time each number knows where the ones after it went.
+  for (const m of [...markers, ...markers]) {
     const { count } = m;
     if (count === null) continue;
     const own = face(m);
@@ -78,12 +78,17 @@ export function countSides(
       const b = bubble(m, count, side);
       const outside = (b.right - b.left) * HIGH - overlap(b, room);
       // Its own chip and hat do not count against it: it hangs on the one, under the other.
-      const mine = overlap(b, own) + (m.hat ? overlap(b, hat(m)) : 0);
-      return taken.reduce((sum, t) => sum + overlap(b, t), 4 * outside - mine);
+      const mine = 3 * overlap(b, own) + (m.hat ? overlap(b, hat(m)) : 0);
+      let sum = 4 * outside - mine;
+      for (const t of soft) sum += overlap(b, t);
+      // A number on a face or on another number cannot be read, so those count for more.
+      for (const t of solid) sum += 3 * overlap(b, t);
+      for (const [id, other] of bubbles) if (id !== m.id) sum += 3 * overlap(b, other);
+      return sum;
     };
     const side: Side = cost('left') < cost('right') - 1 ? 'left' : 'right';
     sides.set(m.id, side);
-    taken.push(bubble(m, count, side));
+    bubbles.set(m.id, bubble(m, count, side));
   }
   return sides;
 }

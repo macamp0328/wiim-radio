@@ -8,9 +8,18 @@ import { showsListeners } from '../keys/what';
 import { countSides } from '../map/counts';
 import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
 import { useUnit } from '../map/measure';
-import { type HatLook, hatLook, SantaHat } from '../map/SantaHat';
-import { faceSizes, frameFor, layOut, routePath, type Site } from '../map/spread';
+import {
+  faceSizes,
+  frameFor,
+  houseBody,
+  layOut,
+  routePath,
+  type Site,
+  WORDS_HALF,
+  wordsRect,
+} from '../map/spread';
 import { tuneName } from '../map/words';
+import { StationFace } from './faces/StationFace';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -29,25 +38,6 @@ export interface StageProps {
 }
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
-
-function Face({ singing, hat, swing }: { singing: boolean; hat: HatLook | null; swing: boolean }) {
-  return (
-    <span className="saver-face" aria-hidden="true">
-      <svg viewBox="0 0 22 22" aria-hidden="true">
-        <circle cx="7.6" cy="9" r={singing ? 1.7 : 1.5} />
-        <circle cx="14.4" cy="9" r={singing ? 1.7 : 1.5} />
-        {singing ? (
-          <ellipse cx="11" cy="15.4" rx="2.4" ry="3.3" />
-        ) : (
-          <ellipse cx="11" cy="15" rx="1.4" ry="1.7" />
-        )}
-      </svg>
-      {hat ? (
-        <SantaHat look={hat} x={hat.side > 0 ? '44%' : '56%'} y="7%" width="128%" swing={swing} />
-      ) : null}
-    </span>
-  );
-}
 
 export function Stage({ stations, focus, tuning, listener, to, still, busy, onTune }: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
@@ -72,8 +62,8 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
   const wide = MAP_WIDTH / unit;
   const sides = countSides(
     placed.map(({ st, spot: s }) => {
-      const half =
-        st.slot === focus?.slot ? Math.max(32, 0.116 * wide) / 2 : Math.max(20, 0.064 * wide) / 2;
+      const onAir = tuning ? Math.max(38, 0.12 * wide) : Math.max(32, 0.116 * wide);
+      const half = (st.slot === focus?.slot ? onAir : Math.max(27, 0.08 * wide)) / 2;
       return {
         id: String(st.slot),
         x: s.chip.x / unit,
@@ -85,6 +75,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
       };
     }),
     { left: -10, top: -10, right: wide + 10, bottom: height / unit + 10 },
+    // no number on the house or its words
+    house
+      ? [houseBody(house), wordsRect(house, WORDS_HALF)].map((r) => ({
+          left: r.left / unit,
+          top: (r.top - top) / unit,
+          right: r.right / unit,
+          bottom: (r.bottom - top) / unit,
+        }))
+      : [],
   );
   const live = Boolean(focus) && !tuning;
   const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
@@ -161,13 +160,22 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
         ))}
         {house ? (
           <g className="saver-home" data-off={house.off ? 'true' : undefined}>
+            {house.from ? (
+              <>
+                <path
+                  className="saver-leader"
+                  d={`M${house.from.x} ${house.from.y}L${house.x} ${house.y}`}
+                />
+                <circle className="saver-pin" cx={house.from.x} cy={house.from.y} r={2.5} />
+              </>
+            ) : null}
             <path
               className="saver-house"
               transform={`translate(${house.x} ${house.y})`}
               d="M-10 2L0 -9L10 2V11H-10Z"
             />
             <rect className="saver-door" x={house.x - 3} y={house.y + 4} width={6} height={7} />
-            <text x={house.labelX} y={house.above ? house.y - 14 : house.y + 26}>
+            <text x={house.labelX} y={house.y + (house.beside ? 6 : house.above ? -14 : 26)}>
               {house.off ? 'Far off' : `Your ${to}`}
             </text>
           </g>
@@ -193,11 +201,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
             onClick={() => onTune(st)}
           >
-            <Face
-              singing={state === 'playing'}
-              hat={wearsTree(st) ? hatLook(st.slot) : null}
-              swing={state === 'playing' && !still}
-            />
+            <StationFace station={st} singing={state === 'playing'} still={still} />
             {showsListeners(st) ? (
               <span
                 className="saver-count"

@@ -123,10 +123,19 @@ own 3 px outline and the gap between keys is tray, not ink.
 ### The Santa hat
 
 On a chip and on a screensaver face (`features/map/SantaHat.tsx`), placed by the middle of its brim
-so that another head shape can wear it. 29 px wide on a chip and 40 on the chip on air; 128% of a
-face's width. Seven shapes, each leaning left or right, with a smooth, fluffy or holly band, tilted
+so that another head shape can wear it. 29 px wide on a chip and 40 on the chip on air; on a face,
+each head has its own place, width and tilt for it, clear of the eyes and mouth. Seven shapes, each leaning left or right, with a smooth, fluffy or holly band, tilted
 2 to 18 degrees. Red `#d4182f`, white fur `#fffdf6`, ink outline; the holly is the tree's green. It
 takes no taps. Only the bobble on the station on air swings (1 s each way, 16 degrees).
+
+### The screensaver's faces
+
+One head for each station (`features/screensaver/faces/`), drawn in a 100 unit box: the station's
+own gradient (the key face's, at its hue), ink outline 2 px (0.6% of the map when larger), 27 px
+wide (8% of the map when larger), 32 on air (11.6%) and 38 tuning. No border or blob behind it; the
+one on air has a white and ink ring. Only the singing face moves, by its head's own dance (and the
+bat's wings, the sun's rays, the bell's clapper, the coffee's steam). "Reduce motion" and `still`
+hold it, and it keeps its open mouth.
 
 ### The listener number by a station
 
@@ -238,7 +247,7 @@ the `look` of each row in `/api/now`. This table stays as the design record.
 | The map's route | `flow` | 4 s, linear, forever |
 | The screensaver's rings | `srings` | 3.2 s, linear, forever |
 | The screensaver's sunburst | `sspin` | 120 s a turn |
-| The playing face | `sbob`, with notes rising on `snote` | 0.5 s; 2.4 s |
+| The playing face | The sketch's `sbob`, since #195 each head's own dance; notes rising on `snote` | 0.5 s to 2.8 s; 2.4 s |
 | The "Also on air" ticker | `stick` | 80 s a pass |
 
 ### Tuning in

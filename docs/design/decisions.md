@@ -297,6 +297,17 @@ A row for the screensaver is there instead, and it comes first.
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
+- **A face of its own for every station** (#195, 23 Dec 2026): of three drawn sets he picked "B, its
+  town" ("I like B"): a thing from the station's town, at rest and singing. A face belongs to the
+  station (its call sign), never to its slot. A station nobody has drawn gets a lumpy radio creature
+  with an aerial, shaped by its place on the dial and the map, its eyes and mouth by its light.
+  A face that cannot stand near its city goes out over the sea, not over another state ("New York
+  out of Maine"), with no station moved by hand. The keys' own `FaceIcon` stays the plain face.
+- **"Fix New York first"** (#195, 23 Dec 2026, on seeing the faces): for a listener in the
+  north-east, no New York face on New England and no station's line through the house or its words.
+  Where the house placed first would be struck, the faces are placed first and the house after them,
+  further out if need be, with a dot and a line at the listener's own place. Screensaver only, and
+  390 px wide and up: at 320 there is not the room.
 - How it comes on: "Both" (its key on the map, and by itself when idle). Since #192 there are more
   ways in: a row in More, and the playing station's logo on the now-playing strip.
 - The idle timer: "5 min, only while playing".
