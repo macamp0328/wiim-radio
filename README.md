@@ -217,6 +217,10 @@ is paused and has a **Play** key where the station's picture was (the station's 
 start it again too). A dropped stream is tried again by itself, and only if that fails does the
 page say the signal is lost, with **Try again**.
 
+A page left open picks up a newer version by itself the next time you come back to it, without a
+word. Never while it is playing, or within an hour of a pause, or while you are in the middle of
+something.
+
 ### Saving and sharing songs
 
 **Save** and **Share**, along the bottom, act on the song that is playing. Every row of a
