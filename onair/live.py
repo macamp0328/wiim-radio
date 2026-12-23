@@ -67,6 +67,8 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
+    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: it says nothing
+    new, so the previous answer stands for as long as that goes on (a finished song still leaves the card).
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either."""
@@ -78,6 +80,8 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
             if song != last["song"]:
                 last = {"song": song, "since": at}
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
+    if isinstance(error, nowplaying.AdvertAgain):
+        return dict(previous) if previous else {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
     return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
@@ -111,6 +115,8 @@ def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = N
                   error: Optional[Exception] = None) -> dict:
     """The feed's health after the same look."""
     h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
+    if isinstance(error, nowplaying.AdvertAgain):
+        return h                        # nothing was learnt about the feed, good or bad
     if error is None:
         h.update(good=at, failing_since=None, error="")
         if (heard or {}).get("title"):
