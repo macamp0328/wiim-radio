@@ -168,7 +168,7 @@ class Quiet:
         except wiim.WiiMError:
             stopped = False
         if not stopped:
-            self.say(f"  {called(leader)} did not stop: everything is left muted. Stop it, then unmute by hand.")
+            self.say(f"  {called(leader)} may not have stopped: everything is left muted. See that it has, then unmute by hand.")
             return
         try:
             self.take_in()                          # one that joined just as it stopped

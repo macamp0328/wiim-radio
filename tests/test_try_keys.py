@@ -138,6 +138,8 @@ class SafetyTests(Case):
     def test_put_back_after_an_error_ctrl_c_a_kill_or_a_closed_terminal(self):
         def gone():
             raise wiim.WiiMError("gone")
+        # A job started in the background by a script ignores Ctrl-C, and so would this test in it.
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         for how, error in ((gone, wiim.WiiMError), *((lambda n=n: signal.raise_signal(n) or {}, KeyboardInterrupt)
                                                      for n in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP))):
             self.setUp()
@@ -156,6 +158,7 @@ class SafetyTests(Case):
             return self.post(path, body)
         self.go(post=broken)
         self.assertTrue(self.leader.muted and self.mini.muted)
+        self.assertEqual(self.leader.state, "stop")                 # told to all the same
         self.assertIn("left muted", self.said[1])
         self.assertIn("NOT AS BEFORE", self.said[-1])
 
@@ -163,6 +166,7 @@ class SafetyTests(Case):
         with mock.patch.object(tk, "wait", side_effect=lambda jobs, seconds: mock.Mock(done=seconds != tk.ANSWER)):
             self.go()
         self.assertTrue(self.leader.muted and self.mini.muted)
+        self.assertEqual(self.leader.state, "stop")
 
     def test_a_dashboard_that_has_gone_can_start_nothing(self):
         def gone(path, body):

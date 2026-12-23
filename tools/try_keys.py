@@ -62,15 +62,19 @@ class Keys:
 
     def stop(self) -> None:
         """Stop through the dashboard, which also calls off a press that is under way. The streamers are unmuted
-        after this, so it fails (and leaves them muted) while a press could still start something."""
+        after this, so it fails (and leaves them muted) while a press could still start something. The leader
+        itself is told to stop either way."""
+        unsure = ""
         try:
             self.post("/api/stop", {})
         except (OSError, ValueError, muted.Refused) as e:
             if not isinstance(getattr(e, "reason", e), ConnectionRefusedError):     # refused: it is not running, nor is a press
-                raise wiim.WiiMError("the dashboard did not stop") from e
-        if not wait([self.pool.submit(int)], ANSWER).done:
-            raise wiim.WiiMError("a press is still under way")
+                unsure = "the dashboard did not stop"
+        if not unsure and not wait([self.pool.submit(int)], ANSWER).done:
+            unsure = "a press is still under way"
         self.leader.stop()
+        if unsure:
+            raise wiim.WiiMError(unsure)
 
     def press(self, slot: int, quiet: muted.Quiet) -> Tuple[bool, str]:
         """Press one key. Was it right, and what was seen."""
