@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v103 (23 Dec 2026): An open page follows its station
+
+- Fixed: when the stations change while a page is open, the page keeps the right key lit for what you hear, even when
+  that station moves to another key. The sound does not stop. If the station has left On Air, it stops and says so (#257).
+- Fixed: Play on the lock screen after a Stop goes back to the station you had, not to whichever has its key now.
+
 ## v102 (23 Dec 2026): Spinitron turns that fit the round
 
 - Fixed: the hosted site no longer starts a request for a song when there is unlikely to be time to keep the answer (#257).
