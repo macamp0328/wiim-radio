@@ -107,7 +107,7 @@ async function open(over: Opening = {}) {
   const unlock = () => {
     locked = false;
   };
-  return { store, audio, view, plays, slotOf, settled, counts, unlock };
+  return { store, audio, view, plays, slotOf, settled, counts, unlock, server };
 }
 
 const silent = (view: () => ReturnType<Store['getSnapshot']>) => {
@@ -355,5 +355,37 @@ describe('Stop beside the Play of a silent station', () => {
     expect(page.view().canStop).toBe(false);
     await page.view().actions.play(page.view().stations[1]?.slot as number);
     expect(nothingToStop(page.view())).toBe(false);
+  });
+});
+
+describe('a lineup that changes under a page that came back', () => {
+  /** Two stations trade keys, as when slots change owners. */
+  function swap(stations: { name: string; slot: number }[], a: string, b: string) {
+    const one = stations.find((s) => s.name === a);
+    const two = stations.find((s) => s.name === b);
+    if (!one || !two) throw new Error('no such station');
+    [one.slot, two.slot] = [two.slot, one.slot];
+    stations.sort((x, y) => x.slot - y.slot);
+  }
+
+  it('moves the waiting station with its name', async () => {
+    const storage = device(last('KEXP 90.3'));
+    const page = await open({ storage, sound: 'fail' });
+    const was = page.slotOf('KEXP 90.3');
+    swap(page.server.state.now.stations, 'KEXP 90.3', 'WYEP 91.3');
+    await page.view().actions.refresh();
+    const now = page.slotOf('KEXP 90.3');
+    expect(now).not.toBe(was);
+    expect(page.view().phone).toEqual({ slot: now, status: 'paused', ready: true });
+    expect(storage.kept.get(LAST_KEY)).toBe(last('KEXP 90.3')[LAST_KEY]);
+    await page.view().actions.stop();
+    expect(storage.kept.get(LAST_KEY)).toBe(last('KEXP 90.3', 'stopped')[LAST_KEY]);
+  });
+
+  it('keeps naming a stopped one', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3', 'stopped')) });
+    swap(page.server.state.now.stations, 'KEXP 90.3', 'WYEP 91.3');
+    await page.view().actions.refresh();
+    expect(page.view().last).toBe('KEXP 90.3');
   });
 });
