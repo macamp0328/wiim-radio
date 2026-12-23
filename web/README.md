@@ -255,7 +255,7 @@ the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with noth
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
 
-**Coming back** (#297). The store keeps this phone's station in `localStorage` under `last`, by
+**Coming back** (#297, `api/comeback.ts`). The store keeps this phone's station in `localStorage` under `last`, by
 name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
 visible page gets, in This phone mode and past the lock, it takes the station up. It is held first,
 `phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
