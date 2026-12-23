@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v88 (23 Dec 2026): Listener numbers on the map, and the Screensaver key off "Your house"
+
+- New: on the public site, the signal map and the screensaver show a small number by each station
+  that somebody is listening to (#278).
+- Fixed: the Screensaver key on the signal map no longer covers part of "Your house" (#266).
+
 ## v87 (23 Dec 2026): Santa hats on the map and the screensaver
 
 - New: a station that wears the Christmas tree on its key now also wears a Santa hat, on the signal
