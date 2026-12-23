@@ -36,7 +36,7 @@ function Block({
 }: {
   part: 'streamers' | 'feeds' | 'youtube';
   held?: HeldKey;
-  open?: readonly number[];
+  open?: readonly string[];
 }) {
   const { status } = useOnAir();
   const d = status.data;
@@ -92,8 +92,16 @@ export default defineBench({
       sample: 'needs-look',
       render: () => <Block part="streamers" held={{ writing: BEHIND }} />,
     },
-    { name: 'A feed down', sample: 'down', render: () => <Block part="feeds" open={[10]} /> },
-    { name: 'Stale feeds', sample: 'stale', render: () => <Block part="feeds" open={[6]} /> },
+    {
+      name: 'A feed down',
+      sample: 'down',
+      render: () => <Block part="feeds" open={['WNCU 90.7']} />,
+    },
+    {
+      name: 'Stale feeds',
+      sample: 'stale',
+      render: () => <Block part="feeds" open={['WXPN 88.5']} />,
+    },
     { name: 'Eighteen stations', sample: 'padded', render: () => <Block part="feeds" /> },
     { name: 'No YouTube Music', sample: 'no-youtube', render: () => <Block part="youtube" /> },
     { name: 'Loading', render: () => <Unanswered /> },
@@ -102,7 +110,7 @@ export default defineBench({
     {
       name: 'On the public site, a feed opened',
       sample: 'hosted',
-      render: () => <Block part="feeds" open={[10]} />,
+      render: () => <Block part="feeds" open={['WNCU 90.7']} />,
     },
     { name: 'On the public site, failed to load', render: () => <Unanswered fails set="hosted" /> },
   ],

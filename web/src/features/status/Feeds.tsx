@@ -65,16 +65,18 @@ export function Feeds({
   initialOpen = [],
 }: {
   status: StatusAnswer;
-  initialOpen?: readonly number[];
+  /** Names of the stations whose rows start open. */
+  initialOpen?: readonly string[];
 }) {
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(initialOpen));
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
   const { stations, publicSite } = useOnAir();
   const heading = useId();
   const summary = feedsSummary(status.feeds);
-  const toggle = (slot: number) =>
+  // By name: a station's key can change while the page is open (#257).
+  const toggle = (name: string) =>
     setOpen((was) => {
       const next = new Set(was);
-      if (!next.delete(slot)) next.add(slot);
+      if (!next.delete(name)) next.add(name);
       return next;
     });
   return (
@@ -92,13 +94,13 @@ export function Feeds({
               ...feed,
               said: titleFirst(
                 feed.said,
-                stations.find((s) => s.slot === feed.slot),
+                stations.find((s) => s.name === feed.name),
               ),
             }}
             now={status.now}
             publicSite={publicSite}
-            open={open.has(feed.slot)}
-            onToggle={() => toggle(feed.slot)}
+            open={open.has(feed.name)}
+            onToggle={() => toggle(feed.name)}
           />
         ))}
       </ul>

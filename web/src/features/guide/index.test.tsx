@@ -365,3 +365,47 @@ describe('when it will not load', () => {
     store.destroy();
   });
 });
+
+describe('a lineup that changes while the guide is open (#257)', () => {
+  /** WFMU and KEXP, with a show at the same hours each, in this order from key 2. */
+  const swapped = (sample: SampleSet): SampleSet => {
+    const other: SampleSet = structuredClone(sample);
+    for (const list of [other.now.stations, other.guide.stations]) {
+      const [a, b] = [list[1], list[2]];
+      if (!a || !b) throw new Error('no such rows');
+      [a.slot, b.slot] = [b.slot, a.slot];
+      (list as unknown[]).splice(1, 2, b, a);
+    }
+    return other;
+  };
+  const both = () =>
+    sampleWith((guide) => {
+      for (const i of [1, 2]) {
+        const row = guide.stations[i];
+        if (row)
+          row.shows = [{ start: mins(-40), end: mins(20), title: `Show on ${row.name}`, host: '' }];
+      }
+    });
+
+  it('keeps the show that was tapped, not the one now on its key', async () => {
+    const s = show(both());
+    fireEvent.click(blocks(s.container, 3)[0] as HTMLElement);
+    expect(plate()).toHaveTextContent('Show on KEXP 90.3');
+    const after = swapped(both());
+    s.server.state.now = after.now;
+    s.server.state.guide = after.guide;
+    await act(() => s.store.getSnapshot().actions.refresh());
+    await vi.waitFor(() => expect(blocks(s.container, 2)[0]).toHaveTextContent('KEXP'));
+    expect(plate()).toHaveTextContent('Show on KEXP 90.3');
+  });
+
+  it('plays nothing from a row that is another station on the page', async () => {
+    const s = show(both());
+    s.server.state.guide = swapped(both()).guide; // and the page's own lineup is still the old one
+    await act(() => s.store.getSnapshot().actions.loadGuide());
+    expect(nameKey('KEXP 90.3')).toHaveAttribute('aria-disabled', 'true'); // and it looks it
+    fireEvent.click(nameKey('KEXP 90.3'));
+    expect(played(s.server.calls)).toEqual([]);
+    expect(nameKey('KUTX 98.9')).not.toHaveAttribute('aria-disabled'); // the same on both
+  });
+});

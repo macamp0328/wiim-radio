@@ -115,6 +115,19 @@ describe('station feeds', () => {
     expect(within(panel('Station feeds')).getByText('18 of 18 answering')).toBeInTheDocument();
   });
 
+  it('keeps the row that was opened when stations change places (#257)', async () => {
+    const { server, store } = await show();
+    await tap(row('KEXP'));
+    const { feeds } = server.state.status;
+    const [a, b] = [feeds[1], feeds[2]];
+    if (!a || !b) throw new Error('no such feeds');
+    [a.slot, b.slot] = [b.slot, a.slot];
+    feeds.splice(1, 2, b, a);
+    await act(() => store.getSnapshot().actions.loadStatus());
+    expect(row('KEXP')).toHaveAttribute('aria-expanded', 'true');
+    expect(row('WFMU')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('opens a row for its details, keeps it open as data comes, and closes it again', async () => {
     const { server } = await show();
     const kexp = row('KEXP');
