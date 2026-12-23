@@ -1,12 +1,52 @@
-# WiiM radio presets and On Air dashboard
+# On Air
 
-Twelve public and independent radio stations, loaded as presets on the WiiM streamers, plus extra
-dashboard-only stations beyond the twelve (starting with 104.5 Dave FM in Helena, Montana), and a
-phone-friendly page showing what each one is playing right now.
+On Air is internet radio for finding music you have not heard yet. It puts radio stations from
+around the United States on one page that works like a portable radio: press a station's key and
+it plays, and you see what is on.
 
-**Sound quality comes first.** This plays over the hi-fi, so wherever there is a choice the
-project takes the option that sounds best: each station's highest quality stream, lossless over
-compressed where both exist, and nothing that re-encodes the audio on its way to the streamers.
+It is for anyone who likes music and wants to hear more of it. Most of these are public and
+independent stations that listeners pay for, where DJs choose what to play (some run a playlist at
+times). On Air is here to get you excited about listening to them and exploring new music, and to
+show that human DJs and listener-supported radio can play music just as well as a big tech
+company's algorithm.
+
+**Listen at [impressivelyadequate.com](https://impressivelyadequate.com)**
+
+<p>
+  <img src="docs/pictures/deck.jpg" width="300" alt="On Air on a phone: a coloured key for each radio station showing the song it is playing, one of them pressed down, and below them the current song with Last 10, Share, Guide and Stop keys">
+</p>
+
+The picture shows sample data.
+
+## Two ways in
+
+### Listen on the website
+
+Open [impressivelyadequate.com](https://impressivelyadequate.com) on a phone or a computer. There is
+nothing to install and no account to make. Tap a station to hear it and **Stop** to stop. Hold a
+station's key to see its last 10 songs, open the **Guide** to see what is on later, and poke around:
+not everything is labelled. [What is on the page](#what-is-on-the-page) says more.
+
+### Run it at home with WiiM streamers
+
+[WiiM](https://www.wiimhome.com) streamers are small boxes that play internet radio through your
+own speakers. With one or more of them, and a Mac on the same network, On Air puts twelve stations
+on the streamers' preset buttons and serves its own page to your home, which plays a station in
+every room at once.
+
+You need Python 3.14.3; there are no packages to install. Then:
+
+    git clone https://github.com/macamp0328/wiim-radio.git
+    cd wiim-radio
+    python3 wiim_presets.py find         # find your streamers
+    python3 wiim_presets.py apply all    # replace their presets with On Air's (backed up first)
+    python3 service.py install           # run the page in the background
+
+Then open **http://onair.local**. macOS has to allow Python to find devices on the local network
+(System Settings > Privacy & Security > Local Network). The dashboard updates itself from this
+repository; `"auto_update": false` in `config.json` switches that off.
+
+The rest of this page is the guide to running it at home.
 
 ## Everyday use
 
@@ -20,11 +60,10 @@ To see how it is doing from the couch, tap **More**, then **Open the status page
 **http://onair.local/status** (see "The status page" below).
 
 <p>
-  <img src="docs/pictures/deck.jpg" width="260" alt="The front of the page: a tray of coloured station keys, the strip saying what is playing, and the Last 10, Save, Share, Guide and Stop keys">
   <img src="docs/pictures/guide.jpg" width="260" alt="The programme guide: the stations down the side, hours across the top, shows as coloured blocks">
 </p>
 
-The pictures show made-up sample data.
+The picture shows sample data.
 
 ### What is on the page
 
