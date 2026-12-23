@@ -33,7 +33,7 @@ Miles's criteria, 22 Dec 2026:
 - **Skip:** the other candidates in the table below, and WXDU and WMBR
 
 His rules: where it is not confirmed who picks the music, **ask the station first**. Email a station before reading its
-song data **only where the feed is undocumented**. Volume jumps can wait.
+song data **only where the feed is undocumented**. Volume jumps can wait. The change to the lineup is issue #257.
 
 ### A suggested order (not agreed yet)
 
@@ -173,7 +173,7 @@ artists also heard that week on KUTX, KEXP, WXPN or WYEP.
 How to read it: it is one week, songs a DJ did not log are missing, and "Lunokhod 3", "TULbot" and the like are taken to be
 automation from their names and hours, not because the stations said so. The other stations were not measured this way.
 
-What the 14 undecided stations sounded like. Times are Eastern.
+What the other 14 stations sounded like. Times are Eastern.
 
 - **The Current:** polished indie, pop and 90s favorites, much of it Minnesotan. One song played 19 times.
 - **WFUV:** singer-songwriters and 80s and 90s alternative. The Stone Roses 4 times, Big Thief 8.
@@ -315,7 +315,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 | WNXP 91.1 | Nashville Public Radio, since 2020; the nearest in spirit to KUTX. [Local hosts, "handpicked music"](https://wnxp.org/about/). 96k MP3 at 32 kHz is the weakest sound of the candidates, and it opened with an advert | `https://wpln.streamguys1.com/wnxpfm.mp3` |
 | KXT 91.7 | Dallas AAA | `https://kera.streamguys1.com/kxtlive128` |
 | WUSC 90.5 | University of South Carolina students, Columbia. Its server answers in an old style (`ICY 200 OK`): browsers played it, but Python's web client refuses it, so the repo's stream check would too | `https://stream.wusc.fm/listen.mp3` |
-| WXDU 88.7 | Duke's station, Durham. Its mission gives DJs freedom, but most of its songs were logged by what looks like a robot. 320k MP3, quiet (-24.7), tested for 4 minutes and not in browsers | `https://stream.wxdu.art/wxdu320.mp3` |
+| WXDU 88.7 | Duke's station, Durham. Its mission gives DJs freedom, but most of its songs were logged by what looks like a robot. 320k MP3, quiet (-24.7), tested for 4 minutes, and it plays in browsers | `https://stream.wxdu.art/wxdu320.mp3` |
 | WFMT 98.7 | Chicago classical since 1951, [nonprofit owner](https://en.wikipedia.org/wiki/WFMT); hosts read the advertisements. Twice WQXR's bitrate | `https://wfmt.streamguys1.com/main-source` |
 
 ### Could not be tested, or no secure stream found
@@ -362,7 +362,7 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 ## How the streams were tested
 
 One connection to each stream at the same time, for 10 minutes, on the evening of 22 Dec 2026, from a cloud
-server and not from a phone. WMSE was tested later for 4 minutes, and WUSC for 1 minute, too short to say anything about drops. The bitrate is the bytes received divided by
+server and not from a phone. WMSE and WXDU were tested later for 4 minutes, and WUSC for 1 minute, too short to say anything about drops. The bitrate is the bytes received divided by
 the length of the decoded sound. A pretend player started with 3 seconds in hand and noted every time it ran dry.
 
 Then every stream was played for 20 seconds in Chrome 159 and WebKit 27.2, in a page with the public site's own
