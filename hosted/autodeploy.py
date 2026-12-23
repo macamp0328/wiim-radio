@@ -59,8 +59,8 @@ RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/")
 CHECK_SECRET = "ONAIR_CHECK_SECRET"         # its name in GitHub's environment and in the Pages project
 CHECK_HEADER, GATE_HEADER = "x-onair-check", "x-onair-gate"     # as in web/functions/api/[[path]].ts
 UNSEEN = ("NOT CHECKED: the stations and songs. Cloudflare challenged this machine at the domain, and the Pages address did not take "
-          f"the check's secret, so GitHub has no {CHECK_SECRET} or another one than the Pages project. The page itself is well and "
-          "nothing was taken back. To put it right: docs/going-live.md, step 8.")
+          f"the check's secret, so GitHub has no {CHECK_SECRET} or another one than the Pages project. The page itself is well, "
+          "and this alone takes nothing back. To put it right: docs/going-live.md, step 8.")
 FAR = 100                                   # commits of main to look back over
 OFF = "The site is switched off on AWS (`python3 -m hosted.deploy off`)"
 HOW = ("To let it through, Miles runs this on his Mac, from a clean copy of main, and reads AWS's list before he says yes:\n"

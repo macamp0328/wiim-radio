@@ -492,6 +492,10 @@ class Looks(unittest.TestCase):
         web.record["commit"] = "b" * 40     # what can be seen still counts
         self.assertEqual(self.told(web)[0], 1)
 
+    def test_the_warning_is_true_after_a_way_back_too(self):
+        self.assertNotIn("was taken back", autodeploy.UNSEEN)       # the job `undo` says it as well
+        self.assertIn("takes nothing back", autodeploy.UNSEEN)
+
     def test_at_the_domain_no_secret_is_wanted_or_sent_and_a_refusal_is_a_fault(self):
         web = Web(gate=200)
         web.key = self.KEY
