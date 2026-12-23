@@ -198,21 +198,23 @@ ratio). Never write a border width in raw px.
 
 What the sketches use. `h` is the hue, `L` the neon lightness, the pulse is the light's own
 gentle motion while that station plays (period in seconds). Latitude and longitude are the
-city's. The last five stations are not in the lineup: they are padding, to draw eighteen.
+city's. The last five were padding, to draw eighteen.
+The lineup changed on 23 Dec 2026 (#257): `onair/stations.py` holds what each station has now, and WFMU and KALX
+have other colours there than here.
 
 | Station | City | h | L | Pulse | Period | Lat | Lon | In the lineup |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | KUTX | Austin | 28 | 0.74 | breathe | 3.2 | 30.27 | -97.74 | yes |
 | KEXP | Seattle | 58 | 0.78 | beat | 1.4 | 47.61 | -122.33 | yes |
-| KCRW | Los Angeles | 88 | 0.85 | shimmer | 5 | 34.05 | -118.24 | yes |
+| KCRW | Los Angeles | 88 | 0.85 | shimmer | 5 | 34.05 | -118.24 | left 23 Dec 2026 |
 | The Current | Minneapolis | 128 | 0.8 | breathe | 2.6 | 44.98 | -93.27 | yes |
 | WXPN | Philadelphia | 165 | 0.78 | breathe | 3.8 | 39.95 | -75.17 | yes |
-| WFUV | New York | 195 | 0.78 | shimmer | 4.2 | 40.86 | -73.89 | yes |
+| WFUV | New York | 195 | 0.78 | shimmer | 4.2 | 40.86 | -73.89 | left 23 Dec 2026 |
 | WYEP | Pittsburgh | 225 | 0.7 | beat | 1.9 | 40.44 | -80.00 | yes |
 | WWOZ | New Orleans | 262 | 0.64 | swing | 1.7 | 29.95 | -90.07 | yes |
-| WBGO | Newark | 295 | 0.64 | swing | 2.3 | 40.74 | -74.17 | yes |
+| WBGO | Newark | 295 | 0.64 | swing | 2.3 | 40.74 | -74.17 | left 23 Dec 2026 |
 | WNCU | Durham | 325 | 0.68 | swing | 2.9 | 35.99 | -78.90 | yes |
-| WQXR | New York | 350 | 0.68 | swell | 7 | 40.71 | -74.00 | yes |
+| WQXR | New York | 350 | 0.68 | swell | 7 | 40.71 | -74.00 | left 23 Dec 2026 |
 | WUNC | Chapel Hill | 12 | 0.59 | steady | none | 35.91 | -79.06 | yes |
 | 104.5 Dave FM | Helena | 43 | 0.78 | beat | 1.6 | 46.59 | -112.04 | yes |
 | KALX | Berkeley | 108 | 0.84 | shimmer | 3.6 | 37.87 | -122.27 | padding |

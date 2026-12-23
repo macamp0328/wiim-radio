@@ -33,7 +33,7 @@ import {
 
 /** How far from its city a round face is far from it, in map units, and what that costs over land. */
 const FAR = 34;
-const INLAND = 150;
+const INLAND = 260;
 /** A chip's tap box, and the face drawn inside it, in CSS pixels. */
 export const CHIP = 40;
 export const FACE = 28;
@@ -879,6 +879,49 @@ function houseAfter(
   return found?.house ?? null;
 }
 
+/**
+ * Where a house could stand with its words whole and no pin near, whatever the faces do: the best
+ * few, each well apart from the last. For a coast so full that no room is left after the faces.
+ */
+function asides(house: House, real: Point, pinned: readonly Pinned[], frame: Frame): House[] {
+  const area = frame.houseArea;
+  const want = toEdge(real, area);
+  const rooms: { house: House; cost: number }[] = [];
+  for (let y = area.top; y <= area.bottom; y += 6) {
+    for (let x = area.left; x <= area.right; x += 6) {
+      const far = distance({ x, y }, want);
+      if (far > REACH || (far > NEAR && inOutline({ x, y }))) continue;
+      for (const side of SIDES) {
+        const at: House = {
+          ...house,
+          x,
+          y,
+          labelX: side.beside
+            ? x + side.dx * BESIDE
+            : Math.max(WORDS_HALF, Math.min(MAP_WIDTH - WORDS_HALF, x)),
+          above: side.above,
+          beside: side.beside,
+          from: far > NEAR && !house.off ? want : undefined,
+        };
+        const words = wordsRect(at, WORDS_HALF);
+        if (words.left < 0 || words.right > MAP_WIDTH) continue;
+        if (words.top < frame.top || words.bottom > frame.height) continue;
+        if (pinned.some(({ pin }) => distance(pin, at) < HOUSE_CLEAR || within(pin, words)))
+          continue;
+        if (at.from && (within(at.from, words) || through(at.from, at, words))) continue;
+        rooms.push({ house: at, cost: far + side.cost + Math.max(0, want.y - y - NEAR) });
+      }
+    }
+  }
+  rooms.sort((a, b) => a.cost - b.cost);
+  const few: House[] = [];
+  for (const { house: room } of rooms) {
+    if (few.length === 6) break;
+    if (few.every((h) => distance(h, room) >= 14 || h.beside !== room.beside)) few.push(room);
+  }
+  return few;
+}
+
 /** How much further a chip's 40 px tap box reaches on a 320 px phone, in map units. */
 const REACH_AT_320 = 6;
 
@@ -899,8 +942,8 @@ function houseRects(house: House): Rect[] {
   ];
 }
 
-/** How much taller a crowded stage may get, in map units. Thirteen stations never need it. */
-const EXTRA_ROOM = [0, 24, 48, 72, 96];
+/** How much taller a crowded stage may get, in map units. Seventeen need it only on the smallest phones. */
+const EXTRA_ROOM = [0, 24, 48, 72, 96, 120, 144];
 
 /**
  * The whole picture, from the stations' places, the listener's, and how much room a chip takes.
@@ -948,18 +991,26 @@ function layOutOn(
   // A house placed first can hold the only sea a crowded coast's faces have, and their lines then
   // strike through it (#195: New York). Then the faces choose first, and the house after them.
   if (sizes.round && listener && house && struck(house, pinned, chips)) {
+    const real = project(listener.lat, listener.lon);
     const free = placeChips(pinned, area, [], sizes, true);
-    const after = houseAfter(
-      house,
-      project(listener.lat, listener.lon),
-      pinned,
-      free,
-      frame,
-      sizes,
-    );
-    if (after) {
+    // With no clear room among those, the first picture may still hold a house a little aside, or
+    // one with its words on another side (Boston, with six stations down the coast).
+    for (const faces of [free, chips]) {
+      const after = houseAfter(house, real, pinned, faces, frame, sizes);
+      if (!after) continue;
       home = after;
-      chips = free;
+      chips = faces;
+      break;
+    }
+    // Still through it: hold the nearest clear room for the house first, and let the faces go round.
+    if (struck(home as House, pinned, chips)) {
+      for (const held of asides(house, real, pinned, frame)) {
+        const round = placeChips(pinned, area, houseRects(held), sizes, true);
+        if (struck(held, pinned, round)) continue;
+        home = held;
+        chips = round;
+        break;
+      }
     }
   }
   return {

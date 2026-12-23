@@ -72,7 +72,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   and the slow one is not asked again while its request is still open.
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
   one after another beside the rest, and written as they come: about 20 seconds more for three of them, in
-  which nobody else's card waits. The functions take turns there with each other too, through a lease
+  which nobody else's card waits. The one looked at longest ago goes first, so one that missed its turn on a slow round
+  (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
@@ -84,8 +85,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   own rule (`schedule.Guide.due`): day-by-day ones every half hour, weekly ones every six hours, a
   failed one after five minutes. One that gives nothing keeps the shows stored before.
 
-WFUV publishes no start time for the show on air. A refresher that has just started recalls it from
-the stored schedule; with nothing stored, as on the very first run, it takes the top of the hour.
+A station whose page gives no start time for the show on air (WFUV, off the air here since #257) gets it from
+the stored schedule when a refresher has just started, else the top of the hour.
 
 ## The API
 
@@ -199,11 +200,11 @@ total. Someone with many addresses can still make up as many as `MOST`.
 | Each of the three marks | 2 |
 | The poller's look, once a minute | 1 |
 
-So 300 at once are 10 a second, beside the poller's 1.3. If all 300 also came new every 75 seconds, which only a flood does, that is
+So 300 at once are 10 a second, beside the poller's 1.8. If all 300 also came new every 75 seconds, which only a flood does, that is
 12 for their starts and 4 for their stops: 16, and still inside. Pages that change station every 3 seconds without end could use up more. The
 fifty of the launch goal are under 2 a second. A page that is refused writes nothing. Reads are shared: each warm instance reads two stretches
 at most once in 10 seconds, about 6 units each with 300 pages, so 1.2 a second an instance and 12 with all 10 busy, and the poller
-reads them once a minute with the quarter's sums (13 at that size). A page that an instance does not know costs up to 8 half units more, and
+reads them once a minute with the quarter's sums (13 units at that size). A page that an instance does not know costs up to 8 half units more, and
 that is rare. A day of `hosted.totals` is a few units. Kept for a year, the totals are at most about 600,000 items of some 100 bytes: under 0.1 GB of 25.
 
 The requests are the ones a playing page already makes, so the ceiling stays the free requests under "What it costs", not
@@ -309,7 +310,7 @@ WRANGLER_SEND_METRICS=false npx wrangler@4.177.0 pages dev --port 8788 \
 ```
 
 Then `python3 -m hosted.check_site --site http://127.0.0.1:8788 --no-aws` (and `--door open` after `--lock --open`). Tried so on 22 Dec 2026: every check was well, and
-in Chrome all 13 stations played under the page's content policy with nothing refused.
+in Chrome all 13 stations of that day played under the page's content policy with nothing refused.
 
 ## Deploying
 
@@ -476,56 +477,56 @@ Permanently free: 25 write and 25 read capacity units (provisioned) and 25 GB. T
 consistently, or 8 KB eventually consistent. A query is rounded up as a whole. Unused capacity is
 banked for up to 300 seconds, which is 6,000 units.
 
-Item sizes below are from real runs over all 13 stations on 22 Dec 2026: a station's snapshot 437
-to 1070 bytes, a line of the song log at most 286, a station's guide at most 6.1 KB (35 KB for all
-of them: 197 shows, 16 KB without their descriptions). With a description of the full 300 characters
-on every show, which is the most the parser keeps, a station's guide would be 11 KB and all of them
-77 KB.
+Item sizes below are from real runs, over 13 stations on 22 Dec 2026 and all 17 on 23 Dec: a station's snapshot 437
+to 1070 bytes, a line of the song log at most 286, a station's guide at most 6.1 KB (39 KB for all
+of them: 272 shows, 22 KB without their descriptions). With a description of the full 300 characters
+on every show, which is the most the parser keeps, a station's guide would be 12 KB and all of them
+106 KB.
 
 **Writes, one round of the poller a minute:**
 
 | Written | Units |
 | :--- | :--- |
 | The lease, taken and given back | 2 |
-| 13 snapshots, counted as 2 KB each (most are under 1 KB) | 26 |
-| New song log lines, only when the song has changed | 0 to 13 |
-| Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 39 |
+| 17 snapshots, counted as 2 KB each (most are under 1 KB) | 34 |
+| New song log lines, only when the song has changed | 0 to 17 |
+| Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 51 |
 | The look at how many are listening | 1 |
 | A turn at a site stations share, for each of them | 1 or 2 |
-| One round | 29 to 81, and up to 6 more with three stations on Spinitron |
+| One round | 38 to 107 |
 
-81 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
-against 20 provisioned**. All in the same second, it is 61 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
+107 units a minute, with every station on a new song that needs art, is **1.8 a second on average,
+against 20 provisioned**. All in the same second, it is 87 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **When a station leaves** (`shelf.py`), its log is written once more, one unit a row. A station with a song every four minutes has
 11,000 rows in 31 days, and its programmes about 750. So four stations are at most some 48,000 rows: 160 runs, about 13 hours at 5
-units a second for a minute in every five, beside the poller's 1.3 and the listeners' 16 at the very worst. The bank covers what
+units a second for a minute in every five, beside the poller's 1.8 and the listeners' 16 at the very worst. The bank covers what
 little that is over 20. Oldest first, each station gets through hours of its log in every five minutes, so its rows are done long before
 they run out. Reading them is about 2,000 units in all. In money it is nothing (the units are provisioned and free), and 160 minutes of the
 function are 2,400 GB-s, once, of the month's 400,000. After that it is one read of the cards every five minutes (2 units), and each card of a
 station that has left adds about 0.1 to the poller's read. The rows kept take about 20 MB of the 25 GB for all four.
 
-**Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each
-station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
-**20 units a minute, 0.3 a second**. A new song with no art of its own has one read more for the
-kept answer (0.5), 6.5 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
-song, or a programme, has one read more, so at worst **33 a minute, 0.55 a second**. The refresher
-reads the guide every five minutes (4.5 units). A guide of 77 KB is 10 units rather than 4.5, which
-puts the poller's worst at 39 a minute, 0.65 a second.
+**Reads by the poller:** one round is the 17 snapshots (2 units), the stored guide (5), each
+station's last songs read consistently (17, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
+**26 units a minute, 0.4 a second**. A new song with no art of its own has one read more for the
+kept answer (0.5), 8.5 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
+song, or a programme, has one read more, so at worst **43 a minute, 0.7 a second**. The refresher
+reads the guide every five minutes (5 units). A guide of 106 KB is 13.5 units rather than 5, which
+puts the poller's worst at 52 a minute, 0.9 a second.
 
-**Reads by the API**, per warm instance (measured 22 Dec 2026: `/api/now` 9.8 KB, the stored guide
-35 KB):
+**Reads by the API**, per warm instance (measured 23 Dec 2026: `/api/now` 12 KB, the stored guide
+39 KB):
 
 | Asked | Units |
 | :--- | :--- |
-| `/api/now`, `/api/status`: the 13 snapshots, kept for 5 seconds | 1.5, at most 0.3 a second |
-| The guide, for any of those and `/api/guide`, kept for 60 seconds | 4.5 (10 at 77 KB), at most 0.17 a second |
+| `/api/now`, `/api/status`: the 17 snapshots, kept for 5 seconds | 2, at most 0.4 a second |
+| The guide, for any of those and `/api/guide`, kept for 60 seconds | 5 (13.5 at 106 KB), at most 0.23 a second |
 | `/api/history/<slot>`: a station's last 10 songs | 0.5 (1 for a station with programmes only) |
 | `/api/share`: up to 30 songs and the kept answer | 2 |
 
 So the number of pages open does not matter to `/api/now`, only the number of instances: AWS gives
-a new account 10 at once (an older one is held to 5, see "What it costs"), which would read 5 units a second at the very most, guide and all, against
+a new account 10 at once (an older one is held to 5, see "What it costs"), which would read about 7 units a second at the very most, guide and all, against
 20 provisioned. `/api/history` is asked when someone opens Last 10.
 
 **Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the
@@ -539,5 +540,5 @@ waiting), and 346,000 even if every round ran to 32 seconds, past which no cover
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
 
-**Storage:** if every station logged something every minute for 31 days, that is 580,000 lines of
-under 400 bytes, about 0.23 GB of 25.
+**Storage:** if every station logged something every minute for 31 days, that is 760,000 lines of
+under 400 bytes, about 0.3 GB of 25.

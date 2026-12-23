@@ -125,7 +125,7 @@ afterEach(() => {
 describe('the tray', () => {
   it('has one key per station: 13 in the house, 18 padded', () => {
     const { unmount } = sample('house');
-    expect(keys()).toHaveLength(13);
+    expect(keys()).toHaveLength(17);
     unmount();
     sample('padded');
     expect(keys()).toHaveLength(18);
@@ -205,7 +205,7 @@ describe('tapping a key', () => {
 
   it('shows the key being tuned as held down, with an amber lamp and aria-busy', () => {
     sample('switching');
-    const tuning = keyOf(7);
+    const tuning = keyOf(11);
     expect(tuning).toHaveAttribute('data-tuning', 'true');
     expect(tuning).toHaveAttribute('aria-pressed', 'true');
     expect(tuning).toHaveAttribute('aria-busy', 'true');
@@ -214,12 +214,12 @@ describe('tapping a key', () => {
 
   it('keeps keyboard focus on the same key through a redraw', async () => {
     withStore('house');
-    const target = keyOf(2);
+    const target = keyOf(3);
     target.focus();
     expect(target).toHaveFocus();
     fireEvent.click(target);
     await waitFor(() => expect(target).toHaveAttribute('aria-pressed', 'true'));
-    expect(keyOf(2)).toBe(target);
+    expect(keyOf(3)).toBe(target);
     expect(target).toHaveFocus();
   });
 });
@@ -235,7 +235,7 @@ describe('a key that cannot play', () => {
         <Toasts />
       </OnAirProvider>,
     );
-    const key = keyOf(2);
+    const key = keyOf(3);
     expect(key).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(key);
     await waitFor(() =>
@@ -255,18 +255,18 @@ describe('what a key says', () => {
 
   it('shows the programme name, with the feed\u2019s own second line, never the word programme', () => {
     sample('house');
-    const box = keyOf(5).querySelector('.stkey-song') as HTMLElement;
+    const box = keyOf(15).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-kind', 'programme');
     expect(box.querySelector('.stkey-main')).toHaveTextContent('World Cafe with Raina Douris');
     expect(box.querySelector('.stkey-sub')).toHaveTextContent(/^World Cafe$/);
     expect(box).not.toHaveTextContent(/programme/i);
     // the spoken name still says it is a programme
-    expect(keyOf(5)).toHaveAccessibleName(/programme World Cafe/);
+    expect(keyOf(15)).toHaveAccessibleName(/programme World Cafe/);
   });
 
   it('leaves the second line blank for a programme whose feed has none', () => {
     sample('house');
-    const box = keyOf(12).querySelector('.stkey-song') as HTMLElement;
+    const box = keyOf(9).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-kind', 'programme');
     expect(box.querySelector('.stkey-main')).toHaveTextContent('Here & Now');
     expect(box.querySelector('.stkey-sub')).toBeNull();
@@ -288,15 +288,15 @@ describe('what a key says', () => {
 
   it('says quietly that a late feed is late, and keeps its last song', () => {
     sample('stale');
-    const box = keyOf(6).querySelector('.stkey-song') as HTMLElement;
+    const box = keyOf(15).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-stale', 'true');
     expect(within(box).getByText('Feed is late')).toBeInTheDocument();
-    expect(keyOf(6)).toHaveAccessibleName(/feed is late/i);
+    expect(keyOf(15)).toHaveAccessibleName(/feed is late/i);
   });
 
   it('says a feed is unavailable inside the song box', () => {
     sample('down');
-    const box = keyOf(10).querySelector('.stkey-song') as HTMLElement;
+    const box = keyOf(12).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-kind', 'down');
     expect(within(box).getByText('Feed unavailable')).toBeInTheDocument();
   });
@@ -304,7 +304,7 @@ describe('what a key says', () => {
   it('gives every song box the same class whatever it holds', () => {
     sample('stale');
     const boxes = Array.from(document.querySelectorAll('.stkey-song'));
-    expect(boxes).toHaveLength(13);
+    expect(boxes).toHaveLength(17);
     for (const b of boxes) expect(b.className).toBe(boxes[0]?.className);
   });
 
@@ -523,17 +523,17 @@ describe('the long press', () => {
 describe('Shift+Enter', () => {
   it('opens Last 10 for the focused key and does not tune', () => {
     const s = withStore('house');
-    const key = keyOf(4);
+    const key = keyOf(7);
     key.focus();
     const free = fireEvent.keyDown(key, { key: 'Enter', shiftKey: true });
     expect(free).toBe(false); // default prevented: no click follows
-    expect(window.location.hash).toBe(last10Hash(4));
+    expect(window.location.hash).toBe(last10Hash(7));
     expect(plays(s)).toHaveLength(0);
   });
 
   it('leaves plain Enter to the button, which clicks and tunes', () => {
     const s = withStore('house');
-    const key = keyOf(4);
+    const key = keyOf(7);
     expect(fireEvent.keyDown(key, { key: 'Enter' })).toBe(true);
     fireEvent.click(key);
     expect(plays(s)).toHaveLength(1);
@@ -741,18 +741,18 @@ describe('the show line of a tall key', () => {
     sampleSet('house').now.stations.find((s) => s.slot === slot) as StationRow;
 
   it('says the show without its host', () => {
-    expect(showOn(row(2))).toBe('The Midday Show');
+    expect(showOn(row(3))).toBe('The Midday Show');
     expect(
-      showOn({ ...row(2), on_now: { start: 0, title: 'El Sonido with Albina Cabrera' } }),
+      showOn({ ...row(3), on_now: { start: 0, title: 'El Sonido with Albina Cabrera' } }),
     ).toBe('El Sonido');
   });
 
   it('is empty where the song box says it, or there is no show', () => {
-    expect(songBox(row(12)).main).toBe('Here & Now');
-    expect(showOn(row(12))).toBe('');
-    expect(showOn({ ...row(2), on_now: { start: 0, title: 'KEXP', always: true } })).toBe('');
-    expect(showOn({ ...row(2), on_now: undefined, show: undefined })).toBe('');
-    expect(showOn({ ...row(2), on_now: undefined, show: 'Late Shift' })).toBe('Late Shift');
+    expect(songBox(row(9)).main).toBe('Here & Now');
+    expect(showOn(row(9))).toBe('');
+    expect(showOn({ ...row(3), on_now: { start: 0, title: 'KEXP', always: true } })).toBe('');
+    expect(showOn({ ...row(3), on_now: undefined, show: undefined })).toBe('');
+    expect(showOn({ ...row(3), on_now: undefined, show: 'Late Shift' })).toBe('Late Shift');
   });
 });
 
@@ -763,8 +763,8 @@ describe('the colour of what a key plays', () => {
       [...container.querySelectorAll(`[data-station="${slot}"] .readout`)].map((r) =>
         r.getAttribute('data-tone'),
       );
-    expect(tones(5)).toEqual(['cream', 'sand']);
-    expect(tones(2)).toEqual(['green', 'teal']);
+    expect(tones(15)).toEqual(['cream', 'sand']);
+    expect(tones(3)).toEqual(['green', 'teal']);
   });
 });
 
@@ -779,6 +779,7 @@ describe('the Christmas tree sticker (#34)', () => {
   it('is drawn only on the station that has the badge, hidden from the screen reader', () => {
     const set = sampleSet('house');
     const first = set.now.stations[0];
+    for (const st of set.now.stations) delete st.badges;
     if (first) first.badges = [badge];
     render(
       <OnAirSample set={set}>

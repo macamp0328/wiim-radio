@@ -1,5 +1,6 @@
-// The thirteen heads of #195 ("B, its town"), and the radio creature a station gets until somebody
-// draws its thing. Each is drawn in a 100 by 100 box, `fill` being the station's own gradient.
+// The heads of #195 ("B, its town"), and the radio creature a station gets until somebody draws its
+// thing. A station that leaves the lineup keeps its head here (SHELF in onair/stations.py): it may
+// come back. Each is drawn in a 100 by 100 box, `fill` being the station's own gradient.
 import type { ReactNode } from 'react';
 import type { StationRow } from '../../../api';
 import {

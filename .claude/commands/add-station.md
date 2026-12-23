@@ -1,7 +1,7 @@
 ---
-description: Add or swap a station in the lineup (argument: station name, optionally the slot)
-argument-hint: <station> [slot]
+description: Change the lineup: add, swap, move, remove or bring back a station (argument: what to change)
+argument-hint: <what to change, with station and slot>
 ---
-Add or swap this station: $ARGUMENTS
+Change the station lineup: $ARGUMENTS
 
 Follow the procedure in `.agents/skills/add-station/SKILL.md`.

@@ -150,6 +150,7 @@ function savedFor(youtube: YouTubeStatus): SavedAnswer {
     ),
     savedSong(
       3,
+      // WBGO has left the lineup (#257): a saved song outlives its station's key.
       'Gold Hour',
       'Teodoro Lim',
       'WBGO 88.3',
@@ -252,7 +253,7 @@ function stationOf(now: NowAnswer, slot: number): Station {
 }
 
 /** The slot playing in the recorded house: The Current. */
-const PLAYING = 4;
+const PLAYING = 7;
 
 function paddedSet(): SampleSet {
   const set = build({
@@ -308,7 +309,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       about: 'Playing on this phone: KEXP, with the house stopped',
       now: nowWith(house(null)),
       mode: 'phone',
-      phone: { slot: 2, status: 'playing' },
+      phone: { slot: 3, status: 'playing' },
     }),
 
   stopped: () => build({ about: 'Nothing playing anywhere', now: nowWith(house(null)) }),
@@ -316,18 +317,18 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
   switching: () =>
     build({
       about: 'A switch underway: the house is changing to WYEP',
-      now: nowWith(house(PLAYING), { slot: 7, name: 'WYEP 91.3', started: BASE_NOW - 2 }),
+      now: nowWith(house(PLAYING), { slot: 11, name: 'WYEP 91.3', started: BASE_NOW - 2 }),
     }),
 
   stale: () => {
     const now = nowWith(house(PLAYING));
-    stationOf(now, 6).stale = true;
+    stationOf(now, 15).stale = true;
     stationOf(now, 9).stale = true;
     return build({
       about: 'Two feeds failed lately and show their last good answer',
       now,
       status: (s) => {
-        for (const slot of [6, 9]) {
+        for (const slot of [9, 15]) {
           setFeed(s, slot, {
             state: 'stale',
             // The last good answer is from before it began failing, never after.
@@ -343,7 +344,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
 
   down: () => {
     const now = nowWith(house(PLAYING));
-    const st = stationOf(now, 10);
+    const st = stationOf(now, 12);
     // What the server sends for a feed that never answered: no song, a note, no time.
     for (const key of [
       'title',
@@ -362,7 +363,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       about: 'One feed is down: WNCU says "Feed unavailable"',
       now,
       status: (s) =>
-        setFeed(s, 10, {
+        setFeed(s, 12, {
           state: 'failing',
           said: '',
           // It never answered, as its station above says: there is no last good time.
@@ -408,14 +409,17 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
     kitchen.presets = {
       behind: 2,
       of: 12,
-      lines: ['Preset 3 plays KCRW Eclectic24; the lineup has it at 6', 'Preset 9 is empty'],
+      lines: [
+        'Preset 3 plays KCRW Eclectic24; the lineup has KEXP 90.3 there',
+        'Preset 9 is empty',
+      ],
       checked: BASE_NOW - 30,
     };
     bedroom.firmware = {
       now: '4.6.000009',
       was: '4.6.000002',
       since: 'Sat 19 Dec',
-      problems: ['slot 3: holds KCRW Eclectic24 Los Angeles, but not the way this code writes it'],
+      problems: ['slot 3: holds KEXP 90.3 Seattle, but not the way this code writes it'],
     };
     return build({
       about: 'One streamer has presets behind, one a changed firmware',
