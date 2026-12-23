@@ -114,6 +114,16 @@ class CadenceTests(unittest.TestCase):
     def test_no_song(self):
         self.assertEqual(np.parse_cadence_song(self.TALK), {})
 
+    def test_a_host_the_show_already_names_is_not_said_twice(self):
+        song = {**self.MUSIC, "onNow": {"programName": "The Dave Koz Radio Show", "hosts": ["Dave Koz"]}}
+        self.assertEqual(np.parse_cadence_song(song)["show"], "The Dave Koz Radio Show")
+        self.assertIsNone(np.parse_cadence_program(song)["artist"])
+
+    def test_odd_hosts_give_no_host(self):
+        for odd in ("Pat", [None, 3], 7, {}):
+            song = {**self.MUSIC, "onNow": {"programName": "Favorite Things", "hosts": odd}}
+            self.assertEqual(np.parse_cadence_song(song)["show"], "Favorite Things", odd)
+
     def test_program_for_talk_station(self):
         self.assertEqual(np.parse_cadence_program(self.TALK),
                          {"title": "1A", "artist": None, "kind": "programme"})

@@ -151,10 +151,20 @@ def fetch_icy(st: Station) -> Info:
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
+def cadence_hosts(hosts, show: str) -> str:
+    """Cadence's `hosts`, a list of names, as one line. "" where it is missing or odd. A name the
+    show's title already says ("The Dave Koz Radio Show") is left out."""
+    listed = hosts if isinstance(hosts, list) else []
+    title = (show or "").lower()
+    names = (h.strip() for h in listed if isinstance(h, str))
+    return ", ".join(n for n in names if n and n.lower() not in title)
+
+
 def _cadence_show(data: dict) -> str:
     on = data.get("onNow") or {}
-    hosts = ", ".join(on.get("hosts") or [])
-    return (on.get("programName") or "") + (f" with {hosts}" if hosts else "")
+    name = on.get("programName") or ""
+    hosts = cadence_hosts(on.get("hosts"), name)
+    return name + (f" with {hosts}" if hosts else "")
 
 
 def parse_cadence_song(data: dict) -> Info:
@@ -175,7 +185,8 @@ def parse_cadence_program(data: dict) -> Info:
     on = data.get("onNow") or {}
     if not on.get("programName"):
         return {}
-    return {"title": on["programName"], "artist": ", ".join(on.get("hosts") or []) or None, "kind": PROGRAMME}
+    return {"title": on["programName"], "artist": cadence_hosts(on.get("hosts"), on["programName"]) or None,
+            "kind": PROGRAMME}
 
 
 def fetch_cadence(st: Station) -> Info:

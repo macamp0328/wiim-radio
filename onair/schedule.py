@@ -251,7 +251,8 @@ def parse_cadence_day(data: dict) -> List[Show]:
         start = nowplaying.to_epoch(_words(_dict(episode.get("start")).get("utc")))
         end = nowplaying.to_epoch(_words(_dict(episode.get("end")).get("utc")))
         if start and end and _words(episode.get("programName")):
-            shows.append(_show(round(start), round(end), _words(episode["programName"]),
+            name = _words(episode["programName"])
+            shows.append(_show(round(start), round(end), name, nowplaying.cadence_hosts(item.get("hosts"), name),
                                about=about_text(item.get("programDescription"))))
     return shows
 
