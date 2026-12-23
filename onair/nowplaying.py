@@ -149,11 +149,12 @@ def fetch_icy(st: Station) -> Info:
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
 def cadence_hosts(hosts, show: str) -> str:
-    """Cadence's `hosts`, a list of names, as one line. "" where it is missing or odd, and where the
-    show's name already says it ("The Dave Koz Radio Show")."""
+    """Cadence's `hosts`, a list of names, as one line. "" where it is missing or odd. A name the
+    show's title already says ("The Dave Koz Radio Show") is left out."""
     listed = hosts if isinstance(hosts, list) else []
-    joined = ", ".join(h.strip() for h in listed if isinstance(h, str) and h.strip())
-    return "" if joined.lower() in (show or "").lower() else joined
+    title = (show or "").lower()
+    names = (h.strip() for h in listed if isinstance(h, str))
+    return ", ".join(n for n in names if n and n.lower() not in title)
 
 
 def _cadence_show(data: dict) -> str:

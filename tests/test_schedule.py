@@ -305,6 +305,7 @@ class NprTests(unittest.TestCase):
             return schedule.parse_cadence_day(data)[0].get("host")
         self.assertEqual(hosts("Singers Unlimited", ["Lezlie Harrison", "Janis Sigel"]), "Lezlie Harrison, Janis Sigel")
         self.assertIsNone(hosts("The Dave Koz Radio Show", ["Dave Koz"]))
+        self.assertEqual(hosts("The Dave Koz Radio Show", ["Dave Koz", "Pat Prescott"]), "Pat Prescott")
         for odd in (None, [], "Gary Walker", [None, 3, {"name": "x"}], 7, {}):
             self.assertIsNone(hosts("Daybreak", odd), odd)
 
