@@ -17,8 +17,9 @@ If one gets you, send it some money.
 ## Run it at home with WiiM streamers
 
 [WiiM](https://www.wiimhome.com) streamers are small boxes that play internet radio through your
-speakers. This needs at least one, a Mac on the same network and Python 3.14.3. There are no
-packages to install.
+speakers. This needs at least one, an Apple silicon Mac on the same network, and Python 3.14 from
+Homebrew (`brew install python@3.14`; On Air is tested on 3.14.3). There are no Python packages to
+install.
 
 Twelve stations go on the preset buttons. The Mac serves the page to your home, and a station
 plays in every room.
