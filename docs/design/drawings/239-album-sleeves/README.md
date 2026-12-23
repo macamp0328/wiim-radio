@@ -1,6 +1,6 @@
 # A place for album sleeves (#239)
 
-> **Where it stands:** **Not picked.** The drawer's pick is B. Drawn before the one-deck layout (#193): on a phone on its side what is playing now heads the right column, so check it there.
+> **Where it stands:** **B. Built** (Miles, 23 Dec 2026). What he settled, and what changed while building, is in [`decisions.md`](../../decisions.md), section 4. Drawn before the one-deck layout (#193) and the cream page (#228): on a laptop the strip is now under the keys, so the sleeve comes up as it does on a phone, and it is a phone on its side where it hangs below. In the pictures the page is still in its old colours.
 >
 > Issue [#239](https://github.com/macamp0328/wiim-radio/issues/239). To touch the options, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. "Touch" below means the buttons there.
 

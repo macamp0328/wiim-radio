@@ -10,7 +10,7 @@ him the picture and ask before building.
 | Folder | Options | Where it stood on 23 Dec 2026 |
 | --- | --- | --- |
 | [Station colours (#228)](228-station-colours/README.md) | A only stations have colour, B the page goes dark, C the stations move | A. Built |
-| [Album sleeves (#239)](239-album-sleeves/README.md) | A the logo turns over, B the sleeve behind the radio, C taped to the paper | Not picked |
+| [Album sleeves (#239)](239-album-sleeves/README.md) | A the logo turns over, B the sleeve behind the radio, C taped to the paper | B. Built |
 | [Lettering (#242)](242-lettering/README.md) | What is on the page now, and three ways to go | Not picked |
 | [Tab icons (#254)](254-tab-icons/README.md) | A the station's key, B a lit sign, C only the lamp | A. Built |
 | [Livelier map routes (#194)](194-livelier-routes/README.md) | A strings, B hops, C the cable, and a listener far away | A, strings (23 Dec 2026). Built |

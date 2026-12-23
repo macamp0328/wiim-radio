@@ -108,7 +108,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | More key | header, right | `features/more` **named `MoreKey`** (a `<KeyLink depth="low" href="#/more">`) |
 | House or This phone switch | header, right of More | `features/player` **named `PlayerSwitch`** |
 | Tray of station keys | deck, fills the height and scrolls inside | `features/keys` default (draws its own `<Panel tone="tray">`) |
-| Strip | deck, under the tray | `features/strip` default |
+| Strip | deck, under the tray | `features/strip` default. The song's sleeve stands behind it (`Sleeve.tsx`, #239) and takes no room: it lies over the tray, or below the strip on a phone on its side, and while it is out `sleeve.css` keeps the keys under it from taking a tap |
 | Bottom keys | deck, last row | `features/bottom-keys` default |
 | Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |

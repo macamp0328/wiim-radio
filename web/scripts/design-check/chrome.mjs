@@ -149,13 +149,13 @@ async function drive(address, end) {
   return { tab, stop };
 }
 
-/** A stand-in for a station's own logo. Real ones come square, wide and tall, so these do too. */
+/** A stand-in for a station's own logo, or a record's sleeve. Real ones come square, wide and tall, so these do too. */
 function logo(url) {
   const n = [...url].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7);
   const [w, h] = [
     [150, 150],
     [300, 120],
-    [120, 200],
+    [150, 250],
   ][n % 3];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="hsl(${n % 360} 70% 45%)"/><rect x="8" y="8" width="${w - 16}" height="${h - 16}" fill="none" stroke="#fff" stroke-width="8"/></svg>`;
 }

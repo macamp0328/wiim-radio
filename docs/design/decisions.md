@@ -174,6 +174,28 @@ and `c-stopped.jpg` show the older strip.
   bubble is always on the top right corner. The Christmas tree moved to the top left for it, "even if
   it covers the radio logo" (23 Dec 2026).
 
+### The sleeve behind the radio (#239)
+
+Miles picked B of three on 23 Dec 2026
+([the drawings](drawings/239-album-sleeves/README.md)): the record you are hearing stands behind the
+strip with only its top edge showing. Pull it up or tap it and there it is, large. It gives under the
+finger, follows it, and falls back when you let go early. Touch anywhere and it drops back. When the
+song changes, that sleeve goes down and the next one comes up.
+
+Settled by the session that built it, not his words:
+
+- **It goes where there is room.** The strip stands under the keys on an upright phone and on a laptop
+  (#193), so there it comes up over them. On a phone on its side the strip heads the column, so there it
+  hangs below, over the Guide, and is as large as the height leaves (about 155 px with the browser's bar).
+- **The strip's top edge is the sleeve's to touch** while there is one, as the drawing said: 40 px
+  together with the edge that shows. The rest of the strip still opens Last 10, and so does its key.
+- **A touch that puts it back does nothing else.** A station key under the finger does not tune. Stop,
+  the other bottom keys, the header, and Play and Screensaver in the strip do what they say as well.
+- **The next sleeve only ever comes up to its edge,** also when the last one was held up.
+- **No sleeve is the page as it was:** a programme, a break, a station waiting for its first tap, no art,
+  art that fails, or a picture under 128 px, which this size would smear. The map's strip has none.
+- The frame and the fold down its side are ink. The picture is the record's own, not a page colour.
+
 ### Coming back to a station, 23 Dec 2026 (#297)
 
 - Miles: this phone only; after Stop it stays stopped; where the browser blocks sound the station
