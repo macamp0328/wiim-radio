@@ -1,5 +1,5 @@
-// The one store every feature reads. It polls `/api/now` the way today's page does (every 30
-// seconds, a quick second look when the answer is old), pausing while the page is hidden unless
+// The one store every feature reads. It polls `/api/now` (every 30 seconds, and a quick second
+// look when the answer is old, so a card is soon right), pausing while the page is hidden unless
 // this phone or the house plays. It measures song progress by the server's clock, remembers House
 // or This phone on the device, owns every action, and gets a dropped stream back with a growing
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
@@ -28,12 +28,10 @@ import type {
   Switching,
   SyncResult,
   VersionAnswer,
-  YouTubeConfigBody,
-  YouTubeConfigResult,
   YouTubeStatus,
 } from './types';
 
-// ---- timing, the same as today's page ----
+// ---- timing ----
 
 /** Ask for `/api/now` this often while the page is visible. */
 export const REFRESH_MS = 30_000;
@@ -46,7 +44,7 @@ export const CATCH_UP_TRIES = 6;
 export const FIRST_RETRY_MS = [3000, 6000, 12_000];
 /** How long a toast stays. */
 export const TOAST_MS = 4000;
-/** The key the device remembers House or This phone under. Shared with today's page. */
+/** The key the device remembers House or This phone under. Renaming it forgets every phone's choice. */
 export const MODE_KEY = 'mode';
 
 // ---- This phone: getting a dropped stream back ----
@@ -138,7 +136,6 @@ export interface Actions {
   syncSaved(): Promise<SyncResult | null>;
   /** Write the lineup to one streamer (Status's "Bring up to date"). */
   applyPresets(ip: string): Promise<Result<ApplyResult>>;
-  saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>>;
   toast(message: string, kind?: Toast['kind']): void;
   dismissToast(): void;
 }
@@ -289,7 +286,7 @@ export function createStore(options: StoreOptions): Store {
     return null;
   };
 
-  // Today's page stores "device" for This phone. Keep that, so both pages agree on one phone.
+  // This phone is stored as "device". Keep that: phones already hold it, and would forget the choice.
   const rememberedMode = (): Mode => (remember(MODE_KEY) === 'device' ? 'phone' : 'house');
 
   const seed = options.seed;
@@ -969,12 +966,6 @@ export function createStore(options: StoreOptions): Store {
     return result;
   }
 
-  async function saveYouTubeConfig(body: YouTubeConfigBody): Promise<Result<YouTubeConfigResult>> {
-    const result = await client.youtubeConfig(body);
-    if (result.ok) void refresh();
-    return result;
-  }
-
   // ---- actions ----
 
   const actions: Actions = {
@@ -1006,7 +997,6 @@ export function createStore(options: StoreOptions): Store {
     share,
     syncSaved,
     applyPresets,
-    saveYouTubeConfig,
     toast,
     dismissToast: () => {
       clearTimeout(toastTimer);

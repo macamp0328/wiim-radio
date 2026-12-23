@@ -1,5 +1,5 @@
 // What happens after the server has made a share link: the phone's own share sheet if it has one,
-// else the clipboard, else the person copies it by hand. Ported from today's page (`shareSong`).
+// else the clipboard, else the person copies it by hand.
 
 import { SITE_NAME } from './site';
 

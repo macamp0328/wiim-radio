@@ -390,20 +390,6 @@ export interface ApplyResult {
   firmware?: Firmware;
 }
 
-export interface YouTubeConfigBody {
-  client_id?: string;
-  client_secret?: string;
-  api_key?: string;
-  playlist_name?: string;
-}
-
-/** `POST /api/youtube/config`. Send the person to `authorize_url` to finish connecting. */
-export interface YouTubeConfigResult {
-  ok: boolean;
-  status: YouTubeStatus;
-  authorize_url: string;
-}
-
 // ---- what the page itself keeps (not from the server) ----
 
 /** Where sound comes out. `house` is the WiiM streamers; `phone` is this device's own speaker. */

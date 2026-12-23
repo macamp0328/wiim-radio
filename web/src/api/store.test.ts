@@ -125,7 +125,7 @@ describe('what is playing, where', () => {
     expect(v.stations.filter((s) => s.tuning)).toHaveLength(1);
     expect(v.stations.some((s) => s.canPlay)).toBe(false);
     expect(v.canStop).toBe(true);
-    // The old station stays latched until the leader says otherwise, as on today's page.
+    // The old station stays latched until the leader says otherwise.
     expect(v.playingSlot).toBe(4);
   });
 
@@ -571,7 +571,7 @@ describe('remembering the mode on the device', () => {
     };
   };
 
-  it("keeps it under the key today's page uses, so both pages agree", async () => {
+  it('keeps it under the key phones already hold', async () => {
     const disk = storage();
     const store = createStoreOn(fakeClient(), { storage: disk });
     await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
@@ -812,13 +812,6 @@ describe('what is read on request', () => {
     const result = await view(s).actions.applyPresets(kitchen.ip);
     expect(result).toMatchObject({ ok: true, data: { written: 2 } });
     await vi.waitFor(() => expect(view(s).devices[1]?.presets?.behind).toBe(0));
-  });
-
-  it('saves the YouTube keys and reads the answer again', async () => {
-    const s = sample('no-youtube');
-    const result = await view(s).actions.saveYouTubeConfig({ client_id: 'a', client_secret: 'b' });
-    expect(result.ok && result.data.status.has_client).toBe(true);
-    await vi.waitFor(() => expect(view(s).youtube?.has_client).toBe(true));
   });
 });
 
@@ -1262,7 +1255,6 @@ function fakeClient(over: Partial<Client> = {}): Client {
     share: async () => down(),
     syncSaved: async () => down(),
     applyPresets: async () => down(),
-    youtubeConfig: async () => down(),
   };
   return { ...real, ...over } as unknown as Client;
 }

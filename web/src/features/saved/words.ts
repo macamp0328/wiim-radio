@@ -1,6 +1,6 @@
 // What the Saved songs screen says, as plain functions: badges, links, days and sync results.
-// The badge and link rules are today's page's (`savedBadge` and `renderSavedModal` in
-// house/static/dashboard.html).
+// The badge and link rules are pure, so that each state of a saved song can be tested without the
+// screen.
 import { type SavedSong, type SyncResult, safeHref } from '../../api';
 
 export type BadgeKind = 'ok' | 'pending' | 'error' | 'none';

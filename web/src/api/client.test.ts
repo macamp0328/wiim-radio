@@ -10,7 +10,7 @@ const reply = (body: unknown, status = 200) =>
 afterEach(() => vi.useRealTimers());
 
 describe('client', () => {
-  it("asks the same-origin addresses today's page does", async () => {
+  it('asks the same-origin addresses the server answers', async () => {
     const seen: string[] = [];
     const fetch: Fetch = async (input, init) => {
       seen.push(`${init?.method} ${input}`);
@@ -54,14 +54,12 @@ describe('client', () => {
     await c.save({ station: 'KEXP 90.3', title: 'Aquemini' });
     await c.share({ station: 'KEXP 90.3', title: 'Aquemini', artist: 'Outkast' });
     await c.applyPresets('192.0.2.10');
-    await c.youtubeConfig({ api_key: 'key' });
     expect(bodies['/api/save']).toEqual({
       type: 'application/json',
       body: { station: 'KEXP 90.3', title: 'Aquemini', artist: '', album: '' },
     });
     expect(bodies['/api/share']).toMatchObject({ body: { artist: 'Outkast' } });
     expect(bodies['/api/presets/apply']).toMatchObject({ body: { ip: '192.0.2.10' } });
-    expect(bodies['/api/youtube/config']).toMatchObject({ body: { api_key: 'key' } });
   });
 
   it('gives back the answer as a value', async () => {

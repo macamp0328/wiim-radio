@@ -1,5 +1,5 @@
-// A feed's cover or logo is only ever asked for at a plain web address (today's page pinned this in
-// tests/test_switch_hold.py).
+// A feed's cover or logo is only ever asked for at a plain web address: the address comes from a
+// station's feed, so it is not to be trusted.
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appPicture, useLockPicture } from './picture';

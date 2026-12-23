@@ -10,7 +10,7 @@ import { Feeds } from './Feeds';
 import { Streamers } from './Streamers';
 import './status.css';
 
-/** Today's page asks this often while it is looked at. */
+/** How often the screen asks again while it is looked at. */
 export const STATUS_EVERY_MS = 30_000;
 
 export default function Status() {

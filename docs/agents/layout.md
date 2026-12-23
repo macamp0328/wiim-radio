@@ -19,7 +19,6 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   saved.py              Deduplicated saved-songs log (`saved.jsonl`)
   place.py              The listener's city for the map, from the public address (ipwho.is; in memory only)
   youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
-  icon.py               Pure-Python PNG icon of the old page (the page brings its own icons now)
 
 house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
   dashboard.py          HTTP/HTTPS server, device switching, Bonjour, auto-updater

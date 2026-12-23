@@ -102,7 +102,7 @@ describe('the switch', () => {
     render(h.ui(<PlayerSwitch />));
     fireEvent.click(screen.getByRole('button', { name: /this phone/i }));
     expect(h.view().mode).toBe('phone');
-    expect(kept.get('mode')).toBe('device'); // the key today's page uses, so both agree
+    expect(kept.get('mode')).toBe('device'); // the value phones already hold
     expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
       'aria-pressed',
       'true',
