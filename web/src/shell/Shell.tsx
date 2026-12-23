@@ -171,7 +171,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
         )}
       </Last10Sheet>
       {/* Over whatever covers the deck: the same Stop, in the same corner (#237). */}
-      {covered ? <CornerStop keys={keys} /> : null}
+      {covered ? <CornerStop keys={keys} saver={screen === 'screensaver'} /> : null}
       {/* Draws nothing: it starts the screensaver when the page is left alone. */}
       <watchers.screensaver />
     </div>

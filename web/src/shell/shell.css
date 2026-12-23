@@ -397,6 +397,33 @@
   flex: 0 0 var(--stop-w);
 }
 
+/* The screensaver fills the window where the other screens keep to a phone's width, so there it
+   goes to the window's edge, where the back key has made room for it. */
+@media (width > 560px) {
+  .shell[data-wide="false"] .corner-stop[data-saver] {
+    max-width: none;
+    padding: 0 var(--space-4);
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .corner-gap {
+    display: none;
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .bottom-keys {
+    justify-content: flex-end;
+  }
+
+  .shell[data-wide="false"] .corner-stop[data-saver] .key {
+    flex: 0 0 var(--stop-w);
+  }
+}
+
+/* It moves with the screensaver against burn-in, not one red key in one place for hours. */
+.corner-stop[data-saver] {
+  translate: var(--saver-drift, 0 0);
+  transition: translate 3s ease-in-out;
+}
+
 /* The back keys end short of it, level with it. */
 .shell[data-stop] :is(.shell-overlay, .wide-cover) .screen-back {
   align-self: stretch;

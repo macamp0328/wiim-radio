@@ -32,9 +32,9 @@ export function StopKey() {
  * Stop over a screen that covers the deck: laid out as the deck's own row, with the other keys'
  * places left empty, so that on an upright phone it is exactly where the deck's is.
  */
-export function CornerStop({ keys }: { keys: number }) {
+export function CornerStop({ keys, saver }: { keys: number; saver: boolean }) {
   return (
-    <div className="corner-stop">
+    <div className="corner-stop" data-saver={saver || undefined}>
       <div className="bottom-keys">
         {Array.from({ length: keys - 1 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: empty places, all alike
