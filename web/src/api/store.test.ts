@@ -551,13 +551,123 @@ describe('news while this phone plays with the page hidden', () => {
     store.subscribe(() => {});
     await vi.advanceTimersByTimeAsync(0);
     await store.getSnapshot().actions.play(5);
+    await vi.advanceTimersByTimeAsync(0); // the one that says it has started
     hide(true);
     const before = asked();
     await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
     expect(asked()).toBe(before + 3);
     store.getSnapshot().actions.pausePhone();
     await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
-    expect(asked()).toBe(before + 3);
+    expect(asked()).toBe(before + 4); // the one that says it has stopped, and no more
+  });
+});
+
+describe('being counted as a listener (#98)', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'hidden');
+  });
+
+  /** A store that polls, on a pretend server that notes what each ask of `/api/now` said. */
+  async function on(set: 'hosted' | 'phone', start: 'play' | 'hold' = 'play') {
+    vi.useFakeTimers();
+    const s = sample(set);
+    const said: (string | undefined)[] = [];
+    const audio = createSampleAudio({ start });
+    const store = createStore({
+      client: createClient({
+        fetch: (path, init) => {
+          if (path === '/api/now') {
+            said.push((init?.headers as Record<string, string> | undefined)?.['X-Listening']);
+          }
+          return s.server.fetch(path, init);
+        },
+      }),
+      audio,
+      storage: null,
+      clock,
+    });
+    made.push(store);
+    store.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    const view = () => store.getSnapshot();
+    const [one, two] = view().stations.map((x) => x.slot) as [number, number];
+    return { view, audio, said, one, two, told: () => said.filter((x) => x !== undefined) };
+  }
+
+  const ID = /^(\d+)\.([0-9a-f]{32})$/;
+
+  it('says nothing while nothing plays', async () => {
+    const t = await on('hosted');
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    expect(t.told()).toEqual([]);
+  });
+
+  it('says so as it starts and at every ask, and once that it stopped', async () => {
+    const t = await on('hosted');
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(0);
+    const [first = ''] = t.told();
+    const [, slot, id] = ID.exec(first) ?? [];
+    expect(Number(slot)).toBe(t.one);
+    await vi.advanceTimersByTimeAsync(2 * REFRESH_MS);
+    expect(t.told()).toEqual([first, first, first]);
+    await t.view().actions.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.told().at(-1)).toBe(`0.${id}`);
+    const count = t.told().length;
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    expect(t.told()).toHaveLength(count);
+    // the next time is another listener as far as anyone can tell
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ID.exec(t.told().at(-1) ?? '')?.[2]).not.toBe(id);
+  });
+
+  it('keeps its id from one station to the next', async () => {
+    const t = await on('hosted');
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(0);
+    await t.view().actions.play(t.two);
+    await vi.advanceTimersByTimeAsync(0);
+    const [a, b] = [t.told()[0] ?? '', t.told().at(-1) ?? ''];
+    expect(b).toBe(a.replace(/^\d+/, String(t.two)));
+    expect(t.told().some((x) => x.startsWith('0.'))).toBe(false);
+  });
+
+  it('a pause says it stopped, with the page hidden too', async () => {
+    const t = await on('hosted');
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(0);
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    t.view().actions.pausePhone();
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    expect(t.told().filter((x) => x.startsWith('0.'))).toHaveLength(1);
+    expect(t.told().at(-1)).toMatch(/^0\./);
+  });
+
+  it('a stream that has not made a sound is not listening, and a hiccup is not a stop', async () => {
+    const waiting = await on('hosted', 'hold');
+    await waiting.view().actions.play(waiting.one);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting.told()).toEqual([]);
+
+    const t = await on('hosted');
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(0);
+    const before = t.said.length;
+    t.audio.emit('waiting');
+    t.audio.emit('playing');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.said).toHaveLength(before);
+  });
+
+  it("says nothing on the Mac's dashboard, which counts nobody", async () => {
+    const t = await on('phone');
+    t.view().actions.setMode('phone');
+    await t.view().actions.play(t.one);
+    await vi.advanceTimersByTimeAsync(2 * REFRESH_MS);
+    expect(t.view().phone.status).toBe('playing');
+    expect(t.told()).toEqual([]);
   });
 });
 

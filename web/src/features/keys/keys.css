@@ -529,8 +529,8 @@
 /* The Christmas tree (#34): a sticker on the top right corner, turned a little. It stands high, so
    that only its foot comes down as far as a name does, and a long name makes way for that by a
    little. It stands no higher than the tray's top room and no further out than the gap between
-   keys, takes no tap and does not move. The listener bubble has the same corner: whoever brings
-   real listener numbers (#98) moves one of them. */
+   keys, takes no tap and does not move. The listener bubble has the same corner otherwise, and
+   moves to the left for it. */
 .stkey-tree {
   position: absolute;
   top: -13px;
@@ -560,7 +560,8 @@
   }
 }
 
-/* The listener bubble at the key's top right corner. */
+/* The listener bubble at the key's top right corner, or the left one where the Christmas tree has
+   the right. */
 .stkey-count {
   position: absolute;
   top: -9px;
@@ -575,4 +576,9 @@
   font: 400 var(--text-5) / 18px var(--font-label);
   text-align: center;
   pointer-events: none;
+}
+
+.stkey:has(> .stkey-tree) .stkey-count {
+  right: auto;
+  left: -7px;
 }

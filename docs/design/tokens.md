@@ -111,7 +111,7 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 | Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. A text with nothing under it (a feed's note, a programme with no host) has all three. 62 px and three lines of song at the page heights where that keeps the rows close |
 | Logo square | 24 px on a key, radius 7; 50 px in the strip, radius 12; border 2 px. The inside corner is 22% of the inside width, the corner an app icon is drawn with, so a logo with corners of its own nests |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
-| Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner |
+| Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner (top left when the Christmas tree is on the key) |
 | Plain keys | Border 3 px, radius 12. The More key has a 9 px side and presses 4 px; the small keys in a list row have a 2 px border, radius 10 and a 5 px side; the bottom keys have a 13 px side and a soft shadow under them |
 | Tray | Border 3 px, radius 18; scrolls with no scrollbar; 10 px above the first row, 8 at the sides; a shade 10 px deep at its top edge and 30 px at its foot |
 | Bottom keys | 46 px high, five across |

@@ -35,6 +35,11 @@ import type {
 
 /** Ask for `/api/now` this often while the page is visible. */
 export const REFRESH_MS = 30_000;
+
+const pageId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
 /** An answer older than this (seconds) means the page was away: ask again shortly. */
 export const OLD_AFTER_S = 45;
 /** How soon to ask again for the answer the server is fetching. */
@@ -423,6 +428,37 @@ export function createStore(options: StoreOptions): Store {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
+    // Started, stopped or moved: say so now, not at the next round.
+    if (countDue()) void refresh();
+  }
+
+  // ---- being counted as a listener (#98) ----
+
+  // The public site counts the pages that are really playing each station. A page says so on the
+  // `/api/now` it asks anyway, with an id made when it starts to play, kept in memory only and
+  // forgotten when it stops (hosted/listeners.py). The Mac's dashboard counts nobody.
+  let counted: { id: string; slot: number } | null = null; // what the server was last told
+
+  function countDue(): boolean {
+    if (!snapshot.publicSite) return false;
+    const { slot, status } = state.phone;
+    if (status === 'playing') return counted?.slot !== slot;
+    // While it loads nothing is said either way: a hiccup is not a stop.
+    return status !== 'loading' && counted !== null;
+  }
+
+  /** What to say with this ask: `<slot>.<id>`, slot 0 once after playing, or nothing. */
+  function listening(): string | undefined {
+    if (!snapshot.publicSite) return undefined;
+    const { slot, status } = state.phone;
+    if (status === 'loading') return undefined;
+    if (status === 'playing' && slot !== null) {
+      counted = { id: counted?.id ?? pageId(), slot };
+      return `${slot}.${counted.id}`;
+    }
+    const gone = counted;
+    counted = null;
+    return gone ? `0.${gone.id}` : undefined;
   }
 
   // ---- toasts ----
@@ -485,7 +521,7 @@ export function createStore(options: StoreOptions): Store {
   let newestAsk: Promise<void> = Promise.resolve();
   async function askNow(): Promise<void> {
     const seq = ++loadSeq;
-    const result = await client.now();
+    const result = await client.now(listening());
     if (seq !== loadSeq) return newestAsk; // a newer ask is on its way
     if (!result.ok && result.error.kind === 'locked') {
       // Whatever this phone plays goes on: its sound comes from the station, not from this server.

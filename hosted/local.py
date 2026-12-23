@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import quote, urlsplit
 
-from hosted import api, auth, poller
+from hosted import api, auth, listeners, poller
 from hosted import store as storage
 from onair import art
 
@@ -66,6 +66,8 @@ def make_server(app: api.Api, secret: str, port: int = 0, added: Optional[Dict[s
             headers = {k.lower(): v for k, v in self.headers.items()}
             if proxied:
                 headers = {k: v for k, v in headers.items() if not k.startswith("x-onair-")}
+                if "x-listening" in headers:                # the one thing the proxy passes on as its own
+                    headers[listeners.HEADER] = headers["x-listening"]
                 headers.update({api.PROXY_HEADER: secret, api.ADDRESS_HEADER: self.client_address[0],
                                 **(added or {})})
             try:

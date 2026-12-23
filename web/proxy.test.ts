@@ -110,6 +110,17 @@ describe('what it asks AWS', () => {
     expect([...sent().headers.keys()].filter((name) => /city|itude/.test(name))).toEqual([]);
   });
 
+  it('passes on what a playing page says, under its own name and only in that shape', async () => {
+    const id = '0123456789abcdef'.repeat(2);
+    await ask('/api/now', { headers: { 'x-listening': `7.${id}` } });
+    expect(sent().headers.get('x-onair-listening')).toBe(`7.${id}`);
+    expect(sent().headers.has('x-listening')).toBe(false);
+    for (const value of [`1000.${id}`, `7.${id}0`, '7.short', `7.${id.toUpperCase()}`, 'x']) {
+      await ask('/api/now', { headers: { 'x-listening': value } });
+      expect(sent().headers.has('x-onair-listening'), value).toBe(false);
+    }
+  });
+
   it('can carry any city name', async () => {
     await ask('/api/now', {}, { city: 'A\uD800\r\nx: y', latitude: '36', longitude: '-79' });
     expect(sent().headers.get('x-onair-city')).toBe('A%0D%0Ax%3A%20y');

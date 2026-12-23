@@ -18,6 +18,8 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
     x-onair-latitude        numbers, rounded here to one decimal place
     x-onair-longitude
     x-onair-address         the visitor's address, for counting wrong passwords
+    x-onair-listening       what a page that is playing says, for the listener counts (listeners.py).
+                            Read only for /api/now, and only from a browser that is let in.
 
 **Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET,
 PASSWORD_HASH, COOKIE_KEY and, if song links are to be made, YOUTUBE_API_KEY.
@@ -38,7 +40,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
-from hosted import auth, poller
+from hosted import auth, listeners, poller
 from hosted import store as storage
 from onair import history, live, place, schedule, youtube
 from onair.saved import normalize_song_key
@@ -106,6 +108,8 @@ class Api:
                                         may_search=self._may_search)
         self.started = clock()
         self.built = _built()
+        self.ears = listeners.Listeners(store, clock)
+        self._slots = frozenset(st.slot for st in self.stations)
         self._kept: Dict[str, Tuple[float, Any]] = {}
 
     def _may_search(self) -> bool:
@@ -127,7 +131,18 @@ class Api:
                             lambda: poller.held_guide(self.store, self.stations, self.clock))
 
     # ---- the answers -------------------------------------------------------------
-    def now(self, listener: Optional[dict]) -> dict:
+    def _counted(self, heard: Optional[Tuple[str, int]]) -> Dict[int, int]:
+        """Listeners by slot, after taking in what this page says. A count is a nicety: the cards go
+        without it, and the log is told the kind of fault alone, so that no page's id is in it."""
+        try:
+            if heard:
+                self.ears.hear(*heard)
+            return self.ears.counts()
+        except Exception as e:
+            print(f"The listener count went wrong: {type(e).__name__}", flush=True)
+            return {}
+
+    def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None) -> dict:
         kept = self._kept_stations()
         try:
             guide: Optional[schedule.Guide] = self._guide()
@@ -135,6 +150,7 @@ class Api:
             guide = None
             poller._fault("The stored programme guide could not be read", e)
         now = self.clock()
+        counted = self._counted(heard)
         rows = []
         for st in self.stations:
             item = kept.get(st.name) or {}
@@ -145,6 +161,8 @@ class Api:
                 poller._fault(f"{st.name}: the programme guide went wrong", e)
             rows.append(live.station_row(st, item.get("entry"), on, now, item.get("badges") or (),
                                          poller.cover_of(st, item)))
+            if counted.get(st.slot):                    # nobody, or not known: the row says nothing
+                rows[-1]["listeners"] = counted[st.slot]
         updated = max((item.get("looked") or 0 for item in kept.values()), default=0)
         # The page takes a large `age` to mean a fresh answer is on its way, and asks again within
         # seconds. Here the stations are asked once a minute and by nobody's request, so an answer
@@ -290,7 +308,8 @@ class Api:
             if past:
                 return 200, self.history(int(past.group(1)))
             if path == "/api/now":
-                return 200, self.now(self._listener(headers))
+                return 200, self.now(self._listener(headers),
+                                     listeners.said(headers.get(listeners.HEADER, ""), self._slots))
             answers = {"/api/guide": self.guide, "/api/status": self.status, "/api/version": self.version,
                        "/api/saved": self.saved}
             if path in answers:

@@ -279,8 +279,9 @@ A test that wants to look at what the sample server was asked, or the pretend sp
 store itself: `const s = createSampleStore({ set: 'hosted' })` (it has `s.store`, `s.server.calls`
 and `s.audio.log`) and mounts it with `<OnAirProvider store={s.store}>`.
 
-Listener counts are **sample numbers** (`sampleListeners(slot)`) until the real feature exists
-(#98); `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
+Listener counts are drawn only when the server sends them: the public site does (#98,
+`hosted/README.md`, "Listener counts"), the Mac does not. Without them the store holds sample
+numbers (`sampleListeners(slot)`), which nothing draws; `listenersAreSample` says which it is. Fixtures in `src/api/fixtures/` were recorded from
 `python3 dashboard.py --trial`, then scrubbed (streamer names and addresses invented, no playlist
 links); they pass `python3 dev.py secrets`.
 

@@ -9,6 +9,7 @@ since 22 Dec 2026**: [`docs/going-live.md`](../docs/going-live.md) is Miles's li
 | `store.py` | What is kept between runs, the key layout, and the two tables: in memory, and DynamoDB |
 | `poller.py` | The one-minute poller and the guide refresher |
 | `api.py` | The HTTP API behind a Lambda Function URL, the same `/api/*` the page asks the Mac |
+| `listeners.py` | How many are listening to each station right now ("Listener counts") |
 | `local.py` | That API on this computer, fed by a real poller, for trying the page (not bundled) |
 | `auth.py` | The password gate, and the command that makes its settings; later Google Sign-In (#95) |
 | `package.py` | Makes the Lambda bundle |
@@ -83,7 +84,7 @@ the stored schedule; with nothing stored, as on the very first run, it takes the
 
 | Asked | Answered |
 | :--- | :--- |
-| `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null` |
+| `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null`. A row has `listeners` when somebody is ("Listener counts") |
 | `GET /api/history/<slot>`, `/api/guide` | As on the Mac |
 | `GET /api/status` | `now`, `version`, `https`, `feeds`, `youtube`; `streamers` is empty and there is no `updates` |
 | `GET /api/version` | `commit` and when this instance started |
@@ -111,8 +112,9 @@ and would only cost reads here.
 | `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
 | `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords |
+| `x-onair-listening` | Only while a page plays: the page's `X-Listening`, when it has exactly that shape |
 
-It makes its request afresh: of a visitor's own headers only `Content-Type` and `Cookie` go through, so nobody can
+It makes its request afresh: of a visitor's own headers only `Content-Type`, `Cookie` and a well-shaped `X-Listening` (under its `x-onair-` name) go through, so nobody can
 write an `x-onair-*` one, and of the answer's only `Set-Cookie`. It takes GET and POST, paths of letters, digits and dashes, and
 4 KB of body; it drops what follows a question mark, follows no redirect, gives up after 14 seconds (20 for a POST) and logs
 nothing. An answer that is not `api.py`'s own (AWS out of room, or switched off) becomes a 503 in plain words. It never sends a 502 or 504, not even one of `api.py`'s: at a domain
@@ -120,6 +122,34 @@ of its own Cloudflare puts its own text in place of those. Its settings
 are two secrets of the Pages project, `ONAIR_API_URL` and `ONAIR_PROXY_SECRET`: without good ones it answers 503. A request
 without the secret gets 403, and a function with no secret set answers 503 to everything: forgetting
 it shuts the site, it does not open it. The listener is kept nowhere and logged nowhere.
+
+## Listener counts
+
+The number on a station's key (#98): the pages whose phone or browser is really playing it, on the
+public site only. The house is not counted and the Mac's dashboard sends nothing.
+
+A page that is playing adds `X-Listening: <slot>.<id>` to the `/api/now` it already asks every 30
+seconds, also with the screen locked, and asks once more as it starts, moves or stops (`0.<id>`). The
+id is 32 random hex digits, held in the page's memory only and forgotten at the stop, so the next play
+is somebody new and one page counts once. A page that goes away without a word is gone 75 seconds
+later. A stream that has not made a sound yet counts for nothing, and a short stall is not a stop.
+
+**What is kept:** one row for each id in each 90-second stretch: the id, the station's slot and the
+time. No address, no name, no cookie, nothing about the device, and nothing in any log. A row counts
+for 75 seconds; DynamoDB deletes it "within a few days" after that. Until then someone signed in to
+the AWS account could follow one id from stretch to stretch, so: which stations one unnamed play went
+through, and when.
+
+**Behind the password** like every `/api/*`. Someone who has it can make ids up, up to 300 counted at
+once (`MOST`), after which new ones are not counted until others leave.
+
+**Cost.** A listener is one write unit every 30 seconds, 120 an hour, and about 2 more for each
+start, move or stop. 300 at once are 10 units a second of the 20 provisioned, beside the poller's
+1.3. Reads are shared: each warm instance reads two stretches at most once in 10 seconds, about 4
+units each with 300 pages, so 0.8 a second an instance and 8 with all 10 busy. The requests are the
+ones a playing page already makes, so the ceiling stays the free requests under "What it costs", not
+the table: at 120 an hour for each listener, Cloudflare's day is about 830 listener-hours and Lambda's
+month about 7,900. No change to `template.yaml` or to any permission.
 
 ## The password
 
@@ -388,7 +418,8 @@ a new account 10 at once (an older one is held to 5, see "What it costs"), which
 20 provisioned. `/api/history` is asked when someone opens Last 10.
 
 **Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the
-gate's (2 to 4 a login; an instance that has been told an address is out of tries stops asking). The
+gate's (2 to 4 a login; an instance that has been told an address is out of tries stops asking), and
+the listener counts' ("Listener counts"). The
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
