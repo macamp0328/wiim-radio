@@ -211,6 +211,8 @@ const CHECKS = {
       'the tap to tune',
       `document.querySelector('${keyAt(slot)}').ariaPressed === 'true'`,
     );
+    // The key lights as it is pressed, which can be before the request is in the server's list.
+    for (let i = 0; i < 100 && !plays(tab); i++) await wait(20);
     same(plays(tab) === 1, `${plays(tab)} plays`);
     await gone(tab);
     await wait(600);

@@ -117,6 +117,11 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
+Whatever covers the deck gets the same Stop key over it (`CornerStop`, `features/bottom-keys`,
+mounted by the shell), in the deck's own corner on an upright phone; the back keys end short of it
+(`data-stop` in `shell.css`). A new covering screen needs nothing, unless its way back is not
+`.screen-back`.
+
 The deck is the same in every layout: keys over the strip over the bottom keys. A wide window
 only adds a thinner column beside it (`shell.css`), so nothing is mounted again when the window
 changes width, and the tray reads `--keys-across` and the gaps from the shell (four keys in a row,

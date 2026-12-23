@@ -212,6 +212,12 @@ and `c-stopped.jpg` show the older strip.
 - **Last 10 has its ten ruled lines from the start** and is written on when the songs come, so the
   paper does not grow. A long list runs off the foot of the paper.
 
+- **Stop on every screen (#237).** Miles picked "Stop key stays put", 23 Dec 2026: the same red key in
+  the deck's bottom right corner on every screen that covers the deck, the way back giving up its end
+  for it. No pause key, and Stop does not turn into Play. On Last 10 it alone stays lit. Where the
+  deck stays in view beside a screen there is no second one; the full Guide and the screensaver cover
+  a wide window, so there it ends their back keys (96 px wide, the session's choice).
+
 ## 7. The Guide (E, N, #75)
 
 - What is on across every station, in this style. It scrolls both ways.
