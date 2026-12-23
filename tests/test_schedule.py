@@ -4,6 +4,7 @@ Run from the project folder:  python3 -m unittest discover tests
 
 The samples are cut down from what each station really sent on 20 Dec 2026.
 """
+import io
 import json
 import os
 import random
@@ -865,6 +866,109 @@ class WnxpTests(unittest.TestCase):
             self.assertEqual(schedule.parse_wnxp(page), [])
 
 
+class SpinitronTests(unittest.TestCase):
+    # Cut down from KALX's and WKCR's calendars on 23 Dec 2026, moved to the day the other samples use.
+    ROWS = [
+        {"id": 2, "title": "OVERNIGHTS", "text": "KALX Overnights", "className": "spin-cal-pl automated",
+         "start": "2026-12-20T23:00:00-0800", "end": "2026-12-21T03:00:00-0800"},
+        {"id": 1, "title": "Take Five", "text": "eggonstilts",
+         "start": "2026-12-20T12:00:00-0800", "end": "2026-12-20T13:00:00-0800"},
+        {"id": 3, "title": "Dealer&#039;s Choice ", "text": "kalx",
+         "start": "2026-12-21T17:00:00-0800", "end": "2026-12-21T18:00:00-0800"},
+    ]
+
+    def setUp(self):
+        for memory in (schedule._ASKED, schedule._REFUSED):
+            patcher = mock.patch.dict(memory, {}, clear=True)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def kalx(self):
+        return station("spinitron", "America/Los_Angeles", name="KALX 90.7")
+
+    def test_the_calendar_in_the_station_s_time_and_over_midnight(self):
+        shows = schedule.tidy(schedule.parse_spinitron(self.ROWS, "KALX"), NOW)
+        self.assertEqual(brief(shows), [("20 20:00", "20 21:00", "Take Five"), ("21 07:00", "21 11:00", "OVERNIGHTS"),
+                                        ("22 01:00", "22 02:00", "Dealer's Choice")])
+        self.assertEqual([s.get("host") for s in shows], ["eggonstilts", "KALX Overnights", None])
+
+    def test_the_call_sign_and_the_station_s_clock_go_into_the_address(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.ROWS) as asked:
+            self.assertEqual(len(schedule.fetch_spinitron(self.kalx(), NOW)), 3)
+        self.assertEqual(asked.call_args[0][0], "https://spinitron.com/KALX/calendar-feed"
+                                                "?start=2026-12-20T10:00:00&end=2026-12-22T18:00:00")
+
+    def test_a_station_with_no_call_sign_asks_nothing(self):
+        with mock.patch.object(schedule.nowplaying, "http_json") as asked:
+            self.assertEqual(schedule.fetch_spinitron(station("spinitron", name="The Current"), NOW), [])
+        asked.assert_not_called()
+
+    def test_two_stations_are_asked_ten_seconds_apart(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), \
+                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
+                mock.patch.object(schedule.time, "sleep") as waited:
+            schedule.fetch_spinitron(self.kalx(), NOW)
+            waited.assert_not_called()
+            schedule.fetch_spinitron(station("spinitron", name="WKCR 89.9"), NOW)
+        waited.assert_called_once_with(schedule.SPINITRON_GAP)
+
+    def test_a_refusal_is_not_asked_again_for_a_day(self):
+        refusal = schedule.urllib.error.HTTPError("https://spinitron.com", 429, "Too Many Requests", {}, io.BytesIO())
+        with mock.patch.object(schedule.nowplaying, "http_json", side_effect=refusal) as asked, \
+                mock.patch.object(schedule.time, "monotonic", return_value=1000.0), \
+                mock.patch.object(schedule.time, "sleep"):
+            with self.assertRaises(schedule.urllib.error.HTTPError):
+                schedule.fetch_spinitron(self.kalx(), NOW)
+            with self.assertRaises(RuntimeError):
+                schedule.fetch_spinitron(self.kalx(), NOW)
+        self.assertEqual(asked.call_count, 1)
+
+    def test_another_fault_is_tried_again(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", side_effect=OSError("down")) as asked, \
+                mock.patch.object(schedule.time, "sleep"):
+            for _ in range(2):
+                with self.assertRaises(OSError):
+                    schedule.fetch_spinitron(self.kalx(), NOW)
+        self.assertEqual(asked.call_count, 2)
+
+    def test_an_answer_that_has_changed_gives_nothing(self):
+        for answer in (None, {}, {"events": self.ROWS}, "<html>", [{"name": "A show", "from": "noon"}]):
+            self.assertEqual(schedule.parse_spinitron(answer, "KALX"), [])
+
+
+class WxycTests(unittest.TestCase):
+    # Cut down from WXYC's playlist feed on 23 Dec 2026, moved to the day the other samples use.
+    FEED = {"on_air": {"dj_name": "DJ Moo", "show_id": 3},
+            "shows": [{"id": 1, "show_name": None, "dj_name": "bill b", "specialty": None,
+                       "start_time": "2026-12-20T01:58:50.819Z", "end_time": "2026-12-20T05:00:55.884Z"},
+                      {"id": 2, "show_name": "Orange County Special", "dj_name": "Gayle", "specialty": None,
+                       "start_time": "2026-12-20T17:00:00.000Z", "end_time": "2026-12-20T19:00:00.000Z"},
+                      {"id": 3, "show_name": None, "dj_name": "DJ Moo", "specialty": None,
+                       "start_time": "2026-12-20T19:01:00.000Z", "end_time": None}]}
+
+    def test_the_show_on_air_is_open(self):
+        shows = schedule.tidy(schedule.parse_wxyc(self.FEED), NOW)
+        self.assertEqual([(s["title"], s["host"]) for s in shows],
+                         [("Freeform", "bill b"), ("Orange County Special", "Gayle"), ("Freeform", "DJ Moo")])
+        self.assertEqual((shows[-1]["end"], shows[-1]["open"]), (NOW + HOUR, True))
+        self.assertEqual(brief(shows)[0], ("20 01:58", "20 05:00", "Freeform"))       # over midnight in Chapel Hill
+
+    def test_a_show_nobody_ended_is_not_on_air_unless_the_station_says_so(self):
+        quiet = dict(self.FEED, on_air=None)
+        self.assertEqual([s["host"] for s in schedule.parse_wxyc(quiet)], ["bill b", "Gayle"])
+
+    def test_the_guide_has_the_show_on_air(self):
+        with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.FEED), \
+                mock.patch.dict(schedule._ASKED, {}, clear=True), mock.patch.dict(schedule._REFUSED, {}, clear=True):
+            guide = schedule.Guide([station("wxyc")], clock=lambda: NOW)
+            guide.refresh()
+        self.assertEqual(guide.on_now(guide.stations[0])["host"], "DJ Moo")
+
+    def test_an_answer_that_has_changed_gives_nothing(self):
+        for answer in (None, [], {}, {"entries": []}, {"shows": [{"start": "noon"}]}):
+            self.assertEqual(schedule.parse_wxyc(answer), [])
+
+
 class DamagedAnswerTests(unittest.TestCase):
     """Whatever a station's site sends, a parser gives back what it can and never raises. Each
     sample is damaged thousands of ways: every piece of a JSON answer swapped for something of
@@ -936,6 +1040,9 @@ class DamagedAnswerTests(unittest.TestCase):
         self.survives(schedule.parse_kexp_slots, self.damaged_answers(WeeklySourceTests.KEXP))
         self.survives(schedule.parse_wxpn_programs, self.damaged_answers(WeeklySourceTests.WXPN))
         self.survives(schedule.parse_wncu, self.damaged_answers(WeeklySourceTests.WNCU))
+
+        self.survives(lambda d: schedule.parse_spinitron(d, "KALX"), self.damaged_answers(SpinitronTests.ROWS))
+        self.survives(schedule.parse_wxyc, self.damaged_answers(WxycTests.FEED))
 
     def test_web_pages(self):
         day = date(2026, 12, 20)

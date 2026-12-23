@@ -24,6 +24,7 @@ import json
 import re
 import threading
 import time
+import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -806,6 +807,76 @@ def fetch_current(st: Station, now: float) -> List[Show]:
     return real + usual_after(real, last_week, span(now)[1], zone)
 
 
+# ---- Calendars and feeds that stations publish, asked gently ------------------------
+SPINITRON_GAP = 10                 # seconds between two requests to spinitron.com: its robots.txt asks for this
+REFUSED_SECONDS = 24 * 3600        # how long a site that has refused is left alone
+_ASKING = threading.Lock()         # one of these requests at a time, so the gap holds
+_ASKED: Dict[str, float] = {}      # site -> when it was last asked, on the monotonic clock
+_REFUSED: Dict[str, float] = {}    # site -> when it may be asked again after a refusal
+
+
+def _ask_gently(site: str, url: str, gap: float = 0) -> Any:
+    """A site's JSON answer, no sooner than `gap` seconds after its last one. A site that says no
+    (403 or 429) is not asked again for `REFUSED_SECONDS`."""
+    with _ASKING:
+        if time.monotonic() < _REFUSED.get(site, 0):
+            raise RuntimeError(f"{site} refused us, so it is not being asked")
+        if site in _ASKED:
+            time.sleep(max(0, _ASKED[site] + gap - time.monotonic()))
+        try:
+            return nowplaying.http_json(url, PAGE_WAIT)
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429):
+                _REFUSED[site] = time.monotonic() + REFUSED_SECONDS
+            raise
+        finally:
+            _ASKED[site] = time.monotonic()
+
+
+def parse_spinitron(rows, call: str) -> List[Show]:
+    """A station's Spinitron calendar: each show's name, its DJ in `text`, and its start and end
+    with their offset. It holds what has aired and what is booked for the next few days. The
+    station's own call sign in place of a DJ says nothing and is left out."""
+    shows = []
+    for row in map(_dict, _list(rows)):
+        start = nowplaying.to_epoch(_words(row.get("start")))
+        end = nowplaying.to_epoch(_words(row.get("end")))
+        host = _words(row.get("text"))
+        if start and end and _words(row.get("title")):
+            shows.append(_show(round(start), round(end), _words(row["title"]), "" if host.upper() == call else host))
+    return shows
+
+
+def fetch_spinitron(st: Station, now: float) -> List[Show]:
+    named = re.match(r"[A-Z]{3,4}\b", st.name)          # Spinitron knows a station by its call sign
+    if not named:
+        return []
+    zone = ZoneInfo(st.trait("feed_zone") or "America/New_York")
+    first, last = (datetime.fromtimestamp(t, zone).strftime("%Y-%m-%dT%H:%M:%S") for t in span(now, GUIDE_SLOW_SECONDS))
+    address = f"https://spinitron.com/{named.group(0)}/calendar-feed?start={first}&end={last}"
+    return parse_spinitron(_ask_gently("spinitron.com", address, SPINITRON_GAP), named.group(0))
+
+
+def parse_wxyc(data: dict) -> List[Show]:
+    """WXYC's playlist feed lists the shows its latest entries belong to, each with its DJ. Few have
+    a name; the rest are its freeform programming. The one on air has no end yet."""
+    on_air = _dict(_dict(data).get("on_air")).get("show_id")
+    shows = []
+    for row in map(_dict, _list(_dict(data).get("shows"))):
+        start = nowplaying.to_epoch(_words(row.get("start_time")))
+        end = nowplaying.to_epoch(_words(row.get("end_time")))
+        if not start or (not end and (on_air is None or row.get("id") != on_air)):
+            continue                            # no end, and the station does not say it is still on
+        name = (_words(row.get("show_name")) or _words(row.get("specialty"))
+                or _words(_dict(row.get("specialty")).get("name")))
+        shows.append(_show(round(start), round(end) if end else None, name or "Freeform", _words(row.get("dj_name"))))
+    return shows
+
+
+def fetch_wxyc(st: Station, now: float) -> List[Show]:
+    return parse_wxyc(_ask_gently("api.wxyc.org", "https://api.wxyc.org/flowsheet?limit=100&page=0"))
+
+
 # ---- A station that is one programme around the clock --------------------------------
 def fetch_one_programme(st: Station, now: float) -> List[Show]:
     start, end = span(now, GUIDE_SLOW_SECONDS)
@@ -850,6 +921,10 @@ GUIDES: Dict[str, Reader] = {
                    limit="The station lists only its next few shows, about ten hours ahead."),
     "current": Reader(fetch_current, "The station's schedule page", scraped=True,
                       limit="The station publishes nothing ahead, so its later hours are what it had on a week before, marked usually."),
+    "spinitron": Reader(fetch_spinitron, "The station's calendar on Spinitron", every=GUIDE_SLOW_SECONDS,
+                        limit="It is read every six hours, so a late change of DJ may not show."),
+    "wxyc": Reader(fetch_wxyc, "The station's own playlist feed",
+                   limit="The station publishes nothing ahead: only the show on air and those just before it."),
     "one_programme": Reader(fetch_one_programme, "One programme around the clock", every=GUIDE_SLOW_SECONDS),
 }
 
