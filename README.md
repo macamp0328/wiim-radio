@@ -622,7 +622,7 @@ about today (WQXR's names a guest host). The schedule fills in where the feed na
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).
 - Once a day it asks ipwho.is which city the house's internet address is in, for the signal map
   (`"listener_place": "off"` stops that).
-- Needs Python 3.14.3 (pinned in `.python-version`, Homebrew `/opt/homebrew/bin/python3.14` on this Mac). No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
+- Needs Python 3.14 from Homebrew on an Apple silicon Mac (`/opt/homebrew/bin/python3.14`); it is tested on 3.14.3, pinned in `.python-version`. No packages to install for the local Mac dashboard (`onair/`, `house/`, `tools/`).
 - Planned ideas, bugs, and real-hardware testing checklists live in **GitHub Issues**. What changed and when
   is in `CHANGELOG.md`.
 
