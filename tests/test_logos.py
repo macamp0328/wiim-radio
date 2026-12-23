@@ -11,6 +11,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard, logos     # noqa: E402
+from onair import guest                # noqa: E402
 from onair.stations import Station     # noqa: E402
 
 
@@ -51,6 +52,8 @@ class NoteTests(unittest.TestCase):
         self.assertEqual(self.fault(b"<html>"), "not a PNG or JPEG")
         self.assertIn("does not load", self.fault(urllib.error.URLError("no such host")))
         self.assertEqual(logos.fault(""), "there is none")
+        refused = guest.Refused("example.org", {"until": 0, "code": 403})
+        self.assertTrue(self.fault(refused).startswith("not checked (example.org refused us (403)"))
 
     def test_a_note_names_the_station_and_is_never_read_as_an_error(self):
         stations = [Station(1, "One", "", "", "", "", "", logo="good"),

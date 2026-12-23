@@ -59,6 +59,8 @@ def fault(url: str) -> str:
         return "there is none"
     try:
         data = fetch(url)
+    except guest.Refused as e:  # the site refused an earlier one, so this one was never asked for
+        return f"not checked ({e})"
     except Exception as e:      # whatever it is, it is a note and the check goes on
         return f"does not load ({e})"
     found = size(data)
