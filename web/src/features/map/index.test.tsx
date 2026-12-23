@@ -221,7 +221,9 @@ describe('the strings (#194)', () => {
 
   // The first measurement of the map's width lays it out again, after the strings were first drawn.
   it.each([390, 320])('ties every string to the roof on a first open %i px wide', (screen) => {
-    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(screen - 62);
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(screen - 62);
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
     const set = sampleSet('stopped');
     set.now.listener = { lat: 30.3, lon: -97.7, city: 'Austin' };
