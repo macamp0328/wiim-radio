@@ -14,6 +14,7 @@ Nothing here is shipped code. The build is tracked in the epic,
 | [`tokens.md`](tokens.md) | Colours, type, key and panel shapes, each station's colour and place, and the timing of every motion |
 | [`inspiration.md`](inspiration.md) | Where to look when the rest is silent: Rafaël Rozendaal's websites, and how things explain themselves without words |
 | [`screens/`](screens) | A picture of every settled screen, A to O |
+| [`drawings/`](drawings/README.md) | Options drawn for looks still open, one folder for each issue, and what Miles picked |
 | [`source/`](source) | The sketch sources: the exact markup, CSS and keyframes behind the pictures |
 
 The sketches also live on a Design canvas, which only a Claude session with the artifacts
