@@ -99,11 +99,11 @@ describe('shell, on a phone', () => {
   });
 
   it('opens the bench', async () => {
-    openAt('#/bench/all');
-    // The bench is loaded on demand; wait for the heading itself, with room for a busy machine.
-    expect(
-      await screen.findByRole('heading', { name: /every piece/ }, { timeout: 10_000 }),
-    ).toBeInTheDocument();
+    // An id no piece has: the bench draws only its list, and saying the id back shows that the
+    // shell handed it over. Drawing every piece is src/bench/Bench.test.tsx's job (#331).
+    openAt('#/bench/nope');
+    // The bench is loaded on demand; wait for what it says, with room for a busy machine.
+    expect(await screen.findByRole('alert', {}, { timeout: 10_000 })).toHaveTextContent('nope');
   }, 15_000);
 });
 

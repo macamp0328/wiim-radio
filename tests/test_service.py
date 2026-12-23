@@ -359,6 +359,33 @@ class GitTests(unittest.TestCase):
                 service._git_run("fetch", timeout=60)
 
 
+class FetchTests(unittest.TestCase):
+    """Two fetches that meet: every worktree shares origin/main (#324)."""
+    # The line with the reason is not the last one git prints.
+    LOCKED = subprocess.CompletedProcess([], 1, "", "error: cannot lock ref 'refs/remotes/origin/main': is at 3a64a22 but expected 7f28efe\n"
+                                                    " ! 7f28efe..3a64a22  main -> origin/main  (unable to update local ref)\n")
+    FINE = subprocess.CompletedProcess([], 0, "", "")
+
+    def fetch(self, *answers):
+        """What `_fetch` returned when git answered so, how often it fetched, and its sleeps."""
+        with mock.patch.object(service, "_git_run", side_effect=answers) as run, \
+                mock.patch.object(service, "_git", return_value="abc"), mock.patch.object(service.time, "sleep") as sleep:
+            return service._fetch(), run.call_count, [call.args[0] for call in sleep.call_args_list]
+
+    def test_a_fetch_that_met_another_is_made_again(self):
+        self.assertEqual(self.fetch(self.LOCKED, self.FINE), (("abc", ""), 2, [1]))
+
+    def test_a_lock_that_never_clears_is_given_up_on(self):
+        (commit, problem), tries, naps = self.fetch(*[self.LOCKED] * 3)
+        self.assertEqual((commit, tries, naps), ("", 3, [1, 1]))
+        self.assertIn("unable to update local ref", problem)
+
+    def test_any_other_failure_is_not_tried_again(self):
+        gone = subprocess.CompletedProcess([], 128, "", "fatal: unable to access GitHub\n")
+        self.assertEqual(self.fetch(gone), (("", "could not reach GitHub (fatal: unable to access GitHub)."), 1, []))
+        self.assertEqual(self.fetch(subprocess.TimeoutExpired("git", 60)), (("", "GitHub did not answer in time."), 1, []))
+
+
 class NotePreviousTests(DeployTestCase):
     """A restart after main moved in the main folder (the git hooks) notes what was running."""
 

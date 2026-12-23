@@ -266,6 +266,24 @@ class Repo(unittest.TestCase):
         code, said = self.wait(commit, old, [ran(commit)], [fork, {**ours, "status": "in_progress", "conclusion": None}])
         self.assertIn("Still not live", said)
 
+    def fetch(self, *answers):
+        """How a fetch ended when git answered so (None: it went well), how often it was made, and the naps."""
+        naps = []
+        waiter = autodeploy.Waiter(Robot(nap=naps.append), self.work)
+        with mock.patch.object(autodeploy, "git", side_effect=answers) as asked:
+            try:
+                waiter.fetch()
+                return None, asked.call_count, naps
+            except Stop as e:
+                return str(e), asked.call_count, naps
+
+    def test_only_a_fetch_that_met_another_one_is_made_again(self):
+        locked = Stop("git fetch: error: cannot lock ref 'refs/remotes/origin/main': is at 3a64a22 but expected 7f28efe\n"
+                      " ! 7f28efe..3a64a22  main -> origin/main  (unable to update local ref)")
+        self.assertEqual(self.fetch(locked, ""), (None, 2, [1]))
+        self.assertEqual(self.fetch(locked, locked, locked), (str(locked), 3, [1, 1]))
+        self.assertEqual(self.fetch(Stop("git fetch: fatal: no such host")), ("git fetch: fatal: no such host", 1, []))
+
     def test_the_steps_it_reads_are_in_the_workflow(self):
         text = (autodeploy.ROOT / ".github/workflows" / autodeploy.WORKFLOW).read_text(encoding="utf-8")
         for name in (autodeploy.UP, autodeploy.WELL, autodeploy.BACK):
