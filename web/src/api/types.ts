@@ -22,6 +22,11 @@ export interface Look {
    * missing from a server that does not send it yet.
    */
   frequency?: number | null;
+  /**
+   * Whether the station is on the air itself, for an antenna to catch: false for a web-only channel,
+   * null or missing where nothing says (an older server).
+   */
+  signal?: boolean | null;
 }
 
 /** A programme from the station's schedule, as it appears in `on_now`, `up_next` and the Guide. */

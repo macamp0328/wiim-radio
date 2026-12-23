@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deviceWord, type StationRow, useOnAir } from '../../api';
 import { Key, Paper } from '../../theme';
-import { ANTENNA_JOKES, hasDial } from './antenna';
+import { ANTENNA_JOKES } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
 import { useLockPicture } from './picture';
 import './player.css';
@@ -81,7 +81,8 @@ function SignalGone({
   const head = trying ? 'Signal lost. Trying again' : lost ? 'Signal lost' : 'It would not start';
   return (
     <Paper className="player-gone" title={head} aria-live="polite">
-      {lost && hasDial(station.name) ? <p className="player-joke">{joke}</p> : null}
+      {/* Only a station on the air itself can be caught; an older server does not say. */}
+      {lost && station.look?.signal === true ? <p className="player-joke">{joke}</p> : null}
       <Key
         tone="red"
         className="player-again"

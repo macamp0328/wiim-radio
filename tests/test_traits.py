@@ -221,7 +221,7 @@ class LookTests(unittest.TestCase):
                 self.assertNotEqual(st.trait(name), UNKNOWN, f"{st.name} has no {name}")
             self.assertEqual(traits.problems(st.traits, st.bundles), [], st.name)
             look = st.look()
-            self.assertEqual(sorted(look), ["frequency", "hue", "lat", "lightness", "lon", "pulse", "zone"], st.name)
+            self.assertEqual(sorted(look), ["frequency", "hue", "lat", "lightness", "lon", "pulse", "signal", "zone"], st.name)
             self.assertEqual(sorted(look["pulse"]), ["kind", "period"], st.name)
 
     def test_a_station_without_its_look_has_none_and_is_not_guessed_at(self):
@@ -233,7 +233,13 @@ class LookTests(unittest.TestCase):
         st = station(traits={"hue": 40, "lightness": 0.7, "pulse": "beat", "pulse_period": 1.5,
                              "latitude": 40.5, "longitude": -74.25, "time_zone": "America/New_York"})
         self.assertEqual(st.look(), {"hue": 40, "lightness": 0.7, "pulse": {"kind": "beat", "period": 1.5},
-                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York", "frequency": None})
+                                     "lat": 40.5, "lon": -74.25, "zone": "America/New_York",
+                                     "frequency": None, "signal": None})
+
+    def test_only_the_web_only_channel_has_no_signal_of_its_own(self):
+        said = {st.slot: st.look()["signal"] for st in STATIONS}
+        self.assertEqual([slot for slot, signal in said.items() if signal is not True], [3])    # KCRW Eclectic24
+        self.assertIs(said[3], False)
 
     def test_every_station_states_its_place_on_the_fm_dial(self):
         said = {st.slot: st.look()["frequency"] for st in STATIONS}
