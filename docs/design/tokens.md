@@ -120,6 +120,14 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 The single even outline: neighbouring keys never share or double a border. Each key draws its
 own 3 px outline and the gap between keys is tray, not ink.
 
+### The Santa hat
+
+On a chip and on a screensaver face (`features/map/SantaHat.tsx`), placed by the middle of its brim
+so that another head shape can wear it. 29 px wide on a chip and 40 on the chip on air; 128% of a
+face's width. Seven shapes, each leaning left or right, with a smooth, fluffy or holly band, tilted
+2 to 18 degrees. Red `#d4182f`, white fur `#fffdf6`, ink outline; the holly is the tree's green. It
+takes no taps. Only the bobble on the station on air swings (1 s each way, 16 degrees).
+
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
