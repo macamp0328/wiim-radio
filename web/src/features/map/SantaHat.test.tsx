@@ -19,7 +19,7 @@ describe('the Santa hat', () => {
     }
   });
 
-  it('draws the 13 stations differently', () => {
+  it('draws the stations differently', () => {
     expect(new Set(slots(1, 13).map(drawn)).size).toBe(13);
   });
 

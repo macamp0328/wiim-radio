@@ -39,7 +39,7 @@ const playingSlot = () => sampleSet('house').now.devices?.find((d) => d.leader)?
 export default defineBench({
   title: 'keys',
   states: [
-    { name: 'House: 13 stations, one latched', sample: 'house', render: () => tray() },
+    { name: 'House: every station, one latched', sample: 'house', render: () => tray() },
     {
       name: 'Padded: 18 stations, the next row peeks',
       sample: 'padded',

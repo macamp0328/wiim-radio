@@ -247,6 +247,21 @@ read it: WNXP's songs come from its stream. That stream opens with an advert, an
 at most one look an hour sits through the advert, so each of the two readers (the Mac and the public site) is counted as at
 most 24 advert plays a day that nobody hears.
 
+## Who pays for the new stations
+
+Looked at on 23 Dec 2026, for the README's line on stations "paid for by the people who listen": fifteen of the 17.
+
+| Station | Its own words |
+| --- | --- |
+| WFMU, KXLU, WMSE | Each calls itself listener-supported |
+| KALX | The university pays for "our few career staff"; the rest is ["funded by you, our generous listeners"](https://www.kalx.berkeley.edu/donate) |
+| WKCR | It ["depends on your contributions"](https://www.cc-seas.columbia.edu/wkcr/) |
+| WNXP | Public radio, and asks for gifts |
+| WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read |
+| WXYC | **Not counted:** ["the Student Activity Fee"](https://wxyc.org/about), with T-shirts and fundraising events beside it |
+
+Of those that stayed, only 104.5 Dave FM is not counted: it is commercial.
+
 ## Notes: in the lineup on 22 Dec 2026
 
 **KUTX 98.9, Austin.** Eclectic, with a strong bond to the local scene. Noncommercial; the University of
