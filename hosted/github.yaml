@@ -1,0 +1,155 @@
+# What lets GitHub put a merge live by itself (#233): a role that only the environment `public-site` of this one
+# repository may take, from `main`, for an hour at a time. No key is stored anywhere.
+# `python3 -m hosted.deploy github` makes it. What the role is for is in hosted/autodeploy.py.
+#
+# CloudFormation has no role of its own for the site's stack, so all it does there it does with THIS role's rights,
+# and what is not below cannot happen however a template is written: no making or deleting of anything, no change to the
+# table, none to a role, a policy or who may call a function. `Through` is a call that CloudFormation makes for the role;
+# the role itself cannot make it, so it cannot simply ask Lambda for the API's settings, which hold the site's secrets.
+# (Whoever can put new code in a function could have that code tell. Only `main` can.)
+AWSTemplateFormatVersion: "2010-09-09"
+Description: On Air, how GitHub deploys the site after a merge (issue 233)
+
+Parameters:
+  Subject:
+    Type: String
+    AllowedPattern: "repo:[A-Za-z0-9-]+@[0-9]+/[A-Za-z0-9._-]+@[0-9]+:environment:[a-z-]+"
+    Description: Who GitHub says is asking. deploy.py fills this in from GitHub's own answer, and the rest too.
+  RepositoryId:
+    Type: String
+    AllowedPattern: "[0-9]+"
+  BundleBucket:
+    Type: String
+  MakeProvider:
+    Type: String
+    AllowedValues: ["yes", "no"]
+    Description: No when the account knows GitHub already. An account can have it only once.
+
+Conditions:
+  Making: !Equals [!Ref MakeProvider, "yes"]
+
+Resources:
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: Making
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !If
+                - Making
+                - !Ref GitHub
+                - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Condition:
+              StringEquals:            # all of them, letter for letter
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Ref Subject
+                "token.actions.githubusercontent.com:repository_id": !Ref RepositoryId
+                "token.actions.githubusercontent.com:ref": refs/heads/main
+      Policies:
+        - PolicyName: this-site-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Stack
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:TagResource         # the stack has a tag, and AWS wants this for a change set that names it
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResource
+                  - cloudformation:GetTemplate
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/onair-site/*"
+              - Sid: Sam
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31"
+              - Sid: WhichBucket
+                Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/onair-first/*"
+              - Sid: Bundles                           # Lambda fetches the code with these rights too
+                Effect: Allow
+                Action: ["s3:PutObject", "s3:GetObject"]
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${BundleBucket}/*"
+              - Sid: IsItSwitchedOff
+                Effect: Allow
+                Action: lambda:GetFunctionConcurrency
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:onair-site-*"
+              - Sid: TryThePoller
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:onair-site-PollerFunction-*"
+              - Sid: ThroughFunctions
+                Effect: Allow
+                Action:
+                  - lambda:UpdateFunctionCode
+                  - lambda:UpdateFunctionConfiguration
+                  - lambda:UpdateFunctionEventInvokeConfig
+                  - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
+                  - lambda:GetFunctionCodeSigningConfig
+                  - lambda:GetFunctionEventInvokeConfig
+                  - lambda:GetFunctionRecursionConfig
+                  - lambda:GetFunctionScalingConfig
+                  - lambda:GetFunctionUrlConfig
+                  - lambda:GetPolicy
+                  - lambda:GetRuntimeManagementConfig
+                  - lambda:ListTags
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:onair-site-*"
+                Condition:
+                  ForAnyValue:StringEquals:
+                    "aws:CalledVia": [cloudformation.amazonaws.com]
+              - Sid: ThroughTimers                     # SAM names them after the functions
+                Effect: Allow
+                Action: ["scheduler:GetSchedule", "scheduler:UpdateSchedule"]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/PollerFunction*"
+                  - !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/GuideFunction*"
+                Condition: {"ForAnyValue:StringEquals": {"aws:CalledVia": [cloudformation.amazonaws.com]}}
+              - Sid: ThroughLogs
+                Effect: Allow
+                Action: ["logs:PutRetentionPolicy", "logs:DeleteRetentionPolicy", "logs:ListTagsForResource",
+                         "logs:GetDataProtectionPolicy", "logs:DescribeIndexPolicies"]
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:onair-site-*"
+                Condition: {"ForAnyValue:StringEquals": {"aws:CalledVia": [cloudformation.amazonaws.com]}}
+              - Sid: ThroughLogList
+                Effect: Allow
+                Action: ["logs:DescribeLogGroups", "logs:DescribeResourcePolicies"]
+                Resource: "*"
+                Condition: {"ForAnyValue:StringEquals": {"aws:CalledVia": [cloudformation.amazonaws.com]}}
+              - Sid: ThroughSameRoles                  # a function or timer keeps the role it has; none can be made or changed
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/onair-site-*"
+                Condition:
+                  ForAnyValue:StringEquals:
+                    "aws:CalledVia": [cloudformation.amazonaws.com]
+                  StringEquals:
+                    "iam:PassedToService": [lambda.amazonaws.com, scheduler.amazonaws.com]
+              - Sid: ThroughLooking                    # CloudFormation may look again at what others refer to
+                Effect: Allow
+                Action: ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
+                         "dynamodb:DescribeTable", "dynamodb:DescribeTimeToLive"]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/onair-site-*"
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/onair-site-*"
+                Condition: {"ForAnyValue:StringEquals": {"aws:CalledVia": [cloudformation.amazonaws.com]}}
+
+Outputs:
+  Role:
+    Value: !GetAtt DeployRole.Arn

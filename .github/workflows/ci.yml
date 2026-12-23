@@ -47,26 +47,26 @@ jobs:
         run: |
           python3 -m pip install --quiet ruff==0.17.8
           ruff check .
-      - name: Release tool on the runner's own Python (what Auto Release runs it with)
+      - name: Release and deploy tools on the runner's own Python (what those workflows run them with)
         if: ${{ !cancelled() }}
         run: |
           /usr/bin/python3 --version
           /usr/bin/python3 release.py check
           /usr/bin/python3 -m unittest discover -s tests -p "test_release*.py"
+          /usr/bin/python3 -m unittest hosted.tests.test_autodeploy hosted.tests.test_autodeploy_pick hosted.tests.test_deploy hosted.tests.test_check_site
       - name: Did web/ change?
         id: web
         if: ${{ always() }}
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          # The new page's checks run only for a push that touches web/ (or the Node pin). A pull
-          # request is checked out as a merge with main, so its own change is HEAD against its first parent.
+          # On a pull request the new page's checks run only when it touches web/ (or the Node pin). It is
+          # checked out as a merge with main, so its own change is HEAD against its first parent.
+          # On main they always run: what passes here goes on the public site (deploy.yml), and the merge before this
+          # one, whose web/ is in it, may have failed or been cancelled.
           changed=true
           if [ "$EVENT" = "pull_request" ]; then
             base=HEAD^1
-          elif [ "$EVENT" = "push" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-            base="$BEFORE_SHA"
           else
             base=""
           fi

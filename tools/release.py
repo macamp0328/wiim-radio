@@ -73,12 +73,17 @@ SANDBOX = ("sudo", "-n", "systemd-run", "--quiet", "--pipe", "--wait", "--collec
            f"--property=RuntimeMaxSec={BUILD_WAIT}", "--")
 # `npm ci --ignore-scripts`: no package's install script runs. Only `npm run build`, not the tests: CI has
 # run those on the pull request. npm talks on stderr, because stdout carries the built files.
-BUILD_SCRIPT = """
+def build_script(task: str = "build", made: str = "dist") -> str:
+    return f"""
 work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT && export HOME="$work" && cd "$work" && tar -xf - && cd web || exit 70
 npm ci --no-audit --no-fund --ignore-scripts </dev/null >&2 || exit 71
-npm run build </dev/null >&2 || exit 72
-tar -cf - -C dist . || exit 73
+npm run {task} </dev/null >&2 || exit 72
+tar -cf - -C {made} . || exit 73
 """
+
+
+BUILD_SCRIPT = build_script()                                                    # the Mac's page
+HOSTED_BUILD_SCRIPT = build_script("build:hosted", "../hosted/build/page")       # the public site's (hosted/autodeploy.py)
 BUILD_STEPS = {70: "unpacking web/", 71: "`npm ci`", 72: "`npm run build`", 73: "packing web/dist"}   # by exit code
 
 
@@ -388,10 +393,15 @@ def publish(entry: Entry, at: Optional[str], cwd: Path = HERE) -> str:
     return f"{entry.tag} published at {commit[:7]}: {entry.title}"
 
 
-def web_listing(root: Path = HERE) -> str:
+def web_listing(root: Path = HERE, commit: str = "HEAD") -> str:
     """What the checked-out commit holds of the new page's source, as git names it (see webbuild.source_id)."""
-    done = subprocess.run(["git", "ls-tree", "HEAD", "--", *webbuild.SOURCE_PATHS], cwd=root, capture_output=True, text=True)
+    done = subprocess.run(["git", "ls-tree", commit, "--", *webbuild.SOURCE_PATHS], cwd=root, capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else ""
+
+
+def web_source(root: Path = HERE, commit: str = "HEAD") -> str:
+    """One name for all that the page is built from at a commit. "" when it cannot be told."""
+    return webbuild.source_id(web_listing(root, commit))
 
 
 def web_stale(root: Path = HERE) -> bool:
@@ -427,33 +437,55 @@ def unpack_build(packed: bytes, dist: Path) -> None:
         raise ValueError(f"what the build sent back cannot be read: {err}") from err
 
 
-def build_web(root: Path = HERE) -> Optional[str]:
-    """Build web/ in the SANDBOX and put the result in house/static/next/, with its stamp. None when it
-    worked, else why not. A failure here must never stop the release, so nothing is raised. Where there is
-    no sandbox to be had (no systemd), nothing is built: it never falls back to building without one."""
+def _build_in_sandbox(root: Path, script: str) -> Tuple[bytes, str]:
+    """What `script` made of the checked-out commit's web/ in the SANDBOX, as a tar stream, and why there is
+    none. Nothing is raised. Where there is no sandbox to be had (no systemd), nothing is built: it never
+    falls back to building without one."""
     if not (root / "web" / "package.json").is_file():
-        return "web/package.json is missing"
+        return b"", "web/package.json is missing"
     npm = shutil.which("npm")
     if not npm:
-        return "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
+        return b"", "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
     # `env -i`: the build starts from an empty environment, whatever the sandbox passes on.
     command = [*SANDBOX, "/usr/bin/env", "-i", f"PATH={Path(npm).parent}:/usr/local/bin:/usr/bin:/bin", "CI=true",
                "COPYFILE_DISABLE=1",           # only matters to a Mac's tar, in the tests: no "._" files
-               "/bin/sh", "-c", BUILD_SCRIPT]
+               "/bin/sh", "-c", script]
     try:
         source = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", *webbuild.SOURCE_PATHS],
                                 cwd=root, capture_output=True, check=True).stdout
         # No timeout here: this user may not stop what sudo started. RuntimeMaxSec ends it.
         done = subprocess.run(command, input=source, cwd=root, capture_output=True)
     except (OSError, subprocess.SubprocessError) as err:
-        return f"the build could not run: {err}"
+        return b"", f"the build could not run: {err}"
     if done.returncode:
         step = BUILD_STEPS.get(done.returncode, f"the build's sandbox (exit code {done.returncode}, or it took over {BUILD_WAIT} seconds)")
-        return f"{step} failed:\n{_tail(done.stderr.decode('utf-8', 'replace'))}"
+        return b"", f"{step} failed:\n{_tail(done.stderr.decode('utf-8', 'replace'))}"
+    return done.stdout, ""
+
+
+def build_hosted(out: Path, root: Path = HERE) -> Optional[str]:
+    """Build the public site's page in the SANDBOX into `out`, which is made afresh. None when it worked, else why not."""
+    packed, wrong = _build_in_sandbox(root, HOSTED_BUILD_SCRIPT)
+    if wrong:
+        return wrong
+    try:
+        shutil.rmtree(out, ignore_errors=True)
+        unpack_build(packed, out)
+    except (OSError, ValueError) as err:
+        return f"the build could not be put in {out}: {err}"
+    return None if (out / webbuild.ENTRY).is_file() else f"the build made no {webbuild.ENTRY}"
+
+
+def build_web(root: Path = HERE) -> Optional[str]:
+    """Build web/ in the SANDBOX and put the result in house/static/next/, with its stamp. None when it
+    worked, else why not. A failure here must never stop the release, so nothing is raised."""
+    packed, wrong = _build_in_sandbox(root, BUILD_SCRIPT)
+    if wrong:
+        return wrong
     try:
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp) / "dist"
-            unpack_build(done.stdout, dist)
+            unpack_build(packed, dist)
             head = run("git", "rev-parse", "HEAD", cwd=root)
             webbuild.install(dist, root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
     except (OSError, ValueError, SystemExit) as err:

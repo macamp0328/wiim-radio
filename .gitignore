@@ -38,3 +38,5 @@ web/.wrangler/
 
 # The hosted site's Lambda bundle (python3 -m hosted.package) and page (npm run build:hosted)
 hosted/build/
+# wrangler as GitHub deploys with it (hosted/wrangler/), when it is installed here
+hosted/wrangler/node_modules/

@@ -1,7 +1,7 @@
 # Going live
 
 How On Air goes on the internet at `impressivelyadequate.com` (#94), what each step makes, what it costs
-and how to undo it. **It is live since 22 Dec 2026.** To update it, see "Afterwards". How it works inside is in
+and how to undo it. **It is live since 22 Dec 2026.** To have merges go live by themselves, see "Once"; for all else, "Afterwards". How it works inside is in
 [`hosted/README.md`](../hosted/README.md).
 
 Two companies are involved. **Cloudflare** has your domain and will hand out the page. **AWS** will run
@@ -152,20 +152,60 @@ the typing is yours. They run from a clean copy of `main`.
 - [ ] Someone with an iPhone: play, lock for five minutes, then pause and play from the lock screen.
 - [ ] The next day: no email from AWS, and Billing in the AWS console says $0.00.
 
+## Once: let GitHub put merges live by itself
+
+After this, a merge that changes the site is on the internet a few minutes later and you do nothing. It costs nothing. About five minutes, once.
+
+1. **Sign in**, if it has run out: `aws login`, and `npx wrangler@4.177.0 login` (Part 1).
+
+2. **From a clean copy of `main`:**
+
+   ```bash
+   python3 -m hosted.deploy github
+   ```
+
+   It says what it will do and asks (`y`). Then it shows AWS's list, which should be two things to make, a role and
+   GitHub's name as one who may ask (`OIDCProvider`), and asks again (`y`).
+
+3. **It shows a web address for Cloudflare.** Open it. Choose the account. The page should already say
+   **Account, Cloudflare Pages, Edit**, and nothing else. Then: Continue to summary, Create Token, Copy.
+
+4. **Paste it in the terminal**, where nothing shows, and press Enter. It says "Done". Close the web page: nobody needs the token again.
+
+| It makes | Where | Undo |
+| --- | --- | --- |
+| The environment `public-site`, which only `main` may use, with the three things below in it | GitHub | The repository, Settings, Environments, delete it |
+| The role GitHub may take for an hour, for this site and nothing else. No key is stored. | AWS, stack `onair-github` | AWS: CloudFormation, `onair-github`, Delete (`down --everything` does it too) |
+| A token that can change Cloudflare Pages and nothing else | Cloudflare | Cloudflare: Manage Account, Account API Tokens, delete it |
+| The switch `PUBLIC_SITE_DEPLOYS`, on | GitHub | `gh variable set PUBLIC_SITE_DEPLOYS --body off` |
+
+**Then one rehearsal**, which a session can start with your yes. It puts the newest version up, fails the last check on purpose and
+takes all of it back, so that the way back has been tried before it is needed. It ends red, and that is right:
+
+```bash
+gh workflow run deploy.yml -f rehearse=true
+```
+
+**What still waits for you:** anything that would delete or replace something, touch the table with the song log, or change who may
+do what. Then nothing goes up, the run says **HELD** and what it is about, and a session tells you. To let it through, run
+`python3 -m hosted.deploy` from a clean copy of `main` and read AWS's list before you say yes.
+
+**If a new version does not work** on the live site, the one before it comes back by itself within minutes.
+
+**A new token** (you deleted it, or think someone saw it): the same command again.
+
 ## Afterwards
 
 | To | Do |
 | --- | --- |
-| Put a new version up | `python3 -m hosted.deploy`, from a clean copy of `main`. Merging changes nothing by itself. |
+| Put a new version up | Nothing: a merge does it, once the part above is done. By hand, any time: `python3 -m hosted.deploy`, from a clean copy of `main`. |
+| Stop merges from going live for a while | `gh variable set PUBLIC_SITE_DEPLOYS --body off`, and `on` again |
 | Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
-| Go back a version on AWS | `python3 -m hosted.deploy back` |
+| Go back a version on AWS | `python3 -m hosted.deploy back`. The next merge that changes the site puts the newest up again, so stop merges first. |
 | Go back a version of the page | Cloudflare: the project, Deployments, the three dots, Rollback. Not to one from before a `--new-secret`. |
-| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
+| Stop AWS at once | `python3 -m hosted.deploy off`. Only `on` undoes it: a new deploy does not, and merges are held meanwhile. On a new AWS account, run `python3 -m hosted.deploy api` after `on`. |
 | Make sure the alert counts (once, a few days after the start) | AWS: Billing and Cost Management, Cost Explorer, grouped by Service. The names it shows for Lambda, DynamoDB, CloudWatch, CloudWatch Events, S3 and Data Transfer must be those in `hosted/first.yaml`, letter for letter: the alert says nothing about a name it does not know. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
 Taking it down loses the song log and nothing else.
-
-**Later, if you want it:** a deploy by itself after each merge. It needs GitHub to hold keys to both accounts,
-so it was left out on purpose.

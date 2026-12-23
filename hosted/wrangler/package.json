@@ -1,0 +1,8 @@
+{
+  "name": "onair-wrangler",
+  "private": true,
+  "description": "Cloudflare's wrangler for .github/workflows/deploy.yml, pinned with everything it needs. The version is WRANGLER in hosted/deploy.py.",
+  "dependencies": {
+    "wrangler": "4.177.0"
+  }
+}
