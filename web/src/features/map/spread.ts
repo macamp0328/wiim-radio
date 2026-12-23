@@ -122,7 +122,7 @@ export interface Rect {
 }
 
 /**
- * The pink Screensaver key in its corner, in CSS pixels, as it is on the page: 150 wide and 3 from
+ * The Screensaver key in its corner, in CSS pixels, as it is on the page: 150 wide and 3 from
  * the stage's left edge, 46 high and 9 from its foot (map.css). It keeps this size while the map
  * shrinks and grows, so in map units it is so many times `unit`.
  */

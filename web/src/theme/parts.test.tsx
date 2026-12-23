@@ -53,7 +53,7 @@ describe('Panel, Well, Paper', () => {
     const { container, rerender } = render(<HeartIcon />);
     expect(container.querySelector('path')).toHaveAttribute('fill', 'none');
     rerender(<HeartIcon filled />);
-    expect(container.querySelector('path')).toHaveAttribute('fill', 'var(--heart)');
+    expect(container.querySelector('path')).toHaveAttribute('fill', 'var(--ink)');
   });
 });
 
@@ -69,7 +69,7 @@ describe('ScreenFrame and LinkRow', () => {
     expect(within(region).getByText('read only')).toBeInTheDocument();
     const back = within(region).getByRole('link', { name: 'Back to More' });
     expect(back).toHaveAttribute('href', '#/more');
-    expect(back).toHaveAttribute('data-tone', 'amber');
+    expect(back).toHaveAttribute('data-tone', 'cream');
   });
 
   it('goes back to the deck unless told otherwise', () => {

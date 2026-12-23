@@ -217,6 +217,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                 <g
                   key={focus.slot}
                   className="map-route"
+                  style={stationStyle(focus.look)}
                   data-state={tuning ? 'tuning' : 'playing'}
                   data-to={focus.slot}
                 >
@@ -319,7 +320,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               </button>
             ))}
 
-            <KeyLink className="map-saver" tone="pink" depth="low" flush href="#/screensaver">
+            <KeyLink className="map-saver" depth="low" flush href="#/screensaver">
               <FaceIcon />
               Screensaver
             </KeyLink>

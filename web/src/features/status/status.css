@@ -14,6 +14,14 @@
   margin-bottom: -10px; /* takes back the gap: it is only there to be read out when it fills */
 }
 
+/* Words alone are ink like any other, so this one lies on the pale note of a failure. */
+.status > .status-failed:not(:empty) {
+  padding: 7px 9px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: var(--radius-small);
+  background: var(--red-pale);
+}
+
 .panel.status-panel {
   display: flex;
   flex: none;
@@ -47,7 +55,7 @@
 }
 
 .status-bad {
-  color: var(--red-deep);
+  color: var(--ink);
 }
 
 .status-hold {

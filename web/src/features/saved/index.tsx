@@ -85,7 +85,6 @@ function YouTubePanel({
           <Key
             className="saved-key saved-key-sync"
             depth="low"
-            tone={waiting > 0 ? 'amber' : 'cream'}
             // Not `disabled`, which would throw a keyboard user off the key.
             aria-disabled={busy || waiting === 0}
             aria-busy={busy}

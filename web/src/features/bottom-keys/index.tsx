@@ -66,14 +66,7 @@ export default function BottomKeys() {
       </KeyLink>
       <SaveButton song={playing} station={playing?.name} />
       <ShareButton song={playing} station={playing?.name} />
-      <KeyLink
-        className="bk-guide"
-        tone="teal"
-        href="#/guide"
-        aria-label="Guide"
-        stack
-        font="label"
-      >
+      <KeyLink className="bk-guide" href="#/guide" aria-label="Guide" stack font="label">
         <GuideIcon />
         <span>GUIDE</span>
       </KeyLink>
