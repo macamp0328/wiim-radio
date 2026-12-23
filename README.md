@@ -82,8 +82,8 @@ strip heads the column and the stations are one row you slide sideways. The **si
 **More**.
 
 The **signal map** shows where the stations are; tap one to tune to it. A string runs from each
-station to your house: brush a finger across them (up and down still scrolls the page). From outside
-the US your house stands on a little island in the sea. The **screensaver** puts
+station to your house: brush a finger across them (up and down still scrolls the page). From off the map
+(abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
 any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that

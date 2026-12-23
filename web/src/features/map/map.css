@@ -74,10 +74,11 @@
 }
 
 /*
- * A finger going across brushes the strings (#194); one going up or down still scrolls the page.
+ * A finger going across brushes the strings (#194); one going up or down still scrolls the page,
+ * and two still zoom it.
  */
 .map-stage {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 /*

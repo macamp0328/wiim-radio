@@ -71,6 +71,8 @@ export function useStrings({ ties, onAir, top, height }: Strings) {
       };
     };
     const move = (event: PointerEvent) => {
+      // A second finger is pinching, not brushing.
+      if (event.isPrimary === false) return;
       const here = place(event);
       const from = last;
       last = here;
@@ -87,6 +89,7 @@ export function useStrings({ ties, onAir, top, height }: Strings) {
       if (plucks.size) wake();
     };
     const down = (event: PointerEvent) => {
+      if (event.isPrimary === false) return;
       last = place(event);
     };
     // Lifted, gone, or taken by the page to scroll: whatever is held springs back.
@@ -119,6 +122,8 @@ export function useStrings({ ties, onAir, top, height }: Strings) {
             wake();
           });
     watcher?.observe(stage);
+    // The cleanup of the last layout drew its strings over the new ones: tie them again.
+    draw(0);
     wake();
     return () => {
       for (const [type, on] of events) stage.removeEventListener(type, on);

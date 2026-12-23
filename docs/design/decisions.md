@@ -310,7 +310,7 @@ A row for the screensaver is there instead, and it comes first.
   ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,
   strings". Every station's line is a solid string tied to the roof. A finger brushed across bends
   it, it slips off and settles; the one on air never quite comes to rest. No sound, and a string
-  never tunes. A listener outside the US gets a small island in the sea on their side, under their
+  never tunes. A listener off the map (abroad, Alaska, Hawaii) gets a small island in the sea on their side, under their
   city's name. Strings are on the map only, not the screensaver.
 - **Lines keep clear of "Your house"** (#289, 23 Dec 2026): where a station's line would run through
   the house or its words, the chips and if need be the house move.
