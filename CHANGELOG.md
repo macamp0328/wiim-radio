@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v101 (23 Dec 2026): A station that leaves keeps its songs
+
+- New: when a station is taken out of the lineup, the songs on file for it are kept for good, on the Mac
+  and on the public site. If it is added back one day, its Last 10 goes on from them (#257).
+- Same as before: a station on the air keeps a month of songs. Saved songs, sleeves already found and
+  YouTube links never depended on the lineup.
+
 ## v100 (23 Dec 2026): The guide knows the site is open
 
 - Changed: the guide to running the public site says that it is open without a password, and lists the Cloudflare settings made on 23 Dec 2026: a limit on requests, only the USA for now, no email from this domain, and DNSSEC (#281, #283).
