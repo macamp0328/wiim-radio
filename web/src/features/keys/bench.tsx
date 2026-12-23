@@ -63,12 +63,14 @@ export default defineBench({
       },
     },
     {
-      name: 'Christmas tree: long names (The Current, KCRW Eclectic24), top row and right column',
-      render: () => (
-        <OnAirSample set={trees((name, slot) => /Current|Eclectic/.test(name) || slot <= 3)}>
-          {tray()}
-        </OnAirSample>
-      ),
+      name: 'Christmas tree: long names (The Current, KCRW Eclectic24), top row and left column, beside listener numbers',
+      render: () => {
+        const set = trees((name, slot) => /Current|Eclectic/.test(name) || slot <= 3);
+        set.now.stations.slice(0, 4).forEach((st, i) => {
+          st.listeners = [1, 7, 12, 128][i];
+        });
+        return <OnAirSample set={set}>{tray()}</OnAirSample>;
+      },
     },
     {
       name: 'Christmas tree on the playing key: it goes down with the key',

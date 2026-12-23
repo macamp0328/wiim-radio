@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v86 (23 Dec 2026): The Christmas tree makes room
+
+- Changed: the Christmas tree on a station key now sits at the top left, over the edge of the logo, so the number of listeners is always at the top right.
+
 ## v85 (23 Dec 2026): Who else is listening
 
 - New: on the website, a station's key shows how many are listening to it right now, counting only phones and browsers that are really playing it. It is a number and nothing else: no address, no account, nothing that follows anyone from one day to the next.
