@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v75 (22 Dec 2026): Only tested changes can reach main
+
+- New: `python3 -m tools.protect`, run twice by Miles with a release in between, makes GitHub itself refuse anything on `main` but a pull request whose checks passed. No approval is needed. `python3 -m tools.protect off` undoes it. (#125)
+- Changed: the release job can push with a key of its own, which only it can use. Until the set-up is done, it pushes the way it did.
+
 ## v74 (22 Dec 2026): A merge puts itself on the public site
 
 - New: once the set-up is done (`python3 -m hosted.deploy github`, five minutes, once), GitHub puts each merge that changes the public site live by itself, a few minutes after its checks pass. A merge that changes nothing there puts nothing up.
