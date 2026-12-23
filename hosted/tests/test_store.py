@@ -40,9 +40,16 @@ class FakeClient:
         item = self.items.get((Key["pk"]["S"], Key["sk"]["S"]))
         return {"Item": dict(item)} if item else {}
 
-    def put_item(self, TableName, Item, ConditionExpression=None, ExpressionAttributeValues=None):
+    def put_item(self, TableName, Item, ConditionExpression=None, ExpressionAttributeValues=None,
+                 ExpressionAttributeNames=None):
         self._check(TableName, Item)
-        if ConditionExpression:
+        if ConditionExpression == "#data = :data":
+            assert ExpressionAttributeNames == {"#data": "data"}, ExpressionAttributeNames
+            self._check(TableName, ExpressionAttributeValues)
+            held = self.items.get((Item["pk"]["S"], Item["sk"]["S"]))
+            if not held or held.get("data") != ExpressionAttributeValues[":data"]:
+                raise self.exceptions.ConditionalCheckFailedException()
+        elif ConditionExpression:
             assert ConditionExpression == "attribute_not_exists(pk) OR expires <= :now", ConditionExpression
             self._check(TableName, ExpressionAttributeValues)
             held = self.items.get((Item["pk"]["S"], Item["sk"]["S"]))
@@ -167,6 +174,19 @@ class StoreContract:
         self.assertTrue(third)
         self.store.release("poller", second)        # too late: the job is someone else's
         self.assertIsNone(self.store.claim("poller", 40))
+
+    def test_a_claim_can_be_given_another_end_by_its_owner_alone(self):
+        first = self.store.claim("turn", 30)
+        self.assertTrue(self.store.hold("turn", first, 10))
+        self.now += 9
+        self.assertIsNone(self.store.claim("turn", 30))
+        self.now += 3
+        second = self.store.claim("turn", 30)
+        self.assertTrue(second)
+        self.assertFalse(self.store.hold("turn", first, 100))       # too late: the job is someone else's
+        self.now += 32
+        self.assertTrue(self.store.claim("turn", 30))
+        self.assertFalse(self.store.hold("never claimed", first, 10))
 
     def test_history_gives_the_newest_plays_oldest_first(self):
         for n in range(15):

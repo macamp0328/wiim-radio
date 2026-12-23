@@ -125,8 +125,8 @@ class GuestTests(unittest.TestCase):
                 self.held[job] = clock.now + seconds
                 return job
 
-            def release(self, job, token):
-                self.held[job] = 0
+            def hold(self, job, token, seconds):
+                self.held[job] = clock.now + seconds
 
         table = Table()
         with guest.kept_in(table):
@@ -135,6 +135,17 @@ class GuestTests(unittest.TestCase):
             guest._asked.clear()                        # another function knows only what the table says
             before = clock.now
             self.assertEqual(self.visit() - before, 10)
+
+    def test_a_table_that_fails_after_the_answer_costs_nothing(self):
+        down = mock.Mock(side_effect=RuntimeError("throttled"))
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(return_value="token"), hold=down, put_refusal=down)
+        with guest.kept_in(table):
+            self.visit()
+            self.assertIn("throttled", self.out.getvalue())
+            self.refuse(403)                            # and the site's own no is what is told
+            guest._refused[SPINITRON]["until"] = 0
+            self.visit()
+        self.assertEqual(down.call_count, 5)            # three turns ended, a refusal and a welcome
 
     def test_hosted_functions_share_the_one_go(self):
         table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(side_effect=["token", None]))
