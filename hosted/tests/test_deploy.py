@@ -111,6 +111,9 @@ class Deploys(unittest.TestCase):
         self.addCleanup(out.cleanup)
         real = package.build
         self.enterContext(mock.patch.object(package, "build", lambda: real(Path(out.name))))
+        self.page = Path(out.name) / "page"
+        self.page.mkdir()
+        self.enterContext(mock.patch.object(deploy, "PAGE", self.page))
 
     def go(self, machine, *argv, answers=("y",) * 9, password=PASSWORD):
         """Runs it. Returns the exit code and everything that was on the screen."""
@@ -201,6 +204,7 @@ class Deploys(unittest.TestCase):
         self.assertEqual(sorted(machine.stacks), [deploy.FIRST, deploy.SITE])
         self.assertEqual(self.go(machine, "down", answers=["3333"])[0], 0)
         self.assertEqual(list(machine.stacks), [deploy.FIRST])                  # the alert stays
+        machine.stacks[deploy.GITHUB] = {"outputs": {}, "parameters": {}}
         self.assertEqual(self.go(machine, "down", "--everything", answers=["3333"])[0], 0)
         self.assertEqual(machine.stacks, {})
 
@@ -259,6 +263,11 @@ class Deploys(unittest.TestCase):
         self.assertFalse(machine.ran("execute-change-set"))
         self.assertFalse(machine.ran("create"))
         self.assertTrue(machine.ran("pages", "deploy", "main"))
+
+    def test_the_page_says_which_code_it_is_and_whether_aws_runs_it_too(self):
+        for what, api in (("all", package.api_id()), ("page", "")):
+            self.assertEqual(self.go(Machine(LIVE), what)[0], 0)
+            self.assertEqual(json.loads((self.page / package.RECORD).read_text())["api"], api)
 
     def test_back_offers_other_code_newest_first_and_changes_only_that(self):
         machine = Machine(LIVE)

@@ -28,7 +28,7 @@ These files hold rules as binding as the ones here. Read the ones your task touc
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
 - **The server's own pages:** `/youtube/setup`, `/oauth/callback`, `/https` and the "page is missing" screen are drawn by `house/dashboard.py`, plain HTML with no framework. Everything else a listener sees is `web/`.
 - **The page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
-- **No session creates, changes or deletes anything on AWS or Cloudflare by itself.** Miles runs the commands in `docs/going-live.md` and answers their questions. A merge does not reach the public site until he deploys it, or until #233 is built.
+- **No session creates, changes or deletes anything on AWS or Cloudflare by itself.** Miles runs the commands in `docs/going-live.md` and answers their questions. The one exception is GitHub's own workflow, `Deploy Public Site`: once its set-up is done, a merge that changes the public site goes live by itself (`docs/agents/shipping.md`, "The hosted site").
 
 ## Where new information goes
 
@@ -95,8 +95,8 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 ## Shipping
 
-- Everything merges to `main` by pull request. You need no permission to commit, push a branch, merge `origin/main` into it, or open and update a pull request once `python3 dev.py check` passes.
+- Everything merges to `main` by pull request, and only when its checks passed (GitHub's own rule once Miles has run `python3 -m tools.protect`; `docs/agents/shipping.md`, "What may reach main"). You need no permission to commit, push a branch, merge `origin/main` into it, or open and update a pull request once `python3 dev.py check` passes.
 - **Never** push to `main`, force-push, use `--no-verify`, merge a pull request or enable auto-merge unless Miles asks (the `/orchestrate` conductor is the one exception, see its skill).
 - Keep `README.md`, `AGENTS.md`, `docs/agents/`, `config.example.json` and `.agents/skills/` current in the same pull request.
 - A change to behaviour, operations or rules adds one unnumbered fragment in `changelog.d/` (for `web/`, when a listener can notice it). Never edit `CHANGELOG.md` or pick a version number.
-- After a merge, run `python3 service.py wait`, then smoke-test the live dashboard read-only before calling it shipped. Never force a refused version through.
+- After a merge, run `python3 service.py wait` and `python3 -m hosted.autodeploy wait` (the public site), then smoke-test the live dashboard read-only before calling it shipped. Never force a refused version through.

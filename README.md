@@ -60,16 +60,19 @@ what to do about it, and the music and `/api/now` carry on.
 
 ### The Christmas tree on a station
 
-From 20 November to 6 January, a station that is playing mostly Christmas music wears a small
-tree on the top right corner of its key. It goes up when 6 of the
-station's last 10 songs were Christmas music and comes down when fewer than 4 of 10 were.
-Only songs from the last 75 minutes count, and with fewer than 5 of them there is no tree, so
-a talk station does not keep last night's. A song counts by the words in its title or album
+From 20 November to 6 January, a station wears a small tree on the top right corner of its key
+while the song on now is Christmas music. A station that has mostly been playing Christmas music
+also keeps it between songs and over the odd other song: that starts when 6 of its last 10 songs
+were Christmas music and ends when fewer than 4 of 10 were. For that only songs from the last
+75 minutes count, and fewer than 5 of them say nothing, so a talk station does not keep last
+night's. A finished song, a programme and a card kept from a failing feed earn no tree by
+themselves. A song counts by the words in its title or album
 ("Christmas", "Santa Claus", "Sleigh Ride" and so on, not "Holiday" alone), by being in a list
 of known carols and songs (where a title is also an ordinary song, such as "River" or "Joy to
 the World", only when a named artist or album agrees), or by Apple's genre where the dashboard
-already looked the song up for its length. Every station is judged by the same rule. To add a
-song, add its line to `onair/christmas_songs.py`.
+already looked the song up for its length. Of Handel's Messiah, the Christmas part (Part I) and
+the Hallelujah chorus count, and the Passion and Easter pieces do not. Every station is judged by
+the same rule. To add a song, add its line to `onair/christmas_songs.py`.
 
 ### The menu bar item
 

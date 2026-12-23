@@ -138,7 +138,8 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
                 cover: str = "") -> dict:
     """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
     is for (now). A song long over (`song_is_over`) gives way to `after_the_song`. `worn` is the
-    station's badges, as `badges.station_badges` said from its song log, and `cover` the art looked
+    station's badges, as `badges.station_badges` said from its song log, to which the song on the
+    card may add one (`badges.with_song_on`), and `cover` the art looked
     up (art.py) for the song in `entry`, used only where the card still shows that song with none
     of its own."""
     entry = entry or {"info": {}, "stale": False}
@@ -150,7 +151,8 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "url": st.url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **info, **on, "badges": list(worn)}
+            "stale": entry["stale"], **info, **on,
+            "badges": badges.with_song_on(worn, info, entry["stale"], at)}
 
 
 # ---- the store ---------------------------------------------------------------------

@@ -120,6 +120,22 @@ class BuildWebTests(unittest.TestCase):
             with mock.patch.object(release.shutil, "which", return_value=str(npm)):
                 self.assertIn("could not be put in", release.build_web(work))
 
+    def test_the_public_sites_page_is_built_the_same_way_and_leaves_the_macs_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            work, out, log = self.repo(tmp_path), tmp_path / "page", tmp_path / "calls.txt"
+            npm = self.fake_npm(tmp_path, f'echo "$@" >> {log}\nif [ "$1" = run ]; then mkdir -p ../hosted/build/page; '
+                                          'echo "<!doctype html>" > ../hosted/build/page/index.html; fi\n')
+            out.mkdir()
+            (out / "left-over.js").write_text("old", encoding="utf-8")
+            with mock.patch.object(release.shutil, "which", return_value=str(npm)):
+                self.assertIsNone(release.build_hosted(out, work))
+                self.assertEqual([p.name for p in out.iterdir()], ["index.html"])
+                npm.write_text("#!/bin/sh\nmkdir -p ../hosted/build/page; echo x > ../hosted/build/page/a.js\n", encoding="utf-8")
+                self.assertIn("no index.html", release.build_hosted(out, work))
+            self.assertEqual(log.read_text().splitlines(), ["ci --no-audit --no-fund --ignore-scripts", "run build:hosted"])
+            self.assertEqual(git(work, "status", "--porcelain", "--ignored"), "", "nothing is built in the checkout")
+
     def test_no_package_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             _, work = make_repo(Path(tmp))

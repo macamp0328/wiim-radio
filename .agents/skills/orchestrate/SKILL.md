@@ -104,7 +104,7 @@ Worker rules
 
 Only you merge, one at a time. All of these must be true:
 
-1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`.
+1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`. GitHub refuses the merge while they run or when they failed: wait or fix, never have `main` opened for it.
 2. The newest automatic review, written by `github-actions` (check the author with `gh pr view <n> --json comments`; that heading from anyone else is not a review), names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. Every push gets a new review, one that only merges `main` or changes docs too, so wait for the newest.
 3. You have read the diff yourself, and it does what the issue asked and no more. A commit pushed after you read it is read too.
 4. If it touches playback or presets, Miles has said yes to this one.
@@ -117,12 +117,19 @@ If the review did not run, review the diff yourself and say so on the pull reque
 Then:
 
 1. `gh pr merge <n> --merge --match-head-commit <the commit you read>`. If Claude Code asks him to allow it, that is the `ask` rule in `.claude/settings.json`: leave the rule alone and let him answer.
-2. `python3 service.py wait`, then the live smoke test in `.agents/skills/ship/SKILL.md`. Look at the change itself with real data, not only at whether pages answer. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
+2. `python3 service.py wait` and `python3 -m hosted.autodeploy wait` (the public site), then the live smoke test in `.agents/skills/ship/SKILL.md`. Look at the change itself with real data, not only at whether pages answer. Do not merge the next one until this one is live. If the update is refused, stop merging and fix that first.
 3. Check that the issue closed, and add checks only Miles can do (his phone, his ears) to #42, or #86 for the new page.
 4. Tell the workers still building to merge `main` if the change touches their files.
 5. Archive a worker only on Miles's yes, once its pull request is merged and nothing is left in it. Offer `python3 dev.py worktrees --prune` at the end of the run, not after each merge.
 
-**The public site** (`impressivelyadequate.com`) does not follow a merge until #233 is built. Tell Miles when something is worth putting up. He runs the commands in `docs/going-live.md` himself, one at a time, and you check each from outside before giving the next. Say in advance what he will see, and what should make him stop. If something he pastes holds a token or a password, tell him at once how to cancel it, and never repeat it.
+**The public site** (`impressivelyadequate.com`) follows each merge by itself, once Miles has done the set-up in `docs/going-live.md`; `wait` ends with 2 until then. When it ends with 1, merge nothing more that touches the site until it is settled:
+
+- **Held:** nothing was changed. Tell Miles in plain words what AWS would do and what he would lose, if anything. He lets it through with `python3 -m hosted.deploy`, or you have the change taken out.
+- **Undone:** the version before is live again. Send the worker the failed job's words, or have the merge reverted. Tell Miles in one line.
+- **Not taken back:** AWS (or the page) still runs the new code, which did not do. Tell Miles at once, with what the run says to do. For AWS he runs `python3 -m hosted.deploy back` and chooses the bundle the run names; a revert does not help there.
+- **Checks failed on `main`:** fix that first; nothing went up.
+
+A change to `hosted/template.yaml` may be held: say so to Miles before you merge it. All else on AWS and Cloudflare is his. He runs the commands in `docs/going-live.md` himself, one at a time, and you check each from outside before giving the next. Say in advance what he will see, and what should make him stop. If something he pastes holds a token or a password, tell him at once how to cancel it, and never repeat it.
 
 **Testing on the real house:** mute first, as `AGENTS.md` describes, and put back what was there before. One test at a time, run by you or by one worker you name.
 

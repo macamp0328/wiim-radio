@@ -6,6 +6,7 @@
     python3 -m hosted.deploy page       only the page and its proxy
     python3 -m hosted.deploy back       AWS runs the code of an earlier deploy again
     python3 -m hosted.deploy off        in a hurry: AWS answers nobody. `on` undoes it.
+    python3 -m hosted.deploy github     once: let GitHub do it after each merge (hosted/autodeploy.py)
     python3 -m hosted.deploy down       delete the site (--everything: the budget and the bucket too)
 
     --new-password                      also ask for a new password, which logs everyone out
@@ -31,6 +32,7 @@ be run again.
 import argparse
 import getpass
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -38,7 +40,10 @@ import secrets
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
+from urllib.parse import quote
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from hosted import auth, package
@@ -48,7 +53,13 @@ HERE = ROOT / "hosted"
 WEB = ROOT / "web"
 PAGE = package.BUILD / "page"
 REGION = "us-east-1"                    # nearest to Miles, and where AWS keeps budgets
-FIRST, SITE = "onair-first", "onair-site"
+FIRST, SITE, GITHUB = "onair-first", "onair-site", "onair-github"
+REPO = "macamp0328/wiim-radio"
+ENVIRONMENT = "public-site"             # on GitHub: holds the keys, and only `main` may use it
+SWITCH = "PUBLIC_SITE_DEPLOYS"          # a variable of the repository: "on" once `github` is done
+CLOUDFLARE = "https://api.cloudflare.com/client/v4"
+NEW_TOKEN = ("https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys="
+             + quote('[{"key":"page","type":"edit"}]', safe="") + "&name=onair-github")
 WRANGLER = "wrangler@4.177.0"           # tried with this one, 22 Dec 2026
 NEEDED = 108                            # copies that must be free before 8 can be reserved: 100 always stay
 MOST_COPIES = 5                         # of the API at once, as template.yaml has it
@@ -66,12 +77,27 @@ def project() -> str:
     return re.search(r'"name": "([a-z0-9-]+)"', (WEB / "wrangler.jsonc").read_text(encoding="utf-8")).group(1)
 
 
+def cloudflare(method: str, path: str, token: str) -> dict:
+    """One answer of Cloudflare's own interface, or Stop. Nothing of the request is in what it says."""
+    request = urllib.request.Request(CLOUDFLARE + path, method=method, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            return json.loads(reply.read()).get("result") or {}
+    except urllib.error.HTTPError as e:
+        raise Stop(f"Cloudflare said {e.code} to {method} of the Pages project.") from None
+    except (OSError, http.client.HTTPException, ValueError) as e:
+        raise Stop(f"Cloudflare did not answer ({type(e).__name__}).") from None
+
+
 class Deploy:
+    wrangler_command: Sequence[str] = ("npx", "--yes", WRANGLER)
+
     def __init__(self, run: Run = subprocess.run, ask: Callable[[str], str] = input,
                  say: Callable[..., None] = print, nap: Callable[[float], None] = time.sleep,
-                 new_password: Callable[[], Any] = auth._ask, hidden: Callable[[str], str] = getpass.getpass):
+                 new_password: Callable[[], Any] = auth._ask, hidden: Callable[[str], str] = getpass.getpass,
+                 cloud: Callable[[str, str, str], dict] = cloudflare):
         self.run, self.ask, self.say, self.nap = run, ask, say, nap
-        self.new_password, self.hidden = new_password, hidden
+        self.new_password, self.hidden, self.cloud = new_password, hidden, cloud
         self._secrets: List[str] = []       # what must never be printed, whoever says it
 
     # ---- the two command line tools ------------------------------------------------
@@ -98,16 +124,30 @@ class Deploy:
     def wrangler(self, *args: str, send: Optional[str] = None, show: bool = False) -> str:
         env = {**os.environ, "WRANGLER_SEND_METRICS": "false", "WRANGLER_HIDE_BANNER": "true"}
         try:
-            done = self.run(["npx", "--yes", WRANGLER, *args], cwd=WEB, env=env, input="" if send is None else send,
+            done = self.run([*self.wrangler_command, *args], cwd=WEB, env=env, input="" if send is None else send,
                             text=True, stdout=None if show else subprocess.PIPE, stderr=None if show else subprocess.PIPE)
         except FileNotFoundError:
-            raise Stop("Node is not installed (`npx`).") from None
+            raise Stop(f"`{self.wrangler_command[0]}` is not installed.") from None
         if done.returncode:
             raise Stop(f"wrangler {' '.join(args[:3])} did not work. "
                        + self._clean((done.stderr or "") + (done.stdout or "")))
         return done.stdout or ""
 
+    def gh(self, *args: str, send: Optional[str] = None) -> str:
+        """One `gh` command's answer. A secret goes in by standard input."""
+        try:
+            done = self.run(["gh", *args], input=send, capture_output=True, text=True)
+        except FileNotFoundError:
+            raise Stop("GitHub's `gh` command is not installed.") from None
+        if done.returncode:
+            raise Stop(f"gh {' '.join(args[:2])}: {self._clean(done.stderr)}")
+        return done.stdout
+
     # ---- asking --------------------------------------------------------------------
+    def agree(self, found: dict) -> None:
+        """Asked with AWS's whole answer about a change, after it was shown and before it is made. Raises to stop it."""
+        self.yes("Do it?")
+
     def yes(self, question: str) -> None:
         if self.ask(f"{question} [y/N] ").strip().lower() not in ("y", "yes"):
             raise Stop("Stopped. Nothing was changed by this step.")
@@ -164,7 +204,7 @@ class Deploy:
             raise Stop(f"The {name} stack is in the state {held['status']}. Wait, or look at it in the AWS console.")
         known = {} if new else held["parameters"]
         wanted = known if template is None else \
-            re.findall(r"^  (\w+):", (HERE / template).read_text(encoding="utf-8").split("\nParameters:\n")[1].split("\n\n")[0], re.M)
+            re.findall(r"^  (\w+):", re.split(r"(?m)^Parameters:\n", (HERE / template).read_text(encoding="utf-8"))[1].split("\n\n")[0], re.M)
         kept = [key for key in wanted if key in known and key not in parameters]
         change = f"change-{int(time.time())}"
         this = ("--stack-name", name, "--change-set-name", change)
@@ -202,7 +242,7 @@ class Deploy:
                 action = "DELETE and make again"
             self.say(f"  {action:<8} {item['LogicalResourceId']} ({item['ResourceType'].removeprefix('AWS::')})")
         try:
-            self.yes("Do it?")
+            self.agree(found)
             before()
         except BaseException:
             drop()
@@ -303,7 +343,7 @@ class Deploy:
                  "gives the site its own, lower caps;\nuntil then a raise makes a flood dearer. Asking AWS for a higher limit is free.")
         return "no"
 
-    def page(self) -> None:
+    def page(self, with_api: bool = False) -> None:
         self.right_account()
         site = self.stack(SITE)
         if not site or not site["outputs"].get("ApiUrl"):
@@ -330,6 +370,8 @@ class Deploy:
         for command in (["npm", "ci"], ["npm", "run", "build:hosted"]):
             if self.run(command, cwd=WEB).returncode:
                 raise Stop(f"`{' '.join(command)}` did not work. Nothing was changed on Cloudflare.")
+        # which code this is, for anyone to read. Alone, this command does not know what AWS runs.
+        package.record(PAGE, api=None if with_api else "")
         if not there:
             self.wrangler("pages", "project", "create", name, "--production-branch", "main")
         # before the page: Cloudflare gives a deployment the secrets there are when it is made
@@ -337,6 +379,60 @@ class Deploy:
         self.wrangler("pages", "secret", "put", "ONAIR_PROXY_SECRET", "--project-name", name, send=secret)
         self.wrangler("pages", "deploy", str(PAGE), "--project-name", name, "--branch", "main", show=True)
         self.say("The page is up. Check it: python3 -m hosted.check_site")
+
+    def github(self) -> None:
+        """All that GitHub needs to deploy by itself after a merge. Run again, it brings it up to date."""
+        bucket = self.right_account()["Bucket"]
+        if not self.stack(SITE):
+            raise Stop("There is no site yet: run `python3 -m hosted.deploy` first.")
+        said = json.loads(self.gh("api", f"repos/{REPO}/actions/oidc/customization/sub"))
+        prefix = said.get("sub_claim_prefix", "")
+        owner, name = REPO.split("/")
+        ids = re.fullmatch(rf"repo:{owner}@(\d+)/{name}@(\d+)", prefix)
+        if not ids or not said.get("use_default"):
+            raise Stop("GitHub does not name this repository the way it is expected to. Nothing was changed.")
+        accounts = json.loads(self.wrangler("whoami", "--json")).get("accounts") or []
+        if len(accounts) != 1:
+            raise Stop(f"Sign in to Cloudflare with the one account that has the site: npx {WRANGLER} login")
+        self.say(f"\nThis lets GitHub put a merge to main of {REPO} live by itself. It will:\n"
+                 f"  make   on GitHub: the environment {ENVIRONMENT}, which only main may use\n"
+                 "  make   on AWS: a role that only that environment may take, and that can change this site and nothing else\n"
+                 "  keep   in that environment: the role's name, the number of the Cloudflare account, and a token for\n"
+                 "         Cloudflare Pages that you make in a minute\nAll of it is free.")
+        self.yes("Go on?")
+        place = f"repos/{REPO}/environments/{ENVIRONMENT}"
+        self.gh("api", "-X", "PUT", place, "--input", "-", send=json.dumps(
+            {"deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True}}))
+        rules = [(r["name"], r.get("type", "branch")) for r in
+                 json.loads(self.gh("api", f"{place}/deployment-branch-policies"))["branch_policies"]]
+        if not rules:
+            self.gh("api", "-X", "POST", f"{place}/deployment-branch-policies", "-f", "name=main", "-f", "type=branch")
+        elif rules != [("main", "branch")]:
+            raise Stop(f"The environment {ENVIRONMENT} on GitHub lets in more than main. Look at it there first.")
+        held = self.stack(GITHUB)
+        if held and held["status"] != "REVIEW_IN_PROGRESS":
+            makes = held["parameters"].get("MakeProvider", "yes")
+        else:                               # an account can have only one of these
+            there = self.aws("iam", "list-open-id-connect-providers").get("OpenIDConnectProviderList", [])
+            makes = "no" if any(p["Arn"].endswith("/token.actions.githubusercontent.com") for p in there) else "yes"
+        self.change(GITHUB, "github.yaml", {"Subject": f"{prefix}:environment:{ENVIRONMENT}", "RepositoryId": ids.group(2),
+                                            "BundleBucket": bucket, "MakeProvider": makes})
+        role = self.stack(GITHUB)["outputs"]["Role"]
+        self._secrets += [role, accounts[0]["id"]]
+        self.say(f"\nNow the token. Open this page, choose the account, then Continue to summary, Create Token, Copy:\n  {NEW_TOKEN}\n"
+                 "It should say Cloudflare Pages: Edit, and nothing else.")
+        token = self.hidden("Paste the token (nothing shows; Enter to keep the one GitHub has): ").strip()
+        if token:
+            self._secrets.append(token)
+            self.cloud("GET", f"/accounts/{accounts[0]['id']}/pages/projects/{project()}", token)     # does it work?
+        elif "CLOUDFLARE_API_TOKEN" not in self.gh("secret", "list", "--env", ENVIRONMENT, "--repo", REPO):
+            raise Stop("GitHub has no token yet. Run this again when you have made one.")
+        for key, value in (("AWS_ROLE", role), ("CLOUDFLARE_ACCOUNT_ID", accounts[0]["id"]), ("CLOUDFLARE_API_TOKEN", token)):
+            if value:
+                self.gh("secret", "set", key, "--env", ENVIRONMENT, "--repo", REPO, send=value)
+        self.gh("variable", "set", SWITCH, "--repo", REPO, "--body", "on")
+        self.say("Done. From the next merge on, GitHub puts it live. To stop that for a while:\n"
+                 f"  gh variable set {SWITCH} --repo {REPO} --body off")
 
     def back(self) -> None:
         bucket = self.right_account()["Bucket"]
@@ -356,7 +452,9 @@ class Deploy:
             raise Stop("Stopped. Nothing was changed.")
         self.change(SITE, None, {"BundleKey": older[int(choice) - 1]["Key"]})
         self.say("AWS runs that code now. The page has its own way back: Cloudflare, Workers & Pages, the project,\n"
-                 "Deployments, the three dots, Rollback to this deployment.")
+                 "Deployments, the three dots, Rollback to this deployment.\nThe next merge that changes the site puts the newest "
+                 "code up again. To hold that off:\n"
+                 f"  gh variable set {SWITCH} --repo {REPO} --body off")
 
     def switch(self, on: bool) -> None:
         self.right_account()
@@ -380,26 +478,31 @@ class Deploy:
         if not first and not site:
             raise Stop("Neither stack is in this account: there is nothing to delete, or it is the wrong account.")
         self.say(f"This deletes from AWS: {SITE} (the functions, the schedules, the song log and the guide)"
-                 + (f", {FIRST} (the budget alert, and the bucket with the code)." if everything
+                 + (f", {FIRST} (the budget alert, and the bucket with the code) and {GITHUB} (GitHub's way in)." if everything
                     else f". The budget alert and the bucket stay ({FIRST}; --everything deletes them too).")
                  + "\nIt cannot be undone, but the site can be made again and fills itself, all but the song log.")
         self.typed_digits(account, "Delete it?")
         if site:
             self.aws("cloudformation", "delete-stack", "--stack-name", SITE)
             self.settled(SITE, site["id"], gone=True)
+        helper = self.stack(GITHUB) if everything else None
+        if helper:
+            self.aws("cloudformation", "delete-stack", "--stack-name", GITHUB)
+            self.settled(GITHUB, helper["id"], gone=True)
         if first and everything:
             self.aws("s3", "rm", f"s3://{first['outputs']['Bucket']}", "--recursive", "--only-show-errors")
             self.aws("cloudformation", "delete-stack", "--stack-name", FIRST)
             self.settled(FIRST, first["id"], gone=True)
         self.say("Gone from AWS. The page is still on Cloudflare and says it cannot reach the radio. To delete it: Workers\n"
-                 f"& Pages, {project()}, Custom domains (remove the domain), then Settings, Delete project.")
+                 f"& Pages, {project()}, Custom domains (remove the domain), then Settings, Delete project.\n"
+                 f"So that merges stop trying: gh variable set {SWITCH} --repo {REPO} --body off")
 
 
 def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m hosted.deploy", formatter_class=argparse.RawDescriptionHelpFormatter,
                                      description=(__doc__ or "").split("\n\ndocs/")[0])
     parser.add_argument("what", nargs="?", default="all",
-                        choices=["first", "all", "api", "page", "back", "off", "on", "down"])
+                        choices=["first", "all", "api", "page", "back", "off", "on", "github", "down"])
     parser.add_argument("--new-password", action="store_true")
     parser.add_argument("--new-secret", action="store_true")
     parser.add_argument("--youtube-key", action="store_true")
@@ -424,7 +527,9 @@ def main(argv: Optional[Sequence[str]] = None, deploy: Optional[Deploy] = None) 
         if args.what in ("all", "api"):
             deploy.api(args.new_password, args.new_secret, args.youtube_key)
         if args.what in ("all", "page"):
-            deploy.page()
+            deploy.page(with_api=args.what == "all")
+        if args.what == "github":
+            deploy.github()
         if args.what == "back":
             deploy.back()
         if args.what in ("on", "off"):

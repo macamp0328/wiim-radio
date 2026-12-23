@@ -11,6 +11,28 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v76 (22 Dec 2026): More Christmas songs recognised
+
+- Fixed: about a hundred more Christmas songs wear the tree, found by reading what the stations have played this season, and a few songs that only sound like Christmas ones by name no longer do (#249).
+
+## v75 (22 Dec 2026): Only tested changes can reach main
+
+- New: `python3 -m tools.protect`, run twice by Miles with a release in between, makes GitHub itself refuse anything on `main` but a pull request whose checks passed. No approval is needed. `python3 -m tools.protect off` undoes it. (#125)
+- Changed: the release job can push with a key of its own, which only it can use. Until the set-up is done, it pushes the way it did.
+
+## v74 (22 Dec 2026): A merge puts itself on the public site
+
+- New: once the set-up is done (`python3 -m hosted.deploy github`, five minutes, once), GitHub puts each merge that changes the public site live by itself, a few minutes after its checks pass. A merge that changes nothing there puts nothing up.
+- New: if the live site is not well afterwards, both halves go back to the version before by themselves.
+- New: anything that would delete or replace something, touch the song log or change permissions on AWS stops before it starts and waits for Miles.
+- New: `https://impressivelyadequate.com/build.json` says which commit is live, and `python3 -m hosted.autodeploy wait` waits for a merge to get there.
+- Changed: on `main`, the checks of the page always run, whatever the merge changed.
+
+## v73 (22 Dec 2026): A tree for the Christmas song on now
+
+- Changed: a station wears the Christmas tree as soon as the song on now is Christmas music, however few songs it has played. A station that mostly plays Christmas music still keeps it between songs (#243).
+- Fixed: more Christmas songs are recognised, among them the Christmas part of Handel's Messiah and the Hallelujah chorus.
+
 ## v72 (22 Dec 2026): A lint failure is found before the push
 
 - New: `python3 dev.py check` runs ruff and actionlint (for the GitHub workflow files) when they are installed, and says how to install them when they are not (#220).
