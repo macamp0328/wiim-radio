@@ -126,6 +126,7 @@ class Web:
     def __init__(self, python=open_python, curl=open_curl, get=check_site.fetch):
         self._python, self._curl, self._get = python, curl, get
         self.python_fails = ""          # what Python said, when it could not connect
+        self.curl_worked = False        # and whether curl then could: a bad certificate stops both
 
     def open(self, url: str, headers: Dict[str, str], seconds: float) -> Opened:
         if not self.python_fails:
@@ -135,7 +136,9 @@ class Web:
                 if not _handshake(e):
                     raise
                 self.python_fails = " ".join(str(getattr(e, "reason", e)).split())[:120]
-        return self._curl(url, headers, seconds)
+        opened = self._curl(url, headers, seconds)
+        self.curl_worked = True
+        return opened
 
     def get(self, url: str, headers=None, most: int = 2048, **_) -> check_site.Reply:
         """`check_site.fetch`, for a server of either kind: one request, following nothing."""
@@ -144,6 +147,7 @@ class Web:
         except ssl.SSLError as e:
             self.python_fails = self.python_fails or " ".join(str(e).split())[:120]
         opened = self._curl(url, dict(headers or {}), 15, False)
+        self.curl_worked = True
         try:
             return check_site.Reply(opened.status, opened.headers, opened.read(most), 0.0)
         finally:
@@ -490,7 +494,7 @@ def find_streamers() -> Tuple[object, List[object]]:
     remembered = [d.ip for d in wiim.remembered(path)]
     live = wiim.probe_known(remembered)
     wanted = (config.read_config(path).get("leader") or "").lower()
-    leader = (next((d for d in live if d.name.lower() == wanted), None) if wanted
+    leader = (next((d for d in live if wanted in (d.name.lower(), d.ip)), None) if wanted
               else next((d for d in live if "pro" in d.model.lower()), None))
     if not leader:
         raise Refused("the leader is not answering (or none is remembered)")
@@ -524,8 +528,32 @@ def _hush(devices) -> bool:
     return held
 
 
-def _give_back(leader, devices, before, say) -> None:
-    """Stop, then volume and mute as they were. A leader that will not stop keeps everyone muted."""
+def _find(ip: str):
+    """The streamer at an address, with its name and model where it will say them."""
+    found = wiim.probe_known([ip])
+    return found[0] if found else wiim.WiiM(ip)
+
+
+def _take_in(leader, devices: list, before: dict, followed: set, joined: list, find) -> None:
+    """Hush any streamer that has joined the leader since the test began. The running dashboard's
+    auto-join pulls in one that is idle or has just been switched on, as soon as the leader plays."""
+    for ip in leader.follower_ips():
+        if ip in followed or ip in joined:
+            continue
+        joined.append(ip)                       # released at the end, whether or not it answers here
+        device = next((d for d in devices if d.ip == ip), None)
+        if device is None:
+            device = find(ip)
+        if ip not in before:
+            before[ip] = device.status()        # as it was, noted before it is muted
+            devices.append(device)
+        if not _hush([device]):
+            raise Refused(f"{_called(device)} joined the leader and would not mute, so it was stopped")
+
+
+def _give_back(leader, devices, before, followed, joined, find, say) -> None:
+    """Stop, let go of any streamer that joined meanwhile, then volume and mute as they were. A leader
+    that will not stop keeps everyone muted."""
     try:
         leader.stop()
         time.sleep(1)
@@ -535,7 +563,20 @@ def _give_back(leader, devices, before, say) -> None:
     if not stopped:
         say(f"  {_called(leader)} did not stop: everything is left muted. Stop it, then unmute by hand.")
         return
+    try:
+        _take_in(leader, devices, before, followed, joined, find)    # one that joined just as it stopped
+    except (wiim.WiiMError, Refused):
+        say("  A streamer that joined the leader could not be reached: check its volume and mute.")
+    kept = set()
+    for ip in joined:
+        try:
+            leader.release(ip)
+        except wiim.WiiMError:
+            kept.add(ip)
+            say("  A streamer that joined could not be taken out of the group again: it is left muted.")
     for d in devices:
+        if d.ip in kept or d.ip not in before:
+            continue
         try:
             if "pro" not in d.model.lower():
                 d.api(f"setPlayerCmd:vol:{int(before[d.ip]['volume'])}")
@@ -544,12 +585,15 @@ def _give_back(leader, devices, before, say) -> None:
             say(f"  {_called(d)} could not be put back: check its volume and mute.")
 
 
-def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, clock=time.monotonic) -> str:
+def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, clock=time.monotonic,
+                find=_find) -> str:
     """Play `url` on the leader, muted, and see its position move. Says what it saw."""
     busy = _in_use(leader, devices)
     if busy:
         raise Refused(busy)
+    devices = list(devices)
     before = {d.ip: d.status() for d in devices}
+    followed, joined = set(leader.follower_ips()), []
     handlers = {}
 
     def interrupted(*_):
@@ -565,6 +609,7 @@ def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, c
             raise Refused("the mute was lost after play, so it was stopped")
         first = None
         while clock() - began < 9:
+            _take_in(leader, devices, before, followed, joined, find)
             raw = leader._api_json("getPlayerStatus")
             position = int(raw.get("curpos") or 0)
             if raw.get("status") == "play" and position > 0:
@@ -578,7 +623,7 @@ def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, c
     finally:
         handlers[signal.SIGINT] = signal.signal(signal.SIGINT, signal.SIG_IGN)    # a second Ctrl-C waits
         try:
-            _give_back(leader, devices, before, say)
+            _give_back(leader, devices, before, followed, joined, find, say)
         finally:
             for number, handler in handlers.items():
                 signal.signal(number, handler)
@@ -613,7 +658,10 @@ def report(url: str, web: Web, slot: Optional[int] = None, say: Callable[[str], 
     say(f"Station stream: {url}\n")
     for name, wrong in browsers:
         say(f"  {name + ':':20}{wrong or 'https all the way, sends audio'}")
-    if web.python_fails:
+    if web.python_fails and not web.curl_worked:
+        say(f"  {'Python itself:':20}cannot make a secure connection ({web.python_fails}),\n"
+            f"  {'':20}and curl could not either. Check the certificate and the address.")
+    elif web.python_fails:
         say(f"  {'Python itself:':20}cannot make a secure connection ({web.python_fails}). The stream is not\n"
             f"  {'':20}broken: curl was used instead. The hosted checks and the song readers would need the same.")
     else:

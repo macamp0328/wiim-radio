@@ -186,6 +186,15 @@ class WebTests(unittest.TestCase):
             web.open(URL, {}, 5)
         self.assertEqual(web.python_fails, "")
 
+    def test_a_certificate_that_stops_curl_too_is_not_called_python_s_alone(self):
+        web = ts.Web(python=mock.Mock(side_effect=self.refusal), get=mock.Mock(side_effect=ssl.SSLError("expired")),
+                     curl=mock.Mock(side_effect=OSError("curl could not connect either")))
+        said = []
+        ts.report(URL, web, say=said.append, sleep=lambda s: None)
+        text = "\n".join(said)
+        self.assertIn("curl could not either", text)
+        self.assertNotIn("curl was used instead", text)
+
     def test_the_browser_check_is_check_site_s_and_works_through_curl(self):
         web = ts.Web(get=mock.Mock(side_effect=ssl.SSLError("handshake failure")),
                      curl=lambda *a: opened(mp3(10), Content_Type="audio/mpeg"))
@@ -234,6 +243,7 @@ class Streamer:
         self.name, self.ip, self.model, self.log = name, ip, model, log
         self.state, self.volume, self.muted, self.master, self.followers = state, str(volume), muted, master, list(followers)
         self.position, self.uri, self.deaf, self.stuck = 0, "", False, False
+        self.joining = None          # a streamer that joins this one once it plays, as auto-join does
 
     def status(self):
         return {"state": self.state, "volume": self.volume, "muted": self.muted}
@@ -256,6 +266,12 @@ class Streamer:
     def play_url(self, url, title=""):
         self.log.append(f"{self.name} play")
         self.state, self.uri = "play", url
+        if self.joining:
+            self.followers = self.followers + [self.joining]
+
+    def release(self, ip):
+        self.log.append(f"{self.name} release {ip}")
+        self.followers = [f for f in self.followers if f != ip]
 
     def stop(self):
         self.log.append(f"{self.name} stop")
@@ -339,6 +355,39 @@ class WiimTests(unittest.TestCase):
         self.leader.name = self.leader.ip
         result, _ = self.go()
         self.assertNotIn("10.0.0", result)
+
+    def test_a_streamer_that_joins_meanwhile_is_muted_released_and_put_back(self):
+        for waiting in (True, False):          # one that was on already, and one switched on during the test
+            self.setUp()
+            late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
+            devices = [self.leader, self.mini] + ([late] if waiting else [])
+            self.leader.joining = late.ip
+            result = ts.try_on_wiim(URL, self.leader, devices, say=lambda line: None, find=lambda ip, found=late: found)
+            self.assertTrue(result.startswith("plays"), result)
+            self.assertIn("Late setPlayerCmd:vol:0", self.log)
+            self.assertEqual(self.leader.followers, [])
+            self.assertLess(self.log.index("Leader release 10.0.0.3"), self.log.index("Late mute False"))
+            self.assertEqual((late.muted, late.volume), (False, "55"))
+            self.assert_as_before()
+
+    def test_a_joiner_that_will_not_mute_stops_the_test(self):
+        late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
+        late.deaf = True
+        self.leader.joining = late.ip
+        with self.assertRaises(ts.Refused):
+            ts.try_on_wiim(URL, self.leader, [self.leader, self.mini], say=lambda line: None, find=lambda ip: late)
+        self.assertLess(self.log.index("Leader stop"), self.log.index("Leader release 10.0.0.3"))
+
+    def test_a_follower_from_before_is_not_released(self):
+        self.leader.followers = [self.mini.ip]
+        self.go()
+        self.assertEqual(self.leader.followers, [self.mini.ip])
+
+    def test_the_leader_may_be_named_by_its_address(self):
+        with mock.patch.object(ts.wiim, "remembered", return_value=[]), \
+                mock.patch.object(ts.wiim, "probe_known", return_value=[self.mini, self.leader]), \
+                mock.patch.object(ts.config, "read_config", return_value={"leader": "10.0.0.1"}):
+            self.assertIs(ts.find_streamers()[0], self.leader)
 
     def test_only_with_the_flag(self):
         with mock.patch.object(ts, "report", return_value=True), mock.patch.object(ts, "find_streamers") as found, \
