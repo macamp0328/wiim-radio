@@ -135,12 +135,55 @@ the typing is yours. They run from a clean copy of `main`.
      `ip.src.country ne "US" and ip.src.asnum ne 8075`. AS8075 is Microsoft's network, where GitHub's machines run:
      without it, a check after a deploy from a machine abroad would fail and take a good deploy back. *Undo:* disable
      the rule (#307).
-   - **Both this rule and the brake cover `impressivelyadequate.com` only,** not the Pages project's own address, which
-     is Cloudflare's. So take them as brakes, not as locks. Closing that is #310.
+   - **Both this rule and the brake cover `impressivelyadequate.com` only,** not the Pages project's own addresses (the one
+     ending in `.pages.dev`, and one for each deployment), which are Cloudflare's. There the site keeps strangers out
+     itself, once you have done "The other door" below.
    - **No email comes from this domain.** Three TXT records under DNS (SPF, DKIM and DMARC) tell mail services to
      refuse any that claims to. Change them first if the domain is ever to send email. *Undo:* delete the three.
    - **DNSSEC** (DNS, Settings), so that nobody can forge the domain's address. *Undo:* disable it there, and do that
      well before moving the domain to another company.
+
+   **The other door (once, about two minutes, free, #310).** At a `.pages.dev` address the page still opens, but its stations and songs
+   answer only GitHub's check after a deploy, which sends a secret. You make that secret, and nobody sees it, you included.
+   Any order is safe, before or after the merge that brought this; before is best, because that merge then puts it in force.
+
+   1. Sign in to Cloudflare, if it has run out. A browser opens: Allow. The terminal then says "Successfully logged in".
+
+      ```bash
+      npx wrangler@4.177.0 login
+      ```
+
+   2. Make the secret and store it in both places. It is one line, and it shows no secret.
+
+      ```bash
+      S=$(openssl rand -hex 32) && printf %s "$S" | gh secret set ONAIR_CHECK_SECRET --env public-site --repo macamp0328/wiim-radio && printf %s "$S" | npx wrangler@4.177.0 pages secret put ONAIR_CHECK_SECRET --project-name impressivelyadequate; unset S
+      ```
+
+      You will see two lines that say it worked: GitHub's "Set Actions secret ONAIR_CHECK_SECRET", then Cloudflare's "Success! Uploaded secret
+      ONAIR_CHECK_SECRET". If either is missing, run the same line again: it makes a new secret for both.
+
+   3. Nothing changes yet: Cloudflare gives a secret only to a page put up after it. The next merge that changes the site does that.
+      To have it now, once the change itself is merged, run this from a clean copy of `main` and answer its questions as in step 4:
+
+      ```bash
+      python3 -m hosted.deploy
+      ```
+
+   4. Look at it. Open `https://impressivelyadequate.pages.dev/api/now`: it says `On Air is at https://impressivelyadequate.com`.
+      Then open the site itself: everything plays as before.
+
+   *If one of the two is missing or they differ,* the site itself is as always, and no deploy is taken back for it. With none at Cloudflare the
+   `.pages.dev` addresses stay open, as before. With none at GitHub, or another one, a run that Cloudflare challenges says **NOT CHECKED**: do number 2
+   again. *A new secret:* the same, and number 3. *Undo:* the line below, then number 3.
+
+   ```bash
+   npx wrangler@4.177.0 pages secret delete ONAIR_CHECK_SECRET --project-name impressivelyadequate
+   ```
+
+   *What stays open:* each page put up before this keeps an address of its own (eight random characters, then `.impressivelyadequate.pages.dev`), and
+   its old code answers there. They are hard to guess, and nothing of ours shows them. `python3 -m hosted.deploy --new-secret` shuts them all at once: the site
+   itself is without songs for the minute it takes, and the page can then not be rolled back to one from before.
+   Someone at a `.pages.dev` address still uses up the day's 100,000 with each refused request.
 
 9. **Check the real address:**
 

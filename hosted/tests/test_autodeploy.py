@@ -12,6 +12,7 @@ import unittest
 import urllib.error
 from contextlib import redirect_stdout
 from email.message import Message
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -364,10 +365,12 @@ class Web:
     def __init__(self, commit="a" * 40, challenged=False, gate=401, updated=0.0, **record):
         self.now = {"updated": updated or time.time(), "stations": [{"name": st.name} for st in STATIONS]}
         self.routes = check_site.READS
+        self.key, self.sent = "", []        # the check's secret in the Pages project, and every request's headers
         self.record, self.challenged, self.gate, self.asked = {"commit": commit, **record}, challenged, gate, []
 
     def __call__(self, url, method="GET", body=None, headers=None, most=0):
         self.asked.append(url)
+        self.sent.append((url, dict(headers or {})))
         if self.challenged and "pages.dev" not in url:
             return reply(403, b"<html>", cf_mitigated="challenge")
         path = "/" + url.split("//", 1)[1].partition("/")[2]
@@ -383,6 +386,8 @@ class Web:
             return reply(body=b"js", Cache_Control="immutable")
         if path.startswith("/assets"):
             return reply(404)
+        if self.key and "pages.dev" in url and path.startswith("/api/") and (headers or {}).get("x-onair-check") != self.key:
+            return reply(403, {"ok": False}, x_onair_gate="shut")          # web/functions/api/[[path]].ts
         if self.gate == 200 and path not in ("/api/now", *self.routes):
             return reply(404)
         now = self.now if self.gate == 200 else {"asleep": [{"slot": 1}]}
@@ -452,6 +457,69 @@ class Looks(unittest.TestCase):
         wrong, said, _ = self.check(web)
         self.assertEqual(wrong, "")
         self.assertIn(f"https://{deploy.project()}.pages.dev", said)
+
+    KEY = "throwaway-check-secret-0123456789abcdef"
+
+    def told(self, web, secret="", door="open"):
+        """The step of the workflow, and all that it prints."""
+        with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "REHEARSE": "", "GITHUB_STEP_SUMMARY": "", autodeploy.CHECK_SECRET: secret}), \
+                redirect_stdout(io.StringIO()) as said, mock.patch.object(autodeploy, "Site", partial(Site, web)):
+            code = autodeploy.main(["check", "--commit", "a" * 40, "--door", door], Robot(nap=lambda s: None))
+        self.assertNotIn(self.KEY, said.getvalue())
+        return code, said.getvalue()
+
+    def test_a_challenged_check_gets_in_at_the_pages_address_with_its_secret(self):
+        for gate, door in ((200, "open"), (401, "password")):
+            web = Web(challenged=True, gate=gate)
+            web.key = self.KEY
+            code, said = self.told(web, self.KEY + "\n", door)
+            self.assertEqual(code, 0)
+            self.assertIn("::notice title=Public site::The site is well", said)
+            self.assertNotIn("not checked", said)
+        web.gate = 503                      # and it still sees what is wrong there
+        self.assertEqual(self.told(web, self.KEY, door)[0], 1)
+
+    def test_a_secret_missing_on_either_side_takes_no_good_deploy_back(self):
+        for pages, github, seen in (("", "", True), ("", self.KEY, True), (self.KEY, "", False), (self.KEY, "another", False),
+                                    (self.KEY, "two\nlines", False)):
+            with self.subTest(pages=bool(pages), github=github):
+                web = Web(challenged=True, gate=200)
+                web.key = pages
+                code, said = self.told(web, github)
+                self.assertEqual(code, 0)
+                self.assertEqual("::notice title=Public site::The site is well" in said, seen)
+                self.assertEqual("::warning title=Public site::NOT CHECKED" in said, not seen)
+        web.record["commit"] = "b" * 40     # what can be seen still counts
+        self.assertEqual(self.told(web)[0], 1)
+
+    def test_at_the_domain_no_secret_is_wanted_or_sent_and_a_refusal_is_a_fault(self):
+        web = Web(gate=200)
+        web.key = self.KEY
+        self.assertEqual(self.told(web, self.KEY)[0], 0)
+        self.assertNotIn(self.KEY, repr(web.sent))
+
+        def refuses(url, *args, **more):
+            return reply(403, {"ok": False}, x_onair_gate="shut") if "/api/" in url else web(url, *args, **more)
+        self.assertEqual(self.told(refuses)[0], 1)
+
+    def test_the_secret_goes_to_the_api_at_the_pages_address_and_nowhere_else(self):
+        web = Web(challenged=True, gate=200)
+        web.key = self.KEY
+        self.told(web, self.KEY)
+        pages = f"https://{deploy.project()}.pages.dev"
+        for url, headers in web.sent:
+            self.assertEqual(self.KEY in headers.values(), url.startswith(f"{pages}/api/"), url)
+        web = Web(gate=200)
+        site = Site(web, secret=self.KEY)
+        for url in (f"{pages}.evil.example/api/now", f"{pages}:8443/api/now", f"{pages}@evil.example/api/now", "https://evil.example/api/now",
+                    f"http://{deploy.project()}.pages.dev/api/now", f"https://x.{deploy.project()}.pages.dev/api/now", "https://other.pages.dev/api/now"):
+            site.get(url)
+        self.assertNotIn(self.KEY, repr(web.sent))
+
+    def test_the_proxy_and_the_check_use_the_same_names(self):
+        proxy = (ROOT / "web" / "functions" / "api" / "[[path]].ts").read_text(encoding="utf-8")
+        for line in (f"CHECK = '{autodeploy.CHECK_HEADER}'", f"GATE = '{autodeploy.GATE_HEADER}'", f"env.{autodeploy.CHECK_SECRET}", "[GATE]: 'shut'"):
+            self.assertIn(line, proxy)
 
     def test_a_site_that_does_not_answer(self):
         def silent(url, **_):
@@ -589,6 +657,15 @@ class Files(unittest.TestCase):
         self.assertIn('DOOR: ${{ needs.aws.outputs.door }}\n        run: python3 -m hosted.autodeploy check --commit "$COMMIT" --built --door "$DOOR"', jobs["page"])
         self.assertIn('DOOR: ${{ steps.back.outputs.door }}\n        run: python3 -m hosted.autodeploy check --commit "$LIVE" --door "$DOOR"', jobs["undo"])
         self.assertRegex(jobs["undo"], r"id: back\n        env:\n.*\n        run: python3 -m hosted.autodeploy aws-back")
+
+    def test_the_checks_secret_is_given_to_the_two_checks_alone(self):
+        name = autodeploy.CHECK_SECRET
+        steps = [step for step in re.split(r"(?m)^      - ", WORKFLOW) if name in step]
+        self.assertEqual(len(steps), 2)
+        for step in steps:
+            self.assertIn(f"          {name}: ${{{{ secrets.{name} }}}}", step)
+            self.assertRegex(step, r"run: python3 -m hosted.autodeploy check ")
+            self.assertEqual(step.count(name), 2)
 
     def test_npm_with_the_key_runs_no_install_scripts_and_only_after_it_is_installed(self):
         page = self.jobs()["page"]

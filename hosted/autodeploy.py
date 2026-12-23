@@ -23,6 +23,11 @@ picks its commit afresh, so of two merges the older can never end up on top.
 **The door** (`python3 -m hosted.deploy open`, #280) is Miles's. A deploy keeps it as it finds it, and `check` is told which way it is
 meant to be by the job that read AWS's settings, never by the site. When it is not told, the door is meant to be shut.
 
+**The check's secret** (#310). While Cloudflare challenges GitHub's machine at the domain, `check` looks at the Pages project's address,
+where the proxy answers only who sends ONAIR_CHECK_SECRET. It goes to that one address and to no other (`Site._fetch`). When the
+proxy refuses it there (GitHub has none, or another one), that says nothing about the new version: the rest is checked, nothing
+is taken back, and the run carries a warning.
+
 **The logs are public.** Nothing AWS or Cloudflare says is printed before `scrub` has been over it.
 """
 import argparse
@@ -41,7 +46,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from hosted import check_site, package
 from hosted.deploy import HERE, PAGE, REPO, ROOT, SHUT, SITE, SWITCH, WORKFLOW, Deploy, Stop, project, wanted_door
@@ -51,6 +56,11 @@ BEFORE = package.BUILD / "before.json"      # what AWS ran, for the way back
 # What Auto Release commits by itself after a merge (tools/release.py). The site is made of none of it, but for the
 # version's name, so such a commit is as well tested as the one under it.
 RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/")
+CHECK_SECRET = "ONAIR_CHECK_SECRET"         # its name in GitHub's environment and in the Pages project
+CHECK_HEADER, GATE_HEADER = "x-onair-check", "x-onair-gate"     # as in web/functions/api/[[path]].ts
+UNSEEN = ("NOT CHECKED: the stations and songs. Cloudflare challenged this machine at the domain, and the Pages address did not take "
+          f"the check's secret, so GitHub has no {CHECK_SECRET} or another one than the Pages project. The page itself is well and "
+          "nothing was taken back. To put it right: docs/going-live.md, step 8.")
 FAR = 100                                   # commits of main to look back over
 OFF = "The site is switched off on AWS (`python3 -m hosted.deploy off`)"
 HOW = ("To let it through, Miles runs this on his Mac, from a clean copy of main, and reads AWS's list before he says yes:\n"
@@ -179,16 +189,34 @@ def careful(get: check_site.Fetch) -> check_site.Fetch:
 
 class Site:
     """The live site as anyone can read it. The address of the Pages project stands in for the real one while
-    Cloudflare challenges this computer there."""
+    Cloudflare challenges this computer there. `secret` is what the proxy wants to see at that address."""
 
-    def __init__(self, get: check_site.Fetch = check_site.fetch, address: str = check_site.SITE):
-        self.get, self.address = careful(get), address
+    def __init__(self, get: check_site.Fetch = check_site.fetch, address: str = check_site.SITE, secret: str = ""):
+        self._get, self.get, self.address = careful(get), self._fetch, address
+        self.pages, secret = f"https://{project()}.pages.dev", secret.strip()
+        # one that no header can hold would end up in the words of an exception
+        self._secret = secret if re.fullmatch(r"[\x21-\x7e]+", secret) else ""
+        self.unseen = False                 # the last look was refused at the Pages address, so it saw no stations
+
+    def _fetch(self, url: str, *args: Any, **more: Any) -> check_site.Reply:
+        """One request, which follows nothing. The secret goes to the API at the Pages address, over https, and nowhere else."""
+        parts = urlsplit(url)
+        if self._secret and f"{parts.scheme}://{parts.netloc}" == self.pages and parts.path.startswith("/api/"):
+            more["headers"] = {**(more.get("headers") or {}), CHECK_HEADER: self._secret}
+        return self._get(url, *args, **more)
+
+    def _refused(self) -> bool:
+        """Does the proxy keep this check out? Only at the Pages address: at the domain that would be a fault of the site."""
+        if self.address != self.pages:
+            return False
+        reply = self.get(f"{self.address}/api/now")
+        return reply.status == 403 and reply.headers.get(GATE_HEADER) == "shut"
 
     def _ask(self, what: Callable[[], Any]) -> Any:
         try:
             return what()
         except Challenged:
-            self.address = f"https://{project()}.pages.dev"
+            self.address = self.pages
             return what()
 
     def record(self) -> Dict[str, str]:
@@ -210,7 +238,11 @@ class Site:
                 live = self.record().get("commit", "")
                 report.line(live == commit, f"commit {commit[:7]} is live", f"it is {live[:7] or 'not known which'}")
             check_site.check_page(report, self.address, self.get)
-            check_site.check_door(report, self.address, door, self.get, ours=page is not None)
+            self.unseen = self._refused()
+            if self.unseen:
+                report.skip("the door, the stations and the songs", "the Pages address did not take the check's secret")
+            else:
+                check_site.check_door(report, self.address, door, self.get, ours=page is not None)
             for path in sorted((page / "assets").glob("*")) if page else []:
                 body = self.get(f"{self.address}/assets/{quote(path.name)}", most=50_000_000).body
                 report.line(hashlib.sha256(body).digest() == hashlib.sha256(path.read_bytes()).digest(),
@@ -272,7 +304,7 @@ class Robot(Deploy):
 
     def __init__(self, site: Optional[Site] = None, rehearse: bool = False, **more: Any):
         super().__init__(**{"say": lambda *words: print(scrub(" ".join(map(str, words)))), "ask": self._nobody, **more})
-        self.site, self.rehearse = site or Site(), rehearse
+        self.site, self.rehearse = site or Site(secret=os.environ.get(CHECK_SECRET, "")), rehearse
 
     @staticmethod
     def _nobody(question: str) -> str:
@@ -647,7 +679,8 @@ def main(argv: Optional[Sequence[str]] = None, robot: Optional[Robot] = None) ->
             robot.check(args.commit, PAGE if args.built else None, door=args.door)
             if robot.rehearse and args.built:
                 raise Stop("REHEARSAL: the site is well, and this check fails on purpose. Both halves now go back.")
-            tell("notice", f"The site is well{f', and {args.commit[:7]} is live' if args.commit else ''}.")
+            live = f", and {args.commit[:7]} is live" if args.commit else ""
+            tell("warning", UNSEEN) if robot.site.unseen else tell("notice", f"The site is well{live}.")
     except Stop as e:
         tell("error", str(e))
         return 1

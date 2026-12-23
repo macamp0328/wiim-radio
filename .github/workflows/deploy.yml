@@ -181,6 +181,7 @@ jobs:
         run: python3 -m hosted.autodeploy page
       - name: Is the site well?
         env:
+          ONAIR_CHECK_SECRET: ${{ secrets.ONAIR_CHECK_SECRET }}    # may be missing: hosted/autodeploy.py says what then
           DOOR: ${{ needs.aws.outputs.door }}
         run: python3 -m hosted.autodeploy check --commit "$COMMIT" --built --door "$DOOR"
       - name: Put the page back
@@ -222,6 +223,7 @@ jobs:
         run: python3 -m hosted.autodeploy aws-back
       - name: Is the site well again?
         env:
+          ONAIR_CHECK_SECRET: ${{ secrets.ONAIR_CHECK_SECRET }}
           DOOR: ${{ steps.back.outputs.door }}
         run: python3 -m hosted.autodeploy check --commit "$LIVE" --door "$DOOR"
       - name: Say so
