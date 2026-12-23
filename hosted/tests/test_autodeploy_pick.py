@@ -143,11 +143,12 @@ class Repo(unittest.TestCase):
             autodeploy.build(Robot(site=Site(robots.Web())), self.work, self.page, lambda out, root: "npm failed")
 
     # ---- waiting ---------------------------------------------------------------------
-    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=()):
+    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=(), steps=()):
         git(self.work, "push", "-q", "origin", "main")
         machine = robots.Cloud()
         machine.answers = {"variables/": {"value": switch}, "ci.yml/runs": {"workflow_runs": list(checks)},
-                           "deploy.yml/runs": {"workflow_runs": list(deploys)}, "/jobs": {"jobs": [{"id": 7, "conclusion": "failure"}]},
+                           "deploy.yml/runs": {"workflow_runs": list(deploys)}, "/jobs": {"jobs": [{"id": 7, "conclusion": "failure", "steps": [
+                               {"name": name, "conclusion": end} for name, end in dict(steps).items()]}]},
                            "annotations": [{"annotation_level": "failure", "message": m} for m in notes]}
         if switch is None:
             del machine.answers["variables/"]
@@ -178,6 +179,42 @@ class Repo(unittest.TestCase):
         for switch in (None, "off"):
             code, said = self.wait(commit, old, switch=switch)
             self.assertEqual(code, 2)
+
+    def test_what_is_up_counts_only_once_it_was_checked_and_stays(self):
+        self.go_live()
+        commit = self.commit("Merge", **{"onair/a.py": "2"})
+        live, ok = self.go_live(), [ran(commit)]
+        run = {"id": 5, "display_title": f"After the checks of {commit}", "created_at": "2026-12-22T10:00:01Z", "status": "completed",
+               "conclusion": "failure", "html_url": "https://github.example/run"}
+        up, well, back = autodeploy.UP, autodeploy.WELL, autodeploy.BACK
+        for status in ("queued", "pending", "in_progress"):
+            code, said = self.wait(commit, live, ok, [{**run, "status": status, "conclusion": None}])
+            self.assertEqual((code, "Live:" in said), (1, False), status)
+        for steps, code in (({up: "success", well: "success", back: "skipped"}, 0),
+                            ({}, 0),                                                            # held, then put up by hand
+                            ({up: "failure", well: "skipped", back: "skipped"}, 0),             # it never got as far
+                            ({up: "success", well: "failure", back: "success"}, 0),             # taken back, then put up by hand
+                            ({up: "success", well: "failure", back: "failure"}, 1),
+                            ({up: "success", well: "cancelled"}, 1)):
+            got, said = self.wait(commit, live, ok, [run], steps=steps)
+            self.assertEqual((got, "NOT well" in said), (code, bool(code)), steps)
+
+    def test_a_forks_run_in_which_all_is_skipped_says_nothing(self):
+        old = self.go_live()
+        commit = self.commit("Merge", **{"onair/a.py": "2"})
+        fork = {"id": 6, "display_title": "After the checks of " + "f" * 40, "created_at": "2026-12-22T10:05:00Z", "status": "completed",
+                "conclusion": "skipped", "html_url": "https://github.example/fork"}
+        ours = {**fork, "id": 5, "display_title": f"After the checks of {commit}", "created_at": "2026-12-22T10:00:01Z", "html_url": "https://github.example/ours"}
+        self.assertEqual(self.wait(commit, old, [ran(commit)], [fork, {**ours, "conclusion": "success"}])[0], 0)
+        code, said = self.wait(commit, old, [ran(commit)], [fork, {**ours, "conclusion": "failure"}])
+        self.assertEqual((code, "ours" in said, "fork" in said.replace("github", "")), (1, True, False))
+        code, said = self.wait(commit, old, [ran(commit)], [fork, {**ours, "status": "in_progress", "conclusion": None}])
+        self.assertIn("Still not live", said)
+
+    def test_the_steps_it_reads_are_in_the_workflow(self):
+        text = (autodeploy.ROOT / ".github/workflows" / autodeploy.WORKFLOW).read_text(encoding="utf-8")
+        for name in (autodeploy.UP, autodeploy.WELL, autodeploy.BACK):
+            self.assertEqual(text.count(f"- name: {name}\n"), 1, name)
 
     def test_a_run_from_before_the_checks_is_not_about_this_merge(self):
         old = self.go_live()

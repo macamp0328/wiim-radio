@@ -430,6 +430,10 @@ def made_of(commit: str, root: Path = ROOT) -> Dict[str, str]:
         return {"api": package.api_id(Path(folder)), "source": release.web_source(root, commit)}
 
 
+# Steps of the job `page` in deploy.yml, by which a finished run says what became of the page it put up.
+UP, WELL, BACK = "Put the page up", "Is the site well?", "Put the page back"
+
+
 class Waiter:
     def __init__(self, robot: Robot, root: Path = ROOT, clock: Callable[[], float] = time.monotonic):
         self.robot, self.root, self.clock = robot, root, clock
@@ -446,6 +450,20 @@ class Waiter:
                          if a.get("annotation_level") == "failure" and not a["message"].startswith("Process completed")]
         return "\n".join([*dict.fromkeys(said), run["html_url"]])
 
+    def left_unwell(self, runs: Sequence[Mapping[str, Any]]) -> str:
+        """The address of the run that put the live page up, if that page failed its check and was not taken back. A run
+        that was held, or whose page went back, says nothing about what is live now: Miles may have put it up by hand."""
+        for run in runs[:20]:
+            ended = {step["name"]: step.get("conclusion") for job in self.api(f"actions/runs/{run['id']}/jobs")["jobs"]
+                     for step in job.get("steps", [])}
+            if ended.get(BACK) not in (None, "skipped"):
+                return "" if ended[BACK] == "success" else str(run["html_url"])
+            if ended.get(WELL) == "success":
+                return ""
+            if ended.get(UP) not in (None, "skipped", "failure"):
+                return str(run["html_url"])         # the computer went away before the check, or in it
+        return ""
+
     def _is_live(self, wanted: Mapping[str, str], commit: str) -> bool:
         live = self.robot.site.record()
         if not live or any(live.get(key) != value for key, value in wanted.items()):
@@ -458,7 +476,19 @@ class Waiter:
         git("fetch", "--quiet", "origin", "main", root=self.root)
         commit = newest(None, self.root) or git("rev-parse", "origin/main", root=self.root)
         wanted = made_of("origin/main", self.root)
+        # A fork's branch called main makes runs here too, in which every job is skipped.
+        deploys = [run for run in self.api(f"actions/workflows/{WORKFLOW}/runs?branch=main&per_page=100")["workflow_runs"]
+                   if run["conclusion"] != "skipped"]
+        # The page says it is live before it has been checked, and may be taken back. So the runs are asked for first, and
+        # the page counts only when none is under way.
+        if any(run["status"] != "completed" for run in deploys):
+            return None
         if self._is_live(wanted, commit):
+            unwell = self.left_unwell(deploys)
+            if unwell:
+                self.robot.say("But NOT well: it failed its check, or never had one, and was not taken back. Unless it has been "
+                               f"put up by hand since (`python3 -m hosted.deploy`), look at it now.\n{unwell}")
+                return 1
             return 0
         checks = [run for run in self.api(f"actions/workflows/ci.yml/runs?branch=main&head_sha={commit}")["workflow_runs"]
                   if run["event"] in ("push", "workflow_dispatch")]
@@ -468,9 +498,8 @@ class Waiter:
             self.robot.say(f"NOT live: the checks of {commit[:7]} ended with {checks[0]['conclusion']}, so it does not go up.\n{checks[0]['html_url']}")
             return 1
         # Every run picks the newest tested commit, so any that began after these checks is about this merge.
-        runs = [run for run in self.api(f"actions/workflows/{WORKFLOW}/runs?branch=main&per_page=20")["workflow_runs"]
-                if commit in run["display_title"] or run["created_at"] > checks[0]["updated_at"]]
-        if not runs or runs[0]["status"] != "completed" or runs[0]["conclusion"] == "cancelled":
+        runs = [run for run in deploys if commit in run["display_title"] or run["created_at"] > checks[0]["updated_at"]]
+        if not runs or runs[0]["conclusion"] == "cancelled":
             return None
         if runs[0]["conclusion"] == "success":
             if not self._is_live(wanted, commit):       # it may have gone up since the first look
