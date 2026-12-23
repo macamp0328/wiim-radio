@@ -120,6 +120,12 @@ class SwitchHoldTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def test_a_streamer_playing_a_preset_is_recognised_where_the_page_has_its_own_address(self):
+        for st in (s for s in STATIONS if s.web_url and s.is_preset):
+            self.pro.play_preset(st.slot)
+            self.assertEqual(self.pro.uri, st.url)
+            self.assertEqual(self.devices._state(self.pro, PRO)["slot"], st.slot, st.name)
+
     # ---- the hold lasts until the leader says it is playing the station ------------------------
 
     def _slow_start(self, state="load", uri=None):

@@ -3,6 +3,7 @@ import json
 import unittest
 from email.message import Message
 from pathlib import Path
+from unittest import mock
 
 from hosted import auth, check_site
 from hosted.check_site import Reply
@@ -50,6 +51,22 @@ class Streams(unittest.TestCase):
             raise TimeoutError
         self.assertIn("did not answer", check_site.stream("https://a.example/live", silent))
 
+    def test_a_host_that_sends_only_safari_to_http_is_found(self):
+        def get(url, headers=None, **_):
+            if "iPhone" in headers["User-Agent"] and "?" not in url:
+                return reply(302, Location="http://a.example/live?x=1")
+            return sound()
+        lines = []
+        check_site.check_streams(check_site.Report(lines.append), [("Bad", "https://a.example/live"),
+                                                                    ("Good", "https://a.example/live?x=1")], get)
+        self.assertIn("WRONG  stream: Bad: as Safari on iPhone, leads to http://a.example", lines[0])
+        self.assertEqual(lines[1], "ok     stream: Good")
+
+    def test_the_streams_alone_are_asked_at_the_addresses_the_page_plays(self):
+        with mock.patch.object(check_site, "check_streams") as checked, mock.patch("builtins.print"):
+            check_site.main(["--streams"])
+        self.assertEqual(checked.call_args[0][1], [(s.name, s.page_url) for s in STATIONS])
+
 
 class Site(unittest.TestCase):
     def setUp(self):
@@ -91,7 +108,7 @@ class Site(unittest.TestCase):
         return {
             "/api/auth/login": reply(200, {"ok": True}, Set_Cookie=f"{auth.COOKIE}=1.x; Path=/"),
             "/api/auth/logout": reply(200, {"ok": True}),
-            "/api/now": reply(200, {"updated": updated, "stations": [{"name": s.name, "url": s.url} for s in STATIONS]}),
+            "/api/now": reply(200, {"updated": updated, "stations": [{"name": s.name, "url": s.page_url} for s in STATIONS]}),
             "/api/status": reply(200, {"feeds": [{"name": s.name, "state": state,
                                                   "guide": {"state": "ok", "shows": shows, "error": ""}} for s in STATIONS]})}
 
@@ -99,7 +116,7 @@ class Site(unittest.TestCase):
         return check_site.check_radio(self.report, SITE, "a password", self.get(self.answers(**how)), lambda: NOW)
 
     def test_a_radio_that_is_well(self):
-        self.assertEqual(self.radio(), [(s.name, s.url) for s in STATIONS])
+        self.assertEqual(self.radio(), [(s.name, s.page_url) for s in STATIONS])
         self.assertEqual(self.bad(), [])
         self.assertTrue(self.calls[-1][1].endswith("/api/auth/logout"))
         self.assertNotIn("a password", "\n".join(self.lines))

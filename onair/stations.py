@@ -5,6 +5,11 @@ Stations with slot > 12 are dashboard-only extra stations: they are not written 
 preset tables, and Play starts them by handing their stream address directly to the leader.
 `feed` names a now-playing source in nowplaying.FEEDS; `feed_arg` is its parameter.
 
+`web_url` is the address a web page plays instead of `url`, for a station whose `url` will not play in every
+browser. It must carry the same sound. The streamers never get it: `url` is what the presets hold and what
+`BY_URL` knows a playing streamer by, so changing `url` would leave every streamer looking out of date.
+Ask with `st.page_url`, and hand that to a page only.
+
 `traits` holds the ways a station differs from the others; the list of traits, what each means
 and its default are in onair/traits.py, and `python3 -m onair.traits` prints the whole grid. A station states
 only where it differs. Ask with `st.trait("delay")`; never test a station's name.
@@ -53,6 +58,12 @@ class Station:
     logo: str = ""  # preset artwork in the WiiM app: a square PNG or JPEG, 150px or more
     traits: Mapping[str, Any] = field(default_factory=dict, hash=False)   # where it differs; see traits.py
     bundles: Tuple[str, ...] = ()                                         # shared sets of traits, from traits.BUNDLES
+    web_url: str = ""                                                     # for a web page, where `url` will not do
+
+    @property
+    def page_url(self) -> str:
+        """The stream address for a web page to play. Never for a streamer: see `web_url` above."""
+        return self.web_url or self.url
 
     @property
     def is_preset(self) -> bool:
@@ -191,7 +202,10 @@ STATIONS: List[Station] = [
             "https://www.wunc.org/apple-touch-icon.png", bundles=("npr_cadence",),
             traits={**_look(12, 0.59, "steady", None, 35.91, -79.06, "America/New_York", 91.5, own_signal=YES), "timing": "none",
                     "delay": Seen(NOT_APPLICABLE, LOOKED, how="it plays programmes, and gives no song start times"),
-                    "opens_with_advert": _advert(2, 35)}),
+                    "opens_with_advert": _advert(2, 35)},
+            # Asked as Safari, the host answers 302 to plain http, which an https page may not play. With this on
+            # the address it answers with the same stream over https (23 Dec 2026, #252).
+            web_url="https://wunc-ice.streamguys1.com/wunc-128-aac?_ic2=1"),
     # Extra stations beyond the 12 presets (played by direct stream URL, not written to WiiM presets).
     # 64k HE-AAC v2 stereo (measured 64,056 bps via afinfo): the only direct stream 104.5 Dave FM offers.
     Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
