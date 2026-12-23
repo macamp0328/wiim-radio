@@ -147,6 +147,10 @@ class ComposerWorkTests(unittest.TestCase):
     def test_a_work_with_a_dash_in_its_name(self):
         self.assertEqual(self.parse("Composer - Sonata No. 1 - Allegro - Player, p - Album - Label")["title"], "Sonata No. 1 - Allegro")
 
+    def test_a_programme_is_not_a_piece(self):
+        for text in (" - Live from London -  -  - ", "- Live from London -  -  -"):       # as sent, and with the ends cut
+            self.assertEqual(self.parse(text), {"show": "Live from London"})
+
     def test_anything_shorter_is_not_a_piece(self):
         for text in ("WFMT - Chicago", "WFMT", "Exploring Music - with Bill McGlaughlin - Hour 1", ""):
             self.assertEqual(self.parse(text), {}, text)
