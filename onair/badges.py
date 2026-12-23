@@ -44,7 +44,7 @@ _APOSTROPHES = str.maketrans({"\u2019": "'", "\x92": "'"})
 # front of another name (Noel Gallagher). Songs that none of these words find are listed one a
 # line in christmas_songs.py.
 _WORDS = re.compile(
-    r"\b(?:christmas\w*|x ?mas|first now?ell?|noel(?!(?:'s)? +(?!noel)[a-z])|yuletide|yule|navidad|nativity|"
+    r"\b(?:christmas\w*|x ?mas|first now?ell?|noel(?!(?:'s)? +(?!noel)[a-z])|yuletide|yule|navidad|naviden[oa]s?|nativity|"
     r"wassail\w*|mistletoe|nutcracker|sleigh ride|jingle bells?|jingle all the way|silent night|"
     r"o holy night|holy night|silver bells|santa clause?|santa baby|santa's|here comes santa|"
     r"rudolph the red|red nosed reindeer|frosty the snowman|let it snow|winter wonderland|"
@@ -105,14 +105,15 @@ def _known_songs(listed: str) -> dict:
 
 
 _KNOWN = _known_songs(christmas_songs.SONGS)
+_NOT = _known_songs(christmas_songs.NOT_SONGS)
 
 
-def _known_christmas_song(entry: dict) -> bool:
-    """Is its title in christmas_songs.py, and played by who the line asks for?"""
+def _listed(entry: dict, songs: dict) -> bool:
+    """Is its title in `songs` (from `_known_songs`), and played by who the line asks for?"""
     key = song_key(entry.get("title"))
-    if key not in _KNOWN:
+    if key not in songs:
         return False
-    names = _KNOWN[key]
+    names = songs[key]
     if names is None:
         return True
     there = [set(_key_words(entry.get(field))) for field in ("artist", "album")]
@@ -141,8 +142,12 @@ def _christmas_genre(genre) -> bool:
 
 def is_christmas(entry: dict) -> bool:
     """Does this song log entry look like Christmas music?"""
+    if _listed(entry, _NOT):
+        return False
+    if _plain(entry.get("album")) in christmas_songs.NOT_ALBUMS:
+        entry = {**entry, "album": ""}
     return (_christmas_genre(entry.get("genre"))
-            or _known_christmas_song(entry)
+            or _listed(entry, _KNOWN)
             or _messiah_at_christmas(entry)
             or any(_WORDS.search(_plain(entry.get(key))) for key in ("title", "album")))
 

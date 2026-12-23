@@ -3,11 +3,12 @@ import csv
 import os
 import sys
 import unittest
+from collections import Counter
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import badges                             # noqa: E402
+from onair import badges, christmas_songs            # noqa: E402
 
 NOW = datetime(2026, 12, 22, 12, 0).timestamp()      # local time, as the season is read
 CAROL = "Silent Night"
@@ -121,6 +122,24 @@ class MissesSeenOnAirTests(unittest.TestCase):
             self.assertFalse(self.merry(title, artist), title)
 
 
+class ListTests(unittest.TestCase):
+    """christmas_songs.py as a list."""
+
+    def test_no_title_is_listed_twice(self):
+        # the second line would silently take the first one's place
+        for listed in (christmas_songs.SONGS, christmas_songs.NOT_SONGS):
+            keys = [badges.song_key(line.split("|")[0]) for line in listed.splitlines()
+                    if line.strip() and not line.startswith("#")]
+            self.assertEqual([k for k, n in Counter(keys).items() if n > 1], [])
+
+    def test_songs_the_words_would_count_that_are_not_christmas(self):
+        for entry in ({"title": "All My Christmases Came at Once", "artist": "Bee Gees"},
+                      {"title": "Monster Mash", "artist": "Bobby Pickett", "album": "Christmas Party"},
+                      {"title": "Up On The Roof", "artist": "Laura Nyro",
+                       "album": "Christmas And The Beads Of Sweat"}):
+            self.assertFalse(badges.is_christmas(entry), entry["title"])
+
+
 class MessiahTests(unittest.TestCase):
     """Handel's Messiah: the Christmas part and the Hallelujah chorus, not the Passion or Easter."""
 
@@ -193,9 +212,12 @@ class SongOnNowTests(unittest.TestCase):
 # Real plays of December 2026, labelled by hand (issue #219): titles, artists and albums from the
 # stations' public playlists and, in the first file, the dashboard's /api/history.
 # The first file is the one the rule was improved against; the second was set aside and only
-# scored. These are the Christmas songs the rule is known to miss. A wrong tree is worse than a
+# scored. The third is the season's plays up to 22 Dec 2026, every station's, read once by Claude
+# sessions (issue #249), "unsure" where they could not tell; it scores as neither. These are the Christmas songs the rule is known to miss. A wrong tree is worse than a
 # missing one, so no play labelled "no" may count.
 KNOWN_MISSES = {
+    # a title the station misspelt
+    "christmas_plays_season.tsv": {"It`s The Most Wonderfule Time Of The Year"},
     "christmas_plays.tsv": {
         "baby jesus us nobody's baby now", "Better Than Snow",
         "Bunny & Skully", "Come Thou Fount of Every Blessing",
