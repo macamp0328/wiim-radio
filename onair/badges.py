@@ -106,6 +106,7 @@ def _known_songs(listed: str) -> dict:
 
 _KNOWN = _known_songs(christmas_songs.SONGS)
 _NOT = _known_songs(christmas_songs.NOT_SONGS)
+_NOT_ALBUMS = {song_key(album) for album in christmas_songs.NOT_ALBUMS}
 
 
 def _listed(entry: dict, songs: dict) -> bool:
@@ -144,7 +145,7 @@ def is_christmas(entry: dict) -> bool:
     """Does this song log entry look like Christmas music?"""
     if _listed(entry, _NOT):
         return False
-    if _plain(entry.get("album")) in christmas_songs.NOT_ALBUMS:
+    if song_key(entry.get("album")) in _NOT_ALBUMS:
         entry = {**entry, "album": ""}
     return (_christmas_genre(entry.get("genre"))
             or _listed(entry, _KNOWN)

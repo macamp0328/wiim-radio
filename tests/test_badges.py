@@ -138,6 +138,9 @@ class ListTests(unittest.TestCase):
                       {"title": "Up On The Roof", "artist": "Laura Nyro",
                        "album": "Christmas And The Beads Of Sweat"}):
             self.assertFalse(badges.is_christmas(entry), entry["title"])
+        for album in ("Christmas & The Beads Of Sweat", "Christmas and the Beads of Sweat (Remastered)",
+                      "Christmas And The Beads Of Sweat - 2008 Remaster"):
+            self.assertFalse(badges.is_christmas({"title": "Up On The Roof", "album": album}), album)
 
 
 class MessiahTests(unittest.TestCase):
