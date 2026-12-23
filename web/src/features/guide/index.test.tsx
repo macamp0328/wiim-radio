@@ -403,7 +403,9 @@ describe('a lineup that changes while the guide is open (#257)', () => {
     const s = show(both());
     s.server.state.guide = swapped(both()).guide; // and the page's own lineup is still the old one
     await act(() => s.store.getSnapshot().actions.loadGuide());
+    expect(nameKey('KEXP 90.3')).toHaveAttribute('aria-disabled', 'true'); // and it looks it
     fireEvent.click(nameKey('KEXP 90.3'));
     expect(played(s.server.calls)).toEqual([]);
+    expect(nameKey('KUTX 98.9')).not.toHaveAttribute('aria-disabled'); // the same on both
   });
 });

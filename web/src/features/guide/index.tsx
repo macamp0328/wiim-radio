@@ -345,7 +345,7 @@ export default function Guide({
                     latched={on}
                     data-playing={station?.playing || undefined}
                     data-tuning={station?.tuning || undefined}
-                    aria-disabled={(station && faded(station)) || undefined}
+                    aria-disabled={!station || faded(station) || undefined}
                     aria-label={`Play ${row.name}`}
                     tabIndex={row.slot === tabName ? 0 : -1}
                     onPointerDown={onNameDown}
