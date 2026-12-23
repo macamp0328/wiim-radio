@@ -218,8 +218,8 @@ start it again too). A dropped stream is tried again by itself, and only if that
 page say the signal is lost, with **Try again**.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
-word. Never while it is playing, or within an hour of a pause, or while you are in the middle of
-something.
+word. Never while your phone is playing, or within an hour of a pause, or while you are in the
+middle of something.
 
 ### Saving and sharing songs
 
