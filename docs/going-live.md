@@ -114,7 +114,8 @@ the typing is yours. They run from a clean copy of `main`.
    ```
 
    It only reads, asks for the password, and says `ok` or `WRONG` for each thing. "http leads to https" may be wrong
-   until step 7.
+   until step 7. Once "The other door" (step 8) is shut, this address says `WRONG` for the door, and that is right: check the domain
+   instead (step 9).
 
 ## Part 3: only you again, in Cloudflare's website
 
