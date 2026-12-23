@@ -434,7 +434,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 service.py update                    # the menu's Update to latest main
     python3 service.py back                      # the menu's Go back one version
     python3 -m onair.traits                      # how the stations differ, as a grid
-    python3 dashboard.py --check                 # test every station feed and programme schedule once
+    python3 dashboard.py --check                 # test every station feed and programme schedule once, and note a poor logo
     python3 -m onair.youtube status              # is YouTube Music connected, and how many saves are pending?
     python3 -m onair.youtube setup               # one-time Google OAuth setup (or open /youtube/setup)
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
