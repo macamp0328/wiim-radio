@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v99 (23 Dec 2026): A command for trying out a new station
+
+- New: `python3 -m tools.try_station <stream-url>` tells in about a minute what it takes to build a station: whether phones can play it, its codec and bitrate, the text in the stream, whether it opens with a clip, its loudness and the hues still free. With `--wiim` it also plays it on the house streamer, muted, and puts things back (#257).
+
 ## v98 (23 Dec 2026): Readers for the songs of eight more stations
 
 - New: On Air can read what WFMU, WKCR, WFMT, WNXP, WXYC, KXLU, WMSE and KALX say they are playing.
