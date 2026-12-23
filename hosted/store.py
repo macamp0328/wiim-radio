@@ -9,7 +9,7 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     pk                              sk              data                            kept
     NOW                             <station>       {"entry", "health", "on",       until replaced
                                                      "looked", "badges", "art"},
-                                                     and "kept" once it has left: shelf.py
+                                                     and "kept" if it ever left: shelf.py
     HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days; for good once its
                                                                                     station has left: shelf.py
     GUIDE                           <station>       what `Guide.held` gives         until replaced
@@ -217,18 +217,21 @@ class Store:
     # ---- what is on air, one item a station --------------------------------------
     def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None,
                     looked: Optional[float] = None, badges: Optional[list] = None,
-                    art: Optional[dict] = None) -> None:
+                    art: Optional[dict] = None, upto: Optional[dict] = None) -> None:
         """`entry` and `health` as `live.settle` and `live.settle_health` return them, and `on` as
         `live.on_and_next` does, kept here so that /api/now need not read the whole guide. `looked`
         is when the poller asked, whether or not the feed answered, and `badges` what
         `badges.station_badges` said, which the next round hands back to it. `art` is what the
         poller knows of cover art for the song in `entry`: its `key`, and the `url` found ("" for
-        none) or how many `tries` at finding out have failed and how many found it `busy`."""
+        none) or how many `tries` at finding out have failed and how many found it `busy`. `upto` is
+        how far its log was kept for good when it was last out of the lineup (shelf.py)."""
         item = {"entry": entry, "health": health, "on": on or {}, "looked": looked}
         if badges:
             item["badges"] = badges
         if art:
             item["art"] = art
+        if upto:
+            item["kept"] = {"upto": upto}
         self._put(NOW, name, item)
 
     def station(self, name: str) -> Optional[dict]:
@@ -277,8 +280,8 @@ class Store:
         self.table.put(f"HISTORY#{name}#{kind}", row["sk"], row["data"])
 
     def put_kept(self, name: str, kept: dict) -> None:
-        """How far shelf.py is with a station that has left, beside its last card. `put_station`
-        writes the card without it, so it is gone as soon as the station is back."""
+        """How far shelf.py is with a station that has left, beside its last card. Once the station
+        is back, the poller hands `put_station` its `upto` alone, so it is no longer done."""
         card = self.station(name)
         if card is not None:
             self._put(NOW, name, {**card, "kept": kept})

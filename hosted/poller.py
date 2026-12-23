@@ -177,7 +177,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     entry = live.settle(previous.get("entry"), at, info, heard, error)
     item = {"name": st.name, "entry": entry, "health": live.settle_health(previous.get("health"), at, heard=heard,
                                                                          error=error),
-            "on": on, "looked": at, "badges": worn}
+            "on": on, "looked": at, "badges": worn, "upto": (previous.get("kept") or {}).get("upto")}
     over = live.song_is_over(entry["info"], entry.get("since"), at)    # ended: nothing left to ask for
     song = None if over else art.subject(st, entry["info"])
     known = previous.get("art") or {}
