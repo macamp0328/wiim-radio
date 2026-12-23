@@ -211,4 +211,17 @@ describe('a list up beside the deck', () => {
     await follow(within(region('More')).getByRole('link', { name: /Back/ }));
     expect(window.location.hash).toBe('#/');
   });
+
+  it('steps back to the screen the list was opened from, and leaves no second copy', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    await follow(moreKey());
+    await follow(last10Key());
+    await follow(moreKey());
+    expect(window.location.hash).toBe('#/more');
+    expect(back).toHaveBeenCalledTimes(1);
+    await follow(within(region('More')).getByRole('link', { name: /Back/ }));
+    expect(window.location.hash).toBe('#/');
+  });
 });

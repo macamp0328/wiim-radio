@@ -1,4 +1,5 @@
-/* The thin Guide list of a wide window's column (#193): two lines a station, and it scrolls. */
+/* The thin Guide list of a wide window's column (#193): a station's name, the show on now and the
+   one next, a line each, and it scrolls. */
 .panel.guide-list[data-tone="strip"] {
   display: flex;
   flex: 1;
@@ -53,7 +54,7 @@
 
 /* The list has the rest of the column. It ends on a whole row, so the foot never cuts a name. */
 .guide-list-body {
-  --row: 44px;
+  --row: 63px;
   flex: 1;
   min-height: 0;
   container-type: size;
@@ -72,9 +73,9 @@
 .guide-list li {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   box-sizing: border-box;
   height: var(--row);
+  /* from the top, so a name does not move when its second line arrives: 63 px holds all three */
 }
 
 .guide-list li + li {
@@ -83,6 +84,7 @@
 
 .guide-list-name,
 .guide-list-shows {
+  flex: none;
   overflow: hidden;
   --may-cut: ellipsis; /* one line each: the full Guide says it whole */
   text-overflow: ellipsis;
