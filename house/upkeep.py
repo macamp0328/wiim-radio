@@ -181,7 +181,7 @@ class Upkeep:
                     saved = wiim.apply_presets(device, self._stations, self._backups(), self._config())
                 except wiim.WiiMError as e:
                     self._read(device)
-                    raise Refused(str(e))
+                    raise Refused(str(e)) from e
                 self._read(device)
                 self._say(f"{device.name}'s presets brought up to date ({len(found['behind'])} differed). "
                           f"Its old ones are saved in {saved.name}")

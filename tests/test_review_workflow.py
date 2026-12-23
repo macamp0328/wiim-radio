@@ -64,10 +64,11 @@ class WorkflowTests(unittest.TestCase):
         jobs = re.findall(r"(?m)^  ([a-z-]+):\n    name:", self.ci)
         self.assertEqual(jobs, ["checks", "claude-review"])
         checks = self.job("checks")
-        for needed in ("gitleaks/gitleaks-action@", "ruff check .", "python3 dev.py check --python current",
+        for needed in ("gitleaks/gitleaks-action@", "ruff check .", '"$RUNNER_TEMP/bin/actionlint"',
+                       "python3 dev.py check --python current",
                        "fetch-depth: 0"):
             self.assertIn(needed, checks)
-        self.assertEqual(checks.count("if: ${{ !cancelled() }}"), 3, "a failed step does not hide the ones after it")
+        self.assertEqual(checks.count("if: ${{ !cancelled() }}"), 4, "a failed step does not hide the ones after it")
 
 
 if __name__ == "__main__":
