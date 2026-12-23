@@ -26,8 +26,8 @@ const see = async (visible: boolean) => {
   await wait(0);
 };
 
-/** The public site's page playing the second key, KEXP, over a change to `names`, left and come back to. */
-async function across(names: string[]) {
+/** The public site's page, playing the second key (KEXP) or nothing, over a change to `names`; left and come back to. */
+async function across(names: string[], plays = true) {
   const seed = createSampleStore({ set: 'hosted' }).server.seed().now;
   const lineup = (of: string[]): NowAnswer => ({
     ...seed,
@@ -48,8 +48,10 @@ async function across(names: string[]) {
   );
   const { actions } = store.getSnapshot();
   await act(() => actions.refresh());
-  await act(() => actions.play(2));
-  act(() => audio.emit('playing'));
+  if (plays) {
+    await act(() => actions.play(2));
+    act(() => audio.emit('playing'));
+  }
   const played = audio.log.length;
   now = lineup(names);
   await act(() => actions.refresh());
@@ -76,7 +78,7 @@ afterEach(() => {
 });
 
 it('goes on playing a station that moved to another key, and is not loaded afresh', async () => {
-  const { store, heard } = await across(['KUTX 98.9', 'WFMU 91.1', 'KEXP 90.3']);
+  const { store, heard } = await across(['KUTX 98.9', 'WXPN 88.5', 'KEXP 90.3']);
   expect(store.getSnapshot().playing?.name).toBe('KEXP 90.3');
   expect(heard).toEqual([]);
   expect(reload).not.toHaveBeenCalled();
@@ -88,7 +90,14 @@ it('goes on playing a station that moved to another key, and is not loaded afres
 });
 
 it('is loaded afresh when the station it played has left', async () => {
-  const { store } = await across(['KUTX 98.9', 'WFMU 91.1']);
+  const { store } = await across(['KUTX 98.9', 'WXPN 88.5']);
   expect(store.getSnapshot().phone.status).toBe('stopped');
+  expect(reload).toHaveBeenCalledOnce();
+});
+
+it('is loaded afresh when nothing plays, with no word and no sound', async () => {
+  const { store, heard } = await across(['KUTX 98.9', 'WXPN 88.5', 'KEXP 90.3'], false);
+  expect(store.getSnapshot().toast).toBeNull();
+  expect(heard).toEqual([]);
   expect(reload).toHaveBeenCalledOnce();
 });
