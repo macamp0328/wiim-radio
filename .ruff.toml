@@ -1,10 +1,16 @@
+# The version of ruff these rules are run with is in .ruff-version (CI installs it, dev.py names it).
 target-version = "py314"
 line-length = 120
 
 [lint]
-# Focus on real bugs (syntax, undefined names, unused imports/vars, mutable defaults)
-# without nagging about personal formatting choices.
-select = ["E9", "F", "B006", "B033"]
+# Focus on real bugs (syntax, undefined names, unused imports/vars, flake8-bugbear's likely bugs, a
+# breakpoint left in) without nagging about personal formatting choices.
+select = ["E9", "F", "B", "PLE", "T10"]
+# B905 wants `strict=` on every zip(): nearly all of ours pair a list with its own tail or a fixed table.
+ignore = ["B905"]
 
 [lint.per-file-ignores]
-"tests/*" = ["E402", "F841"]
+# B008: a test's fake may take `time.time` as a default.
+"tests/*" = ["E402", "F841", "B008"]
+# B018: `entry.day` on a line of its own is how a bad date is found.
+"tools/release.py" = ["B018"]

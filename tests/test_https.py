@@ -237,7 +237,9 @@ class HTTPSServerTests(unittest.TestCase):
         self.assertNotIn(b"PRIVATE KEY", ca_bytes)
 
     def test_status_api_includes_https_without_paths_or_keys(self):
-        with mock.patch.object(dashboard.DEVICES, "states", lambda: []):
+        # The updater's status reads the main folder's deploy.json: not a test's file to open.
+        with mock.patch.object(dashboard.DEVICES, "states", lambda: []), \
+                mock.patch.object(dashboard.UPDATER, "status", lambda: {}):
             code, _, body = self.get("/api/status")
         self.assertEqual(code, 200)
         raw = body.decode("utf-8")
