@@ -20,6 +20,7 @@ Standard library only.
 """
 import argparse
 import html
+import http.client
 import json
 import re
 import sys
@@ -41,6 +42,7 @@ POLL_SECONDS = 10           # how often each site is asked. A page asks every 30
 PAGE_SECONDS = 30           # web/src/api/store.ts REFRESH_MS
 AT_ONCE = 6                 # streams at once, at most
 RECONNECTS = 5              # per station in a run
+BROKEN = (OSError, http.client.HTTPException)    # a connection or an answer cut off
 EARLIEST = 240              # how long before a song is heard its card is looked for
 LATEST = 180                # and how long after it has ended
 TOO_FEW = 5                 # songs below which there is no grade
@@ -134,7 +136,7 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
         try:
             opened = web.open(st.page_url, {"User-Agent": nowplaying.USER_AGENT, "Icy-MetaData": "1"},
                               until - clock())
-        except OSError as e:
+        except BROKEN as e:
             note({"type": "drop", "station": st.name, "at": clock(), "why": type(e).__name__})
             sleep(20)
             continue
@@ -163,7 +165,7 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
                         said = title
                         note({"type": "title", "station": st.name, "at": player.heard(sound.seconds),
                               "came": now, "text": title, "advert": "adw_ad='true'" in value})
-        except OSError as e:
+        except BROKEN as e:
             note({"type": "drop", "station": st.name, "at": clock(), "why": type(e).__name__})
         finally:
             opened.close()
@@ -198,7 +200,7 @@ def poll(until: float, note: Callable[[dict], None], sites: Dict[str, str], get=
                         last[(site, row["name"])] = card
                         note({"type": "card", "site": site, "station": row["name"], "at": at, **card})
                 note({"type": "poll", "site": site, "at": at})
-            except (OSError, ValueError, KeyError) as e:
+            except BROKEN + (ValueError, KeyError) as e:
                 note({"type": "missed_poll", "site": site, "at": clock(), "why": type(e).__name__})
         sleep(max(0.0, POLL_SECONDS - (clock() - began)))
 
@@ -345,8 +347,9 @@ def card_kind(card: Optional[dict]) -> str:
     return "song" if card.get("title") else "nothing"
 
 
-def stretches(events: List[dict]) -> List[dict]:
-    """One station's connections: {"from", "to", "titles": [title events in order]}."""
+def stretches(events: List[dict], last: float = 0.0) -> List[dict]:
+    """One station's connections: {"from", "to", "titles": [title events in order]}. A run that was
+    stopped wrote no end: such a connection is taken to have lasted until `last`."""
     found: List[dict] = []
     open_one = None
     for e in events:
@@ -357,6 +360,8 @@ def stretches(events: List[dict]) -> List[dict]:
             open_one["titles"].append(e)
         elif open_one and e["type"] == "end":
             open_one["to"], open_one = e["at"], None
+    if open_one:
+        open_one["to"] = max(open_one["to"], last)
     return found
 
 
@@ -477,7 +482,8 @@ def measure(rounds: List[List[dict]], stations: List[Station], site: str) -> Dic
             if not cards.rows or not polls:
                 continue
             seen.append(card_only(cards, min(polls), max(polls)))
-            streams = stretches([e for e in mine if e["type"] in ("connect", "title", "end")])
+            streams = stretches([e for e in mine if e["type"] in ("connect", "title", "end")],
+                                 max(polls))
             if streams:
                 graded.append(grade_stream(st, streams, cards))
         out[st.name] = {"stream": merge(graded), "card": merge(seen)}

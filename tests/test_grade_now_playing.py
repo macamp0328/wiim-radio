@@ -1,3 +1,4 @@
+import http.client
 import json
 import tempfile
 import unittest
@@ -145,6 +146,13 @@ class Grading(unittest.TestCase):
         out = self.grade([card(50, "One", "Ann")], [title(0, "Zero - Zed"), title(100, "One - Ann")], to=300)
         self.assertEqual((out["songs"], out["lags"]), (0, []))
 
+    def test_a_stopped_run_keeps_what_it_heard(self):
+        kutx = named("KUTX")
+        events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 100},
+                  card(0, "One", "Ann"), {"type": "connect", "station": kutx.name, "at": 0, "text": True},
+                  title(0, "One - Ann")]                    # stopped: no "end"
+        self.assertIn("| KUTX 98.9 | too few | 0 | 100% |", g.report([events], [kutx], "public"))
+
     def test_the_report_says_what_cannot_be_told(self):
         wwoz, kutx = named("WWOZ"), named("KUTX")
         events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 100},
@@ -176,6 +184,18 @@ class Manners(unittest.TestCase):
                lambda: now[0], sleep)
         self.assertEqual([e["type"] for e in said], ["card", "poll", "poll", "poll"])
         json.dumps(said)
+
+    def test_an_answer_cut_off_does_not_stop_the_asking(self):
+        said, now = [], [0.0]
+
+        def cut_off(_):
+            raise http.client.IncompleteRead(b"")
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        g.poll(20, said.append, {"public": "x"}, cut_off, lambda: now[0], sleep)
+        self.assertEqual([e["type"] for e in said], ["missed_poll", "missed_poll"])
 
     def test_stations_are_named_by_how_they_start(self):
         self.assertEqual(g.chosen("kutx, wfmu")[1].name, "WFMU 91.1")

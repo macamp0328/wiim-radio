@@ -13,7 +13,7 @@ Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.c
 ## How it works today
 
 1. **Each station has one source of song information** (`onair/stations.py`): its own JSON feed or playlist page (KUTX, KEXP, WWOZ, WXYC, The Current, WUNC, WYEP, Dave FM, WXPN, the Spinitron stations), or the titles inside its stream (WFMU, WFMT, WKCR, WNCU, WNXP).
-2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Scraped pages and stream titles are asked at most once a minute. Programme guides are read every 5 minutes.
+2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Stream titles, the Spinitron pages and WXYC's feed are asked at most once a minute. Programme guides are read again every 30 minutes, or every 6 hours for a weekly pattern.
 3. **The page asks the server every 30 seconds.**
 4. **A new song shows as soon as the source names it.** A station's `delay` moves only the song's start time, not the moment the title appears.
 5. **A song leaves the card** at its start (or when it was first seen) plus its length plus 30 seconds. Where the source gives no length it is looked up, and 5 minutes is assumed if that fails. The card then shows the programme, or "Nothing reported right now".
