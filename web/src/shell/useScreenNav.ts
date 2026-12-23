@@ -63,12 +63,7 @@ function usable(element: Element | null | undefined): HTMLElement | null {
 /** Where focus goes in a screen that has just opened. */
 function inScreen(view: View): HTMLElement | null {
   if (view === 'deck') return null;
-  // A wide window shows the map and the Guide under their switch, with no frame of their own.
-  const tab =
-    view === 'map' || view === 'guide'
-      ? document.querySelector<HTMLElement>('.shell .wide-key[aria-pressed="true"]')
-      : null;
-  return tab ?? document.querySelector<HTMLElement>('.shell .screen');
+  return document.querySelector<HTMLElement>('.shell .screen');
 }
 
 /** The link on the page that leads to a view. */

@@ -58,6 +58,8 @@ const SIZES = [
   // Miles's phone on its side: two columns, and hardly any height.
   { name: '897x295', w: 897, h: 295, dpr: 2.25 },
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
+  { name: '1440x900', w: 1440, h: 900, dpr: 1, desktop: true },
+  { name: '1920x1080', w: 1920, h: 1080, dpr: 1, desktop: true },
 ].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
 // On a phone: its own size, whatever that is (filled in when it answers).
 const PHONE = { name: 'phone', w: 0, h: 0, dpr: 1, inset: 0, phone: true };
@@ -87,10 +89,10 @@ const FIXED_PARTS = {
   '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
   // The public site has no Save key, so its four keys are wider (#186).
   '.bottom-keys > *': { not: ['hosted', 'locked'] },
-  // Folds to one line when nothing plays; says so when no speaker answers.
-  '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
-  '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
-  '.stkey': { first: true, not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
+  // The strip keeps its room, playing or not (#193), so the tray and its keys never move.
+  '[data-slot="strip"]': {},
+  '[data-slot="keys"]': {},
+  '.stkey': { first: true },
 };
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
@@ -131,7 +133,7 @@ const BREAKS = [
   [
     'letters',
     '.strip-foot',
-    '.panel.strip[data-tone="strip"] { height: 124px } .strip-foot { flex: 0 1 auto; padding-top: 5px; line-height: 1 }',
+    '.panel.strip[data-tone="strip"] { height: 124px !important } .strip-foot { flex: 0 1 auto; padding-top: 5px; line-height: 1 }',
   ],
   ['tap', '.more-key', '.more-key { height: 30px !important; min-height: 0 !important }'],
   ['contrast', '.strip-artist', '.strip-artist { color: #b9a77f !important }'],

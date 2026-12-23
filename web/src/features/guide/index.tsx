@@ -11,13 +11,12 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import type { GuideAnswer, GuideStation, Resource, Show, StationRow } from '../../api';
+import type { GuideStation, Show, StationRow } from '../../api';
 import { dayLabel, deviceWord, hourLabel, useOnAir, useServerClock } from '../../api';
 import { Key, PlayIcon, stationStyle } from '../../theme';
 import './guide.css';
@@ -26,9 +25,6 @@ import {
   cornerDay,
   type dayWord,
   describeShow,
-  GUIDE_REFRESH_MS,
-  GUIDE_RETRY_MS,
-  GUIDE_WAIT_MS,
   guideSpan,
   isOn,
   moveCursor,
@@ -41,6 +37,7 @@ import {
   showCard,
   xOf,
 } from './scale';
+import { useAskForGuide } from './useAskForGuide';
 
 /** The narrowest a show's words are drawn: a wide capital and the three dots. */
 const LEAST_WORDS_PX = 30;
@@ -49,23 +46,6 @@ const LEAST_WORDS_PX = 30;
 const TAP_SLOP = 10;
 
 const keyOf = (row: GuideStation, show: Show) => `${row.slot}:${show.start}`;
-
-/** Ask for the guide when it opens, again soon while it is being read, and now and then after. */
-function useAskForGuide(guide: Resource<GuideAnswer>, load: () => Promise<void>): void {
-  useEffect(() => {
-    void load();
-  }, [load]);
-  useEffect(() => {
-    if (guide.loading) return;
-    const wait = guide.error
-      ? GUIDE_RETRY_MS
-      : guide.data && !guide.data.ready
-        ? GUIDE_WAIT_MS
-        : GUIDE_REFRESH_MS;
-    const timer = setTimeout(() => void load(), wait);
-    return () => clearTimeout(timer);
-  }, [guide, load]);
-}
 
 /** A station's name, allowed to wrap before a number: "Eclectic / 24", not "Eclectic2 / 4". */
 function breakable(name: string): ReactNode[] {

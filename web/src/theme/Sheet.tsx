@@ -8,6 +8,8 @@ export interface SheetProps {
   onClose: () => void;
   /** It is closed, and still seen on its way out: nothing of it can be used or read. */
   leaving?: boolean;
+  /** It lies beside the page instead of over it: the rest of the page is still used. */
+  beside?: boolean;
   /** Its elements, for whoever moves it (features/last10). It has no motion of its own. */
   parts?: Ref<{ window: HTMLElement; sheet: HTMLElement; scrim: HTMLElement }>;
   children?: ReactNode;
@@ -19,7 +21,14 @@ export interface SheetProps {
  * ruled line under it); the close key sits at the sheet's top right and the first child leaves
  * 44 px for it.
  */
-export function Sheet({ label, onClose, leaving = false, parts, children }: SheetProps) {
+export function Sheet({
+  label,
+  onClose,
+  leaving = false,
+  beside = false,
+  parts,
+  children,
+}: SheetProps) {
   const pane = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -71,7 +80,7 @@ export function Sheet({ label, onClose, leaving = false, parts, children }: Shee
       <div className="sheet-window" ref={pane} inert={leaving}>
         <div
           className="sheet"
-          {...(leaving ? null : { role: 'dialog', 'aria-modal': true, 'aria-label': label })}
+          {...(leaving ? null : { role: 'dialog', 'aria-modal': !beside, 'aria-label': label })}
           ref={ref}
           tabIndex={-1}
         >

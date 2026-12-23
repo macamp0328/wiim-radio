@@ -31,10 +31,17 @@ function watchFoot(grid: HTMLUListElement) {
     if (grid.clientHeight > seen) see();
   };
   see();
+  // One row (a phone on its side, or a low window): a mouse's wheel slides it too.
+  const wheel = (event: WheelEvent) => {
+    if (grid.scrollHeight > grid.clientHeight + 1) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) grid.scrollLeft += event.deltaY;
+  };
+  grid.addEventListener('wheel', wheel, { passive: true });
   grid.addEventListener('scroll', see, { passive: true });
   const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(grown);
   sizes?.observe(grid);
   return () => {
+    grid.removeEventListener('wheel', wheel);
     grid.removeEventListener('scroll', see);
     sizes?.disconnect();
   };

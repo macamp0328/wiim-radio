@@ -175,11 +175,11 @@ describe('Last 10 over the screen it was opened from', () => {
 });
 
 describe('a wide window', () => {
-  it('puts focus on the switch when the map opens beside the deck', async () => {
+  it('puts focus on the screen that opens in the column', async () => {
     stubMedia({ [WIDE_QUERY]: true });
     page();
     await follow(moreKey());
     await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
-    expect(screen.getByRole('button', { name: 'MAP' })).toHaveFocus();
+    expect(region('Signal map')).toHaveFocus();
   });
 });

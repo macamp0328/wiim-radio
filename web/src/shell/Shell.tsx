@@ -10,20 +10,20 @@ import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
 import { useHashRoute } from './useHashRoute';
 import { useHouseWorker } from './useHouseWorker';
-import { useScreenInView } from './useScreenInView';
 import { closeSheet, openedFrom, useScreenNav } from './useScreenNav';
 
 const Bench = lazy(() => import('../bench/Bench'));
 
 /**
- * From this width up the page is the wide layout: the header and tray on the left; the strip, the
- * bottom keys and a side panel on the right (shell.css places them; the slots are the same).
- * A phone on its side is too short for one column, so it is laid out that way too.
+ * From this width up the page is the wide layout: the deck on the left (the same one, keys over
+ * strip over controls) and a thinner column of more to know on the right. A phone on its side is
+ * too short for one column, so it is laid out that way too, with the strip at the top of the
+ * column (shell.css places them; the slots are the same).
  */
 export const WIDE_QUERY = '(min-width: 900px), (min-width: 700px) and (max-height: 480px)';
 
-/** The feature that draws the body of a stacked screen. */
-function ScreenBody({ name }: { name: StackedScreen }) {
+/** The feature that draws the body of a stacked screen. `quiet`: the deck beside it speaks. */
+function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
   switch (name) {
     case 'more':
       return <features.more />;
@@ -32,7 +32,7 @@ function ScreenBody({ name }: { name: StackedScreen }) {
     case 'saved':
       return <features.saved />;
     case 'map':
-      return <features.map />;
+      return <features.map quiet={quiet} />;
     case 'guide':
       return <features.guide />;
     case 'screensaver':
@@ -41,7 +41,7 @@ function ScreenBody({ name }: { name: StackedScreen }) {
 }
 
 /** A screen in its frame (heading, scrolling body, back crumb). */
-function FramedScreen({ name }: { name: StackedScreen }) {
+function FramedScreen({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
   const spec = SCREENS[name];
   return (
     <ScreenFrame
@@ -51,7 +51,7 @@ function FramedScreen({ name }: { name: StackedScreen }) {
       backLabel={spec.back?.label}
       bare={spec.bare}
     >
-      <ScreenBody name={name} />
+      <ScreenBody name={name} quiet={quiet} />
     </ScreenFrame>
   );
 }
@@ -117,15 +117,19 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // Focus, Escape and the Back button, for every screen and the sheet.
   const view = sheet ? 'last10' : (screen ?? 'deck');
   useScreenNav(view);
-  useScreenInView(view, wide);
+  // The full Guide is a timeline, too wide for the column: it covers a wide window as it does a
+  // phone. The other screens open in the column, with the deck still in reach.
+  const stacked = screen && (!wide || screen === 'guide') ? screen : null;
 
   return (
     <div className="shell" data-wide={wide ? 'true' : 'false'} data-lock={lock.attr}>
-      {/* Stacked screens cover the deck on a phone. Last 10 and the screensaver cover it on any
-          width. */}
+      {/* Stacked screens cover the deck on a phone. The screensaver covers it on any width. Last 10
+          covers a phone; on a wide window it lies in the column, and the deck stays in reach. */}
       <Deck
         lock={lock}
-        covered={Boolean(sheet) || (Boolean(screen) && (!wide || screen === 'screensaver'))}
+        covered={
+          screen === 'screensaver' || Boolean(stacked) || (!wide && Boolean(sheet || screen))
+        }
       />
       <features.auth lock={lock} />
       {wide ? (
@@ -133,25 +137,26 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
           className="shell-side"
           aria-label="Side panel"
           data-slot="wide"
-          inert={Boolean(sheet)}
+          inert={Boolean(sheet) || Boolean(stacked)}
         >
           {lock.phase === 'locked' ? null : (
             <features.wide
-              screen={screen}
+              screen={stacked ? null : screen}
               renderScreen={(name: StackedScreen): ReactNode => (
-                <FramedScreen key={name} name={name} />
+                <FramedScreen key={name} name={name} quiet />
               )}
             />
           )}
         </aside>
-      ) : screen ? (
+      ) : null}
+      {stacked ? (
         <div className="shell-overlay" data-slot="screen" inert={Boolean(sheet)}>
           {/* Keyed, so each screen is a new region: focus and a screen reader start on it. */}
-          <FramedScreen key={screen} name={screen} />
+          <FramedScreen key={stacked} name={stacked} />
         </div>
       ) : null}
       {/* Always here: it stays on the page until its paper is back in the key it came from. */}
-      <Last10Sheet at={sheet} onClose={closeSheet}>
+      <Last10Sheet at={sheet} onClose={closeSheet} beside={wide}>
         {(slot) => (
           <div data-slot="last10" data-of={slot}>
             <features.last10 slot={slot} />
@@ -170,10 +175,10 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
  *   header      light (left), More key, House or This phone switch (right)
  *   deck        the tray of station keys, the strip, the row of bottom keys
  *   engine      a layer over the deck for the player and the tuning-in show
- *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the side
- *               panel when the window is wide
+ *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the column of
+ *               a wide window (the full Guide still covers it)
  *   sheet       Last 10, a paper that comes out of a key and lies over the deck, or over the
- *               screen it was opened from
+ *               screen it was opened from; on a wide window it lies in the column
  *   toast       the one toast of the data layer, drawn under the header (ToastHost). Raise it
  *               with useOnAir().actions.toast(message, kind); there is no second way
  */

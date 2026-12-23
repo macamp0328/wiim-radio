@@ -140,11 +140,11 @@ describe('shell, wide', () => {
 });
 
 describe('shell, wide, with a sheet open', () => {
-  it('keeps focus in the sheet: the side panel is as unreachable as the deck', () => {
+  it('leaves the deck in reach: only the column under the paper is not', () => {
     stubMedia({ [WIDE_QUERY]: true });
     openAt('#/last10/7');
     expect(screen.getByRole('dialog', { name: 'Last 10' })).toBeInTheDocument();
-    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+    expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
     expect(document.querySelector('.shell-side')).toHaveAttribute('inert');
   });
 

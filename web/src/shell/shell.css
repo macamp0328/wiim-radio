@@ -160,14 +160,21 @@
   background: none;
 }
 
+/* The deck's own strip keeps its room, playing or not, so that nothing under or over it moves
+   when a station starts or stops. (The map's strip still folds.) */
+.shell-strip > .panel.strip[data-tone="strip"][data-state] {
+  height: var(--strip-open);
+}
+
 /*
- * The wide layout (screens M, N, O). Two columns: the header over the tray on the left; the strip,
- * the bottom keys and the side panel down the right. The page is built the same as on a phone, so
- * nothing is mounted again when the window changes width: the deck's two boxes step aside
- * (display: contents) and their slots are placed on the shell's grid.
+ * The wide layout (#193). Two columns: the deck on the left, exactly the phone's (header, keys,
+ * strip, controls), and a thinner column on the right with the Guide, Last 10 or a screen under
+ * More. The page is built the same as on a phone, so nothing is mounted again when the window
+ * changes width.
  */
 .shell[data-wide="true"] {
-  --side-width: clamp(340px, 36vw, 400px);
+  --side-width: clamp(340px, 30vw, 440px);
+  --shell-max: 1600px;
   /* station keys in a row and the room between them (features/keys reads both); five across once
      there is room for them */
   --keys-across: 4;
@@ -175,22 +182,12 @@
   --keys-col-gap: 9px;
   --edge-top: max(var(--space-5), env(safe-area-inset-top));
   --edge-bottom: max(var(--space-5), env(safe-area-inset-bottom));
-  --under-header: 18px;
-  --tray-h: calc(
-    100dvh -
-    var(--edge-top) -
-    var(--edge-bottom) -
-    var(--header-h) -
-    var(--under-header) -
-    2 *
-    var(--border)
-  );
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side-width);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: var(--space-3) var(--space-5);
-  max-width: 1180px;
-  padding: var(--edge-top) max(var(--space-5), env(safe-area-inset-right)) var(--edge-bottom)
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: var(--space-5);
+  max-width: var(--shell-max);
+  padding: 0 max(var(--space-5), env(safe-area-inset-right)) 0
     max(var(--space-5), env(safe-area-inset-left));
 }
 
@@ -200,104 +197,146 @@
   }
 }
 
-.shell[data-wide="true"] .shell-deck-col,
-.shell[data-wide="true"] .shell-deck {
-  display: contents;
+.shell[data-wide="true"] .shell-deck-col {
+  grid-area: 1 / 1;
+  min-height: 0;
+  padding-inline: 0;
 }
 
-/* The left column runs the whole height: the header, then the tray under it. */
-.shell[data-wide="true"] .shell-header {
-  grid-area: 1 / 1 / -1 / 2;
-  align-self: start;
-}
-
-.shell[data-wide="true"] .shell-tray {
-  grid-area: 1 / 1 / -1 / 2;
-  margin-top: calc(var(--header-h) + var(--under-header));
-}
-
-.shell[data-wide="true"] .shell-strip {
-  grid-area: 1 / 2;
-}
-
-.shell[data-wide="true"] .shell-bottom {
-  grid-area: 2 / 2;
-}
-
-/* The side panel's Map or Guide switch does this key's job, so screen M leaves it out. */
+/* The column has a way to the full Guide, so this key is left out. */
 .shell[data-wide="true"] .bk-guide {
   display: none;
 }
 
 .shell[data-wide="true"] .shell-side {
-  grid-area: 3 / 2;
+  grid-area: 1 / 2;
+  padding: var(--edge-top) 0 var(--edge-bottom);
   /* cut a little outside its box, so the shadow and focus ring of what it holds are whole */
   overflow: clip;
   overflow-clip-margin: 6px;
 }
 
-/* The layer over the deck keeps to the left column. */
-.shell[data-wide="true"] .shell-engine {
-  position: relative;
-  inset: auto;
-  grid-area: 1 / 1 / -1 / 2;
+/* Last 10 lies in the column, in the Guide's place, and is no more in the way than that. (The dim
+   layer stays on the page, clear: the paper's film plays on it.) */
+.shell[data-wide="true"] .sheet-scrim {
+  background: none;
+  pointer-events: none;
+}
+
+.shell[data-wide="true"] .sheet-window {
+  top: var(--edge-top);
+  right: max(
+    var(--space-5),
+    env(safe-area-inset-right),
+    (100% - var(--shell-max)) /
+    2 +
+    var(--space-5)
+  );
+  left: auto;
+  width: var(--side-width);
+  max-width: none;
+  margin: 0;
+}
+
+.shell[data-wide="true"] .sheet {
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 10px);
+}
+
+.shell[data-wide="true"] .shell-side:has(~ .sheet-window:not([inert])) > * {
+  visibility: hidden;
+}
+
+/* The full Guide over a wide window has the whole of it: a timeline is the better for width. */
+.shell[data-wide="true"] .shell-overlay {
+  max-width: none;
 }
 
 /*
- * A phone on its side: 870 by 280 px with the browser's bar showing. The tray has the whole height
- * on the left and stays; the rest is one column on the right, which scrolls with the page.
+ * A phone on its side: 897 by 295 px with the browser's bar showing. The same deck on the left,
+ * its keys in one row that slides sideways (features/keys), so nothing scrolls up or down. The
+ * strip is at the top of the column, with the Guide under it.
  */
 @media (max-height: 480px) {
   .shell[data-wide="true"] {
-    --side-width: clamp(320px, 42vw, 400px);
-    --keys-across: 3;
-    --keys-row-gap: 20px;
-    --keys-col-gap: 7px;
-    --edge-top: max(var(--space-3), env(safe-area-inset-top));
-    --edge-bottom: max(var(--space-3), env(safe-area-inset-bottom));
-    --tray-h: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 2 * var(--border));
-    grid-template-rows: repeat(4, max-content);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scroll-padding-block: var(--edge-top) var(--edge-bottom);
-    scrollbar-width: none;
+    --side-width: clamp(300px, 38vw, 400px);
+    --header-h: 44px;
+    --deck-gap: var(--space-2);
+    --edge-top: max(var(--space-2), env(safe-area-inset-top));
+    --edge-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    --tray-h: calc(
+      100dvh -
+      var(--edge-top) -
+      var(--edge-bottom) -
+      var(--header-h) -
+      var(--bottom-h) -
+      2 *
+      var(--deck-gap) -
+      2 *
+      var(--border)
+    );
+    /* the strip stands beside the header and the top of the tray */
+    grid-template-rows:
+      var(--header-h) calc(var(--strip-open) - var(--header-h) - var(--deck-gap))
+      minmax(0, 1fr) var(--bottom-h);
+    row-gap: var(--deck-gap);
+    column-gap: var(--space-4);
+    padding-block: var(--edge-top) var(--edge-bottom);
   }
 
-  .shell[data-wide="true"] .shell-tray {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    height: calc(var(--tray-h) + 2 * var(--border));
-    margin-top: 0;
+  .shell[data-wide="true"] .shell-deck-col,
+  .shell[data-wide="true"] .shell-deck {
+    display: contents;
   }
 
   .shell[data-wide="true"] .shell-header {
-    grid-area: 1 / 2;
+    grid-area: 1 / 1;
   }
 
-  .shell[data-wide="true"] .shell-strip {
-    grid-area: 2 / 2;
+  .shell[data-wide="true"] .shell-tray {
+    grid-area: 2 / 1 / 4 / 2;
   }
 
   .shell[data-wide="true"] .shell-bottom {
-    grid-area: 3 / 2;
+    grid-area: 4 / 1;
+  }
+
+  .shell[data-wide="true"] .shell-strip {
+    grid-area: 1 / 2 / 3 / 3;
   }
 
   .shell[data-wide="true"] .shell-side {
-    grid-area: 4 / 2;
-    /* a whole page of its own, so that it can be scrolled to the top (useScreenInView) */
-    min-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+    grid-area: 3 / 2 / -1 / 3;
+    padding: 0;
+  }
+
+  /* A screen under More needs the whole column. */
+  .shell[data-wide="true"] .shell-side:has(> .screen) {
+    z-index: 1;
+    grid-area: 1 / 2 / -1 / 3;
+  }
+
+  .shell[data-wide="true"]:has(.shell-side > .screen) .shell-strip {
+    visibility: hidden;
+  }
+
+  .shell[data-wide="true"] .sheet-window {
+    top: calc(var(--edge-top) + var(--strip-open) + var(--deck-gap));
+  }
+
+  .shell[data-wide="true"] .sheet {
+    max-height: calc(
+      100dvh -
+      var(--edge-top) -
+      var(--edge-bottom) -
+      var(--strip-open) -
+      var(--deck-gap) -
+      4px
+    );
   }
 
   .shell[data-wide="true"] .shell-engine {
     position: fixed;
     inset: 0;
-  }
-}
-
-@media (max-height: 480px) and (min-width: 900px) {
-  .shell[data-wide="true"] {
-    --keys-across: 4;
   }
 }
 

@@ -33,16 +33,21 @@ The front is a deck, like a portable radio:
 - **A key for every station**, three to a row, with what each one is playing. Tap a key to play
   it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) and
   a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
-- **The strip** under the keys tells you about the station you are listening to: its city and
+- **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
-  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
+  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. It keeps its height
+  when nothing plays, so no key moves.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom.
 - **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers
   and **Open the status page**, and **Saved songs**.
 
-On a laptop, or a phone or tablet turned on its side, the keys sit on the left and the strip and
-the bottom keys on the right, with the **Map** and the **Guide** below them.
+The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
+narrow column on the right: the **Guide** as a short list (who is on now and what is next, with
+**Full guide** for the timeline), and the bottom row has no Guide key there. **Last 10** puts the
+last ten songs in that column, and the same key brings the Guide back. On a phone on its side the
+strip heads the column and the stations are one row you slide sideways. The **signal map** is under
+**More**.
 
 The **signal map** shows where the stations are; tap one to tune to it. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
@@ -250,7 +255,8 @@ How close it can be depends on what the station says:
 
 **Last 10**, along the bottom, or a tap on the strip opens the last 10 songs of the station you
 are listening to, newest first, with the time each one started. For any other station, hold its
-key for half a second. Close it with the X, a tap outside, Escape or Android's Back button.
+key for half a second. Close it with the X, a tap outside, Escape or Android's Back button; beside
+the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).

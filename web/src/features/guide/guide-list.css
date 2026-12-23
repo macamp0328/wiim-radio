@@ -1,0 +1,99 @@
+/* The thin Guide list of a wide window's column (#193): two lines a station, and it scrolls. */
+.panel.guide-list[data-tone="strip"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: var(--ink);
+}
+
+.guide-list-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 6px 0 12px;
+  border-bottom: var(--border-mid) solid var(--ink);
+}
+
+.guide-list-head h2 {
+  margin: 0;
+  font: 400 var(--text-7) / var(--lh-name-clip) var(--font-name);
+}
+
+/* Drawn small, as the strip's Screensaver key is; what takes the tap is 40 px high. */
+.guide-list-full {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  border-radius: 9px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guide-list-full > span {
+  padding: 3px 9px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 7px;
+  background: var(--teal);
+  box-shadow: 0 3px 0 var(--drop);
+  font: 400 var(--text-3) / 1 var(--font-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.guide-list-full:active > span {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--drop);
+}
+
+/* The list has the rest of the column. It ends on a whole row, so the foot never cuts a name. */
+.guide-list-body {
+  --row: 44px;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.guide-list ul {
+  max-height: round(down, 100cqh, var(--row));
+  margin: 0;
+  padding: 0 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.guide-list li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--row);
+}
+
+.guide-list li + li {
+  border-top: var(--border-hair) solid var(--shade-4);
+}
+
+.guide-list-name,
+.guide-list-shows {
+  overflow: hidden;
+  --may-cut: ellipsis; /* one line each: the full Guide says it whole */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-list-name {
+  font: 400 var(--text-5) / 1.4 var(--font-name);
+}
+
+.guide-list-shows {
+  color: var(--ink-soft);
+  font: 400 var(--text-5) / var(--lh-label-clip) var(--font-label);
+}

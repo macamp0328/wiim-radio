@@ -113,14 +113,17 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` lie over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
-| Side panel | wide layout only (900 px and up): `<aside>` down the right, under the strip and the bottom keys | `features/wide` default, as `<Wide screen renderScreen />`: `screen` is the stacked screen the address names (or null on the deck), and `renderScreen(name)` draws that screen framed as on a phone. On a wide window every screen opens here, not over the deck, and `#/map` and `#/guide` turn its Map or Guide switch (remembered on the device) |
+| Column | wide layout only (900 px and up, or a phone on its side): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is the thin Guide list (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead, and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
-On a wide window (screens M and N) the same slots are only placed differently, by `shell.css`: the
-header and the tray on the left, the strip, the bottom keys and the side panel on the right. So
-nothing is mounted again when the window changes width, and the tray reads `--keys-across` and
-`--keys-gap` from the shell (four keys in a row, five from 1020 px).
+The deck is the same in every layout: keys over the strip over the bottom keys. A wide window
+only adds a thinner column beside it (`shell.css`), so nothing is mounted again when the window
+changes width, and the tray reads `--keys-across` and the gaps from the shell (four keys in a row,
+five from 1020 px). On a phone on its side (700 px wide or more, 480 high or less) the deck's boxes
+step aside (`display: contents`): the strip heads the column, the stations are one row that slides
+sideways, and nothing scrolls up or down. The strip is one height in every state, so no key moves
+when a station starts or stops.
 
 A feature never needs to edit `src/shell/Shell.test.tsx`: it finds the pieces by their `data-slot` wrappers (direct children of the header, the deck and the engine layer), never by a stub, so a built piece passes where a stub did. If you think you must edit that test, the test is wrong: say so in your pull request.
 
@@ -157,7 +160,7 @@ colour: the tokens are in `tokens.css`, and `pixel.ts` keeps borders even on a p
 | `ScreenAside` | children | Small text beside the screen's own heading, from inside the screen ("9 saved"). For words that change; fixed ones are `aside` in `shell/screens.ts` |
 | `usePicture(src)` | returns `ready`, `failed`, `img` (props for the `<img>`) | Keeps what is drawn under a logo until the logo can be painted, so its square is never blank |
 | `LinkRow` | `title`, `sub`, `href` | The row that leads to another screen (More) |
-| `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open the deck and the wide side panel are `inert`, so Tab stays in the sheet |
+| `Sheet` | `label`, `onClose` | The shell draws it round Last 10. Your content scrolls inside it; the close key stays at the top right. While it is open on a phone the deck is `inert`, so Tab stays in the sheet; on a wide window it lies in the column and the deck stays in use (`aria-modal` is false) |
 | `Toast` | `message`, `tone` (`ok` `warn` `error`) | Only the plate. The shell draws the data layer's one toast with it (see "One toast") |
 | `HeartIcon`, `ShareIcon`, `Last10Icon`, `GuideIcon`, `StopIcon`, `MoreIcon`, `MapIcon`, `StatusIcon`, `NoteIcon`, `PhoneIcon`, `PlayIcon`, `CloseIcon`, `ChevronIcon`, `BackIcon` | `size`; `filled` on the heart | The icon set: one ink line on a 24 by 24 grid (see "Icons"). Decoration only: the key they sit in carries the name |
 | `stationStyle(look)` / `stationColours(look)` | a station's `look` as it comes (the data layer's `Look`), or `null` for neutral cream | Put `style={stationStyle(station.look)}` on an element and use `var(--st-face)`, `--st-lip`, `--st-side`, `--st-deep`, `--st-neon`, `--st-glow`, `--st-halo`, `--st-rim`, `--st-sign` and `--st-wash` below it. Never a list of station names. |

@@ -121,7 +121,11 @@ taller wide keys (section 14).
   feature for real". The real feature is #98.
 - How the sample numbers are labelled: "Bare numbers everywhere". The sketch's "(sample)" is not
   printed, in the strip or on the keys.
-- Stopped: "collapse it, turn the on air light off."
+- Stopped: "collapse it, turn the on air light off." **Changed 23 Dec 2026 (#193):** the strip now
+  stands between the station keys and the control keys ("The now playing provides a clear break
+  between station buttons and control buttons"), so on the deck it keeps one height, stopped, tuning
+  and playing, and nothing under or over it moves. The light still goes off; the map's strip still
+  folds. Settled by the session that built it.
 - Since #192 and #196 the strip also carries the Screensaver key (section 10), at the right end of
   its foot, in every state. The folded strip stays 34 px, and the key's tap area reaches above it;
   "No speakers are on" is 76 px to hold it.
@@ -179,6 +183,9 @@ and `c-stopped.jpg` show the older strip.
   station's list (see section 3).
 - The hint for that long press: "A line in the Last 10 sheet". A small handwritten line at the
   foot of the sheet, "Hold any station key to see its last 10."
+- **Changed by Miles, 23 Dec 2026 (#193):** the control keys are Last 10, Save, Share and Stop in
+  every layout; the upright phone also has Guide, because it has no column. With a column, the Last 10
+  key puts the list in the column and the same key takes it away (section 14).
 - **The list is one piece of paper, from the key to the sheet** (#169, 22 Dec 2026). Holding a key
   slides a paper slip up out of it. When the hold is done the slip comes free, rolls up, flies over
   and unrolls as the list, with no cut in between. Closing is the same film backwards, faster, from
@@ -225,6 +232,10 @@ and `c-stopped.jpg` show the older strip.
   none.
   A show with no host gives its name a second line before it is cut; a tap says it whole.
 
+- **In a column (#193):** a wide window shows the Guide as a thin list, each station with who is on
+  now and what is next; "Full guide" opens this timeline over the whole window. The timeline is not
+  squeezed into the column.
+
 ## 8. More, round the back (F, #76)
 
 Screen F also draws a row for full screen and HTTPS, and one for the YouTube Music set-up. After
@@ -262,6 +273,8 @@ A row for the screensaver is there instead, and it comes first.
   phone's map is gone ("redundant and separated"). The map takes its room, and a Last 10 key is the
   one clear way into the list. A wide window keeps its "just played" under the map in the side
   panel (screen M).
+- **From 23 Dec 2026 (#193)** the map is not on any wide page: it is under More at every size, and
+  "just played" is gone everywhere.
 - **Last 10 opens over the map** (#192), from that key or from the strip under the map, not over
   the station keys. Closing it leaves you on the map, and the same is true of any screen it is
   opened from.
@@ -320,21 +333,25 @@ A row for the screensaver is there instead, and it comes first.
   likely not needed, since we are going to start working on" the hosted site (#33). Today's page
   stays on the server, and since #192 More no longer links to it.
 
-## 14. Wide screens (M, N, O, #83)
+## 14. Wide screens (M, N, O, #83, #193)
 
-- "Lets make it a toggle to switch between the map and the guide. Default to the map".
-- Five keys across. The tucked-away screens open in the side panel.
-- **The wide keys are taller,** with the show on now under the city and three lines of song (22 Dec
-  2026, one of the four in section 3). The show line is empty where the song box already names the
-  show. A smaller wide window keeps the phone's key, so no station is pushed out of sight. This
-  replaces the next line.
-- **The wide keys stay the phone's keys for now** (21 Dec 2026, after the design review). The
-  taller keys with the show line that screen M draws wait: the review ranks them as work that can
-  come after the swap, unless the page is used daily on a laptop or tablet.
-- From the sweep: **a phone on its side gets this layout too** (700 px wide or more and up to 480 px
-  high), with the keys on the left and everything else in one column on the right that scrolls.
-  "Just played" shows whole songs only. A screen that opens there scrolls into view, and closing it
-  goes back to the top.
+Miles, 23 Dec 2026, from plain wireframes; it replaces screens M and N and the Map or Guide switch.
+
+- **One deck in every layout:** "I like the idea of the "deck" staying the same across all layouts.
+  The station buttons, and control buttons are always stacked, and then the thinner right column is
+  additional information."
+- **Now playing** sits between the station keys and the control keys; on a phone on its side it is at
+  the top of the right column.
+- **The column is the Guide's** (section 7). The map was "a bit like space filler", and is under More.
+- **Last 10 is a key on the deck** ("since the last 10 played is always available with the long press
+  andor button"): it swaps the Guide for all ten songs, and the same key brings the Guide back. A long
+  press on a station key shows that station's list in the same place. There is no "just played".
+- **A phone on its side** has the stations in one row that slides sideways, and nothing that scrolls
+  the deck up or down.
+- Settled by the session that built it, not his words: the header (ON AIR, More, House) stays over
+  the deck on its side too; a screen under More takes the whole column there; the page grows to
+  1600 px wide; the wide keys are taller (show and third line) only where the window is high enough
+  that no station is pushed out of sight.
 
 ## 15. Icons
 
