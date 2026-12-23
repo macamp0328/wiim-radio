@@ -769,6 +769,10 @@ try {
       } else if (job.tries < TRIES) {
         retaken++;
         again.push(job);
+        // Said at once: should it pass next time, this is all that is left of what happened.
+        console.log(
+          `again  ${what}: ${error.message}; the longest hold-up ${Math.round(longest)} ms.`,
+        );
       } else {
         gaveUp++;
         console.log(
