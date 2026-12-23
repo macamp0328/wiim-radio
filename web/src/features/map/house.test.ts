@@ -1,14 +1,19 @@
-// The screensaver for a listener in the crowded north-east (#195): New York stays out of New
-// England, no station's line strikes through the house or its words, and the words are whole.
+// A listener in the crowded north-east: no station's line strikes through the house or its words, on
+// the letter map (#289) and on the screensaver (#195), where New York also stays out of New England.
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { inOutline, MAP_WIDTH, type Point, project } from './geo';
+import { unitFor } from './measure';
 import {
+  chipSizes,
+  chipsCollide,
   faceSizes,
+  KEY_ROOM,
   type Layout,
   layOut,
   type Rect,
   type Site,
+  stringsOnWords,
   WORDS_HALF,
   wordsRect,
 } from './spread';
@@ -66,7 +71,7 @@ function faults({ spots, house, top, height }: Layout, half: number): string[] {
     out.push('words off the screen');
   }
   for (const [id, spot] of spots) {
-    if (NEW_YORK.includes(id) && stands(spot.chip, half)) out.push(`${id} on New England`);
+    if (half && NEW_YORK.includes(id) && stands(spot.chip, half)) out.push(`${id} on New England`);
     if (strikes(spot.pin, spot.chip, words)) out.push(`${id}'s line through the words`);
     if (strikes(spot.pin, spot.chip, body)) out.push(`${id}'s line through the house`);
   }
@@ -85,5 +90,54 @@ describe('the north-east on the screensaver', () => {
       const sizes = faceSizes(unit);
       expect(faults(layOut(sites, place, sizes), sizes.half)).toEqual([]);
     });
+  }
+});
+
+describe('the north-east on the letter map', () => {
+  // The map drawn 884 (a wide window), 390, 346, 321 and 260 px wide: the last is a 320 px phone.
+  for (const [city, place] of Object.entries(PLACES)) {
+    it.each([0.39, 0.88, 0.99, 1.07, 1.32])(`is clear for a listener in ${city} at %s`, (unit) => {
+      const sizes = chipSizes(unit);
+      const picture = layOut(sites, place, sizes);
+      const { spots, house, top, height } = picture;
+      expect(faults(picture, 0)).toEqual([]);
+      const keyTop = top + height - KEY_ROOM.height * unit;
+      const half = sizes.across / 2;
+      if (!house) throw new Error('a house');
+      const words = wordsRect(house, WORDS_HALF);
+      expect(words.left >= KEY_ROOM.width * unit || words.bottom <= keyTop).toBe(true);
+      const chips = [...spots.values()].map((s) => s.chip);
+      for (const [i, chip] of chips.entries()) {
+        expect(chip.x - half >= KEY_ROOM.width * unit || chip.y + half <= keyTop).toBe(true);
+        for (const other of chips.slice(i + 1)) {
+          expect(chipsCollide(chip, other, sizes)).toBe(false);
+        }
+      }
+    });
+  }
+});
+
+describe('the strings and the words by the house', () => {
+  const places = {
+    ...PLACES,
+    Austin: { lat: 30.3, lon: -97.7 },
+    // far off, on the island
+    London: { lat: 51.5, lon: -0.12 },
+  };
+  // The map on phones 320 to 427 px wide.
+  for (const [city, place] of Object.entries(places)) {
+    it.each([320, 360, 390, 427])(
+      `leaves them clear for a listener in ${city} at %i px`,
+      (screen) => {
+        const { spots, house } = layOut(sites, place, chipSizes(unitFor(screen - 62)));
+        if (!house) throw new Error('a house');
+        const pins = [...spots.values()].map((s) => s.pin);
+        expect(stringsOnWords(house, pins)).toBe(0);
+        // and the house is still near: not moved off to another part of the country
+        if (house.from) {
+          expect(Math.hypot(house.x - house.from.x, house.y - house.from.y)).toBeLessThan(45);
+        }
+      },
+    );
   }
 });

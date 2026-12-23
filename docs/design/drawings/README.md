@@ -13,7 +13,7 @@ him the picture and ask before building.
 | [Album sleeves (#239)](239-album-sleeves/README.md) | A the logo turns over, B the sleeve behind the radio, C taped to the paper | Not picked |
 | [Lettering (#242)](242-lettering/README.md) | What is on the page now, and three ways to go | Not picked |
 | [Tab icons (#254)](254-tab-icons/README.md) | A the station's key, B a lit sign, C only the lamp | A. Built |
-| [Livelier map routes (#194)](194-livelier-routes/README.md) | A strings, B hops, C the cable, and a listener far away | Not picked. The map has since moved under More |
+| [Livelier map routes (#194)](194-livelier-routes/README.md) | A strings, B hops, C the cable, and a listener far away | A, strings (23 Dec 2026). Built |
 | [Support this station (#173)](173-support-this-station/README.md) | A a line on the paper, B a key on the strip, C a coin slot | C, later. Miles builds it himself |
 | [Station faces (#195)](195-station-faces/README.md) | A its expression, B its town, C its people | B |
 | [Stop on every screen (#237)](237-stop-everywhere/README.md) | A the key that stays, B a bar, and pause | A, no pause. Built |

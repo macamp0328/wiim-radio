@@ -25,7 +25,17 @@ import './map.css';
 import { countSides } from './counts';
 import { spareFor, unitFor, useBox } from './measure';
 import { hatLook, SantaHat } from './SantaHat';
-import { chipSizes, KEY_ROOM, type Layout, layOut, routePath, type Site } from './spread';
+import {
+  chipSizes,
+  ISLAND_LETTERS,
+  KEY_ROOM,
+  type Layout,
+  layOut,
+  roofOf,
+  type Site,
+} from './spread';
+import { stringPath } from './strings';
+import { useStrings } from './useStrings';
 import { routeLine, tuneName } from './words';
 
 /**
@@ -59,6 +69,11 @@ function pictureFor(places: string, unit: number, spare = 0): Layout {
   }
   return picture;
 }
+
+/** The bit of land under a house that is far off, from the middle of its shore. */
+const ISLAND = 'M-24 2L-17 -5L-4 -7L11 -6L23 -1L18 5L2 7L-15 6Z';
+
+const NO_STRINGS = new Map<string, never>();
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
@@ -114,6 +129,17 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     return spot ? [{ st, spot }] : [];
   });
   const focusSpot = focus ? spots.get(String(focus.slot)) : undefined;
+  const roof = useMemo(() => house && roofOf(house), [house]);
+  const ties = useMemo(
+    () => new Map([...spots].map(([id, s]) => [id, [s.pin, roof ?? s.pin] as const])),
+    [spots, roof],
+  );
+  const strings = useStrings({
+    ties: roof ? ties : NO_STRINGS,
+    onAir: playing && !tuning ? String(playing.slot) : null,
+    top,
+    height,
+  });
   // In CSS pixels, for where each listener number goes. The panel's padding is room too.
   const sides = countSides(
     placed.map(({ st, spot }) => ({
@@ -169,8 +195,12 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   }
 
   const to = mode === 'phone' ? deviceWord() : 'house';
-  // Off the drawing there is little room at the edge: the caption below says where.
-  const homeWords = house?.off ? 'Far off' : `Your ${to}`;
+  // Far off, the house is on an island of its own, under its city's name, cut to fit (the line
+  // under the map says it whole).
+  const city = listener?.city || 'Far off';
+  const short =
+    city.length > ISLAND_LETTERS ? `${city.slice(0, ISLAND_LETTERS - 1).trimEnd()}…` : city;
+  const homeWords = house?.off ? short : `Your ${to}`;
 
   return (
     <div className="map">
@@ -180,7 +210,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
           ref={room}
           style={{ '--map-shape': natural / MAP_WIDTH } as CSSProperties}
         >
-          <div className="map-stage">
+          <div className="map-stage" ref={strings}>
             <svg
               className="map-drawing"
               viewBox={`0 ${top} ${MAP_WIDTH} ${height}`}
@@ -201,18 +231,19 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               <path className="map-land" d={OUTLINE_PATH} />
               <ellipse className="map-lake" {...LAKE} />
 
-              {house
+              {roof
                 ? placed.map(({ st, spot }) => (
                     <path
                       key={st.slot}
                       className="map-faint"
+                      data-string={st.slot}
                       stroke={st.look ? `oklch(0.55 0.16 ${st.look.hue})` : 'var(--led-off)'}
-                      d={routePath(spot.pin, house)}
+                      d={stringPath(spot.pin, roof)}
                     />
                   ))
                 : null}
 
-              {house && focus && focusSpot ? (
+              {roof && focus && focusSpot ? (
                 // A new station is a new element, so the route draws itself again.
                 <g
                   key={focus.slot}
@@ -224,9 +255,14 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                   <path
                     className="map-route-casing"
                     pathLength={100}
-                    d={routePath(focusSpot.pin, house)}
+                    data-string={focus.slot}
+                    d={stringPath(focusSpot.pin, roof)}
                   />
-                  <path className="map-route-signal" d={routePath(focusSpot.pin, house)} />
+                  <path
+                    className="map-route-signal"
+                    data-string={focus.slot}
+                    d={stringPath(focusSpot.pin, roof)}
+                  />
                 </g>
               ) : null}
 
@@ -260,6 +296,23 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
 
               {house ? (
                 <g className="map-home" data-off={house.off ? 'true' : undefined}>
+                  {house.off ? (
+                    <path
+                      className="map-land map-island"
+                      transform={`translate(${house.x} ${house.y + 12})`}
+                      d={ISLAND}
+                    />
+                  ) : null}
+                  {house.from ? (
+                    // Where you really are, when the house stands aside from it to be clear.
+                    <>
+                      <path
+                        className="map-leader"
+                        d={`M${house.from.x} ${house.from.y}L${house.x} ${house.y}`}
+                      />
+                      <circle className="map-pin" cx={house.from.x} cy={house.from.y} r={2.5} />
+                    </>
+                  ) : null}
                   <path
                     className="map-house"
                     transform={`translate(${house.x} ${house.y + 2})`}
@@ -269,7 +322,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                   <text
                     className="map-label"
                     x={house.labelX}
-                    y={house.y + (house.beside ? 6 : house.above ? -14 : 27)}
+                    y={house.y + (house.beside ? 6 : house.above ? -14 : house.island ? 31 : 27)}
                   >
                     {homeWords}
                   </text>

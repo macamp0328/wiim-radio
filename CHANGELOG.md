@@ -11,6 +11,20 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v117 (23 Dec 2026): The map's lines are strings
+
+- Added: on the signal map, the line from each station to your house is a string. Brush a finger or
+  the mouse across them and they bend and settle; the one on air never quite rests (#194).
+- Added: from off the map (abroad, Alaska, Hawaii), your house stands on a small island in the sea, under your city's
+  name (#194).
+- Fixed: stations' lines and strings keep off "Your house", as for a listener in the north-east
+  (#289). In a few places inland one string still crosses it.
+
+## v116 (23 Dec 2026): How right "now playing" is, station by station
+
+- New: `python3 -m tools.grade_now_playing` listens to stations and compares what On Air says is playing with the titles inside their streams, then grades each one (#273).
+- New: `docs/now-playing-accuracy.md` has how "now playing" works today, the first grades with their numbers, and what would help. Nothing about songs or the page has changed.
+
 ## v115 (23 Dec 2026): Fewer wrong album covers
 
 - Changed: for 104.5 Dave FM, On Air looks the cover up itself first and uses the station's picture only where it finds none. The station once sent a tribute album's sleeve. Its picture can now come up to a minute after the song (#174).

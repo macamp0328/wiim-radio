@@ -56,6 +56,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_station.py        Try a station's stream before it joins: browsers, codec and bitrate, text, opening clip, free hues (`python3 -m tools.try_station <url>`; `--wiim` also plays it, muted)
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
+  grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
@@ -101,6 +102,7 @@ python3 service.py status                # live dashboard health: running? lates
 python3 service.py wait                  # after a merge: nudge dashboard and wait until latest commit is running
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
+python3 -m tools.grade_now_playing watch --minutes 40 --stations KUTX,KEXP --out round.jsonl  # then: report round.jsonl
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
