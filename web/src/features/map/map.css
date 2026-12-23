@@ -74,15 +74,22 @@
 }
 
 /*
- * Every station's own way home, faint and still. Decoration, so it may be under 3 to 1: the pin,
- * the chip and the line between them say where a station is, in ink.
+ * A finger going across brushes the strings (#194); one going up or down still scrolls the page.
+ */
+.map-stage {
+  touch-action: pan-y;
+}
+
+/*
+ * Every station's own way home: a string tied to the roof (useStrings.ts moves it). Decoration, so
+ * it may be under 3 to 1: the pin, the chip and the line between them say where a station is, in ink.
  */
 .map-faint {
   fill: none;
   stroke-width: 2;
   stroke-linecap: round;
-  stroke-dasharray: 2 8;
-  opacity: 0.45;
+  stroke-linejoin: round;
+  opacity: 0.8;
 }
 
 .map-route path {

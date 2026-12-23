@@ -1,0 +1,7 @@
+# The map's lines are strings
+
+- Added: on the signal map, the line from each station to your house is a string. Brush a finger or
+  the mouse across them and they bend and settle; the one on air never quite rests (#194).
+- Added: from outside the US, your house stands on a small island in the sea, under your city's
+  name (#194).
+- Fixed: stations' lines no longer run through "Your house" for a listener in the north-east (#289).

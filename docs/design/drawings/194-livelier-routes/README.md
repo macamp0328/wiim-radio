@@ -1,6 +1,6 @@
 # Livelier routes, and a listener far away (#194)
 
-> **Where it stands:** **Not picked.** The drawer's pick is A. Drawn when the map stood beside the deck; it is now under More.
+> **Where it stands:** **A, strings, picked and built** (Miles, 23 Dec 2026). Drawn when the map stood beside the deck; it is now under More. The built words by an island are the city's name; the sentence under the map is as it was.
 >
 > Issue [#194](https://github.com/macamp0328/wiim-radio/issues/194). To touch the options, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. "Touch" below means the buttons there.
 

@@ -294,6 +294,15 @@ A row for the screensaver is there instead, and it comes first.
   number somewhere". A small plain number by each station on the map and on the screensaver, only
   where the keys would show one. Nothing livelier. He sees screenshots before it goes live.
 
+- **The routes are strings** (#194, 23 Dec 2026): of three drawings
+  ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,
+  strings". Every station's line is a solid string tied to the roof. A finger brushed across bends
+  it, it slips off and settles; the one on air never quite comes to rest. No sound, and a string
+  never tunes. A listener outside the US gets a small island in the sea on their side, under their
+  city's name. Strings are on the map only, not the screensaver.
+- **Lines keep clear of "Your house"** (#289, 23 Dec 2026): where a station's line would run through
+  the house or its words, the chips and if need be the house move.
+
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
