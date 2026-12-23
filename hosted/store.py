@@ -14,6 +14,8 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
+    REFUSED                         <site>          {"until", "times", "code"}:     2 days after "until"
+                                                    a site to leave alone (onair/guest.py)
     COUNT#<what>                    <when>          `used`, a number, and no data   2 days
     LISTEN#<bucket>                 <page's id>     {"slot", "at", "heard",         counts 75 s,
                                                      "marks", "from"}: listeners.py  looked at 10 min
@@ -46,7 +48,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
-from onair import history, youtube
+from onair import guest, history, youtube
 
 HISTORY_SECONDS = history.KEEP_DAYS * 24 * 3600
 NOW = "NOW"
@@ -55,6 +57,7 @@ VIDEO = "VIDEO"
 ART = "ART"
 ART_MISS_SECONDS = 30 * 24 * 3600      # then asked again: a sleeve may have been added since
 LEASE = "LEASE"
+REFUSED = "REFUSED"
 COUNT = "COUNT"
 LISTEN = "LISTEN"
 PLAY = "PLAY"
@@ -269,6 +272,15 @@ class Store:
         """Give `job` back, unless the claim ran out and another run has it by now."""
         if self._get(f"{LEASE}#{job}", LEASE, consistent=True) == token:
             self._put(f"{LEASE}#{job}", LEASE, token, expires=self._clock() - 1)
+
+    # ---- sites that have refused us (onair/guest.py) -----------------------------
+    def refusals(self) -> Dict[str, dict]:
+        """What each site that refused us said, by site, in one read."""
+        return {item["sk"]: json.loads(item["data"]) for item in self.table.query(REFUSED) if self._live(item)}
+
+    def put_refusal(self, site: str, row: Optional[dict]) -> None:
+        """`row` as onair/guest.py keeps it, or None once the site has answered again."""
+        self._put(REFUSED, site, row or {}, expires=row["until"] + guest.FORGET if row else self._clock() - 1)
 
     # ---- rationing ---------------------------------------------------------------
     def take(self, what: str, when: str, limit: int) -> bool:

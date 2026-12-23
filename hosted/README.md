@@ -69,6 +69,11 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **The poller runs every minute** and asks all stations at once. It waits 25 seconds for them (the
   function has 40). A station that has not answered counts as a failed look, the others are written,
   and the slow one is not asked again while its request is still open.
+- **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
+  one after another beside the rest, and written as they come: about 20 seconds more for three of them, in
+  which nobody else's card waits. The functions take turns there with each other too, through a lease
+  (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
+  alone (`onair/guest.py`).
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
   finds it taken does nothing. A run that dies holds it for 40 seconds, the function's own limit.
 - **The song log:** the log is read with a consistent read, so a run that follows another sees its
@@ -384,7 +389,7 @@ Looked up on 22 Dec 2026; prices are for `us-east-1`, from [AWS's public price l
 | | Free each month | This site, normally | Beyond it |
 | :--- | :--- | :--- | :--- |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) requests | 1 million | 53,000 for the poller and the guide, and 2 a minute for each page that is open or playing | $0.20 a million |
-| Lambda time | 400,000 GB-s | about 60,000; 346,000 if every round were at its slowest | $0.0000133 a GB-s |
+| Lambda time | 400,000 GB-s | about 60,000 (280,000 once three stations take turns, see "Free tier arithmetic"); 346,000 if every round were at its slowest | $0.0000133 a GB-s |
 | [DynamoDB](https://aws.amazon.com/dynamodb/pricing/provisioned/) | 25 and 25 units, 25 GB, for each region | 20 and 20, under 1 GB | the units are a ceiling: more is refused, not billed |
 | [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/) | 14 million | 52,000 | |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | 5 GB | well under 0.1 GB | $0.50 a GB |
@@ -470,14 +475,15 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 | New song log lines, only when the song has changed | 0 to 13 |
 | Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 39 |
 | The look at how many are listening | 1 |
-| One round | 29 to 81 |
+| A turn at a site stations share, for each of them | 1 or 2 |
+| One round | 29 to 81, and up to 6 more with three stations on Spinitron |
 
 81 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
 against 20 provisioned**. All in the same second, it is 61 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each
-station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1): about
+station's last songs read consistently (13, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
 **20 units a minute, 0.3 a second**. A new song with no art of its own has one read more for the
 kept answer (0.5), 6.5 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
 song, or a programme, has one read more, so at worst **33 a minute, 0.55 a second**. The refresher
@@ -504,7 +510,8 @@ the listener counts' ("Listener counts"). The
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
-seconds are 32,000, and 346,000 even if every round ran to 32 seconds, past which no cover art is
+seconds are 32,000, about 250,000 once three stations take turns (23 seconds a round, nearly all of it
+waiting), and 346,000 even if every round ran to 32 seconds, past which no cover art is
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
 

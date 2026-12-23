@@ -28,6 +28,7 @@ from onair.stations import Station
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
 LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
+SELDOM_SECONDS = 60      # and how long an answer from a source that is asked gently is kept (nowplaying.SELDOM)
 SONG_GRACE = 30          # how long past its end a song stays on the card; a page asks again every 30 s
 TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
 
@@ -35,10 +36,12 @@ TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
 # ---- the rules, one station at a time ----------------------------------------------
 def ask(st: Station) -> dict:
     """The feed's own answer. Tried twice, since most failures are a dropped connection; raises when
-    both tries fail."""
+    both tries fail. A source that is asked only seldom is not asked again at once."""
     try:
         return nowplaying.now_playing(st)
     except Exception:
+        if nowplaying.seldom(st):
+            raise
         return nowplaying.now_playing(st)
 
 
@@ -64,6 +67,8 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
+    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: it says nothing
+    new, so the previous answer stands for as long as that goes on (a finished song still leaves the card).
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either."""
@@ -75,6 +80,8 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
             if song != last["song"]:
                 last = {"song": song, "since": at}
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
+    if isinstance(error, nowplaying.AdvertAgain):
+        return dict(previous) if previous else {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
     if previous and at - previous["at"] < STALE_AFTER:
         return {**previous, "stale": True}
     return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
@@ -108,6 +115,8 @@ def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = N
                   error: Optional[Exception] = None) -> dict:
     """The feed's health after the same look."""
     h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
+    if isinstance(error, nowplaying.AdvertAgain):
+        return h                        # nothing was learnt about the feed, good or bad
     if error is None:
         h.update(good=at, failing_since=None, error="")
         if (heard or {}).get("title"):
@@ -170,6 +179,12 @@ class NowPlayingCache:
 
     `guide` (the programme guide) names the show on air for the feeds that do not, before the
     answer reaches the card or the log. It is asked from memory: no station is contacted for it.
+
+    A round asks everyone at once, but for two kinds of station (nowplaying.py says which). One whose
+    source is asked `seldom` is left out of a round that comes within SELDOM_SECONDS of its last
+    answer. Those that wait their turn at a site they share (`spaced`), and those whose stream may
+    hold a look while it plays an advert, are asked `apart`: one after another on a thread of their
+    own, so a round, and a page's first load, never waits for them.
     """
 
     def __init__(self, stations: List[Station], history: Optional["history.History"] = None,
@@ -182,6 +197,9 @@ class NowPlayingCache:
         self._lock = threading.Lock()
         self._refreshing = False
         self._updated = 0.0
+        self._answered: Dict[int, float] = {}  # per station: when the last look at it ended, on the monotonic clock
+        self._walker: Optional[threading.Thread] = None     # asks the stations that nobody waits for
+        self._walked: Optional[float] = None   # when it last set out, on the monotonic clock
         self._health: Dict[int, dict] = {}     # per station: how its feed has been doing, for the status page
         self._guide_said = ""                  # the guide's last fault as logged, so it is said once
         self._badges: Dict[int, list] = {}     # per station: the badges it had at the last look
@@ -200,6 +218,7 @@ class NowPlayingCache:
             error, at = e, time.time()
         with self._lock:                            # the card and its health change together, so the
                                                     # status page never sees one without the other
+            self._answered[st.slot] = time.monotonic()
             self._badges_now(st, at)                # kept up while nobody is looking, too
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
@@ -218,10 +237,45 @@ class NowPlayingCache:
         with self._lock:
             return [health_row(st, self._entries.get(st.slot), self._health.get(st.slot)) for st in self.stations]
 
+    def _due(self, st: Station) -> bool:
+        """May this station be asked now? Always, but for one whose source is asked seldom."""
+        last = self._answered.get(st.slot)
+        return last is None or not nowplaying.seldom(st) or time.monotonic() - last >= SELDOM_SECONDS
+
+    @staticmethod
+    def _apart(st: Station) -> bool:
+        return nowplaying.spaced(st) or nowplaying.waits_for_advert(st)
+
+    def _walk(self) -> None:
+        """Ask the stations that nobody waits for, one after another. Every one of them, each time:
+        how often is settled by when the walk sets out (`_set_out`), not by when each last answered,
+        which the wait between two of them would put later for every one after the first."""
+        for st in self.stations:
+            if self._apart(st):
+                self._fetch(st)
+
+    def _set_out(self) -> None:
+        """Start a walk, unless one is under way or the last set out within SELDOM_SECONDS."""
+        if (self._walker and self._walker.is_alive()) or not any(map(self._apart, self.stations)):
+            return
+        now = time.monotonic()
+        if self._walked is not None and now - self._walked < SELDOM_SECONDS:
+            return
+        self._walked = now
+        self._walker = threading.Thread(target=self._walk, daemon=True)
+        self._walker.start()
+
+    def wait_for_everyone(self, seconds: float) -> None:
+        """Wait until the stations that take turns have been asked too: for `--check`, not for a page."""
+        if self._walker:
+            self._walker.join(seconds)
+
     def refresh(self) -> None:
         try:
-            with ThreadPoolExecutor(max_workers=len(self.stations)) as pool:
-                list(pool.map(self._fetch, self.stations))
+            self._set_out()
+            now = [st for st in self.stations if not self._apart(st) and self._due(st)]
+            with ThreadPoolExecutor(max_workers=max(1, len(now))) as pool:
+                list(pool.map(self._fetch, now))
         finally:
             with self._lock:
                 self._updated, self._refreshing = time.time(), False

@@ -13,7 +13,9 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard                 # noqa: E402
-from onair.stations import STATIONS    # noqa: E402
+from onair import live                  # noqa: E402
+from onair.stations import STATIONS, Station    # noqa: E402
+from onair.traits import SOMETIMES, Seen     # noqa: E402
 
 
 class CacheAgeTests(unittest.TestCase):
@@ -77,6 +79,130 @@ class CacheAgeTests(unittest.TestCase):
         self.feed_answers.set()
         first.join(timeout=5)
         self.assertEqual(self.calls, 1)
+
+
+class GentleSourceTests(unittest.TestCase):
+    """Stations whose source is asked once a minute at most, and those that take turns at one site."""
+
+    def setUp(self):
+        self.asked, self.go = [], threading.Event()
+        self.go.set()
+
+        def fake(st):
+            if st.feed == "spinitron":
+                self.go.wait(5)
+            self.asked.append(st.name)
+            if st.name == "Down":
+                raise OSError("down")
+            return {"artist": "Artist", "title": f"Song on {st.name}"}
+
+        patcher = mock.patch.object(dashboard.nowplaying, "now_playing", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.go.set)
+
+    def cache(self, *stations):
+        return dashboard.NowPlayingCache([Station(i, name, "City", "tag", "q", f"https://example.org/{i}", feed)
+                                          for i, (name, feed) in enumerate(stations, 1)])
+
+    def test_a_page_that_asks_often_does_not_ask_them_often(self):
+        cache = self.cache(("Often", "kexp"), ("Seldom", "icy"))
+        cache.refresh()
+        cache.refresh()
+        self.assertEqual(sorted(self.asked), ["Often", "Often", "Seldom"])
+        cache._answered[2] -= live.SELDOM_SECONDS
+        cache.refresh()
+        self.assertEqual(self.asked.count("Seldom"), 2)
+        self.assertEqual(cache.snapshot()["stations"][1]["title"], "Song on Seldom")
+
+    def test_a_failed_look_at_one_is_not_repeated_at_once(self):
+        self.cache(("Down", "icy")).refresh()
+        self.assertEqual(self.asked, ["Down"])
+        self.asked.clear()
+        self.cache(("Down", "kexp")).refresh()
+        self.assertEqual(self.asked, ["Down", "Down"])
+
+    def test_nobody_waits_for_those_that_take_turns(self):
+        self.go.clear()
+        cache = self.cache(("One", "spinitron"), ("Two", "spinitron"), ("Other", "kexp"))
+        rows = cache.snapshot()["stations"]
+        self.assertEqual([row.get("title") for row in rows], [None, None, "Song on Other"])
+        cache.refresh()                         # another round while they wait starts no second walk
+        self.go.set()
+        cache.wait_for_everyone(5)
+        self.assertEqual([name for name in self.asked if name != "Other"], ["One", "Two"])
+        self.assertEqual([row["title"] for row in cache.snapshot()["stations"]], ["Song on One", "Song on Two", "Song on Other"])
+
+
+class QuietRoundTests(unittest.TestCase):
+    """With no page open, on a clock that only moves when the test moves it."""
+
+    def test_every_station_that_takes_turns_is_asked_each_minute(self):
+        clock, asked = [1_800_000_000.0], {}
+        fake_time = mock.Mock(time=lambda: clock[0], monotonic=lambda: clock[0], strftime=time.strftime)
+
+        def fake(st):
+            clock[0] += 11 if st.feed == "spinitron" else 1          # the wait for a turn, then the look
+            asked.setdefault(st.name, []).append(clock[0])
+            return {"artist": "A", "title": "T"}
+
+        cache = dashboard.NowPlayingCache([Station(i, f"S{i}", "City", "tag", "q", f"https://example.org/{i}", "spinitron")
+                                           for i in (1, 2, 3)])
+        with mock.patch.object(live, "time", fake_time), mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            for _ in range(100):                                      # keep_fresh, every 5 seconds
+                clock[0] += 5
+                cache.refresh_if_older(live.LOG_SECONDS)
+                cache.wait_for_everyone(5)
+        for name in ("S1", "S2", "S3"):
+            gaps = [b - a for a, b in zip(asked[name], asked[name][1:])]
+            self.assertGreater(len(gaps), 3, name)
+            self.assertTrue(all(live.SELDOM_SECONDS <= gap < 2 * live.SELDOM_SECONDS for gap in gaps), (name, gaps))
+
+
+class AdvertWaitTests(unittest.TestCase):
+    def test_a_first_page_load_does_not_wait_for_an_advert(self):
+        go = threading.Event()
+
+        def fake(st):
+            if st.name == "Advert":
+                go.wait(5)
+            return {"artist": "A", "title": f"Song on {st.name}"}
+
+        cache = dashboard.NowPlayingCache([
+            Station(1, "Advert", "City", "tag", "q", "https://example.org/1", "icy",
+                    traits={"opens_with_advert": Seen(SOMETIMES, "2026-12-23", 1, 2)}),
+            Station(2, "Other", "City", "tag", "q", "https://example.org/2", "kexp")])
+        with mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            self.assertEqual([row.get("title") for row in cache.snapshot()["stations"]], [None, "Song on Other"])
+            go.set()
+            cache.wait_for_everyone(5)
+        self.assertEqual(cache.snapshot()["stations"][0]["title"], "Song on Advert")
+
+
+class AdvertPassedUpTests(unittest.TestCase):
+    def test_the_last_song_stays_and_the_feed_is_not_failing(self):
+        clock, advert = [1_800_000_000.0], [False]
+        fake_time = mock.Mock(time=lambda: clock[0], monotonic=lambda: clock[0], strftime=time.strftime)
+
+        def fake(st):
+            if advert[0]:
+                raise dashboard.nowplaying.AdvertAgain()
+            return {"artist": "A", "title": "T", "duration": 900}    # a long one, not yet over
+
+        cache = dashboard.NowPlayingCache([Station(1, "X", "City", "tag", "q", "https://example.org/1", "icy")])
+        with mock.patch.object(live, "time", fake_time), mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            cache.refresh()
+            advert[0] = True
+            for _ in range(3):                  # past STALE_AFTER, with the song not yet over
+                clock[0] += live.STALE_AFTER / 2
+                cache.refresh()
+                self.assertEqual(cache.snapshot()["stations"][0]["title"], "T")
+        health = cache.health()[0]
+        self.assertEqual((health["state"], health["failing_since"]), ("ok", None))
+
+    def test_with_nothing_heard_yet_the_card_says_so(self):
+        entry = live.settle(None, 5.0, {}, {}, dashboard.nowplaying.AdvertAgain())
+        self.assertEqual(entry["info"], {"note": dashboard.nowplaying.NOTHING})
 
 
 class Notebook:
