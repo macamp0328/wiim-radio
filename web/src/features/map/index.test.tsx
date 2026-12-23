@@ -219,6 +219,23 @@ describe('the strings (#194)', () => {
     expect(strings(show('no-place').container)).toHaveLength(0);
   });
 
+  // The first measurement of the map's width lays it out again, after the strings were first drawn.
+  it.each([390, 320])('ties every string to the roof on a first open %i px wide', (screen) => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(screen - 62);
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    const set = sampleSet('stopped');
+    set.now.listener = { lat: 30.3, lon: -97.7, city: 'Austin' };
+    const { container } = show(set);
+    const house = container.querySelector('.map-house')?.getAttribute('transform') as string;
+    const [x, y] = house.match(/-?[\d.]+/g)?.map(Number) as [number, number];
+    const round = (v: number) => Math.round(v * 10) / 10;
+    // the house's drawing hangs 2 under its middle, and the roof's top 9 over that
+    const roof = `${round(x)} ${round(y - 9)}`;
+    for (const d of paths(container)) expect(d?.split('L')[1]).toBe(roof);
+    width.mockRestore();
+    height.mockRestore();
+  });
+
   it('bends under a finger going across, and tunes nothing', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
