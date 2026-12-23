@@ -312,6 +312,12 @@ class WiimTests(unittest.TestCase):
         self.assertTrue(self.leader.muted and self.mini.muted)
         self.assertIn("left muted", "\n".join(said))
 
+    def test_a_start_slower_than_the_whole_wait(self):
+        times = iter((0, 10))
+        said = ts.try_on_wiim(URL, self.leader, [self.leader, self.mini], say=lambda line: None, clock=lambda: next(times))
+        self.assertTrue(said.startswith("NOT PLAYING"), said)
+        self.assert_as_before()
+
     def test_no_address_is_ever_said(self):
         self.leader.name = self.leader.ip
         result, _ = self.go()

@@ -123,22 +123,33 @@ def try_keys(slots: Sequence[int], leader, devices, say: Callable[[str], None] =
              clock=time.monotonic, find=muted.find) -> bool:
     """Press each key in turn. True when every one was right and the streamers are as they were."""
     before, keys, good = as_it_is(devices), Keys(leader, post, clock), True
+    quiet = muted.Quiet(leader, devices, say, find, keys.stop)
     try:
-        with muted.Quiet(leader, devices, say, find, keys.stop) as quiet:
+        with quiet:
             for slot in slots:
                 right, seen = keys.press(slot, quiet)
                 good = good and right
                 say(f"{slot:>3} {BY_SLOT[slot].name:<22} {seen}")
     finally:
         keys.pool.shutdown(wait=False)
-    after = as_it_is(devices)
+        same = not quiet.before or as_before(before, devices, quiet.say)     # none noted: it refused, and touched nothing
+    return good and same
+
+
+def as_before(before: dict, devices, say: Callable[[str], None]) -> bool:
+    """Is every streamer as it was? Says so, also after a run that was cut short."""
+    same = True
     for d in devices:
-        if after[d.ip] != before[d.ip]:
+        try:
+            if as_it_is([d])[d.ip] == before[d.ip]:
+                continue
             say(f"NOT AS BEFORE: {muted.called(d)}. Check its volume, mute and group.")
-            good = False
-    if after == before:
+        except wiim.WiiMError:
+            say(f"NOT KNOWN: {muted.called(d)} does not answer. Check its volume, mute and group.")
+        same = False
+    if same:
         say("Put back: every streamer is stopped, with its volume, mute and group as before.")
-    return good
+    return same
 
 
 def main(argv: Optional[List[str]] = None) -> int:

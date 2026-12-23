@@ -96,7 +96,7 @@ class SafetyTests(Case):
             vars(self.mini).update(change)
             with self.assertRaises(muted.Refused):
                 self.go()
-            self.assertEqual((self.log, self.asked), ([], []), change)
+            self.assertEqual((self.log, self.asked, self.said), ([], [], []), change)
 
     def test_nothing_is_pressed_where_the_mute_does_not_hold(self):
         self.mini.deaf = True
@@ -149,6 +149,7 @@ class SafetyTests(Case):
                 self.go()
             self.assertIn("/api/stop", self.log)
             self.assert_as_before()
+            self.assertIn("Put back", self.said[-1])                    # compared although it was cut short
             self.assertEqual(signal.getsignal(signal.SIGTERM), before)
 
     def test_all_stays_muted_while_a_press_could_still_start_something(self):
@@ -179,6 +180,18 @@ class SafetyTests(Case):
         self.during = lambda slot: setattr(self.mini, "master", None)
         self.assertFalse(self.go())
         self.assertIn("NOT AS BEFORE: Mini", self.said[-1])
+
+
+    def test_a_run_cut_short_tells_what_differs_and_who_does_not_answer(self):
+        def cut(slot):
+            self.mini.master = None
+            self.leader._api_json = mock.Mock(side_effect=KeyboardInterrupt)
+            self.leader.leader_ip = mock.Mock(side_effect=wiim.WiiMError("10.0.0.1 is gone"))
+        self.during = cut
+        with self.assertRaises(KeyboardInterrupt):          # and not the WiiMError
+            self.go()
+        self.assertEqual([line.split(".")[0] for line in self.said[-2:]],
+                         ["NOT KNOWN: Leader does not answer", "NOT AS BEFORE: Mini"])
 
 
 class CommandTests(unittest.TestCase):

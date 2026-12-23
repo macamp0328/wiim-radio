@@ -484,7 +484,7 @@ def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, c
         began = clock()
         leader.play_url(url, title="Trying a station")
         quiet.check()
-        first = None
+        first, state = None, "nothing"
         while clock() - began < 9:
             quiet.take_in()
             state, position = muted.position(leader)
