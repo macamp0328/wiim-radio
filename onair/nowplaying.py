@@ -283,8 +283,10 @@ def parse_current_stream(text: str) -> Info:
     hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
     one side ("The Current-") it is the station naming itself, not a song."""
     info = parse_icy(text)
-    if not info or "note" in info or text.count("-") != 1:
+    if not info or "note" in info:       # empty, an advert or a break; its song and artist cuts are not ours
         return info
+    if text.count("-") != 1:
+        return {"title": text}
     title, artist = (p.strip() for p in text.split("-"))
     return {"title": title, "artist": artist} if title and artist else {}
 

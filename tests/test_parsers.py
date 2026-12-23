@@ -76,6 +76,9 @@ class IcyTests(unittest.TestCase):
     def test_the_current_s_mount(self):
         self.assertEqual(np.parse_current_stream("Hands Tied-Emma Ogier"), {"title": "Hands Tied", "artist": "Emma Ogier"})
         self.assertEqual(np.parse_current_stream("Anti-Hero-Taylor Swift"), {"title": "Anti-Hero-Taylor Swift"})
+        self.assertEqual(np.parse_current_stream("Song - Remastered 2011-Some Artist"),
+                         {"title": "Song - Remastered 2011-Some Artist"})
+        self.assertEqual(np.parse_current_stream("Song - Some Artist"), {"title": "Song", "artist": "Some Artist"})
         self.assertEqual(np.parse_current_stream("The Current-"), {})
         self.assertEqual(np.parse_current_stream("Advert - Advert"), {})
         self.assertEqual(np.parse_current_stream(""), {})
