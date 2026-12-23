@@ -229,7 +229,7 @@ describe('the strings (#194)', () => {
     set.now.listener = { lat: 30.3, lon: -97.7, city: 'Austin' };
     const { container } = show(set);
     const house = container.querySelector('.map-house')?.getAttribute('transform') as string;
-    const [x, y] = house.match(/-?[\d.]+/g)?.map(Number) as [number, number];
+    const [x = 0, y = 0] = (house.match(/-?[\d.]+/g) ?? []).map(Number);
     const round = (v: number) => Math.round(v * 10) / 10;
     // the house's drawing hangs 2 under its middle, and the roof's top 9 over that
     const roof = `${round(x)} ${round(y - 9)}`;
