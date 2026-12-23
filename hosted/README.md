@@ -284,7 +284,7 @@ python3 -m hosted.deploy shut        # the password again, the same one as befor
 
 ## Cover art
 
-For a song whose station sends none, the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
+For a song whose station sends none, or whose station's art comes second (the `art_first` trait), the poller looks the sleeve up (`onair/art.py`: MusicBrainz and
 the Cover Art Archive) after every card is written, for at most 8 seconds a round (`ART_SECONDS`; with stations that take turns, while they are being asked,
 and 3 more for theirs, or all 8 for theirs where no other station wants art),
 and writes what it finds to the station's item and to an `ART#` item shared by everyone. A song it had

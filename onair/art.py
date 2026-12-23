@@ -1,11 +1,17 @@
 """Cover art for a song whose station sends none, from MusicBrainz and the Cover Art Archive.
 
-The station's own art always wins: `subject` asks for nothing when the feed gave some. The one
+The station's own art wins: `subject` asks for nothing when the feed gave some. The exception is a
+station with the `art_first` trait set to "lookup", which is looked up all the same: what is found
+goes on the card, and its own picture only where nothing is (live.station_row). The one
 rule besides that is that no art is better than wrong art, so a match has to be exact on the title,
 agree on the artist, and be a sleeve that is the artist's own: a various-artists collection, a
 compilation or a live recording counts only when the feed names that very album. Where a feed's
 "artist" is the composer (the `artist_is` trait), any recording of the piece would pass those
 tests and almost none of them is the one playing, so nothing is looked up.
+
+A feed that names a remix ("(... Remix)", " - ... Mix") gets a sleeve only from a release holding
+that very remix (`remix_of`). "(Remastered)", "(Remastered Mix)", "(Live)", "(Radio Edit)" and "(Single Version)" name
+no remix.
 
 MusicBrainz is asked at most about once a second, as it requires (musicbrainz.org/doc/
 MusicBrainz_API/Rate_Limiting), and often answers that it is busy (503, for everyone at once, with a
@@ -46,12 +52,19 @@ LOOKUPS = 3                 # lookups of one song that may fail before it is lef
 RETRY_AFTER = 60            # seconds before a failed lookup is tried again, times the failures so far
 SLEEVES = 3                 # candidates whose sleeve is asked for
 KEPT = 500                  # answers kept in memory
+HOLD = 60                   # seconds a station's own picture is kept off a card while ours is looked for
 
 _NOT_ITS_OWN = {"compilation", "live", "remix", "dj-mix", "mixtape/street", "demo", "interview", "spokenword"}
 _TYPES = {"album": 0, "ep": 1, "single": 2}
 _JOINER = re.compile(r"&|,|/|\+|;|\b(?:and|with|x|vs)\b", re.I)       # between one name and the next
 _GUEST = re.compile(r"\b(?:feat|ft|featuring)\b", re.I)                  # as `nowplaying.words` cuts it
 _LAST_FIRST = re.compile(r"^\s*([\w'-]+),\s+([\w'-]+)\s*$")     # "Stevens, Sufjan", as some DJs type it
+_EXTRA = re.compile(r"[(\[]([^)\]]*)[)\]]|\s[-–]\s+(.*)$")     # "(...)", "[...]" and a " - ..." tail
+_REMIX = re.compile(r"\b(?:remix(?:ed)?|rmx|rework(?:ed)?|refix)\b", re.I)
+_MIX = re.compile(r"\bmix\b", re.I)                      # a "Dub Mix" is a remix, a "Radio Mix" is not:
+_PLAIN_MIX = re.compile(r"\b(?:original|album|single|radio|mono|monaural|stereo|main|lp|remaster(?:ed)?)\b|\b5\.1\b", re.I)
+_NOT_A_NAME = {"remix", "remixed", "rmx", "rework", "reworked", "refix", "mix", "edit", "version", "extended",
+               "radio", "a", "s"}                  # what is left of a remix's name says who made it
 
 
 class Song(NamedTuple):
@@ -61,13 +74,33 @@ class Song(NamedTuple):
 
     @property
     def key(self) -> str:
-        return "\n".join(part.lower() for part in self)
+        """Ends in a mark for a remix, so that an answer kept before remixes were told apart is not used."""
+        key = "\n".join(part.lower() for part in self)
+        return key if remix_of(self.title) is None else f"{key}\nremix"
+
+
+def _remix_name(extra: str) -> Optional[frozenset]:
+    """Who made the remix an extra names (none for a bare "Remix"), or None when it names no remix."""
+    extra = _GUEST.split(extra)[0]                  # "feat. Mix Master" is a guest, not a mix
+    if not (_REMIX.search(extra) or (_MIX.search(extra) and not _PLAIN_MIX.search(extra))):
+        return None
+    return frozenset(nowplaying.words(extra)) - _NOT_A_NAME
+
+
+def remix_of(title: str) -> Optional[frozenset]:
+    """`_remix_name` of the first of a title's extras that names a remix, or None."""
+    for found in _EXTRA.finditer(title or ""):
+        name = _remix_name(found[1] or found[2] or "")
+        if name is not None:
+            return name
+    return None
 
 
 def subject(st: Station, info: dict) -> Optional[Song]:
-    """The song in a card's answer that wants art looked up, or None: it has art already, or it is
-    a programme, a break or talk, or nothing a catalogue could be sure of."""
-    if (info.get("art") or info.get("note") or info.get("kind") == nowplaying.PROGRAMME
+    """The song in a card's answer that wants art looked up, or None: it has art already and its
+    station's own comes first, or it is a programme, a break or talk, or nothing a catalogue could
+    be sure of."""
+    if ((info.get("art") and st.trait("art_first") == "station") or info.get("note") or info.get("kind") == nowplaying.PROGRAMME
             or not info.get("title") or not info.get("artist") or st.trait("artist_is") == "composer"):
         return None
     return Song(str(info["artist"]), str(info["title"]), str(info.get("album") or ""))
@@ -110,6 +143,7 @@ def candidates(data: dict, song: Song) -> List[str]:
     want = set(nowplaying.words(artist))
     album = nowplaying.words(song.album)
     live = re.search(r"\blive\b", f"{song.title} {song.album}", re.I) is not None
+    remix = remix_of(song.title)
     if not want or not title:
         return []
     found: Dict[str, tuple] = {}
@@ -119,7 +153,10 @@ def candidates(data: dict, song: Song) -> List[str]:
             continue
         partly = set(nowplaying.words(performer)) != want
         live_take = re.search(r"\blive\b", recording.get("disambiguation") or "", re.I) is not None
+        takes = {remix_of(recording.get("title") or ""), _remix_name(recording.get("disambiguation") or "")}
         for release in recording.get("releases") or []:
+            if remix is not None and remix not in takes and remix_of(release.get("title") or "") != remix:
+                continue                    # not the remix playing, so not its sleeve
             group = release.get("release-group") or {}
             if not group.get("id") or release.get("status") not in (None, "Official"):
                 continue
@@ -128,6 +165,8 @@ def candidates(data: dict, song: Song) -> List[str]:
                 kinds = {str(k).lower() for k in group.get("secondary-types") or []}
                 if live:
                     kinds.discard("live")
+                if remix is not None:
+                    kinds.discard("remix")
                 credit = _credit(release.get("artist-credit"))     # given only where it differs
                 if kinds & _NOT_ITS_OWN or (live_take and not live) or (credit and not _same_artist(artist, credit)):
                     continue
@@ -284,9 +323,10 @@ class Finder:
         self._changed = threading.Condition()
         self._working = False
 
-    def known(self, song: Optional[Song]) -> str:
+    def known(self, song: Optional[Song]) -> Optional[str]:
+        """The sleeve found for the song, "" for none, or None while it is still to be found out."""
         with self._changed:
-            return self._found.get(song.key, "") if song else ""
+            return self._found.get(song.key) if song else ""
 
     def want(self, station: str, song: Optional[Song]) -> None:
         with self._changed:
