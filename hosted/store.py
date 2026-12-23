@@ -15,6 +15,7 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
     COUNT#<what>                    <when>          `used`, a number, and no data   2 days
+    LISTEN#<bucket>                 <page's id>     {"slot", "at"}: listeners.py    counts 75 s
 
 `<when>` is a day for YouTube searches and a quarter of an hour for wrong passwords (auth.py), whose
 `<what>` has a keyed hash of the address in it, never the address. A session is in its cookie only.
@@ -48,6 +49,7 @@ ART = "ART"
 ART_MISS_SECONDS = 30 * 24 * 3600      # then asked again: a sleeve may have been added since
 LEASE = "LEASE"
 COUNT = "COUNT"
+LISTEN = "LISTEN"
 
 Item = Dict[str, Any]       # {"sk": str, "data": str, "expires": int or None}
 
@@ -261,6 +263,15 @@ class Store:
     def give_back(self, what: str, when: str) -> None:
         """Undo one `take`."""
         self.table.count_down(f"{COUNT}#{what}", when)
+
+    # ---- who is playing (listeners.py) -------------------------------------------
+    def put_listening(self, bucket: int, who: str, slot: int, at: float, expires: float) -> None:
+        self._put(f"{LISTEN}#{bucket}", who, {"slot": slot, "at": round(at, 1)}, expires=expires)
+
+    def listening(self, bucket: int) -> Dict[str, dict]:
+        """The rows of one stretch of time, by page."""
+        return {item["sk"]: json.loads(item["data"]) for item in self.table.query(f"{LISTEN}#{bucket}")
+                if self._live(item)}
 
     # ---- the programme guide -----------------------------------------------------
     def put_guide(self, name: str, held: dict) -> None:

@@ -2,8 +2,9 @@
 // the recorded sample sets.
 /**
  * SAMPLE DATA, NOT REAL. How many people "listen" to a station, made up from its slot so every
- * station keeps the same number from one look to the next. The real count is issue #98: until it
- * exists the page shows these (Miles chose "show sample numbers", 21 Dec 2026).
+ * station keeps the same number from one look to the next. The store holds it, marked
+ * `listenersAreSample`, when the server sends no count (the Mac, and a station nobody is on). Nothing
+ * draws it: only the public site has real numbers (#98).
  */
 export function sampleListeners(slot: number): number {
   return ((slot * 5 + 2) % 11) + 1;

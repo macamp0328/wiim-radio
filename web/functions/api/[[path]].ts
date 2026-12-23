@@ -38,6 +38,9 @@ export const MIN_SECRET = 32;
 export const READ_WAIT = 14_000;
 export const WRITE_WAIT = 20_000;
 
+// What a page that is playing says, for the listener counts (hosted/listeners.py): a slot and a
+// random id of 32 hex digits, and nothing else goes through under this name.
+const LISTENING = /^\d{1,3}\.[0-9a-f]{32}$/;
 const FUNCTION_URL = /^[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws$/;
 const LOOPBACK = ['127.0.0.1', 'localhost'];
 const PATH = /^\/api(?:\/[A-Za-z0-9_-]+)+$/;
@@ -74,7 +77,10 @@ function rounded(value: unknown): string | null {
   return Number.isFinite(n) ? n.toFixed(1) : null;
 }
 
-/** The headers of the request to AWS. Made from nothing: a visitor's own are left behind but for two. */
+/**
+ * The headers of the request to AWS. Made from nothing: a visitor's own are left behind but for two,
+ * and `x-listening`, which goes on under the proxy's own name if it has the right shape.
+ */
 function outgoing(request: Context['request'], secret: string): Headers {
   const headers = new Headers({ accept: 'application/json', 'x-onair-proxy-secret': secret });
   for (const name of ['content-type', 'cookie']) {
@@ -82,6 +88,8 @@ function outgoing(request: Context['request'], secret: string): Headers {
     if (value) headers.set(name, value);
   }
   // Cloudflare writes this one itself, over anything the visitor sent.
+  const listening = request.headers.get('x-listening');
+  if (listening && LISTENING.test(listening)) headers.set('x-onair-listening', listening);
   const address = request.headers.get('cf-connecting-ip');
   if (address) headers.set('x-onair-address', address);
   const latitude = rounded(request.cf?.latitude);
