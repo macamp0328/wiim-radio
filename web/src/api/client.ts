@@ -14,8 +14,6 @@ import type {
   Switching,
   SyncResult,
   VersionAnswer,
-  YouTubeConfigBody,
-  YouTubeConfigResult,
 } from './types';
 
 /** What went wrong, as a value. `message` is plain words that are safe to show on screen. */
@@ -175,8 +173,6 @@ export function createClient(options: ClientOptions = {}) {
     syncSaved: () => call<SyncResult>('POST', '/api/saved/sync'),
     /** Back up, then write the lineup to one streamer. Only the Status screen's button calls this. */
     applyPresets: (ip: string) => call<ApplyResult>('POST', '/api/presets/apply', { ip }, 40_000),
-    youtubeConfig: (body: YouTubeConfigBody) =>
-      call<YouTubeConfigResult>('POST', '/api/youtube/config', body),
   };
 }
 

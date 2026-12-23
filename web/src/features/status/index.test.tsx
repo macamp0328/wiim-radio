@@ -433,15 +433,9 @@ describe('nothing else on the screen changes anything', () => {
   it.each(SAMPLE_SET_NAMES)('%s: every other key, row and link only reads', async (set) => {
     const { server, store, container } = await show(set);
     const actions = store.getSnapshot().actions;
-    const changing = [
-      'play',
-      'stop',
-      'setMode',
-      'save',
-      'share',
-      'syncSaved',
-      'saveYouTubeConfig',
-    ].map((name) => vi.spyOn(actions, name as 'stop'));
+    const changing = ['play', 'stop', 'setMode', 'save', 'share', 'syncSaved'].map((name) =>
+      vi.spyOn(actions, name as 'stop'),
+    );
     container.addEventListener('click', (e) => e.preventDefault());
     const others = [...container.querySelectorAll('button, a, input, select, textarea, form')];
     for (const control of others) {

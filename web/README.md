@@ -211,7 +211,7 @@ const { stations, playing, mode, inHouse, actions } = useOnAir();
 `tuning`, `canPlay`, `listeners`, `songSaved` and its `look`), what is playing, the mode (House or
 This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
 and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
-`loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`, `saveYouTubeConfig`). The page is "in the
+`loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`). The page is "in the
 house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. To hide or
 reword something the public site does not have, ask `publicSite` instead (see "The public site"). Measure song
 progress with `useServerClock()` and `songProgress(station, now)`, which use the server's clock.

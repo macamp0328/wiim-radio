@@ -1,6 +1,5 @@
-// Two things today's page did that the new one must go on doing (they were pinned by
-// tests/test_https.py and tests/test_switch_hold.py): the link goes to the phone's share sheet once,
-// not once in the words and again beside them, and the old way of copying reaches into an open dialog.
+// Two things sharing must go on doing: the link goes to the phone's share sheet once, not once in the
+// words and again beside them, and the fallback way of copying reaches into an open dialog.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSharePayload, copyText } from './share';
 

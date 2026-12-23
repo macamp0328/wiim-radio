@@ -1,5 +1,5 @@
-// What the Status screen says, as plain functions. The wording is a port of today's page
-// (house/static/status.html): the look changed, what it tells you did not.
+// What the Status screen says, as plain functions. The wording is kept apart from the look, so that
+// a change of look does not change what the screen tells you.
 import {
   type Device,
   type Feed,
@@ -44,7 +44,7 @@ export function ago(seconds: number): string {
 
 // ---- streamers ----
 
-/** Today's words for what a streamer is doing. Every state in `dashboard.BUSY` has one. */
+/** The words for what a streamer is doing. Every state in `dashboard.BUSY` has one. */
 export const DOING: Readonly<Record<string, string>> = {
   play: 'playing',
   pause: 'paused',
