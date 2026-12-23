@@ -393,7 +393,8 @@ from the audio, since the label a stream sends can be wrong: WYEP and WUNC both 
 traits, the ways it differs from the others; `onair/traits.py` lists them and what each means.
 Each station also states its look: a colour (`hue` and `lightness`), the pulse of its light (`pulse`
 and `pulse_period`), the real `latitude`, `longitude` and `time_zone` of its city, and its FM
-`frequency` (never read from the name; a web-only channel gives its parent station's). The dashboard
+`frequency` (never read from the name; a web-only channel gives its parent station's), and whether
+it is on the air itself (`own_signal`; the page's antenna joke is told only for one that is). The dashboard
 sends them with every station in `/api/now` as one `look` object, for the page's keys,
 ON AIR light, map and tuning. Hues must stay 15 degrees apart (a test checks), so the add-station runbook
 has a step to choose them.

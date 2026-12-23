@@ -7,12 +7,3 @@ export const ANTENNA_JOKES = [
   'An antenna has never once said "buffering".',
   'Try a bent coat hanger. No account, no update, no tech company.',
 ];
-
-/**
- * Only a station that says where it sits on the FM dial is in the air to be caught. The page has no
- * other way to know (a station's name is all it is told), so one that leaves its number out gets no
- * joke, which is the safe way to be wrong.
- */
-export function hasDial(name: string): boolean {
-  return /\b(8[7-9]|9\d|10[0-7])\.\d\b/.test(name);
-}

@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v82 (22 Dec 2026): The antenna joke for every station on the air
+
+- Changed: when the signal is lost, every station that is really on the air now gets the antenna joke, The Current too (#206). KCRW Eclectic24, which is web-only, gets none.
+
 ## v81 (22 Dec 2026): The Guide names WBGO's hosts
 
 - New: WBGO's shows in the Guide say who is hosting them, as the cards already did (#198).
