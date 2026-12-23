@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v105 (23 Dec 2026): The browser tab's icon takes the station's colour
+
+- New: while something plays, the little key in the browser tab turns the station's colour with its lamp lit, for this phone and for the house. Stopped, it is orange with the lamp dark (#254).
+
 ## v104 (23 Dec 2026): Seventeen stations
 
 - New: eight stations. WFMU (Jersey City), WFMT (Chicago), WXYC (Chapel Hill), WKCR (New York), KXLU (Los

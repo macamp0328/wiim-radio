@@ -393,6 +393,9 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   already there, with a colour fill only when something is switched on.
 - Drawn since the pictures here: on screens A, D and F the Last 10, Guide, Stop and More keys show
   their word alone. They now carry an icon over it, as Save and Share always did.
+- **The tab's icon (#254, 23 Dec 2026):** of three drawn (`drawings/254-tab-icons/`) he picked "A,
+  the station key". While something plays it is the key in the station's colour with its lamp lit;
+  stopped, it is orange with the lamp dark. The installed app's icon stays.
 
 ## 16. When in doubt (all screens)
 

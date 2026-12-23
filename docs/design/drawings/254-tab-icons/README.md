@@ -1,6 +1,6 @@
 # On Air: tab icon options (#254)
 
-> **Where it stands:** **Not picked.** The drawer's pick is A. The song in the tab's title is already live.
+> **Where it stands:** **Picked A on 23 Dec 2026, and built.** The song in the tab's title is live too.
 >
 > Issue [#254](https://github.com/macamp0328/wiim-radio/issues/254). The same page as a browser draws it: [`page.html`](page.html).
 

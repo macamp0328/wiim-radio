@@ -3,6 +3,7 @@
 // announce a title that changes.
 import { useEffect } from 'react';
 import { isSong, type OnAir, SITE_NAME, type StationRow } from '../../api';
+import { heardHue, useTabIcon } from './tabIcon';
 
 /** What the title is worked out from. */
 export type Heard = Pick<OnAir, 'mode' | 'playing' | 'phone' | 'stations' | 'connection'>;
@@ -37,9 +38,13 @@ export function tabTitle(onAir: Heard): string {
   return [...parts.filter((p) => p && p !== st.name), st.name].join(' · ');
 }
 
-/** Keeps the document's title at that, and puts the site's name back when the page lets go. */
+/**
+ * Keeps the document's title at that, and puts the site's name back when the page lets go. The
+ * tab's icon goes with it (tabIcon.ts).
+ */
 export function useTabTitle(onAir: Heard): void {
   const title = tabTitle(onAir);
+  useTabIcon(heardHue(heard(onAir)));
   useEffect(() => {
     document.title = title;
     return () => {
