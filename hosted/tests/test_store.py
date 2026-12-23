@@ -75,12 +75,14 @@ class FakeClient:
 
     def query(self, TableName, KeyConditionExpression, ExpressionAttributeValues, ScanIndexForward,
               ConsistentRead, Limit=None, ExclusiveStartKey=None):
-        assert KeyConditionExpression == "pk = :pk" and (Limit is None or Limit > 0)
+        after = ExpressionAttributeValues.get(":after", {"S": ""})["S"]
+        assert KeyConditionExpression == ("pk = :pk AND sk > :after" if after else "pk = :pk"), KeyConditionExpression
+        assert Limit is None or Limit > 0
         self._check(TableName, ExpressionAttributeValues)
         self.queries += 1
         self.consistent.append(ConsistentRead)
         pk = ExpressionAttributeValues[":pk"]["S"]
-        keys = sorted((k for k in self.items if k[0] == pk), reverse=not ScanIndexForward)
+        keys = sorted((k for k in self.items if k[0] == pk and k[1] > after), reverse=not ScanIndexForward)
         if ExclusiveStartKey:
             keys = keys[keys.index((pk, ExclusiveStartKey["sk"]["S"])) + 1:]
         size = min(self.page, Limit or self.page)

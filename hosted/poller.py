@@ -43,14 +43,17 @@ import threading
 import time
 from typing import Any, Callable, Dict, Hashable, Iterator, List, Optional, Sequence, Tuple
 
-from hosted import listeners
+from hosted import listeners, shelf
 from hosted import store as storage
 from onair import art, badges, guest, history, live, nowplaying, schedule
 from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 TURNS_SECONDS = 32      # how far into a round the stations that take turns may be waited for
+TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
+KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
+GUIDE_BY = 110          # what it does after them ends by this many seconds into the run
 GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
 POLLER = "poller"
@@ -94,12 +97,22 @@ def gather(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Dict[Hash
 
 def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: float) -> Iterator[Tuple[Station, Answer]]:
     """Ask one station after another on a thread of their own, which starts at once, and hand back each
-    answer as it comes, until `end` on the monotonic clock. Those not asked by then are not named at all."""
-    answers: "queue.Queue[Tuple[Station, Answer]]" = queue.Queue()
+    answer as it comes, until `end` on the monotonic clock. A turn is begun only if the wait at its site
+    (`guest.GAPS`, none for the first) and TURN_REQUEST fit before then: a request sent after the round
+    stopped listening would be wasted. Those not asked are not named at all, and once the thread is
+    done there is no more waiting, so that the rest of the round has the time."""
+    answers: "queue.Queue[Optional[Tuple[Station, Answer]]]" = queue.Queue()     # None: no more will come
 
     def run() -> None:
-        for st in stations:
-            if time.monotonic() > end:
+        try:
+            ask_each()
+        finally:
+            answers.put(None)
+
+    def ask_each() -> None:
+        for i, st in enumerate(stations):
+            wait = guest.GAPS.get(nowplaying.SPACED.get(st.feed, ""), 0) if i else 0
+            if time.monotonic() + wait + TURN_REQUEST > end:
                 return
             try:
                 answers.put((st, (ask(st), None)))
@@ -113,11 +126,14 @@ def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: flo
         thread.start()
 
     def come() -> Iterator[Tuple[Station, Answer]]:
-        for _ in stations if started else ():
+        while started:
             try:
-                yield answers.get(timeout=max(0.01, end - time.monotonic()))
+                answer = answers.get(timeout=max(0.01, end - time.monotonic()))
             except queue.Empty:
                 return
+            if answer is None:
+                return
+            yield answer
     return come()
 
 
@@ -178,7 +194,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     if nowplaying.spaced(st):
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)
     item = {"name": st.name, "entry": entry, "health": health,
-            "on": on, "looked": at, "badges": worn}
+            "on": on, "looked": at, "badges": worn, "upto": (previous.get("kept") or {}).get("upto")}
     over = live.song_is_over(entry["info"], entry.get("since"), at)    # ended: nothing left to ask for
     song = None if over else art.subject(st, entry["info"])
     known = previous.get("art") or {}
@@ -316,8 +332,10 @@ def refresh(store: storage.Store, stations: Sequence[Station] = STATIONS, clock:
     each station's item is simply written again.
 
     Every read is stamped with the time the run began, not when it came back, so that one tried in
-    this run is due again its full time after, on the run that comes then."""
-    began = clock()
+    this run is due again its full time after, on the run that comes then.
+
+    With what is left of its time it keeps the songs of stations that have left (shelf.py)."""
+    began, started = clock(), time.monotonic()
     guide = held_guide(store, stations, lambda: began)
     due = guide.due(early=GUIDE_EARLY)
     with guest.kept_in(store) if due else contextlib.nullcontext():
@@ -333,7 +351,13 @@ def refresh(store: storage.Store, stations: Sequence[Station] = STATIONS, clock:
             store.put_guide(st.name, guide.held(st))
         except Exception as e:
             _fault(f"{st.name}: guide not written", e)
-    done = {"read": len(due), "failed": failed}
+    done: Dict[str, Any] = {"read": len(due), "failed": failed}
+    try:
+        kept = shelf.keep_songs(store, stations, clock, min(KEEP_SECONDS, GUIDE_BY - (time.monotonic() - started)))
+        if kept:
+            done["kept"] = kept
+    except Exception as e:                      # the next run goes on where this one was
+        _fault("The songs of a station that has left", e)
     print(json.dumps(done), flush=True)
     return done
 

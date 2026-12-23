@@ -1,4 +1,4 @@
-"""The song log: what each station played, kept for a month.
+"""The song log: what each station played, kept for a month, and for good once a station has left.
 
 The dashboard asks every station what is on air (see NowPlayingCache in live.py) and hands
 each answer to History.note. A song or programme not seen before becomes one line of JSON in
@@ -15,13 +15,22 @@ where one is known, so it is roughly when the house heard the song begin. `kind`
 talk segment; a line without it is a song. Stations are recorded by name, not slot, so moving
 a station to another preset does not rewrite its past.
 
+**A station that leaves the lineup** keeps what is on file of it, with no end date, since it may be
+added back one day (#257). Its lines are copied to history/kept/YYYY-MM-DD.jsonl when the log is
+loaded, so a restart with the new lineup is all it takes, and a day file is deleted only once that
+is done. Nobody names such a station: it is any in the files that is not among the stations handed
+in, so one given another name counts as gone too. When it is back, its list goes on from those lines.
+They stay for good; what it plays from then on is kept a month, like everyone's.
+
 What makes an answer a new play is worked out by `entry_for` and `is_new_play` alone, from plain
 dicts, so a song log kept anywhere else (the hosted poller's database) can follow the same rules.
 
 Standard library only.
 """
 import json
+import os
 import re
+import tempfile
 import threading
 import time
 from collections import deque
@@ -39,6 +48,8 @@ AHEAD_SLACK = 300     # a start time further in the future than this is a feed's
 SONG = "song"
 TEXT = ("title", "artist", "album", "show", "genre")
 DAY_FILE = re.compile(r"\d{4}-\d\d-\d\d")
+KEPT = "kept"         # the folder in the log's own for the lines of stations that have left
+STATION = re.compile(rb'"station": ("(?:[^"\\]|\\.)*")')    # as json.dumps writes it; quotes in a title are escaped
 
 
 def entry_for(station_name: str, info: dict, at: float) -> Optional[dict]:
@@ -112,16 +123,25 @@ class History:
         return self._recent.setdefault((name, kind), deque(maxlen=self.per_station))
 
     # ---- reading back ---------------------------------------------------------
-    def _day_files(self) -> List[Path]:
+    def _day_files(self, folder: Optional[Path] = None) -> List[Path]:
         try:
-            return sorted(p for p in self.folder.glob("*.jsonl") if DAY_FILE.fullmatch(p.stem))
+            return sorted(p for p in (folder or self.folder).glob("*.jsonl") if DAY_FILE.fullmatch(p.stem))
         except OSError:
             return []
+
+    def _files_to_read(self) -> List[Path]:
+        """The day files, and the kept file of each day that has none any more, oldest first. While
+        both are there the day file has every line of the kept one."""
+        days = {path.stem: path for path in self._day_files(self.folder / KEPT)}
+        days.update((path.stem, path) for path in self._day_files())
+        return [days[day] for day in sorted(days)]
 
     def load(self) -> None:
         """Remember the newest entries per station from the day files, newest file first, until
         every station has a full list or the files run out. Without this every restart of the
         dashboard (each deploy is one) would log the song on air a second time."""
+        for path in self._day_files():
+            self._set_aside(path)
         self.prune()
         found: Dict[Tuple[str, str], List[dict]] = {}          # newest first while reading backwards
 
@@ -129,12 +149,15 @@ class History:
             songs = len(found.get((name, SONG), []))
             return songs >= self.per_station or (songs == 0 and len(found.get((name, PROGRAMME), [])) >= self.per_station)
 
-        for path in reversed(self._day_files()):
+        for path in reversed(self._files_to_read()):
             try:
-                lines = path.read_text(encoding="utf-8").splitlines()
+                text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            for line in reversed(lines):
+            if path.parent != self.folder and not any(
+                    json.dumps(name, ensure_ascii=False) in text for name in self._names if not full(name)):
+                continue                                         # only stations still gone, as is usual
+            for line in reversed(text.split("\n")):      # not splitlines: a title may have one of its odd ends
                 try:
                     entry = json.loads(line)
                     name, kind = entry["station"], kind_of(entry)
@@ -192,11 +215,55 @@ class History:
             self._today = day
             self.prune(date(*map(int, day.split("-"))))
 
+    def _set_aside(self, path: Path) -> bool:
+        """Copy a day file's lines of stations not in the lineup to the kept file of that day.
+        Returns whether they are all there, so whether the day file may go. The kept file is
+        replaced in one step and has a line once however often this runs, so the process may end
+        at any moment: nothing is lost, nothing is there twice."""
+        try:
+            data = path.read_bytes()
+            gone = {name for name in set(STATION.findall(data)) if json.loads(name) not in self._names}
+            if not gone:
+                return True
+            found = []
+            for line in data.splitlines():
+                named = STATION.search(line)
+                if named and named.group(1) in gone:
+                    try:
+                        json.loads(line)
+                    except ValueError:
+                        continue                                 # half a line after a crash
+                    found.append(line)
+            kept = self.folder / KEPT / path.name
+            before = kept.read_bytes().splitlines() if kept.exists() else []
+            lines = list(dict.fromkeys(before + found))
+            if len(lines) > len(before):
+                self._replace(kept, b"".join(line + b"\n" for line in lines))
+            return True
+        except (OSError, ValueError) as e:
+            self._complain(e)
+            return False
+
+    @staticmethod
+    def _replace(path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())                        # the day file is deleted on the strength of it
+            os.replace(temp, path)
+        except BaseException:
+            Path(temp).unlink(missing_ok=True)
+            raise
+
     def prune(self, today: Optional[date] = None) -> None:
-        """Delete day files older than keep_days."""
+        """Delete day files older than keep_days, once the lines of stations that have left are
+        set aside. One where that fails stays, and is tried again the next day or restart."""
         oldest = ((today or date.today()) - timedelta(days=self.keep_days)).isoformat()
         for path in self._day_files():
-            if path.stem < oldest:
+            if path.stem < oldest and self._set_aside(path):
                 try:
                     path.unlink()
                 except OSError:
