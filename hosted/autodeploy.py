@@ -2,7 +2,7 @@
 
     python3 -m hosted.autodeploy wait       is the newest merge live yet? Waits for it. Needs no sign-in at AWS or Cloudflare.
 
-`wait` ends with 0 when it is live, or when it changes nothing on the site; 1 when it was held, undone or never tested;
+`wait` ends with 0 when it is live, or when it changes nothing on the site; 1 when it was held, undone, never tested or not seen;
 2 when the set-up (`python3 -m hosted.deploy github`, docs/going-live.md) is not done or is switched off.
 The other commands are the steps of .github/workflows/deploy.yml and run only there:
 
@@ -10,7 +10,7 @@ The other commands are the steps of .github/workflows/deploy.yml and run only th
     build       the page, in the same sandbox as Auto Release's, and whether it came out any different
     aws         the AWS half, unless AWS's own list of changes has something that is Miles's to decide
     page        the page and its proxy
-    check       is the site well, and is it this commit? (no password)
+    check       is the site well, is it this commit, and is its door the way Miles left it? (no password)
     page-back, aws-back     what was there before
 
 **What is compared** is what is live, never the commit before: the page has a small file (package.RECORD) that names its
@@ -19,6 +19,9 @@ picks its commit afresh, so of two merges the older can never end up on top.
 
 **What waits for Miles** (`held`): everything in AWS's list that is not known to be harmless. The role on AWS
 (github.yaml) could not do most of it anyway. He lets it through with `python3 -m hosted.deploy` on his Mac.
+
+**The door** (`python3 -m hosted.deploy open`, #280) is Miles's. A deploy keeps it as it finds it, and `check` is told which way it is
+meant to be by the job that read AWS's settings, never by the site. When it is not told, the door is meant to be shut.
 
 **The logs are public.** Nothing AWS or Cloudflare says is printed before `scrub` has been over it.
 """
@@ -41,10 +44,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, 
 from urllib.parse import quote
 
 from hosted import check_site, package
-from hosted.deploy import HERE, PAGE, REPO, ROOT, SITE, SWITCH, Deploy, Stop, project
+from hosted.deploy import HERE, PAGE, REPO, ROOT, SHUT, SITE, SWITCH, WORKFLOW, Deploy, Stop, project, wanted_door
 from tools import release
 
-WORKFLOW = "deploy.yml"
 BEFORE = package.BUILD / "before.json"      # what AWS ran, for the way back
 # What Auto Release commits by itself after a merge (tools/release.py). The site is made of none of it, but for the
 # version's name, so such a commit is as well tested as the one under it.
@@ -198,7 +200,7 @@ class Site:
         found = {key: value for key, value in reply.json().items() if isinstance(value, str)}
         return found if reply.status == 200 and re.fullmatch(r"[0-9a-f]{40}", found.get("commit", "")) else {}
 
-    def wrong(self, commit: str = "", page: Optional[Path] = None, say: Callable[[str], None] = print) -> int:
+    def wrong(self, commit: str = "", page: Optional[Path] = None, say: Callable[[str], None] = print, door: str = SHUT) -> int:
         """How many things are wrong with it. `page` is the build that should be there, file for file. (Its first page
         is not compared: Cloudflare adds a script to that one at the real address, #94.)"""
         def look() -> int:
@@ -207,7 +209,7 @@ class Site:
                 live = self.record().get("commit", "")
                 report.line(live == commit, f"commit {commit[:7]} is live", f"it is {live[:7] or 'not known which'}")
             check_site.check_page(report, self.address, self.get)
-            check_site.check_lock(report, self.address, self.get)
+            check_site.check_door(report, self.address, door, self.get)
             for path in sorted((page / "assets").glob("*")) if page else []:
                 body = self.get(f"{self.address}/assets/{quote(path.name)}", most=50_000_000).body
                 report.line(hashlib.sha256(body).digest() == hashlib.sha256(path.read_bytes()).digest(),
@@ -334,7 +336,12 @@ class Robot(Deploy):
         except Stop as e:
             raise Stop(f"{e}\nIf this is something GitHub may not do on AWS, or a new setting the template asks for: {HOW}") from None
         self.poll_once()
+        self.tell_door()
         self.say("AWS runs the new code, and its poller did a round.")
+
+    def tell_door(self) -> None:
+        """For the check, which has no way into AWS: which way the door is meant to be, as AWS has it now."""
+        give(door=wanted_door(self.stack(SITE)))
 
     def poll_once(self) -> None:
         name = self.aws("cloudformation", "describe-stack-resource", "--stack-name", SITE, "--logical-resource-id",
@@ -351,6 +358,10 @@ class Robot(Deploy):
             raise Stop("The new poller fails on AWS, so the songs would stand still.")
 
     def undo(self) -> None:
+        self._take_back()
+        self.tell_door()
+
+    def _take_back(self) -> None:
         """AWS as it was before `forward`, unless somebody has changed it since. Signs in too, so that whatever stops it is
         told as what it is: the new code, which did not do, is still there."""
         choose = "the one before the newest"
@@ -409,12 +420,12 @@ class Robot(Deploy):
         self.say("The page from before is up again.")
 
     # ---- is it well? -------------------------------------------------------------
-    def check(self, commit: str, page: Optional[Path] = None, tries: int = 12) -> None:
+    def check(self, commit: str, page: Optional[Path] = None, tries: int = 12, door: str = SHUT) -> None:
         """Raises unless the site is well within about two minutes. Cloudflare needs some seconds to hand a page out everywhere."""
         lines: List[str] = []
         for left in range(tries - 1, -1, -1):
             lines.clear()
-            if not self.site.wrong(commit, page, lines.append):
+            if not self.site.wrong(commit, page, lines.append, door):
                 break
             if left:
                 self.nap(10)
@@ -433,12 +444,12 @@ def pick(robot: Robot, root: Path = ROOT) -> None:
     live = robot.site.record()
     give(commit=commit, live=live.get("commit", ""))
     if live and is_older(commit, live["commit"], root):
-        return tell("notice", f"Nothing to do: {live['commit'][:7]} is live, which is newer than {commit[:7]}, the last to pass its checks.")
+        return tell("notice", f"{NOTHING} {live['commit'][:7]} is live, which is newer than {commit[:7]}, the last to pass its checks.")
     git("checkout", "--quiet", "--detach", commit, root=root)
     if robot.rehearse:
         robot.say(f"A rehearsal with {commit[:7]}: it goes up, its last check fails on purpose, and all of it is taken back.")
     elif live.get("api") == package.api_id(root) and live.get("source") == release.web_source(root):
-        return tell("notice", f"Nothing to do: the site is made of the same in {commit[:7]} as in {live['commit'][:7]}, which is live.")
+        return tell("notice", f"{NOTHING} the site is made of the same in {commit[:7]} as in {live['commit'][:7]}, which is live.")
     give(build="yes")
 
 
@@ -450,7 +461,7 @@ def build(robot: Robot, root: Path = ROOT, page: Path = PAGE,
         raise Stop(f"The page could not be built, so nothing was changed. {wrong}")
     new, live = package.record(page, root), robot.site.record()
     if not robot.rehearse and live and all(live.get(key) == new[key] for key in ("api", "page")):
-        return tell("notice", f"Nothing to do: {new['commit'][:7]} changes web/, but the page comes out the same as the live one.")
+        return tell("notice", f"{NOTHING} {new['commit'][:7]} changes web/, but the page comes out the same as the live one.")
     robot.say(f"Commit {new['commit'][:7]} goes live. Live now: {live.get('commit', '')[:7] or 'not known'}.")
     give(go="yes")
 
@@ -468,11 +479,14 @@ def made_of(commit: str, root: Path = ROOT) -> Dict[str, str]:
 # Steps of the job `page` in deploy.yml, by which a finished run says what became of the page it put up, and the job after it.
 UP, WELL, BACK = "Put the page up", "Is the site well?", "Put the page back"
 AWS_BACK = "Put AWS back"
+NOTHING = "Nothing to do:"      # how the job `plan` begins when it knows that the site is made of the same
+ARRIVES = 90                    # seconds until a page that was put up and checked must be seen from here too
 
 
 class Waiter:
     def __init__(self, robot: Robot, root: Path = ROOT, clock: Callable[[], float] = time.monotonic):
         self.robot, self.root, self.clock = robot, root, clock
+        self._since: Dict[Any, float] = {}      # by run: when its page was first missed here
 
     def api(self, path: str) -> Any:
         return json.loads(self.robot.gh("api", f"repos/{REPO}/{path}"))
@@ -485,6 +499,34 @@ class Waiter:
                 said += [a["message"] for a in self.api(f"check-runs/{job['id']}/annotations")
                          if a.get("annotation_level") == "failure" and not a["message"].startswith("Process completed")]
         return "\n".join([*dict.fromkeys(said), run["html_url"]])
+
+    def put_up(self, run: Mapping[str, Any]) -> bool:
+        """Did this run put a page up?"""
+        return any(step["name"] == UP and step.get("conclusion") == "success"
+                   for job in self.api(f"actions/runs/{run['id']}/jobs")["jobs"] for step in job.get("steps", []))
+
+    def notes(self, run: Mapping[str, Any]) -> List[str]:
+        """What a run that ended well said about itself."""
+        return [a["message"] for job in self.api(f"actions/runs/{run['id']}/jobs")["jobs"] if job.get("conclusion") != "skipped"
+                for a in self.api(f"check-runs/{job['id']}/annotations") if a.get("annotation_level") == "notice"]
+
+    def not_seen(self, runs: Sequence[Mapping[str, Any]], commit: str) -> Optional[int]:
+        """The newest deploy of this merge ended well, and what is live is made of something else. Either a run put it up and the
+        page has not come as far as this computer, or the run says itself that there was nothing to put up (#286)."""
+        up = next((run for run in runs if run["conclusion"] == "success" and self.put_up(run)), None)
+        if up:
+            now = self.clock()
+            if now - self._since.setdefault(up["id"], now) < ARRIVES:
+                return None
+            self.robot.say(f"NOT seen live: {commit[:7]} was put up and found well from GitHub, but {ARRIVES} seconds later the page that "
+                           f"this computer gets is still another one. Look again in some minutes.\n{up['html_url']}")
+            return 1
+        said = self.notes(runs[0])
+        if any(note.startswith(NOTHING) for note in said):
+            self.robot.say(f"Nothing to wait for: {commit[:7]} changes nothing on the site.\n{runs[0]['html_url']}")
+            return 0
+        self.robot.say("\n".join([f"NOT live: {commit[:7]}. The deploy put nothing up.", *said, runs[0]["html_url"]]))
+        return 1
 
     def left_unwell(self, runs: Sequence[Mapping[str, Any]]) -> str:
         """The address of the run that put up what is live, if that failed its check and was not taken back. A run that
@@ -541,9 +583,7 @@ class Waiter:
         if not runs or runs[0]["conclusion"] == "cancelled":
             return None
         if runs[0]["conclusion"] == "success":
-            if not self._is_live(wanted, commit):       # it may have gone up since the first look
-                self.robot.say(f"Nothing to wait for: {commit[:7]} changes nothing on the site.\n{runs[0]['html_url']}")
-            return 0
+            return 0 if self._is_live(wanted, commit) else self.not_seen(runs, commit)      # it may have come since the first look
         self.robot.say(f"NOT live: {commit[:7]}.\n{self.why(runs[0])}")
         return 1
 
@@ -577,6 +617,7 @@ def main(argv: Optional[Sequence[str]] = None, robot: Optional[Robot] = None) ->
     parser.add_argument("--minutes", type=float, default=20, help="wait: how long at most")
     parser.add_argument("--commit", default="", help="check: the commit that should be live")
     parser.add_argument("--built", action="store_true", help="check: the files should be those of the build here")
+    parser.add_argument("--door", default=SHUT, help="check: which way it is meant to be. Anything but `open` is shut")
     parser.add_argument("--before", default="", help="page-back: the deployment to go back to")
     args = parser.parse_args(argv)
     robot = robot or Robot(rehearse=os.environ.get("REHEARSE") == "true")
@@ -602,7 +643,7 @@ def main(argv: Optional[Sequence[str]] = None, robot: Optional[Robot] = None) ->
             robot.page_back(args.before)
             tell("error", "Taken back: the page from before is up again.")
         if args.what == "check":
-            robot.check(args.commit, PAGE if args.built else None)
+            robot.check(args.commit, PAGE if args.built else None, door=args.door)
             if robot.rehearse and args.built:
                 raise Stop("REHEARSAL: the site is well, and this check fails on purpose. Both halves now go back.")
             tell("notice", f"The site is well{f', and {args.commit[:7]} is live' if args.commit else ''}.")

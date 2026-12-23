@@ -137,6 +137,8 @@ the typing is yours. They run from a clean copy of `main`.
 
 ## On your phone: Wi-Fi off, on mobile data
 
+The first three are for while the site wants its password. Once it is open, the deck comes at once instead.
+
 - [ ] Open `https://impressivelyadequate.com` in Chrome. The sleeping deck and the password field show.
 - [ ] Type a wrong password once: it says so. Type the right one: the deck wakes and no key moves.
 - [ ] Reload, then close Chrome and open it again: no password is asked.
@@ -147,7 +149,7 @@ the typing is yours. They run from a clean copy of `main`.
 - [ ] The song on the card changes within a minute or two of the music.
 - [ ] Last 10, the Guide, the Map and Status open and are filled. The map puts you roughly where you are.
 - [ ] Share a song to someone. The text names the song, the station and the address, and the address opens the site.
-- [ ] No Save key and no listener numbers show anywhere.
+- [ ] No Save key shows anywhere. While you play a station, its key says how many are listening.
 - [ ] Add it to the home screen and open it from there.
 - [ ] Someone with an iPhone: play, lock for five minutes, then pause and play from the lock screen.
 - [ ] The next day: no email from AWS, and Billing in the AWS console says $0.00.
@@ -204,6 +206,9 @@ do what. Then nothing goes up, the run says **HELD** and what it is about, and a
 | Put a new version up | Nothing: a merge does it, once the part above is done. By hand, any time: `python3 -m hosted.deploy`, from a clean copy of `main`. |
 | Stop merges from going live for a while | `gh variable set PUBLIC_SITE_DEPLOYS --body off`, and `on` again. A deploy that has already started still finishes. |
 | See how many listened, and for how long | `python3 -m hosted.totals`, or with `--days 30`. It only reads. Visitors are on Cloudflare's own dashboard. |
+| Open the site to everyone, with no password | `python3 -m hosted.deploy open`. AWS's list should have `ApiFunction` to change, and nothing to make or DELETE. A later merge keeps it open. |
+| Shut it again | `python3 -m hosted.deploy shut`. The old password works again. Music that plays goes on. |
+| Check it, open or shut | `python3 -m hosted.check_site`, signed in to AWS: that is how it knows which way the door is meant to be. It asks for the password only when the site wants one. |
 | Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back`. The next merge that changes the site puts the newest up again, so stop merges first. |

@@ -143,20 +143,27 @@ class Repo(unittest.TestCase):
             autodeploy.build(Robot(site=Site(robots.Web())), self.work, self.page, lambda out, root: "npm failed")
 
     # ---- waiting ---------------------------------------------------------------------
-    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=(), steps=(), undo="skipped"):
+    def wait(self, commit, live=None, checks=(), deploys=(), switch="on", notes=(), steps=(), undo="skipped", notices=(),
+             arrives=None, seconds=100):
         git(self.work, "push", "-q", "origin", "main")
         machine = robots.Cloud()
         machine.answers = {"variables/": {"value": switch}, "ci.yml/runs": {"workflow_runs": list(checks)},
                            "deploy.yml/runs": {"workflow_runs": list(deploys)}, "/jobs": {"jobs": [{"id": 7, "conclusion": "failure", "steps": [
                                {"name": name, "conclusion": end} for name, end in dict(steps).items()]},
                                {"id": 8, "name": autodeploy.AWS_BACK, "conclusion": undo}]},
-                           "annotations": [{"annotation_level": "failure", "message": m} for m in notes]}
+                           "annotations": [{"annotation_level": "failure", "message": m} for m in notes]
+                           + [{"annotation_level": "notice", "message": m} for m in notices]}
         if switch is None:
             del machine.answers["variables/"]
-        robot = Robot(site=Site(robots.Web(**live) if live else robots.Web("")), run=machine, nap=lambda s: None)
+        site = Site(robots.Web(**live) if live else robots.Web(""))
+        if arrives:                             # what it says the first times, and then
+            looks, new = arrives
+            old, left = site.record, iter(range(looks))
+            site.record = lambda: old() if next(left, None) is not None else new
+        robot = Robot(site=site, run=machine, nap=lambda s: None)
         clock = iter(range(0, 10_000, 30))
         with redirect_stdout(io.StringIO()) as said:
-            code = autodeploy.Waiter(robot, self.work, lambda: next(clock)).wait(100)
+            code = autodeploy.Waiter(robot, self.work, lambda: next(clock)).wait(seconds)
         return code, said.getvalue()
 
     def test_waiting(self):
@@ -166,7 +173,6 @@ class Repo(unittest.TestCase):
                 "html_url": "https://github.example/run"}
         ok = ran(commit)
         self.assertEqual(self.wait(commit, self.go_live())[0], 0)
-        self.assertEqual(self.wait(commit, old, [ok], [{**done, "conclusion": "success"}])[0], 0)      # it changes nothing there
         code, said = self.wait(commit, old, [ok], [{**done, "conclusion": "failure"}], notes=["HELD. Table", "Process completed with exit code 1."])
         self.assertEqual(code, 1)
         self.assertIn("HELD. Table", said)
@@ -180,6 +186,33 @@ class Repo(unittest.TestCase):
         for switch in (None, "off"):
             code, said = self.wait(commit, old, switch=switch)
             self.assertEqual(code, 2)
+
+    def test_a_page_that_is_slow_to_arrive_is_waited_for_and_never_called_no_change(self):
+        old = self.go_live()
+        commit = self.commit("Merge", **{"onair/a.py": "2"})
+        new = self.go_live()
+        run = {"id": 5, "display_title": f"After the checks of {commit}", "created_at": "2026-12-22T10:00:01Z", "status": "completed",
+               "conclusion": "success", "html_url": "https://github.example/run"}
+        steps = {autodeploy.UP: "success", autodeploy.WELL: "success", autodeploy.BACK: "skipped"}
+        code, said = self.wait(commit, old, [ran(commit)], [run], steps=steps, arrives=(3, new), seconds=1000)
+        self.assertEqual((code, "Live:" in said, "changes nothing" in said), (0, True, False), said)
+        code, said = self.wait(commit, old, [ran(commit)], [run], steps=steps, seconds=1000)
+        self.assertEqual((code, "NOT seen live" in said, "changes nothing" in said), (1, True, False), said)
+        # a later run that finds it live says that it had nothing to do: true for GitHub, and not yet from here
+        jobs = {5: steps, 6: {autodeploy.UP: "skipped"}}
+        waiter = autodeploy.Waiter(Robot(), self.work, lambda: 0)
+        with mock.patch.object(waiter, "put_up", lambda one: jobs[one["id"]][autodeploy.UP] == "success"):
+            self.assertIsNone(waiter.not_seen([{**run, "id": 6}, run], commit))
+
+    def test_no_change_is_said_only_when_the_run_itself_says_so(self):
+        old = self.go_live()
+        commit = self.commit("Merge", **{"onair/a.py": "2"})
+        run = {"id": 5, "display_title": f"After the checks of {commit}", "created_at": "2026-12-22T10:00:01Z", "status": "completed",
+               "conclusion": "success", "html_url": "https://github.example/run"}
+        for notices, code in ((["Nothing to do: abc changes web/, but the page comes out the same as the live one."], 0),
+                              (["Not set up yet, or switched off: nothing goes live by itself."], 1), ([], 1)):
+            got, said = self.wait(commit, old, [ran(commit)], [run], notices=notices)
+            self.assertEqual((got, "changes nothing" in said, "NOT live" in said), (code, not code, bool(code)), said)
 
     def test_what_is_up_counts_only_once_it_was_checked_and_stays(self):
         self.go_live()
@@ -227,7 +260,7 @@ class Repo(unittest.TestCase):
         fork = {"id": 6, "display_title": "After the checks of " + "f" * 40, "created_at": "2026-12-22T10:05:00Z", "status": "completed",
                 "conclusion": "skipped", "html_url": "https://github.example/fork"}
         ours = {**fork, "id": 5, "display_title": f"After the checks of {commit}", "created_at": "2026-12-22T10:00:01Z", "html_url": "https://github.example/ours"}
-        self.assertEqual(self.wait(commit, old, [ran(commit)], [fork, {**ours, "conclusion": "success"}])[0], 0)
+        self.assertEqual(self.wait(commit, old, [ran(commit)], [fork, {**ours, "conclusion": "success"}], notices=["Nothing to do: x"])[0], 0)
         code, said = self.wait(commit, old, [ran(commit)], [fork, {**ours, "conclusion": "failure"}])
         self.assertEqual((code, "ours" in said, "fork" in said.replace("github", "")), (1, True, False))
         code, said = self.wait(commit, old, [ran(commit)], [fork, {**ours, "status": "in_progress", "conclusion": None}])

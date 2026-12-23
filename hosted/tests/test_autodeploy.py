@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import unittest
 import urllib.error
 from contextlib import redirect_stdout
@@ -18,6 +19,7 @@ from hosted import autodeploy, deploy, package
 from hosted.autodeploy import Held, Robot, Site, Stop, held
 from hosted.check_site import Reply
 from hosted.tests import test_deploy
+from onair.stations import STATIONS
 
 ROOT = package.ROOT
 WORKFLOW = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
@@ -172,7 +174,7 @@ class Steps(unittest.TestCase):
         self.assertEqual(self.go(machine, "aws"), 0, self.said)
         self.assertRegex(machine.key, r"^[0-9a-f]{7,}-[0-9a-f]{12}\.zip$")
         self.assertEqual({k for k, v in machine.pending.items() if v is not None}, {"BundleKey"})   # all else stays as AWS has it
-        self.assertEqual(self.outputs(), {"changed": "yes"})
+        self.assertEqual(self.outputs(), {"changed": "yes", "door": "password"})
         order = [" ".join(c) for c, _ in machine.calls]
         at = lambda part: next(n for n, line in enumerate(order) if part in line)  # noqa: E731
         self.assertLess(at("s3 cp"), at("execute-change-set"))
@@ -182,6 +184,23 @@ class Steps(unittest.TestCase):
         self.assertIn("from before again", self.said)
         self.assertEqual(self.go(machine, "aws-back"), 0)
         self.assertIn("already", self.said)
+
+    def test_the_door_stays_as_miles_left_it_and_is_handed_on(self):
+        for door in ("open", "password"):
+            for template in (TEMPLATE, TEMPLATE.replace("\n\n", "\n  Door:\n    Type: String\n\n")):
+                machine = Cloud(template=template)
+                machine.stacks[deploy.SITE]["parameters"] = {**machine.stacks[deploy.SITE]["parameters"], "Door": door}
+                self.assertEqual(self.go(machine, "aws"), 0, self.said)
+                self.assertIsNone(machine.pending["Door"])          # None: the one AWS has
+                self.assertEqual(self.outputs()["door"], door)
+                (self.out / "output").unlink()
+                self.assertEqual(self.go(machine, "aws-back"), 0, self.said)
+                self.assertEqual(self.outputs(), {"door": door})
+
+    def test_the_new_setting_of_the_door_is_not_held(self):
+        machine = Cloud([*ORDINARY, item("ApiFunction", "Lambda::Function", detail("Environment"),
+                                         detail("Environment", "ParameterReference", "Door"))])
+        self.assertEqual(self.go(machine, "aws"), 0, self.said)
 
     def test_what_is_held_changes_nothing_and_says_what_and_how(self):
         machine = Cloud([*ORDINARY, item("Table", "DynamoDB::Table", action="Remove")])
@@ -341,7 +360,8 @@ def reply(status=200, body=b"", **headers):
 class Web:
     """A well site at any address, which says it is `commit`."""
 
-    def __init__(self, commit="a" * 40, challenged=False, gate=401, **record):
+    def __init__(self, commit="a" * 40, challenged=False, gate=401, updated=0.0, **record):
+        self.now = {"updated": updated or time.time(), "stations": [{"name": st.name} for st in STATIONS]}
         self.record, self.challenged, self.gate, self.asked = {"commit": commit, **record}, challenged, gate, []
 
     def __call__(self, url, method="GET", body=None, headers=None, most=0):
@@ -359,7 +379,10 @@ class Web:
                          Content_Security_Policy="default-src 'none'", Cache_Control="no-cache")
         if path == "/assets/a.js":
             return reply(body=b"js", Cache_Control="immutable")
-        return reply(404) if path.startswith("/assets") else reply(self.gate, {"asleep": [{"slot": 1}]} if path == "/api/now" else {})
+        if path.startswith("/assets"):
+            return reply(404)
+        now = self.now if self.gate == 200 else {"asleep": [{"slot": 1}]}
+        return reply(self.gate, now if path == "/api/now" else {})
 
 
 class Looks(unittest.TestCase):
@@ -368,11 +391,11 @@ class Looks(unittest.TestCase):
         (self.page / "assets").mkdir()
         (self.page / "assets" / "a.js").write_bytes(b"js")
 
-    def check(self, web, commit="a" * 40, tries=2):
+    def check(self, web, commit="a" * 40, tries=2, **more):
         naps = []
         with redirect_stdout(io.StringIO()) as said:
             try:
-                Robot(site=Site(web), nap=naps.append).check(commit, self.page, tries)
+                Robot(site=Site(web), nap=naps.append).check(commit, self.page, tries, **more)
                 return "", said.getvalue(), naps
             except Stop as e:
                 return str(e), said.getvalue(), naps
@@ -386,6 +409,21 @@ class Looks(unittest.TestCase):
             self.assertEqual(len(naps), 1)              # it is given time first
         (self.page / "assets" / "a.js").write_bytes(b"other")
         self.assertIn("assets/a.js", self.check(Web())[0])
+
+    def test_after_a_deploy_an_open_site_is_well_only_if_it_was_opened(self):
+        self.assertEqual(self.check(Web(gate=200), door="open")[0], "")
+        self.assertIn("it is OPEN", self.check(Web(gate=200), door="password")[0])
+        self.assertIn("it is OPEN", self.check(Web(gate=200))[0])               # nobody said which way
+        self.assertIn("the door is open, as it should be", self.check(Web(gate=401), door="open")[0])
+        self.assertIn("the poller", self.check(Web(gate=200, updated=1.0), door="open")[0])
+        self.assertIn("the door", self.check(Web(gate=503), door="open")[0])
+
+    def test_the_check_is_told_the_door_by_the_command(self):
+        for argv, wrong in ((["--door", "open"], 0), (["--door", "password"], 1), (["--door", ""], 1), ([], 1), (["--door", "opne"], 1)):
+            with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "REHEARSE": ""}), redirect_stdout(io.StringIO()):
+                os.environ.pop("GITHUB_STEP_SUMMARY", None)
+                robot = Robot(site=Site(Web(gate=200)), nap=lambda s: None)
+                self.assertEqual(autodeploy.main(["check", *argv], robot), wrong, argv)
 
     def test_a_challenge_is_no_fault_of_the_site(self):
         web = Web(challenged=True)
@@ -522,6 +560,13 @@ class Files(unittest.TestCase):
         for line in WORKFLOW.splitlines():          # nothing from an event is pasted into a shell
             if re.match(r"\s+(run: |\[|echo|if \[)", line):
                 self.assertNotIn("${{", line)
+
+    def test_the_door_comes_from_the_job_that_read_awss_settings(self):
+        jobs = self.jobs()
+        self.assertIn("door: ${{ steps.aws.outputs.door }}", jobs["aws"])
+        self.assertIn('DOOR: ${{ needs.aws.outputs.door }}\n        run: python3 -m hosted.autodeploy check --commit "$COMMIT" --built --door "$DOOR"', jobs["page"])
+        self.assertIn('DOOR: ${{ steps.back.outputs.door }}\n        run: python3 -m hosted.autodeploy check --commit "$LIVE" --door "$DOOR"', jobs["undo"])
+        self.assertRegex(jobs["undo"], r"id: back\n        env:\n.*\n        run: python3 -m hosted.autodeploy aws-back")
 
     def test_npm_with_the_key_runs_no_install_scripts_and_only_after_it_is_installed(self):
         page = self.jobs()["page"]

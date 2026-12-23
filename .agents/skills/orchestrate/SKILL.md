@@ -63,7 +63,7 @@ The app takes `user_asked` only in a turn that Miles's own message began. In a t
 
 If a worker fails twice at the same thing, start again one model up instead of sending a third hint.
 
-Run two together only when they touch different files. Two `web/` features are fine; two changes to `house/dashboard.py` are not.
+Run workers together only when they touch different files. Two `web/` features are fine; two changes to `house/dashboard.py` are not.
 
 The brief holds everything, because the worker has not seen this conversation:
 

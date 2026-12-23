@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from hosted import api, auth, local, store
+from hosted import api, auth, listeners, local, store
 
 NOW = 1_800_000_000
 SECRET = secrets.token_urlsafe(32)
@@ -34,8 +34,8 @@ class Base(unittest.TestCase):
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
 
-    def gate(self, password_hash=HASH, key=KEY):
-        return auth.Gate(self.store, password_hash, key, clock=lambda: self.now)
+    def gate(self, password_hash=HASH, key=KEY, door=""):
+        return auth.Gate(self.store, password_hash, key, clock=lambda: self.now, door=door)
 
     def make(self, **gate):
         return api.Api(self.store, self.gate(**gate), secret=SECRET, clock=lambda: self.now)
@@ -255,6 +255,67 @@ class Guessing(Base):
             self.wrong(4)
             with mock.patch.object(self.store, "take", side_effect=AssertionError("asked the table")):
                 self.assertEqual([self.wrong(1, f"198.51.100.{n}") for n in range(5)], [[429]] * 5)
+
+
+class TheDoor(Base):
+    """Open or shut (#280)."""
+
+    READS = ("/api/now", "/api/guide", "/api/status", "/api/history/1", "/api/version", "/api/saved")
+
+    def statuses(self, **more):
+        return {self.ask(path, **more)["statusCode"] for path in self.READS}
+
+    def test_open_every_read_answers_without_a_cookie(self):
+        self.api = self.make(door="open")
+        self.assertEqual(self.statuses(), {200})
+        self.assertEqual(self.statuses(cookie=f"{auth.COOKIE}=9999999999.made-up"), {200})
+        self.assertEqual(self.me(), {"authenticated": True, "mode": "open"})
+        self.assertNotIn("asleep", self.ask("/api/now")["body"])
+
+    def test_missing_or_misspelt_is_shut(self):
+        for door in ("", "password", "Open", "OPEN", " open", "open ", "opne", "yes", "true", "1"):
+            self.api = self.make(door=door)
+            self.assertEqual(self.statuses(), {401}, door)
+            self.assertEqual(self.me(), {"authenticated": False, "mode": "passphrase"})
+
+    def test_the_setting_reaches_the_gate_and_without_it_the_site_is_shut(self):
+        settings = {"PROXY_SECRET": SECRET, "PASSWORD_HASH": HASH, "COOKIE_KEY": KEY}
+        for more, status in (({"DOOR": "open"}, 200), ({"DOOR": "password"}, 401), ({"DOOR": "opened"}, 401), ({}, 401)):
+            with mock.patch.object(api, "_api", None), mock.patch.object(api.storage, "open_store", lambda: self.store), \
+                    mock.patch.dict("os.environ", {**settings, **more}, clear=True):
+                event = {"rawPath": "/api/now", "headers": {api.PROXY_HEADER: SECRET}, "requestContext": {"http": {"method": "GET"}}}
+                self.assertEqual(api.handler(event, None)["statusCode"], status, more)
+
+    def test_open_the_proxys_secret_and_the_other_settings_are_still_wanted(self):
+        self.api = self.make(door="open")
+        self.assertEqual({self.ask(path, headers={api.PROXY_HEADER: "made-up"})["statusCode"] for path in self.READS}, {403})
+        for less in ({"password_hash": ""}, {"key": ""}):
+            self.api = self.make(door="open", **less)
+            self.assertEqual(self.statuses(), {503})
+
+    def test_open_what_the_site_cannot_do_still_says_so(self):
+        self.api = self.make(door="open")
+        for path in ("/api/play/1", "/api/stop", "/api/presets/apply", "/api/save", "/api/saved/sync", "/api/youtube/config"):
+            self.assertEqual(self.ask(path, "POST")["statusCode"], 501, path)
+
+    def test_shut_again_the_old_password_and_the_old_sessions_work(self):
+        before = self.cookie()
+        self.api = self.make(door="open")
+        during = self.cookie()                      # someone who had the page with the lock still up
+        self.api = self.make()
+        self.assertEqual(self.statuses(), {401})
+        for cookie in (before, during, self.cookie()):
+            self.assertEqual(self.statuses(cookie=cookie), {200})
+
+    def test_open_the_limit_for_one_address_holds(self):
+        self.api = self.make(door="open")
+        slot = self.api.stations[0].slot
+        for n in range(listeners.MOST_HERE + 5):
+            out = self.ask("/api/now", headers={listeners.HEADER: f"{slot}.{n:032x}"})
+        self.assertEqual(json.loads(out["body"])["stations"][0]["listeners"], listeners.MOST_HERE)
+        out = self.ask("/api/now", headers={listeners.HEADER: f"{slot}.{'f' * 32}"}, address="198.51.100.9")
+        self.assertEqual(json.loads(out["body"])["stations"][0]["listeners"], listeners.MOST_HERE + 1)
+        self.assertNotIn("203.0.113", repr(self.table._items) + self.out.getvalue())
 
 
 class OnThisComputer(Base):
