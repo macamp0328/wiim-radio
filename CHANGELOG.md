@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v102 (23 Dec 2026): Spinitron turns that fit the round
+
+- Fixed: the hosted site no longer starts a request for a song when there is unlikely to be time to keep the answer (#257).
+
 ## v101 (23 Dec 2026): A station that leaves keeps its songs
 
 - New: when a station is taken out of the lineup, the songs on file for it are kept for good, on the Mac
