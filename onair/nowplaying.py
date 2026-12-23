@@ -172,8 +172,11 @@ def parse_title_by_artist(text: str) -> Info:
 def parse_composer_work(text: str) -> Info:
     """'Composer - work - performers - album - label' (WFMT). As WQXR's feed is read, the performers go
     where a song's album would: they are what tells one recording from another. A work may have " - " in
-    its own name, so the last three are counted from the end. Fewer parts than five are not a piece."""
-    parts = [p.strip() for p in text.split(" - ")]
+    its own name, so the last three are counted from the end. Fewer parts than five are not a piece. A programme comes with every other part empty:
+    ' - Live from London -  -  - '."""
+    parts = [p.strip() for p in f" {text} ".split(" - ")]
+    if len(parts) > 1 and parts[1] and not any(parts[:1] + parts[2:]):
+        return {"show": parts[1]}
     if len(parts) < 5 or not parts[0] or not parts[1]:
         return {}
     return {"artist": parts[0], "title": " - ".join(parts[1:-3]), "album": parts[-3]}
