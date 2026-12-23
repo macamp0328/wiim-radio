@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v87 (23 Dec 2026): Santa hats on the map and the screensaver
+
+- New: a station that wears the Christmas tree on its key now also wears a Santa hat, on the signal
+  map and on the screensaver. Every station's hat is different, and the playing one's bobble swings (#279).
+
 ## v86 (23 Dec 2026): The Christmas tree makes room
 
 - Changed: the Christmas tree on a station key now sits at the top left, over the edge of the logo, so the number of listeners is always at the top right.
