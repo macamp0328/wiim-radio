@@ -21,13 +21,15 @@ import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Callable, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
 from hosted import api, auth, deploy
 from onair.stations import STATIONS
 
-SITE = "https://impressivelyadequate.com"
+# Written once, in the page's own folder: its build reads it too (web/vite.hosted.ts).
+SITE = json.loads((Path(__file__).resolve().parent.parent / "web" / "site.json").read_text(encoding="utf-8"))["address"]
 FRESH = 120             # seconds: the poller runs every 60
 REDIRECTS = 6
 AGENT = {"User-Agent": "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36"}
