@@ -237,6 +237,17 @@ no try would get through. While the phone or the house plays, the store goes on 
 with the page hidden. Chrome drops a paused player from the lock screen after about a minute; the
 page keeps it.
 
+**A newer version** (`src/shell/useFreshPage.ts`, #304). A page left open keeps its code, so when
+it comes back into view (or out of the back and forward cache) it asks for `index.html` past the
+cache, at most every 3 minutes, and reloads if that names other script or style files than it
+started with. It reads the files' names, not `build.json`'s commit, which moves for deploys that
+leave the page alone. It never reloads with sound on this phone, within an hour of a pause, over a
+dialog or sheet, typed words, a key at work, a request that changes something or the share sheet
+(`src/api/changing.ts`), or once the person has touched the page. It loads for a build once
+(`sessionStorage`; refused storage means never), and any failure means nothing happens. A new
+dialog has `role="dialog"` or is a `<dialog>`, and a new key that works for a while says
+`aria-busy`: that is what holds the reload off.
+
 **The tab's title** (and an installed app window's) says what is heard: "Song · Artist · Station",
 else the programme or show and the station, else `SITE_NAME`
 (`features/player/tabTitle.ts`). In a hidden tab with nothing playing the store does not ask, so

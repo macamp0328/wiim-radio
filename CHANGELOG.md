@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v97 (23 Dec 2026): A page left open picks up the newest version
+
+- Fixed: a phone that kept On Air open for days stayed on the old page. Now, when you come back to it
+  and this phone isn't playing anything, it quietly loads the newest version (#304). It never
+  interrupts music, and you stay on the same screen. Pages opened before this version still need one
+  reload by hand.
+
 ## v96 (23 Dec 2026): A new top for the README
 
 - Changed: the README now opens with what On Air is, a link to the site and one picture, for someone who has never seen it. Running it at home follows (#282).
