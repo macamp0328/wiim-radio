@@ -37,6 +37,9 @@ class NoGate:
 
     mode, ready = "open", True
 
+    def __init__(self):
+        self.name = auth.Gate(storage.Store(storage.MemoryTable()), cookie_key=secrets.token_urlsafe(48)).name
+
     def lets_in(self, cookies) -> bool:
         return True
 

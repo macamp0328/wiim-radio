@@ -1,6 +1,7 @@
 """The store, on both tables: MemoryTable, and DynamoTable over a stand-in for boto3's client that
 is as strict as the real one about shapes and answers a query in pages."""
 import unittest
+from datetime import datetime, timezone
 
 from hosted import store
 from onair import history, live, youtube
@@ -116,6 +117,23 @@ class StoreContract:
         for _ in range(5):
             self.store.give_back("login", "7")
         self.assertEqual([self.store.take("login", "7", 2) for _ in range(3)], [True, True, False])
+
+    def test_the_first_to_say_it_of_a_play_is_the_only_one(self):
+        self.assertTrue(self.store.first("a" * 32, "start"))
+        self.assertFalse(self.store.first("a" * 32, "start"))
+        self.assertTrue(self.store.first("a" * 32, "180"))
+        self.assertTrue(self.store.first("b" * 32, "start"))
+
+    def test_totals_are_kept_by_the_quarter_and_read_by_the_day(self):
+        quarter = NOW - NOW % store.QUARTER
+        self.store.tally(quarter, "plays#One FM")
+        self.store.tally(quarter + store.QUARTER - 1, "plays#One FM")
+        self.store.tally(quarter, "long#180")
+        self.store.put_crowd(quarter + 60, {"looks": 1, "all": [2, 2], "stations": {}})
+        day = datetime.fromtimestamp(NOW, timezone.utc).strftime("%Y-%m-%d")
+        self.assertEqual(self.store.totals(day), [
+            (quarter, "crowd", {"looks": 1, "all": [2, 2], "stations": {}}), (quarter, "long#180", 1), (quarter, "plays#One FM", 2)])
+        self.assertEqual(self.store.totals("2020-01-01"), [])
 
     def test_a_station_is_kept_as_live_made_it(self):
         entry = live.settle(None, NOW + 0.5, {"title": "Puppet", "artist": "SAULT"}, {"title": "Puppet"})

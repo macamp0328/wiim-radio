@@ -15,10 +15,16 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
     COUNT#<what>                    <when>          `used`, a number, and no data   2 days
-    LISTEN#<bucket>                 <page's id>     {"slot", "at"}: listeners.py    counts 75 s
+    LISTEN#<bucket>                 <page's id>     {"slot", "at", "heard",         counts 75 s,
+                                                     "marks", "from"}: listeners.py  looked at 10 min
+    PLAY#<page's id>                start, <mark>   that it has been counted        1 day
+    TOTAL#<day>                     <time>#crowd    {"looks", "all", "stations"}    1 year
+                                    <time>#plays#<station>, <time>#long#<mark>      1 year
+                                                    `used`, a number, and no data
 
 `<when>` is a day for YouTube searches and a quarter of an hour for wrong passwords (auth.py), whose
 `<what>` has a keyed hash of the address in it, never the address. A session is in its cookie only.
+`<time>` is the start of a quarter of an hour, "18:45", and it and `<day>` are UTC. `<mark>` is in seconds.
 
 Room for what is not built yet (#95, #96):
 
@@ -37,7 +43,8 @@ import os
 import threading
 import time
 import uuid
-from typing import Any, Callable, Dict, List, Mapping, Optional
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from onair import history, youtube
 
@@ -50,6 +57,13 @@ ART_MISS_SECONDS = 30 * 24 * 3600      # then asked again: a sleeve may have bee
 LEASE = "LEASE"
 COUNT = "COUNT"
 LISTEN = "LISTEN"
+PLAY = "PLAY"
+PLAY_SECONDS = 24 * 3600
+TOTAL = "TOTAL"
+CROWD, PLAYS, LONG = "crowd", "plays", "long"      # what is totalled
+QUARTER = 15 * 60
+TOTAL_SECONDS = 365 * 24 * 3600
+NO_LIMIT = 10 ** 9
 
 Item = Dict[str, Any]       # {"sk": str, "data": str, "expires": int or None}
 
@@ -114,7 +128,8 @@ class DynamoTable:
     @staticmethod
     def _item(found: dict) -> Item:
         expires = found.get("expires")
-        return {"sk": found["sk"]["S"], "data": found["data"]["S"], "expires": int(expires["N"]) if expires else None}
+        data = found["data"]["S"] if "data" in found else found["used"]["N"]        # a count has no data
+        return {"sk": found["sk"]["S"], "data": data, "expires": int(expires["N"]) if expires else None}
 
     def get(self, pk: str, sk: str, consistent: bool = False) -> Optional[Item]:
         found = self.client.get_item(TableName=self.name, Key={"pk": {"S": pk}, "sk": {"S": sk}},
@@ -265,13 +280,51 @@ class Store:
         self.table.count_down(f"{COUNT}#{what}", when)
 
     # ---- who is playing (listeners.py) -------------------------------------------
-    def put_listening(self, bucket: int, who: str, slot: int, at: float, expires: float) -> None:
-        self._put(f"{LISTEN}#{bucket}", who, {"slot": slot, "at": round(at, 1)}, expires=expires)
+    def put_listening(self, bucket: int, who: str, row: dict, expires: float) -> None:
+        self._put(f"{LISTEN}#{bucket}", who, row, expires=expires)
 
     def listening(self, bucket: int) -> Dict[str, dict]:
         """The rows of one stretch of time, by page."""
         return {item["sk"]: json.loads(item["data"]) for item in self.table.query(f"{LISTEN}#{bucket}")
                 if self._live(item)}
+
+    def heard(self, bucket: int, who: str) -> Optional[dict]:
+        """One page's row of one stretch of time."""
+        return self._get(f"{LISTEN}#{bucket}", who)
+
+    def first(self, who: str, what: str) -> bool:
+        """True for the first to say `what` of this play, and for nobody else."""
+        now = self._clock()
+        return self.table.put_if_free(f"{PLAY}#{who}", what, "true", int(now + PLAY_SECONDS), int(now))
+
+    # ---- totals, by the quarter of an hour (listeners.py, totals.py) -------------
+    @staticmethod
+    def _quarter(at: float) -> Tuple[str, str]:
+        start = datetime.fromtimestamp(at - at % QUARTER, timezone.utc)
+        return f"{TOTAL}#{start:%Y-%m-%d}", f"{start:%H:%M}"
+
+    def tally(self, at: float, what: str) -> None:
+        """Add one to `what` in the quarter that `at` is in."""
+        day, quarter = self._quarter(at)
+        self.table.count_up(day, f"{quarter}#{what}", NO_LIMIT, int(at + TOTAL_SECONDS))
+
+    def crowd(self, at: float) -> Optional[dict]:
+        day, quarter = self._quarter(at)
+        return self._get(day, f"{quarter}#{CROWD}", consistent=True)
+
+    def put_crowd(self, at: float, crowd: dict) -> None:
+        day, quarter = self._quarter(at)
+        self._put(day, f"{quarter}#{CROWD}", crowd, expires=at + TOTAL_SECONDS)
+
+    def totals(self, day: str) -> List[Tuple[float, str, Any]]:
+        """All that is totalled of one day (UTC, "2026-12-23"): the start of the quarter, what, and how many."""
+        found = []
+        for item in self.table.query(f"{TOTAL}#{day}"):
+            if self._live(item):
+                quarter, _, what = item["sk"].partition("#")
+                start = datetime.fromisoformat(f"{day}T{quarter}:00+00:00").timestamp()
+                found.append((start, what, json.loads(item["data"])))
+        return found
 
     # ---- the programme guide -----------------------------------------------------
     def put_guide(self, name: str, held: dict) -> None:

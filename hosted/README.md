@@ -9,7 +9,8 @@ since 22 Dec 2026**: [`docs/going-live.md`](../docs/going-live.md) is Miles's li
 | `store.py` | What is kept between runs, the key layout, and the two tables: in memory, and DynamoDB |
 | `poller.py` | The one-minute poller and the guide refresher |
 | `api.py` | The HTTP API behind a Lambda Function URL, the same `/api/*` the page asks the Mac |
-| `listeners.py` | How many are listening to each station right now ("Listener counts") |
+| `listeners.py` | How many are listening to each station right now, and the totals ("Listener counts") |
+| `totals.py` | The command that prints those totals (not bundled) |
 | `local.py` | That API on this computer, fed by a real poller, for trying the page (not bundled) |
 | `auth.py` | The password gate, and the command that makes its settings; later Google Sign-In (#95) |
 | `package.py` | Makes the Lambda bundle |
@@ -111,7 +112,7 @@ and would only cost reads here.
 | `x-onair-proxy-secret` | The same secret as the `ProxySecret` parameter of the template (32 characters or more) |
 | `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
-| `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords |
+| `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords, and how many listen from one address |
 | `x-onair-listening` | Only while a page plays: the page's `X-Listening`, when it has exactly that shape |
 
 It makes its request afresh: of a visitor's own headers only `Content-Type`, `Cookie` and a well-shaped `X-Listening` (under its `x-onair-` name) go through, so nobody can
@@ -135,20 +136,69 @@ id is 32 random hex digits, held in the page's memory only and forgotten at the 
 is somebody new and one page counts once. A page that goes away without a word is gone 75 seconds
 later. A stream that has not made a sound yet counts for nothing, and a short stall is not a stop.
 
-**What is kept:** one row for each id in each 90-second stretch: the id, the station's slot and the
-time. No address, no name, no cookie, nothing about the device, and nothing in any log. A row counts
-for 75 seconds; DynamoDB deletes it "within a few days" after that. Until then someone signed in to
-the AWS account could follow one id from stretch to stretch, so: which stations one unnamed play went
-through, and when.
+**What is kept for a while**, so that the counting can be done:
 
-**Behind the password** like every `/api/*`. Someone who has it can make ids up, up to 300 counted at
-once (`MOST`), after which new ones are not counted until others leave.
+| Row | Holds | Used for |
+| :--- | :--- | :--- |
+| `LISTEN#`: each id, in each 90-second stretch | The id, the station's slot, the time, how long this play has been heard, how many of the marks it passed, and a keyed hash of the address | 75 seconds to count it, 10 minutes to know a page that comes back |
+| `PLAY#`: each id | That its start, and each mark, was counted | A day |
 
-**Cost.** A listener is one write unit every 30 seconds, 120 an hour, and about 2 more for each
-start, move or stop. 300 at once are 10 units a second of the 20 provisioned, beside the poller's
-1.3. Reads are shared: each warm instance reads two stretches at most once in 10 seconds, about 4
-units each with 300 pages, so 0.8 a second an instance and 8 with all 10 busy. The requests are the
-ones a playing page already makes, so the ceiling stays the free requests under "What it costs", not
+No address, no name, no cookie, nothing about the device, and nothing in any log. DynamoDB deletes both "within a few days" after
+that. Until then someone signed in to the AWS account could follow one id from stretch to stretch, so: which stations one unnamed
+play went through, and when; and which plays came from one address in the same 15 minutes. The hash is made as for wrong passwords
+("The password"), is another one every 15 minutes, and is never the same as the password's. It hides an address from whoever
+sees the table, not from someone who also has the site's `CookieKey` and tries every address.
+
+**What is kept for a year** (#270) is totals only, in quarters of an hour (`TOTAL#<day>`, UTC), and then it is deleted by itself.
+No id and no hash is in them:
+
+- plays begun, for each station (the one the play began on);
+- plays that passed 3 minutes, 30 minutes and 2 hours (`MARKS`), in the quarter in which they did;
+- how many were listening at once, average and highest, for each station and for all together.
+
+Miles reads them, signed in to AWS as for `hosted.deploy`. It changes nothing; days are by his computer's clock:
+
+```sh
+python3 -m hosted.totals                 # the last 7 days, against the launch goal (#283)
+python3 -m hosted.totals --days 30
+```
+
+**How sure the totals are**
+
+- **A play** is one id from its start to its stop, through any change of station. It counts once at its start and once at each mark,
+  whichever instances of the function its words reach: each of those is claimed by a write that only one can win (`Store.first`).
+- **How long** is the time between a page's words by the server's clock. A page cannot say how long it has listened, and a silence
+  counts for 75 seconds at most. A page that is back within about 10 minutes goes on with its time. After a longer silence its time starts
+  again, and it still counts nowhere twice. A page closed without a word is missing up to its last 30 seconds.
+- **Average and highest** come from the poller, which looks once a minute, also when nobody listens. A peak between two looks is not seen.
+- **A play that is asked for but not counted** (over a limit, below) is in no total.
+
+**Made-up listeners.** Whoever is let in can make ids up. So 20 at most are counted from one address at once (`MOST_HERE`), which leaves
+room for a household, an office, and phones that share the address of a mobile network, and 300 in all (`MOST`). All IPv6 addresses of one
+/56 are one. A play that has stopped keeps its place for 75 seconds, so pressing Play and Stop by turns makes no more than 20 plays in that
+time. Over the limit the music plays on and the cards still come; the page is just not counted until there is room. The limit
+is worked out from the rows an instance has read, up to 10 seconds old. So ids sent through several instances in the same moment can get past it,
+to 20 for each instance at the very most; the newest of them are then refused, and gone 75 seconds later, but their starts stay in the
+total. Someone with many addresses can still make up as many as `MOST`.
+
+**Cost.** Of the 20 write units a second:
+
+| When | Units |
+| :--- | :--- |
+| Each playing page, every 30 seconds | 1 |
+| A start | 3: the page's row, its claim, the total |
+| A move or a stop | 1 |
+| Each of the three marks | 2 |
+| The poller's look, once a minute | 1 |
+
+So 300 at once are 10 a second, beside the poller's 1.3. If all 300 also came new every 75 seconds, which only a flood does, that is
+12 for their starts and 4 for their stops: 16, and still inside. Pages that change station every 3 seconds without end could use up more. The
+fifty of the launch goal are under 2 a second. A page that is refused writes nothing. Reads are shared: each warm instance reads two stretches
+at most once in 10 seconds, about 6 units each with 300 pages, so 1.2 a second an instance and 12 with all 10 busy, and the poller
+reads them once a minute with the quarter's sums (13 at that size). A page that an instance does not know costs up to 8 half units more, and
+that is rare. A day of `hosted.totals` is a few units. Kept for a year, the totals are at most about 600,000 items of some 100 bytes: under 0.1 GB of 25.
+
+The requests are the ones a playing page already makes, so the ceiling stays the free requests under "What it costs", not
 the table: at 120 an hour for each listener, Cloudflare's day is about 830 listener-hours and Lambda's
 month about 7,900. No change to `template.yaml` or to any permission.
 
@@ -390,10 +440,11 @@ on every show, which is the most the parser keeps, a station's guide would be 11
 | 13 snapshots, counted as 2 KB each (most are under 1 KB) | 26 |
 | New song log lines, only when the song has changed | 0 to 13 |
 | Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 39 |
-| One round | 28 to 80 |
+| The look at how many are listening | 1 |
+| One round | 29 to 81 |
 
-80 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
-against 20 provisioned**. All in the same second, it is 60 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
+81 units a minute, with every station on a new song that needs art, is **1.3 a second on average,
+against 20 provisioned**. All in the same second, it is 61 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **Reads by the poller:** one round is the 13 snapshots (1.5 units), the stored guide (4.5), each

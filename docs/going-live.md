@@ -203,6 +203,7 @@ do what. Then nothing goes up, the run says **HELD** and what it is about, and a
 | --- | --- |
 | Put a new version up | Nothing: a merge does it, once the part above is done. By hand, any time: `python3 -m hosted.deploy`, from a clean copy of `main`. |
 | Stop merges from going live for a while | `gh variable set PUBLIC_SITE_DEPLOYS --body off`, and `on` again. A deploy that has already started still finishes. |
+| See how many listened, and for how long | `python3 -m hosted.totals`, or with `--days 30`. It only reads. Visitors are on Cloudflare's own dashboard. |
 | Change the password (logs everyone out) | `python3 -m hosted.deploy api --new-password` |
 | Add song links to Share | `python3 -m hosted.deploy api --youtube-key`, with a search-only key from Google Cloud |
 | Go back a version on AWS | `python3 -m hosted.deploy back`. The next merge that changes the site puts the newest up again, so stop merges first. |
@@ -211,4 +212,4 @@ do what. Then nothing goes up, the run says **HELD** and what it is about, and a
 | Make sure the alert counts (once, a few days after the start) | AWS: Billing and Cost Management, Cost Explorer, grouped by Service. The names it shows for Lambda, DynamoDB, CloudWatch, CloudWatch Events, S3 and Data Transfer must be those in `hosted/first.yaml`, letter for letter: the alert says nothing about a name it does not know. |
 | Take it all down | Remove the custom domain in Cloudflare, `python3 -m hosted.deploy down`, then delete the Pages project |
 
-Taking it down loses the song log and nothing else.
+Taking it down loses the song log and the listener totals, and nothing else.
