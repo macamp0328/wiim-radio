@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v84 (23 Dec 2026): Fewer sleeves missed for much played songs
+
+- Fixed: a song with a great many live recordings no longer goes without its sleeve because of which of them MusicBrainz happened to send back.
+
 ## v83 (23 Dec 2026): Nights that do not wait for a click
 
 - Changed: when Miles is away, `/orchestrate` merges nothing, because every merge asks him first and holds up everything else until he answers. Finished work waits for him, tested together.
