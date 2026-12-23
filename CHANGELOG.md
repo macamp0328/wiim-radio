@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v114 (23 Dec 2026): The station check looks at the logos
+
+- New: `python3 dashboard.py --check` notes a station logo that does not load, is not a PNG or JPEG, is not square or is under 150 px. A note does not fail the check (#326).
+
 ## v113 (23 Dec 2026): Two fetches may meet
 
 - Fixed: waiting for a deploy no longer fails, and the dashboard no longer reports a problem, because two sessions asked GitHub for the newest version at the same moment. The one that lost tries again a second later, up to twice (#324).
