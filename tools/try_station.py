@@ -479,23 +479,30 @@ def free_hues(taken: Dict[int, float], slot: Optional[int] = None) -> List[Tuple
 # ---- the streamers -----------------------------------------------------------------
 def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, clock=time.monotonic,
                 find=muted.find) -> str:
-    """Play `url` on the leader, muted, and see its position move. Says what it saw."""
-    with muted.Quiet(leader, devices, say, find) as quiet:
-        began = clock()
-        leader.play_url(url, title="Trying a station")
-        quiet.check()
-        first, state = None, "nothing"
-        while clock() - began < 9:
-            quiet.take_in()
-            state, position = muted.position(leader)
-            if state == "play" and position > 0:
-                if first is None:
-                    first = (position, clock() - began)
-                elif position - first[0] >= muted.MOVED:
-                    same = "" if leader.current_uri() == url else "; it reports another address"
-                    return f"plays on {muted.called(leader)}, started within {first[1]:.1f} s{same}"
-            time.sleep(0.4)
-        return f"NOT PLAYING on {muted.called(leader)} after 9 s (it says {state})"
+    """Play `url` on the leader, muted, and see its position move. Says what it saw: it starts with "plays" only
+    when it did and every streamer is as before."""
+    quiet = muted.Quiet(leader, devices, say, find)
+    with quiet:
+        seen = _play(url, leader, quiet, clock)
+    return seen if quiet.put_back else f"NOT ALL PUT BACK, see above. What was tried: {seen}"
+
+
+def _play(url: str, leader, quiet: muted.Quiet, clock) -> str:
+    began = clock()
+    leader.play_url(url, title="Trying a station")
+    quiet.check()
+    first, state = None, "nothing"
+    while clock() - began < 9:
+        quiet.take_in()
+        state, position = muted.position(leader)
+        if state == "play" and position > 0:
+            if first is None:
+                first = (position, clock() - began)
+            elif position - first[0] >= muted.MOVED:
+                same = "" if leader.current_uri() == url else "; it reports another address"
+                return f"plays on {muted.called(leader)}, started within {first[1]:.1f} s{same}"
+        time.sleep(0.4)
+    return f"NOT PLAYING on {muted.called(leader)} after 9 s (it says {state})"
 
 
 # ---- the report --------------------------------------------------------------------

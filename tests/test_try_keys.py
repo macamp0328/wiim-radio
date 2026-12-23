@@ -160,8 +160,7 @@ class SafetyTests(Case):
         self.go(post=broken)
         self.assertTrue(self.leader.muted and self.mini.muted)
         self.assertEqual(self.leader.state, "stop")                 # told to all the same
-        self.assertIn("left muted", self.said[1])
-        self.assertIn("NOT AS BEFORE", self.said[-1])
+        self.assertIn("left muted", self.said[-1])
 
         self.setUp()
         with mock.patch.object(tk, "wait", side_effect=lambda jobs, seconds: mock.Mock(done=seconds != tk.ANSWER)):
@@ -190,8 +189,66 @@ class SafetyTests(Case):
         self.during = cut
         with self.assertRaises(KeyboardInterrupt):          # and not the WiiMError
             self.go()
-        self.assertEqual([line.split(".")[0] for line in self.said[-2:]],
+        self.assertEqual([line.strip().split(".")[0] for line in self.said[-2:]],
                          ["NOT KNOWN: Leader does not answer", "NOT AS BEFORE: Mini"])
+
+
+    def late(self, waiting):
+        """One that joins during the test: on already (`waiting`), or switched on meanwhile."""
+        late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
+        self.leader.joining = late.ip
+        devices = [self.leader, self.mini] + ([late] if waiting else [])
+        return late, lambda: tk.try_keys([FIRST], self.leader, devices, say=self.said.append, post=self.post,
+                                         clock=self.clock, find=lambda ip: late)
+
+    def assert_not_called_put_back(self, right, words):
+        self.assertFalse(right)
+        self.assertIn("the right address", self.said[0])
+        self.assertIn(words, " ".join(self.said))
+        self.assertNotIn("Put back", " ".join(self.said))
+
+    def test_a_joiner_that_cannot_be_released_is_no_success(self):
+        for waiting in (True, False):
+            self.setUp()
+            late, go = self.late(waiting)
+            self.leader.release = mock.Mock(side_effect=wiim.WiiMError("busy"))
+            self.assert_not_called_put_back(go(), "is not unmuted")
+            self.assertTrue(late.muted)
+
+    def test_a_joiner_that_stays_in_the_group_all_the_same_is_no_success(self):
+        for waiting in (True, False):
+            self.setUp()
+            late, go = self.late(waiting)
+            self.during = lambda slot, joiner=late: setattr(joiner, "master", "10.0.0.1")
+            self.assert_not_called_put_back(go(), "NOT AS BEFORE: Late")
+
+    def test_a_joiner_that_cannot_be_reached_at_the_end_is_no_success(self):
+        late, go = self.late(False)
+        self.leader.joining = None
+        real = self.leader.stop
+
+        def stop():
+            real()
+            self.leader.followers = self.leader.followers + [late.ip]
+            late.status = mock.Mock(side_effect=wiim.WiiMError("gone"))
+        self.leader.stop = stop
+        self.assert_not_called_put_back(go(), "could not be reached")
+
+    def test_a_volume_that_cannot_be_put_back_is_no_success(self):
+        def refuse(command):
+            if command.endswith(":35"):
+                raise wiim.WiiMError("busy")
+            Streamer.api(self.mini, command)
+        for api, words in ((refuse, "Mini could not be put back"),
+                           (lambda command: setattr(self.mini, "volume", "0"), "NOT AS BEFORE: Mini")):     # says yes, does not
+            self.setUp()
+            self.mini.api = api
+            self.assert_not_called_put_back(self.go(), words)
+
+    def test_a_group_that_takes_a_moment_to_settle_is_looked_at_again(self):
+        answers = iter([self.leader.ip] * 2 + [None])       # in use? noted before; the first look after
+        self.mini.leader_ip = lambda: next(answers, self.leader.ip)
+        self.assertTrue(self.go(), self.said)
 
 
 class CommandTests(unittest.TestCase):

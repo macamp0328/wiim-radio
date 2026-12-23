@@ -109,20 +109,10 @@ class Keys:
         return False, f"NOT PLAYING (the leader says {state}){warnings}"
 
 
-def as_it_is(devices) -> dict:
-    """State, volume, mute and group of each, to compare before with after."""
-    found = {}
-    for d in devices:
-        status = d.status()
-        found[d.ip] = ("in use" if status["state"] in muted.BUSY else "stopped", str(status["volume"]),
-                       bool(status["muted"]), d.leader_ip())
-    return found
-
-
 def try_keys(slots: Sequence[int], leader, devices, say: Callable[[str], None] = print, post=post,
              clock=time.monotonic, find=muted.find) -> bool:
     """Press each key in turn. True when every one was right and the streamers are as they were."""
-    before, keys, good = as_it_is(devices), Keys(leader, post, clock), True
+    keys, good = Keys(leader, post, clock), True
     quiet = muted.Quiet(leader, devices, say, find, keys.stop)
     try:
         with quiet:
@@ -132,24 +122,9 @@ def try_keys(slots: Sequence[int], leader, devices, say: Callable[[str], None] =
                 say(f"{slot:>3} {BY_SLOT[slot].name:<22} {seen}")
     finally:
         keys.pool.shutdown(wait=False)
-        same = not quiet.before or as_before(before, devices, quiet.say)     # none noted: it refused, and touched nothing
-    return good and same
-
-
-def as_before(before: dict, devices, say: Callable[[str], None]) -> bool:
-    """Is every streamer as it was? Says so, also after a run that was cut short."""
-    same = True
-    for d in devices:
-        try:
-            if as_it_is([d])[d.ip] == before[d.ip]:
-                continue
-            say(f"NOT AS BEFORE: {muted.called(d)}. Check its volume, mute and group.")
-        except wiim.WiiMError:
-            say(f"NOT KNOWN: {muted.called(d)} does not answer. Check its volume, mute and group.")
-        same = False
-    if same:
-        say("Put back: every streamer is stopped, with its volume, mute and group as before.")
-    return same
+        if quiet.put_back:                      # also after a run that was cut short; what is not back, `Quiet` has said
+            quiet.say("Put back: every streamer is stopped, with its volume, mute and group as before.")
+    return good and quiet.put_back
 
 
 def main(argv: Optional[List[str]] = None) -> int:

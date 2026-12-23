@@ -9,6 +9,7 @@ import ssl
 import sys
 import unittest
 import urllib.error
+from contextlib import redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -317,6 +318,26 @@ class WiimTests(unittest.TestCase):
         said = ts.try_on_wiim(URL, self.leader, [self.leader, self.mini], say=lambda line: None, clock=lambda: next(times))
         self.assertTrue(said.startswith("NOT PLAYING"), said)
         self.assert_as_before()
+
+    def test_played_but_not_all_put_back_is_no_success(self):
+        def refuse(command):
+            if command.endswith(":35"):
+                raise wiim.WiiMError("busy")
+            Streamer.api(self.mini, command)
+        for how in ({"api": refuse}, {"api": lambda command: setattr(self.mini, "volume", "0")}):
+            self.setUp()
+            vars(self.mini).update(how)
+            result, _ = self.go()
+            self.assertTrue(result.startswith("NOT ALL PUT BACK"), result)
+            self.assertIn("plays on Leader", result)
+        self.setUp()
+        late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
+        self.leader.joining = late.ip
+        self.leader.release = mock.Mock(side_effect=wiim.WiiMError("busy"))
+        with mock.patch.object(ts, "report", return_value=True), redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(muted, "find_streamers", return_value=(self.leader, [self.leader, self.mini, late])):
+            self.assertEqual(ts.main([URL, "--wiim"]), 1)
+        self.assertIn("NOT ALL PUT BACK", said.getvalue())
 
     def test_no_address_is_ever_said(self):
         self.leader.name = self.leader.ip

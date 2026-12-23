@@ -6,7 +6,8 @@ Shared by tools/try_station.py (an address) and tools/try_keys.py (the page's ke
         leader.play_url(...)
         quiet.check()                           # after each play: the mute held, on those that joined too
 
-However it ends, `Quiet` stops the leader, lets go of what joined meanwhile, and puts volume and mute back.
+However it ends, `Quiet` stops the leader, lets go of what joined meanwhile, and puts volume and mute back. Then
+it looks at every one again: `quiet.put_back` is True only when all are as they were. What is not, it says.
 It writes no presets and no config. Addresses of streamers are never said.
 """
 import signal
@@ -92,7 +93,8 @@ class Quiet:
     def __init__(self, leader, devices, say: Callable[[str], None] = print, find=find, stop=None):
         self.leader, self.devices, self._say, self._find = leader, list(devices), say, find
         self._stop = stop or leader.stop
-        self.before: dict = {}
+        self.put_back = False                   # True once every one was seen to be as before
+        self.before: dict = {}                  # by address, once they are not in use
         self.followed: set = set()
         self.joined: List[str] = []             # let go of at the end, whether or not it answered here
         self.hushed: set = set()                # those of them that did, and are muted
@@ -107,7 +109,7 @@ class Quiet:
         busy = in_use(self.leader, self.devices)
         if busy:
             raise Refused(busy)
-        self.before = {d.ip: d.status() for d in self.devices}
+        self.before = {d.ip: dict(d.status(), group=d.leader_ip()) for d in self.devices}
         self.followed = set(self.leader.follower_ips())
 
         def interrupted(*_):
@@ -151,16 +153,16 @@ class Quiet:
             if device is None:
                 device = self._find(ip)
             if ip not in self.before:
-                self.before[ip] = device.status()   # as it was, noted before it is muted
+                self.before[ip] = dict(device.status(), group=None)     # as it was, noted before it is muted
                 self.devices.append(device)
             if not hush([device]):
                 raise Refused(f"{called(device)} joined the leader and would not mute, so it was stopped")
             self.hushed.add(ip)
 
     def _give_back(self) -> None:
-        """Stop, let go of any streamer that joined meanwhile, then volume and mute as they were. A leader
-        that will not stop keeps everyone muted."""
-        leader = self.leader
+        """Stop, let go of any streamer that joined meanwhile, then volume and mute as they were, and
+        look whether they are. A leader that will not stop keeps everyone muted."""
+        leader, told, good = self.leader, set(), True       # told: those the user has been sent to look at
         try:
             self._stop()
             time.sleep(1)
@@ -173,6 +175,7 @@ class Quiet:
         try:
             self.take_in()                          # one that joined just as it stopped
         except (wiim.WiiMError, Refused):
+            good = False
             self.say("  A streamer that joined the leader could not be reached: check its volume and mute.")
         kept = set()
         for ip in self.joined:
@@ -180,13 +183,40 @@ class Quiet:
                 leader.release(ip)
             except wiim.WiiMError:
                 kept.add(ip)
-                self.say("  A streamer that joined could not be taken out of the group again: it is left muted.")
+                self.say("  A streamer that joined could not be taken out of the group again, and is not unmuted: "
+                         "check its group, volume and mute.")
         for d in self.devices:
-            if d.ip in kept or d.ip not in self.before:
+            if d.ip in kept:
                 continue
             try:
                 if "pro" not in d.model.lower():
                     d.api(f"setPlayerCmd:vol:{int(self.before[d.ip]['volume'])}")
                 d.set_mute(self.before[d.ip]["muted"])
             except (wiim.WiiMError, TypeError, ValueError):
+                told.add(d.ip)
                 self.say(f"  {called(d)} could not be put back: check its volume and mute.")
+        told |= kept
+        wrong = self._not_as_before(told)
+        if wrong:
+            time.sleep(3)                           # leaving a group takes a moment
+            wrong = self._not_as_before(told)
+        for line in wrong:
+            self.say(line)
+        self.put_back = good and not told and not wrong
+
+    def _not_as_before(self, told: set) -> List[str]:
+        """A line for each streamer that is not stopped, with its volume, mute and group as before."""
+        lines = []
+        for d in self.devices:
+            if d.ip in told:
+                continue
+            was = self.before[d.ip]
+            try:
+                now = d.status()
+                same = (now["state"] not in BUSY and str(now["volume"]) == str(was["volume"])
+                        and bool(now["muted"]) == bool(was["muted"]) and d.leader_ip() == was["group"])
+                if not same:
+                    lines.append(f"  NOT AS BEFORE: {called(d)}. Check its volume, mute and group.")
+            except wiim.WiiMError:
+                lines.append(f"  NOT KNOWN: {called(d)} does not answer. Check its volume, mute and group.")
+        return lines
