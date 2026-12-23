@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { inOutline, MAP_WIDTH, type Point, project } from './geo';
+import { unitFor } from './measure';
 import {
   chipSizes,
   chipsCollide,
@@ -12,6 +13,7 @@ import {
   layOut,
   type Rect,
   type Site,
+  stringsOnWords,
   WORDS_HALF,
   wordsRect,
 } from './spread';
@@ -112,5 +114,30 @@ describe('the north-east on the letter map', () => {
         }
       }
     });
+  }
+});
+
+describe('the strings and the words by the house', () => {
+  const places = {
+    ...PLACES,
+    Austin: { lat: 30.3, lon: -97.7 },
+    // far off, on the island
+    London: { lat: 51.5, lon: -0.12 },
+  };
+  // The map on phones 320 to 427 px wide.
+  for (const [city, place] of Object.entries(places)) {
+    it.each([320, 360, 390, 427])(
+      `leaves them clear for a listener in ${city} at %i px`,
+      (screen) => {
+        const { spots, house } = layOut(sites, place, chipSizes(unitFor(screen - 62)));
+        if (!house) throw new Error('a house');
+        const pins = [...spots.values()].map((s) => s.pin);
+        expect(stringsOnWords(house, pins)).toBe(0);
+        // and the house is still near: not moved off to another part of the country
+        if (house.from) {
+          expect(Math.hypot(house.x - house.from.x, house.y - house.from.y)).toBeLessThan(45);
+        }
+      },
+    );
   }
 });

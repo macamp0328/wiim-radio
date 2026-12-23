@@ -330,8 +330,10 @@ A row for the screensaver is there instead, and it comes first.
   it, it slips off and settles; the one on air never quite comes to rest. No sound, and a string
   never tunes. A listener off the map (abroad, Alaska, Hawaii) gets a small island in the sea on their side, under their
   city's name. Strings are on the map only, not the screensaver.
-- **Lines keep clear of "Your house"** (#289, 23 Dec 2026): where a station's line would run through
-  the house or its words, the chips and if need be the house move.
+- **Lines keep clear of "Your house"** (#289, 23 Dec 2026), the strings too: where one would cross
+  the words, they take another side of the house, and if need be the chips and the house move a
+  little. A string may touch the house, being tied to it. Where clearing them would put the house far
+  off, one string is let across (parts of Colorado and Kansas today).
 
 ## 10. Screensaver (H, O, #82)
 
