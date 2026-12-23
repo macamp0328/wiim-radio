@@ -12,7 +12,7 @@ import {
   sampleSet,
 } from '../../api';
 import MapScreen from './index';
-import { FAR_OFF, listenerAt, ON_A_PIN } from './samples';
+import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN } from './samples';
 
 /** 21 Dec 2026, 18:17 UTC. */
 const NOW = Date.UTC(2026, 11, 21, 18, 17) / 1000;
@@ -274,5 +274,53 @@ describe('the signal map, with no server', () => {
     await act(() => store.getSnapshot().actions.refresh());
     expect(document.body).toHaveTextContent(said);
     store.destroy();
+  });
+});
+
+describe('Santa hats (#279)', () => {
+  const hats = (c: HTMLElement) => [...c.querySelectorAll('.map-chip .santa-hat')];
+
+  it('puts one on the chip of each station that wears the tree, and says so', () => {
+    const { container } = show(christmas(A_FEW));
+    expect(hats(container).map((h) => h.closest('[data-chip]')?.getAttribute('data-chip'))).toEqual(
+      expect.arrayContaining(A_FEW.map(String)),
+    );
+    expect(hats(container)).toHaveLength(A_FEW.length);
+    expect(chip('Tune KEXP 90.3, Seattle. Christmas music')).toBeInTheDocument();
+    expect(chip('Tune KUTX 98.9, Austin')).toBeInTheDocument();
+  });
+
+  it('has none without the tree', () => {
+    expect(hats(show().container)).toHaveLength(0);
+  });
+
+  it('swings the bobble on the station that plays only', () => {
+    const { container } = show(christmas());
+    const swinging = hats(container).filter((h) => h.hasAttribute('data-swing'));
+    expect(swinging.map((h) => h.closest('[data-chip]')?.getAttribute('data-chip'))).toEqual(['4']);
+  });
+});
+
+describe('listener numbers (#278)', () => {
+  const counts = (c: HTMLElement) =>
+    [...c.querySelectorAll('.map-count')].map((n) => [
+      n.closest('[data-chip]')?.getAttribute('data-chip'),
+      n.textContent,
+    ]);
+
+  it('writes a small number by each station somebody hears, and says it', () => {
+    const { container } = show(listening(sampleSet('house'), { 2: 128, 4: 1, 6: 0 }));
+    expect(counts(container)).toEqual(
+      expect.arrayContaining([
+        ['2', '128'],
+        ['4', '1'],
+      ]),
+    );
+    expect(counts(container)).toHaveLength(2);
+    expect(chip('Tune KEXP 90.3, Seattle. 128 listening')).toBeInTheDocument();
+  });
+
+  it('draws none where the server sends no count, as on the Mac', () => {
+    expect(counts(show().container)).toHaveLength(0);
   });
 });

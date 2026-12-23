@@ -12,16 +12,20 @@ import {
   type Switching,
   UNREACHABLE,
   useOnAir,
+  wearsTree,
 } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
+import { showsListeners } from '../keys/what';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import Strip from '../strip';
 import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
+import { countSides } from './counts';
 import { spareFor, unitFor, useBox } from './measure';
-import { chipSizes, type Layout, layOut, routePath, type Site } from './spread';
-import { routeLine } from './words';
+import { hatLook, SantaHat } from './SantaHat';
+import { chipSizes, KEY_ROOM, type Layout, layOut, routePath, type Site } from './spread';
+import { routeLine, tuneName } from './words';
 
 /**
  * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
@@ -107,6 +111,26 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     return spot ? [{ st, spot }] : [];
   });
   const focusSpot = focus ? spots.get(String(focus.slot)) : undefined;
+  // In CSS pixels, for where each listener number goes. The panel's padding is room too.
+  const sides = countSides(
+    placed.map(({ st, spot }) => ({
+      id: String(st.slot),
+      x: spot.chip.x / unit,
+      y: (spot.chip.y - top) / unit,
+      half: st.playing || st.slot === tuningSlot ? 19 : 14,
+      hat: wearsTree(st),
+      count: showsListeners(st) ? st.listeners : null,
+    })),
+    { left: -3, top: -3, right: MAP_WIDTH / unit + 3, bottom: height / unit + 3 },
+    [
+      {
+        left: 0,
+        top: height / unit - KEY_ROOM.height,
+        right: KEY_ROOM.width,
+        bottom: height / unit,
+      },
+    ],
+  );
 
   const busy = mode === 'house' && switching !== null;
   const tune = (st: StationRow) => {
@@ -261,7 +285,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                 }}
                 data-chip={st.slot}
                 data-state={st.slot === tuningSlot ? 'tuning' : st.playing ? 'playing' : 'idle'}
-                aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}`}
+                aria-label={tuneName(st)}
                 aria-pressed={st.playing}
                 // Washed out only when it truly cannot play. While another switch is underway a
                 // chip looks as it did, and a tap says why it waits (as the keys do).
@@ -270,7 +294,25 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               >
                 <span className="map-chip-face" aria-hidden="true">
                   {stationMark(st.name)}
+                  {wearsTree(st) ? (
+                    <SantaHat
+                      look={hatLook(st.slot)}
+                      x={hatLook(st.slot).side > 0 ? '42%' : '58%'}
+                      y="1px"
+                      width={st.playing || st.slot === tuningSlot ? '40px' : '29px'}
+                      swing={st.playing && !tuning}
+                    />
+                  ) : null}
                 </span>
+                {showsListeners(st) ? (
+                  <span
+                    className="map-count"
+                    data-side={sides.get(String(st.slot))}
+                    aria-hidden="true"
+                  >
+                    {st.listeners}
+                  </span>
+                ) : null}
               </button>
             ))}
 

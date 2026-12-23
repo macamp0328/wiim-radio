@@ -8,6 +8,46 @@ export const ON_A_PIN: Place = { lat: 30.3, lon: -97.7, city: 'Austin' };
 /** A long way off the drawing to the east, as a VPN might put someone. */
 export const FAR_OFF: Place = { lat: 50.1, lon: 8.7, city: 'Farville' };
 
+/** The house set with Christmas music on the stations in these slots (every station by default). */
+export function christmas(slots?: number[], set: SampleSet = sampleSet('house')): SampleSet {
+  for (const st of set.now.stations) {
+    if (slots && !slots.includes(st.slot)) continue;
+    st.badges = [
+      {
+        id: 'christmas',
+        name: 'Christmas music',
+        reason: '7 of the last 10 songs were Christmas music',
+      },
+    ];
+  }
+  return set;
+}
+
+/** Listeners as the public site sends them, on these slots: one, a few, and a great many. */
+export function listening(set: SampleSet, counts: Record<number, number> = BUSY): SampleSet {
+  for (const st of set.now.stations) {
+    const n = counts[st.slot];
+    if (n !== undefined) st.listeners = n;
+  }
+  return set;
+}
+
+/** Most stations with someone on, the playing one and the crowded east among them. */
+export const BUSY: Record<number, number> = {
+  1: 7,
+  2: 128,
+  4: 12,
+  5: 3,
+  6: 1,
+  7: 2,
+  9: 5,
+  11: 41,
+  13: 1,
+};
+
+/** A few stations with it, the playing one among them. */
+export const A_FEW = [2, 4, 9];
+
 /** The house set, with the listener somewhere else and another station playing. */
 export function listenerAt(place: Place | null, playing?: number): SampleSet {
   const set = sampleSet('house');

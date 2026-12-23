@@ -2,11 +2,15 @@
 // big and singing with rings and a sunburst pouring out of its city, and the listener's house with
 // the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
 import { type CSSProperties, useMemo } from 'react';
-import type { DeviceWord, Place, StationRow } from '../../api';
+import { type DeviceWord, type Place, type StationRow, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
+import { showsListeners } from '../keys/what';
+import { countSides } from '../map/counts';
 import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
 import { useUnit } from '../map/measure';
+import { type HatLook, hatLook, SantaHat } from '../map/SantaHat';
 import { faceSizes, frameFor, layOut, routePath, type Site } from '../map/spread';
+import { tuneName } from '../map/words';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -26,7 +30,7 @@ export interface StageProps {
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-function Face({ singing }: { singing: boolean }) {
+function Face({ singing, hat, swing }: { singing: boolean; hat: HatLook | null; swing: boolean }) {
   return (
     <span className="saver-face" aria-hidden="true">
       <svg viewBox="0 0 22 22" aria-hidden="true">
@@ -38,6 +42,9 @@ function Face({ singing }: { singing: boolean }) {
           <ellipse cx="11" cy="15" rx="1.4" ry="1.7" />
         )}
       </svg>
+      {hat ? (
+        <SantaHat look={hat} x={hat.side > 0 ? '44%' : '56%'} y="7%" width="128%" swing={swing} />
+      ) : null}
     </span>
   );
 }
@@ -61,6 +68,24 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
     return spot ? [{ st, spot }] : [];
   });
   const spot = focus ? spots.get(String(focus.slot)) : undefined;
+  // In CSS pixels, for where each listener number goes: the faces' own sizes (screensaver.css).
+  const wide = MAP_WIDTH / unit;
+  const sides = countSides(
+    placed.map(({ st, spot: s }) => {
+      const half =
+        st.slot === focus?.slot ? Math.max(32, 0.116 * wide) / 2 : Math.max(20, 0.064 * wide) / 2;
+      return {
+        id: String(st.slot),
+        x: s.chip.x / unit,
+        y: (s.chip.y - top) / unit,
+        half,
+        in: half * 0.76 - 3,
+        hat: wearsTree(st),
+        count: showsListeners(st) ? st.listeners : null,
+      };
+    }),
+    { left: -10, top: -10, right: wide + 10, bottom: height / unit + 10 },
+  );
   const live = Boolean(focus) && !tuning;
   const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
   const at = spot
@@ -163,12 +188,25 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             }}
             data-face={st.slot}
             data-state={state}
-            aria-label={`Tune ${st.name}${st.city ? `, ${st.city}` : ''}`}
+            aria-label={tuneName(st)}
             aria-pressed={st.playing}
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
             onClick={() => onTune(st)}
           >
-            <Face singing={state === 'playing'} />
+            <Face
+              singing={state === 'playing'}
+              hat={wearsTree(st) ? hatLook(st.slot) : null}
+              swing={state === 'playing' && !still}
+            />
+            {showsListeners(st) ? (
+              <span
+                className="saver-count"
+                data-side={sides.get(String(st.slot))}
+                aria-hidden="true"
+              >
+                {st.listeners}
+              </span>
+            ) : null}
           </button>
         );
       })}

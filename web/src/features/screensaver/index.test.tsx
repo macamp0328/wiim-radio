@@ -14,7 +14,7 @@ import {
 import { Shell } from '../../shell/Shell';
 import { REDUCED_MOTION_QUERY } from '../../theme';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
-import { FAR_OFF, listenerAt, ON_A_PIN } from '../map/samples';
+import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN } from '../map/samples';
 import Screensaver, { backLabel } from './index';
 import { STEP_MS } from './Ticker';
 import { DRIFT, DRIFT_MS } from './timers';
@@ -668,5 +668,43 @@ describe('screensaver, with no server', () => {
     await act(() => store.getSnapshot().actions.refresh());
     expect(document.body).toHaveTextContent(said);
     store.destroy();
+  });
+});
+
+describe('screensaver, Santa hats (#279)', () => {
+  const hats = () => [...saver().querySelectorAll('[data-face] .santa-hat')];
+  const onFace = (hat: Element) => hat.closest('[data-face]')?.getAttribute('data-face');
+
+  it('puts one on the face of each station that wears the tree, and says so', () => {
+    show(christmas(A_FEW));
+    expect(hats().map(onFace).sort()).toEqual(A_FEW.map(String).sort());
+    expect(face(/Tune KEXP 90.3, Seattle\. Christmas music/)).toBeInTheDocument();
+  });
+
+  it("swings the singing face's bobble, and holds it still when asked", () => {
+    const { view } = show(christmas());
+    expect(
+      hats()
+        .filter((h) => h.hasAttribute('data-swing'))
+        .map(onFace),
+    ).toEqual(['4']);
+    view.unmount();
+    show(christmas(), <Screensaver still />);
+    expect(hats().filter((h) => h.hasAttribute('data-swing'))).toHaveLength(0);
+  });
+});
+
+describe('screensaver, listener numbers (#278)', () => {
+  const counts = () => [...saver().querySelectorAll('.saver-count')].map((n) => n.textContent);
+
+  it('writes a small number by each face somebody hears, and says it beside the hat', () => {
+    show(listening(christmas([2]), { 2: 128 }));
+    expect(counts()).toEqual(['128']);
+    expect(face(/Seattle\. Christmas music\. 128 listening/)).toBeInTheDocument();
+  });
+
+  it('draws none where the server sends no count', () => {
+    show();
+    expect(counts()).toHaveLength(0);
   });
 });

@@ -177,6 +177,7 @@
 }
 
 .map-chip-face {
+  position: relative;
   display: grid;
   width: 28px;
   height: 28px;
@@ -221,6 +222,43 @@
 
 .map-chip[aria-disabled="true"] .map-chip-face {
   opacity: 0.6;
+}
+
+/*
+ * How many are listening (#278): the keys' pink bubble, made smaller. It hangs off the face's bottom
+ * right corner, clear of the letters above and of the hat on top.
+ */
+.map-count {
+  position: absolute;
+  top: 26px;
+  left: 27px;
+  box-sizing: border-box;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border: var(--border-fine) solid var(--ink);
+  border-radius: 8px;
+  background: var(--pink);
+  color: var(--ink);
+  font: 400 var(--text-2) / 12px var(--font-label);
+  text-align: center;
+  pointer-events: none;
+}
+
+.map-chip[data-state="playing"] .map-count,
+.map-chip[data-state="tuning"] .map-count {
+  top: 31px;
+  left: 32px;
+}
+
+.map-chip .map-count[data-side="left"] {
+  right: 27px;
+  left: auto;
+}
+
+.map-chip[data-state="playing"] .map-count[data-side="left"],
+.map-chip[data-state="tuning"] .map-count[data-side="left"] {
+  right: 32px;
 }
 
 .key.map-saver[data-tone="pink"] {

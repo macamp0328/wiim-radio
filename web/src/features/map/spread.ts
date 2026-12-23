@@ -116,8 +116,12 @@ export interface Rect {
   bottom: number;
 }
 
-/** The room of the pink Screensaver key in its corner, in CSS pixels. */
-const KEY_ROOM = { width: 112, height: 50 };
+/**
+ * The pink Screensaver key in its corner, in CSS pixels, as it is on the page: 150 wide and 3 from
+ * the stage's left edge, 46 high and 9 from its foot (map.css). It keeps this size while the map
+ * shrinks and grows, so in map units it is so many times `unit`.
+ */
+export const KEY_ROOM = { width: 153, height: 55 };
 /** The corner it sits in. */
 export const KEY_CORNER: Rect = {
   left: 0,
@@ -145,24 +149,13 @@ export const TALL: Frame = {
   keyCorner: KEY_CORNER,
 };
 
-/**
- * The Screensaver key itself on a 320 px phone, in map units. It keeps its size in CSS pixels while
- * the map shrinks, so this is the most of the stage it ever takes.
- */
-export const KEY_AT_320 = { width: 127, height: 64 };
-
 export const SHORT: Frame = {
   top: 0,
   height: STAGE_SHORT,
   chipArea: { ...CHIP_AREA, bottom: STAGE_SHORT - 32 },
   houseArea: { ...HOUSE_AREA, bottom: STAGE_SHORT - 32 },
-  // Here the key is up beside the country, so chips keep clear of it at its biggest.
-  keyCorner: {
-    left: 0,
-    top: STAGE_SHORT - KEY_AT_320.height - 6,
-    right: KEY_AT_320.width + 7,
-    bottom: STAGE_SHORT,
-  },
+  // Here the key is up beside the country, so chips keep further over it.
+  keyCorner: { left: 0, top: STAGE_SHORT - 70, right: KEY_ROOM.width, bottom: STAGE_SHORT },
 };
 
 type Place = { lat: number; lon: number } | null;
@@ -658,12 +651,17 @@ export function wordsRect(house: House, half: number): Rect {
   return { left: house.labelX - half, top, right: house.labelX + half, bottom: top + 16 };
 }
 
-/** 1 up to a 320 px phone, and more when the page is zoomed in past that, where the key is bigger. */
-const beyond320 = (unit: number) => Math.max(1, (unit * 272) / MAP_WIDTH);
-
-const meetsKey = (r: Rect, height: number, unit: number) =>
-  r.left < KEY_AT_320.width * beyond320(unit) &&
-  r.bottom > height - KEY_AT_320.height * beyond320(unit);
+/**
+ * The room the key takes on this stage: at least the stage's own corner, and the whole key where it
+ * takes more of a small map. `unit` 0 is a picture with no key (the screensaver's).
+ */
+function keyRect({ keyCorner }: Frame, unit: number): Rect {
+  return {
+    ...keyCorner,
+    top: Math.min(keyCorner.top, keyCorner.bottom - KEY_ROOM.height * unit),
+    right: Math.max(keyCorner.right, KEY_ROOM.width * unit),
+  };
+}
 
 export function placeHouse(
   listener: Place,
@@ -680,7 +678,7 @@ export function placeHouse(
     p.x <= area.right &&
     p.y >= area.top &&
     p.y <= area.bottom &&
-    !boxHits(p, 14, frame.keyCorner) &&
+    !(unit > 0 && boxHits(p, 14, keyRect(frame, unit))) &&
     pins.every((pin) => distance(pin, p) >= HOUSE_CLEAR);
   let at = toEdge(real, area);
   if (!open(at)) {
@@ -709,10 +707,17 @@ export function placeHouse(
   };
   // On the tall stage the words have the strip to themselves. On the short one the key is beside
   // the country, so near it they go over the house, or failing that a little to the right.
-  const inTheWay = () => meetsKey(wordsRect(house, WORDS_HALF), frame.height, unit);
+  const inTheWay = () => {
+    const words = wordsRect(house, WORDS_HALF);
+    return (
+      unit > 0 &&
+      words.left < KEY_ROOM.width * unit &&
+      words.bottom > frame.height - KEY_ROOM.height * unit
+    );
+  };
   if (inTheWay()) {
     house.above = frame.height < STAGE_HEIGHT;
-    if (inTheWay()) house.labelX = KEY_AT_320.width * beyond320(unit) + WORDS_HALF;
+    if (inTheWay()) house.labelX = KEY_ROOM.width * unit + WORDS_HALF;
   }
   return house;
 }
@@ -778,14 +783,9 @@ function layOutOn(
     frame,
     sizes.round ? 0 : sizes.unit,
   );
-  // The key keeps its pixels too, and the screensaver has none.
-  const { keyCorner } = frame;
-  const key = {
-    ...keyCorner,
-    top: Math.min(keyCorner.top, keyCorner.bottom - KEY_ROOM.height * sizes.unit),
-    right: Math.max(keyCorner.right, KEY_ROOM.width * sizes.unit),
-  };
-  const blocked = [...(sizes.round ? [] : [key]), ...(house ? houseRects(house) : [])];
+  // The screensaver has no key.
+  const key = sizes.round ? [] : [keyRect(frame, sizes.unit)];
+  const blocked = [...key, ...(house ? houseRects(house) : [])];
   const chips = placeChips(pinned, area, blocked, sizes);
   return {
     spots: new Map(

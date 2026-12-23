@@ -41,6 +41,7 @@ export {
   songWords,
   stateOf,
   thenLine,
+  wearsTree,
 } from './helpers';
 export type { OnAirProviderProps } from './react';
 export { OnAirProvider, sampleFromAddress, useOnAir, useServerClock } from './react';

@@ -12,8 +12,8 @@ import {
   frameFor,
   HOUSE_AREA,
   HOUSE_CLEAR,
-  KEY_AT_320,
   KEY_CORNER,
+  KEY_ROOM,
   type Layout,
   layOut,
   placeHouse,
@@ -219,7 +219,7 @@ describe('on every size of screen', () => {
 
   it('makes the stage taller only when the chips do not fit', () => {
     const tiny = chipSizes(344 / 272);
-    expect(layOut(sitesOf('house'), AUSTIN, tiny)).toMatchObject({ top: 0, height: STAGE_SHORT });
+    expect(layOut(sitesOf('house'), AUSTIN)).toMatchObject({ top: 0, height: STAGE_SHORT });
     const crowded = layOut(sitesOf('padded'), AUSTIN, tiny);
     expect(crowded.top).toBeLessThan(0);
     expect(crowded.height).toBeGreaterThan(STAGE_SHORT);
@@ -333,7 +333,7 @@ describe('the house', () => {
 describe('the height of the stage', () => {
   const AUSTIN = { lat: 30.3, lon: -97.7 };
   // The Screensaver key on a 320 px phone, and half a 40 px chip there, in map units.
-  const key = { right: KEY_AT_320.width, top: STAGE_SHORT - KEY_AT_320.height };
+  const key = { right: KEY_ROOM.width, top: STAGE_SHORT - KEY_ROOM.height };
   const HALF_CHIP_AT_320 = 26;
 
   /** Every half degree of latitude and longitude that falls on the drawn country. */
@@ -366,6 +366,26 @@ describe('the height of the stage', () => {
     expect(layOut(sitesOf('house'), place).height).toBe(STAGE_HEIGHT);
   });
 
+  // The map's widths: a 320 px phone, Miles's phone and the floor, and a wide side panel.
+  it.each([272, 340, 376, 520])('keeps the whole key clear on a %i px map (#266)', (width) => {
+    const unit = 344 / width;
+    for (const place of [SAMPLE_PLACE, AUSTIN, { lat: 50.1, lon: 8.7 }, null]) {
+      const { spots, house, top, height } = layOut(sitesOf('house'), place, chipSizes(unit));
+      const right = KEY_ROOM.width * unit;
+      const keyTop = top + height - KEY_ROOM.height * unit;
+      if (house) {
+        const words = wordsRect(house, house.off ? 24 : WORDS_HALF);
+        expect(words.left >= right || words.bottom <= keyTop, 'the words').toBe(true);
+      }
+      for (const [id, { chip }] of spots) {
+        expect(
+          chip.x - (CHIP / 2) * unit >= right || chip.y + (CHIP / 2) * unit <= keyTop,
+          id,
+        ).toBe(true);
+      }
+    }
+  });
+
   it('holds the house and its words, clear of the key, wherever on the country it is', () => {
     const pins = fanPins(sitesOf('padded'), SHORT.chipArea).map((p) => p.pin);
     const places = onTheCountry();
@@ -382,9 +402,10 @@ describe('the height of the stage', () => {
   });
 
   it('puts the words over the house only where the key is in the way', () => {
-    expect(layOut(sitesOf('house'), AUSTIN).house?.above).toBe(false);
-    // El Paso is down beside the key; off the coast the tall stage has room under the house.
-    expect(layOut(sitesOf('house'), { lat: 31.8, lon: -106.5 }).house?.above).toBe(true);
+    const atlanta = { lat: 33.7, lon: -84.4 };
+    expect(layOut(sitesOf('house'), atlanta).house?.above).toBe(false);
+    // Austin's words would fall on the key; off the coast the tall stage has room under the house.
+    expect(layOut(sitesOf('house'), AUSTIN).house?.above).toBe(true);
     expect(layOut(sitesOf('house'), SAMPLE_PLACE).house?.above).toBe(false);
   });
 

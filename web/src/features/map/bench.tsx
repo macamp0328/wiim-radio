@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
 import { ScreenFrame } from '../../theme';
 import MapScreen from './index';
-import { FAR_OFF, listenerAt, ON_A_PIN, WithSet } from './samples';
+import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN, WithSet } from './samples';
 
 /** The map as the shell frames it at #/map, in a room of a set size. */
 function Framed({ width, height = 790 }: { width?: number; height?: number }) {
@@ -34,6 +34,18 @@ export default defineBench({
     {
       name: 'The listener off the map (a VPN)',
       render: () => <WithSet make={() => listenerAt(FAR_OFF)}>{map}</WithSet>,
+    },
+    {
+      name: 'Listener numbers, with Santa hats',
+      render: () => <WithSet make={() => listening(christmas())}>{map}</WithSet>,
+    },
+    {
+      name: 'Santa hats on every station',
+      render: () => <WithSet make={() => christmas()}>{map}</WithSet>,
+    },
+    {
+      name: 'Santa hats on a few stations',
+      render: () => <WithSet make={() => christmas(A_FEW)}>{map}</WithSet>,
     },
     { name: 'A small phone', sample: 'padded', render: () => <Framed width={320} /> },
     { name: 'A wide side panel', sample: 'padded', width: 'fit', render: () => <Framed /> },

@@ -55,6 +55,10 @@ the song, a clock and a face for each station over the whole screen; tap a face 
 any other touch goes back. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
 
+On the public site, a small number by a station on the map and on the screensaver says how many are
+listening to it, as the number on its key does. Nobody listening is no number, and at home there
+are none.
+
 Each screen has an address of its own (`/#/guide`, `/#/map`, `/#/status` and so on), so Android's
 Back button works as you expect and a screen can be bookmarked.
 
@@ -79,6 +83,11 @@ the World", only when a named artist or album agrees), or by Apple's genre where
 already looked the song up for its length. Of Handel's Messiah, the Christmas part (Part I) and
 the Hallelujah chorus count, and the Passion and Easter pieces do not. Every station is judged by
 the same rule. To add a song, add its line to `onair/christmas_songs.py`.
+
+While a station wears the tree it also wears a Santa hat, on its chip on the signal map and on its
+face on the screensaver. Each station has a hat of its own (floppy, tall, tiny, striped, bent and so
+on, leaning one way or the other), and it keeps it. The bobble swings only on the station that is
+playing, and holds still under "reduce motion".
 
 ### The menu bar item
 

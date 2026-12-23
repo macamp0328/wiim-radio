@@ -245,6 +245,7 @@
 }
 
 .saver-face {
+  position: relative;
   display: block;
   width: max(20px, 6.4cqw);
   aspect-ratio: 1;
@@ -255,7 +256,7 @@
   transition: width 0.25s;
 }
 
-.saver-face svg {
+.saver-face > svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -280,6 +281,45 @@
 
 .saver-spot[aria-disabled="true"] .saver-face {
   opacity: 0.6;
+}
+
+/*
+ * How many are listening (#278): a small pink bubble off the face's bottom right, on the button and
+ * not on the face, so it stands still while the face sings.
+ */
+.saver-spot {
+  --saver-size: max(20px, 6.4cqw);
+}
+
+.saver-spot[data-state="playing"],
+.saver-spot[data-state="tuning"] {
+  --saver-size: max(32px, 11.6cqw);
+}
+
+.saver-count {
+  /* the face is round, so its corner is in from its box's */
+  --saver-in: calc(var(--saver-size) * 0.38 - 3px);
+  --saver-high: max(15px, 2.8cqw);
+
+  position: absolute;
+  top: calc(50% + var(--saver-in));
+  left: calc(50% + var(--saver-in));
+  box-sizing: border-box;
+  min-width: var(--saver-high);
+  height: var(--saver-high);
+  padding: 0 3px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--ink);
+  font: 400 max(var(--text-2), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label);
+  text-align: center;
+  pointer-events: none;
+}
+
+.saver-count[data-side="left"] {
+  right: calc(50% + var(--saver-in));
+  left: auto;
 }
 
 /*
@@ -839,6 +879,7 @@
 .saver[data-still="true"] .saver-drift,
 .saver[data-still="true"] .saver-sun,
 .saver[data-still="true"] .saver-face,
+.saver[data-still="true"] .santa-bobble,
 .saver[data-still="true"] .saver-route path {
   animation: none;
   transition: none;
