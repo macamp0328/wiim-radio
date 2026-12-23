@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v81 (22 Dec 2026): The Guide names WBGO's hosts
+
+- New: WBGO's shows in the Guide say who is hosting them, as the cards already did (#198).
+- Changed: a card no longer repeats a host the show's name already holds, such as "The Dave Koz Radio Show with Dave Koz".
+
 ## v80 (22 Dec 2026): WBGO's song and artist are the right way round
 
 - Fixed: when WBGO's own feed names no song, the card reads it from the stream, which puts the title first. It no longer swaps the two (#221).
