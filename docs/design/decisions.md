@@ -232,7 +232,8 @@ and `c-stopped.jpg` show the older strip.
   A show with no host gives its name a second line before it is cut; a tap says it whole.
 
 - **In a column (#193):** a wide window shows the Guide as a thin list, each station with who is on
-  now and what is next; "Full guide" opens this timeline over the whole window. The timeline is not
+  now and what is next, a line each, or both on one line where the column is short (a phone on its
+  side, so that two stations show); "Full guide" opens this timeline over the whole window. The timeline is not
   squeezed into the column.
 
 ## 8. More, round the back (F, #76)
@@ -345,6 +346,8 @@ Miles, 23 Dec 2026, from plain wireframes; it replaces screens M and N and the M
 - **Last 10 is a key on the deck** ("since the last 10 played is always available with the long press
   andor button"): it swaps the Guide for all ten songs, and the same key brings the Guide back. A long
   press on a station key shows that station's list in the same place. There is no "just played".
+- **Last 10 on a phone on its side**, Miles, 23 Dec 2026, of two pictures: "Under now playing". The
+  list takes the Guide's place and now playing stays in view, though only one whole song fits.
 - **A phone on its side** has the stations in one row that slides sideways, and nothing that scrolls
   the deck up or down.
 - Settled by the session that built it, not his words: the header (ON AIR, More, House) stays over
