@@ -17,7 +17,8 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
     x-onair-city            the city, percent-encoded as encodeURIComponent writes it
     x-onair-latitude        numbers, rounded here to one decimal place
     x-onair-longitude
-    x-onair-address         the visitor's address, for counting wrong passwords
+    x-onair-address         the visitor's address, for counting wrong passwords, and how many listen from
+                            one address
     x-onair-listening       what a page that is playing says, for the listener counts (listeners.py).
                             Read only for /api/now, and only from a browser that is let in.
 
@@ -108,8 +109,8 @@ class Api:
                                         may_search=self._may_search)
         self.started = clock()
         self.built = _built()
-        self.ears = listeners.Listeners(store, clock)
-        self._slots = frozenset(st.slot for st in self.stations)
+        self._slots = {st.slot: st.name for st in self.stations}
+        self.ears = listeners.Listeners(store, clock, self._slots, gate.name)
         self._kept: Dict[str, Tuple[float, Any]] = {}
 
     def _may_search(self) -> bool:
@@ -131,18 +132,18 @@ class Api:
                             lambda: poller.held_guide(self.store, self.stations, self.clock))
 
     # ---- the answers -------------------------------------------------------------
-    def _counted(self, heard: Optional[Tuple[str, int]]) -> Dict[int, int]:
+    def _counted(self, heard: Optional[Tuple[str, int]], address: str) -> Dict[int, int]:
         """Listeners by slot, after taking in what this page says. A count is a nicety: the cards go
         without it, and the log is told the kind of fault alone, so that no page's id is in it."""
         try:
             if heard:
-                self.ears.hear(*heard)
+                self.ears.hear(*heard, address)
             return self.ears.counts()
         except Exception as e:
             print(f"The listener count went wrong: {type(e).__name__}", flush=True)
             return {}
 
-    def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None) -> dict:
+    def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None, address: str = "") -> dict:
         kept = self._kept_stations()
         try:
             guide: Optional[schedule.Guide] = self._guide()
@@ -150,7 +151,7 @@ class Api:
             guide = None
             poller._fault("The stored programme guide could not be read", e)
         now = self.clock()
-        counted = self._counted(heard)
+        counted = self._counted(heard, address)
         rows = []
         for st in self.stations:
             item = kept.get(st.name) or {}
@@ -309,7 +310,8 @@ class Api:
                 return 200, self.history(int(past.group(1)))
             if path == "/api/now":
                 return 200, self.now(self._listener(headers),
-                                     listeners.said(headers.get(listeners.HEADER, ""), self._slots))
+                                     listeners.said(headers.get(listeners.HEADER, ""), self._slots),
+                                     headers.get(ADDRESS_HEADER, ""))
             answers = {"/api/guide": self.guide, "/api/status": self.status, "/api/version": self.version,
                        "/api/saved": self.saved}
             if path in answers:
