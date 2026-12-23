@@ -1,6 +1,7 @@
 // What happens after the server has made a share link: the phone's own share sheet if it has one,
 // else the clipboard, else the person copies it by hand.
 
+import { beginChange } from './changing';
 import { SITE_NAME } from './site';
 
 export interface SharePayload {
@@ -60,11 +61,14 @@ export async function nativeShare(
       return 'unsupported';
     }
   }
+  const ended = beginChange();
   try {
     await nav.share(payload);
     return 'shared';
   } catch (e) {
     return e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'failed';
+  } finally {
+    ended();
   }
 }
 
