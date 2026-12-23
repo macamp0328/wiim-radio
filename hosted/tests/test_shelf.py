@@ -86,9 +86,35 @@ class Contract:
         self.refresh([STAYS])
         self.says = "Back again"
         self.round(BOTH)
-        self.assertNotIn("kept", self.store.station(LEAVES.name))
+        self.assertEqual(list(self.store.station(LEAVES.name)["kept"]), ["upto"])      # and no longer done
         self.assertEqual(self.refresh([STAYS])["kept"], 1)
         self.assertEqual(set(self.ends(LEAVES)), {None})
+
+    def test_a_second_leaving_loses_nothing_to_the_thousands_kept_at_the_first(self):
+        if isinstance(self.store.table, store.DynamoTable):
+            self.store.table.client.page = 5000
+        first = [play(f"First {n}", NOW + n * 240, LEAVES.name) for n in range(11_000)]
+        for entry in first:
+            self.store.add_play(entry)
+        self.now = first[-1]["seen"] + 60
+        self.round(BOTH)
+        with mock.patch.object(shelf, "ROWS", 30_000):
+            self.refresh([STAYS])
+        self.round(BOTH)                                        # back, for longer than a month
+        back = self.now + 60
+        second = [play(f"Second {n}", back + n * 1200, LEAVES.name) for n in range(31 * 72)]
+        for entry in second:
+            self.store.add_play(entry)
+        self.now = back + 31 * DAY - 360                        # its oldest new song has 6 minutes left
+        self.round(BOTH)
+        for _ in range(40):
+            self.refresh([STAYS])
+            self.ttl()
+        self.now += 90 * DAY
+        self.ttl()
+        kept = [entry["title"] for entry in self.store.recent_plays(LEAVES.name, limit=20_000)]
+        self.assertEqual([t for t in kept if t.startswith("First")], [entry["title"] for entry in first])
+        self.assertEqual([t for t in kept if t.startswith("Second")], [entry["title"] for entry in second])
 
     def test_a_station_on_the_air_is_left_alone(self):
         before = self.ends(STAYS)

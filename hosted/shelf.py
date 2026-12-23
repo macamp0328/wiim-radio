@@ -17,8 +17,9 @@ first, from every station that has left.
 is stands beside the station's last card, and is written after the rows: a run that dies looks at some
 rows again and finds them done. Once all is done that is all it reads.
 
-**When the station is back**, the poller's new card has no such note, so should it leave again this
-starts from the beginning. The lines kept stay for good, and its list goes on from them. What it plays
+**When the station is back**, the poller's new cards say only how far this came (`upto`), not that it is
+done. So should it leave again, this goes on right after the rows kept before, and the thousands of
+them take no time from the new ones, which may be about to run out. The lines kept stay for good, and its list goes on from them. What it plays
 from then on is kept a month, like everyone's.
 """
 import time

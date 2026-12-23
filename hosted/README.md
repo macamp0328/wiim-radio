@@ -454,8 +454,9 @@ few days" of that, so `store.py` filters expired items out of every read.
 **A station that leaves the lineup** (#257). Its songs are kept for good, in case it is added back. The refresher
 takes the end date off its rows (`shelf.py`), after the schedules in the same run, so the deploy that takes a
 station out starts it. It finds the station by its card, which stays in the table when nobody asks the
-station any more, and notes on that card how far it is. When the station is back, the poller's next card wipes
-the note, its list goes on from the old songs, and those stay: only what it plays from then on goes after 31 days.
+station any more, and notes on that card how far it is. When the station is back, the poller's cards keep
+only how far it came, so that a second leaving goes on right after the rows already kept. Its list goes on from the
+old songs, and those stay: only what it plays from then on goes after 31 days.
 A run looks at 300 rows, oldest first, and writes 5 a second for at most 75 seconds. It may stop anywhere or run
 twice. `{"kept": 300}` in the refresher's log is this at work. Cover art and YouTube links that were
 found have no end date and belong to a song, not to a station, and the listener totals keep their year.
