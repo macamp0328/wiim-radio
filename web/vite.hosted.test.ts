@@ -1,9 +1,9 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hostedFiles } from './vite.hosted';
+import { hostedFiles, siteAddress } from './vite.hosted';
 
 const out = mkdtempSync(join(tmpdir(), 'onair-hosted-'));
 const HOSTED = ['404.html', '_headers', '_routes.json'];
@@ -76,5 +76,44 @@ describe("Cloudflare's files", () => {
   it('send only /api to the proxy, so the page itself never counts against the daily limit', () => {
     const routes = JSON.parse(readFileSync(join(out, 'hosted', '_routes.json'), 'utf8'));
     expect(routes.include).toEqual(['/api/*']);
+  });
+});
+
+describe("the link card's address (#225)", () => {
+  // The real head of the page, without its script.
+  const source = readFileSync(join(import.meta.dirname, 'index.html'), 'utf8').replace(
+    /<script.*<\/script>/,
+    '',
+  );
+
+  async function page(name: string, env: Record<string, string>): Promise<string> {
+    const root = mkdtempSync(join(out, `${name}-`));
+    writeFileSync(join(root, 'index.html'), source);
+    await build({
+      root,
+      base: './',
+      configFile: false,
+      logLevel: 'silent',
+      publicDir: join(import.meta.dirname, 'public'),
+      plugins: [hostedFiles(env)],
+      build: { outDir: join(root, 'dist') },
+    });
+    return readFileSync(join(root, 'dist', 'index.html'), 'utf8');
+  }
+  const tag = (html: string, name: string) =>
+    new RegExp(`property="${name}" content="([^"]*)"`).exec(html)?.[1];
+
+  it('is full in the hosted build, and the site is named', async () => {
+    const html = await page('card-hosted', { VITE_ONAIR_HOSTED: '1' });
+    expect(siteAddress()).toMatch(/^https:\/\/[^/]+$/);
+    expect(tag(html, 'og:image')).toBe(`${siteAddress()}/link-card.png`);
+    expect(tag(html, 'og:url')).toBe(`${siteAddress()}/`);
+  });
+
+  it("is left as it was in the Mac's build", async () => {
+    const html = await page('card-mac', {});
+    expect(tag(html, 'og:image')).toBe('./link-card.png');
+    expect(tag(html, 'og:url')).toBeUndefined();
+    expect(html).not.toContain(siteAddress());
   });
 });

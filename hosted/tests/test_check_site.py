@@ -2,6 +2,7 @@
 import json
 import unittest
 from email.message import Message
+from pathlib import Path
 
 from hosted import auth, check_site
 from hosted.check_site import Reply
@@ -20,6 +21,13 @@ def reply(status=200, body=b"", seconds=0.1, **headers):
 
 def sound():
     return reply(body=b"xx", Content_Type="audio/mpeg")
+
+
+class Address(unittest.TestCase):
+    def test_it_is_the_one_the_page_is_built_with(self):
+        written = json.loads((Path(__file__).resolve().parents[2] / "web" / "site.json").read_text(encoding="utf-8"))
+        self.assertEqual(check_site.SITE, written["address"])
+        self.assertRegex(check_site.SITE, r"^https://[^/]+$")
 
 
 class Streams(unittest.TestCase):
