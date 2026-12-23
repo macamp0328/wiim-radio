@@ -160,9 +160,9 @@
   background: none;
 }
 
-/* The deck's own strip keeps its room, playing or not, so that nothing under or over it moves
-   when a station starts or stops. (The map's strip still folds.) */
-.shell-strip > .panel.strip[data-tone="strip"][data-state] {
+/* Beside the column the deck's strip keeps its room, playing or not, so that nothing under or over
+   it moves. An upright phone's folds, and keys.css holds its keys still. */
+.shell[data-wide="true"] .shell-strip > .panel.strip[data-tone="strip"][data-state] {
   height: var(--strip-open);
 }
 

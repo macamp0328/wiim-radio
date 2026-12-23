@@ -536,5 +536,8 @@ export function inReach(el: HTMLElement): boolean {
   const box = el.getBoundingClientRect();
   if (!box.width || box.bottom <= 0 || box.top >= window.innerHeight) return false;
   const tray = el.closest('.keys-grid')?.getBoundingClientRect();
-  return !tray || (box.bottom > tray.top && box.top < tray.bottom);
+  if (!tray) return true;
+  // Sideways too: a phone on its side has the keys in one row that slides.
+  const across = box.right > tray.left && box.left < tray.right;
+  return across && box.bottom > tray.top && box.top < tray.bottom;
 }

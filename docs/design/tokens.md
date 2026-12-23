@@ -256,8 +256,8 @@ beat of it. Under reduced motion it sounds and holds still.
 | What | Keyframes | Timing |
 | --- | --- | --- |
 | Stop: the light goes out | `off`, then `loff` per letter | 0.7 s, 0.5 s |
-| The map's strip folds away (the deck's keeps its height) | `fold` | 0.45 s |
-| The map's strip rises | `rise` | 0.3 s |
+| Stop: the strip folds away (not beside the wide column) | `fold` | 0.45 s |
+| Play from stopped: the strip rises | `rise` | 0.3 s |
 | Save: the heart | `heart`, `puff` | 0.5 s |
 | Share: the arrow flies | `fly` | 0.55 s |
 | A key is held: the slip comes out | `film.ts` | The 0.5 s of the hold, from 0.09 s on |

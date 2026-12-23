@@ -183,3 +183,32 @@ describe('a wide window', () => {
     expect(region('Signal map')).toHaveFocus();
   });
 });
+
+describe('a list up beside the deck', () => {
+  const holdKey = () => screen.getByRole('button', { name: /KEXP/ });
+  const enterList = (key: HTMLElement) =>
+    toNewAddress(() => fireEvent.keyDown(key, { key: 'Enter', shiftKey: true }));
+
+  it('gives its place in history to another station, so Back cannot reopen it', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(last10Key());
+    const length = window.history.length;
+    await enterList(holdKey());
+    expect(window.location.hash).toMatch(/^#\/last10\/\d+$/);
+    expect(window.history.length).toBe(length);
+    await follow(screen.getByRole('button', { name: 'Close' }));
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('gives its place to More, whose back key then leaves no list behind', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(last10Key());
+    const length = window.history.length;
+    await follow(moreKey());
+    expect(window.history.length).toBe(length);
+    await follow(within(region('More')).getByRole('link', { name: /Back/ }));
+    expect(window.location.hash).toBe('#/');
+  });
+});

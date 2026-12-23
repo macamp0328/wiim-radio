@@ -121,11 +121,9 @@ taller wide keys (section 14).
   feature for real". The real feature is #98.
 - How the sample numbers are labelled: "Bare numbers everywhere". The sketch's "(sample)" is not
   printed, in the strip or on the keys.
-- Stopped: "collapse it, turn the on air light off." **Changed 23 Dec 2026 (#193):** the strip now
-  stands between the station keys and the control keys ("The now playing provides a clear break
-  between station buttons and control buttons"), so on the deck it keeps one height, stopped, tuning
-  and playing, and nothing under or over it moves. The light still goes off; the map's strip still
-  folds. Settled by the session that built it.
+- Stopped: "collapse it, turn the on air light off." On a phone held upright it still does. Beside the
+  right column (#193) the strip keeps one height, stopped, tuning and playing, so nothing moves
+  there; the session that built it settled that.
 - Since #192 and #196 the strip also carries the Screensaver key (section 10), at the right end of
   its foot, in every state. The folded strip stays 34 px, and the key's tap area reaches above it;
   "No speakers are on" is 76 px to hold it.

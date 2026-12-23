@@ -31,9 +31,33 @@ function mark(from: string | null): void {
   if (cameFrom() === undefined) window.history.replaceState({ onairFrom: from }, '');
 }
 
+/** A step Back has been asked for and the browser has not taken it yet. */
+let leaving = false;
+
+/**
+ * Goes to `href`. With a list up (a wide window keeps the deck and the header in use beside it) the
+ * new address takes the list's place, so that no list is left behind for Back to open again.
+ */
+export function goTo(href: string): void {
+  if (leaving || viewOf(window.location.hash) !== 'last10') {
+    window.location.hash = href;
+    return;
+  }
+  window.history.replaceState(window.history.state, '', href);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 /** Goes to `target` without leaving what is being closed one Back away. */
 export function closeTo(target: string): void {
   if (cameFrom() === target) {
+    leaving = true;
+    window.addEventListener(
+      'popstate',
+      () => {
+        leaving = false;
+      },
+      { once: true },
+    );
     window.history.back();
     return;
   }
@@ -131,9 +155,19 @@ export function useScreenNav(view: View): void {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const back = (event.target as Element).closest?.('.shell a.screen-back');
-      if (!back) return;
+      if (back) {
+        event.preventDefault();
+        closeTo(back.getAttribute('href') ?? hrefFor({ name: 'deck' }));
+        return;
+      }
+      // A link round a list, not in it. The screensaver goes back to the list, so it is left to push.
+      const link = (event.target as Element).closest?.('.shell a[href^="#/"]');
+      const href = link?.getAttribute('href');
+      if (!link || !href || link.closest('.sheet') || href === hrefFor({ name: 'screensaver' }))
+        return;
+      if (viewOf(window.location.hash) !== 'last10') return;
       event.preventDefault();
-      closeTo(back.getAttribute('href') ?? hrefFor({ name: 'deck' }));
+      goTo(href);
     };
 
     window.addEventListener('hashchange', onHash, true);

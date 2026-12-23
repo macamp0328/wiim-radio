@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useId } from 'react';
 import { deviceWord, type StationRow } from '../../api';
+import { goTo } from '../../shell/useScreenNav';
 import { Panel, useReducedMotion } from '../../theme';
 import { songLines } from '../last10/lines';
 import { Slip } from '../last10/slip';
@@ -13,7 +14,7 @@ export const last10Hash = (slot: number) => `#/last10/${slot}`;
 /** The paper that is out of the key, or one that pops out of it now, is the sheet that opens. */
 function openLast10(st: StationRow, slip?: Slip) {
   slip?.send();
-  window.location.hash = last10Hash(st.slot);
+  goTo(last10Hash(st.slot));
 }
 
 /**

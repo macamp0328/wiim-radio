@@ -40,7 +40,7 @@ describe('the page cannot be widened by a slot', () => {
 });
 
 describe('what the wide layout leaves out', () => {
-  it('drops the Guide key, which the Map or Guide switch stands in for', () => {
+  it('drops the Guide key, which the Guide column stands in for', () => {
     expect(rule('.shell[data-wide="true"] .bk-guide')).toMatch(/display:\s*none/);
   });
 });

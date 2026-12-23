@@ -89,10 +89,10 @@ const FIXED_PARTS = {
   '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
   // The public site has no Save key, so its four keys are wider (#186).
   '.bottom-keys > *': { not: ['hosted', 'locked'] },
-  // The strip keeps its room, playing or not (#193), so the tray and its keys never move.
-  '[data-slot="strip"]': {},
-  '[data-slot="keys"]': {},
-  '.stkey': { first: true },
+  // Folds to one line when nothing plays; says so when no speaker answers.
+  '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
+  '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
+  '.stkey': { first: true, not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
 };
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
@@ -133,7 +133,7 @@ const BREAKS = [
   [
     'letters',
     '.strip-foot',
-    '.panel.strip[data-tone="strip"] { height: 124px !important } .strip-foot { flex: 0 1 auto; padding-top: 5px; line-height: 1 }',
+    '.panel.strip[data-tone="strip"] { height: 124px } .strip-foot { flex: 0 1 auto; padding-top: 5px; line-height: 1 }',
   ],
   ['tap', '.more-key', '.more-key { height: 30px !important; min-height: 0 !important }'],
   ['contrast', '.strip-artist', '.strip-artist { color: #b9a77f !important }'],
