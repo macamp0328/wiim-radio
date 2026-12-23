@@ -585,6 +585,9 @@ def _give_back(leader, devices, before, followed, joined, find, say) -> None:
             say(f"  {_called(d)} could not be put back: check its volume and mute.")
 
 
+STOPPERS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)     # Ctrl-C, a kill, a closed terminal
+
+
 def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, clock=time.monotonic,
                 find=_find) -> str:
     """Play `url` on the leader, muted, and see its position move. Says what it saw."""
@@ -594,12 +597,18 @@ def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, c
     devices = list(devices)
     before = {d.ip: d.status() for d in devices}
     followed, joined = set(leader.follower_ips()), []
-    handlers = {}
-
     def interrupted(*_):
         raise KeyboardInterrupt
 
-    handlers[signal.SIGTERM] = signal.signal(signal.SIGTERM, interrupted)
+    def tell(line: str) -> None:
+        try:
+            say(line)
+        except OSError:
+            pass                        # the terminal is gone, and the putting back goes on
+
+    # Ctrl-C already raises; a kill and a closed terminal would end without putting anything back.
+    handlers = {number: signal.signal(number, interrupted) for number in STOPPERS if number != signal.SIGINT}
+    handlers[signal.SIGINT] = signal.getsignal(signal.SIGINT)
     try:
         if not _hush(devices):
             raise Refused("the mute did not hold, so nothing was played")
@@ -621,9 +630,10 @@ def try_on_wiim(url: str, leader, devices, say: Callable[[str], None] = print, c
             time.sleep(0.4)
         return f"NOT PLAYING on {_called(leader)} after 9 s (it says {raw.get('status')})"
     finally:
-        handlers[signal.SIGINT] = signal.signal(signal.SIGINT, signal.SIG_IGN)    # a second Ctrl-C waits
+        for number in STOPPERS:
+            signal.signal(number, signal.SIG_IGN)       # a second one waits until everything is back
         try:
-            _give_back(leader, devices, before, followed, joined, find, say)
+            _give_back(leader, devices, before, followed, joined, find, tell)
         finally:
             for number, handler in handlers.items():
                 signal.signal(number, handler)

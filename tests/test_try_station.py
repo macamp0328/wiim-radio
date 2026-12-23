@@ -345,6 +345,16 @@ class WiimTests(unittest.TestCase):
             self.assert_as_before()
             self.assertEqual(signal.getsignal(signal.SIGINT), before)
 
+    def test_put_back_when_the_terminal_closes_or_the_process_is_killed(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.setUp()
+            before = signal.getsignal(number)
+            self.leader._api_json = lambda command, sent=number: signal.raise_signal(sent)
+            with self.assertRaises(KeyboardInterrupt):
+                self.go()
+            self.assert_as_before()
+            self.assertEqual(signal.getsignal(number), before)
+
     def test_a_leader_that_will_not_stop_stays_muted(self):
         self.leader.stuck = True
         _, said = self.go()
