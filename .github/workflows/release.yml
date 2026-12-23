@@ -7,8 +7,7 @@ on:
       - "changelog.d/**"
       - "CHANGELOG.md"
       # The page (web/): a merge that changes it is built and committed here too, with or without a fragment,
-      # or the Mac would stay on the old page. (This job's own pushes use GITHUB_TOKEN, which
-      # starts no workflow, so the build commit does not start another run.)
+      # or the Mac would stay on the old page. (This job's own pushes start no workflow: QUIET in tools/release.py.)
       - "web/**"
       - ".node-version"
   workflow_dispatch:
@@ -24,12 +23,17 @@ jobs:
   publish:
     name: Stamp changelog.d/ and publish GitHub Release
     runs-on: ubuntu-24.04
+    # Only main may use it. It holds the key that may push past the rules of main, once Miles has made that
+    # (`python3 -m tools.protect`, #125). GitHub makes an empty one by itself where there is none.
+    environment:
+      name: release
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
-          # The token that can push to main is not left on disk. The last step alone is given it, below.
+          # The token is not left on disk. The last step alone is given it, and the key that can push to main, below.
           persist-credentials: false
       # The pinned Python is not set up here, on purpose: downloading the pinned Python took 12 of this job's 21
       # seconds, and the Mac waits for this job's `Release vN` commit before it updates itself.
@@ -56,8 +60,10 @@ jobs:
           git config credential.https://github.com.helper '!gh auth git-credential'
       # Also builds web/ into house/static/next/ when it changed, as one more commit in the same push. A failed
       # build does not hold the release back: it is stamped and published, the old build stays, and this step
-      # (so the job) ends red. npm runs in a sandbox that cannot reach this step's token (SANDBOX in tools/release.py).
+      # (so the job) ends red. npm runs in a sandbox that cannot reach this step's token or key (SANDBOX in tools/release.py).
       - name: Stamp pending fragments, build the new page, publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Empty until the set-up: then the push is made with the token.
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
         run: python3 release.py auto

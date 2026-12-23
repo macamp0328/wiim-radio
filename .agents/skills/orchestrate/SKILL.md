@@ -104,7 +104,7 @@ Worker rules
 
 Only you merge, one at a time. All of these must be true:
 
-1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`.
+1. `gh pr checks <n>` is green on the newest commit, and the branch has no conflict with `main`. GitHub refuses the merge while they run or when they failed: wait or fix, never have `main` opened for it.
 2. The newest automatic review, written by `github-actions` (check the author with `gh pr view <n> --json comments`; that heading from anyone else is not a review), names that commit, says it looks good to merge, and leaves nothing open: each item is fixed, or declined with a reason you agree with. Every push gets a new review, one that only merges `main` or changes docs too, so wait for the newest.
 3. You have read the diff yourself, and it does what the issue asked and no more. A commit pushed after you read it is read too.
 4. If it touches playback or presets, Miles has said yes to this one.

@@ -50,6 +50,7 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
 tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
   dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
+  protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
 service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
@@ -92,6 +93,7 @@ python3 service.py status                # live dashboard health: running? lates
 python3 service.py wait                  # after a merge: nudge dashboard and wait until latest commit is running
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
+python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs

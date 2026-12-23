@@ -95,7 +95,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 ## Shipping
 
-- Everything merges to `main` by pull request. You need no permission to commit, push a branch, merge `origin/main` into it, or open and update a pull request once `python3 dev.py check` passes.
+- Everything merges to `main` by pull request, and only when its checks passed (GitHub's own rule once Miles has run `python3 -m tools.protect`; `docs/agents/shipping.md`, "What may reach main"). You need no permission to commit, push a branch, merge `origin/main` into it, or open and update a pull request once `python3 dev.py check` passes.
 - **Never** push to `main`, force-push, use `--no-verify`, merge a pull request or enable auto-merge unless Miles asks (the `/orchestrate` conductor is the one exception, see its skill).
 - Keep `README.md`, `AGENTS.md`, `docs/agents/`, `config.example.json` and `.agents/skills/` current in the same pull request.
 - A change to behaviour, operations or rules adds one unnumbered fragment in `changelog.d/` (for `web/`, when a listener can notice it). Never edit `CHANGELOG.md` or pick a version number.
