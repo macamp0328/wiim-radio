@@ -24,7 +24,7 @@ SHAPE = re.compile(r"(\d{1,3})\.([0-9a-f]{32})")
 KEPT = 75           # seconds one word counts for: two of the page's 30 seconds, and some to spare
 BUCKET = 90         # seconds of rows under one key; at least KEPT, so two keys hold all that count
 AGAIN = 20          # the same station said again sooner than this is not written
-SOONEST = 3         # nor is anything from a page written less than this ago
+SOONEST = 3         # nor is a station from a page written less than this ago; a stop is, once
 MOST = 300          # pages counted at once: 10 writes a second of the table's 20
 REUSE = 10          # seconds a warm instance uses the rows it read
 
@@ -61,7 +61,8 @@ class Listeners:
         held = rows.get(who)
         if held:
             since = now - held[1]
-            if since < SOONEST or (held[0] == slot and since < AGAIN):
+            # A page says it stopped only once, so that is never too soon. Said again, it is nothing new.
+            if (slot and since < SOONEST) or (held[0] == slot and (not slot or since < AGAIN)):
                 return
         elif len(rows) >= MOST:
             return

@@ -45,6 +45,24 @@ class Counting(Base):
         self.later(10)
         self.assertEqual(self.says(A, 0), {2: 1})
 
+    def test_a_stop_just_after_the_start_is_heard(self):
+        self.says(A, 1)
+        self.later(2)
+        self.assertEqual(self.says(A, 0), {})
+
+    def test_fast_tapping_is_not_a_stream_of_writes(self):
+        with mock.patch.object(self.store, "put_listening", wraps=self.store.put_listening) as write:
+            for _ in range(30):                       # ten a second, start and stop by turns
+                self.says(A, 1)
+                self.later(0.1)
+                self.says(A, 0)
+                self.later(0.1)
+            self.assertEqual(write.call_count, 4)     # a start and its stop, each SOONEST seconds
+            self.later(listeners.AGAIN)
+            self.says(A, 0)                           # a stop said again is never written
+            self.assertEqual(write.call_count, 4)
+        self.assertEqual(self.counts(), {})
+
     def test_stop_in_the_next_stretch_of_time_replaces_the_older_word(self):
         self.now = NOW - NOW % listeners.BUCKET + listeners.BUCKET - 5
         self.says(A, 1)

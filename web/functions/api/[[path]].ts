@@ -87,9 +87,9 @@ function outgoing(request: Context['request'], secret: string): Headers {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  // Cloudflare writes this one itself, over anything the visitor sent.
   const listening = request.headers.get('x-listening');
   if (listening && LISTENING.test(listening)) headers.set('x-onair-listening', listening);
+  // Cloudflare writes this one itself, over anything the visitor sent.
   const address = request.headers.get('cf-connecting-ip');
   if (address) headers.set('x-onair-address', address);
   const latitude = rounded(request.cf?.latitude);
