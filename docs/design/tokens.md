@@ -265,7 +265,7 @@ beat of it. Under reduced motion it sounds and holds still.
 | Last 10 closes: the same backwards | `film.ts` | 1.8 times as fast, about 0.6 s |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
-| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest | No clock |
+| Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest. Only a scroll moves them: a tray the strip has made shorter moves no key (#236) | No clock |
 
 The paper of Last 10 (`web/src/features/last10/film.ts`, #169) has no keyframes in the stylesheets.
 Each picture is worked out from its time, so it can stop and turn round anywhere, and the browser

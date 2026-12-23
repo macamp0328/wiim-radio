@@ -224,7 +224,12 @@
   min-width: 0;
 }
 
-/* Keys come into the tray as they scroll in, where the browser can drive it by the scroll. */
+/*
+ * Keys come into the tray as they scroll in, where the browser can drive it by the scroll. Only a
+ * scroll may move them, never the strip (#236): so the tray's foot is taken to be where it was at the
+ * last scroll (--keys-seen, index.tsx), not where the strip has it now. Said in full, because a bare
+ * view() also takes the scroll-padding off the foot.
+ */
 /* Done within the least that ever peeks in, so a row at rest is never small, low or dim. */
 @keyframes keys-in {
   from {
@@ -240,7 +245,7 @@
 @supports (animation-timeline: view()) {
   .keys-grid[data-scroll-in="true"] .keys-cell {
     animation: keys-in linear both;
-    animation-timeline: view();
+    animation-timeline: view(block 0px calc(100% - var(--keys-seen, 100%)));
     animation-range: entry 0px entry 32px;
   }
 }

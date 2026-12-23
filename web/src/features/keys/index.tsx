@@ -1,4 +1,4 @@
-import { type CSSProperties, useId } from 'react';
+import { type CSSProperties, useCallback, useId } from 'react';
 import { deviceWord, type StationRow } from '../../api';
 import { Panel, useReducedMotion } from '../../theme';
 import { songLines } from '../last10/lines';
@@ -17,6 +17,30 @@ function openLast10(st: StationRow, slip?: Slip) {
 }
 
 /**
+ * Tells the scroll-in effect (keys.css) how tall the tray is: as at the last scroll, or taller. A
+ * tray that only gets shorter, because the strip opens, leaves the figure alone, so no key moves.
+ */
+function watchFoot(grid: HTMLUListElement) {
+  let seen = 0;
+  const see = () => {
+    seen = grid.clientHeight;
+    if (seen) grid.style.setProperty('--keys-seen', `${seen}px`);
+  };
+  // A taller tray has keys in view that the old figure would still hold back.
+  const grown = () => {
+    if (grid.clientHeight > seen) see();
+  };
+  see();
+  grid.addEventListener('scroll', see, { passive: true });
+  const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(grown);
+  sizes?.observe(grid);
+  return () => {
+    grid.removeEventListener('scroll', see);
+    sizes?.disconnect();
+  };
+}
+
+/**
  * The tray of station keys: three to a row, one deep key per station, scrolling inside the deck
  * (no rail; the row peeking in at the bottom is the hint). Tap tunes, long press or Shift+Enter
  * shows that station's last songs.
@@ -28,6 +52,10 @@ export default function Keys() {
   const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
+  const gridRef = useCallback(
+    (grid: HTMLUListElement | null) => (grid ? watchFoot(grid) : undefined),
+    [],
+  );
   const slipFor = (st: StationRow, key: HTMLElement) =>
     new Slip(key, st.slot, songLines(st, onAir.history[st.slot]?.data?.entries));
   const tuneTo = (st: StationRow) => {
@@ -65,6 +93,7 @@ export default function Keys() {
         Press and hold, or press Shift and Enter, to see its last 10 songs.
       </span>
       <ul
+        ref={gridRef}
         className="keys-grid"
         data-scroll-in={reduced ? 'false' : 'true'}
         data-busy={mode === 'house' && switching ? 'true' : undefined}
