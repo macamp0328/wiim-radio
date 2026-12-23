@@ -192,7 +192,7 @@ do what. Then nothing goes up, the run says **HELD** and what it is about, and a
 
 **If a new version does not work** on the live site, the one before it comes back by itself within minutes.
 
-**If the run says NOT TAKEN BACK**, AWS could not be put back by itself and still runs the new version. Run
+**If the run says NOT TAKEN BACK**, it also says what to do. For the page that is a rollback at Cloudflare. Otherwise AWS could not be put back by itself and still runs the new version. Run
 `python3 -m hosted.deploy back` and choose the one the run names. Not `python3 -m hosted.deploy`: that puts the newest up again.
 
 **A new token** (you deleted it, or think someone saw it): the same command again.

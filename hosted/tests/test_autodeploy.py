@@ -1,5 +1,6 @@
 """What GitHub does after a merge, against stand-ins for AWS, Cloudflare, GitHub and the site. Nothing here reaches
 anyone. Which commit it takes is in test_autodeploy_pick.py."""
+import http.client
 import io
 import json
 import os
@@ -7,6 +8,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+import urllib.error
 from contextlib import redirect_stdout
 from email.message import Message
 from pathlib import Path
@@ -144,7 +146,7 @@ class Steps(unittest.TestCase):
         self.enterContext(mock.patch.object(autodeploy, "BEFORE", self.out / "before.json"))
         self.enterContext(mock.patch.dict(os.environ, {**KEYS, "GITHUB_OUTPUT": str(self.out / "output"),
                                                        "GITHUB_STEP_SUMMARY": str(self.out / "summary")}))
-        self.enterContext(mock.patch.object(autodeploy, "ask_github", lambda url, bearer: {"value": f"jwt for {url} {bearer}"}))
+        self.enterContext(mock.patch.object(autodeploy, "ask_github", lambda url, bearer: f"jwt for {url} {bearer}"))
         self.asked, self.page = [], "old-page"
 
     def cloud(self, method, path, token):
@@ -227,10 +229,38 @@ class Steps(unittest.TestCase):
             self.assertIn(part, self.said)
         self.assertNotIn("Nothing was changed", self.said)
         self.assertNotIn(autodeploy.HOW, self.said)
-        with mock.patch.object(Robot, "sign_in", side_effect=autodeploy.Stop("AWS did not let GitHub in: no")):
+        with mock.patch.object(Robot, "sign_in", side_effect=Stop("AWS did not let GitHub in: no")):
             self.assertEqual(self.go(machine, "aws-back"), 1)
         for part in ("AWS most likely still runs the new code", "did not let GitHub in", "python3 -m hosted.deploy back"):
             self.assertIn(part, self.said)
+
+    def test_whatever_stops_the_way_back_is_told_with_what_to_do(self):
+        machine = Cloud()
+        self.go(machine, "aws")
+        new = machine.key
+
+        def told(*parts):
+            self.assertEqual(self.go(machine, "aws-back"), 1)
+            for part in ("NOT TAKEN BACK. AWS most likely still runs", "python3 -m hosted.deploy back", *parts):
+                self.assertIn(part, self.said)
+            self.assertEqual(machine.key, new)
+        with mock.patch.object(autodeploy, "ask_github", side_effect=Stop("GitHub gave no token")):
+            told("GitHub gave no token", "chooses now.zip")
+        with mock.patch.object(Robot, "stack", side_effect=KeyError("a-secret")):       # an answer without what it should have
+            told("KeyError", "chooses now.zip")
+            self.assertNotIn("a-secret", self.said)
+        for text in ("{}", "half a fi", None):
+            autodeploy.BEFORE.unlink() if text is None else autodeploy.BEFORE.write_text(text)
+            told("did not come along", "the one before the newest")
+
+    def test_a_page_that_cannot_be_put_back_is_told_with_what_to_do(self):
+        for wrong in (Stop("Cloudflare said 500"), KeyError("a-secret")):
+            with mock.patch.object(self, "cloud", side_effect=wrong):
+                self.assertEqual(self.go(Cloud(), "page-back", "--before", "old-page"), 1)
+            for part in ("NOT TAKEN BACK. The new page", "Rollback to this deployment"):
+                self.assertIn(part, self.said)
+            self.assertNotIn("a-secret", self.said)
+            self.assertNotIn("Taken back:", self.said)
 
     def test_a_rehearsal_is_new_code_even_when_the_commit_is_live(self):
         machine = Cloud()
@@ -283,6 +313,24 @@ class Steps(unittest.TestCase):
 
 
 # ---- the site from outside -----------------------------------------------------------
+class Token(unittest.TestCase):
+    def test_no_token_is_a_stop_that_says_nothing_of_the_request(self):
+        url, bearer = "https://tokens.example/a?b", "the-bearer"
+        for wrong in (urllib.error.URLError("no way to " + url), urllib.error.HTTPError(url, 403, bearer, {}, None),
+                      http.client.IncompleteRead(b"half"), TimeoutError(url)):
+            with self.subTest(wrong=type(wrong)), mock.patch("urllib.request.urlopen", side_effect=wrong), \
+                    self.assertRaises(Stop) as stop:
+                autodeploy.ask_github(url, bearer)
+            self.assertNotRegex(str(stop.exception), "tokens.example|the-bearer")
+        for body in (b"<html>the-bearer", b"{}", b"[]", b"null"):
+            with self.subTest(body=body), mock.patch("urllib.request.urlopen", return_value=io.BytesIO(body)), \
+                    self.assertRaises(Stop) as stop:
+                autodeploy.ask_github(url, bearer)
+            self.assertNotIn(bearer, str(stop.exception))
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(b'{"value": "jwt"}')):
+            self.assertEqual(autodeploy.ask_github(url, bearer), "jwt")
+
+
 def reply(status=200, body=b"", **headers):
     found = Message()
     for name, value in headers.items():

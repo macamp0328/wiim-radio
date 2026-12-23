@@ -32,6 +32,7 @@ be run again.
 import argparse
 import getpass
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -84,7 +85,7 @@ def cloudflare(method: str, path: str, token: str) -> dict:
             return json.loads(reply.read()).get("result") or {}
     except urllib.error.HTTPError as e:
         raise Stop(f"Cloudflare said {e.code} to {method} of the Pages project.") from None
-    except (OSError, ValueError) as e:
+    except (OSError, http.client.HTTPException, ValueError) as e:
         raise Stop(f"Cloudflare did not answer ({type(e).__name__}).") from None
 
 

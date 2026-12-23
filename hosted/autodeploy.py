@@ -34,6 +34,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
@@ -246,9 +247,20 @@ def mask(*values: str) -> None:
         print(f"::add-mask::{value}")
 
 
-def ask_github(url: str, bearer: str) -> dict:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": f"Bearer {bearer}"}), timeout=30) as reply:
-        return json.loads(reply.read())
+def ask_github(url: str, bearer: str) -> str:
+    """GitHub's token for AWS, or Stop. Nothing of the request or the answer is in what it says."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": f"Bearer {bearer}"}), timeout=30) as reply:
+            return str(json.loads(reply.read())["value"])
+    except urllib.error.HTTPError as e:
+        raise Stop(f"GitHub gave no token to sign in to AWS with: it said {e.code}.") from None
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as e:
+        raise Stop(f"GitHub gave no token to sign in to AWS with ({type(e).__name__}).") from None
+
+
+def reason(e: Exception) -> str:
+    """For the public logs. What nobody foresaw is only named: its text could hold anything."""
+    return str(e) if isinstance(e, Stop) else f"something nobody foresaw ({type(e).__name__})."
 
 
 class Robot(Deploy):
@@ -280,7 +292,7 @@ class Robot(Deploy):
         mask(role, *re.findall(r"\d{12}", role))
         self._secrets.append(role)
         token = ask_github(env["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=sts.amazonaws.com",
-                           env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"])["value"]
+                           env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"])
         mask(token)
         self._secrets.append(token)
         done = self.run(["aws", "--region", "us-east-1", "--output", "json", "sts", "assume-role-with-web-identity",
@@ -341,8 +353,13 @@ class Robot(Deploy):
     def undo(self) -> None:
         """AWS as it was before `forward`, unless somebody has changed it since. Signs in too, so that whatever stops it is
         told as what it is: the new code, which did not do, is still there."""
-        was = json.loads(BEFORE.read_text(encoding="utf-8"))
+        choose = "the one before the newest"
         try:
+            try:
+                was = json.loads(BEFORE.read_text(encoding="utf-8"))
+                choose = was["key"]
+            except (OSError, ValueError, KeyError):
+                raise Stop("what AWS ran before did not come along from the job that changed it.") from None
             self.sign_in()
             self._until(lambda: None if (self.stack(SITE) or {"status": ""})["status"].endswith("_IN_PROGRESS") else "still", SITE)
             runs = (self.stack(SITE) or {"parameters": {}})["parameters"].get("BundleKey")
@@ -354,11 +371,11 @@ class Robot(Deploy):
                     template.write_text(was["template"], encoding="utf-8")
                     self.change(SITE, str(template), {"BundleKey": was["key"]})
                 return self.say("AWS runs the code from before again.")
-        except Stop as e:
+        except Exception as e:      # whatever it is: it must not end without saying what AWS runs and what to do
             still = "still runs" if isinstance(e, Held) else "most likely still runs"
-            why = f"AWS's list for it has something that is Miles's to decide:\n{e.lines}" if isinstance(e, Held) else str(e)
+            why = f"AWS's list for it has something that is Miles's to decide:\n{e.lines}" if isinstance(e, Held) else reason(e)
             raise Stop(f"NOT TAKEN BACK. AWS {still} the new code, which did not do. The way back was stopped: {why}\n"
-                       f"Miles runs this on his Mac and chooses {was['key']}:\n  python3 -m hosted.deploy back\n"
+                       f"Miles runs this on his Mac and chooses {choose}:\n  python3 -m hosted.deploy back\n"
                        "Not `python3 -m hosted.deploy` alone: that puts the newest code up again.") from None
         raise Stop("AWS runs neither the new code nor the old: somebody changed it meanwhile. It was left alone.")
 
@@ -381,9 +398,14 @@ class Robot(Deploy):
         self.say("The page is up.")
 
     def page_back(self, before: str) -> None:
-        if self._live_page() == before:
-            return self.say("The page is the one from before.")
-        self._pages("POST", f"/deployments/{before}/rollback")
+        try:
+            if self._live_page() == before:
+                return self.say("The page is the one from before.")
+            self._pages("POST", f"/deployments/{before}/rollback")
+        except Exception as e:
+            raise Stop(f"NOT TAKEN BACK. The new page, which did not do, is most likely still up. The way back was stopped: {reason(e)}\n"
+                       "Miles does it at Cloudflare: Workers & Pages, the project, Deployments, the three dots of the one before "
+                       "the newest, Rollback to this deployment.") from None
         self.say("The page from before is up again.")
 
     # ---- is it well? -------------------------------------------------------------
