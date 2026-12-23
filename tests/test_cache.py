@@ -179,6 +179,32 @@ class AdvertWaitTests(unittest.TestCase):
         self.assertEqual(cache.snapshot()["stations"][0]["title"], "Song on Advert")
 
 
+class AdvertPassedUpTests(unittest.TestCase):
+    def test_the_last_song_stays_and_the_feed_is_not_failing(self):
+        clock, advert = [1_800_000_000.0], [False]
+        fake_time = mock.Mock(time=lambda: clock[0], monotonic=lambda: clock[0], strftime=time.strftime)
+
+        def fake(st):
+            if advert[0]:
+                raise dashboard.nowplaying.AdvertAgain()
+            return {"artist": "A", "title": "T", "duration": 900}    # a long one, not yet over
+
+        cache = dashboard.NowPlayingCache([Station(1, "X", "City", "tag", "q", "https://example.org/1", "icy")])
+        with mock.patch.object(live, "time", fake_time), mock.patch.object(dashboard.nowplaying, "now_playing", fake):
+            cache.refresh()
+            advert[0] = True
+            for _ in range(3):                  # past STALE_AFTER, with the song not yet over
+                clock[0] += live.STALE_AFTER / 2
+                cache.refresh()
+                self.assertEqual(cache.snapshot()["stations"][0]["title"], "T")
+        health = cache.health()[0]
+        self.assertEqual((health["state"], health["failing_since"]), ("ok", None))
+
+    def test_with_nothing_heard_yet_the_card_says_so(self):
+        entry = live.settle(None, 5.0, {}, {}, dashboard.nowplaying.AdvertAgain())
+        self.assertEqual(entry["info"], {"note": dashboard.nowplaying.NOTHING})
+
+
 class Notebook:
     """Stands in for the song log: remembers what it was offered."""
 

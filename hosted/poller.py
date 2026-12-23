@@ -263,7 +263,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
 
         def settle(st: Station, answer: Answer, now: float) -> None:
             nonlocal logged
-            if answer[1] is not None:
+            if answer[1] is not None and not isinstance(answer[1], nowplaying.AdvertAgain):
                 failed.append(st.name)
             try:
                 added, want = _settle_one(store, guide, st, before.get(st.name) or {}, answer, now)
