@@ -5,7 +5,7 @@ This is the single standing guide for all AI coding agents (Antigravity, Claude 
 `wiim-radio` ("On Air") is a personal music and radio project:
 - A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
 - A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
-- A hosted internet radio website (GitHub Issue #33), built in `hosted/` and `web/`. It is live at `https://impressivelyadequate.com` since 22 Dec 2026, behind a password; `docs/going-live.md` is how it is run.
+- A hosted internet radio website (GitHub Issue #33), built in `hosted/` and `web/`. It is live at `https://impressivelyadequate.com` since 22 Dec 2026, behind a password until Miles opens it; `docs/going-live.md` is how it is run.
 
 **What On Air is for** (Miles, 22 Dec 2026): to get people excited to listen to radio stations and explore new music, and to show them that human DJs and listener-supported independent radio can play music just as well as a big tech company's algorithm "filled with AI slop". He feels strongly that listeners should hear real art made by people, not AI music, and about where the money goes: to listener-supported radio, rather than to streaming companies whose highest paid people invest and donate it in ways he objects to. It gets there through creative UI and UX: it should not feel like every other website, people should have to explore, and they may miss things. When two choices are otherwise equal, take the one that serves that.
 

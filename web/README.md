@@ -353,7 +353,7 @@ The bench builds with the page (in its own chunk), so a preview can show every s
 
 ## The lock
 
-A hosted site answers 401 until it is given its password (`hosted/README.md`). `useOnAir().locked` is then
+A hosted site answers 401 until it is given its password, unless Miles has opened it (`hosted/README.md`, "The door"). `useOnAir().locked` is then
 true, and the page shows the deck asleep (`?sample=locked`). The Mac never answers 401, so its page never
 has any of this but the words for a server that is away (below).
 

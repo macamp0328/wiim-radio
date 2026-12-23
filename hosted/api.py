@@ -10,7 +10,8 @@ which sends a shared secret in `PROXY_HEADER`. Every request without it is refus
 request when the function has no secret set: a deployment that forgot it is shut, not open. The
 listener's place is read from the proxy's headers only after that check, kept nowhere and logged
 nowhere. Then the password gate (auth.py): every route but /api/auth/login, /api/auth/logout and
-/api/auth/me is answered only to a browser with a good session cookie, and 401 to any other. A
+/api/auth/me is answered only to a browser with a good session cookie, and 401 to any other, unless
+Miles has opened the door (DOOR, auth.py): then to every browser. A
 function whose gate has no password hash or no cookie key is shut too. The proxy sends:
 
     x-onair-proxy-secret    the shared secret
@@ -23,7 +24,7 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
                             Read only for /api/now, and only from a browser that is let in.
 
 **Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET,
-PASSWORD_HASH, COOKIE_KEY and, if song links are to be made, YOUTUBE_API_KEY.
+PASSWORD_HASH, COOKIE_KEY, DOOR and, if song links are to be made, YOUTUBE_API_KEY.
 
 **Share and the quota.** A YouTube search costs 100 of the 10,000 units a day, and the site is public.
 So a song is searched for only when a station has really played it (it is in the song log or on the
@@ -368,7 +369,8 @@ def handler(event, context) -> dict:
     global _api
     if _api is None:
         store = storage.open_store()
-        gate = auth.Gate(store, os.environ.get("PASSWORD_HASH", ""), os.environ.get("COOKIE_KEY", ""))
+        gate = auth.Gate(store, os.environ.get("PASSWORD_HASH", ""), os.environ.get("COOKIE_KEY", ""),
+                         door=os.environ.get("DOOR", ""))
         _api = Api(store, gate, secret=os.environ.get("PROXY_SECRET", ""),
                    api_key=os.environ.get("YOUTUBE_API_KEY", ""))
     return _api.handle(event)

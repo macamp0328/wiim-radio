@@ -26,6 +26,13 @@ Parameters:
     NoEcho: true
     Default: ""
     Description: A search-only key, for song links. Empty means Share makes none.
+  Door:
+    Type: String
+    AllowedValues: ["password", "open"]
+    Default: "password"
+    Description: >-
+      Whether the site wants its password. `python3 -m hosted.deploy open` and `shut` change it, and nothing else
+      does: a deploy keeps what it finds.
   BundleBucket:
     Type: String
     Description: The bucket of first.yaml. deploy.py fills this in, and the next two.
@@ -134,6 +141,7 @@ Resources:
           PROXY_SECRET: !Ref ProxySecret
           PASSWORD_HASH: !Ref PasswordHash
           COOKIE_KEY: !Ref CookieKey
+          DOOR: !Ref Door        # auth.py: anything but "open" is shut
           YOUTUBE_API_KEY: !Ref YouTubeApiKey
       LoggingConfig:
         LogGroup: !Ref ApiLogs
