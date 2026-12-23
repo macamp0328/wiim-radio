@@ -571,8 +571,8 @@ shown, so the picture can arrive a little after it does. The page shows cover ar
 screen only.
 
 No art is better than wrong art: a compilation, a live recording or a various-artists collection is
-only used when the station names that very album. A feed that names a remix gets a sleeve only from
-a release with that very remix on it, and most often none. Nothing is looked up for WFMT, whose stream
+only used when the station names that very album. For a remix, our lookup takes a sleeve only from
+a release with that very remix on it, and most often finds none; a station's own picture still shows. Nothing is looked up for WFMT, whose stream
 gives the composer, so any recording of the piece would look like a match. Programmes and talk are
 never looked up. Each song is looked up once and a miss is remembered.
 

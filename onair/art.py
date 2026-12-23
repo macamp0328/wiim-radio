@@ -10,7 +10,7 @@ compilation or a live recording counts only when the feed names that very album.
 tests and almost none of them is the one playing, so nothing is looked up.
 
 A feed that names a remix ("(... Remix)", " - ... Mix") gets a sleeve only from a release holding
-that very remix (`remix_of`). "(Remastered)", "(Live)", "(Radio Edit)" and "(Single Version)" name
+that very remix (`remix_of`). "(Remastered)", "(Remastered Mix)", "(Live)", "(Radio Edit)" and "(Single Version)" name
 no remix.
 
 MusicBrainz is asked at most about once a second, as it requires (musicbrainz.org/doc/
@@ -62,7 +62,7 @@ _LAST_FIRST = re.compile(r"^\s*([\w'-]+),\s+([\w'-]+)\s*$")     # "Stevens, Sufj
 _EXTRA = re.compile(r"[(\[]([^)\]]*)[)\]]|\s[-–]\s+(.*)$")     # "(...)", "[...]" and a " - ..." tail
 _REMIX = re.compile(r"\b(?:remix(?:ed)?|rmx|rework(?:ed)?|refix)\b", re.I)
 _MIX = re.compile(r"\bmix\b", re.I)                      # a "Dub Mix" is a remix, a "Radio Mix" is not:
-_PLAIN_MIX = re.compile(r"\b(?:original|album|single|radio|mono|monaural|stereo|main|lp)\b|\b5\.1\b", re.I)
+_PLAIN_MIX = re.compile(r"\b(?:original|album|single|radio|mono|monaural|stereo|main|lp|remaster(?:ed)?)\b|\b5\.1\b", re.I)
 _NOT_A_NAME = {"remix", "remixed", "rmx", "rework", "reworked", "refix", "mix", "edit", "version", "extended",
                "radio", "a", "s"}                  # what is left of a remix's name says who made it
 

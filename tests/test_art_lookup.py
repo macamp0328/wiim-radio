@@ -115,6 +115,7 @@ class Remixes(unittest.TestCase):
                             ("Close to Me (Club Mix)", {"club"}), ("Close to Me (Remix) [feat. X]", set())):
             self.assertEqual(art.remix_of(title), name, title)
         for title in ("Close to Me", "Close to Me (Remastered)", "Close to Me - Remastered 2011",
+                      "Close to Me (Remastered Mix)", "Close to Me - 2011 Remastered Mix", "Close to Me (2011 Remaster Mix)",
                       "Close to Me (Live)", "Close to Me (Radio Edit)", "Close to Me (Single Version)",
                       "Close to Me (Radio Mix)", "Close to Me (Original Mix)", "Close to Me (5.1 mix)",
                       "Close to Me (Version Mary)", "Close to Me (feat. Mix Master)", "Remix to Ignition"):
