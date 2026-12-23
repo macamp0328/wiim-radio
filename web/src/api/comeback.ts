@@ -68,8 +68,8 @@ export interface ComeBackOptions {
 }
 
 export function createComeBack(options: ComeBackOptions, phone: Phone) {
-  /** What to come back to, until it is done or the person does something first. */
-  let pending = readLast(phone.remember(LAST_KEY));
+  /** Still to come back, until it is done or the person does something first. */
+  let pending = true;
   const reloaded = options.reloaded ?? takeReload();
   let askingTimer: ReturnType<typeof setTimeout> | undefined;
   let tabs: Tabs | null | undefined = options.tabs;
@@ -147,7 +147,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
     forget,
     /** The person did something first: there is nothing left to come back to. */
     drop(): void {
-      pending = null;
+      pending = false;
     },
     /** The stream answered, or the try was given up. */
     answered,
@@ -165,11 +165,13 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
      * house's. A page whose person chose House is left alone.
      */
     async comeBack(): Promise<void> {
-      const kept = pending;
       const at = phone.now();
-      if (!kept || !at.now || at.locked || document.hidden) return;
-      pending = null;
+      if (!pending || !at.now || at.locked || document.hidden) return;
+      pending = false;
       if (at.mode !== 'phone' || at.phone.slot !== null) return;
+      // Read now, not when the page opened: a tab opened behind others hears of a Stop since.
+      const kept = readLast(phone.remember(LAST_KEY));
+      if (!kept) return;
       const station = at.now.stations.find((s) => s.name === kept.name);
       if (!station) {
         forget(); // it has left the lineup: nothing to say

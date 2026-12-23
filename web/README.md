@@ -241,7 +241,7 @@ page keeps it.
 it comes back into view (or out of the back and forward cache) it asks for `index.html` past the
 cache, at most every 3 minutes, and reloads if that names other script or style files than it
 started with. It reads the files' names, not `build.json`'s commit, which moves for deploys that
-leave the page alone. It never reloads with sound on this phone, within an hour of a pause, over a
+leave the page alone. It never reloads with sound on this phone, within an hour of a pause (a `ready` station is none), over a
 dialog or sheet, typed words, a key at work, a request that changes something or the share sheet
 (`src/api/changing.ts`), or once the person has touched the page. It loads for a build once
 (`sessionStorage`; refused storage means never), and any failure means nothing happens. A new

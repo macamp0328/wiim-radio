@@ -4,6 +4,7 @@ import { nothingToStop } from '../features/bottom-keys/nothingToStop';
 import { readLight } from '../features/light/state';
 import { heardHue } from '../features/player/tabIcon';
 import { heard, tabTitle } from '../features/player/tabTitle';
+import { createTuneMachine } from '../features/tuning/machine';
 import { createSampleAudio } from './audio';
 import { createClient } from './client';
 import { ANSWER_MS, ASKING_MS, LAST_KEY, type Tabs } from './comeback';
@@ -387,5 +388,31 @@ describe('a lineup that changes under a page that came back', () => {
     swap(page.server.state.now.stations, 'KEXP 90.3', 'WYEP 91.3');
     await page.view().actions.refresh();
     expect(page.view().last).toBe('KEXP 90.3');
+  });
+});
+
+describe('a Stop pressed in another tab', () => {
+  it('holds in a tab that was opened behind it', async () => {
+    hidden = true;
+    const storage = device(last('KEXP 90.3'));
+    const page = await open({ storage });
+    storage.setItem(LAST_KEY, last('KEXP 90.3', 'stopped')[LAST_KEY] as string);
+    hidden = false;
+    await page.view().actions.refresh();
+    await page.settled();
+    expect(page.plays()).toEqual([]);
+    expect(page.view().last).toBe('KEXP 90.3');
+  });
+});
+
+describe('the first tap on a waiting station', () => {
+  it('tunes in like any other', async () => {
+    const page = await open({ storage: device(last('KEXP 90.3', 'paused')), sound: 'hold' });
+    const machine = createTuneMachine();
+    page.store.subscribe(() => machine.see(page.view()));
+    machine.see(page.view());
+    expect(machine.get().phase).toBe('idle');
+    await page.view().actions.play(page.slotOf('KEXP 90.3') as number);
+    expect(machine.get().phase).toBe('tuning');
   });
 });

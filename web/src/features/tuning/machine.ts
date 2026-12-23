@@ -9,7 +9,7 @@
 //   idle -> tuning -> locking -> idle     the switch landed
 //             |  \-> idle                 it failed, was stopped, or the page changed mode
 //             \-> waiting                 still not done after TUNE_MAX_MS: hold the picture still
-import type { Mode, OnAir } from '../../api';
+import { type Mode, type OnAir, sounds } from '../../api';
 
 /** The shortest the tuning lasts before it locks on, so the needle can reach the station. */
 export const TUNE_MIN_MS = 1200;
@@ -41,6 +41,10 @@ export interface TuneMachine {
   subscribe(listener: () => void): () => void;
 }
 
+/** The station that is on. One waiting for its first tap (#297) is not: that tap tunes it in. */
+const onSlot = (onAir: OnAir | null): number | null =>
+  onAir?.playing && sounds(onAir.playing) ? onAir.playing.slot : null;
+
 export function createTuneMachine(): TuneMachine {
   let view: TuneView = { phase: 'idle', slot: null, from: null, house: true, run: 0 };
   const listeners = new Set<() => void>();
@@ -69,7 +73,7 @@ export function createTuneMachine(): TuneMachine {
   function end(): void {
     if (view.phase === 'idle') return;
     clearTimers();
-    settled = seen?.playing?.slot ?? null;
+    settled = onSlot(seen);
     show({ phase: 'idle', slot: null, from: null });
   }
 
@@ -96,7 +100,7 @@ export function createTuneMachine(): TuneMachine {
       end();
       return;
     }
-    if (onAir.playing?.slot === view.slot) {
+    if (onSlot(onAir) === view.slot) {
       clearTimeout(settleTimer);
       settleTimer = undefined;
       const left = TUNE_MIN_MS - (Date.now() - startedAt);
@@ -141,7 +145,7 @@ export function createTuneMachine(): TuneMachine {
       return;
     }
     if (view.phase === 'idle') {
-      if (!target) settled = onAir.playing?.slot ?? null;
+      if (!target) settled = onSlot(onAir);
       return;
     }
     if (view.phase === 'locking') {

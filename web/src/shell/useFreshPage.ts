@@ -123,9 +123,10 @@ export function useFreshPage(options: FreshPageOptions = {}): void {
     let touchedAt = -Infinity;
 
     const goodMoment = (): boolean => {
-      const { status } = now.current.phone;
+      const { status, ready } = now.current.phone;
       if (status === 'playing' || status === 'loading') return false;
-      if (status !== 'stopped') {
+      // A station waiting for its first tap (#297) has sounded nowhere: nothing to keep.
+      if (status !== 'stopped' && !ready) {
         if (heldSince.current === null || Date.now() - heldSince.current < HELD_MS) return false;
       }
       if (document.hidden || navigator.onLine === false || now.current.busy) return false;
