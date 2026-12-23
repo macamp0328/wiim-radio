@@ -35,7 +35,9 @@ Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
 import io
+import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -57,6 +59,19 @@ VERSION_PREFIX = re.compile(r"^v\d+(?:[\s:(]|$)", re.I)
 SAFE_FRAGMENT_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
 RELEASE_TZ = "America/New_York"
 PUSH_ATTEMPTS = 3
+
+# How the release job pushes to main (#125). GitHub lets nothing onto main but tested pull requests, except the holder of
+# this key: a deploy key that `python3 -m tools.protect` makes, in an environment only main may use. Without one, the push
+# is made with the job's own token, which works for as long as main has no such rule.
+KEY = "RELEASE_KEY"                        # the variable, and the secret's name
+REPO = "macamp0328/wiim-radio"
+KEY_USED = "Pushed to main with the release key."      # tools/protect.py looks for this before it closes main
+# GitHub's own, from https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+GITHUB_HOST = "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+# A push with a key starts workflows, which one with the job's token does not. CI would cancel the checks of the merge itself,
+# which the public site waits for. GitHub starts nothing for a push that has this in a commit's message. It is in the
+# body and not the subject, so that a revert, which quotes the subject, is checked like anything else.
+QUIET = "[skip ci]"
 BUILD_WAIT = 300                           # seconds the install and the build together may take before they count as failed
 
 # What the build of web/ runs in, on GitHub's runner. Taking the token out of npm's environment is not
@@ -73,12 +88,17 @@ SANDBOX = ("sudo", "-n", "systemd-run", "--quiet", "--pipe", "--wait", "--collec
            f"--property=RuntimeMaxSec={BUILD_WAIT}", "--")
 # `npm ci --ignore-scripts`: no package's install script runs. Only `npm run build`, not the tests: CI has
 # run those on the pull request. npm talks on stderr, because stdout carries the built files.
-BUILD_SCRIPT = """
+def build_script(task: str = "build", made: str = "dist") -> str:
+    return f"""
 work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT && export HOME="$work" && cd "$work" && tar -xf - && cd web || exit 70
 npm ci --no-audit --no-fund --ignore-scripts </dev/null >&2 || exit 71
-npm run build </dev/null >&2 || exit 72
-tar -cf - -C dist . || exit 73
+npm run {task} </dev/null >&2 || exit 72
+tar -cf - -C {made} . || exit 73
 """
+
+
+BUILD_SCRIPT = build_script()                                                    # the Mac's page
+HOSTED_BUILD_SCRIPT = build_script("build:hosted", "../hosted/build/page")       # the public site's (hosted/autodeploy.py)
 BUILD_STEPS = {70: "unpacking web/", 71: "`npm ci`", 72: "`npm run build`", 73: "packing web/dist"}   # by exit code
 
 
@@ -388,10 +408,15 @@ def publish(entry: Entry, at: Optional[str], cwd: Path = HERE) -> str:
     return f"{entry.tag} published at {commit[:7]}: {entry.title}"
 
 
-def web_listing(root: Path = HERE) -> str:
+def web_listing(root: Path = HERE, commit: str = "HEAD") -> str:
     """What the checked-out commit holds of the new page's source, as git names it (see webbuild.source_id)."""
-    done = subprocess.run(["git", "ls-tree", "HEAD", "--", *webbuild.SOURCE_PATHS], cwd=root, capture_output=True, text=True)
+    done = subprocess.run(["git", "ls-tree", commit, "--", *webbuild.SOURCE_PATHS], cwd=root, capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else ""
+
+
+def web_source(root: Path = HERE, commit: str = "HEAD") -> str:
+    """One name for all that the page is built from at a commit. "" when it cannot be told."""
+    return webbuild.source_id(web_listing(root, commit))
 
 
 def web_stale(root: Path = HERE) -> bool:
@@ -427,33 +452,55 @@ def unpack_build(packed: bytes, dist: Path) -> None:
         raise ValueError(f"what the build sent back cannot be read: {err}") from err
 
 
-def build_web(root: Path = HERE) -> Optional[str]:
-    """Build web/ in the SANDBOX and put the result in house/static/next/, with its stamp. None when it
-    worked, else why not. A failure here must never stop the release, so nothing is raised. Where there is
-    no sandbox to be had (no systemd), nothing is built: it never falls back to building without one."""
+def _build_in_sandbox(root: Path, script: str) -> Tuple[bytes, str]:
+    """What `script` made of the checked-out commit's web/ in the SANDBOX, as a tar stream, and why there is
+    none. Nothing is raised. Where there is no sandbox to be had (no systemd), nothing is built: it never
+    falls back to building without one."""
     if not (root / "web" / "package.json").is_file():
-        return "web/package.json is missing"
+        return b"", "web/package.json is missing"
     npm = shutil.which("npm")
     if not npm:
-        return "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
+        return b"", "npm is not installed here (the workflow sets Node up when web/ changed; main moved on while it ran?)"
     # `env -i`: the build starts from an empty environment, whatever the sandbox passes on.
     command = [*SANDBOX, "/usr/bin/env", "-i", f"PATH={Path(npm).parent}:/usr/local/bin:/usr/bin:/bin", "CI=true",
                "COPYFILE_DISABLE=1",           # only matters to a Mac's tar, in the tests: no "._" files
-               "/bin/sh", "-c", BUILD_SCRIPT]
+               "/bin/sh", "-c", script]
     try:
         source = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", *webbuild.SOURCE_PATHS],
                                 cwd=root, capture_output=True, check=True).stdout
         # No timeout here: this user may not stop what sudo started. RuntimeMaxSec ends it.
         done = subprocess.run(command, input=source, cwd=root, capture_output=True)
     except (OSError, subprocess.SubprocessError) as err:
-        return f"the build could not run: {err}"
+        return b"", f"the build could not run: {err}"
     if done.returncode:
         step = BUILD_STEPS.get(done.returncode, f"the build's sandbox (exit code {done.returncode}, or it took over {BUILD_WAIT} seconds)")
-        return f"{step} failed:\n{_tail(done.stderr.decode('utf-8', 'replace'))}"
+        return b"", f"{step} failed:\n{_tail(done.stderr.decode('utf-8', 'replace'))}"
+    return done.stdout, ""
+
+
+def build_hosted(out: Path, root: Path = HERE) -> Optional[str]:
+    """Build the public site's page in the SANDBOX into `out`, which is made afresh. None when it worked, else why not."""
+    packed, wrong = _build_in_sandbox(root, HOSTED_BUILD_SCRIPT)
+    if wrong:
+        return wrong
+    try:
+        shutil.rmtree(out, ignore_errors=True)
+        unpack_build(packed, out)
+    except (OSError, ValueError) as err:
+        return f"the build could not be put in {out}: {err}"
+    return None if (out / webbuild.ENTRY).is_file() else f"the build made no {webbuild.ENTRY}"
+
+
+def build_web(root: Path = HERE) -> Optional[str]:
+    """Build web/ in the SANDBOX and put the result in house/static/next/, with its stamp. None when it
+    worked, else why not. A failure here must never stop the release, so nothing is raised."""
+    packed, wrong = _build_in_sandbox(root, BUILD_SCRIPT)
+    if wrong:
+        return wrong
     try:
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp) / "dist"
-            unpack_build(done.stdout, dist)
+            unpack_build(packed, dist)
             head = run("git", "rev-parse", "HEAD", cwd=root)
             webbuild.install(dist, root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
     except (OSError, ValueError, SystemExit) as err:
@@ -467,7 +514,7 @@ def commit_build(root: Path = HERE) -> str:
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0:
         return ""
     source = webbuild.source_id(web_listing(root))
-    run("git", "commit", "-m", f"Build web/ into house/static/next/ ({source[:8]})", cwd=root)
+    run("git", "commit", "-m", f"Build web/ into house/static/next/ ({source[:8]})", "-m", QUIET, cwd=root)
     return run("git", "rev-parse", "HEAD", cwd=root)
 
 
@@ -479,9 +526,29 @@ class BuildFailed(Exception):
         self.why, self.messages = why, messages
 
 
+def push_main(root: Path = HERE, key: str = "") -> "subprocess.CompletedProcess[str]":
+    """Push HEAD to main: with the release key when there is one, else with the job's token.
+
+    The key goes by standard input into an ssh-agent that lives as long as this one push, so it is never in a file or on a
+    command line. The build of web/ has ended by then."""
+    if not key:
+        return subprocess.run(["git", "push", "origin", "HEAD:refs/heads/main"], cwd=root, capture_output=True, text=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        hosts = Path(tmp) / "known_hosts"
+        hosts.write_text(GITHUB_HOST + "\n", encoding="utf-8")
+        ssh = ["ssh", "-F", "none", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+               "-o", f"UserKnownHostsFile={hosts}", "-o", "GlobalKnownHostsFile=none"]
+        done = subprocess.run(
+            ["ssh-agent", "/bin/sh", "-c", 'ssh-add -q - && exec git push "$0" HEAD:refs/heads/main', f"ssh://git@github.com/{REPO}.git"],
+            cwd=root, input=key.strip() + "\n", capture_output=True, text=True, env={**os.environ, "GIT_SSH_COMMAND": shlex.join(ssh)})
+    if done.returncode == 0:
+        print(f"::notice title=Auto Release::{KEY_USED}")
+    return done
+
+
 def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int = PUSH_ATTEMPTS,
                    build: Optional[Callable[[Path], Optional[str]]] = None,
-                   report: Optional[List[Tuple[str, str]]] = None) -> List[Tuple[Entry, str]]:
+                   report: Optional[List[Tuple[str, str]]] = None, key: str = "") -> List[Tuple[Entry, str]]:
     """Stamp each pending fragment on main into its own release commit and push to origin/main.
 
     With `build` (what `build_web` is), also builds the new page when web/ has changed since the build
@@ -524,7 +591,7 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
             tags.append(entry.tag)
             rel_frag = path.relative_to(root).as_posix()
             run("git", "add", "--", "CHANGELOG.md", rel_frag, cwd=root)
-            run("git", "commit", "-m", f"Release {entry.tag}: {entry.title}", cwd=root)
+            run("git", "commit", "-m", f"Release {entry.tag}: {entry.title}", "-m", QUIET, cwd=root)
             commit = run("git", "rev-parse", "HEAD", cwd=root)
             created.append((entry, commit))
 
@@ -541,10 +608,7 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
                 report.extend(notes)
             return []
 
-        pushed = subprocess.run(
-            ["git", "push", "origin", "HEAD:refs/heads/main"],
-            cwd=root, capture_output=True, text=True,
-        )
+        pushed = push_main(root, key)
         if pushed.returncode == 0:
             if report is not None:
                 report.extend(notes + ([("built", built)] if built else []))
@@ -554,7 +618,9 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
         run("git", "reset", "--hard", "--quiet", remote_main, cwd=root)
         if attempt == attempts:
             err_msg = (pushed.stderr or pushed.stdout).strip()
-            raise SystemExit(f"git push failed after {attempts} attempts: {err_msg}")
+            raise SystemExit(f"git push failed after {attempts} attempts: {err_msg}\n"
+                             f"If GitHub refused {'the release key' if key else 'the push because of a rule, there was no release key'}: "
+                             "\"What may reach main\" in docs/agents/shipping.md")
 
     return []
 
@@ -572,7 +638,8 @@ def _commit_for_entry(entry: Entry, root: Path = HERE) -> Optional[str]:
     return commits[0] if commits else None
 
 
-def auto_release(root: Path = HERE, day: Optional[date] = None, build: Optional[Callable[[Path], Optional[str]]] = None) -> List[str]:
+def auto_release(root: Path = HERE, day: Optional[date] = None, build: Optional[Callable[[Path], Optional[str]]] = None,
+                 key: str = "") -> List[str]:
     """CI entry point: stamp any pending fragments on main, build the new page when its source changed
     (when `build` is given), and publish GitHub Releases.
 
@@ -585,7 +652,7 @@ def auto_release(root: Path = HERE, day: Optional[date] = None, build: Optional[
     old build stays.
     """
     report: List[Tuple[str, str]] = []
-    created = stamp_and_push(root=root, day=day, build=build, report=report)
+    created = stamp_and_push(root=root, day=day, build=build, report=report, key=key)
     messages = _publish_all(created, report, root)
     failed = [why for kind, why in report if kind == "failed"]
     if failed:
@@ -669,8 +736,9 @@ def main() -> int:
         return 0
 
     if args.command == "auto":
+        key = os.environ.pop(KEY, "")          # so that no command started from here is handed it
         try:
-            lines = auto_release(root=HERE, day=_parse_cli_date(args.date), build=build_web)
+            lines = auto_release(root=HERE, day=_parse_cli_date(args.date), build=build_web, key=key)
         except BuildFailed as err:
             for line in err.messages:
                 print(line)

@@ -38,6 +38,9 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
   api.py                Lambda handler: the page's /api/* from the table, behind the proxy's secret and the password gate (auth.py; `python3 -m hosted.auth password` makes its hash)
   local.py              The same API on 127.0.0.1, fed by a real poller, for `npm run dev:trial` (`python3 -m hosted.local`, `--lock` for the password gate)
   deploy.py             Makes, updates, rolls back and deletes the site on AWS and Cloudflare, asking first (`python3 -m hosted.deploy --help`; only Miles answers it)
+  autodeploy.py         The steps of `.github/workflows/deploy.yml`, which puts each merge live, and `wait` for after a merge
+  github.yaml           The AWS role that workflow may take (`python3 -m hosted.deploy github` makes it)
+  wrangler/             Cloudflare's wrangler for that workflow, pinned with a lockfile
   check_site.py         Read-only check of the live site and every stream (`python3 -m hosted.check_site`; `--streams` needs no site)
   first.yaml            The $1 budget alert and the bucket for the code, made before template.yaml
   package.py            Lambda bundle of hosted/ + onair/ (`python3 -m hosted.package`)
@@ -47,6 +50,7 @@ hosted/                 Hosted site's backend (epic #33): AWS Lambda + DynamoDB,
 tools/                  Repo guardrails and release tooling (Python 3.14.3 stdlib only)
   dev.py                Verification (offline once web/ is installed), secret scanner, worktrees, pre-commit hook
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
+  protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
 service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
@@ -81,6 +85,7 @@ python3 runtests.py                      # offline test suite in tests/, in para
 python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
 python3 -m hosted.package                # the hosted site's Lambda bundle, in hosted/build/
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
+python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested, 2 not set up)
 python3 -m hosted.check_site --streams   # is every stream https all the way? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
@@ -88,6 +93,7 @@ python3 service.py status                # live dashboard health: running? lates
 python3 service.py wait                  # after a merge: nudge dashboard and wait until latest commit is running
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
+python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs

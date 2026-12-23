@@ -31,9 +31,10 @@ class WorkflowTests(unittest.TestCase):
 
     def test_the_token_is_not_left_on_disk_and_only_the_last_step_is_given_it(self):
         self.assertIn("persist-credentials: false", self.text)
-        self.assertEqual(len(re.findall(r"secrets\.|github\.token", self.text)), 1)
+        self.assertEqual(re.findall(r"secrets\.\w+|github\.token", self.text), ["secrets.GITHUB_TOKEN", "secrets.RELEASE_KEY"])
         last_step = self.text.rsplit("- name:", 1)[1]
         self.assertIn("GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}", last_step)
+        self.assertIn("RELEASE_KEY: ${{ secrets.RELEASE_KEY }}", last_step)
         self.assertIn("run: python3 release.py auto", last_step)
 
     def test_git_gets_the_password_from_the_steps_token_and_stores_nothing(self):

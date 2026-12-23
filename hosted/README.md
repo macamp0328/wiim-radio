@@ -15,6 +15,9 @@ since 22 Dec 2026**: [`docs/going-live.md`](../docs/going-live.md) is Miles's li
 | `template.yaml` | The AWS SAM template: one table, three functions, two schedules, their roles and logs |
 | `first.yaml` | What is made before it: the budget alert and the bucket for the code |
 | `deploy.py` | Makes, changes, takes back and deletes all of it, asking first (not bundled) |
+| `autodeploy.py` | What GitHub does after a merge, and `wait` (not bundled) |
+| `github.yaml` | The role on AWS that GitHub may take for that |
+| `wrangler/` | Cloudflare's wrangler for GitHub, pinned with all it needs |
 | `check_site.py` | Is the live site well? Reads only (not bundled) |
 | `tests/` | Offline tests, run by `python3 dev.py check` |
 
@@ -212,7 +215,9 @@ in Chrome all 13 stations played under the page's content policy with nothing re
 - **`back`** runs an earlier bundle with the template that is live. Every bundle is kept, for that and because AWS fetches
   the running one again when a change has to be put back.
 - **The page** is uploaded by wrangler to a "direct upload" Pages project. Cloudflare does not let such a project be tied to
-  GitHub later; a GitHub workflow that runs the same commands would be the way to automate it.
+  GitHub later, so a workflow of ours does it ("After a merge", below).
+- **Which code is live:** `https://impressivelyadequate.com/build.json` says it to anyone: the commit, and a short name for what each half
+  is made of. `python3 -m hosted.deploy page` alone leaves AWS's name empty, since it does not know it; the next merge then deploys both.
 - **Another domain:** `SITE` in `check_site.py`, `name` in `web/wrangler.jsonc`, and the custom domain in Cloudflare.
 
 Checked on 22 Dec 2026, before the first deploy: `cfn-lint` finds nothing in either template; SAM's own translator turns
@@ -223,6 +228,41 @@ of it (`public.ecr.aws/lambda/python:3.14-arm64`) has the time zones in `/usr/sh
 showed, the same day:** the live runtime works; signing in takes 0.8 s, scrypt included; no station refuses AWS's addresses
 (25 rounds in 25 minutes, none failed); `off` and `on` work; and the account may run only 10 functions at once, so the site
 has no cap of its own until AWS raises that.
+
+## After a merge
+
+`.github/workflows/deploy.yml` starts when `CI` has ended on `main`, and runs the steps of `autodeploy.py`. Miles's set-up is in
+[`docs/going-live.md`](../docs/going-live.md).
+
+| Job | Holds | Does |
+| :--- | :--- | :--- |
+| `plan` | nothing | Takes the newest commit of `main` that passed CI, with the release commits on top of it. Is the site made of anything else than what `build.json` says is live? Then it builds the page in `Auto Release`'s sandbox. |
+| `aws` | the AWS role | AWS's list of changes, `held` or made, then one round of the new poller |
+| `page` | the Cloudflare token | wrangler, then the check from outside for up to two minutes or so. Not well: the page before goes up again (Cloudflare's rollback). |
+| `undo` | the AWS role | Only when AWS changed and the rest did not work: the bundle and the template from before, and the check again |
+
+- **What the site is made of** (`package.py`): the files of the bundle and `template.yaml` for AWS; the built files, `web/functions/` and
+  `web/wrangler.jsonc` for Cloudflare. When either differs, both go up, so that one commit is live everywhere.
+- **Order.** Runs go one at a time. Each chooses its commit when it starts, and never one older than what is live.
+- **What is held** (`held`, `HARMLESS`): all that is not known to be harmless. AWS also lists what only *names* a changed function
+  (its timers' roles, its permissions) as changing: a "dynamic evaluation". Those are let through when the function itself is not
+  replaced, because its name and ARN then stay the same.
+- **AWS lets in** a token from GitHub that says this repository (by number), the environment `public-site`, and `main`; GitHub gives such a
+  token only to a job of that environment. [GitHub's form of the name](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
+  has the owner's and the repository's numbers in it for a repository made after 15 July 2026, as this one was; `deploy.py github` asks GitHub for it.
+  [AWS checks the other two](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) as well.
+- **The role** has no right to make or delete anything, to change the table, a role or a permission. CloudFormation works with the
+  rights of whoever asks (the stack has no service role), so a template cannot widen them, `CAPABILITY_IAM` or not. What it does to functions it may do only
+  [through CloudFormation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-calledvia), so it cannot ask for the API's settings, where the secrets are.
+  **What is left:** code that runs in the function can read them. Whoever can merge to `main` can have them.
+- **Cloudflare's token** can change Pages and nothing else. wrangler is npm code and has to hold it: its version and all it needs are pinned in
+  `wrangler/package-lock.json`, none of its install scripts run, and it is on a computer with no way into AWS. **What is left:** a bad
+  release of one of those packages, taken in when the pin is raised, could put up another page or proxy, and that proxy would see the
+  secret between Cloudflare and AWS. A new version goes in `WRANGLER` (`deploy.py`) and `wrangler/` together; then
+  `npm install --package-lock-only --ignore-scripts` in that folder.
+- **No secret of the site is needed.** Cloudflare's [settings stay from one deployment to the next](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth);
+  if they ever did not, the proxy would answer 503, the check would fail and the page would go back.
+- **What the check cannot see** without the password: songs and schedules. The round of the new poller stands in for the first.
 
 ## What it costs
 
