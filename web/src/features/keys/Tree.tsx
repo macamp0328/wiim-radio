@@ -1,6 +1,7 @@
 /**
- * The Christmas tree sticker (#34): on a key while its station plays mostly Christmas music. A
- * picture only, with no words on screen: the key's spoken name says it.
+ * The Christmas tree sticker (#34): on a key while the song on now is Christmas music, or while
+ * its station has mostly been playing it (#243). A picture only, with no words on screen: the key's
+ * spoken name says it.
  */
 export function Tree() {
   return (

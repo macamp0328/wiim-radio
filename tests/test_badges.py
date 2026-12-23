@@ -134,6 +134,10 @@ class MessiahTests(unittest.TestCase):
                       "Hallelujah Chorus", "Messiah: Comfort Ye... Every Valley", "Messiah: Rejoice Greatly",
                       "Messiah: And the Glory of the Lord", "Messiah: Pastoral Symphony",
                       "Messiah, HWV 56: Part I. There were shepherds abiding in the field",
+                      "Messiah: Thus Saith the Lord", "Messiah: But Who May Abide",
+                      "Messiah: And He Shall Purify", "Messiah: For Behold, Darkness Shall Cover the Earth",
+                      "Messiah: Then Shall the Eyes of the Blind", "Messiah: Come Unto Him",
+                      "Messiah: Sinfony", "Messiah: Overture", "Messiah, Pt. 1", "Messiah: Pt 1",
                       "Messiah: Part 1", "Messiah", "The Messiah", "Messiah, HWV 56 (highlights)",
                       "Handel's Messiah"):
             self.assertTrue(self.merry(title), title)
@@ -144,7 +148,8 @@ class MessiahTests(unittest.TestCase):
         for title in ("Messiah: I Know That My Redeemer Liveth", "Messiah: The Trumpet Shall Sound",
                       "Messiah: Worthy Is the Lamb; Amen", "Messiah: Behold the Lamb of God",
                       "Messiah: He Was Despised", "Messiah: All We Like Sheep", "Messiah: Part II",
-                      "Messiah: Part III"):
+                      "Messiah: Part III", "Messiah: Pt. 2",
+                      "Messiah: Come unto Me"):
             self.assertFalse(self.merry(title), title)
 
     def test_near_misses_that_are_not_handels_messiah(self):
