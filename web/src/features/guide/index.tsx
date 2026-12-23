@@ -45,7 +45,8 @@ const LEAST_WORDS_PX = 30;
 /** How far a finger or the mouse may move (px) on a station's name before it is a drag, not a tap. */
 const TAP_SLOP = 10;
 
-const keyOf = (row: GuideStation, show: Show) => `${row.slot}:${show.start}`;
+/** By the station's name: its key can be another station's after a change of the lineup (#257). */
+const keyOf = (row: GuideStation, show: Show) => `${row.name}:${show.start}`;
 
 /** A station's name, allowed to wrap before a number: "Eclectic / 24", not "Eclectic2 / 4". */
 function breakable(name: string): ReactNode[] {
@@ -88,7 +89,9 @@ export default function Guide({
       shows: [],
     }));
   const drawn = rows.map((row) => row.shows.filter((show) => placeShow(show, from, to)));
-  const lineup = new Map<number, StationRow>(stations.map((s) => [s.slot, s]));
+  /** The station of a row. None while the guide and the page have different lineups (#257). */
+  const stationOf = (row: GuideStation): StationRow | undefined =>
+    stations.find((s) => s.slot === row.slot && s.name === row.name);
 
   // ---- tuning: the same rules and words as the station keys on the deck ----
 
@@ -261,7 +264,7 @@ export default function Guide({
   const zone = zoneName();
   const times = `Times are your ${deviceWord()}'s own${zone ? ` (${zone})` : ''}. A dashed show is a guess.`;
   const card = pick ? showCard(pick.row, pick.show, now) : null;
-  const picking = pick ? lineup.get(pick.row.slot) : undefined;
+  const picking = pick ? stationOf(pick.row) : undefined;
   let head = card?.head ?? 'Tap a show for more';
   let text = times;
   if (card) {
@@ -325,7 +328,7 @@ export default function Guide({
             <span className="guide-corner">{edgeDay || `Now ${shortClock(now)}`}</span>
           </div>
           {rows.map((row, r) => {
-            const station = lineup.get(row.slot);
+            const station = stationOf(row);
             const on = Boolean(station?.playing || station?.tuning);
             return (
               <div
@@ -342,7 +345,7 @@ export default function Guide({
                     latched={on}
                     data-playing={(station && sounds(station)) || undefined}
                     data-tuning={station?.tuning || undefined}
-                    aria-disabled={(station && faded(station)) || undefined}
+                    aria-disabled={!station || faded(station) || undefined}
                     aria-label={`Play ${row.name}`}
                     tabIndex={row.slot === tabName ? 0 : -1}
                     onPointerDown={onNameDown}

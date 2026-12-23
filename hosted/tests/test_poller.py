@@ -161,6 +161,46 @@ class Rounds(unittest.TestCase):
             poller._asking["in turn"].join(5)
         self.assertEqual(asked, ["Three FM"])
 
+    def test_cover_art_is_looked_for_while_turns_are_still_out(self):
+        late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        looked = threading.Event()
+
+        def ask(st):
+            if st is late:
+                self.assertTrue(looked.wait(5))        # a round that looks only afterwards fails here
+                return song("Marionette")
+            return song("Puppet")
+
+        def look(found):
+            looked.set()
+            return "https://example.org/a.jpg"
+
+        done = poller.poll(self.store, [self.one, late], clock=lambda: self.now, ask=ask, look=look)
+        self.assertEqual((done["failed"], done["unwritten"]), ([], []))
+        for st in (self.one, late):                     # and the one that took its turn has its art too
+            self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
+
+    def test_their_art_has_all_the_time_where_no_other_station_wants_any(self):
+        late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        given = []
+        with mock.patch.object(poller, "_find_art", side_effect=lambda store, wanting, look, seconds: given.append(seconds)):
+            poller.poll(self.store, [late], clock=lambda: self.now, ask=lambda st: song("Marionette"), look=lambda f: "")
+            poller._asking["in turn"].join(5)
+            poller.poll(self.store, [self.one, late], clock=lambda: self.now, ask=lambda st: song("Puppet"), look=lambda f: "")
+        self.assertEqual(given, [poller.ART_SECONDS, poller.ART_SECONDS, poller.ART_NEEDS])
+
+    def test_no_second_lookup_is_begun_while_one_is_out_and_it_is_said(self):
+        hang = threading.Event()
+        self.addCleanup(hang.set)
+        out, asked = io.StringIO(), []
+        self.says["One FM"] = song("Puppet")
+        poller._asking["art"] = stuck = threading.Thread(target=hang.wait, args=(5,), daemon=True)
+        stuck.start()
+        with contextlib.redirect_stdout(out):
+            self.round(look=lambda found: asked.append(found) or "")
+        self.assertEqual(asked, [])
+        self.assertIn("still out, so no other is begun", out.getvalue())
+
     def test_a_thread_that_gives_up_is_not_waited_for(self):
         late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")
         began = time.monotonic()

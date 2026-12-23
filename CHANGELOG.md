@@ -11,6 +11,15 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v107 (23 Dec 2026): The guide and the status page follow a station too
+
+- Fixed: when stations change places while a page is open, the show you tapped in the guide, the feed you opened on the
+  status page and a switch the house has begun stay with their station, not with its old key (#257).
+
+## v106 (23 Dec 2026): Shorter rounds on the hosted site
+
+- Changed: the hosted site looks for cover art while it waits its turn at Spinitron, not after, so each round takes less time (#316).
+
 ## v105 (23 Dec 2026): The browser tab's icon takes the station's colour
 
 - New: while something plays, the little key in the browser tab turns the station's colour with its lamp lit, for this phone and for the house. Stopped, it is orange with the lamp dark (#254).
