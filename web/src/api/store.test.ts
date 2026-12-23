@@ -1311,6 +1311,40 @@ describe('a lineup that changes under an open page (#257)', () => {
     expect(audio.log).toHaveLength(played); // the sound never stopped
   });
 
+  it('keeps a house switch that is under way with its station', async () => {
+    const slow = later<Result<never>>();
+    const { store, change, actions } = open({ play: () => slow.promise });
+    await actions.refresh();
+    actions.setMode('house');
+    const pressed = actions.play(2);
+    expect(store.getSnapshot().stations.find((s) => s.tuning)?.name).toBe('KEXP 90.3');
+    change();
+    await actions.refresh();
+    expect(store.getSnapshot().stations.find((s) => s.tuning)?.name).toBe('KEXP 90.3');
+    slow.settle(down());
+    await pressed;
+  });
+
+  it('looks again when the guide is of another lineup than its own', async () => {
+    const row = (name: string, i: number) => ({
+      slot: i + 1,
+      name,
+      state: 'ok',
+      scraped: false,
+      shows: [],
+    });
+    const { store, change, actions } = open({
+      guide: async () => ({ ok: true, data: { now: 1, ready: true, stations: NEW.map(row) } }),
+    });
+    await actions.refresh();
+    change(); // on the server: the page has not looked since
+    await actions.loadGuide();
+    await vi.waitFor(() => expect(store.getSnapshot().stations.map((s) => s.name)).toEqual(NEW));
+    await vi.waitFor(() =>
+      expect(store.getSnapshot().guide.data?.stations.map((s) => s.name)).toEqual(NEW),
+    );
+  });
+
   it('stops a station that has left, and says so', async () => {
     const { store, audio, change, actions } = open();
     await actions.refresh();

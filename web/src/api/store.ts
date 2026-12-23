@@ -537,7 +537,12 @@ export function createStore(options: StoreOptions): Store {
       nextAsk('guide');
       patch.guide = empty();
     }
-    const { phone } = state;
+    const { phone, localSwitching } = state;
+    // The house is still on its way to a station: its new key waits, or none does.
+    if (localSwitching) {
+      const to = answer.stations.find((s) => s.name === localSwitching.name);
+      patch.localSwitching = to ? { ...localSwitching, slot: to.slot } : null;
+    }
     const held = was.find((s) => s.slot === phone.slot);
     if (!held) return { patch, guide };
     const to = answer.stations.find((s) => s.name === held.name);
@@ -654,7 +659,13 @@ export function createStore(options: StoreOptions): Store {
       savedKeys: new Set(data.items.map((i) => songKey(i.title, i.artist))),
       savedCount: data.items.length,
     }));
-  const loadGuide = () => fetchInto('guide', client.guide);
+  const loadGuide = async (): Promise<void> => {
+    await fetchInto('guide', client.guide);
+    // A guide of another lineup than this page's: look now, which puts both right (#257).
+    const here = new Map(state.now?.stations.map((s) => [s.slot, s.name]));
+    const rows = state.guide.data?.stations ?? [];
+    if (rows.some((row) => here.has(row.slot) && here.get(row.slot) !== row.name)) void refresh();
+  };
   const loadStatus = () => fetchInto('status', client.status);
   const loadVersion = () => fetchInto('version', client.version);
 
