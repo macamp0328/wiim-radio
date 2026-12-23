@@ -72,7 +72,7 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   A good answer is `png` or `jpeg` and two equal numbers. Nothing at all means the address is wrong. Where the site has nothing better, take its best and say so in the pull request (KALX's is wide, WMSE's is 128 px).
 - **Traits**: only where it differs. `timing` (`none` for a feed with no start times, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
 - **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
-  - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it.
+  - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it. Any hue is free of the page: only the stations have colour (#228), so there is nothing of the page's to check it against.
   - **lightness**: about 0.6 to 0.85. Take it from a station with a near hue.
   - **pulse**: `breathe` for indie and roots, `beat` livelier, `swing` jazz, `swell` classical, `shimmer` eclectic, `steady` news (with `None` seconds).
   - **place**: the city's real position, never a nudge. The map spreads close cities by itself.

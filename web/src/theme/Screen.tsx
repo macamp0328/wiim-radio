@@ -67,7 +67,7 @@ export function ScreenFrame({
         <AsideSlot.Provider value={slot}>{children}</AsideSlot.Provider>
       </div>
       {bare ? null : (
-        <KeyLink className="screen-back" tone="amber" href={backHref}>
+        <KeyLink className="screen-back" href={backHref}>
           <BackIcon size={20} />
           {backLabel}
         </KeyLink>

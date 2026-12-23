@@ -47,7 +47,7 @@
 }
 
 .status-bad {
-  color: var(--red-deep);
+  color: var(--ink);
 }
 
 .status-hold {

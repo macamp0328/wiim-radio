@@ -179,7 +179,7 @@
 }
 
 .saver-route-signal {
-  stroke: var(--red-hot);
+  stroke: var(--st-neon); /* the route is the station's */
   stroke-width: 2.5;
   stroke-dasharray: 10 8;
 }
@@ -206,7 +206,7 @@
 }
 
 .saver-door {
-  fill: var(--amber);
+  fill: var(--led-amber); /* a lit window */
 }
 
 /* The words' halo is the faceplate, which is what lies under them here (the map's is its panel). */
@@ -275,7 +275,7 @@
 }
 
 /*
- * How many are listening (#278): a small pink bubble off the face's bottom right, on the button and
+ * How many are listening (#278): a small cream bubble off the face's bottom right, on the button and
  * not on the face, so it stands still while the face sings.
  */
 .saver-spot {
@@ -304,7 +304,7 @@
   padding: 0 3px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 999px;
-  background: var(--pink);
+  background: var(--key-cream);
   color: var(--ink);
   font: 400 max(var(--text-2), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label);
   text-align: center;
@@ -541,7 +541,7 @@
   align-items: center;
   padding: 0 9px;
   border-right: var(--border) solid var(--ink);
-  background: var(--amber);
+  background: var(--key-cream);
   color: var(--ink);
   font: 400 var(--text-1) / 1 var(--font-name);
   white-space: nowrap;
@@ -563,7 +563,7 @@
 }
 
 .saver-crawl b {
-  color: var(--amber);
+  color: var(--led-amber);
   font-weight: 400;
 }
 
@@ -605,7 +605,7 @@
 }
 
 .saver-entry:active {
-  background: var(--amber);
+  background: var(--key-cream);
   color: var(--ink);
 }
 
@@ -902,13 +902,13 @@
 @keyframes saver-hunt {
   0% {
     box-shadow:
-      0 0 0 var(--saver-white) var(--amber),
+      0 0 0 var(--saver-white) var(--key-cream),
       0 0 0 var(--saver-edge) var(--ink),
-      0 0 0 var(--saver-edge) var(--amber);
+      0 0 0 var(--saver-edge) var(--key-cream);
   }
   100% {
     box-shadow:
-      0 0 0 var(--saver-white) var(--amber),
+      0 0 0 var(--saver-white) var(--key-cream),
       0 0 0 var(--saver-edge) var(--ink),
       0 0 0 calc(4 * var(--saver-edge)) transparent;
   }

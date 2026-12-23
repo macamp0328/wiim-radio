@@ -17,27 +17,40 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 | Tray | `#d9c79f` | The well the station keys sit in |
 | Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |
 | Paper | `#fbf4dc` | The handwritten Last 10 sheet |
-| Cream key | `#fff8e6`, pressed side `#b9a77f` | Plain keys (More, Last 10, Share) |
+| Cream key | `#fff8e6`, pressed side `#b9a77f` | Every page key but Stop |
+| Switch, not chosen | `#c9b88f` | The side of House or This phone that is not chosen; the chosen one is white and pressed in |
 | White well | `#fffdf6` | Logo squares |
 | Dark well | `#11150f` | Song boxes and readouts |
 | Readout green | `#b6ff4a` | Song titles in a dark well |
 | Readout teal | `#7fe0d4` | Artists in a dark well |
 | Readout cream | `#ffd9b0` | A programme in a dark well, where a song would be green |
 | Readout sand | `#c9b8a4` | The line under a programme |
-| Pink | `#ff7be9` | Saved, the listener bubble, the Screensaver key |
-| Pink, deep | `#b2409f` | The side of a pink key |
-| Amber | `#ffb347`, deep `#c77f1e` | The chosen side of House or This phone, tuning rings |
-| Teal | `#8fe3d6`, deep `#3f9c90` | The Guide key |
-| Red | `#ff6a4d`, deep `#b3321c`, hot `#ff3b1f` | Stop, the lamp of the playing key |
+| Red | `#6b1a1f`, side `#33090d` | Stop, and nothing else. Faded, it is laid at 18 per cent |
 | Sign, unlit | `#3d2c36`, rim `#56424d`, letters `#8b7681` | The ON AIR light when dark. The sketch's letters (`#6b5661`) were 1.9 to 1 on the plate; these are 3 to 1 |
-| LED | green `#35d46a`, amber `#ffb347`, red `#ff3b1f`, off `#6a5560` | Status lamps (amber and red are the page's own) |
+| LED | green `#35d46a`, amber `#ffb347`, red `#ff3b1f`, off `#6a5560` | Lamps, the Guide's line at now, a lit window |
 | Soft ink | `#4a3a2e` | Small type that is not quite ink: the show line, hints |
 | Faded ink | `#5a4a55` | Type on a key that cannot be pressed now |
 | Faded well | `#45443a` | The song box of such a key |
 | Groove | `#ece2c4` | An empty progress bar |
-| Pale notes | amber `#ffe2ad`, red `#ffd0c4`, green `#c9efcf` | A note that something needs a look, failed, or is well |
-| Saved | `#ffc2dc`, side `#c96a94`, heart `#ff3b6b` | A latched Save key |
+| Pale notes | amber `#f8e3b9`, red `#ffd0c4`, green `#c9efcf` | A note that something needs a look, failed, or is well |
+| Saved | white `#fffdf6`, heart ink | A latched Save key |
+| Handwritten times | `#7d2316` | Times and short notes on paper |
 | Focus | `#1f5fff` | The ring round what the keyboard is on (the sketches draw none) |
+
+### Only the stations have colour
+
+Miles's pick (#228): a colour you see means that station. A colour of the page's own is one of two
+things:
+
+- **a neutral**: OKLab chroma under 0.07 (the creams, the tray, ink);
+- **or far from every station there could be**: OKLab distance times 100 of at least 15 from the
+  key face, lip, side and light of a station of any hue, at lightness 0.55 to 0.9.
+
+Not counted, because they are small and mean the same on every station: **lamps** (and a lit window),
+**words on the dark readouts** and the **keyboard's focus ring**. Pictures (the faces, the Santa hat,
+the Christmas tree) are drawings, not colours of the page, and the tab's and app's icon keeps #254's
+pick. `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
+colour that is not counted is used for anything else, or when something but Stop takes the red.
 
 ### Shades
 
@@ -111,7 +124,7 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 | Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. A text with nothing under it (a feed's note, a programme with no host) has all three. 62 px and three lines of song at the page heights where that keeps the rows close |
 | Logo square | 24 px on a key, radius 7; 50 px in the strip, radius 12; border 2 px. The inside corner is 22% of the inside width, the corner an app icon is drawn with, so a logo with corners of its own nests |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
-| Listener bubble | 22 px high, pink, border 2 px, at the key's top right corner (the Christmas tree has the top left) |
+| Listener bubble | 22 px high, cream, border 2 px, at the key's top right corner (the Christmas tree has the top left) |
 | Plain keys | Border 3 px, radius 12. The More key has a 9 px side and presses 4 px; the small keys in a list row have a 2 px border, radius 10 and a 5 px side; the bottom keys have a 13 px side and a soft shadow under them |
 | Tray | Border 3 px, radius 18; scrolls with no scrollbar; 10 px above the first row, 8 at the sides; a shade 10 px deep at its top edge and 30 px at its foot |
 | Bottom keys | 46 px high, five across |
@@ -139,7 +152,7 @@ hold it, and it keeps its open mouth.
 
 ### The listener number by a station
 
-On the map and the screensaver: the key's pink bubble made smaller, 15 px (more on a big
+On the map and the screensaver: the key's listener bubble made smaller, 15 px (more on a big
 screensaver map), at a bottom corner of the chip or face, under the letters or eyes. The right
 corner, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
 (`features/map/counts.ts`). It does not move and takes no taps.

@@ -321,7 +321,7 @@
 /* Amber rings while it tunes, edged in ink so that they read on any colour of key. */
 .stkey[data-tune="tuning"] .stkey-lamp::before,
 .stkey[data-tune="tuning"] .stkey-lamp::after {
-  border: var(--border) solid var(--amber);
+  border: var(--border) solid var(--led-amber);
   box-shadow:
     0 0 0 var(--border-fine) var(--ink),
     inset 0 0 0 var(--border-fine) var(--ink);
@@ -335,7 +335,7 @@
 /* Two red rings at the lock. */
 .stkey[data-tune="locking"] .stkey-lamp::before,
 .stkey[data-tune="locking"] .stkey-lamp::after {
-  border: var(--border-mid) solid var(--red-hot);
+  border: var(--border-mid) solid var(--led-red);
   animation: tune-ring 0.48s ease-out both;
 }
 
@@ -533,7 +533,7 @@
   left: -1.5px;
   width: 3px;
   border-radius: 2px;
-  background: var(--red-hot);
+  background: var(--ink); /* the needle */
   box-shadow: 0 0 0 var(--border-fine) var(--ink);
   transform-origin: 50% 100%;
 }
@@ -548,7 +548,7 @@
   margin-left: -5.5px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 50%;
-  background: var(--red-hot);
+  background: var(--ink); /* the needle */
   content: "";
 }
 

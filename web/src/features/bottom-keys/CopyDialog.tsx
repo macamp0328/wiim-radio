@@ -63,7 +63,7 @@ export function CopyDialog({ text, onClose }: { text: string; onClose: () => voi
       <h2>Share link</h2>
       <textarea ref={area} readOnly aria-label="Share message" value={text} />
       <div className="bk-copy-keys">
-        <Key tone="teal" depth="low" onClick={() => void copy()}>
+        <Key depth="low" onClick={() => void copy()}>
           Copy
         </Key>
         <Key depth="low" onClick={() => done.current()}>

@@ -119,7 +119,6 @@ function LockPanel({ lock }: { lock: Lock }) {
           />
           <Key
             type="submit"
-            tone="amber"
             className="lock-go"
             aria-busy={busy || undefined}
             data-pressed={busy ? 'true' : undefined}

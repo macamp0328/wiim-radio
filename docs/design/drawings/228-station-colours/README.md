@@ -1,6 +1,6 @@
 # A station's colour means that station (#228)
 
-> **Where it stands:** **Not picked.** The drawer's pick is A. It affects every later look, so ask about this one first.
+> **Where it stands:** **A. Built** (Miles, 23 Dec 2026). The rule is in [`tokens.md`](../../tokens.md), "Only the stations have colour". These pictures show the thirteen stations and the layout of that day.
 >
 > Issue [#228](https://github.com/macamp0328/wiim-radio/issues/228). To touch the options, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. "Touch" below means the buttons there.
 

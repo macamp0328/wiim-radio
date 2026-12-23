@@ -90,7 +90,7 @@ describe('Key', () => {
 
   it('can be a link, for a key that goes to another screen', () => {
     render(
-      <KeyLink href="#/more" tone="amber">
+      <KeyLink href="#/more" tone="white">
         Back to More
       </KeyLink>,
     );

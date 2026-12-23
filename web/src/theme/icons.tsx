@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 // The icon set: one ink line, round ends, on a 24 by 24 grid. Everything stays inside 2.5 to 21.5,
-// so icons beside each other look the same size. An icon is never filled at rest; the heart fills
-// when a song is saved, and Play is red because it is a small lamp of its own.
+// so icons beside each other look the same size. An icon is never filled at rest, but for Play's
+// triangle; the heart fills when a song is saved.
 //
 // They are decoration: the key or row they sit in carries the name (aria-label or text). See them
 // together on the bench (#/bench/theme). The app icon is drawn separately, in web/icons/.
@@ -29,7 +29,7 @@ function Icon({
       width={size}
       height={size}
       fill="none"
-      stroke="var(--ink)"
+      stroke="var(--icon, var(--ink))"
       strokeWidth={line}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -39,13 +39,13 @@ function Icon({
   );
 }
 
-/** Save. Fills pink once the song is saved. */
+/** Save. Fills dark once the song is saved. */
 export function HeartIcon({ filled = false, size }: IconProps & { filled?: boolean }) {
   return (
     <Icon size={size}>
       <path
         d="M12 20.5C5 15.5 3 12 3 8.8 3 6 5.1 4 7.7 4c1.7 0 3.3.9 4.3 2.4C13 4.9 14.6 4 16.3 4 18.9 4 21 6 21 8.8c0 3.2-2 6.7-9 11.7Z"
-        fill={filled ? 'var(--heart)' : 'none'}
+        fill={filled ? 'var(--ink)' : 'none'}
       />
     </Icon>
   );
@@ -86,11 +86,11 @@ export function StopIcon({ size }: IconProps) {
   );
 }
 
-/** Play, in the lamp's red. */
+/** Play. */
 export function PlayIcon({ size }: IconProps) {
   return (
     <Icon size={size}>
-      <path d="M7.5 5v14l12-7Z" fill="var(--red-hot)" />
+      <path d="M7.5 5v14l12-7Z" fill="var(--ink)" />
     </Icon>
   );
 }

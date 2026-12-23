@@ -1,8 +1,11 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { type StationLook, stationStyle } from './station';
 
-/** Plain plastic: cream, teal (Guide), red (Stop), amber (Back, the chosen side), pink (saved). */
-export type KeyTone = 'cream' | 'teal' | 'red' | 'amber' | 'pink';
+/**
+ * Plain plastic. Only the stations have colour (#228): a page key is `cream`, `red` is Stop's
+ * alone, `white` is a latched Save and `ink` a key that asks to be pressed again or to try again.
+ */
+export type KeyTone = 'cream' | 'red' | 'white' | 'ink';
 
 /**
  * How deep the key is.
