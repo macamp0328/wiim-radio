@@ -63,7 +63,13 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
 **4. The entry** in `STATIONS`, at its place in slot order. Copy one with the same `feed` and change every field:
 
 - **`name`**: call sign and frequency (`WPRB 103.3`), for good.
-- **`logo`**: a square PNG or JPEG of 150 px or more from the station's site, over `https`.
+- **`logo`**: a square PNG or JPEG of 150 px or more from the station's site, over `https`. Look in its page's source for `apple-touch-icon` and `icon`; never guess an address. **No check asks for it**, so do it by hand, and look at the picture (`<scratch>` is a folder outside the repository):
+
+  ```bash
+  curl -sfL -o <scratch>/logo <logo-url> && sips -g format -g pixelWidth -g pixelHeight <scratch>/logo
+  ```
+
+  A good answer is `png` or `jpeg` and two equal numbers. Nothing at all means the address is wrong. Where the site has nothing better, take its best and say so in the pull request (KALX's is wide, WMSE's is 128 px).
 - **Traits**: only where it differs. `timing` (`none` for a feed with no start times, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
 - **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
   - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it.
@@ -72,7 +78,7 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   - **place**: the city's real position, never a nudge. The map spreads close cities by itself.
   - **frequency**: looked up, never read from the name.
 
-**5. What is known**: add its line to `KNOWN` in `tests/test_traits.py`, by hand from what you measured, not copied from the entry.
+**5. What is known**: add its line to `KNOWN` in `tests/test_traits.py`, by hand from what you measured, not copied from the entry. `FACTS` above it names the columns; what nobody measured is `"unknown"`.
 
 ## Remove
 
@@ -111,7 +117,7 @@ python3 -m hosted.check_site --streams
 
 `--check` has to say `ok` for the station's song or programme and for its schedule. "Nothing reported" now and then is normal between songs; run it again.
 
-**2. Look at it.** `python3 dashboard.py --trial` prints its address. In `/api/now` the station has a `look`, and a song, a programme or a note. Stop the trial when you are done.
+**2. Look at it.** `python3 dashboard.py --trial` prints its address. In `/api/now` the station has a `look`, and a song, a programme or a note. Leave it running for the next step, then stop it with Ctrl-C (from a script: `kill <its process id>`, since a program started in the background ignores Ctrl-C).
 
 **3. The colour is Miles's, by eye.** With the trial running, one choice for each colour that could do:
 
@@ -119,7 +125,7 @@ python3 -m hosted.check_site --streams
 cd web && npm run shots:tray -- --port=<port> "A" "B: WPRB=205/0.78"
 ```
 
-Show him `web/.shots/tray/*-phone.png` with your pick. A station that comes back in its old colour, or moves, needs no question unless its hue changed.
+The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png` with your pick. A station that comes back in its old colour, or moves, needs no question unless its hue changed.
 
 **4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/`. When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that.
 
