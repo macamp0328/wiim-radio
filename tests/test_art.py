@@ -1,7 +1,8 @@
 """The cover art matcher scored against real plays: 95 songs the stations without art of their own
 had played on 22 Dec 2026, with what MusicBrainz answered for each (tests/art_plays.json, trimmed
 to what the matcher reads; no images). `sleeve` is the release group that should be shown, "" for
-none. A change to the matching that moves any of them has to be looked at, sleeve by sleeve."""
+none. A change to the matching that moves any of them has to be looked at, sleeve by sleeve.
+`remixes` are plays of 23 Dec 2026 whose feed named a remix, kept apart from that score."""
 import json
 import unittest
 from pathlib import Path
@@ -36,6 +37,11 @@ class RealPlays(unittest.TestCase):
 
     def test_every_play_gets_the_sleeve_it_should_or_none(self):
         for play in DATA["songs"]:
+            with self.subTest(f"{play['artist']}: {play['title']}"):
+                self.assertEqual(self.found(play), play["sleeve"])
+
+    def test_a_remix_gets_its_own_sleeve_or_none(self):
+        for play in DATA["remixes"]:
             with self.subTest(f"{play['artist']}: {play['title']}"):
                 self.assertEqual(self.found(play), play["sleeve"])
 

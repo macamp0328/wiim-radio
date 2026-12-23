@@ -217,7 +217,7 @@ STATIONS: List[Station] = [
     Station(13, "104.5 Dave FM", "Helena", "Hits / variety", "64k AAC",
             "https://ice6.securenetsystems.net/KIMOHD2", "securenetsystems", "streamdb4web/KIMOHD2",
             "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
-            traits={**_look(43, 0.78, "beat", 1.6, 46.59, -112.04, "America/Denver", 104.5, own_signal=YES), "platform": "SecureNet Systems", "timing": "start_only", "guide": "one_programme",
+            traits={**_look(43, 0.78, "beat", 1.6, 46.59, -112.04, "America/Denver", 104.5, own_signal=YES), "platform": "SecureNet Systems", "timing": "start_only", "guide": "one_programme", "art_first": "lookup",
                     "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML")}),
     Station(14, "WMSE 91.7", "Milwaukee", "Eclectic", "128k MP3",
             "https://wmse.streamguys1.com/wmselivemp3", "spinitron", "WMSE",

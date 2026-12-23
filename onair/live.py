@@ -157,19 +157,24 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
 
 
 def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: Iterable[dict] = (),
-                cover: str = "") -> dict:
+                cover: Optional[str] = "") -> dict:
     """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
     is for (now). A song long over (`song_is_over`) gives way to `after_the_song`. `worn` is the
     station's badges, as `badges.station_badges` said from its song log, to which the song on the
     card may add one (`badges.with_song_on`), and `cover` the art looked
-    up (art.py) for the song in `entry`, used only where the card still shows that song with none
-    of its own."""
+    up (art.py) for the song in `entry`, used only where the card still shows that song and
+    `art.subject` still asks for one: it has none of its own, or its station's comes second. There
+    a `cover` of None, not found out yet, keeps the station's picture off the card for art.HOLD
+    seconds from when the song was first heard, so that a wrong one does not show first."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
     if song_is_over(info, entry.get("since"), at):
         info = after_the_song(on)
-    if cover and art.subject(st, info):
-        info = {**info, "art": cover}
+    if art.subject(st, info):
+        if cover:
+            info = {**info, "art": cover}
+        elif cover is None and info.get("art") and at - (entry.get("since") or 0) < art.HOLD:
+            info = {key: value for key, value in info.items() if key != "art"}
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "page_quality": st.page_quality, "url": st.page_url, "logo": st.logo,
             "look": st.look(),
@@ -328,8 +333,9 @@ class NowPlayingCache:
             self._badges[st.slot] = []
         return self._badges[st.slot]
 
-    def _cover(self, st: Station) -> str:
-        """The art found for the song on the station's card, or "". Call it with the lock held."""
+    def _cover(self, st: Station) -> Optional[str]:
+        """The art found for the song on the station's card, "" for none, or None while it is looked
+        for. Call it with the lock held."""
         entry = self._entries.get(st.slot)
         if not (self.finder and entry):
             return ""

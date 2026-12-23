@@ -72,6 +72,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("artist_is", "artist",
           "Who the feed means by a piece's artist: the performer, or the composer (classical music).",
           ("performer", "composer"), "performer", read_by="art.subject, which looks no art up for a composer"),
+    Trait("art_first", "cover",
+          "Whose cover art goes on a card: the station's own, or the one looked up, with the station's as the "
+          "fallback, for a station that has sent another record's sleeve.",
+          ("station", "lookup"), "station", read_by="art.subject and live.station_row"),
     Trait("stream_text", "text",
           "What the text inside the audio stream carries: the song, nothing, or something else.",
           ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),
