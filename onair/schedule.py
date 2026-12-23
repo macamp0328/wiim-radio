@@ -25,6 +25,7 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -848,13 +849,13 @@ def parse_spinitron(rows, call: str) -> List[Show]:
 
 
 def fetch_spinitron(st: Station, now: float) -> List[Show]:
-    named = re.match(r"[A-Z]{3,4}\b", st.name)          # Spinitron knows a station by its call sign
-    if not named:
+    call = st.trait("spinitron")
+    if not call:
         return []
     zone = ZoneInfo(st.trait("feed_zone") or "America/New_York")
     first, last = (datetime.fromtimestamp(t, zone).strftime("%Y-%m-%dT%H:%M:%S") for t in span(now, GUIDE_SLOW_SECONDS))
-    address = f"https://spinitron.com/{named.group(0)}/calendar-feed?start={first}&end={last}"
-    return parse_spinitron(_ask_gently("spinitron.com", address, SPINITRON_GAP), named.group(0))
+    address = f"https://spinitron.com/{urllib.parse.quote(call)}/calendar-feed?start={first}&end={last}"
+    return parse_spinitron(_ask_gently("spinitron.com", address, SPINITRON_GAP), call.upper())
 
 
 def parse_wxyc(data: dict) -> List[Show]:
@@ -924,7 +925,7 @@ GUIDES: Dict[str, Reader] = {
     "spinitron": Reader(fetch_spinitron, "The station's calendar on Spinitron", every=GUIDE_SLOW_SECONDS,
                         limit="It is read every six hours, so a late change of DJ may not show."),
     "wxyc": Reader(fetch_wxyc, "The station's own playlist feed",
-                   limit="The station publishes nothing ahead: only the show on air and those just before it."),
+                   limit="The station publishes nothing ahead, and a new DJ can take up to half an hour to show."),
     "one_programme": Reader(fetch_one_programme, "One programme around the clock", every=GUIDE_SLOW_SECONDS),
 }
 

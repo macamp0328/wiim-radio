@@ -88,6 +88,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("guide", "guide",
           "Which reader in schedule.GUIDES gives the station's programme schedule. Empty when it has none.",
           None, "", read_by="schedule.Guide, for the cards and the guide grid"),
+    Trait("spinitron", "spinitron",
+          "The station's call sign as Spinitron's addresses write it, such as KALX. Stated, never read out of the "
+          "station's name, which may be reworded. Needed by the spinitron guide.",
+          None, "", read_by="schedule.fetch_spinitron"),
     Trait("scraped", "scraped",
           "Whether the information is read from a web page, which breaks when the site is redesigned.",
           (YES, NO), NO, read_by="the status page"),
@@ -174,6 +178,8 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
         out += _look_problems(name, plain)
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
+    if value(stated, [b for b in bundles if b in BUNDLES], "guide") == "spinitron" and not value(stated, (), "spinitron"):
+        out.append("the spinitron guide needs the spinitron trait, the station's call sign there")
     return out
 
 

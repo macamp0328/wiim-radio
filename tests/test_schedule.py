@@ -16,8 +16,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import schedule                      # noqa: E402
-from onair.stations import Station         # noqa: E402
+from onair import schedule, traits              # noqa: E402
+from onair.stations import STATIONS, Station    # noqa: E402
 
 HOUR = 3600
 
@@ -883,8 +883,10 @@ class SpinitronTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def kalx(self):
-        return station("spinitron", "America/Los_Angeles", name="KALX 90.7")
+    def kalx(self, call: str = "KALX"):
+        st = station("spinitron", "America/Los_Angeles", name="Berkeley college radio")
+        st.traits["spinitron"] = call
+        return st
 
     def test_the_calendar_in_the_station_s_time_and_over_midnight(self):
         shows = schedule.tidy(schedule.parse_spinitron(self.ROWS, "KALX"), NOW)
@@ -900,8 +902,15 @@ class SpinitronTests(unittest.TestCase):
 
     def test_a_station_with_no_call_sign_asks_nothing(self):
         with mock.patch.object(schedule.nowplaying, "http_json") as asked:
-            self.assertEqual(schedule.fetch_spinitron(station("spinitron", name="The Current"), NOW), [])
+            self.assertEqual(schedule.fetch_spinitron(station("spinitron", name="KALX 90.7"), NOW), [])
         asked.assert_not_called()
+
+    def test_a_station_using_this_guide_has_to_state_its_call_sign(self):
+        self.assertTrue(traits.problems({"guide": "spinitron"}))
+        self.assertEqual(traits.problems({"guide": "spinitron", "spinitron": "KALX"}), [])
+        for st in STATIONS:
+            if st.trait("guide") == "spinitron":
+                self.assertTrue(st.trait("spinitron"), st.name)
 
     def test_two_stations_are_asked_ten_seconds_apart(self):
         with mock.patch.object(schedule.nowplaying, "http_json", return_value=[]), \
@@ -909,7 +918,7 @@ class SpinitronTests(unittest.TestCase):
                 mock.patch.object(schedule.time, "sleep") as waited:
             schedule.fetch_spinitron(self.kalx(), NOW)
             waited.assert_not_called()
-            schedule.fetch_spinitron(station("spinitron", name="WKCR 89.9"), NOW)
+            schedule.fetch_spinitron(self.kalx("WKCR"), NOW)
         waited.assert_called_once_with(schedule.SPINITRON_GAP)
 
     def test_a_refusal_is_not_asked_again_for_a_day(self):
