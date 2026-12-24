@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v142 (24 Dec 2026): Sharper covers
+
+- Changed: where a station names a very small cover kept by Apple or the Internet Archive, the page asks for the larger copy, and shows the small one if the larger is not there (#341).
+
 ## v141 (24 Dec 2026): A killed design check closes its browser
 
 - Fixed: a design check that was stopped partway (a timeout, a stopped session, even `kill -9`) left its hidden Chrome running at full speed. It now closes, with its temporary folder, however the check ends, and another check that is running is left alone. The other scripts that start a hidden Chrome do the same (#380).
