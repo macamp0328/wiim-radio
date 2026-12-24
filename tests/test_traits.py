@@ -44,6 +44,7 @@ KNOWN = {
     "WXPN 88.5": (88.5, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
     "KALX 90.7": (90.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "spinitron", "unknown"),
     "WNXP 91.1": (91.1, "n/a", "none", "sometimes", "artist-title", "performer", "no", "", "wnxp", "unknown"),
+    "The Drop 104.7": (104.7, "n/a", "none", "unknown", "title-hyphen-artist", "performer", "no", "", "one_programme", "unknown"),
     "KCRW Eclectic24": (89.9, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "", "one_programme", "unknown"),
     "WFUV 90.7": (90.7, 60, "start_only", "sometimes", "artist-title", "performer", "yes", "", "wfuv", "unknown"),
     "WBGO 88.3": (88.3, 50, "start_and_length", "not_seen", "title-artist", "performer", "no", "NPR Cadence", "cadence", "unknown"),

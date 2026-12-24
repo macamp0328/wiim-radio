@@ -81,6 +81,7 @@ RECORDS: Dict[str, Picks] = {
     "KALX 90.7": _read(HOSTED, nobody=("overnights",), talk_hosts=("Campus Podcasts",),
                        not_people=("Campus Podcasts", "DJ Trainee", "KALX Overnights", "Rotating DJ")),
     "WNXP 91.1": _read(NEVER),
+    "The Drop 104.7": _read(NEVER),
 }
 
 

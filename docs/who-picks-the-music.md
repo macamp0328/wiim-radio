@@ -15,7 +15,8 @@ more could look: [`design/drawings/274-who-picks/`](design/drawings/274-who-pick
   and The Current.
 - **WXYC** can be told as it happens (its playlist names the DJ), **WNCU** only overnight.
 - **WUNC** is mostly talk.
-- **Nobody says, for any hour, anything we could stand on:** WFMT, WKCR, WXPN, WYEP, WNXP and 104.5 Dave FM.
+- **Nobody says, for any hour, anything we could stand on:** WFMT, WKCR, WXPN, WYEP, WNXP, 104.5 Dave FM and
+  The Drop.
 
 ## What counts
 
@@ -31,7 +32,7 @@ A station that calls itself **freeform** counts: the word means that
 General claims about a station ("handcrafted curation", "hosts curate a music experience") do not count:
 they do not say who chooses the songs.
 
-## The 17 stations
+## The 18 stations
 
 Hours are the station's own time, from its regular weekly schedule as On Air's guide reads it
 (`onair/schedule.py`). Christmas week moves some of them. "Playlist" is empty everywhere, so it has no column.
@@ -55,6 +56,7 @@ Hours are the station's own time, from its regular weekly schedule as On Air's g
 | WXPN, Philadelphia | | All hours. Daytime has named hosts; "WXPN Overnight" is described only as a curated mix from its library | Music; some interview shows | 1, 16 |
 | KALX, Berkeley | DJ shows | "Overnights", about 2 or 3am to 7am | Music; short campus talk (Tue and Thu 9am) | 1, 17 |
 | WNXP, Nashville | | All hours. Daytime has named hosts; "Music Mix" at night has none | Music | 1, 18 |
+| The Drop, Denver | | All hours. It has named hosts, some of them DJs; nobody says who chooses the songs | Music | 19 |
 
 ## Sources
 
@@ -81,6 +83,9 @@ All read on 24 Dec 2026. "Station" means the station's own words; they are a cla
 18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/), and "handpicked music": general
     claims, so they do not count. Nothing else read says the hosts choose the songs (the Nashville Scene's
     article on the launch refused the request and was not read).
+19. Reporting: [it plays the songs its listeners ask for](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/)
+    (seen in search results, not opened). Its own site turns AI programs away in its `robots.txt`; its page of shows had been read
+    before that was noticed, and names hosts but not who chooses.
 
 ## What On Air could tell by itself
 
@@ -117,7 +122,7 @@ Nobody has been contacted. #253 keeps the older ones.
 
 | Station | Question |
 | --- | --- |
-| All with hosts and a rotation (KUTX, KEXP, The Current, WXPN, WYEP, WNXP, WNCU by day) | How much of an hour does the host choose? |
+| All with hosts and a rotation (KUTX, KEXP, The Current, WXPN, WYEP, WNXP, The Drop, WNCU by day) | How much of an hour does the host choose? |
 | KUTX, The Current, WXPN, WYEP, WNXP, WWOZ | Are the night hours live, recorded by a person earlier, or a playlist? Who builds it? |
 | KEXP | Are the night shows live or recorded? (Its DJs programme their shows either way.) |
 | WXYC, KALX, KXLU | What plays when no DJ is on, and over winter and summer breaks? Are the archive hours whole past shows? |
