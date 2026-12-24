@@ -24,3 +24,8 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798128216, "show": "Celia Gregory", "seconds": 165, "right": 0, "counted": true, "stream": -10}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798125991, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798125982, "seconds": 2389, "right": 2389}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798136151, "show": "", "seconds": 1306, "right": 1306}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798137470, "show": "", "seconds": 485, "right": 452, "counted": true, "stream": -10, "card": 19}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798137956, "show": "", "seconds": 593, "right": 566, "counted": true, "stream": -10, "card": 14}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798136159, "seconds": 9.9}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798136149, "seconds": 2389, "right": 2389}
