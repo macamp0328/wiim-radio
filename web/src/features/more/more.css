@@ -67,3 +67,10 @@
   font-size: var(--text-4);
   text-transform: uppercase;
 }
+
+.sounds-note {
+  flex: none;
+  width: 24px; /* as wide as the picture on the rows beside it */
+  font: 400 var(--text-7) / 19px var(--font-name);
+  text-align: center;
+}

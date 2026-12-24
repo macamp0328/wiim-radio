@@ -4,6 +4,7 @@
 import { type FormEvent, useEffect, useRef } from 'react';
 import { SITE_NAME, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir } from '../../api';
 import { Key, Led, Panel, useReducedMotion } from '../../theme';
+import { playSound, readySound } from '../../theme/sounds';
 import './auth.css';
 import { createStirrer, type Stirrer } from './stir';
 import { FIELD_ID, type Lock, type LockSays } from './useLock';
@@ -76,7 +77,15 @@ function LockPanel({ lock }: { lock: Lock }) {
         // The session ran out while this phone was playing. The sound goes on, so Stop has to be here.
         <div className="lock-on">
           <span className="lock-station">{playing.name} is playing</span>
-          <Key tone="red" depth="low" onClick={() => void actions.stop()}>
+          <Key
+            tone="red"
+            depth="low"
+            onPointerDown={readySound}
+            onClick={() => {
+              playSound('stop');
+              void actions.stop();
+            }}
+          >
             Stop
           </Key>
         </div>

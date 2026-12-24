@@ -22,6 +22,7 @@ import { createClient } from '../../api/client';
 import { createSampleServer } from '../../api/sample';
 import { createStore } from '../../api/store';
 import { readCss } from '../../theme/readCss';
+import * as sounds from '../../theme/sounds';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, StationKey, TAP_MS } from './StationKey';
 import { ems, nameEms, shortName, showOn, songBox, spokenName } from './what';
@@ -444,6 +445,19 @@ describe('the long press', () => {
     fireEvent.click(key);
     return kept;
   };
+
+  it('clicks only for a tap: not for a hold, a slide, or Enter held down (#190)', () => {
+    const heard = vi.spyOn(sounds, 'playSound');
+    sample('house');
+    pressFor(keyOf(3), 100);
+    expect(heard.mock.calls).toEqual([['key']]);
+    heard.mockClear();
+    pressFor(keyOf(3), TAP_MS + 50);
+    pressFor(keyOf(3), 100, 'touch', LONG_PRESS_SLOP + 1);
+    expect(heard).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(keyOf(3), { key: 'Enter', repeat: true })).toBe(false);
+    heard.mockRestore();
+  });
 
   it('takes a press for a tap up to 300 ms, and for nothing at all after that', () => {
     const s = withStore('house');

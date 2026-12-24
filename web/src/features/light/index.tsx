@@ -1,8 +1,9 @@
 import { type CSSProperties, useRef } from 'react';
 import { stationStyle, useReducedMotion } from '../../theme';
+import { playSound, readySound } from '../../theme/sounds';
 import { useTunedOnAir } from '../tuning';
-import { knock, moves } from './knock';
 import './light.css';
+import { moves } from './moves';
 import { pulseOf, readLight } from './state';
 
 export type { LightReading, LightState } from './state';
@@ -27,7 +28,7 @@ const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
  * is dark otherwise, a paused phone included. Screen readers hear "On air: <station>",
  * "Tuning in: <station>", "Paused: <station>" or "Off air" once per change: the words only change when the state or the station does, never on a poll.
  *
- * A tap on it is for fun (#189): it knocks or crackles (knock.ts) and moves with the sound. It
+ * A tap on it is for fun (#189): two taps on a microphone (theme/sounds), and it moves with them. It
  * does nothing else: what is playing is not touched, nothing on the page needs it, it is no button
  * to a screen reader or the keyboard, and it says nothing. The screensaver draws the same sign, and
  * there a tap only goes back: no sound, no jolt.
@@ -50,9 +51,9 @@ export default function Light({ warming, still }: LightProps) {
   const answer = () => {
     // The tap goes on up to the screensaver, which leaves; its first touch does nothing else.
     if (box.current?.closest('.saver[data-covering]')) return;
-    const plan = knock();
+    const hits = playSound('air');
     if (held) return;
-    const { box: jolt, ink, ms } = moves(plan);
+    const { box: jolt, ink, ms } = moves(hits);
     box.current?.animate?.(jolt, ms);
     letters.current?.animate?.(ink, ms);
   };
@@ -63,6 +64,7 @@ export default function Light({ warming, still }: LightProps) {
     <div
       ref={box}
       onClick={answer}
+      onPointerDown={readySound}
       className="light"
       aria-live="polite"
       aria-atomic="true"

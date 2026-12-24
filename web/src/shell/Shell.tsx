@@ -6,6 +6,7 @@ import { useSizeAttribute } from '../features/keys/size';
 import { Last10Sheet } from '../features/last10/Last10Sheet';
 import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
+import { useSoundLoading } from '../theme/sounds';
 import { features, slots, watchers } from './features';
 import { parseHash, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
@@ -204,6 +205,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
 export function Shell() {
   useMotionAttribute();
   useSizeAttribute();
+  useSoundLoading();
   useFocusRing();
   const route = useHashRoute();
   return (
