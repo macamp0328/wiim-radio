@@ -2,7 +2,6 @@
 the network. The password gate is open here; test_auth.py is about that."""
 import base64
 import contextlib
-import dataclasses
 import io
 import json
 import threading
@@ -11,12 +10,10 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from hosted import api, local, poller, store
-from onair import art, history, live, nowplaying, schedule
+from hosted import api, local, store
+from onair import history, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
-from onair.traits import Seen
-from onair.youtube import normalize_song_key
 
 NOW = 1_800_000_000
 SECRET = "s" * 40
@@ -115,30 +112,6 @@ class WhoIsLetIn(Base):
         self.assertIn("boom", said)
         for private in (SECRET, "wrong-secret", "Springfield"):
             self.assertNotIn(private, said)
-
-
-class HeldTitle(Base):
-    def test_a_title_that_waits_for_its_sound_reaches_card_list_cover_and_share_in_the_same_second(self):
-        self.one = dataclasses.replace(self.one, traits={"named_early": "yes", "delay": Seen(160, "2026-12-23")})
-        self.api = self.make()
-        first, second = ({"title": title, "artist": "Someone", "started": NOW + at, "duration": 200}
-                         for title, at in (("One", -100), ("Two", 100)))
-        looks = lambda st: {**first, "coming": [second]} if st is self.one else {"note": nowplaying.NOTHING}
-        poller.poll(self.store, [self.one, self.two], clock=lambda: NOW, ask=looks)
-        said = {}
-        for at in (99, 100):
-            self.now = NOW + at
-            card = self.call("/api/now")[1]["stations"][0]
-            self.assertNotIn("coming", card)
-            said[at] = (card["title"], card["started"],
-                        [e["title"] for e in self.call("/api/history/1")[1]["entries"]],
-                        self.api._played(self.one.name, normalize_song_key("Two", "Someone")) is not None)
-        self.assertEqual(said[99], ("One", NOW - 100, ["One"], False))
-        self.assertEqual(said[100], ("Two", NOW + 100, ["Two", "One"], True))
-        item = self.store.station(self.one.name)
-        item["art"] = {"key": art.Song("Someone", "One", "").key, "url": "https://example.org/one.jpg"}
-        self.assertEqual(poller.cover_of(self.one, item, NOW + 99), "https://example.org/one.jpg")
-        self.assertIsNone(poller.cover_of(self.one, item, NOW + 100))       # never the last song's sleeve
 
 
 class Now(Base):

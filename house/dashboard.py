@@ -1420,7 +1420,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         elif past and int(past.group(1)) in BY_SLOT:
             station = BY_SLOT[int(past.group(1))]
-            self._send(200, {"slot": station.slot, "name": station.name, "entries": CACHE.last_plays(station)})
+            entries = CACHE.history.recent(station.name) if CACHE.history else []
+            self._send(200, {"slot": station.slot, "name": station.name, "entries": entries})
         elif path == "/api/saved":
             store = _saved()
             self._send(200, {

@@ -132,11 +132,6 @@ Gains are expected, not measured. Each is a choice for Miles.
   before it connects. Expected: about what the Mac has on a day without deploys, and after a deploy nothing for
   up to half an hour. That evening's rounds, played again in a test, went from 8% to 60%. To measure:
   `watch --minutes 40 --stations WNXP`, begun more than half an hour after the last deploy.
-- **WXPN's titles wait for their sound.** The delay was 160 seconds and not 40: all ten songs timed were heard 159 to
-  160 seconds after the feed's start time. A title is now put on at that second, on the Mac and the public site alike,
-  whether or not the feed is looked at just then, and it leaves at the right time too. Expected: card changes at about
-  0 to +10 s in place of -56 s, and most of the 14% "nothing up" gone, since that came from songs taken off two
-  minutes too soon. To measure: `watch --minutes 40 --stations WXPN`.
 - **WFMT's works stay up while the stream names them,** 90 minutes at most. The stream is looked at once a minute, so
   one goes within about a minute of the next title, or 3 minutes after the last look that worked. The other stations
   read from their stream keep the 5 minutes: their songs are shorter, and a title left up while a DJ talks would be

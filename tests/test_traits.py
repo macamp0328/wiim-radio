@@ -41,7 +41,7 @@ KNOWN = {
     "WNCU 90.7": (90.7, "n/a", "length_only", "not_seen", "title-artist", "performer", "no", "", "wncu", "unknown"),
     "104.5 Dave FM": (104.5, "unknown", "start_only", "unknown", "artist-title", "performer", "no", "SecureNet Systems", "one_programme", "unknown"),
     "WMSE 91.7": (91.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "wmse", "unknown"),
-    "WXPN 88.5": (88.5, 160, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
+    "WXPN 88.5": (88.5, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
     "KALX 90.7": (90.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "spinitron", "unknown"),
     "WNXP 91.1": (91.1, "n/a", "none", "sometimes", "artist-title", "performer", "no", "", "wnxp", "unknown"),
     "KCRW Eclectic24": (89.9, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "", "one_programme", "unknown"),
@@ -141,11 +141,6 @@ class LineupTraitTests(unittest.TestCase):
                 self.assertIn(st.trait("timing"), ("none", "length_only"), st.name)
                 self.assertEqual((st.trait("delay"), st.trait("scraped")), (traits.NOT_APPLICABLE, traits.NO), st.name)
 
-    def test_only_a_station_with_a_measured_delay_can_hold_its_titles_back(self):
-        self.assertEqual([st.name for st in EVERY if st.trait("named_early") == YES], [named("WXPN").name])
-        self.assertIn("named_early needs a measured delay", traits.problems({"named_early": YES})[0])
-        self.assertEqual(traits.problems({"named_early": YES, "delay": Seen(70, "2026-12-18")}), [])
-
     def test_long_pieces_are_given_in_minutes(self):
         self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named("WFMT").name])
         for wrong in (0, -5, "long", True):
@@ -214,7 +209,7 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
     def test_wxpn_times_are_read_in_the_station_s_zone(self):
         rows = [{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}]
         with mock.patch.object(np, "http_json", return_value=rows):
-            self.assertEqual(np.fetch_wxpn(named("WXPN"))["started"], 1797615954)     # its delay is not in yet
+            self.assertEqual(np.fetch_wxpn(named("WXPN"))["started"], 1797615954)
             self.assertNotIn("started", np.fetch_wxpn(station()))      # zone unknown: no guessing
 
 

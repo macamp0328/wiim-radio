@@ -66,10 +66,6 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("delay", "delay",
           "Seconds the audio stream runs behind the feed's clock. Shifts the pie and the times in the last 10.",
           None, UNKNOWN, observed=True, read_by="nowplaying.now_playing; the status page"),
-    Trait("named_early", "early",
-          "Whether the feed names a song before its sound has reached a listener. Then the title waits for the "
-          "song's start, `delay` included, and the one before it stays up. It needs a measured delay.",
-          (YES, NO), NO, read_by="nowplaying.now_playing"),
     Trait("timing", "timing",
           "What the feed says about a song's timing: its start and length, one of the two only, or neither.",
           ("start_and_length", "start_only", "length_only", "none", UNKNOWN), UNKNOWN,
@@ -195,8 +191,6 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
         out += _look_problems(name, plain)
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
-    if value(stated, (), "named_early") == YES and not isinstance(value(stated, (), "delay"), (int, float)):
-        out.append("named_early needs a measured delay: how long the title waits")
     if value(stated, [b for b in bundles if b in BUNDLES], "guide") == "spinitron" and not value(stated, (), "spinitron"):
         out.append("the spinitron guide needs the spinitron trait, the station's call sign there")
     return out

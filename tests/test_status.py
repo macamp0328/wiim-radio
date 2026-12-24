@@ -130,7 +130,7 @@ class FeedWordsTests(unittest.TestCase):
 
     def test_notes(self):
         wxpn = " ".join(live.feed_notes(named("WXPN")))
-        for part in ("no song lengths", "160 s behind the feed (measured 23 Dec 2026)", "waits for its sound",
+        for part in ("no song lengths", "40 s behind the feed (measured 18 Dec 2026)",
                      "advert (seen on 2 of 3 looks, 18 Dec 2026)"):
             self.assertIn(part, wxpn)
         self.assertIn("Read from a web page", " ".join(live.feed_notes(named("KXLU"))))

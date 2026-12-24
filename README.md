@@ -303,8 +303,7 @@ guide ("Overnight Music") half a minute after it ends. An open page asks every 3
 the key is right within about a minute. Where the guide names no show, the key says "Nothing
 reported right now". This happens between songs while a DJ talks, and for hours where a station
 stops reporting songs overnight. There is no Save or Share then (the song is still in the last
-10), and the next song shows as soon as the station reports it. WXPN's list names a song well before it is
-heard, so there the new title waits until its sound arrives, and the song before it stays up meanwhile.
+10), and the next song shows as soon as the station reports it.
 
 How close it can be depends on what the station says:
 
@@ -543,7 +542,7 @@ first half.
 
 The audio reaches the house well after the feed says a song started, so each station can carry a
 `delay` trait in `stations.py` that shifts its bar later. The values were measured on 18 Dec 2026
-(WXPN's on 23 Dec) by watching the song titles inside each audio stream and timing them against the feed:
+by watching the song titles inside each audio stream and timing them against the feed:
 
 | Station | Delay | Measured on |
 | --- | --- | --- |
@@ -551,15 +550,13 @@ The audio reaches the house well after the feed says a song started, so each sta
 | WYEP | 75 s | 13 songs, 70 to 86 s |
 | KUTX | 63 s | 5 songs, 60 to 82 s |
 | KEXP | 40 s | 6 songs, 37 to 46 s |
-| WXPN | 160 s | 10 songs, 159 to 160 s |
+| WXPN | 40 s | 3 programme segments, 37 to 38 s (no songs were on air) |
 
 The first three were timed with a fresh connection every 10 seconds, which hears what a player
-that has just pressed play hears. KEXP only shows its titles to a listener that
+that has just pressed play hears. KEXP and WXPN only show their titles to a listener that
 stays connected, and such a listener reads the stream's newest audio, about 10 seconds ahead of
-a player (the stream hands a new listener its last 10 seconds to start on, and a
-player stays that far behind). Its figure includes those 10 seconds. WXPN was timed with
-`tools/grade_now_playing.py`, which counts what a new listener is handed at once; the 40 seconds found on 18 Dec, with
-only programme names on air, were wrong for its songs. The Current, measured
+a player (each of these streams hands a new listener its last 10 seconds to start on, and a
+player stays that far behind). Their figures include those 10 seconds. The Current, measured
 both ways, came out at 70 and 67 seconds.
 
 WWOZ, WXYC, KXLU, KALX and 104.5 Dave FM send no titles in their streams, and WMSE's has not been

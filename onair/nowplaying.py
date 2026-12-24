@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from onair import guest
 from onair.stations import Station
@@ -404,9 +404,6 @@ def fetch_current(st: Station) -> Info:
     return info
 
 
-EARLIER = 3         # plays before the newest that are enough to find the one being heard among
-
-
 def parse_wxpn(rows: list, tz: str = "") -> Info:
     """Song start times here are the station's local time, hence `tz`."""
     if not rows:
@@ -421,8 +418,7 @@ def parse_wxpn(rows: list, tz: str = "") -> Info:
 
 
 def fetch_wxpn(st: Station) -> Info:
-    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia (its `feed_zone`),
-    newest first. The few before the newest come with it as `earlier`: see `as_heard`."""
+    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia (its `feed_zone`)."""
     try:
         from zoneinfo import ZoneInfo
         now = datetime.now(ZoneInfo(st.trait("feed_zone")))
@@ -432,10 +428,8 @@ def fetch_wxpn(st: Station) -> Info:
     fetched, last_error = False, None
     for day in (now, now - timedelta(days=1)):   # just after midnight today's file can be empty
         try:
-            rows = http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json")
-            info = parse_wxpn(rows, st.trait("feed_zone"))
-            if info:
-                info["earlier"] = [parse_wxpn([row], st.trait("feed_zone")) for row in rows[1:EARLIER + 1]]
+            info = parse_wxpn(http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json"),
+                              st.trait("feed_zone"))
             fetched = True
         except Exception as e:
             last_error = e
@@ -716,49 +710,14 @@ def with_show(info: Info, show: str) -> Info:
     return {**info, "show": show}
 
 
-def as_heard(answers: List[Info], at: float) -> Info:
-    """Of a feed's plays, newest first, the one a listener hears at `at`: the newest that has begun by
-    then, its start already moved by the station's `delay`. Those still to be heard come with it as
-    `coming`, the soonest first, for live.py to put on when their time comes. With no start time
-    there is nothing to wait for."""
-    coming: List[Info] = []
-    for info in answers:
-        if (info.get("started") or 0) <= at:
-            return {**info, "coming": coming} if coming else info
-        coming.insert(0, info)
-    return {"note": NOTHING, "coming": coming}
-
-
 def now_playing(st: Station) -> Info:
-    """Look up one station and normalise the result. Raises if the feed is unreachable. Where the feed
-    names a song before it is heard (the `named_early` trait), the answer is the song being heard, with
-    what is `coming` beside it."""
-    said = dict(FEEDS[st.feed](st) or {})
-    earlier = said.pop("earlier", [])
-    if st.trait("named_early") != YES:
-        return _with_length(_shifted(st, said))
-    info = as_heard([_shifted(st, one) for one in [said, *earlier]], time.time())
-    if info.get("coming"):
-        info["coming"] = [_with_length(one) for one in info["coming"]]
-    return _with_length(info)
-
-
-def _shifted(st: Station, said: Info) -> Info:
-    """One answer of a feed, normalised, its start moved to when it is heard."""
-    info = {k: v for k, v in said.items() if v}
+    """Look up one station and normalise the result. Raises if the feed is unreachable."""
+    info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
             info = _between_songs(info["show"])
         else:
             info = {"note": NOTHING}
-    delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
-    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
-        info["started"] += delay        # the feed's clock runs ahead of what the house hears
-    return info
-
-
-def _with_length(info: Info) -> Info:
-    """The same with the song's length looked up, where the feed gives a start and no length."""
     if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
             and info.get("kind") != PROGRAMME):
         try:
@@ -770,4 +729,7 @@ def _with_length(info: Info) -> Info:
         genre = song_genre(info["artist"], info["title"])
         if genre:
             info["genre"] = genre
+    delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
+    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
+        info["started"] += delay        # the feed's clock runs ahead of what the house hears
     return info

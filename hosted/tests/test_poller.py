@@ -69,17 +69,17 @@ class Rounds(unittest.TestCase):
         self.round(look=look)
         self.assertEqual(len(looked), 2)        # both asked before either answer was written
         for name, st in (("One FM", self.one), ("Two FM", self.two)):
-            self.assertEqual(poller.cover_of(st, self.store.station(name), self.now), "https://example.org/a.jpg")
+            self.assertEqual(poller.cover_of(st, self.store.station(name)), "https://example.org/a.jpg")
         self.round(look=look)
         self.assertEqual(len(looked), 2)
         self.says["One FM"], self.says["Two FM"] = song("Other"), song("Puppet")
         self.round(look=lambda found: looked.append(found) or "")
         self.assertEqual(len(looked), 3)
-        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM"), self.now), "")
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "")
         self.says["One FM"] = song("Puppet")         # asked before: the table remembers
         self.round(look=look)
         self.assertEqual(len(looked), 3)
-        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM"), self.now), "https://example.org/a.jpg")
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/a.jpg")
 
     def test_a_catalogue_that_fails_is_tried_a_few_times_and_never_blanks_a_card(self):
         self.says["One FM"] = song("Puppet")
@@ -103,9 +103,9 @@ class Rounds(unittest.TestCase):
             raise art.Busy(1)
 
         self.round(look=busy)
-        self.assertIsNone(poller.cover_of(first, self.store.station("One FM"), self.now))         # not found out
+        self.assertIsNone(poller.cover_of(first, self.store.station("One FM")))         # not found out
         self.round(look=lambda found: "")
-        self.assertEqual(poller.cover_of(first, self.store.station("One FM"), self.now), "")      # none: theirs shows
+        self.assertEqual(poller.cover_of(first, self.store.station("One FM")), "")      # none: theirs shows
 
     def test_a_busy_catalogue_does_not_cost_a_song_its_sleeve(self):
         self.says["One FM"] = song("Puppet")
@@ -116,7 +116,7 @@ class Rounds(unittest.TestCase):
         for _ in range(art.LOOKUPS + 1):
             self.round(look=busy)
         self.round(look=lambda found: "https://example.org/a.jpg")
-        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM"), self.now), "https://example.org/a.jpg")
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/a.jpg")
 
     def test_a_slow_catalogue_is_left_behind(self):
         self.says["One FM"] = song("Puppet")
@@ -191,7 +191,7 @@ class Rounds(unittest.TestCase):
         done = poller.poll(self.store, [self.one, late], clock=lambda: self.now, ask=ask, look=look)
         self.assertEqual((done["failed"], done["unwritten"]), ([], []))
         for st in (self.one, late):                     # and the one that took its turn has its art too
-            self.assertEqual(poller.cover_of(st, self.store.station(st.name), self.now), "https://example.org/a.jpg")
+            self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
 
     def test_their_art_has_all_the_time_where_no_other_station_wants_any(self):
         late = Station(3, "Three FM", "City", "tag", "q", "https://example.org/3", "spinitron")

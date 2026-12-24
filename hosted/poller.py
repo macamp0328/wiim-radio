@@ -161,18 +161,14 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     and, where the card's song has no art and nobody has found out whether there is any, what is
     needed to write the item again once someone has."""
     result, error = answer
-    said, at = result if error is None else ({}, now)
-    before = live.as_of(previous.get("entry"), at)
-    heard, later = live.split(before, said)
+    heard, at = result if error is None else ({}, now)
     info = heard
-    coming = [{"info": one, "heard": one} for one in later]
     on: dict = {}
     try:                                        # a fault in the guide costs the show and nothing else
         if error is None:
             info = live.with_guide_show(guide, st, heard, at)
-            coming = [{"info": live.with_guide_show(guide, st, one, one["started"]), "heard": one} for one in later]
         elif isinstance(error, nowplaying.AdvertAgain):
-            info = live.during_advert(guide, st, before, at)
+            info = live.during_advert(guide, st, previous.get("entry"), at)
         on = live.on_and_next(guide, st, at)
     except Exception as e:
         _fault(f"{st.name}: the programme guide went wrong", e)
@@ -199,7 +195,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
             worn = badges.station_badges(reversed(songs), at, previous.get("badges") or ())
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
-    entry = live.settle(before, at, info, heard, error, coming)
+    entry = live.settle(previous.get("entry"), at, info, heard, error)
     health = live.settle_health(previous.get("health"), at, heard=heard, error=error)
     if nowplaying.spaced(st):
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)
@@ -267,10 +263,10 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
             _fault(f"{want['item']['name']}: cover art not written", e)
 
 
-def cover_of(st: Station, item: dict, at: float) -> Optional[str]:
-    """The art looked up for the song that a station's kept item has on at `at`, "" for none, or None
-    where that has not been found out."""
-    song = art.subject(st, (live.as_of(item.get("entry"), at) or {}).get("info") or {})
+def cover_of(st: Station, item: dict) -> Optional[str]:
+    """The art looked up for the song in a station's kept item, "" for none, or None where that
+    has not been found out."""
+    song = art.subject(st, (item.get("entry") or {}).get("info") or {})
     if not song:
         return ""
     known = item.get("art") or {}
@@ -413,7 +409,7 @@ def lines(store: storage.Store, stations: Sequence[Station], now: float) -> List
     for st in stations:
         item = kept.get(st.name) or {}
         row = live.station_row(st, item.get("entry"), item.get("on") or {}, now, item.get("badges") or (),
-                               cover_of(st, item, now))
+                               cover_of(st, item))
         state = live.health_row(st, item.get("entry"), item.get("health"))["state"]
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         show = f"   [{row['show']}]" if row.get("show") else ""

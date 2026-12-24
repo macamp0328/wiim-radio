@@ -9,8 +9,6 @@ store of its own (the hosted poller and API). For each station that state is two
 
     entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
              "song": the last song's title and artist, "since": when that song was first heard}
-            and "coming": [{"info", "heard"}] where the feed has named what is not heard yet. Read an
-            entry through `as_of`, which puts those on when their time comes.
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
@@ -22,7 +20,7 @@ Standard library only.
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional
 
 from onair import art, badges, history, nowplaying, schedule, traits
 from onair.stations import Station
@@ -79,70 +77,22 @@ def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Opti
     return now if now.get("title") or not heard.get("title") else heard
 
 
-def split(previous: Optional[dict], said: dict) -> Tuple[dict, List[dict]]:
-    """What a feed's answer says is heard now, and what it says is `coming` (nowplaying.as_heard). An
-    answer that knows only what is coming, as just after midnight when WXPN begins a new list, leaves
-    on what was on before."""
-    heard = {key: value for key, value in said.items() if key != "coming"}
-    coming = said.get("coming") or []
-    before = (previous or {}).get("heard") or {}
-    if coming and heard.get("note") == nowplaying.NOTHING and before.get("title"):
-        heard = before
-    return heard, coming
-
-
-def _last_song(last: dict, heard: dict, at: float) -> dict:
-    """The entry's "song" and "since", given `last` and what is heard from `at` on."""
-    if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
-        song = [heard["title"], heard.get("artist")]            # a list, as a store gives it back
-        if song != last["song"]:
-            return {"song": song, "since": at}
-    return last
-
-
-def as_of(entry: Optional[dict], at: float) -> Optional[dict]:
-    """The entry with whatever was coming and is heard by `at` put on, so that a title arrives with its
-    sound and not at the next look. The entry itself when there is nothing to put on."""
-    due = [one for one in (entry or {}).get("coming") or [] if one["info"]["started"] <= at]
-    if not entry or not due:
-        return entry
-    on = {key: value for key, value in entry.items() if key != "coming"}
-    last = {"song": entry.get("song"), "since": entry.get("since")}
-    for one in due:
-        last = _last_song(last, one["heard"], one["info"]["started"])
-    later = entry["coming"][len(due):]
-    return {**on, **due[-1], **last, **({"coming": later} if later else {})}
-
-
-def with_song_on(st: Station, entry: Optional[dict], entries: List[dict], at: float) -> List[dict]:
-    """The station's last plays, newest first, with the song that has come on since the last look
-    (`as_of`), which the song log gets at the next one."""
-    now = as_of(entry, at)
-    if not now or now is entry:
-        return entries
-    line = history.entry_for(st.name, now["info"], now["info"]["started"])
-    if not line or history.kind_of(line) != history.SONG or not history.is_new_play(line, entries[::-1]):
-        return entries
-    return [line, *(old for old in entries if history.kind_of(old) == history.SONG)][:history.PER_STATION]
-
-
-def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None,
-           coming: Iterable[dict] = ()) -> dict:
+def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
     One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: the previous answer
     stands for as long as that goes on, with `info` (from `during_advert`) on the card when it is given.
-    `coming` is what the feed has named and nobody has heard yet, as {"info", "heard"} each, the soonest
-    first. `previous` is as `as_of` gives it.
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either."""
     before = previous or {}
     last = {"song": before.get("song"), "since": before.get("since")}
     if error is None:
-        coming = list(coming)
-        return {"info": info, "heard": heard, "at": at, "stale": False, **_last_song(last, heard, at),
-                **({"coming": coming} if coming else {})}
+        if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
+            song = [heard["title"], heard.get("artist")]        # a list, as a store gives it back
+            if song != last["song"]:
+                last = {"song": song, "since": at}
+        return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if isinstance(error, nowplaying.AdvertAgain):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
         return {**stands, "info": info or stands["info"]}
@@ -230,9 +180,9 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     `art.subject` still asks for one: it has none of its own, or its station's comes second. There
     a `cover` of None, not found out yet, keeps the station's picture off the card for art.HOLD
     seconds from when the song was first heard, so that a wrong one does not show first."""
-    entry = as_of(entry, at) or {"info": {}, "stale": False}
+    entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
-    if is_over(st, entry, at):
+    if is_over(st, {"at": at, **entry}, at):
         info = after_the_song(on)
     if art.subject(st, info):
         if cover:
@@ -289,14 +239,11 @@ class NowPlayingCache:
     def _fetch(self, st: Station) -> None:
         info: dict = {}
         heard: dict = {}
-        coming: List[dict] = []
         error: Optional[Exception] = None
         try:
-            said = ask(st)
-            at = time.time()
-            heard, later = split(as_of(self._entries.get(st.slot), at), said)      # the feed's own answer
-            info = self._with_show(st, heard, at)
-            coming = [{"info": self._with_show(st, one, one["started"]), "heard": one} for one in later]
+            info = ask(st)
+            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
+            info = self._with_show(st, info, at)
             if self.history:
                 self.history.note(st, info, at)
         except Exception as e:
@@ -310,7 +257,7 @@ class NowPlayingCache:
                                                     # status page never sees one without the other
             self._answered[st.slot] = time.monotonic()
             self._badges_now(st, at)                # kept up while nobody is looking, too
-            self._entries[st.slot] = settle(as_of(self._entries.get(st.slot), at), at, info, heard, error, coming)
+            self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
             entry = self._entries[st.slot]
             over = is_over(st, entry, time.time())
@@ -400,16 +347,10 @@ class NowPlayingCache:
             self._badges[st.slot] = []
         return self._badges[st.slot]
 
-    def last_plays(self, st: Station) -> List[dict]:
-        """The station's last songs, newest first, the one on its card among them."""
-        entries = self.history.recent(st.name) if self.history else []
-        with self._lock:
-            return with_song_on(st, self._entries.get(st.slot), entries, time.time())
-
-    def _cover(self, st: Station, at: float) -> Optional[str]:
+    def _cover(self, st: Station) -> Optional[str]:
         """The art found for the song on the station's card, "" for none, or None while it is looked
         for. Call it with the lock held."""
-        entry = as_of(self._entries.get(st.slot), at)
+        entry = self._entries.get(st.slot)
         if not (self.finder and entry):
             return ""
         return self.finder.known(art.subject(st, entry["info"]))
@@ -451,7 +392,7 @@ class NowPlayingCache:
         with self._lock:
             now = time.time()
             rows = [station_row(st, self._entries.get(st.slot), self._guide_now(st), now, self._badges_now(st, now),
-                                self._cover(st, now))
+                                self._cover(st))
                     for st in self.stations]
             # "age" lets the page see it was handed an old answer (it had been away) and ask again
             # shortly for the one being fetched now, without comparing its clock to this one.
@@ -494,8 +435,6 @@ def feed_notes(st: Station) -> List[str]:
     if isinstance(delay, (int, float)) and not isinstance(delay, bool):
         seen = st.observation("delay")
         notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
-        if st.trait("named_early") == traits.YES:
-            notes.append("It names a song before it is heard, so a new title waits for its sound.")
     elif delay == traits.UNKNOWN and timing != "none":
         notes.append("Nobody has measured how far the sound runs behind the feed, so the pie probably fills early.")
     advert = st.observation("opens_with_advert")
