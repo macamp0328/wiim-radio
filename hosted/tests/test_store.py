@@ -188,6 +188,15 @@ class StoreContract:
         self.assertTrue(self.store.claim("turn", 30))
         self.assertFalse(self.store.hold("never claimed", first, 10))
 
+    def test_how_long_a_claim_still_stands(self):
+        self.assertEqual(self.store.claimed_for("advert"), 0)
+        self.store.claim("advert", 30)
+        left = self.store.claimed_for("advert")
+        self.assertTrue(30 <= left <= 31)
+        self.now += left                        # to the moment it can be had again, no sooner and no later
+        self.assertEqual(self.store.claimed_for("advert"), 0)
+        self.assertTrue(self.store.claim("advert", 30))
+
     def test_history_gives_the_newest_plays_oldest_first(self):
         for n in range(15):
             self.store.add_play(play(f"Song {n}", NOW - (15 - n) * 200))

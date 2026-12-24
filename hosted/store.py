@@ -312,6 +312,15 @@ class Store:
         free = self.table.put_if_free(f"{LEASE}#{job}", LEASE, json.dumps(token), int(now + seconds) + 1, int(now))
         return token if free else None
 
+    def claimed_for(self, job: str) -> float:
+        """The seconds until `job` can be claimed. 0 when it can be now."""
+        item = self.table.get(f"{LEASE}#{job}", LEASE, consistent=True)
+        return max(0.0, item["expires"] - self._clock()) if self._live(item) else 0.0
+
+    def put_off(self, job: str, seconds: float) -> None:
+        """Nobody can claim `job` for `seconds` from now, whoever had it."""
+        self._put(f"{LEASE}#{job}", LEASE, uuid.uuid4().hex, expires=int(self._clock() + seconds) + 1)
+
     def release(self, job: str, token: str) -> None:
         """Give `job` back, unless the claim ran out and another run has it by now."""
         if self._get(f"{LEASE}#{job}", LEASE, consistent=True) == token:
