@@ -319,6 +319,9 @@ A row for the screensaver is there instead, and it comes first.
   where we can tuck all the extra stuff that distracts from the UX."
 - The map goes there too: "Move Map in there too".
 - An attention dot on the More key: "No dot at all".
+- On a wide window the key opens and closes More (24 Dec 2026, #361): it "should serve as a toggle", and
+  "we can keep the 'back to the deck' button too". Settled by the session that built it: the key stays
+  down while More is open.
 - On the More screen itself, a streamer that needs a look is flagged as screen F draws it (amber
   lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
 - From the sweep: the streamers' panel keeps its place while the first answer is awaited, and no line

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { type Device, leaderOf, needsLook, stateOf, useOnAir } from '../../api';
+import { useHashRoute } from '../../shell/useHashRoute';
 import {
   HeartIcon,
   KeyLink,
@@ -113,14 +114,19 @@ export default function More() {
 // The More key in the header, between the light and the House or This phone switch (slot
 // "more-key"). The shell mounts it by this fixed name. It has no dot and no badge, whatever the
 // state, even when a streamer needs a look: only its spoken name knows which site it is on.
+// Beside the open More of a wide window it stays down, and pressing it again closes More (#361):
+// the shell takes the press of an expanded link as it does the back crumb's (useScreenNav).
 export function MoreKey() {
   const { publicSite } = useOnAir();
+  const open = useHashRoute().name === 'more';
   const behind = publicSite ? 'the screensaver and status' : 'the screensaver and saved songs';
   return (
     <KeyLink
       className="more-key"
       depth="low"
-      href="#/more"
+      href={open ? '#/' : '#/more'}
+      data-latched={open}
+      aria-expanded={open}
       aria-label={`More: the map, ${behind}`}
       stack
       font="label"
