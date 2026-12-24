@@ -88,6 +88,12 @@ class OnTheLine(unittest.TestCase):
         row = self.look(st, song(0), {"title": "KARMA POLICE", "artist": "BAND 0"})
         self.assertEqual((row["title"], row["before"]["title"], row["live_at"]), (song(0)["title"], song(2)["title"], came))
 
+    def test_the_next_movement_of_a_work_is_a_new_piece(self):
+        st = named("WFMT")
+        for part in ("Adagio", "Allegro"):
+            row = self.look(st, {"title": f"Sonata in C - {part}", "artist": "Mozart"})
+        self.assertEqual((row["before"]["title"], row["live_at"]), ("Sonata in C - Adagio", round(self.at - 13.5 - LAG["WFMT"])))
+
     def test_a_tree_the_new_song_earns_is_not_put_on_the_one_before(self):
         st, carol = named("WNCU"), {"title": "White Christmas", "artist": "Bing Crosby"}
         self.look(st, song(0))
