@@ -46,19 +46,7 @@
   outline-offset: -6px;
 }
 
-/* The logo lies over that link, so it takes its own taps: the screensaver. */
-.strip-saver {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  flex: none;
-  border-radius: var(--radius-key);
-}
-
-.strip-saver:active > .strip-logo {
-  translate: 0 2px;
-}
-
+/* The box lies over that link, so it takes its own taps: the cover, or the screensaver (cover.css). */
 /* Paused: Play, in the logo's own square, and over the Last 10 link as the logo is. */
 .key.strip-play {
   z-index: 2;

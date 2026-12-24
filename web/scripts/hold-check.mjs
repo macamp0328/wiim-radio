@@ -572,33 +572,40 @@ const CHECKS = {
     }
   },
 
-  // #239: only a browser can say it, since what keeps the keys out of reach is pointer-events.
-  async 'a finger held on a key only puts the sleeve back'(size) {
+  // #239: only a browser can say what lies over what.
+  async 'the cover taped up leaves Stop and the box in reach'(size) {
     const tab = await open(size);
     tab.pictures.resolve();
-    await until(tab, 'the sleeve', `Boolean(document.querySelector('.sleeve-hit'))`);
     const f = finger(tab);
-    const [slot] = await places(tab);
-    const at = await spot(tab, keyAt(slot));
-    const edge = await spot(tab, '.sleeve-hit');
-    await f.down(...edge);
-    await f.up(...edge);
-    await until(tab, 'the sleeve to be out', `Boolean(document.querySelector('.sleeve[data-up]'))`);
-    await f.down(...at);
-    await wait(900);
-    await f.up(...at);
-    await wait(150);
-    same(
-      !(await tab.evaluate(`Boolean(document.querySelector('.sleeve[data-up]'))`)),
-      'it is still out',
-    );
-    same(/^(#\/)?$/.test(await hash(tab)), `the hold opened ${await hash(tab)}`);
+    const press = async (what) => {
+      const at = await spot(tab, what);
+      await f.down(...at);
+      await f.up(...at);
+    };
+    const inReach = (what) =>
+      tab.evaluate(`(() => {
+        const el = document.querySelector('${what}');
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return el.contains(top);
+      })()`);
+    const up = `document.querySelector('.taped[data-lifted]')?.getAnimations().length === 0`;
+    const down = `!document.querySelector('.taped')`;
+    const cover = 'button.strip-tap';
+    await until(tab, 'the cover', `Boolean(document.querySelector('${cover}'))`);
+    await wait(700); // the box has turned
+    await press(cover);
+    await until(tab, 'the cover to be up', up);
+    for (const key of ['.bk-stop', cover]) same(await inReach(key), `it covers ${key}`);
+    await press('.taped');
+    await until(tab, 'it to be down', down);
+    same(/^(#\/)?$/.test(await hash(tab)), `the tap went on to ${await hash(tab)}`);
     same(asked(tab).length === 0, `it asked for ${asked(tab)}`);
-    // The same finger again, now that the sleeve is back: the key answers.
-    await f.down(...at);
-    await landed(tab);
-    await f.up(...at);
-    same((await hash(tab)) === `#/last10/${slot}`, 'the key stayed out of reach');
+    await press(cover);
+    await until(tab, 'the cover to be up again', up);
+    await press('.bk-stop');
+    await until(tab, 'Stop to take it down', down);
+    same(asked(tab).length > 0, 'Stop did not stop');
   },
 
   async 'reduce motion: no flight'(size) {

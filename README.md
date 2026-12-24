@@ -67,9 +67,11 @@ The front is a deck, like a portable radio:
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
-- **The record sleeve**, when there is one for the song, stands behind the strip with only its edge
-  showing. Pull it out or tap it to see it large; touch anywhere, or press Escape, to put it back. Many
-  songs have none, and it can come up to a minute after the song starts.
+- **The album cover**, when there is one for the song, is on the small box at the start of the strip:
+  the box turns from the station's logo to the cover, and back when the song is over. Tap the cover and
+  it is taped up large over the page; tap it again, press Escape or, in Chrome on Android, go Back, and
+  it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
+  up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.

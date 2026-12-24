@@ -1,9 +1,11 @@
 # A better home for the album cover (#239)
 
-> **Where it stands:** Not picked. Drawn 24 Dec 2026, after the sleeve behind the strip
+> **Where it stands:** **A, his own way. Built** (Miles, 24 Dec 2026): the square is a box that turns,
+> and a tap tapes the cover up over the page instead of on an empty shelf. His words are in
+> [`decisions.md`](../../decisions.md), section 4. Drawn 24 Dec 2026, after the sleeve behind the strip
 > ([the first drawings](../239-album-sleeves/README.md), B) went live. Miles, on a wide screen: "I like
 > the idea of the cover art, but it needs a better home. the space is too tight, and it breaks up the
-> lines". Nothing here is built.
+> lines".
 
 Drawn over the real page at 1440x900, 390x844 and 897x295, on the sample stations. The songs are real;
 **the cover is a made-up stand-in**, and the letters "TC" stand where The Current's logo is on the live

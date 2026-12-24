@@ -69,7 +69,7 @@ describe("Cloudflare's files", () => {
     expect(parts['script-src']).toBe("script-src 'self'");
     expect(parts['connect-src']).toBe("connect-src 'self'");
     expect(parts['media-src']).toBe('media-src https: blob:');
-    // logos, and the sleeve behind the strip, from whichever host the song's feed names
+    // logos, and the song's cover in the strip, from whichever host the song's feed names
     expect(parts['img-src']).toContain('https:');
     expect(policy).not.toContain('unsafe');
   });

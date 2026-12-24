@@ -1,0 +1,247 @@
+/*
+ * The box at the start of the strip, and the cover taped up large (#239). Everything that moves is a
+ * transform or an opacity. CoverBox.tsx and Tape.tsx say when; cover.ts holds the same time for a turn.
+ */
+
+/* ---- the box ------------------------------------------------------------------------------ */
+.strip-box {
+  /* Numbers to turn. */
+  --box: 50px;
+  --box-turn: 0.62s; /* TURN_MS in cover.ts */
+
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: var(--box);
+  height: var(--box);
+}
+
+.strip-turner {
+  position: absolute;
+  inset: 0;
+}
+
+/* As heavy as the logo's own rule in strip.css, and after it. */
+.strip-turner > .well.strip-logo[data-tone="white"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Side by side round the box. At rest there is only a flat square: nothing 3D is left to draw. */
+.strip-turner > .strip-logo:is([data-at="next"], [data-at="waiting"]) {
+  visibility: hidden;
+}
+
+.strip-turner[data-turning] {
+  transform-style: preserve-3d;
+  animation: box-turn var(--box-turn) cubic-bezier(0.45, 0.05, 0.3, 1.15) both;
+}
+
+.strip-turner[data-turning] > .strip-logo {
+  backface-visibility: hidden;
+}
+
+.strip-turner[data-turning] > .strip-logo[data-at="front"] {
+  transform: translateZ(calc(var(--box) / 2));
+}
+
+.strip-turner[data-turning] > .strip-logo[data-at="next"] {
+  visibility: visible;
+  transform: rotateY(90deg) translateZ(calc(var(--box) / 2));
+}
+
+@keyframes box-turn {
+  from {
+    transform: perspective(300px) translateZ(calc(var(--box) / -2)) rotateY(0deg);
+  }
+
+  to {
+    transform: perspective(300px) translateZ(calc(var(--box) / -2)) rotateY(-90deg);
+  }
+}
+
+.strip-logo > img[data-cover] {
+  object-fit: cover;
+}
+
+/* The cover hangs on the page: the box stands open. */
+.strip-box[data-empty] > .strip-turner {
+  border-radius: var(--radius-key);
+  background: var(--key-cream-side);
+  box-shadow:
+    inset 0 0 0 var(--border-mid) var(--ink),
+    inset 0 14px 12px var(--shade-4);
+}
+
+.strip-box[data-empty] > .strip-turner > .strip-logo {
+  visibility: hidden;
+}
+
+.strip-tap {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-key);
+  background: none;
+  cursor: pointer;
+}
+
+.strip-box:has(> .strip-tap:active) {
+  translate: 0 2px;
+}
+
+/* ---- the tape ----------------------------------------------------------------------------- */
+/*
+ * Stuck over the page, across its lines, above the strip and the bottom keys: Stop, the song's words
+ * and the box stay in view. What it does not cover works as ever.
+ */
+.taped {
+  --size: min(84vw, 560px, var(--tray-h, 300px));
+  --middle: 50vw;
+  --top: calc(
+    var(--edge-top) +
+    var(--header-h) +
+    var(--space-4) +
+    (var(--tray-h) - var(--size)) /
+    2
+  );
+  --tilt: -3deg;
+  --tape-on: 0.16s;
+  --tape-off: 0.13s; /* OFF_MS in Tape.tsx */
+
+  position: fixed;
+  z-index: var(--z-engine);
+  top: var(--top);
+  left: calc(var(--middle) - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  visibility: hidden;
+  rotate: var(--tilt);
+  will-change: transform;
+}
+
+.taped[data-lifted] {
+  visibility: visible;
+}
+
+.taped-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: var(--border) solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: 0 6px 14px var(--shade-4);
+}
+
+.taped-art > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The next song's cover comes up over the last one, under the same tape. */
+.taped-art > img[data-over] {
+  animation: taped-next 0.5s ease-in-out backwards;
+}
+
+@keyframes taped-next {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Strips across the corners, pressed on one after another as the cover lands. */
+.tape {
+  --turn: -42deg;
+  --rip: 5px;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(64px, calc(var(--size) * 0.28), 132px);
+  height: clamp(20px, calc(var(--size) * 0.075), 34px);
+  /* torn ends */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - var(--rip)) 25%,
+    100% 50%,
+    calc(100% - var(--rip)) 75%,
+    100% 100%,
+    0 100%,
+    var(--rip) 75%,
+    0 50%,
+    var(--rip) 25%
+  );
+  background:
+    linear-gradient(var(--light-1), transparent 30% 70%, var(--shade-1)), var(--amber-pale);
+  opacity: 0.88;
+  translate: -50% -50%;
+  rotate: var(--turn);
+}
+
+.tape:nth-of-type(2) {
+  --turn: 44deg;
+  --late: 0.52s;
+
+  left: 100%;
+}
+
+.tape:nth-of-type(3) {
+  --turn: 4deg;
+  --late: 0.64s;
+
+  top: 100%;
+  left: 50%;
+}
+
+.taped[data-lifted] > .tape {
+  animation: tape-on var(--tape-on) ease-in var(--late, 0.4s) backwards;
+}
+
+.taped[data-phase="coming-off"] > .tape {
+  animation: tape-off var(--tape-off) ease-in both;
+}
+
+@keyframes tape-on {
+  from {
+    transform: scale(1.5) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tape-off {
+  to {
+    transform: translateY(-14px) rotate(-16deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/*
+ * A phone on its side: over the keys and the header, down to the bottom row and clear of the strip
+ * beside it.
+ */
+@media (max-height: 480px) {
+  .taped {
+    --size: calc(100dvh - var(--edge-top) - var(--edge-bottom) - var(--bottom-h) - 16px);
+    --top: calc(var(--edge-top) + 2px);
+  }
+
+  .shell[data-wide="true"] .taped {
+    --middle: calc((100vw - var(--side-width)) * 0.42);
+  }
+}

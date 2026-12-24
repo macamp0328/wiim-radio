@@ -538,7 +538,10 @@ describe('strip: the logo opens the screensaver', () => {
   it('is a link of its own, beside the one into Last 10', () => {
     strip('house');
     expect(way()).toHaveAttribute('href', '#/screensaver');
-    expect(way()).toContainElement(region().querySelector<HTMLElement>('.strip-logo'));
+    // It lies over the logo, which turns under it (CoverBox.tsx).
+    expect(way()?.parentElement).toContainElement(
+      region().querySelector<HTMLElement>('.strip-logo'),
+    );
     expect(screen.getByRole('link', { name: /last 10 songs/ })).toHaveAttribute('href', '#/last10');
   });
 
