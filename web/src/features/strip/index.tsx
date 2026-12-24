@@ -1,25 +1,12 @@
-import { type ReactNode, useEffect, useRef } from 'react';
-import {
-  deviceWord,
-  isSong,
-  type StationRow,
-  safeHref,
-  songProgress,
-  useServerClock,
-} from '../../api';
-import {
-  Key,
-  Led,
-  Panel,
-  PlayIcon,
-  stationMark,
-  stationStyle,
-  usePicture,
-  Well,
-} from '../../theme';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { deviceWord, isSong, type StationRow, songProgress, useServerClock } from '../../api';
+import { Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
-import { Sleeve } from './Sleeve';
+import { CoverBox } from './CoverBox';
+import { type Cover, coverOf, useBox } from './cover';
+import { Tape, type TapePhase } from './Tape';
 import './strip.css';
+import './cover.css';
 import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
 
 export interface StripProps {
@@ -33,26 +20,12 @@ export interface StripProps {
   saverKey?: boolean;
 }
 
-function Logo({ row }: { row: StationRow }) {
-  const href = safeHref(row.logo);
-  // The drawn mark stays until the picture can be painted, so a slow logo is never a blank box.
-  const { ready, failed, img } = usePicture(href);
-  return (
-    <Well tone="white" className="strip-logo" aria-hidden="true">
-      {ready ? null : stationMark(row.name)}
-      {href && !failed ? (
-        <img src={href} alt="" data-loaded={ready ? 'true' : undefined} {...img} />
-      ) : null}
-    </Well>
-  );
-}
-
 /**
  * The now-playing strip: what is on, how far through the song, the stream's quality and the show
  * line at its foot, with the Screensaver key at the end of it. A tap opens the station's Last 10; a
  * tap on the key, or on the logo, the screensaver. Folds when nothing plays, and opens again when
- * something does. While This phone is paused the logo's square is a Play key. The sleeve of the song
- * stands behind it (Sleeve.tsx).
+ * something does. While This phone is paused the logo's square is a Play key. The square turns to the
+ * cover of the song when there is one (CoverBox.tsx), and a tap tapes that up large (Tape.tsx).
  */
 export default function Strip({ sweep, saverKey = true }: StripProps) {
   const { onAir, tuning: motion } = useTunedOnAir();
@@ -90,12 +63,29 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
     onAir.phone.status === 'paused' &&
     onAir.phone.slot === row?.slot;
 
+  // The deck's only: a map's strip keeps the logo.
+  const still = useReducedMotion();
+  const square = useRef<HTMLDivElement>(null);
+  const [taped, setTaped] = useState<{ cover: Cover; phase: TapePhase } | null>(null);
+  const box = useBox(
+    row && !paused ? row : null,
+    saverKey && state === 'playing' ? coverOf(row) : null,
+    { off: taped !== null, still },
+  );
+  // Song after song it stays up, and shows the one you hear. With no cover to show, it comes down.
+  const up = taped?.phase === 'on';
+  const shows = box.goal?.kind === 'cover' ? box.goal : null;
+  const showsId = shows?.id ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a cover is known by its id
+  useEffect(() => {
+    if (up) setTaped((t) => t && (shows ? { ...t, cover: shows } : { ...t, phase: 'coming-off' }));
+  }, [up, showsId]);
+  const takeDown = () => setTaped((t) => t && { ...t, phase: 'coming-off' });
+
   const says = announcement(state, row, paused);
 
   return (
     <>
-      {/* Before the strip, which stands in front of it. The deck's only: a map's strip has none. */}
-      {saverKey ? <Sleeve row={state === 'playing' ? row : null} /> : null}
       <Panel
         // A new box when the first answer comes, so that it takes its height at once. Opening and
         // folding are for a real change, not for the page loading.
@@ -124,6 +114,17 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
             state={state}
             now={now}
             saverKey={saverKey}
+            square={
+              <CoverBox
+                box={box}
+                up={up}
+                place={square}
+                onTap={() => {
+                  if (up) takeDown();
+                  else if (shows && !taped) setTaped({ cover: shows, phase: 'on' });
+                }}
+              />
+            }
             quality={(onAir.mode === 'phone' && row.page_quality) || row.quality}
             play={paused ? () => void actions.resumePhone() : null}
           />
@@ -153,12 +154,22 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
           {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
         </div>
       </Panel>
+      {taped ? (
+        <Tape
+          cover={taped.cover}
+          phase={taped.phase}
+          home={square}
+          onTake={takeDown}
+          onGone={() => setTaped(null)}
+        />
+      ) : null}
     </>
   );
 }
 
 function Filled({
   row,
+  square,
   state,
   now,
   saverKey,
@@ -166,6 +177,8 @@ function Filled({
   play,
 }: {
   row: StationRow;
+  /** The box with the logo and the cover. */
+  square: ReactNode;
   state: StripState;
   now: number;
   saverKey: boolean;
@@ -204,10 +217,7 @@ function Filled({
             Play
           </Key>
         ) : (
-          // The station's own picture is a way into the screensaver (#192); the rest is Last 10.
-          <a className="strip-saver" href="#/screensaver" aria-label="Open the screensaver">
-            <Logo row={row} />
-          </a>
+          square
         )}
         <div className="strip-body">
           <div className="strip-id">

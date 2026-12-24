@@ -1,7 +1,7 @@
 // Only the stations have colour (#228, Miles's pick): a colour you see means that station. So a
 // colour of the page's own is either a neutral, or far from every colour a station of any hue could
 // be. That is measured here, and a new station never needs checking against the page.
-// A picture that is not the page's own (a station's logo, the sleeve of a record, #239) is no page colour;
+// A picture that is not the page's own (a station's logo, the cover of a record, #239) is no page colour;
 // the frame round it is.
 // The words of the rule: docs/design/tokens.md, "Only the stations have colour".
 import { readdirSync, readFileSync } from 'node:fs';

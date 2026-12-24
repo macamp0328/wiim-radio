@@ -197,27 +197,47 @@ and `c-stopped.jpg` show the older strip.
   half as large again (37 by 43 px, was 25 by 29), a brighter green with lit bulbs and a glowing
   star. The size is the session's: as large as it goes without touching the station's name.
 
-### The sleeve behind the radio (#239)
+### The album cover: a box that turns, and tape (#239)
 
-Miles picked B of three on 23 Dec 2026
-([the drawings](drawings/239-album-sleeves/README.md)): the record you are hearing stands behind the
-strip with only its top edge showing. Pull it up or tap it and there it is, large. It gives under the
-finger, follows it, and falls back when you let go early. Touch anywhere and it drops back. When the
-song changes, that sleeve goes down and the next one comes up.
+The first build, a sleeve peeking out behind the strip, was live for a day. Miles, 24 Dec 2026, on a
+wide screen: "I like the idea of the cover art, but it needs a better home. the space is too tight, and
+it breaks up the lines". Shown four homes ([the drawings](drawings/239-cover-home/README.md)), he chose
+the logo's square, his own way: "I like the image living where the station logo art. Tapping it should
+"tape" it across the screen via animation. And the logo square and cover art should "rotate" animation
+when its switching. Like the song ending and going back to the station, or when we first get the album
+art in. a 3d box or something". Shown it at the logo's old 50 px, the same day: "The square can get larger.
+I like having the tap mean two different things, depending on if tis the station or album art".
 
 Settled by the session that built it, not his words:
 
-- **It goes where there is room.** The strip stands under the keys on an upright phone and on a laptop
-  (#193), so there it comes up over them. On a phone on its side the strip heads the column, so there it
-  hangs below, over the Guide, and is as large as the height leaves (about 155 px with the browser's bar).
-- **The strip's top edge is the sleeve's to touch** while there is one, as the drawing said: 40 px
-  together with the edge that shows. The rest of the strip still opens Last 10, and so does its key.
-- **A touch that puts it back does nothing else.** A station key under the finger does not tune. Stop,
-  the other bottom keys, the header, and Play and Screensaver in the strip do what they say as well.
-- **The next sleeve only ever comes up to its edge,** also when the last one was held up.
-- **No sleeve is the page as it was:** a programme, a break, a station waiting for its first tap, no art,
-  art that fails, or a picture under 128 px, which this size would smear. The map's strip has none.
-- The frame and the fold down its side are ink. The picture is the record's own, not a page colour.
+- **The box turns once for each real change:** logo to cover, cover to the next song's cover, back to
+  the logo, and to another station's logo. It turns only when the next side can be painted, and always
+  to the newest answer, so nothing queues up. It never changes size or place.
+- **As large as the strip holds without growing:** 82 px on an upright phone, 64 px on a phone on its side
+  and on one under 360 px wide (where 82 cut the station's own name), and 100 px on a wide screen, where
+  it stands beside all four lines. With the bigger keys (#346)
+  the strip and the square are drawn larger too, but on an upright phone under 405 px wide the square stays
+  about as it was. Play, while paused, has the same square. The map's strip keeps 50 px.
+- **It draws back a little as it turns,** since a box edge on is wider than its side. It stays 5 px or more
+  clear of the words, the dotted line and the strip's outline all the way round.
+- **A press while the side changes does nothing.** The two sides do different things, and the one that was
+  aimed at is leaving. It counts from the finger coming down, for the 0.62 s of a turn, and does not reach
+  Last 10 behind it. The name a screen reader hears is that of the side turning in.
+- **A slow cover does not leave the last song's beside the new song:** after 1.5 s the logo comes back.
+- **Taped up, it lies over the page's lines on purpose,** a little askew, clear of the bottom keys (so
+  Stop is always there) and of the strip, except on a phone too small for the column on its side. What
+  it does not cover works as ever: it is no screen, and nothing is dimmed.
+- **The box stands open while the cover is up,** and a tap on it takes the cover down too. So do Escape,
+  Back (where the browser tells the page of it, as Chrome does), opening another screen, and the keyboard
+  reaching something under it.
+- **The song changes while it is up: it stays, and the next cover fades in under the same tape.** A
+  song without one takes it down, then the box turns to the logo. Stop takes it down.
+- **The logo's tap is the screensaver, as before.** A cover's is the tape; the strip's Screensaver key is
+  always there.
+- **No cover is the logo:** a programme, a break, a station waiting for its first tap, no art, art that
+  fails, or a picture under 128 px, which taped up would smear. The map's strip keeps the logo. A paused
+  phone has Play there.
+- "Reduce motion": no turn and no flight, the picture is simply another.
 
 ### Coming back to a station, 23 Dec 2026 (#297)
 
