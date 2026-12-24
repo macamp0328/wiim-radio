@@ -28,6 +28,7 @@ REFUSALS = {401: 3600, 403: 3600, 429: 600, 451: 3600, 503: 600}    # status -> 
 LONGEST_WAIT = 24 * 3600
 FORGET = 2 * LONGEST_WAIT           # after this long without a new one, a refusal counts as the first again
 TURN_WAIT = 40                      # how long to wait for another function's turn to end
+TABLE_SLACK = 2                     # seconds a wait that is shared through the table may end later there
 LONGEST_REQUEST = 20                # seconds a turn is held for while its request is still out
 
 _lock = threading.Lock()                    # over the dicts below, held only for a moment
@@ -140,12 +141,14 @@ def once(job: str, every: float) -> bool:
 
 def rest(job: str, seconds: float, everyone: bool = False) -> None:
     """Leave `job` alone for a while. `everyone` has the hosted functions that start in that time leave
-    it alone too."""
-    with _lock:
-        _resting[job] = time.monotonic() + seconds
-    store = _store
+    it alone too, and then ours ends a little after theirs: the table counts in whole seconds, and
+    whoever comes back while it still says no is refused (`once`)."""
+    store, slack = _store, 0
     if everyone and store:
         _share(f"The {job}", lambda: store.put_off(job, seconds))
+        slack = TABLE_SLACK
+    with _lock:
+        _resting[job] = time.monotonic() + seconds + slack
     if seconds > 0:
         print(f"The {job}: left alone for {round(seconds / 60)} min.", flush=True)
 
