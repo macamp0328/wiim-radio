@@ -207,7 +207,8 @@ export function Sleeve({ row }: { row: StationRow | null }) {
       from,
       y: event.clientY,
       way: px('--way') || -1,
-      travel: Math.max(1, sleeve.offsetHeight - px('--peek') - px('--tuck')),
+      // On the screen, as the finger's own way is: with the bigger keys the strip is drawn larger.
+      travel: Math.max(1, (sleeve.offsetHeight - px('--peek') - px('--tuck')) * (px('--up') || 1)),
       moved: false,
       out: from,
       lastY: event.clientY,

@@ -2,6 +2,7 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
 import { CornerStop } from '../features/bottom-keys/StopKey';
+import { useSizeAttribute } from '../features/keys/size';
 import { Last10Sheet } from '../features/last10/Last10Sheet';
 import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
@@ -202,6 +203,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
  */
 export function Shell() {
   useMotionAttribute();
+  useSizeAttribute();
   useFocusRing();
   const route = useHashRoute();
   return (

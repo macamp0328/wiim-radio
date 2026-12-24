@@ -195,11 +195,11 @@
   }
 
   .shell[data-wide="false"]:has(.strip[data-state="quiet"]) .keys-tray {
-    --extra: calc(var(--strip-open) - var(--strip-quiet));
+    --extra: calc((var(--strip-open) - var(--strip-quiet)) * var(--up));
   }
 
   .shell[data-wide="false"]:has(.strip[data-state="stopped"]) .keys-tray {
-    --extra: calc(var(--strip-open) - var(--strip-shut));
+    --extra: calc((var(--strip-open) - var(--strip-shut)) * var(--up));
     transition: margin-bottom var(--dur-fold) var(--ease-fold);
   }
 }
@@ -728,10 +728,12 @@
   --end: calc((var(--tray-h) - var(--key-h)) / 2);
   /* at the foot, also what a folded strip adds: the last station reaches the needle then too */
   padding: var(--end) calc(var(--beside) + 12px)
-    calc(var(--end) + var(--strip-open) - var(--strip-shut))
+    calc(var(--end) + (var(--strip-open) - var(--strip-shut)) * var(--up))
     calc(var(--beside) + var(--scale-w) + 12px);
   scroll-padding: 0 0 calc(100% - var(--tray-h));
   scroll-snap-type: y mandatory;
+  /* a finger turns it by dial.ts, which knows how a dial comes to rest */
+  touch-action: pinch-zoom;
   --may-cut: moving; /* what is cut at an end is a turn away */
   background:
     linear-gradient(var(--ink) 3px, transparent 3px) calc(var(--beside) + 8px)
@@ -754,6 +756,22 @@
   background: var(--ink);
   clip-path: polygon(0 34%, 60% 34%, 60% 0, 100% 50%, 60% 100%, 60% 66%, 0 66%);
   pointer-events: none;
+  transform-origin: 0 50%;
+  transition: scale 0.12s var(--ease-out);
+}
+
+/* A finger is on the scale. */
+.keys-needle[data-held] {
+  scale: 1.3;
+}
+
+/* A long song on the station at the needle, rolling by line by line (songRoll.ts). */
+.stkey-main[data-rolls] {
+  display: block;
+}
+
+.stkey-main[data-rolls] > .stkey-text {
+  display: block;
 }
 
 /* The ends of the drum turn away into the dark. */
