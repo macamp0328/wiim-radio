@@ -13,12 +13,14 @@ name missing from a schedule does not say so. Where a record cannot tell, the an
 and so it is for a station with no record and for a record older than a year.
 
 A guide's "host" is now and then no person's name ("Festive Music", "Rotating DJ"): a record lists
-those under `not_people`, and `people_only` (the guide's shows) and `people_show` (a feed's own) keep
+those under `not_people`, one that only says the station and the show again ("OVERNIGHTS with KALX
+Overnights") is known by its words, and `people_only` (the guide's shows) and `people_show` (a feed's own) keep
 them off the cards.
 
 Records are dated, and are read again by hand (the document says how). A renamed talk programme
 or unnamed hour must be changed here. Standard library only.
 """
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Dict, Mapping, Optional, Tuple
@@ -87,28 +89,41 @@ def people_only(name: str, show: Mapping[str, Any], records: Mapping[str, Picks]
     a person's name. Ask `now` about the show as the guide gave it, not about this."""
     shown = dict(show)
     if shown.get("host"):
-        host = _people(records.get(name), shown.pop("host"))
+        host = _people(name, records.get(name), shown.pop("host"), str(shown.get("title") or ""))
         if host:
             shown["host"] = host
     return shown
 
 
+# What Spinitron calls a show that nobody has named: "KXLU 12/24/26, 5:00 AM". Its calendar has them too (schedule.py).
+DATED = re.compile(r"(?:[KW][A-Z]{2,3}\s)?\d{1,2}/\d{1,2}/\d{2,4},?\s\d{1,2}:\d\d\s?[AP]M")
+
+
 def people_show(name: str, show: str, records: Mapping[str, Picks] = RECORDS) -> str:
     """A feed's own words for the show on air ("Freeform with Rotating DJ"), less a host that is not a
-    person's name. "" when they were no more than such a name; a talk programme's name stands."""
+    person's name, and less a date and time standing for a show without a name: then whoever is on is
+    the show. "" when they were no more than such a name or time; a talk programme's name stands."""
     record = records.get(name)
+    dated = DATED.match(show)
+    if dated and (dated.end() == len(show) or show.startswith(" with ", dated.end())):
+        show = show[dated.end():][len(" with "):]
     if record and show in record.not_people and show not in record.talk_hosts:
         return ""
     title, joined, host = show.rpartition(" with ")
     if not joined:
         return show
-    host = _people(record, host)
+    host = _people(name, record, host, title)
     return f"{title} with {host}" if host else title
 
 
-def _people(record: Optional[Picks], host: str) -> str:
-    """`host`, a name or several with commas between, less those the record lists as no person's."""
-    return ", ".join(part for part in host.split(", ") if not record or part not in record.not_people)
+def _people(name: str, record: Optional[Picks], host: str, title: str) -> str:
+    """`host`, a name or several with commas between, less those the record lists as no person's and
+    those that say the station's call sign and otherwise only words of the show's own title."""
+    words = lambda text: set(re.findall(r"\w+", text.lower()))
+    call = words(" ".join(re.findall(r"\b[KW][A-Z]{2,3}\b", name)))
+    said_again = lambda part: bool(call & words(part)) and words(part) <= call | words(title)
+    return ", ".join(part for part in host.split(", ")
+                     if not (record and part in record.not_people) and not said_again(part))
 
 
 def now(name: str, show: Optional[Mapping[str, Any]], today: date,

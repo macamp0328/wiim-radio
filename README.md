@@ -92,8 +92,9 @@ The front is a deck, like a portable radio:
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
-narrow column on the right: the **Guide** as a short list (who is on now and what is next, with
-**Full guide** for the timeline), and the bottom row has no Guide key there. **Last 10** puts the
+narrow column on the right: the **Guide**, a block for each station in its colour (who is on now,
+when that ends and what is next; press one to read about the show), with **Full guide** for the
+timeline, and the bottom row has no Guide key there. **Last 10** puts the
 last ten songs in that column, and the same key brings the Guide back. On a phone on its side the
 strip heads the column and the stations are one row you slide sideways. The **signal map** is under
 **More**; on a small phone on its side (under 700 px wide) it takes the whole window, and **Bigger keys and
@@ -538,7 +539,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first five and twice for the next three. Where there is a feed too, the one that changed last is believed. |
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start

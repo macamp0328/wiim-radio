@@ -80,6 +80,7 @@ const EXCEPTIONS: Record<string, string[]> = {
 
 /** Every rule that may write in the pen: a person's name, or a line of a written list of songs. */
 const PEN: string[] = [
+  'features/guide/guide-list.css | .guide-block-who, .guide-block-with',
   'features/guide/guide.css | .guide-who, .guide-with',
   'features/last10/last10.css | .last10-sub',
   'features/last10/last10.css | .last10-title',

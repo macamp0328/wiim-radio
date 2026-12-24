@@ -109,6 +109,20 @@ class CardHosts(unittest.TestCase):
         self.assertEqual(picking.people_show("KALX 90.7", "Rotating DJ"), "")
         self.assertEqual(picking.people_show("KALX 90.7", "Campus Podcasts"), "Campus Podcasts")
 
+    def test_a_date_is_no_show_and_the_station_is_no_host(self):
+        """Lines from Spinitron's pages, 24 Dec 2026."""
+        for name, said_, show in (("KXLU 88.9", "KXLU 12/24/26, 5:00 AM with KXLU Archives", "KXLU Archives"),
+                                  ("KXLU 88.9", "KXLU 12/24/26, 5:00 AM", ""),
+                                  ("KALX 90.7", "OVERNIGHTS with KALX Overnights", "OVERNIGHTS"),
+                                  ("KALX 90.7", "Sonic Sounds with Berkestir", "Sonic Sounds with Berkestir"),
+                                  ("WMSE 91.7", "Von Munz Vinyl Variety Show with Paul Host", "Von Munz Vinyl Variety Show with Paul Host"),
+                                  ("WXPN 88.5", "World Cafe with Raina Douris, Stephen Kallao", "World Cafe with Raina Douris, Stephen Kallao"),
+                                  ("The Current", "The Current Music with Chaz Kangas", "The Current Music with Chaz Kangas"),
+                                  ("KXLU 88.9", "12/24/26, 5:00 AM Club with Ann", "12/24/26, 5:00 AM Club with Ann")):
+            self.assertEqual(picking.people_show(name, said_), show)
+        show = picking.people_only("WXYZ 90.0", {"title": "Overnights", "host": "WXYZ Overnights, WXYZ Ann"}, {})
+        self.assertEqual(show["host"], "WXYZ Ann")      # known by its words, with no record
+
     def test_festive_music_is_no_host_but_a_trainee_is_a_person(self):
         self.assertEqual(said("The Current", "Morning Show", "Festive Music"), picking.UNKNOWN)
         self.assertEqual(said("KALX 90.7", "FREEFORM", "DJ Trainee"), picking.PERSON)

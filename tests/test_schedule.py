@@ -896,6 +896,12 @@ class SpinitronTests(unittest.TestCase):
                                         ("22 01:00", "22 02:00", "Dealer's Choice")])
         self.assertEqual([s.get("host") for s in shows], ["eggonstilts", "KALX Overnights", None])
 
+    def test_a_date_is_no_name_for_a_show(self):
+        row = {**self.ROWS[0], "title": "KXLU 12/24/26, 5:00 AM"}
+        for host, titles in (("KXLU Archives", ["KXLU Archives"]), ("KXLU", []), ("", [])):
+            shows = schedule.parse_spinitron([{**row, "text": host}], "KXLU")
+            self.assertEqual([schedule.label(s) for s in shows], titles)
+
     def test_the_call_sign_and_the_station_s_clock_go_into_the_address(self):
         with mock.patch.object(schedule.nowplaying, "http_json", return_value=self.ROWS) as asked:
             self.assertEqual(len(schedule.fetch_spinitron(self.kalx(), NOW)), 3)

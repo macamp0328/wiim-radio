@@ -336,10 +336,17 @@ Settled by the session that built it, not his words:
   none.
   A show with no host gives its name a second line before it is cut; a tap says it whole.
 
-- **In a column (#193):** a wide window shows the Guide as a thin list, each station with who is on
-  now and what is next, a line each, or both on one line where the column is short (a phone on its
-  side, so that two stations show); "Full guide" opens this timeline over the whole window. The timeline is not
-  squeezed into the column.
+- **In a column (#193):** a wide window shows the Guide in the column beside the keys, and "Full
+  guide" opens this timeline over the whole window. The timeline is not squeezed into the column.
+- **Named blocks** (#364, 24 Dec 2026): the column was "pretty boring looking. it looks like an
+  afterthought". Of the drawings
+  ([`drawings/364-guide-column/`](drawings/364-guide-column/README.md)) he picked "A. Named blocks":
+  one flat block per station in its colour, with its name as plain lettering, the show on now, when
+  it ends, what is next and how much has gone; ON AIR and TUNING are written on their blocks. A
+  station with no schedule shows the song on air. A press says more about the show under it. All 17
+  stations show at 1440 by 900, two on a phone on its side. **Nothing in the column tunes or looks
+  like a key**, on his words about the first round: "keys arent' needed, because the station
+  buttons are visible".
 
 ## 8. More, round the back (F, #76)
 
