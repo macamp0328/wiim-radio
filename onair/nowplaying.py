@@ -159,7 +159,7 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
                 said = r.read(length).decode("utf-8", "replace")
                 if sit_through and OPENING_ADVERT in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
-                        guest.rest(job, ADVERT_EVERY)
+                        guest.rest(job, ADVERT_EVERY, everyone=True)
                         raise AdvertAgain()
                     in_advert = True
                     continue

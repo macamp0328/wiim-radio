@@ -114,6 +114,12 @@ class Evening(unittest.TestCase):
         self.assertGreaterEqual(min(gaps), HALF_HOUR)
         self.assertGreaterEqual(len(self.stream.adverts), 9)            # and it does not give up either
 
+    def test_an_advert_nobody_expected_counts_for_the_next_instance_too(self):
+        self.minutes(0, 20)
+        self.stream.last.clear()                                        # the stream forgets who we are
+        self.minutes(20, 60, deploys=(35,))
+        self.assertEqual([round((at - NOW) / 60) for at in self.stream.adverts], [0, 20, 51])
+
 
 if __name__ == "__main__":
     unittest.main()
