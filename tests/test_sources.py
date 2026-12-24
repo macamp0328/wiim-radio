@@ -62,6 +62,20 @@ class Choosing(unittest.TestCase):
             self.assertEqual(self.look(fed(song), A), song["title"])
         self.assertEqual(self.look(fed(C), D), D["title"])
 
+    def test_a_stuck_title_does_not_come_back_when_the_feed_names_no_song(self):
+        note = {"note": np.NOTHING}
+        self.look(fed(A), A)
+        self.assertEqual(self.look(fed(B), A), B["title"])
+        self.assertEqual(self.look({"feed_error": "no"}, A), B["title"])        # a feed that fails: as it was
+        self.assertEqual([self.look(note, A), self.look(note, A)], [None, None])    # one that names nothing: nothing
+        self.assertEqual(self.look({"feed_error": "no"}, A), None)
+        self.assertEqual(self.look(fed(C), A), C["title"])
+        self.assertEqual(self.look(note, D), D["title"])                        # it moves: believed
+
+    def test_a_title_left_standing_does_not_come_back_when_the_feed_fails(self):
+        self.assertEqual(self.look(fed(A, started=NOON), B), A["title"])
+        self.assertEqual(self.look({"feed_error": "no"}, B, after=30), A["title"])
+
     def test_a_late_change_to_a_song_that_is_over_does_not_count(self):
         self.look(fed(A), A)
         self.look(fed(A), B)

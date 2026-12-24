@@ -120,6 +120,10 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     if named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
                                                   or _left_standing(st, stream, heard, at)):
         return heard, sources
+    if not named and was and feed["songs"] and not nowplaying.same_song(feed["songs"][-1], told) and not _is_behind(feed, stream):
+        # The stream had been passed by, and a look without a song in the feed does not make its title any newer.
+        if feed["at"] > stream["at"] or _is_behind(stream, feed) or _left_standing(st, stream, was, at):
+            return (was if failed else heard), sources
     if _is_song(was) and nowplaying.same_song(was, told):
         return was, sources                     # the same song still, with all that was learnt about it
     show = _show_of(heard)
