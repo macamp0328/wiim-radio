@@ -37,7 +37,7 @@ describe('the two sizes of station key (#346)', () => {
 
   it('changes at the row in More, which says so', () => {
     page();
-    const row = screen.getByRole('button', { name: /Bigger station keys/ });
+    const row = screen.getByRole('button', { name: /Bigger keys and text/ });
     fireEvent.click(row);
     expect(tray()).toHaveAttribute('data-size', 'big');
     expect(row).toHaveAttribute('aria-pressed', 'true');
@@ -89,65 +89,123 @@ describe('the two sizes of station key (#346)', () => {
   });
 });
 
-describe('the click of the dial', () => {
-  /** Three stations, 100 px apart. */
-  const dial = () => {
+describe('the dial', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  /** Three stations, 230 px apart, with a key in each. `across`: a phone on its side. */
+  const dial = (across = false) => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     const grid = document.createElement('ul');
-    for (const top of [0, 100, 200]) {
+    const tapped = vi.fn();
+    for (const place of [0, 230, 460]) {
       const cell = document.createElement('li');
-      Object.defineProperty(cell, 'offsetTop', { value: top });
+      Object.defineProperty(cell, across ? 'offsetLeft' : 'offsetTop', { value: place });
       grid.append(cell);
     }
+    grid.addEventListener('click', tapped);
+    document.body.replaceChildren(grid);
+    grid.getBoundingClientRect = () => new DOMRect(0, 0, 400, 500);
+    grid.style.paddingLeft = '46px';
     const buzz = vi.fn(() => true);
     Object.defineProperty(navigator, 'vibrate', { value: buzz, configurable: true });
     const stop = watchDial(grid);
-    const scroll = (to: number) => {
-      grid.scrollTop = to;
-      grid.dispatchEvent(new Event('scroll'));
+    const finger = (type: string, y: number, t: number, x = 200) => {
+      const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        isPrimary: { value: true },
+        pointerType: { value: 'touch' },
+        timeStamp: { value: t },
+      });
+      grid.dispatchEvent(event);
     };
-    return { grid, buzz, scroll, stop };
+    /** `px` up in 50 ms, and let go. */
+    const flick = (px: number) => {
+      finger('pointerdown', 300, 0);
+      for (let i = 1; i <= 5; i++) finger('pointermove', 300 - (px * i) / 5, i * 10);
+      finger('pointerup', 300 - px, 51);
+    };
+    return { grid, buzz, stop, finger, flick, tapped };
   };
 
-  it('is felt once for each station a finger turns past', () => {
-    const { grid, buzz, scroll, stop } = dial();
-    grid.dispatchEvent(new Event('touchmove'));
-    scroll(30);
+  it('lands a flick on a station, and clicks once for each that comes to the needle', () => {
+    const { grid, buzz, flick } = dial();
+    flick(40);
     expect(buzz).not.toHaveBeenCalled();
-    scroll(80);
-    scroll(110);
+    expect(grid.style.scrollSnapType).toBe('none');
+    vi.advanceTimersByTime(1500);
+    expect(grid.scrollTop).toBe(230);
     expect(buzz).toHaveBeenCalledTimes(1);
-    scroll(190);
-    expect(buzz).toHaveBeenCalledTimes(2);
-    stop();
-    scroll(0);
+    expect(grid.style.scrollSnapType).toBe('');
+    flick(-40);
+    vi.advanceTimersByTime(1500);
+    expect(grid.scrollTop).toBe(0);
     expect(buzz).toHaveBeenCalledTimes(2);
   });
 
+  it('is caught by a tap while it turns, which tunes nothing', () => {
+    const { grid, finger, flick, tapped } = dial();
+    flick(60);
+    vi.advanceTimersByTime(60);
+    finger('pointerdown', 300, 200);
+    finger('pointerup', 300, 240);
+    grid.click();
+    expect(tapped).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1500);
+    expect([0, 230, 460]).toContain(grid.scrollTop);
+    finger('pointerdown', 300, 3000);
+    finger('pointerup', 300, 3040);
+    grid.click();
+    expect(tapped).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs through every station from the scale beside the keys', () => {
+    const { grid, finger } = dial();
+    finger('pointerdown', 40, 0, 20);
+    finger('pointermove', 480, 100, 20);
+    vi.advanceTimersByTime(1000);
+    expect(grid.scrollTop).toBe(460);
+    finger('pointermove', 250, 1100, 20);
+    vi.advanceTimersByTime(1000);
+    finger('pointerup', 250, 2200, 20);
+    vi.advanceTimersByTime(1000);
+    expect(grid.scrollTop).toBe(230);
+  });
+
+  it('stops when it goes off the page', () => {
+    const { grid, flick, stop, buzz } = dial();
+    flick(60);
+    stop();
+    vi.advanceTimersByTime(1500);
+    expect(buzz).not.toHaveBeenCalled();
+    expect(grid.style.scrollSnapType).toBe('');
+  });
+
+  it('is not felt when no finger turned it', () => {
+    const { grid, buzz } = dial();
+    grid.scrollTop = 460;
+    grid.dispatchEvent(new Event('scroll'));
+    expect(buzz).not.toHaveBeenCalled();
+  });
+
   it('turns a station a notch when a wheel rolls over the dial on its side', () => {
-    const { grid } = dial();
-    Object.defineProperty(grid, 'scrollWidth', { value: 300 });
-    [...grid.children].forEach((cell, i) => {
-      Object.defineProperty(cell, 'offsetLeft', { value: i * 100 });
-    });
+    const { grid } = dial(true);
     const turned = vi.fn();
     grid.scrollTo = turned;
     const roll = (deltaY: number) => grid.dispatchEvent(new WheelEvent('wheel', { deltaY }));
     roll(100);
-    expect(turned).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
+    expect(turned).toHaveBeenLastCalledWith({ left: 230, behavior: 'smooth' });
     roll(100);
     roll(100); // the last station: it stays there
-    expect(turned).toHaveBeenLastCalledWith({ left: 200, behavior: 'smooth' });
+    expect(turned).toHaveBeenLastCalledWith({ left: 460, behavior: 'smooth' });
     turned.mockClear();
     roll(-30); // a trackpad: small moves add up
     expect(turned).not.toHaveBeenCalled();
     for (let i = 0; i < 3; i++) roll(-30);
     expect(turned).toHaveBeenCalledTimes(1);
-    expect(turned).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
-  });
-
-  it('is not felt when no finger turned it', () => {
-    const { buzz, scroll } = dial();
-    scroll(200);
-    expect(buzz).not.toHaveBeenCalled();
+    expect(turned).toHaveBeenLastCalledWith({ left: 230, behavior: 'smooth' });
   });
 });
