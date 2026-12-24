@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v150 (24 Dec 2026): The Guide beside the keys
+
+- Changed: on a wide window the Guide's column is now a block for each station in its colour, with the show on now, when it ends, what is next and how much has gone. Press one to read about the show (#364).
+
 ## v149 (24 Dec 2026): How to begin, in plain letters
 
 - Changed: the screensaver's "Tap a face to bring a station in" is in plain letters, no longer handwriting.
