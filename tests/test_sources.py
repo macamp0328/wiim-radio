@@ -186,6 +186,19 @@ class Asking(unittest.TestCase):
         with self.assertRaises(OSError):
             self.ask(down, {"return_value": ""})
 
+    def test_a_failing_feed_does_not_make_every_other_look_fail(self):
+        clock, looks, st = [1000.0], [], named("The Current")
+        entry = None
+        with mock.patch.object(np, "ask_feed", side_effect=OSError("no")), mock.patch.object(np, "song_length", return_value=200), \
+                mock.patch.object(np, "read_icy_title", side_effect=lambda url: looks.append(clock[0]) or "Waco-Marfa"), \
+                mock.patch.object(np.time, "monotonic", lambda: clock[0]):
+            for _ in range(6):
+                heard, sources = live.choose(st, entry, live.ask(st), NOON + clock[0])
+                entry = live.settle(entry, NOON + clock[0], heard, heard, None, sources)
+                self.assertEqual((heard["title"], entry["stale"]), ("Waco", False))
+                clock[0] += 20
+        self.assertEqual(looks, [1000, 1040, 1080])         # and the stream is asked no more often for it
+
     def test_the_stream_is_left_alone_between_looks(self):
         self.ask({"return_value": SHOW}, {"return_value": "Marfa - Waco"})
         self.assertNotIn("stream", self.ask({"return_value": SHOW}, {"side_effect": AssertionError("asked too soon")}))

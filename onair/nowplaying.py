@@ -690,7 +690,7 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
 }
 STREAM_EVERY = 25       # seconds between two looks at a stream whose titles are read beside a feed: twice a minute
 SAME_TITLE = 0.85       # how alike two titles by one artist must be to be one song
-_LOOKED: Dict[str, float] = {}          # when each of those streams was last looked at
+_LOOKED: Dict[str, Tuple[float, Optional[Info]]] = {}      # each of those streams: when it was last looked at, and what it said
 SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once
 SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
 
@@ -767,16 +767,26 @@ def stream_song(st: Station) -> Optional[Info]:
     failed, or the last one was under STREAM_EVERY seconds ago."""
     now = time.monotonic()
     with _LENGTHS_LOCK:
-        if now - _LOOKED.get(st.url, -STREAM_EVERY) < STREAM_EVERY:
+        if st.url in _LOOKED and now - _LOOKED[st.url][0] < STREAM_EVERY:
             return None
-        _LOOKED[st.url] = now
+        _LOOKED[st.url] = now, None
     try:
         with guest.visit(urllib.parse.urlsplit(st.url).netloc):
             text = read_icy_title(st.url)
     except Exception:
         return None
     song = parse_stream_song(st, text)
-    return with_length(song) if song else {}
+    song = with_length(song) if song else {}
+    with _LENGTHS_LOCK:
+        _LOOKED[st.url] = now, song
+    return song
+
+
+def _last_in_stream(st: Station) -> Optional[Info]:
+    """What the stream said at the last look, for as long as it is too soon for another."""
+    with _LENGTHS_LOCK:
+        when, song = _LOOKED.get(st.url, (0.0, None))
+    return song if time.monotonic() - when < STREAM_EVERY else None
 
 
 def now_playing(st: Station) -> Info:
@@ -794,8 +804,10 @@ def now_playing(st: Station) -> Info:
         except Exception as e:
             answer, error = {}, e
         song = look.result()
-    if error and not song:
-        raise error
+    if error:
+        song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
+        if not song:
+            raise error
     return answer if song is None else {**answer, "stream": song}
 
 
