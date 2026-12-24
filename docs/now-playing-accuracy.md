@@ -227,7 +227,7 @@ A listener hears a song when it reaches the live end of the stream plus as long 
 
 | Station | Just connected | 20 s lost to stalls | 40 s lost |
 | --- | --- | --- | --- |
-| WYEP | 92% to 93% | 89% to 96% | 82% to 96% |
+| WYEP | 92% to 93% | 89% to 95% | 82% to 96% |
 | The Current | 90% to 90% | 96% to 96% | 89% to 96% |
 | WNCU | 95% to 95% | 98% to 98% | 93% to 97% |
 | WKCR | 96% to 96% | 98% to 98% | 96% to 99% |

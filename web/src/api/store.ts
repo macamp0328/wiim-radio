@@ -5,7 +5,7 @@
 // or This phone on the device, owns every action, and gets a dropped stream back with a growing
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
-import { asHeard, behindLive, reachesAt } from './behind';
+import { behindLive, createHearing, reachesAt } from './behind';
 import type { ApiError, Client, Result } from './client';
 import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -361,6 +361,7 @@ export function createStore(options: StoreOptions): Store {
     stale: false,
   });
 
+  const hearing = createHearing();
   /** How far behind live its listener is, or would be: the one place that knows it for every key. */
   const behindHere = (s: State, st: Station, mode: Mode): number | null => {
     const { slot, status } = s.phone;
@@ -400,7 +401,7 @@ export function createStore(options: StoreOptions): Store {
 
     const at = serverNow();
     const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((row) => {
-      const st = asHeard(row, behindHere(s, row, mode), at);
+      const st = hearing(row, behindHere(s, row, mode), at);
       const switchingHere = mode === 'house' && switching?.slot === st.slot;
       const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
       const phoneLoading = phoneHere && s.phone.status === 'loading';

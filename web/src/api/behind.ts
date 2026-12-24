@@ -19,6 +19,7 @@ const OF_THE_SONG = [
   'note',
   'started',
   'duration',
+  'badges',
 ] as const;
 
 /**
@@ -43,5 +44,21 @@ export function asHeard(st: Station, behind: number | null, serverNow: number): 
   if (at === null || serverNow >= at) return st;
   const row: Station = { ...st };
   for (const key of OF_THE_SONG) delete row[key];
-  return { ...row, ...st.before };
+  return { ...row, ...(st.badges && { badges: st.badges }), ...st.before };
+}
+
+/**
+ * `asHeard` that never goes back. The server's time for a song may move later from one answer to the
+ * next (its stream had not come to it yet), and a listener who has the new song on their card must
+ * not see the old one again. One for each page: what it remembers is what this listener has reached.
+ */
+export function createHearing(): typeof asHeard {
+  const reached = new Map<string, string>(); // by station name: slots move
+  return (st, behind, serverNow) => {
+    const song = JSON.stringify([st.title, st.artist]);
+    if (reached.get(st.name) === song) return st;
+    const row = asHeard(st, behind, serverNow);
+    if (row === st) reached.set(st.name, song);
+    return row;
+  };
 }

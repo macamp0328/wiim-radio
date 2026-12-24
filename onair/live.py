@@ -268,7 +268,7 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     return {**entry, **({"line": line} if line else {})}
 
 
-def _on_the_line(st: Station, entry: dict, at: float) -> dict:
+def _on_the_line(st: Station, entry: dict, at: float, worn: Iterable[dict] = ()) -> dict:
     """The part of `station_row` by which a page goes over to a song when its listener does."""
     start, line = st.trait("starts_behind"), entry.get("line") or {}
     row: dict = {} if start == traits.UNKNOWN else {"starts_behind": start}
@@ -277,6 +277,10 @@ def _on_the_line(st: Station, entry: dict, at: float) -> dict:
         if line.get("before") and at < line["reached"] + FARTHEST:
             large = art.larger(line["before"].get("art"))
             row["before"] = {**line["before"], **({"art_large": large} if large else {})}
+            # A badge may be the new song's own: said only where the two differ.
+            theirs = badges.with_song_on(worn, line["before"], False, at)
+            if theirs != badges.with_song_on(worn, entry["info"], entry["stale"], at):
+                row["before"]["badges"] = theirs
     return row
 
 
@@ -364,7 +368,8 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     seconds from when the song was first heard, so that a wrong one does not show first."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
-    line = _on_the_line(st, entry, at)
+    worn = list(worn)
+    line = _on_the_line(st, entry, at, worn)
     if is_over(st, {"at": at, **entry}, at):
         info = after_the_song(on)
         line = {key: value for key, value in line.items() if key == "starts_behind"}

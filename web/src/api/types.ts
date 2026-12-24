@@ -105,7 +105,16 @@ export interface Station {
   /** What was on the card before it, for a listener who has not come to it yet (`behind.ts`). */
   before?: Pick<
     Station,
-    'title' | 'artist' | 'album' | 'show' | 'art' | 'art_large' | 'kind' | 'started' | 'duration'
+    | 'title'
+    | 'artist'
+    | 'album'
+    | 'show'
+    | 'art'
+    | 'art_large'
+    | 'badges'
+    | 'kind'
+    | 'started'
+    | 'duration'
   >;
   /** Seconds behind the live end at which a new listener starts. Absent when not measured. */
   starts_behind?: number;

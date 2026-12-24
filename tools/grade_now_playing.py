@@ -387,9 +387,14 @@ class Cards:
     def __init__(self, rows: List[dict]):
         self.sent = sorted(rows, key=lambda r: r["at"])
         self.times = [r["at"] for r in self.sent]
+        self.turns: List[Optional[float]] = []      # when it goes over to each answer's song; None: at once
         self.rows: List[dict] = []
         for i, card in enumerate(self.sent):
             turns, until = reaches_at(card), self.times[i + 1] if i + 1 < len(self.sent) else float("inf")
+            if i and all(card.get(key) == self.sent[i - 1].get(key) for key in ("title", "artist")):
+                if self.turns[-1] is None or self.turns[-1] <= card["at"]:
+                    turns = None                    # a page never goes back to the song before
+            self.turns.append(turns)
             if turns is None or turns <= card["at"]:
                 self.rows.append(card)
                 continue
@@ -402,7 +407,7 @@ class Cards:
         i = bisect_right(self.times, moment - age) - 1
         if i < 0:
             return None
-        turns = reaches_at(self.sent[i])
+        turns = self.turns[i]
         return self.sent[i] if turns is None or moment >= turns else with_the_one_before(self.sent[i])
 
 

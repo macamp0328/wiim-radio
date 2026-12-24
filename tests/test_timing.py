@@ -81,6 +81,13 @@ class OnTheLine(unittest.TestCase):
             self.look(st, song(1, duration=30))
         self.assertNotIn("before", self.look(st, song(2)))              # song 1 was over before that
 
+    def test_a_tree_the_new_song_earns_is_not_put_on_the_one_before(self):
+        st, carol = named("WNCU"), {"title": "White Christmas", "artist": "Bing Crosby"}
+        self.look(st, song(0))
+        row = self.look(st, carol)
+        self.assertEqual((len(row["badges"]), row["before"]["badges"]), (1, []))
+        self.assertNotIn("badges", self.look(st, {**carol, "title": "Blue Christmas"})["before"])   # both have it
+
     def test_a_station_with_nothing_to_go_by_changes_at_once(self):
         st = named("WWOZ")
         self.look(st, song(0))
