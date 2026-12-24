@@ -139,18 +139,20 @@ own 3 px outline and the gap between keys is tray, not ink.
 
 ### The Santa hat
 
-On a chip and on a screensaver face (`features/map/SantaHat.tsx`), placed by the middle of its brim
-so that another head shape can wear it. 29 px wide on a chip and 40 on the chip on air; on a face,
-each head has its own place, width and tilt for it, clear of the eyes and mouth. Seven shapes, each leaning left or right, with a smooth, fluffy or holly band, tilted
+On a face, on the screensaver and the signal map (`features/map/SantaHat.tsx`), placed by the middle
+of its brim so that another head shape can wear it: each head has its own place, width and tilt for
+it, clear of the eyes and mouth. Seven shapes, each leaning left or right, with a smooth, fluffy or holly band, tilted
 2 to 18 degrees. Red `#d4182f`, white fur `#fffdf6`, ink outline; the holly is the tree's green. It
 takes no taps. Only the bobble on the station on air swings (1 s each way, 16 degrees).
 
 ### The screensaver's faces
 
 One head for each station (`features/screensaver/faces/`), drawn in a 100 unit box: the station's
-own gradient (the key face's, at its hue), ink outline 2 px (0.6% of the map when larger), 27 px
-wide (8% of the map when larger), 32 on air (11.6%) and 38 tuning. No border or blob behind it; the
-one on air has a white and ink ring. Only the singing face moves, by its head's own dance (and the
+own gradient (the key face's, at its hue), ink outline 2 px, no border or blob behind it. On the
+screensaver 27 px wide (8% of the map when larger, and the outline 0.6% of it), 32 on air (11.6%)
+and 38 tuning, and the one on air has a white and ink ring. On the signal map 32 px, 46 on air or
+tuning, over its letters in a tag; on air a white disc ringed in the station's neon, tuning a
+dashed ring that turns. Only the singing face moves, by its head's own dance (and the
 bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
 clapperboard's stick). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
@@ -158,8 +160,8 @@ hold it, and it keeps its open mouth.
 ### The listener number by a station
 
 On the map and the screensaver: the key's listener bubble made smaller, 15 px (more on a big
-screensaver map), at a bottom corner of the chip or face, under the letters or eyes. The right
-corner, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
+screensaver map). On the screensaver at a bottom corner of the face, under the eyes; on the signal
+map beside the face, level with its middle. The right side, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
 (`features/map/counts.ts`). It does not move and takes no taps.
 
 ### The row that peeks in
