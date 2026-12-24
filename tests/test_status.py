@@ -352,6 +352,17 @@ class StatusEndpointTests(unittest.TestCase):
         self.assertEqual(d["stations"][0]["shows"][0]["host"], "A Host")
         self.assertTrue(d["stations"][0]["shows"][1]["usual"])
 
+    def test_the_guide_names_only_hosts_who_are_people(self):
+        now, station = time.time(), named("The Current")
+        show = {"start": now - 60, "end": now + 3600, "title": "Holiday Music Mixer"}
+        guide = dashboard.schedule.Guide([station])
+        guide._shows[station.slot] = [{**show, "host": "Festive Music"},
+                                      {**show, "start": now + 3600, "end": now + 7200, "host": "DJ Giant"}]
+        with mock.patch.object(dashboard, "GUIDE", guide):
+            shows = json.loads(self.get("/api/guide")[2])["stations"][0]["shows"]
+        self.assertEqual([s.get("host") for s in shows], [None, "DJ Giant"])
+        self.assertEqual(guide.on_now(station)["host"], "Festive Music")    # picking.now is asked about this
+
     def test_no_keys_or_tokens_leave_the_dashboard(self):
         body = self.get("/api/status")[2].decode()
         for secret in ("must never be shown", "client_secret", "refresh_token", "PLsecretish", "playlist_url"):

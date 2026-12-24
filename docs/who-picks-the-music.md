@@ -3,7 +3,8 @@
 Checked on **24 Dec 2026**. The page uses it in two places: the Status screen says who picks now, and the
 screensaver says a host "is choosing the music" only where the answer is a person and the guide's show is no
 guess from last week (#373; `live.on_and_next`). A host the guide names that is not a person ("Festive Music",
-"Rotating DJ") is listed in the station's record in `onair/picking.py` and kept off the cards. Sketches of how
+"Rotating DJ") is listed in the station's record in `onair/picking.py` and kept off the cards and both
+Guides (#405). Sketches of how
 more could look: [`design/drawings/274-who-picks/`](design/drawings/274-who-picks/README.md).
 
 ## The short answer
