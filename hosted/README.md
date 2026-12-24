@@ -76,6 +76,12 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
+- **A stream that opens with an advert** (WNXP) plays it to every listener it does not know, and a new instance
+  of the poller is one: AWS gives it another address. After that it is asked once a minute without another. The
+  half hour between two adverts (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by, and a new one
+  looks at it before it connects at all. So a deploy costs that station's songs for up to half an hour, and no
+  more: until #340 each new instance began the half hour again. The log says "The advert at ...: left alone
+  for N min" when that happens.
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
   finds it taken does nothing. A run that dies holds it for 40 seconds, the function's own limit.
 - **The song log:** the log is read with a consistent read, so a run that follows another sees its

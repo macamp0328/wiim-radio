@@ -175,11 +175,11 @@ class OpeningAdvertTests(unittest.TestCase):
         self.assertEqual(self.read(song, sit_through=True), "A - B")               # no advert: read as ever
         with self.assertRaises(np.AdvertAgain):
             self.read(self.ADVERT, song, sit_through=True)
-        self.now += np.ADVERT_REST - 1
+        self.now += np.ADVERT_EVERY - 1
         with mock.patch.object(np.urllib.request, "urlopen", side_effect=AssertionError("it connected")), \
                 self.assertRaises(np.AdvertAgain):
             np.read_icy_title("https://example.org/stream", sit_through=True)
-        self.now += np.ADVERT_EVERY
+        self.now += 1
         self.assertEqual(self.read(self.ADVERT, song, sit_through=True), "A - B")
 
     def read(self, *blocks, **more):

@@ -154,6 +154,24 @@ class GuestTests(unittest.TestCase):
             guest._spent.clear()                        # another function
             self.assertFalse(guest.once("advert at example.org", 3600))
 
+    def test_a_go_another_function_had_does_not_put_ours_off(self):
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(side_effect=[None, "token"]))
+        with guest.kept_in(table):
+            self.assertFalse(guest.once("advert at example.org", 3600))
+            self.clock.now += 60                        # the other's hour is over
+            self.assertTrue(guest.once("advert at example.org", 3600))
+
+    def test_a_function_that_has_just_started_goes_by_the_table_and_asks_it_once(self):
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claimed_for=mock.Mock(return_value=900.0))
+        with guest.kept_in(table):
+            self.assertTrue(guest.resting("advert at example.org"))
+            self.clock.now += 899
+            self.assertTrue(guest.resting("advert at example.org"))
+            self.clock.now += 1
+            self.assertFalse(guest.resting("advert at example.org"))
+        table.claimed_for.assert_called_once()
+        self.assertFalse(guest.resting("another job"))      # and on the Mac there is no table to ask
+
     def test_a_missing_page_is_no_refusal(self):
         self.refuse(404)
         self.visit()
