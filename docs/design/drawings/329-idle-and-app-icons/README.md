@@ -46,8 +46,8 @@ it well apart.
 From Chrome's own account of [how it updates installed web apps](https://developer.chrome.com/blog/improvements-to-web-app-updates)
 (from Chrome 144, not tried on your phone):
 
-- Chrome looks at the icons again only if the manifest's list of them changes, so the new pictures need **new file
-  names**. The app keeps its `id`, so it stays the same installed app.
+- Chrome looks at the icons again only if the manifest's list of them changes, so the new pictures need **new
+  addresses**. The app keeps its `id`, so it stays the same installed app.
 - A change this large is **not applied by itself**: the ⋮ menu offers "Review app update", and whoever installed it
   may accept or ignore it. Until they accept, the orange icon stays.
 - A shortcut that is not an installed app (the house's plain `http` page, "Add to Home screen") should keep its old
