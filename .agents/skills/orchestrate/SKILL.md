@@ -16,7 +16,7 @@ Follow these without asking again. What he says in the current conversation wins
 | Question | His answer |
 | --- | --- |
 | Who merges | You do, once checks pass and the review is clean. Stop and ask first when the change touches playback or presets. |
-| How many workers | 3 at a time (Miles, 23 Dec 2026). Start nothing new at 85% of the weekly limit, and tell him. |
+| How many workers | 4 at a time (Miles, 24 Dec 2026). Start nothing new at 85% of the weekly limit, and tell him. |
 | Models | Haiku, Sonnet and Opus, picked by the size of the job (below). |
 | Review items | All fixed, nits too. A worker may decline one with a written reason on the pull request, and you check the reason. |
 | Review did not run, or 4 rounds and still new items | You review it yourself and settle it. Ask him only about a real choice. |
@@ -103,7 +103,7 @@ Worker rules
 - Answer a worker's question yourself when the code, the issue or this file answers it. Otherwise ask Miles at once (while he is away, section 6), then send his answer in his own words with `SendMessage` to the worker's `local_...` id.
 - **Always multiple choice** (`AskUserQuestion`), with your pick first. Never an open question when options can be listed.
 - **Looks are chosen by eye.** Look in `docs/design/drawings/` first: the options may be drawn already, and new ones are kept there. Draw every option before you ask, side by side, at phone width (his is about 427 px; the floor is 390 px) and with real station names. Use the chat for a single part. Use the Design canvas for whole screens or several rounds. When the piece is already built, use real screenshots. The options in the question carry the same names as the pictures. Where the settled design is silent, start from `docs/design/inspiration.md`, make one option the most reduced one that still works, and put every option through its first touch test. For a gesture or a motion, give Miles something he can touch, not only a picture.
-- When a worker is waiting on Miles, its place may go to another issue, as long as no more than 3 are working.
+- When a worker is waiting on Miles, its place may go to another issue, as long as no more than 4 are working.
 
 ## 5. Merge
 
