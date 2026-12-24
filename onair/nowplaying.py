@@ -215,17 +215,24 @@ def parse_title_by_artist(text: str) -> Info:
     return {"show": show.strip()} if on else {}
 
 
+# Performers as WFMT writes them: "Royal Phil Orch/Andre Previn", "Anthony McGill, cl; Yo-Yo Ma, vc". The words
+# are its short forms, since a work's own name may have the whole ones ("Concerto for Orchestra").
+_PERFORMERS = re.compile(r"\b(?:Orch|Cho|Sym|Phil|Ens|Qt)\b|, (?:p|v|va|vc|db|cl|fl|ob|bn|hn|tr|g|gtr|hp|hpd|org|s|ms|t|br|b)(?=;|/|,|$)")
+
+
 def parse_composer_work(text: str) -> Info:
     """'Composer - work - performers - album - label' (WFMT). As WQXR's feed is read, the performers go
     where a song's album would: they are what tells one recording from another. A work may have " - " in
-    its own name, so the last three are counted from the end. Fewer parts than five are not a piece. A programme comes with every other part empty:
+    its own name, so the last three are counted from the end, unless an earlier part reads as performers: an
+    album or a label may have a " - " too. Fewer parts than five are not a piece. A programme comes with every other part empty:
     ' - Live from London -  -  - '."""
     parts = [p.strip() for p in f" {text} ".split(" - ")]
     if len(parts) > 1 and parts[1] and not any(parts[:1] + parts[2:]):
         return {"show": parts[1]}
     if len(parts) < 5 or not parts[0] or not parts[1]:
         return {}
-    return {"artist": parts[0], "title": " - ".join(parts[1:-3]), "album": parts[-3]}
+    by = next((i for i in range(2, len(parts) - 3) if _PERFORMERS.search(parts[i])), len(parts) - 3)
+    return {"artist": parts[0], "title": " - ".join(parts[1:by]), "album": parts[by]}
 
 
 def parse_icy(text: str, order: str = "artist-title") -> Info:
@@ -607,6 +614,7 @@ def fetch_wxyc(st: Station) -> Info:
 # that in. Radio edits and DJ talk make it approximate, which is all the pie needs.
 _LENGTHS: Dict[tuple, Optional[int]] = {}
 _GENRES: Dict[tuple, str] = {}       # from the same search, for the badges (onair/badges.py)
+_SPELLINGS: Dict[tuple, Info] = {}   # and from it, for a title typed all in small letters
 _LENGTHS_LOCK = threading.Lock()
 _MISSING = object()
 _FILLER = {"the", "a", "and"}
@@ -656,6 +664,24 @@ def parse_itunes_genre(data: dict, artist: str, title: str) -> str:
     return str((found or {}).get("primaryGenreName") or "")
 
 
+def parse_itunes_spelling(data: dict, artist: str, title: str) -> Info:
+    """The song as Apple spells it, for a title typed all in small letters ("little sunflower"), else {}. Every
+    word has to be the same, so only capitals, accents and signs change; an answer all in capitals is no better."""
+    if title != title.lower() or title == title.upper():
+        return {}
+    for r in data.get("results") or []:
+        found = {"title": str(r.get("trackName") or ""), "artist": str(r.get("artistName") or "")}
+        if _letters(found["title"]) == _letters(title) and _letters(found["artist"]) == _letters(artist):
+            return {} if found["title"] == found["title"].upper() else found
+    return {}
+
+
+def _letters(text: str) -> list:
+    """Every word of `text`, those in brackets too, without capitals or accents."""
+    text = unicodedata.normalize("NFKD", text).lower()
+    return re.findall(r"\w+", "".join(c for c in text if not unicodedata.combining(c)))
+
+
 def song_genre(artist: str, title: str) -> str:
     """The genre seen when this song's length was looked up. It never asks Apple by itself."""
     with _LENGTHS_LOCK:
@@ -672,13 +698,17 @@ def song_length(artist: str, title: str) -> Optional[int]:
     query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
     data = http_json("https://itunes.apple.com/search?" + query, timeout=4)
     found, genre = parse_itunes_length(data, artist, title), parse_itunes_genre(data, artist, title)
+    spelled = parse_itunes_spelling(data, artist, title)
     with _LENGTHS_LOCK:
         if len(_LENGTHS) > 500:
             _LENGTHS.clear()
             _GENRES.clear()
+            _SPELLINGS.clear()
         _LENGTHS[key] = found
         if genre:
             _GENRES[key] = genre
+        if spelled:
+            _SPELLINGS[key] = spelled
     return found
 
 
@@ -740,13 +770,16 @@ def with_show(info: Info, show: str) -> Info:
 
 
 def with_length(info: Info) -> Info:
-    """A song with its length and genre looked up, where the catalogue knows them."""
+    """A song with its length and genre looked up, where the catalogue knows them, and its spelling where
+    the title was typed all in small letters."""
     try:
         length = song_length(info["artist"], info["title"])
     except Exception:
         length = None      # a nicety: the card must never fail because the catalogue did
     genre = song_genre(info["artist"], info["title"])
-    return {**info, **({"duration": length} if length else {}), **({"genre": genre} if genre else {})}
+    with _LENGTHS_LOCK:
+        spelled = _SPELLINGS.get((info["artist"].lower(), info["title"].lower()), {}) if info["title"].islower() else {}
+    return {**info, **spelled, **({"duration": length} if length else {}), **({"genre": genre} if genre else {})}
 
 
 def same_song(a: Info, b: Info) -> bool:
