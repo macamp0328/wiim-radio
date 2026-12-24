@@ -1,0 +1,85 @@
+name: Now Playing Accuracy
+
+# How right are the public site's cards? Eight times a day the stations whose turn it is (one or two) are listened to
+# for 40 minutes, as one listener would, and the scores go on the branch accuracy-log and into the issue labelled
+# "accuracy" (#273). tools/accuracy.py does the work and says how; docs/now-playing-accuracy.md says what it means.
+#
+# What a stream sends is read in a job that may write nothing. Only numbers and show names reach the second one.
+
+on:
+  schedule:
+    - cron: "7 */3 * * *"       # tools/accuracy.py picks the stations by the part of the day (due)
+  workflow_dispatch:
+
+concurrency:
+  group: accuracy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  listen:
+    name: Listen for 40 minutes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: ".python-version"
+      - name: Watch the streams and the cards
+        run: |
+          stations=$(python3 -m tools.accuracy due)
+          echo "Listening to: $stations"
+          python3 -m tools.grade_now_playing watch --minutes 40 --no-mac --stations "$stations" --out round.jsonl
+          python3 -m tools.grade_now_playing report round.jsonl
+          python3 -m tools.accuracy score round.jsonl --out scores.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scores
+          path: scores.jsonl
+          retention-days: 7
+
+  record:
+    name: Write the scores down
+    needs: listen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write     # the branch accuracy-log; main is closed to this token
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: ".python-version"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scores
+      - name: Add them to the log and draw the sheet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -m tools.accuracy add scores.jsonl
+          gh label create accuracy --color 1D76DB --description "How right now playing is, station by station" 2>/dev/null || true
+          issue=$(gh issue list --label accuracy --author "app/github-actions" --state open --limit 1 --json number --jq '.[0].number // empty')
+          touch before.md
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json body --jq .body > before.md
+          fi
+          python3 -m tools.accuracy sheet --before before.md --news news.md > sheet.md
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file sheet.md
+          else
+            issue=$(basename "$(gh issue create --title "Now playing accuracy, station by station" --label accuracy --body-file sheet.md)")
+          fi
+          if [ -s news.md ]; then
+            gh issue comment "$issue" --body-file news.md
+          fi
