@@ -107,7 +107,7 @@ def keep_fresh(store: storage.Store) -> None:
             if not refreshed or began - refreshed >= GUIDE_EVERY:
                 refreshed = began
                 poller.refresh(store)
-            poller.poll(store, look=art.find)
+            poller.poll(store, look=art.find, second=poller.SECOND_LOOK)
         except Exception as e:
             print(f"A round went wrong: {type(e).__name__}: {e}", flush=True)
         time.sleep(max(1.0, api.POLL_EVERY - (time.monotonic() - began)))
