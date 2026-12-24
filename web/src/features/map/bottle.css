@@ -93,7 +93,8 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: var(--radius-small);
   background: var(--paper);
-  font: 600 var(--text-7) / 1.2 var(--font-hand);
+  font: var(--type-paper-letter);
+  line-height: 1.2;
 }
 
 /* Focus comes here to be scrolled and read, not pressed: no ring round the whole note. */
@@ -103,12 +104,14 @@
 
 .map-message-paper h3 {
   margin: 0;
-  font: 400 var(--text-8) / 1.1 var(--font-name);
+  font: var(--type-heading);
+  line-height: 1.1;
 }
 
 .map-message-paper h4 {
   margin: 14px 0 2px;
-  font: 400 var(--text-5) / 1.2 var(--font-name);
+  font: var(--type-name);
+  line-height: 1.2;
 }
 
 .map-message-paper p,
@@ -161,7 +164,8 @@
   border-radius: var(--radius-small);
   background: var(--key-cream);
   color: var(--ink);
-  font: 400 var(--text-3) / 1.15 var(--font-name);
+  font: var(--type-key);
+  line-height: 1.15;
   cursor: pointer;
   touch-action: manipulation;
 }

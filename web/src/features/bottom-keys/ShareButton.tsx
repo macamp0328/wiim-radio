@@ -70,7 +70,7 @@ export function ShareButton({
         size={size}
         className={className}
         name={picked.ok ? `Share ${picked.words}` : `Share: ${picked.why}`}
-        word={picked.ok && copied === id ? 'COPIED' : 'SHARE'}
+        word={picked.ok && copied === id ? 'Copied' : 'Share'}
         busy={picked.ok && sending === id}
         unavailable={!picked.ok}
         onClick={() => void onClick()}

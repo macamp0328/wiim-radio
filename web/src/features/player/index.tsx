@@ -147,10 +147,10 @@ export function PlayerSwitch() {
       aria-label="Where it plays"
       style={inHouse ? undefined : { visibility: 'hidden' }}
     >
-      {side('house', 'HOUSE', 'House', houseLive, houseLive ? 'playing' : null)}
+      {side('house', 'House', 'House', houseLive, houseLive ? 'playing' : null)}
       {side(
         'phone',
-        word.toUpperCase(),
+        word.charAt(0).toUpperCase() + word.slice(1),
         `This ${word}`,
         phoneLive,
         failed

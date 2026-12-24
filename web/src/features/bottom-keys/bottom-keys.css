@@ -113,7 +113,8 @@
   border-radius: var(--radius-panel);
   background: var(--panel);
   color: var(--ink);
-  font: 400 var(--text-6) / 1.2 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.2;
 }
 
 .bk-copy::backdrop {
@@ -122,7 +123,7 @@
 
 .bk-copy h2 {
   margin-bottom: 8px;
-  font: 400 var(--text-7) / 1.1 var(--font-name);
+  font: var(--type-title);
 }
 
 .bk-copy textarea {
@@ -135,7 +136,8 @@
   border-radius: 8px;
   background: var(--well-white);
   color: var(--ink);
-  font: 400 var(--text-6) / 1.15 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.15;
   resize: none;
 }
 

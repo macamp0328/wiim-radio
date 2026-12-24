@@ -37,7 +37,7 @@ measures most of it.
 - **A faded key is pale, not see-through,** so its words can still be read.
 - **Stand-in letters are one set everywhere** (keys, strip, map, screensaver): a call sign loses its
   first letter ("KEXP" is EXP), and a name in words gives its initials ("The Current" is TC).
-- **HOUSE and PHONE** are 18 px.
+- **HOUSE and PHONE** were 18 px (round letters at 13 px since #242, below).
 - The two deck typefaces travel inside the style sheet, and the page waits for them to be read, so no
   word is drawn in a stand-in and changes width afterwards.
 
@@ -591,3 +591,9 @@ Nothing. The seven questions that stood here were put to Miles on 21 Dec 2026, a
 are in the sections above (3, 4, 6, 9, 10, 12 and "How it is being built") and on each issue.
 Three more were asked the same day, before the deck pieces started (sample count labels, the
 listener's place on the map, the long-press hint); those answers are in sections 3, 4, 6 and 9.
+
+### Lettering, 24 Dec 2026 (#242)
+
+- **Miles picked "B, and the pen is for people."** Round letters are every word you press, display
+  letters are what the radio reports, in ordinary small letters and never under 15 px, and a person
+  who stands by name is handwritten. The styles and their jobs are in [`tokens.md`](tokens.md#type).

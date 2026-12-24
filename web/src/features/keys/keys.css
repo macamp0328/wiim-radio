@@ -310,7 +310,8 @@
   height: var(--key-h, 106px);
   padding: 4px 6px;
   text-align: left;
-  font: 400 var(--text-6) / 1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -390,14 +391,17 @@
      it takes not to break inside a word. --ems-one is the width of the whole name, --ems of the
      longer of its two lines (what.ts); the room is the key less the logo and the gap. */
   --name-room: calc(100cqi - var(--logo) - 4px);
-  --one-line: calc((var(--name-room) - var(--ems-one, 3) * var(--name-one, var(--text-3))) * 1000);
-  --name-most: clamp(
-    var(--name-two, var(--text-1)),
-    var(--name-two, var(--text-1)) +
-    var(--one-line),
-    var(--name-one, var(--text-3))
+  --one-line: calc(
+    (var(--name-room) - var(--ems-one, 3) * var(--name-one, var(--size-key))) *
+    1000
   );
-  font: 400 var(--text-3) / 1 var(--font-name);
+  --name-most: clamp(
+    var(--name-two, var(--size-key-small)),
+    var(--name-two, var(--size-key-small)) +
+    var(--one-line),
+    var(--name-one, var(--size-key))
+  );
+  font: var(--type-key);
   font-size: clamp(9px, var(--name-room) / var(--ems, 3), var(--name-most));
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -421,7 +425,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: var(--city-size, var(--text-2));
+  font-size: var(--city-size, var(--size-readout));
 }
 
 .stkey-city {
@@ -441,7 +445,7 @@
   min-height: calc(1em * var(--lh-label-clip));
   overflow: hidden;
   --may-cut: ellipsis; /* one line: the strip and the Guide say it whole */
-  font-size: var(--text-2);
+  font-size: var(--size-readout);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -500,7 +504,7 @@
   height: var(--song-h, 47px);
   margin-top: auto;
   overflow: hidden;
-  font: 400 var(--song-size, var(--text-3)) / 1 var(--font-label);
+  font: 400 var(--song-size, var(--size-readout)) / 1 var(--font-label);
 }
 
 /* Each line keeps the 15 px it has. The room above it is for an accent on a capital. */
@@ -597,7 +601,8 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: 11px;
   background: var(--key-cream);
-  font: 400 var(--text-5) / 18px var(--font-label);
+  font: var(--type-talk);
+  line-height: 18px;
   text-align: center;
   pointer-events: none;
 }
@@ -702,7 +707,7 @@
   min-width: 32px;
   height: 32px;
   border-radius: 16px;
-  font-size: var(--text-8);
+  font-size: var(--size-heading);
   line-height: 28px;
 }
 

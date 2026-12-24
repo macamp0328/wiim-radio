@@ -132,16 +132,40 @@
   --font-label: "VT323", "VT323 Fallback", ui-monospace, monospace;
   --font-hand: "Caveat", "Caveat Fallback", cursive;
 
-  --text-1: 13px; /* a plate, a tag */
-  --text-2: 14px; /* a word on a bottom key, a city on a station key, a time */
-  --text-3: 15px; /* a name on a station key, the song box */
-  --text-4: 16px; /* running text on a screen, a song in the strip */
-  --text-5: 17px; /* a station's name in the strip, the title of a row */
-  --text-6: 18px; /* the page's own size: labels, HOUSE and PHONE, an artist */
-  --text-7: 20px; /* a heading inside a sheet or a box */
-  --text-paper: 24px; /* the title of a paper sheet, in handwriting */
-  --text-8: 26px; /* the heading of a screen or a sheet */
-  --text-sign: 27px; /* ON AIR */
+  /*
+   * The text styles, by job (docs/design/tokens.md, "Type"; #242). Each face has one:
+   * round letters are what is moulded on the radio (names, and every word you press), display
+   * letters are what the radio reports (songs, times, places, state, in ordinary small letters),
+   * and the pen is a person (and what they write or say). A rule takes `font: var(--type-*)`, or,
+   * where only the size changes, `font-size: var(--size-*)`. theme/type.test.ts fails on anything
+   * else that is not on its list.
+   */
+  --size-sign: 27px; /* ON AIR */
+  --size-heading: 26px; /* the top of a screen or a sheet */
+  --size-paper-title: 24px; /* the top of a sheet of paper */
+  --size-person: 21px; /* the artist on air */
+  --size-title: 20px; /* a heading inside a sheet or a box */
+  --size-paper-song: 20px; /* a song on paper, and a letter on it */
+  --size-name: 17px; /* a station, the song on air, a row, a wide key */
+  --size-talk: 17px; /* a sentence */
+  --size-paper-note: 17px; /* an artist, a DJ, a time or a hint on paper */
+  --size-key: 15px; /* a name on a key, a medium key */
+  --size-readout: 15px; /* song boxes, times, places, tags: the smallest display letters may be */
+  --size-key-small: 13px; /* a word on a small key, a show in the Guide */
+
+  --type-sign: 400 var(--size-sign) / 1 var(--font-name);
+  --type-heading: 400 var(--size-heading) / 1 var(--font-name);
+  --type-title: 400 var(--size-title) / 1.1 var(--font-name);
+  --type-name: 400 var(--size-name) / var(--lh-name-clip) var(--font-name);
+  --type-key: 400 var(--size-key) / 1 var(--font-name);
+  --type-key-small: 400 var(--size-key-small) / 1.15 var(--font-name);
+  --type-talk: 400 var(--size-talk) / var(--lh-label-clip) var(--font-label);
+  --type-readout: 400 var(--size-readout) / 1 var(--font-label);
+  --type-paper-title: 700 var(--size-paper-title) / var(--lh-hand-clip) var(--font-hand);
+  --type-paper-song: 700 var(--size-paper-song) / var(--lh-hand-clip) var(--font-hand);
+  --type-paper-letter: 600 var(--size-paper-song) / var(--lh-hand-clip) var(--font-hand);
+  --type-paper-note: 600 var(--size-paper-note) / var(--lh-hand-clip) var(--font-hand);
+  --type-person: 600 var(--size-person) / 1 var(--font-hand);
 
   /*
    * Line heights. Measured from the fonts (glyphs over 1em, above and below the baseline):

@@ -18,7 +18,8 @@
   flex-direction: column;
   gap: 6px;
   padding: 9px var(--space-3) 11px;
-  font: 400 var(--text-4) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
 }
 
 .saved-status {
@@ -30,7 +31,8 @@
 
 .saved-status-name {
   min-width: 0;
-  font: 400 var(--text-3) / 1.1 var(--font-name);
+  font: var(--type-key);
+  line-height: 1.1;
 }
 
 /* Beside the words when it fits, else whole on a line of its own: a name can be any length. */
@@ -40,12 +42,6 @@
   overflow-wrap: anywhere;
   line-height: var(--lh-label-clip);
   text-align: right;
-  text-transform: uppercase;
-}
-
-.saved-line,
-.saved-said {
-  text-transform: uppercase;
 }
 
 /* An empty status line takes no room, but stays in the page for screen readers. */
@@ -64,7 +60,7 @@
   height: var(--tap-min);
   padding: 0 var(--space-1);
   border-radius: var(--radius-small);
-  font-size: var(--text-1);
+  font-size: var(--size-key-small);
   white-space: nowrap;
 }
 
@@ -94,8 +90,8 @@
   flex: none;
   width: 46px;
   color: var(--hand-red);
-  font: 600 var(--text-4) / 1 var(--font-hand);
-  text-transform: uppercase;
+  font: var(--type-paper-note);
+  line-height: 1;
 }
 
 .saved-text {
@@ -118,7 +114,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font: 700 var(--text-7) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-song);
   overflow-wrap: anywhere;
 }
 
@@ -135,7 +131,7 @@
   padding: 1px 5px;
   border: var(--border-fine) solid var(--ink);
   border-radius: 7px;
-  font: 400 var(--text-1) / 1 var(--font-label);
+  font: var(--type-readout);
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
@@ -164,7 +160,8 @@
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  font: 600 var(--text-4) / 1.1 var(--font-hand);
+  font: var(--type-paper-note);
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
@@ -200,7 +197,8 @@
 .saved-problem {
   margin: 2px 0 0 53px;
   color: var(--hand-red);
-  font: 600 var(--text-3) / 1.05 var(--font-hand);
+  font: var(--type-paper-note);
+  line-height: 1.05;
   overflow-wrap: anywhere;
 }
 
@@ -211,7 +209,8 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: 10px 0;
-  font: 600 var(--text-7) / 1.15 var(--font-hand);
+  font: var(--type-paper-letter);
+  line-height: 1.15;
 }
 
 .saved-reason {
@@ -222,7 +221,7 @@
 .key.saved-retry {
   flex: none;
   height: var(--tap-min);
-  font-size: var(--text-1);
+  font-size: var(--size-key-small);
 }
 
 .saved-old {
@@ -231,16 +230,16 @@
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--hand-red);
-  font: 400 var(--text-4) / 1.1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-talk);
+  line-height: 1.1;
 }
 
 .saved-foot {
   padding: var(--space-1) 0;
   color: var(--ink-soft);
-  font: 400 var(--text-3) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
   text-align: center;
-  text-transform: uppercase;
 }
 
 /* Only for the bench: a phone-high box, so the frame's own scroll and back crumb can be seen. */

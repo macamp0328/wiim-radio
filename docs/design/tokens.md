@@ -87,19 +87,42 @@ rest is computed, never listed per station (line 706 on):
 
 ## Type
 
-| Face | Used for | Sizes in the sketch |
-| --- | --- | --- |
-| Bagel Fat One | Station names, keys, the sign, headings | 27 px the sign, 17 px names in the strip, 15 px names on keys and key labels |
-| VT323 | Labels, readouts, everything small | 18 px base, 15 px in song boxes, 14 px cities |
-| Caveat (600, 700) | Handwriting on the paper sheets | Last 10 lines |
+Three faces, each with one job ([#242](https://github.com/macamp0328/wiim-radio/issues/242); Miles
+picked "B, and the pen is for people" on 24 Dec 2026).
+
+| Face | What it stands for | Used for | Not for |
+| --- | --- | --- | --- |
+| Round: Bagel Fat One | Lettering moulded on a radio | Names, headings, and every word you press | Sentences |
+| Display: VT323 | The radio's little screen | What comes in and what it knows: songs, times, places, state. Ordinary small letters, never under 15 px | Anything you press |
+| Pen: Caveat (600, 700) | A person who listened and wrote it down | The paper sheets, and people: the artist on air, the DJ in the Guide, who is choosing the music | The machine's own state. A hint or notice written on a paper sheet stays in the sheet's pen |
 
 All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
 no outside host for anything.
 
-The steps, in px: 13 (a plate), 14 (a city, a word on a bottom key), 15 (a name on a key, the song
-box), 16 (running text), 17 (a name in the strip, the title of a row), 18 (the page's own size,
-HOUSE and PHONE), 20 (a heading inside a sheet), 26 (the heading of a screen), and two of their own:
-24 for the handwritten title of a paper sheet and 27 for the sign.
+The page is set in named styles (`--type-*` and `--size-*` in `tokens.css`; the bench page "Theme:
+the shared parts" shows each one):
+
+| Style | px | Used for |
+| --- | --- | --- |
+| `sign` | 27 | The ON AIR light |
+| `heading` | 26 | The top of a screen or a sheet |
+| `title` | 20 | A heading inside a sheet or a box |
+| `name` | 17 | A station, the song on air, a row, a wide key |
+| `key` | 15 | A name on a station key, a medium key |
+| `key-small` | 13 | A word on a small key, a show in the Guide |
+| `talk` | 17 | A sentence |
+| `readout` | 15 | Song boxes, times, places, tags |
+| `paper-title` | 24 | The top of a sheet of paper |
+| `paper-song` | 20 | A song on paper |
+| `paper-letter` | 20 | A letter on paper (the note in the bottle) |
+| `paper-note` | 17 | An artist, a DJ, a time or a hint |
+| `person` | 21 | The artist on air |
+
+`web/src/theme/type.test.ts` fails on a size or a face set any other way. Its list of exceptions,
+each with its reason: the letters that stand in for a logo, a station key's name, city and song (sized
+from the room), the screensaver (it grows with the window) and its two music notes, the A A of the
+size key, and the password's dots. A few tags stay in capitals: the quality plate, a saved song's
+badge, the Guide's clock and the screensaver's city, date and ticker.
 
 **Line heights.** Text that is cut to its box (an ellipsis, a line clamp) loses its tails and
 accents unless its line is tall enough: 1.32 for Bagel Fat One, 1.16 for VT323, 1.2 for Caveat

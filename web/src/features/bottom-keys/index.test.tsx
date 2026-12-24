@@ -96,11 +96,11 @@ describe('the row of keys', () => {
     mount();
     const row = document.querySelector('.bottom-keys') as HTMLElement;
     expect([...row.children].map((key) => key.textContent)).toEqual([
-      'LAST 10',
-      'SAVE',
-      'SHARE',
-      'GUIDE',
-      'STOP',
+      'Last 10',
+      'Save',
+      'Share',
+      'Guide',
+      'Stop',
     ]);
     // One icon each, over its word.
     for (const key of row.children) expect(key.querySelectorAll('svg.icon')).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('the row of keys on the public site', () => {
 
   it('has four keys and no Save: saved songs do not exist there yet', () => {
     mount({ set: 'hosted' });
-    expect(words()).toEqual(['LAST 10', 'SHARE', 'GUIDE', 'STOP']);
+    expect(words()).toEqual(['Last 10', 'Share', 'Guide', 'Stop']);
     expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
     expect(document.body.textContent).not.toMatch(/save|later/i);
   });
@@ -178,7 +178,7 @@ describe('the row of keys on the public site', () => {
         <BottomKeys />
       </OnAirProvider>,
     );
-    expect(words()).toEqual(['LAST 10', 'SAVE', 'SHARE', 'GUIDE', 'STOP']);
+    expect(words()).toEqual(['Last 10', 'Save', 'Share', 'Guide', 'Stop']);
   });
 
   it('draws no Save key on a list row either', () => {
@@ -375,12 +375,12 @@ describe('Save', () => {
     const { playing } = store.getSnapshot();
     const save = button(`Save ${playing?.title} by ${playing?.artist}`);
     expect(save).toHaveAttribute('aria-pressed', 'false');
-    expect(save).toHaveTextContent('SAVE');
+    expect(save).toHaveTextContent('Save');
     await tap(save);
     expect(posts(server.calls)).toEqual(['POST /api/save']);
     expect(save).toHaveAccessibleName(`Saved: ${playing?.title} by ${playing?.artist}`);
     expect(save).toHaveAttribute('aria-pressed', 'true');
-    expect(save).toHaveTextContent('SAVED');
+    expect(save).toHaveTextContent('Saved');
     expect(save).toHaveAttribute('data-tone', 'white');
     expect(said(store)).toBe('Added to "On Air, late evenings" on YouTube Music');
   });
@@ -388,11 +388,11 @@ describe('Save', () => {
   it('shows a song that is already in the saved list, and says so when pressed', async () => {
     const { store } = mount({ set: savedSet() });
     const save = button(/^Saved:/);
-    expect(save).toHaveTextContent('SAVED');
+    expect(save).toHaveTextContent('Saved');
     expect(save).toHaveAttribute('aria-pressed', 'true');
     await tap(save);
     expect(said(store)).toBe('Already in "On Air, late evenings"');
-    expect(save).toHaveTextContent('SAVED');
+    expect(save).toHaveTextContent('Saved');
   });
 
   it('reads SAVING, with the key down, until the server answers', async () => {
@@ -400,7 +400,7 @@ describe('Save', () => {
     const save = button(/^Save /);
     await tap(save);
     expect(save).toHaveAccessibleName(/^Saving /);
-    expect(save).toHaveTextContent('SAVING');
+    expect(save).toHaveTextContent('Saving');
     expect(save).toHaveAttribute('aria-busy', 'true');
     expect(save).toHaveAttribute('aria-pressed', 'true');
     await tap(save);
@@ -411,8 +411,8 @@ describe('Save', () => {
     const { store } = mountAnswering('/api/save', () => json({ error: 'Disk full' }, 500));
     const save = button(/^Save /);
     await tap(save);
-    expect(save).toHaveTextContent('SAVE');
-    expect(save).not.toHaveTextContent('SAVED');
+    expect(save).toHaveTextContent('Save');
+    expect(save).not.toHaveTextContent('Saved');
     expect(save).toHaveAttribute('aria-pressed', 'false');
     expect(said(store)).toBe('Disk full');
   });
@@ -420,7 +420,7 @@ describe('Save', () => {
   it('points to YouTube Music set-up when the song could only be kept here', async () => {
     const { store } = mount({ set: 'no-youtube' });
     await tap(button(/^Save /));
-    expect(button(/^Saved:/)).toHaveTextContent('SAVED');
+    expect(button(/^Saved:/)).toHaveTextContent('Saved');
     expect(said(store)).toBe(SET_UP_POINTER);
     expect(store.getSnapshot().toast?.kind).toBe('warn');
   });
@@ -470,11 +470,11 @@ describe('Share', () => {
     const text = writeText.mock.calls[0]?.[0] ?? '';
     expect(text.match(/https:/g)).toHaveLength(1);
     expect(said(store)).toBe('Link copied to clipboard');
-    expect(share).toHaveTextContent('COPIED');
+    expect(share).toHaveTextContent('Copied');
     act(() => {
       vi.advanceTimersByTime(COPIED_MS);
     });
-    expect(share).toHaveTextContent('SHARE');
+    expect(share).toHaveTextContent('Share');
   });
 
   it('does not offer a share sheet on a plain http page', async () => {
@@ -645,8 +645,8 @@ describe('the bench page', () => {
   it.each(bench.states.map((s) => [s.name, s] as const))('draws "%s"', (name, state) => {
     render(<div>{state.render()}</div>);
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
-    if (name === 'Saving') expect(screen.getByText('SAVING')).toBeInTheDocument();
-    if (name === 'Already saved') expect(screen.getByText('SAVED')).toBeInTheDocument();
+    if (name === 'Saving') expect(screen.getByText('Saving')).toBeInTheDocument();
+    if (name === 'Already saved') expect(screen.getByText('Saved')).toBeInTheDocument();
     if (name === 'A programme') {
       expect(button('Save: this is a programme, not a song')).toBeInTheDocument();
     }

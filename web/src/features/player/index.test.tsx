@@ -525,7 +525,7 @@ describe('on a computer', () => {
     stubMedia({ '(pointer: fine)': true });
     const s = setup('house');
     render(s.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /this device/i })).toHaveTextContent('DEVICE');
+    expect(screen.getByRole('button', { name: /this device/i })).toHaveTextContent('Device');
     expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
   });
 });

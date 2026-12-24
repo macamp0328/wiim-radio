@@ -16,14 +16,13 @@ export function StopKey() {
       tone="red"
       aria-label="Stop"
       stack
-      font="label"
       latched={stopping ? true : undefined}
       aria-disabled={faded || undefined}
       aria-busy={stopping || undefined}
       onClick={() => void actions.stop()}
     >
       <StopIcon />
-      <span>STOP</span>
+      <span>Stop</span>
     </Key>
   );
 }

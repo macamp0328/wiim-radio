@@ -39,7 +39,6 @@ export function SongKey({
     <Key
       className={`bk-song ${row ? 'bk-row' : 'bk-deck'}${className ? ` ${className}` : ''}`}
       depth={row ? 'flat' : 'tall'}
-      font="label"
       stack
       tone={tone}
       latched={latched}
