@@ -56,8 +56,8 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
   try_station.py        Try a station's stream before it joins: browsers, codec and bitrate, text, opening clip, free hues (`python3 -m tools.try_station <url>`; `--wiim` also plays it, muted)
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
-  try_cast.py           Try casting to a TV before it is built (#334): a bare Cast page and a sender from cast_rig/, for an app that is never published (`python3 -m tools.try_cast --app <id>`; makes sound on the TV)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
+  try_cast.py           Try casting to a TV before it is built (#334): a bare Cast page and a sender from cast_rig/, for an app that is never published (`python3 -m tools.try_cast --app <id>`; makes sound on the TV)
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
   accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
   sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
