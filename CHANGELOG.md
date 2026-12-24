@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v154 (24 Dec 2026): Three hours in the desktop Guide
+
+- Changed: the Guide beside the keys is now a timeline like the full Guide: about three hours, each
+  show a bar as long as it lasts, with the hours on top and a red line at now. A small phone on its
+  side shows two hours.
+- New: press any show in it, not only the one on now, to read about it. The arrow keys move between
+  shows.
+
 ## v153 (24 Dec 2026): Easier to read names on the now-playing strip
 
 - Changed: the letters on the song or show line of the now-playing strip have a little more room between them, so a DJ's name reads more easily, on a desktop screen above all.
