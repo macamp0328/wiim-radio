@@ -208,7 +208,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     entry = live.with_timing(st, previous.get("entry"), live.settle(previous.get("entry"), at, info, heard, error, sources),
                              at, looked=_last_asked.get(st.name), cover=cover_of(st, previous))
     if error is None:
-        _last_asked[st.name] = at
+        _note_look(st, sources, at)
     health = live.settle_health(previous.get("health"), at, heard=heard, error=error,
                                 broken=said.get("feed_error", ""))
     if nowplaying.spaced(st):
@@ -247,8 +247,15 @@ def _is_news(st: Station, previous: dict, answer: Answer) -> bool:
     in_stream = lambda x: ((x or {}).get("stream") or {}).get("songs")
     if heard != entry.get("heard") or in_stream(sources) != in_stream(entry.get("sources")):
         return True
-    _last_asked[st.name] = at                   # nothing to write, but the next change came after this
+    _note_look(st, sources, at)                 # nothing to write, but the next change came after this
     return False
+
+
+def _note_look(st: Station, sources: Optional[dict], at: float) -> None:
+    """Remember a look for `live.with_timing`, unless its stream had a line about the station in place of a song."""
+    stream = (sources or {}).get("stream")
+    if not stream or stream.get("sure") == at:
+        _last_asked[st.name] = at
 
 
 def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:

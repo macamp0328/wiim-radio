@@ -92,12 +92,15 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           read_by="nowplaying: fetch_icy, stream_song, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
     Trait("titles_from", "titles",
           "Where the song is read: the feed alone, or the stream's titles beside it. With both, the newest change "
-          "wins (live.choose), and the stream is believed only until there has been one. 'feed_timed' takes the song from "
-          "the feed, and from the stream only when it reached the live end (live.with_timing).",
-          ("feed", "stream", "feed_timed"), "feed", read_by="nowplaying.reads_both and stream_may_name"),
+          "wins (live.choose), and the stream is believed only until there has been one.",
+          ("feed", "stream"), "feed", read_by="nowplaying.reads_both"),
     Trait("starts_behind", "behind",
           "Seconds behind the live end at which a new listener starts: the sound the server sends at once.",
           None, UNKNOWN, observed=True, read_by="live.station_row, for the page to show the song its listener hears"),
+    Trait("look_lag", "lag",
+          "Seconds after a title reached the live end of the stream that a new connection is first told it. Not the same "
+          "as starts_behind on every server. Without it a stream's titles say nothing about when a song is heard.",
+          None, UNKNOWN, observed=True, read_by="live.with_timing"),
     Trait("opens_with_advert", "advert",
           "Whether a new connection to the stream opens with an advert.",
           (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True,
@@ -195,8 +198,8 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
             out.append(f"{name} cannot be {plain!r}; it is one of {', '.join(trait.values)}")
         if name == "delay" and (isinstance(plain, bool) or not (isinstance(plain, (int, float)) or plain in (UNKNOWN, NOT_APPLICABLE))):
             out.append(f"delay cannot be {plain!r}; it is a number of seconds, {UNKNOWN!r} or {NOT_APPLICABLE!r}")
-        if name == "starts_behind" and plain != UNKNOWN and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or not 0 <= plain <= 60):
-            out.append(f"starts_behind cannot be {plain!r}; it is a number of seconds, or {UNKNOWN!r}")
+        if name in ("starts_behind", "look_lag") and plain != UNKNOWN and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or not 0 <= plain <= 60):
+            out.append(f"{name} cannot be {plain!r}; it is a number of seconds, or {UNKNOWN!r}")
         if name == "longest_piece" and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or plain <= 0):
             out.append(f"longest_piece cannot be {plain!r}; it is a number of minutes")
         out += _look_problems(name, plain)

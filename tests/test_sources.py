@@ -107,9 +107,7 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(A), B), B["title"])
 
     def test_the_other_stations_go_by_their_feed(self):
-        self.assertEqual(self.look(fed(A), B, st=named("KEXP")), A["title"])     # its stream only says when
-        self.entry = None
-        self.assertEqual(self.look(fed(A), st=named("WWOZ")), A["title"])
+        self.assertEqual(self.look(fed(A), B, st=named("KEXP")), A["title"])
         self.assertNotIn("sources", self.entry)
 
     def test_one_play_is_one_line_in_the_log(self):

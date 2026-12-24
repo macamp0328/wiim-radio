@@ -707,12 +707,7 @@ def spaced(st: Station) -> bool:
 
 
 def reads_both(st: Station) -> bool:
-    """Are the titles in this station's stream read beside its feed?"""
-    return st.trait("titles_from") in ("stream", "feed_timed")
-
-
-def stream_may_name(st: Station) -> bool:
-    """And may the stream name the song (`live.choose` settles which is right), or does it only say when?"""
+    """Are the titles in this station's stream read beside its feed? `live.choose` settles which is right."""
     return st.trait("titles_from") == "stream"
 
 
@@ -816,8 +811,6 @@ def now_playing(st: Station) -> Info:
         except Exception as e:
             answer, error = {}, e
         song = look.result()
-    if error and not stream_may_name(st):
-        raise error
     if error:
         song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
         if not song:
