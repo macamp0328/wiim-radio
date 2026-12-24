@@ -5,6 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import './bottle.css';
 import { STORIES, type Story } from './stories';
 
+/**
+ * Left open and untouched this long, the note goes back in its bottle: while it is up the page
+ * cannot refresh itself and the screensaver stays off. Sooner than the screensaver's 5 minutes.
+ */
+export const PUT_AWAY_MS = 4 * 60_000;
+const TOUCHES = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchmove'] as const;
+
 export function Bottle({ onOpen }: { onOpen: () => void }) {
   return (
     <button
@@ -41,6 +48,20 @@ export function Message({ onClose, first = 0 }: { onClose: () => void; first?: n
     paper.current?.focus({ preventScroll: true });
     if (paper.current) paper.current.scrollTop = 0;
   }, [at]);
+
+  useEffect(() => {
+    let timer = window.setTimeout(onClose, PUT_AWAY_MS);
+    const touched = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(onClose, PUT_AWAY_MS);
+    };
+    // On the way down: the note's own scrolling does not bubble.
+    for (const kind of TOUCHES) window.addEventListener(kind, touched, true);
+    return () => {
+      window.clearTimeout(timer);
+      for (const kind of TOUCHES) window.removeEventListener(kind, touched, true);
+    };
+  }, [onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

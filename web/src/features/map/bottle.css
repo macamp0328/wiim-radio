@@ -74,10 +74,14 @@
   background: var(--faceplate-paint);
 }
 
-/* Focus comes here to be scrolled and read, not pressed: no ring round the whole note. */
-.map .map-message-paper:focus-visible,
-.map-message-paper:focus-visible {
-  outline: none;
+/*
+ * While the note is out the screen is no taller than the room it has, so that the note's two keys
+ * are in sight on a short phone too. The note scrolls, not the screen.
+ */
+.map:has(.map-message) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .map-message-paper {
@@ -90,6 +94,11 @@
   border-radius: var(--radius-small);
   background: var(--paper);
   font: 600 var(--text-7) / 1.2 var(--font-hand);
+}
+
+/* Focus comes here to be scrolled and read, not pressed: no ring round the whole note. */
+.map-message-paper:focus-visible {
+  outline: none;
 }
 
 .map-message-paper h3 {
