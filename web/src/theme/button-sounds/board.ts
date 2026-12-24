@@ -92,6 +92,8 @@ export function mount(root: HTMLElement): () => void {
     };
     // On the way down, as a real key sounds; a keyboard sends a click with no pointer.
     press.addEventListener('pointerdown', go);
+    // A touch only lets sound start when the finger lifts, so the very first press sounds then.
+    press.addEventListener('pointerup', () => context?.resume().catch(() => {}));
     press.addEventListener('click', (e) => {
       if (e.detail === 0) go();
     });
@@ -198,7 +200,9 @@ export function mount(root: HTMLElement): () => void {
     said.textContent = '';
     under.textContent = 'Stop the station';
     under.setAttribute('aria-pressed', 'true');
-    radio.play().catch(() => {
+    radio.play().catch((e: Error) => {
+      // Another station, or Stop, came before this one had loaded: nothing failed.
+      if (e.name === 'AbortError') return;
       off();
       said.textContent = 'That station did not start.';
     });
