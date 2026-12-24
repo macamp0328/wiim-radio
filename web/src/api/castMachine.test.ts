@@ -521,6 +521,17 @@ describe('the waits', () => {
     expect(over.state.note).toMatchObject({ kind: 'could-not-play' });
   });
 
+  it('giving up a move with no line to the TV says that it may still be playing', () => {
+    const lost = run(moving, { type: 'lost', attempt: 1 }).state;
+    for (const event of [timeout(lost), TAP]) {
+      expect(run(lost, event).state).toMatchObject({
+        phase: 'off',
+        note: { kind: 'unreachable', tv: 'Den TV' },
+        here: { name: 'KEXP', status: 'sounding' },
+      });
+    }
+  });
+
   it('times the script, the list and the search', () => {
     expect(opening.wait).toMatchObject({ kind: 'script', ms: SCRIPT_MS });
     const list = run(opening, { type: 'listing', attempt: 1 }).state;

@@ -299,7 +299,9 @@ function stayHere(s: CastState, note: CastNote | null): CastStep {
       message: { type: 'want', v: CAST_VERSION, client: s.client, n: s.n + 1, name: null },
     });
   }
-  return end({ ...s, n: s.n + 1 }, note, ...effects);
+  // With no line to it, nobody can say what it does now: it may be playing.
+  const known: CastNote | null = s.linked ? note : { kind: 'unreachable', tv: s.tv };
+  return end({ ...s, n: s.n + 1 }, known, ...effects);
 }
 
 /** The right wait for "on": for an answer while one is due, else until the next look. */
