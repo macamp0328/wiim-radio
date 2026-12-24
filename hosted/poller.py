@@ -161,7 +161,8 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     and, where the card's song has no art and nobody has found out whether there is any, what is
     needed to write the item again once someone has."""
     result, error = answer
-    heard, at = result if error is None else ({}, now)
+    said, at = result if error is None else ({}, now)
+    heard, sources = live.choose(st, previous.get("entry"), said, at) if error is None else ({}, None)
     info = heard
     on: dict = {}
     try:                                        # a fault in the guide costs the show and nothing else
@@ -195,7 +196,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
             worn = badges.station_badges(reversed(songs), at, previous.get("badges") or ())
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
-    entry = live.settle(previous.get("entry"), at, info, heard, error)
+    entry = live.settle(previous.get("entry"), at, info, heard, error, sources)
     health = live.settle_health(previous.get("health"), at, heard=heard, error=error)
     if nowplaying.spaced(st):
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)

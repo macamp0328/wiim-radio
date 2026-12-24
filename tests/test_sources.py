@@ -1,0 +1,208 @@
+"""Offline tests for the choice between a station's feed and the titles in its stream (#273).
+Run from the project folder:  python3 -m unittest tests.test_sources
+"""
+import json
+import os
+import ssl
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from onair import history, live, nowplaying as np       # noqa: E402
+from onair.stations import STATIONS                     # noqa: E402
+from lineup import named                                # noqa: E402
+
+NOON = 1_798_131_600.0
+A, B, C, D = ({"title": title, "artist": artist} for title, artist in
+              (("Karma Police", "Radiohead"), ("Talk It Over", "Leon Bridges"), ("Waco", "Marfa"), ("Wanted", "Clear Creek")))
+SHOW = {"title": "Morning Mix", "artist": "Joey", "kind": np.PROGRAMME}
+
+
+def fed(song, **more):
+    return {**song, "album": "An Album", "started": NOON - 60, "duration": 200, "show": "Morning Mix", **more}
+
+
+class Choosing(unittest.TestCase):
+    def setUp(self):
+        self.entry, self.at, self.st = None, NOON, named("WYEP")
+
+    def look(self, feed, stream=None, after=60, st=None):
+        """What the card names after one more look. `stream` None: it was not looked at."""
+        self.at += after
+        answer = dict(feed) if stream is None else {**feed, "stream": dict(stream)}
+        heard, sources = live.choose(st or self.st, self.entry, answer, self.at)
+        self.entry = json.loads(json.dumps(live.settle(self.entry, self.at, heard, heard, None, sources)))  # as the table keeps it
+        return self.entry["heard"].get("title") if self.entry["heard"].get("kind") != np.PROGRAMME else "show"
+
+    def test_the_stream_goes_first_where_the_feed_is_slow(self):
+        self.assertEqual(self.look(fed(A), A), A["title"])
+        self.assertEqual(self.look(fed(A), B), B["title"])
+        self.assertNotIn("album", self.entry["heard"])              # nothing of the old song on the new one
+        self.assertEqual(self.entry["heard"]["show"], "Morning Mix")
+        self.assertEqual(self.look(fed(B), B), B["title"])
+        self.assertEqual(self.entry["heard"]["album"], "An Album")  # and the feed's details once it names it
+
+    def test_the_feed_goes_first_where_the_stream_is_slow(self):
+        self.look(fed(A), A)
+        self.assertEqual(self.look(fed(B), A), B["title"])
+        self.assertEqual(self.look(fed(B), B), B["title"])
+
+    def test_they_may_change_places(self):
+        self.look(fed(A), A)
+        self.assertEqual(self.look(fed(A), B), B["title"])
+        self.look(fed(B), B)
+        self.assertEqual(self.look(fed(C), B), C["title"])
+
+    def test_a_stuck_stream_is_left_behind_and_believed_again_when_it_moves(self):
+        self.look(fed(A), A)
+        for song in (B, C, B, C):
+            self.assertEqual(self.look(fed(song), A), song["title"])
+        self.assertEqual(self.look(fed(C), D), D["title"])
+
+    def test_a_late_change_to_a_song_that_is_over_does_not_count(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.assertEqual(self.look(fed(A), C), C["title"])
+        self.assertEqual(self.look(fed(B), C), C["title"])
+
+    def test_the_first_look_believes_the_stream(self):
+        self.assertEqual(self.look(fed(A), B), B["title"])
+
+    def test_a_song_the_stream_has_gone_on_from_does_not_come_back(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.assertEqual(self.look(fed(A), {}), "show")
+
+    def test_a_stream_that_names_nothing_leaves_it_to_the_feed(self):
+        self.look(fed(A), A)
+        self.assertEqual(self.look(fed(A), {}), A["title"])
+        self.assertEqual(self.look(fed(B), {}), B["title"])
+
+    def test_the_stream_alone_names_a_song_when_the_feed_has_a_show(self):
+        self.assertEqual(self.look(SHOW, A), A["title"])
+        self.assertEqual(self.entry["heard"]["show"], "Morning Mix with Joey")
+        self.assertEqual(self.look(SHOW, {}), "show")
+
+    def test_a_feed_that_fails_or_flickers_costs_the_card_nothing(self):
+        self.look(fed(A), A)
+        for answer in ({}, SHOW):
+            self.assertEqual(self.look(answer, A), A["title"])
+            self.assertEqual(self.entry["heard"]["album"], "An Album")
+
+    def test_a_stream_not_looked_at_is_believed_for_three_minutes(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.assertEqual(self.look(fed(A)), B["title"])
+        self.look(fed(A))
+        self.look(fed(A))
+        self.assertEqual(self.look(fed(A)), A["title"])
+
+    def test_a_failed_look_forgets_nothing(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.entry = live.settle(self.entry, self.at + 20, {}, {}, OSError("no"))
+        self.assertEqual(self.look(fed(A), B), B["title"])
+
+    def test_the_other_stations_go_by_their_feed(self):
+        self.assertEqual(self.look(fed(A), B, st=named("KEXP")), A["title"])
+        self.assertNotIn("sources", self.entry)
+
+    def test_one_play_is_one_line_in_the_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = history.History(folder, STATIONS)
+            feed = lambda song: {**fed(song), "artist": "Frank Chacksfield"}
+            stream = {"title": "White Christmas", "artist": "Frank Chacksfield & His Orchestra"}
+            for answer in ((SHOW, stream), (feed(stream), stream), (feed(stream), {}), (feed(stream), stream)):
+                self.look(*answer)
+                log.note(self.st, self.entry["heard"], self.at)
+            self.assertEqual(len(log.recent(self.st.name)), 1)
+
+
+class Alike(unittest.TestCase):
+    def test_spellings_of_one_song(self):
+        song = lambda title, artist: {"title": title, "artist": artist}
+        for a, b in ((song("Christmas Time (Is Here Again)", "The Beatles"), song("Christmas Time", "Beatles")),
+                     (song("It's Cliched", "HMHB"), song("Its Clich\u00e9d", "HMHB")),
+                     (song("Wish You Were Here - 2011 Remaster", "Pink Floyd"), song("Wish You Were Here", "Pink Floyd")),
+                     (song("!!!", "A"), song("!!!", "A"))):
+            self.assertTrue(np.same_song(a, b), (a, b))
+        for a, b in ((song("Suite Part 1", "A"), song("Suite Part 2", "A")), (song("Hallelujah", "Cohen"), song("Hallelujah", "Buckley")),
+                     (song("Socks", "JD McPherson"), song("Santa", "JD McPherson"))):
+            self.assertFalse(np.same_song(a, b), (a, b))
+
+
+class StreamTitles(unittest.TestCase):
+    """Titles as they came on 24 Dec 2026."""
+    def test_songs(self):
+        for station, text, title, artist in (
+                ("KUTX", "Good Morning Blues - Ella Fitzgerald", "Good Morning Blues", "Ella Fitzgerald"),
+                ("WYEP", "Valerie June - Winter Wonderland", "Winter Wonderland", "Valerie June"),
+                ("The Current", "Winter Wonderland-Dave Brubeck", "Winter Wonderland", "Dave Brubeck"),
+                ("WMSE", "I Want to Be Alone on Christmas (Here with You) by Testa Rosa",
+                 "I Want to Be Alone on Christmas (Here with You)", "Testa Rosa")):
+            self.assertEqual(np.parse_stream_song(named(station), text), {"title": title, "artist": artist})
+
+    def test_what_is_not_a_song(self):
+        for station, text in (("KUTX", "THIS STATION WILL CONTINUE AFTER THIS BREAK"), ("KUTX", "You are Listening to"),
+                              ("KUTX", "The Austin Music Experience - KUTX 98.9"), ("The Current", "The Current-"),
+                              ("KUTX", "Playlist Videos 1A and more at kutx.org - https://kutx.org/"),
+                              ("WMSE", "Poundcake Punk with Jack Hervert"), ("WYEP", "")):
+            self.assertEqual(np.parse_stream_song(named(station), text), {}, text)
+
+
+class Secure(unittest.TestCase):
+    def test_a_stream_may_use_an_older_key_exchange_and_never_a_bad_certificate(self):
+        plain, stream = np._TLS, np._STREAM_TLS
+        names = lambda context: {c["name"] for c in context.get_ciphers()}
+        self.assertEqual(names(stream) - names(plain), {"AES256-GCM-SHA384", "AES128-GCM-SHA256"})
+        self.assertEqual(names(plain) - names(stream), set())
+        self.assertTrue(stream.check_hostname)
+        self.assertEqual(stream.verify_mode, ssl.CERT_REQUIRED)
+
+
+class Asking(unittest.TestCase):
+    def setUp(self):
+        np._LOOKED.clear()
+        self.addCleanup(np._LOOKED.clear)
+
+    def ask(self, feed, stream):
+        with mock.patch.object(np, "ask_feed", **feed), mock.patch.object(np, "read_icy_title", **stream), \
+                mock.patch.object(np, "song_length", return_value=200):
+            return live.ask(named("WYEP"))
+
+    def test_both_are_asked_and_a_song_in_the_stream_gets_its_length(self):
+        self.assertEqual(self.ask({"return_value": SHOW}, {"return_value": "Marfa - Waco"}),
+                         {**SHOW, "stream": {**C, "duration": 200}})
+
+    def test_either_may_fail(self):
+        down = {"side_effect": OSError("no")}
+        self.assertEqual(self.ask({"return_value": SHOW}, down), SHOW)
+        np._LOOKED.clear()
+        self.assertEqual(self.ask(down, {"return_value": "Marfa - Waco"})["stream"]["title"], "Waco")
+        np._LOOKED.clear()
+        with self.assertRaises(OSError):
+            self.ask(down, {"return_value": ""})
+
+    def test_a_failing_feed_does_not_make_every_other_look_fail(self):
+        clock, looks, st = [1000.0], [], named("The Current")
+        entry = None
+        with mock.patch.object(np, "ask_feed", side_effect=OSError("no")), mock.patch.object(np, "song_length", return_value=200), \
+                mock.patch.object(np, "read_icy_title", side_effect=lambda url: looks.append(clock[0]) or "Waco-Marfa"), \
+                mock.patch.object(np.time, "monotonic", lambda: clock[0]):
+            for _ in range(6):
+                heard, sources = live.choose(st, entry, live.ask(st), NOON + clock[0])
+                entry = live.settle(entry, NOON + clock[0], heard, heard, None, sources)
+                self.assertEqual((heard["title"], entry["stale"]), ("Waco", False))
+                clock[0] += 20
+        self.assertEqual(looks, [1000, 1040, 1080])         # and the stream is asked no more often for it
+
+    def test_the_stream_is_left_alone_between_looks(self):
+        self.ask({"return_value": SHOW}, {"return_value": "Marfa - Waco"})
+        self.assertNotIn("stream", self.ask({"return_value": SHOW}, {"side_effect": AssertionError("asked too soon")}))
+
+
+if __name__ == "__main__":
+    unittest.main()

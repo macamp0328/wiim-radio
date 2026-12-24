@@ -86,9 +86,14 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),
     Trait("stream_text_order", "order",
           "How the stream's text is laid out: the artist or the title first, 'title by artist on show', "
-          "or 'composer - work - performers - album - label'.",
-          ("artist-title", "title-artist", "title-by-artist", "composer-work"), "artist-title",
-          read_by="nowplaying: fetch_icy, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
+          "'title by artist' alone, 'title-artist' with no spaces, or 'composer - work - performers - album - label'.",
+          ("artist-title", "title-artist", "title-by-artist", "title-by-artist-alone", "title-hyphen-artist",
+           "composer-work"), "artist-title",
+          read_by="nowplaying: fetch_icy, stream_song, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
+    Trait("titles_from", "titles",
+          "Where the song is read: the feed alone, or the stream's titles beside it. With both, the newest change "
+          "wins (live.choose), and the stream is believed only until there has been one.",
+          ("feed", "stream"), "feed", read_by="nowplaying.reads_both"),
     Trait("opens_with_advert", "advert",
           "Whether a new connection to the stream opens with an advert.",
           (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True,
