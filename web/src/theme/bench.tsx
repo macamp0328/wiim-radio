@@ -252,6 +252,16 @@ const COLOURS = [
   ...['shade-1', 'shade-2', 'shade-3', 'shade-4', 'shade-dark'],
 ];
 
+// The line heights for text that is not cut, and the room between letters.
+const ROOM = [
+  ['lh-wrap', 'label', 'A few words that go on over two lines of the row they are in'],
+  ['lh-name-wrap', 'name', 'The same in round letters, which hang a little lower'],
+  ['lh-easy', 'label', 'Whole sentences. They are to be read at ease, so they stand apart.'],
+  ['lh-roomy', 'name', 'One line, with room for a taller one'],
+  ['ls-name', 'name', 'The song on air'],
+  ['ls-sign', 'name', 'ON AIR'],
+] as const;
+
 const longList = Array.from({ length: 14 }, (_, i) => `Song ${i + 1}, and who plays it`);
 
 export default defineBench({
@@ -563,6 +573,28 @@ export default defineBench({
               style={{ font: `600 var(--size-heading)/var(--lh-${face}-clip) var(--font-${face})` }}
             >
               WQXR Ågy Éjp Çq, and on past the edge of the box
+            </p>
+          ))}
+        </div>
+      ),
+    },
+    {
+      name: 'Line heights and letter spacing, by job (tokens.css)',
+      render: () => (
+        <div className="demo-stack demo-type">
+          {ROOM.map(([token, face, words]) => (
+            <p key={token}>
+              <span
+                style={{
+                  font: `400 var(--size-name) / 1 var(--font-${face})`,
+                  [token.startsWith('ls') ? 'letterSpacing' : 'lineHeight']: `var(--${token})`,
+                }}
+              >
+                {words}
+              </span>
+              <small>
+                {token}, {getComputedStyle(document.documentElement).getPropertyValue(`--${token}`)}
+              </small>
             </p>
           ))}
         </div>

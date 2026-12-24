@@ -155,10 +155,10 @@
 
   --type-sign: 400 var(--size-sign) / 1 var(--font-name);
   --type-heading: 400 var(--size-heading) / 1 var(--font-name);
-  --type-title: 400 var(--size-title) / 1.1 var(--font-name);
+  --type-title: 400 var(--size-title) / var(--lh-wrap) var(--font-name);
   --type-name: 400 var(--size-name) / var(--lh-name-clip) var(--font-name);
   --type-key: 400 var(--size-key) / 1 var(--font-name);
-  --type-key-small: 400 var(--size-key-small) / 1.15 var(--font-name);
+  --type-key-small: 400 var(--size-key-small) / var(--lh-name-wrap) var(--font-name);
   --type-talk: 400 var(--size-talk) / var(--lh-label-clip) var(--font-label);
   --type-readout: 400 var(--size-readout) / 1 var(--font-label);
   --type-paper-title: 700 var(--size-paper-title) / var(--lh-hand-clip) var(--font-hand);
@@ -178,6 +178,15 @@
   --lh-name-clip: 1.32;
   --lh-label-clip: 1.16;
   --lh-hand-clip: 1.2;
+  /* And by job, for text that is not cut (one line of it takes a plain 1). */
+  --lh-wrap: 1.1; /* a few words over two lines or more */
+  --lh-name-wrap: 1.15; /* the same in round letters, which hang lower */
+  --lh-easy: 1.2; /* whole sentences, to be read at ease */
+  --lh-roomy: 1.4; /* one line that lends its room to a taller neighbour on it */
+
+  /* Room between letters. Every other style has the font's own. */
+  --ls-name: 0.04em; /* the song on air: round letters run together there, on a desktop above all */
+  --ls-sign: 0.05em; /* ON AIR */
 
   /* ---- Layers ---------------------------------------------------------------------------- */
   --z-engine: 5; /* the player and the tuning-in show, over the deck */

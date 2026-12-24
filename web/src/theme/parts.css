@@ -330,7 +330,7 @@
   background: var(--faceplate-paint);
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   animation: grow var(--dur-grow) var(--ease-out) backwards;
 }
 
@@ -444,7 +444,7 @@
     0 4px 0 var(--shade-3),
     0 0 0 var(--border-mid) var(--light-1);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   text-align: center;
   animation: toastIn var(--dur-toast) var(--ease-out) both;
 }

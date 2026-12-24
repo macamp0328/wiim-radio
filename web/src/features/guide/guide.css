@@ -318,7 +318,7 @@
      measured at four densities, 0.045em is enough for the tails and 0.09em lets the tops in */
   margin-bottom: -0.06em;
   padding-bottom: 0.06em;
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -393,7 +393,7 @@
   -webkit-line-clamp: 2;
   --may-cut: ellipsis; /* a show's name past two lines: its block in the grid says it all */
   font: var(--type-name);
-  line-height: 1.15;
+  line-height: var(--lh-name-wrap);
 }
 
 /* When and who, with the Play key at their right. */
@@ -411,7 +411,7 @@
   gap: 3px;
   min-width: 0;
   font-size: var(--size-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 /* A time and how long is left each keep to a line: the break falls between them. */
@@ -425,7 +425,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   font-size: var(--size-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   text-wrap: pretty;
   scrollbar-width: thin;
   scrollbar-color: var(--ink-faded) transparent;

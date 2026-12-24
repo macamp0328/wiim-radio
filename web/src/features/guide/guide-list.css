@@ -169,7 +169,7 @@
 
 .guide-block-title {
   font: var(--type-key-small); /* "a show in the Guide" (#242) */
-  line-height: 1.4; /* room for the pen's tails beside it */
+  line-height: var(--lh-roomy); /* room for the pen's tails beside it */
 }
 
 .guide-block-sub {

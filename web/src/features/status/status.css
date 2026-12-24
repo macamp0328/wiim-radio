@@ -6,7 +6,7 @@
   gap: 10px;
   min-width: 0;
   font: var(--type-talk);
-  line-height: 1.12;
+  line-height: var(--lh-wrap);
   overflow-wrap: anywhere;
 }
 
@@ -82,7 +82,7 @@
   min-width: 0;
   margin: 0;
   font: var(--type-name);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .status-ip {
@@ -125,7 +125,7 @@
 
 .status-box-title {
   font: var(--type-key);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .status-apply.key {
@@ -134,7 +134,7 @@
   margin: 3px 0 13px;
   padding: 6px var(--space-2);
   font-size: var(--size-key);
-  line-height: 1.05;
+  line-height: var(--lh-wrap);
 }
 
 /* Words that change under a finger: every wording lies in the same place, unseen but for the one
@@ -250,7 +250,7 @@ p.status-either {
 /* ---- version, YouTube Music, HTTPS ---- */
 .status-title {
   font: var(--type-key);
-  line-height: 1.15;
+  line-height: var(--lh-name-wrap);
 }
 
 .status-link.key {

@@ -1,5 +1,5 @@
 // The page's lettering is a few named styles (tokens.css; docs/design/tokens.md, "Type"). This
-// reads the source and fails on a size or a face set any other way. A new one is either one of the
+// reads the source and fails on a size, a face, a line height or a letter spacing set any other way. A new one is either one of the
 // styles or a line in EXCEPTIONS with the reason it cannot be.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +17,8 @@ const ALLOWED: Record<string, RegExp> = {
   font: /^(var\(--type-[a-z-]+\)|inherit)$/,
   'font-size': /^(var\(--size-[a-z-]+\)|inherit)$/,
   'font-family': /^inherit$/,
+  'line-height': /^(var\(--lh-[a-z-]+\)|inherit|normal|1|0)$/,
+  'letter-spacing': /^(var\(--ls-[a-z-]+\)|inherit|normal)$/,
 };
 
 // "file | selector | declaration", by why it is not one of the styles.
@@ -30,6 +32,7 @@ const EXCEPTIONS: Record<string, string[]> = {
   ],
   'The three letters that stand in for a logo: a mark sized to its square, not a word': [
     'features/keys/keys.css | .stkey-mark | font: 400 9px / 1 var(--font-name)',
+    'features/keys/keys.css | .stkey-mark | letter-spacing: -0.4px',
     'features/keys/keys.css | .stkey-mark[data-len="3"] | font-size: 8px',
     'features/keys/keys.css | .key.stkey .stkey-mark[data-len="3"] | font-size: 6.5px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-mark | font-size: calc(var(--logo-most) * 0.38)',
@@ -53,6 +56,7 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longer"] | font-size: clamp(24px, 4cqh, 32px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longest"] | font-size: clamp(22px, 3.2cqh, 27px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 38px',
+    'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | line-height: 1.05',
     'features/screensaver/screensaver.css | .saver-words .saver-hand | font-family: var(--font-hand)',
     'features/screensaver/screensaver.css | .saver-words .saver-hint | font-family: var(--font-label)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 30px',
@@ -72,6 +76,19 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/screensaver/screensaver.css | .saver-words .saver-title, .saver-words .saver-title[data-size="long"] | font-size: clamp(22px, 8cqh, 40px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title:is([data-size="longer"], [data-size="longest"]) | font-size: clamp(20px, 6cqh, 30px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 24px',
+  ],
+  'A line as high as the box it centres a number or a picture in': [
+    'features/keys/keys.css | .stkey-count | line-height: 18px',
+    'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-count | line-height: 28px',
+    'features/map/map.css | .map-count | line-height: 12px',
+    'features/more/more.css | .sounds-note | line-height: 19px',
+  ],
+  'The paper slip is ruled: a line of writing is as high as a rule': [
+    'features/last10/last10.css | .slip-head | line-height: 22px',
+    'features/last10/last10.css | .slip-line | line-height: 20px',
+  ],
+  'A name in the pen inside a line of display letters, which must not make it taller': [
+    'features/guide/guide.css | .guide-who | line-height: 0.8',
   ],
   'The two music notes, in the device font': [
     'features/screensaver/screensaver.css | .saver-note | font: 700 28px / 1 system-ui',
@@ -112,7 +129,7 @@ function declarations(): Found[] {
   for (const file of files('.css').filter(radio)) {
     for (const [, selector, body] of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
       for (const [, property, value] of (body as string).matchAll(
-        /(?:^|[;\s])(font(?:-size|-family)?)\s*:\s*([^;]+)/g,
+        /(?:^|[;\s])(font(?:-size|-family)?|line-height|letter-spacing)\s*:\s*([^;]+)/g,
       )) {
         const said = (value as string).trim().replace(/\s+/g, ' ');
         if (ALLOWED[property as string]?.test(said)) continue;
@@ -128,7 +145,7 @@ describe('lettering', () => {
   const listed = Object.values(EXCEPTIONS).flat();
   const found = declarations().map((f) => f.line);
 
-  it('sets no size or face outside the named styles, but for the listed exceptions', () => {
+  it('sets no size, face, line height or letter spacing outside the named styles, but for the listed exceptions', () => {
     expect(found.filter((line) => !listed.includes(line))).toEqual([]);
   });
 
