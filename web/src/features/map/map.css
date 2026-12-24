@@ -172,11 +172,13 @@
 /*
  * A station is its screensaver face (faces/) with its letters in a tag under it (#365), in a 40 px
  * tap box. The face on air, or being tuned in, is bigger and overhangs the box.
+ *
+ * The chips are no layers of their own: every face, hats and all, is under every station's letters
+ * and number (z-index 1 and 2 under 3), so that no neighbour can cover a name.
  */
 .map-chip {
   --face: 32px;
   position: absolute;
-  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,11 +196,11 @@
 .map-chip[data-state="playing"],
 .map-chip[data-state="tuning"] {
   --face: 46px;
-  z-index: 3;
 }
 
 .map-chip-face {
   position: relative;
+  z-index: 1;
   flex: none;
   width: var(--face);
   height: var(--face);
@@ -210,6 +212,11 @@
   --face-line: 2px;
   width: var(--face);
   filter: drop-shadow(0 2px 0 var(--drop));
+}
+
+.map-chip[data-state="playing"] .map-chip-face,
+.map-chip[data-state="tuning"] .map-chip-face {
+  z-index: 2;
 }
 
 .map-chip:active .map-chip-face {
@@ -241,14 +248,16 @@
 
 .map-chip-tag {
   position: absolute;
+  z-index: 3;
   top: calc(20px + var(--face) / 2 - 5px);
   left: 50%;
   translate: -50% 0;
-  padding: 0 3px;
+  padding: 0 2px;
   border: var(--border-fine) solid var(--ink);
   border-radius: 5px;
   background: var(--well-white);
-  font: 400 10px / 12px var(--font-name);
+  font: var(--type-key-small);
+  line-height: 12px;
   white-space: nowrap;
 }
 
@@ -260,17 +269,15 @@
 }
 
 /*
- * How many are listening (#278): the keys' listener bubble, made smaller. It sits beside the face,
- * clear of the hat above and the letters below (counts.ts chooses the side).
+ * How many are listening (#278): the keys' listener bubble, made smaller. It stands by the face,
+ * where dressing.ts finds it room.
  */
 .map-count {
   position: absolute;
-  top: 12px;
-  left: 35px;
+  z-index: 3;
   box-sizing: border-box;
-  min-width: 15px;
   height: 15px;
-  padding: 0 3px;
+  padding: 0;
   border: var(--border-fine) solid var(--ink);
   border-radius: 8px;
   background: var(--key-cream);
@@ -279,21 +286,6 @@
   line-height: 12px;
   text-align: center;
   pointer-events: none;
-}
-
-.map-chip[data-state="playing"] .map-count,
-.map-chip[data-state="tuning"] .map-count {
-  left: 42px;
-}
-
-.map-chip .map-count[data-side="left"] {
-  right: 35px;
-  left: auto;
-}
-
-.map-chip[data-state="playing"] .map-count[data-side="left"],
-.map-chip[data-state="tuning"] .map-count[data-side="left"] {
-  right: 42px;
 }
 
 .key.map-saver {

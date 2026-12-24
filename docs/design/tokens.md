@@ -178,7 +178,8 @@ own gradient (the key face's, at its hue), ink outline 2 px, no border or blob b
 screensaver 27 px wide (8% of the map when larger, and the outline 0.6% of it), 32 on air (11.6%)
 and 38 tuning, and the one on air has a white and ink ring. On the signal map 32 px, 46 on air or
 tuning, over its letters in a tag; on air a white disc ringed in the station's neon, tuning a
-dashed ring that turns. Only the singing face moves, by its head's own dance (and the
+dashed ring that turns. The letters are in the small key style and are drawn over every face and
+hat; a tag steps along where it would lie on a neighbour's. Only the singing face moves, by its head's own dance (and the
 bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
 clapperboard's stick). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
@@ -186,9 +187,10 @@ hold it, and it keeps its open mouth.
 ### The listener number by a station
 
 On the map and the screensaver: the key's listener bubble made smaller, 15 px (more on a big
-screensaver map). On the screensaver at a bottom corner of the face, under the eyes; on the signal
-map beside the face, level with its middle. The right side, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
-(`features/map/counts.ts`). It does not move and takes no taps.
+screensaver map). On the screensaver at a bottom corner of the face, under the eyes, on the right
+corner, or the left where a neighbour, a hat or the edge is in the way (`features/map/counts.ts`).
+On the signal map beside the face, level with its middle, or wherever round the face it covers no
+name, number, eyes or mouth (`features/map/dressing.ts`). It does not move and takes no taps.
 
 ### The row that peeks in
 

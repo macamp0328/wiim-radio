@@ -380,6 +380,9 @@ A row for the screensaver is there instead, and it comes first.
   it, about 32 px and 46 px on air. The face on air **sings**, as on the screensaver, and is still
   under reduce motion. One component draws the face in both places, so a new face or hat is in
   both. No station moved for it: the room each is given on the map is the old chips'.
+- **No name is ever covered** (#365): he picked letters so that a station can be chosen by reading.
+  Every face and hat is drawn under every tag and number, and at any width a tag or number steps
+  aside from another's and from a neighbour's eyes and mouth.
 - Stations whose cities are close (two in New York, Newark next door): "Automatic spreading". The
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 - From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and

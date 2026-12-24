@@ -21,7 +21,6 @@ import {
   sounds,
   UNREACHABLE,
   useOnAir,
-  wearsTree,
 } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
@@ -33,7 +32,7 @@ import Strip from '../strip';
 import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { Bottle, Message } from './Bottle';
-import { countSides } from './counts';
+import { dress, numberWide } from './dressing';
 import { spareFor, unitFor, useBox } from './measure';
 import {
   chipSizes,
@@ -66,13 +65,6 @@ type Home = { lat: number; lon: number } | null;
 
 // The last few pictures, so opening the screen again costs nothing on a slow phone.
 const drawn = new Map<string, Layout>();
-
-/**
- * The faces as map.css draws them, in CSS pixels. Bigger than the room spread.ts gives each
- * (chipSizes), which is left as it was so that no station moved when the faces came (#365).
- */
-const FACE = 32;
-const PLAYING_FACE = 46;
 
 /** The picture for these places (the stations' and the listener's, as one string) at this size. */
 function pictureFor(places: string, unit: number, spare = 0): Layout {
@@ -141,6 +133,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   // The room is measured, not the drawing in it: it is as tall as the screen lets it be, and never
   // shorter than the drawing would be by itself, so what is drawn cannot push it about.
   const [room, box] = useBox();
+  // The drawing as it stands: names and numbers are placed by its real pixels, not the steps.
+  const [stage, drawing] = useBox();
   const unit = unitFor(box.width);
   const natural = useMemo(() => pictureFor(places, unit).height, [places, unit]);
   const spare = spareFor(box.width, box.height, natural);
@@ -165,23 +159,31 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     top,
     height,
   });
-  // In CSS pixels, for where each listener number goes. The panel's padding is room too.
-  const sides = countSides(
+  const stageRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      strings(element);
+      stage(element);
+    },
+    [strings, stage],
+  );
+  // In CSS pixels, for where each name and listener number goes. The panel's padding is room too.
+  const px = drawing.width > 0 ? drawing.width / MAP_WIDTH : 1 / unit;
+  const dressed = dress(
     placed.map(({ st, spot }) => ({
       id: String(st.slot),
-      x: spot.chip.x / unit,
-      y: (spot.chip.y - top) / unit,
-      half: sounds(st) || st.slot === tuningSlot ? PLAYING_FACE / 2 : FACE / 2,
-      hat: wearsTree(st),
+      x: spot.chip.x * px,
+      y: (spot.chip.y - top) * px,
+      big: sounds(st) || st.slot === tuningSlot,
+      mark: stationMark(st.name),
       count: showsListeners(st) ? st.listeners : null,
     })),
-    { left: -3, top: -3, right: MAP_WIDTH / unit + 3, bottom: height / unit + 3 },
+    { left: -3, top: -3, right: MAP_WIDTH * px + 3, bottom: height * px + 3 },
     [
       {
         left: 0,
-        top: height / unit - KEY_ROOM.height,
+        top: height * px - KEY_ROOM.height,
         right: KEY_ROOM.width,
-        bottom: height / unit,
+        bottom: height * px,
       },
     ],
   );
@@ -235,7 +237,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
           ref={room}
           style={{ '--map-shape': natural / MAP_WIDTH } as CSSProperties}
         >
-          <div className="map-stage" ref={strings}>
+          <div className="map-stage" ref={stageRef}>
             <svg
               className="map-drawing"
               viewBox={`0 ${top} ${MAP_WIDTH} ${height}`}
@@ -358,48 +360,65 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
             {/* Before the chips in the page, so that a chip over it is the one tapped. */}
             {publicSite ? null : <Bottle onOpen={() => setReading(true)} />}
 
-            {placed.map(({ st, spot }) => (
-              <button
-                key={st.slot}
-                type="button"
-                className="map-chip"
-                style={{
-                  ...stationStyle(st.look),
-                  left: percent(spot.chip.x, MAP_WIDTH),
-                  top: percent(spot.chip.y - top, height),
-                }}
-                data-chip={st.slot}
-                data-state={st.slot === tuningSlot ? 'tuning' : sounds(st) ? 'playing' : 'idle'}
-                aria-label={tuneName(st)}
-                aria-pressed={sounds(st)}
-                // Washed out only when it truly cannot play. While another switch is underway a
-                // chip looks as it did, and a tap says why it waits (as the keys do).
-                aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
-                onClick={() => tune(st)}
-              >
-                <span className="map-chip-face" aria-hidden="true">
-                  <span className="map-chip-ring" />
-                  <StationFace
-                    station={st}
-                    // Only the station on air sings, and not while another is being tuned in.
-                    singing={sounds(st) && !tuning}
-                    still={false}
-                  />
-                </span>
-                <span className="map-chip-tag" aria-hidden="true">
-                  {stationMark(st.name)}
-                </span>
-                {showsListeners(st) ? (
+            {placed.map(({ st, spot }) => {
+              const dress = dressed.get(String(st.slot));
+              const number = dress?.number;
+              return (
+                <button
+                  key={st.slot}
+                  type="button"
+                  className="map-chip"
+                  style={{
+                    ...stationStyle(st.look),
+                    left: percent(spot.chip.x, MAP_WIDTH),
+                    top: percent(spot.chip.y - top, height),
+                  }}
+                  data-chip={st.slot}
+                  data-state={st.slot === tuningSlot ? 'tuning' : sounds(st) ? 'playing' : 'idle'}
+                  aria-label={tuneName(st)}
+                  aria-pressed={sounds(st)}
+                  // Washed out only when it truly cannot play. While another switch is underway a
+                  // chip looks as it did, and a tap says why it waits (as the keys do).
+                  aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
+                  onClick={() => tune(st)}
+                >
+                  <span className="map-chip-face" aria-hidden="true">
+                    <span className="map-chip-ring" />
+                    <StationFace
+                      station={st}
+                      // Only the station on air sings, and not while another is being tuned in.
+                      singing={sounds(st) && !tuning}
+                      still={false}
+                    />
+                  </span>
                   <span
-                    className="map-count"
-                    data-side={sides.get(String(st.slot))}
+                    className="map-chip-tag"
+                    style={dress?.shift ? { marginLeft: dress.shift } : undefined}
                     aria-hidden="true"
                   >
-                    {st.listeners}
+                    {stationMark(st.name)}
                   </span>
-                ) : null}
-              </button>
-            ))}
+                  {showsListeners(st) ? (
+                    <span
+                      className="map-count"
+                      // from the button's corner; its middle, 20 px in, is the face's
+                      style={
+                        number
+                          ? {
+                              left: 20 + number.x,
+                              top: 20 + number.y,
+                              width: numberWide(st.listeners),
+                            }
+                          : undefined
+                      }
+                      aria-hidden="true"
+                    >
+                      {st.listeners}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
 
             <KeyLink className="map-saver" depth="low" flush href="#/screensaver">
               <FaceIcon />

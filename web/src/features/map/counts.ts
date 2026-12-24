@@ -1,7 +1,6 @@
 /**
- * Which side of its chip or face each listener number hangs on (#278). On the map it sits beside the
- * face, over its letters' tag and under its hat; on the screensaver at a bottom corner. The right one,
- * unless a neighbour, a Santa hat, the edge or the
+ * Which side of its chip or face each listener number hangs on (#278). It sits at a bottom corner,
+ * under the letters or the eyes; the right one, unless a neighbour, a Santa hat, the edge or the
  * Screensaver key is in the way there and less so on the left. Everything is in CSS pixels, and a
  * guess is enough: it only chooses between two places.
  */
@@ -28,23 +27,20 @@ export interface Box {
 
 export type Side = 'left' | 'right';
 
-/** The bubble: how high, and how far inside the face's side it starts on the map. */
+/** The bubble: how high, and how far inside the corner it starts. */
 const HIGH = 14;
-const IN = 1;
+const IN = 7;
 
 const overlap = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
-/** The map's tag of letters, under its face. */
-const TAG = 9;
-
-const face = ({ x, y, half, in: at }: Marker): Box => ({
+const face = ({ x, y, half }: Marker): Box => ({
   left: x - half,
   top: y - half,
   right: x + half,
-  // and the letters under a map's face, or the shadow under a round one
-  bottom: y + half + (at === undefined ? TAG : 4),
+  // and its side or shadow under it
+  bottom: y + half + 4,
 });
 
 const hat = ({ x, y, half }: Marker): Box => ({
@@ -58,8 +54,7 @@ function bubble({ x, y, half, in: at }: Marker, count: number, side: Side): Box 
   const wide = Math.max(15, 8 + 5.5 * String(count).length);
   const dx = at ?? half - IN;
   const left = side === 'right' ? x + dx : x - dx - wide;
-  // Beside the map's face, level with its middle: clear of the hat above and the letters below.
-  const top = y + (at ?? -8);
+  const top = y + (at ?? half - IN - 1);
   return { left, top, right: left + wide, bottom: top + HIGH };
 }
 
