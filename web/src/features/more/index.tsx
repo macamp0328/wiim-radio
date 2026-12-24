@@ -14,6 +14,7 @@ import {
 import { SizeRow } from '../keys';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import './more.css';
+import { SoundsRow } from './SoundsRow';
 import { savedLine, streamersLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
@@ -80,6 +81,7 @@ export default function More() {
         href="#/map"
       />
       <SizeRow />
+      <SoundsRow />
       {publicSite ? (
         <LinkRow
           icon={<StatusIcon size={24} />}

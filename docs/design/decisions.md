@@ -73,6 +73,10 @@ colour". This overrides the colours of the page's own parts in the pictures and 
   some radio static, or sound like someone tapping a mic to check it." A tap gets one or the other,
   made in the browser, quiet and under a second, and the sign moves with it. It never touches what
   is playing.
+- After listening to takes on his phone, 24 Dec 2026 (#190): "stop: recordings / on air: number 4,
+  two taps / station key: recordings". Stop sounds like a tape deck's key, a station key like the
+  buttons of a games console, and the sign gets two taps on a mic (in place of the static or taps
+  above). On for everyone, with one switch in More, "Button sounds".
 
 ### The speckle, 22 Dec 2026 (#189)
 

@@ -1,20 +1,12 @@
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider } from '../../api';
+import { forgetSounds, setSounds } from '../../theme/sounds';
 import { stubMedia } from '../../theme/testMedia';
 import Light from './index';
-import { KNOCK_LOUDNESS, moves, planKnock } from './knock';
+import { moves } from './moves';
 
-/** Numbers in turn, over and over, in place of chance. */
-const dice =
-  (...values: number[]) =>
-  () => {
-    const value = values.shift() as number;
-    values.push(value);
-    return value;
-  };
-
-/** What the knocks of one test asked Web Audio for. */
+/** What the taps of one test asked Web Audio for. */
 const audio = { started: [] as number[], stopped: [] as number[], loud: [] as number[] };
 
 const param = () => ({
@@ -63,6 +55,8 @@ function fakeAudio() {
 }
 
 afterEach(() => {
+  forgetSounds();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -91,35 +85,17 @@ function onDeck(still = false, onSaver?: () => void) {
   return { s, animate };
 }
 
-describe('what a tap sounds like', () => {
-  it('is static or a mic check, different each time, and always under a second', () => {
-    const kinds = new Set<string>();
-    const lengths = new Set<number>();
-    for (let i = 0; i < 300; i++) {
-      const plan = planKnock();
-      kinds.add(plan.kind);
-      lengths.add(plan.length);
-      expect(plan.length).toBeLessThan(1);
-      expect(plan.hits.length).toBeGreaterThanOrEqual(2);
-      expect(Math.max(...plan.hits)).toBeLessThan(plan.length);
+describe('how the sign moves', () => {
+  it('jolts once on each tap of the microphone, in order, and is soon still', () => {
+    const { box, ink, ms } = moves([0, 0.2]);
+    for (const frames of [box, ink]) {
+      const at = frames.map((f) => f.offset as number);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      expect(at[0]).toBe(0);
+      expect(at.at(-1)).toBe(1);
     }
-    expect([...kinds].sort()).toEqual(['mic', 'static']);
-    expect(lengths.size).toBeGreaterThan(20);
-  });
-
-  it('moves the sign on the same beat, in order', () => {
-    for (const random of [dice(0, 0), dice(0, 1), dice(0.9, 0), dice(0.9, 0.99)]) {
-      const plan = planKnock(random);
-      const { box, ink, ms } = moves(plan);
-      for (const frames of [box, ink]) {
-        const at = frames.map((f) => f.offset as number);
-        expect(at).toEqual([...at].sort((a, b) => a - b));
-        expect(at[0]).toBe(0);
-        expect(at.at(-1)).toBe(1);
-      }
-      expect(box).toHaveLength(plan.hits.length * 2 + 2);
-      expect(ms).toBeLessThan(1000);
-    }
+    expect(box).toHaveLength(6);
+    expect(ms).toBeLessThan(1000);
   });
 });
 
@@ -134,8 +110,8 @@ describe('a tap on the sign', () => {
     fireEvent.click(sign());
 
     expect(audio.started.length).toBeGreaterThan(0);
-    expect(audio.loud[0]).toBe(KNOCK_LOUDNESS);
-    expect(KNOCK_LOUDNESS).toBeLessThanOrEqual(0.2);
+    // the whole sound is turned well down
+    expect(audio.loud[0]).toBeLessThanOrEqual(0.3);
     // it ends by itself, inside a second
     expect(Math.max(...audio.stopped)).toBeLessThan(1);
     expect(animate).toHaveBeenCalledTimes(2);
@@ -145,6 +121,15 @@ describe('a tap on the sign', () => {
     expect(sign().textContent).toBe(before);
     expect(sign()).not.toHaveAttribute('tabindex');
     expect(sign()).not.toHaveAttribute('role');
+  });
+
+  it('with the button sounds off says nothing, and still moves', () => {
+    fakeAudio();
+    setSounds(false);
+    const { animate } = onDeck();
+    fireEvent.click(sign());
+    expect(audio.started).toHaveLength(0);
+    expect(animate).toHaveBeenCalledTimes(2);
   });
 
   it('under reduced motion sounds, and holds still', () => {
