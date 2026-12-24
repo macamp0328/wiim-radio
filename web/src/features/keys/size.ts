@@ -1,7 +1,7 @@
 // Two sizes of station key (#346): `small`, three across, and `big`, one across on a dial. The choice
-// is this device's own, so it is kept here and not with the radio's data. The row in More and the
-// tray both read it from this one place.
-import { useSyncExternalStore } from 'react';
+// is this device's own, so it is kept here and not with the radio's data. The row in More, the tray
+// and the page (tokens.css: the rest of it is a little larger too) read it from this one place.
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 
 export type KeySize = 'small' | 'big';
 
@@ -47,4 +47,14 @@ function subscribe(tell: () => void) {
 
 export function useKeySize(): KeySize {
   return useSyncExternalStore(subscribe, keySize, () => 'small');
+}
+
+/** Keeps `<html data-size="big">` in step with it, for the CSS. The shell calls this once. */
+export function useSizeAttribute(): void {
+  const chosen = useKeySize();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.size = chosen;
+    return () => void delete root.dataset.size;
+  }, [chosen]);
 }
