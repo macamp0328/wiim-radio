@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from onair import guest
 from onair.stations import Station
@@ -115,24 +115,32 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
-ADVERT_EVERY = 1800                   # each advert sat through is a play the station is credited with and
-ADVERT_REST = 600                     # nobody heard: one in half an hour at most (Miles, 23 Dec 2026)
+ADVERT_EVERY = 1800                   # each advert is a play the station is credited with and nobody heard: one
+                                      # in half an hour at most (Miles, 23 Dec 2026), and none is set off knowingly
 
 
 class AdvertAgain(Exception):
-    """The stream is playing its opening advert and it is not time to sit through another."""
+    """The stream opens with an advert, and it is not time for another. Often it was not even asked."""
 
     def __init__(self):
-        super().__init__("the stream opened with an advert, and one was already sat through in the last half hour")
+        super().__init__("the stream opens with an advert, and there was one in the last half hour")
 
 
 def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
-    """Return the StreamTitle from a Shoutcast/Icecast stream, or "" if it sends none.
+    """The title alone, as `read_icy` finds it."""
+    return read_icy(url, timeout, sit_through)[0]
+
+
+def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[str, str]:
+    """Return the StreamTitle from a Shoutcast/Icecast stream and the StreamUrl beside it, "" for either
+    it does not send.
 
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
     once in ADVERT_EVERY seconds at most. An advert met sooner raises AdvertAgain at once, and the
-    stream is left alone for ADVERT_REST seconds."""
+    stream is left alone for ADVERT_EVERY seconds from then, since the next connection would only set
+    off another. So is it by a hosted function that has just started, whose address the stream has
+    never seen, until the last advert another one sat through is that long ago (`guest.resting`)."""
     job = f"advert at {urllib.parse.urlsplit(url).netloc}"
     if sit_through and guest.resting(job):
         raise AdvertAgain()
@@ -141,7 +149,7 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
     with urllib.request.urlopen(req, timeout=timeout, context=_TLS) as r:
         interval = int(r.headers.get("icy-metaint") or 0)
         if not interval:
-            return ""
+            return "", ""
         blocks, in_advert = 0, False
         while blocks < 2 or in_advert:
             if in_advert and time.monotonic() > end:
@@ -157,13 +165,19 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
                 said = r.read(length).decode("utf-8", "replace")
                 if sit_through and OPENING_ADVERT in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
-                        guest.rest(job, ADVERT_REST)
+                        guest.rest(job, ADVERT_EVERY, everyone=True)
                         raise AdvertAgain()
                     in_advert = True
                     continue
-                m = re.search(r"StreamTitle='(.*?)';", said)
-                return m.group(1).strip() if m else ""
-    return ""
+                title, beside = (re.search(rf"{key}='(.*?)';", said) for key in ("StreamTitle", "StreamUrl"))
+                return title.group(1).strip() if title else "", beside.group(1).strip() if beside else ""
+    return "", ""
+
+
+def parse_icy_length(beside: str) -> Info:
+    """The song's length out of a StreamUrl such as 'isrc=USEE10607346&label=Strut&duration=00:07:18' (WNCU)."""
+    m = re.search(r"(?:^|&)duration=(\d+(?::\d\d){1,2})(?:&|$)", beside)
+    return _timing(None, clock_seconds(m.group(1)) if m else None)
 
 
 def _between_quotes(text: str) -> str:
@@ -213,6 +227,9 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
         return parse_composer_work(text)
     if len(parts) < 2:
         return {"title": text}
+    if order == "title-artist" and len(parts) > 3:
+        # the title has the separator in it ('Haven't You Heard - 12" Version'), so count from the end (#320)
+        return {"title": " - ".join(parts[:-2]), "artist": parts[-2], "album": parts[-1]}
     if order == "title-artist":
         return {"title": parts[0], "artist": parts[1], "album": parts[2] if len(parts) > 2 else None}
     return {"artist": parts[0], "title": " - ".join(parts[1:])}
@@ -220,8 +237,9 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
 
 def fetch_icy(st: Station) -> Info:
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
-        text = read_icy_title(st.url, sit_through=waits_for_advert(st))
-    return parse_icy(text, st.trait("stream_text_order"))
+        text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
+    info = parse_icy(text, st.trait("stream_text_order"))
+    return {**info, **parse_icy_length(beside)} if info.get("artist") and st.trait("timing") == "length_only" else info
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------

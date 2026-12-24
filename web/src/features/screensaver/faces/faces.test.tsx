@@ -22,11 +22,19 @@ describe('the faces', () => {
     expect(headFor(stranger(first, 'KCRW FM')).id).toBe('creature');
   });
 
+  it('has drawn each of the eight that joined on 23 Dec 2026 (#302)', () => {
+    const eight = ['WFMU', 'WFMT', 'WXYC', 'WKCR', 'KXLU', 'WMSE', 'KALX', 'WNXP'];
+    const found = eight.map((call) => lineup().find((st) => st.name.startsWith(call)));
+    const ids = found.map((st) => headFor(st as StationRow).id);
+    expect(ids).not.toContain('creature');
+    expect(new Set(ids).size).toBe(eight.length);
+  });
+
   it('follows the station and not the slot', () => {
     const [first, second] = lineup() as [StationRow, StationRow];
     const moved: StationRow = { ...second, slot: first.slot };
     expect(headFor(moved).id).toBe(headFor(second).id);
-    expect(headFor(stranger(first, 'WFMU')).id).toBe('creature');
+    expect(headFor(stranger(first, 'KDVS')).id).toBe('creature');
   });
 
   it('gives each station nobody drew a creature of its own, even with no look', () => {
@@ -35,7 +43,7 @@ describe('the faces', () => {
       const { container } = render(<StationFace station={st} singing={false} still={false} />);
       return container.querySelector('svg')?.innerHTML.replace(/url\(#[^)]*\)|id="[^"]*"/g, '');
     };
-    const one = stranger(first, 'WFMU');
+    const one = stranger(first, 'KDVS');
     const other = { ...one, look: { ...(one.look as NonNullable<StationRow['look']>), lon: -87 } };
     expect(shape(one)).not.toBe(shape(other));
     expect(shape({ ...one, look: null })).toContain('face-line');
