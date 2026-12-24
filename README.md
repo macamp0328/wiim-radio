@@ -346,6 +346,10 @@ the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).
 
+What you hear is some seconds behind the station itself: 2 to 32 from the first moment, and more after
+every hiccup of the connection. Where On Air knows when a song went out, the card waits and changes when
+the song reaches you. So two phones on one station may show two songs for a moment, and both are right.
+
 The dashboard asks every station what it is playing once a minute, all day, whether or not the
 page is open, and keeps a month of answers in `history/`, one file per day. A few things follow
 from how the stations report:

@@ -77,6 +77,7 @@ ART_BY = 32             # and none goes on past this many seconds into the round
 Answer = Tuple[Any, Optional[Exception]]
 
 _asking: Dict[Hashable, threading.Thread] = {}      # who is still being waited for, on a warm instance
+_last_asked: Dict[str, float] = {}                 # each station's last look, also one that changed nothing
 _opened: Optional[storage.Store] = None
 
 
@@ -165,9 +166,9 @@ def _fault(what: str, e: Exception) -> None:
 
 def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Station, previous: dict,
                 answer: Answer, now: float, began: Optional[float] = None) -> Tuple[bool, Optional[dict], dict]:
-    """Write what one look at a station came to, in the round that `began` then. Returns whether it added a line
-    to the song log, the item as it was kept, to be the `previous` of a second look, and before that, where the card's song has no art and nobody has found out whether there is any, what is
-    needed to write the item again once someone has."""
+    """Write what one look at a station came to, in the round that `began` then. Returns three things: whether it
+    added a line to the song log; what is needed to write the item again once someone has found art for the card's
+    song, or None where there is nothing to look for; and the item as it was kept, for a second look."""
     result, error = answer
     said, at = result if error is None else ({}, now)
     heard, sources = live.choose(st, previous.get("entry"), said, at) if error is None else ({}, None)
@@ -204,7 +205,10 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
             worn = badges.station_badges(reversed(songs), at, previous.get("badges") or ())
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
-    entry = live.settle(previous.get("entry"), at, info, heard, error, sources)
+    entry = live.with_timing(st, previous.get("entry"), live.settle(previous.get("entry"), at, info, heard, error, sources),
+                             at, looked=_last_asked.get(st.name), cover=cover_of(st, previous))
+    if error is None:
+        _note_look(st, sources, at)
     health = live.settle_health(previous.get("health"), at, heard=heard, error=error,
                                 broken=said.get("feed_error", ""))
     if nowplaying.spaced(st):
@@ -239,7 +243,19 @@ def _is_news(st: Station, previous: dict, answer: Answer) -> bool:
     if entry.get("stale") or (previous.get("health") or {}).get("failing_since"):
         return True
     said, at = result
-    return live.choose(st, entry, said, at)[0] != entry.get("heard")
+    heard, sources = live.choose(st, entry, said, at)
+    in_stream = lambda x: ((x or {}).get("stream") or {}).get("songs")
+    if heard != entry.get("heard") or in_stream(sources) != in_stream(entry.get("sources")):
+        return True
+    _note_look(st, sources, at)                 # nothing to write, but the next change came after this
+    return False
+
+
+def _note_look(st: Station, sources: Optional[dict], at: float) -> None:
+    """Remember a look for `live.with_timing`, unless its stream had a line about the station in place of a song."""
+    stream = (sources or {}).get("stream")
+    if not stream or stream.get("sure") == at:
+        _last_asked[st.name] = at
 
 
 def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:

@@ -173,6 +173,22 @@ class Grading(unittest.TestCase):
         out = self.grade([card(50, "One", "Ann")], [title(0, "Zero - Zed"), title(100, "One - Ann")], to=300)
         self.assertEqual((out["songs"], out["lags"]), (0, []))
 
+    def test_a_card_that_says_when_is_seen_as_a_page_shows_it(self):
+        new = {**card(80, "One", "Ann"), "live_at": 95, "starts_behind": 10, "before": {"title": "Zero", "artist": "Zed"}}
+        cards = g.Cards([card(-500, "Zero", "Zed"), new])
+        self.assertEqual([cards.at(at)["title"] for at in (90, 104, 105)], ["Zero", "Zero", "One"])
+        self.assertEqual(cards.at(107, age=30)["title"], "Zero")        # a page that has not asked since
+        streams = [{"from": 0, "to": 300, "titles": [title(0, "Zero - Zed"), {**title(105, "One - Ann"), "came": 97}]}]
+        out = g.grade_stream(named("KUTX"), streams, cards)
+        self.assertEqual((out["lags"], out["plays"][-1]["timed"]), ([0], -2))
+        self.assertGreater(out["right"], 0.95 * out["seconds"])
+
+    def test_a_song_put_off_after_it_has_come_does_not_leave_again(self):
+        new = {**card(80, "One", "Ann"), "live_at": 85, "starts_behind": 10, "before": {"title": "Zero", "artist": "Zed"}}
+        cards = g.Cards([card(-500, "Zero", "Zed"), new, {**new, "at": 107, "live_at": 112}])
+        self.assertEqual([cards.at(at)["title"] for at in (94, 95, 110, 125)], ["Zero", "One", "One", "One"])
+        self.assertEqual([r["title"] for r in cards.rows], ["Zero", "Zero", "One", "One"])
+
     def test_a_stopped_run_keeps_what_it_heard(self):
         kutx = named("KUTX")
         events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 100},

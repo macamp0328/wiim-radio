@@ -100,6 +100,24 @@ export interface Station {
   started?: number;
   /** Song length in seconds. */
   duration?: number;
+  /** When the song reached the live end of the stream, by the server's clock, where that is known. */
+  live_at?: number;
+  /** What was on the card before it, for a listener who has not come to it yet (`behind.ts`). */
+  before?: Pick<
+    Station,
+    | 'title'
+    | 'artist'
+    | 'album'
+    | 'show'
+    | 'art'
+    | 'art_large'
+    | 'badges'
+    | 'kind'
+    | 'started'
+    | 'duration'
+  >;
+  /** Seconds behind the live end at which a new listener starts. Absent when not measured. */
+  starts_behind?: number;
   /** "Feed unavailable" and the like, when there is no title. */
   note?: string;
   on_now?: Show;
