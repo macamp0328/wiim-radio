@@ -32,7 +32,7 @@ class PackTests(unittest.TestCase):
         manifest = json.loads((self.PUBLIC / "manifest.webmanifest").read_text())
         self.assertEqual({i["purpose"] for i in manifest["icons"]}, {"any", "maskable"})
         for entry in manifest["icons"]:
-            width, height, _ = self.shape(self.PUBLIC / entry["src"])
+            width, height, _ = self.shape(self.PUBLIC / entry["src"].split("?")[0])   # ?v= tells Chrome it changed
             self.assertEqual(f"{width}x{height}", entry["sizes"], entry["src"])
 
     def test_the_manifest_works_at_any_address(self):
