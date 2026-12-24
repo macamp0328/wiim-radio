@@ -317,7 +317,7 @@ down) it is usually within 20 seconds; on WWOZ, WXYC, KXLU, WMSE, KALX and 104.5
 about a minute early.
 
 So that a key never offers a song that has finished, a song gives way to the programme from the
-guide ("Overnight Music") half a minute after it ends. An open page asks every 30 seconds, so
+guide ("Overnight Music") half a minute after it ends. An open page asks about twice a minute, so
 the key is right within about a minute. Where the guide names no show, the key says "Nothing
 reported right now". This happens between songs while a DJ talks, and for hours where a station
 stops reporting songs overnight. There is no Save or Share then (the song is still in the last
