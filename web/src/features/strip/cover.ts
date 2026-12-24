@@ -7,11 +7,16 @@ export const TURN_MS = 620;
 /** How long the last song's cover may stay in front while the next one loads. */
 export const LATE_MS = 1500;
 
+/** Larger copies that turned out not to be there: the feed's own address is used instead. */
+const missing = new Set<string>();
+
 export interface Cover {
   kind: 'cover';
   id: string;
   slot: string;
   src: string;
+  /** `src` is the larger copy, which may not be there. */
+  larger: boolean;
   /** The song, for the names of the buttons. */
   song: string;
 }
@@ -28,10 +33,25 @@ export type Side = Cover | Mark;
 
 /** None for a programme, a break, or a station that does not sound. */
 export function coverOf(row: StationRow | null): Cover | null {
-  const src = row && sounds(row) && isSong(row) ? safeHref(row.art) : null;
-  if (!row || !src) return null;
+  const given = row && sounds(row) && isSong(row) ? safeHref(row.art) : null;
+  if (!row || !given) return null;
+  const big = safeHref(row.art_large);
+  const larger = big !== null && !missing.has(big);
+  const src = larger ? big : given;
   const song = row.artist ? `${row.title} by ${row.artist}` : `${row.title}`;
-  return { kind: 'cover', id: `cover ${row.slot} ${song} ${src}`, slot: `${row.slot}`, src, song };
+  return {
+    kind: 'cover',
+    id: `cover ${row.slot} ${song} ${src}`,
+    slot: `${row.slot}`,
+    src,
+    larger,
+    song,
+  };
+}
+
+/** A cover's picture could not be had. If it was a larger copy, `coverOf` gives the feed's from now on. */
+export function missed(cover: Cover): void {
+  if (cover.larger) missing.add(cover.src);
 }
 
 function markOf(row: StationRow | null): Mark | null {

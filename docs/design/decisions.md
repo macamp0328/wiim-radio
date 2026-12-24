@@ -504,7 +504,11 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
   their word alone. They now carry an icon over it, as Save and Share always did.
 - **The tab's icon (#254, 23 Dec 2026):** of three drawn (`drawings/254-tab-icons/`) he picked "A,
   the station key". While something plays it is the key in the station's colour with its lamp lit;
-  stopped, it is orange with the lamp dark. The installed app's icon stays.
+  stopped, it was orange with the lamp dark, and the installed app's icon stayed (until #329).
+- **No orange when nothing plays (#329, 24 Dec 2026):** shown three pairs
+  (`drawings/329-idle-and-app-icons/`), Miles said "you can pick the icon pairs", and the agent that
+  drew them took A, "cream key": stopped, the tab is a cream key with its lamp dark; the app is the
+  same boombox on a cream burst, its handle no longer red.
 
 ## 16. When in doubt (all screens)
 

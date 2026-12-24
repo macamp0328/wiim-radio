@@ -1,14 +1,15 @@
 // The browser tab's icon (#254, Miles's pick A, "station key"): today's key in the colour of the
-// station that is heard, its lamp lit. Nothing heard: today's orange, lamp dark. It is drawn here,
+// station that is heard, its lamp lit. Nothing heard: a cream key like the page's own (#329),
+// lamp dark. It is drawn here,
 // from the hue the station sends, so it asks the server for nothing and names no station. A PNG,
 // because every browser can show one in a tab. The installed app's icon is the manifest's and
 // stays as it is.
 import { useEffect } from 'react';
 import type { StationRow } from '../../api';
 
-/** The key's colours. The orange is today's (public/favicon.svg), drawn flat. */
+/** The key's colours. Cream is the idle one, as in public/favicon.svg: colour is a station's. */
 const INK = '#2a1a2e';
-const ORANGE = { face: '#ffa650', side: '#b9560a' };
+const CREAM = { face: '#fff8e6', side: '#b9a77f' };
 const LAMP = { lit: '#ff3b1f', dark: '#6a5560' };
 
 /** As many pixels as a 16 px tab has on a sharp screen. */
@@ -22,7 +23,7 @@ export const heardHue = (st: StationRow | null): Heard => (st ? (st.look?.hue ??
 export function keyColours(hue: Heard): { face: string; side: string; lamp: string } {
   const own = Number.isFinite(hue)
     ? { face: `oklch(0.83 0.14 ${hue})`, side: `oklch(0.56 0.15 ${hue})` }
-    : ORANGE;
+    : CREAM;
   return { ...own, lamp: hue === undefined ? LAMP.dark : LAMP.lit };
 }
 

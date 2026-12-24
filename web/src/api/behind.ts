@@ -14,6 +14,7 @@ const OF_THE_SONG = [
   'album',
   'show',
   'art',
+  'art_large',
   'kind',
   'note',
   'started',

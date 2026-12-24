@@ -253,7 +253,7 @@ dialog has `role="dialog"` or is a `<dialog>`, and a new key that works for a wh
 **The tab's title** (and an installed app window's) says what is heard: "Song · Artist · Station",
 else the programme or show and the station, else `SITE_NAME`
 (`features/player/tabTitle.ts`). The tab's icon goes by the same rule: the station's colour with
-the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
+the lamp lit, else cream with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
 
@@ -477,6 +477,11 @@ Chrome 133: at 1.3 every box measured the same as at 1.0.
 
 It also checks itself: every full or partial run first puts nine faults back into the page and
 stops if it does not find each of them.
+
+**A run that is killed** (a timeout, a stopped session, even `kill -9`) leaves no browser behind. Every
+script that starts its own Chrome gets it from `tempProfile()` in `scripts/design-check/chrome.mjs`,
+which keeps a small shell beside it: when the script ends, however it ends, that shell closes what was
+started with that one profile folder and removes the folder. A new script that starts Chrome uses it too.
 
 ## Rules that hold here
 

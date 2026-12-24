@@ -1,15 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <title>On Air</title>
-  <!-- One station key with its lamp lit: the boombox has too much in it at 16 px. -->
-  <defs>
-    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffc07a" />
-      <stop offset="1" stop-color="#ff9130" />
-    </linearGradient>
-  </defs>
+  <!-- One station key, cream with its lamp dark (#329): colour is a station's, and this is nothing playing.
+       The boombox has too much in it at 16 px. -->
   <g stroke="#2a1a2e" stroke-width="2.6">
-    <rect x="2.3" y="8" width="27.4" height="22.2" rx="6.5" fill="#b9560a" />
-    <rect x="2.3" y="1.8" width="27.4" height="22.4" rx="6.5" fill="url(#face)" />
-    <circle cx="16" cy="13" r="5.2" fill="#ff3b1f" />
+    <rect x="2.3" y="8" width="27.4" height="22.2" rx="6.5" fill="#b9a77f" />
+    <rect x="2.3" y="1.8" width="27.4" height="22.4" rx="6.5" fill="#fff8e6" />
+    <circle cx="16" cy="13" r="5.2" fill="#6a5560" />
   </g>
 </svg>

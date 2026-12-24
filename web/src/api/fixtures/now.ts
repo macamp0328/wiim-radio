@@ -93,6 +93,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'Polyglot',
         host: 'Jesse Dorris',
+        picks: true,
       },
       up_next: {
         start: 1797883200,
@@ -129,6 +130,8 @@ export const recordedNow: NowAnswer = {
       artist: 'OutKast',
       album: 'Aquemini',
       art: 'https://ia601905.us.archive.org/28/items/mbid-06438d71-3a7d-3f41-9338-3dc08351e19f/mbid-06438d71-3a7d-3f41-9338-3dc08351e19f-3982214456_thumb250.jpg',
+      art_large:
+        'https://ia601905.us.archive.org/28/items/mbid-06438d71-3a7d-3f41-9338-3dc08351e19f/mbid-06438d71-3a7d-3f41-9338-3dc08351e19f-3982214456_thumb500.jpg',
       started: 1797881255,
       duration: 294,
       show: 'The Midday Show with Cheryl Waters',
@@ -137,6 +140,7 @@ export const recordedNow: NowAnswer = {
         end: 1797886800,
         title: 'The Midday Show',
         host: 'Cheryl Waters',
+        picks: true,
       },
       up_next: {
         start: 1797886800,
@@ -247,6 +251,7 @@ export const recordedNow: NowAnswer = {
         title: 'Freeform',
         host: 'dj lil guy',
         open: true,
+        picks: true,
       },
       badges: [],
     },
@@ -285,6 +290,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'The Current Music',
         host: 'Zach McCormick',
+        picks: true,
       },
       up_next: {
         start: 1797883200,
@@ -546,6 +552,8 @@ export const recordedNow: NowAnswer = {
       album: 'Oz Echoes: DIY Cassettes and Archives 1980-1989',
       show: 'Squid Inc. with Haven',
       art: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ad/b2/ce/adb2ce34-d877-32bd-10b2-f0abaea8fdec/195497899166.jpg/150x150bb.jpg',
+      art_large:
+        'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ad/b2/ce/adb2ce34-d877-32bd-10b2-f0abaea8fdec/195497899166.jpg/600x600bb.jpg',
       started: 1797881211,
       duration: 321,
       on_now: {
@@ -553,6 +561,7 @@ export const recordedNow: NowAnswer = {
         end: 1797886800,
         title: 'Squid Inc.',
         host: 'Sid',
+        picks: true,
       },
       up_next: {
         start: 1797886800,
@@ -635,6 +644,8 @@ export const recordedNow: NowAnswer = {
       album: 'Special Days (Christmas in My Hometown)',
       show: 'FREEFORM with Sex 14s',
       art: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5c/bd/03/5cbd0361-fdda-fa2f-2e24-01c2541f4b87/05099968819750.jpg/225x225bb.jpg',
+      art_large:
+        'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5c/bd/03/5cbd0361-fdda-fa2f-2e24-01c2541f4b87/05099968819750.jpg/600x600bb.jpg',
       started: 1797881211,
       duration: 134,
       on_now: {
@@ -642,6 +653,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'FREEFORM',
         host: 'Sex 14s',
+        picks: true,
       },
       up_next: {
         start: 1797883200,

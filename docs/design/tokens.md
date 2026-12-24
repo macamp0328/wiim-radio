@@ -48,8 +48,8 @@ things:
 
 Not counted, because they are small and mean the same on every station: **lamps** (and a lit window),
 **words on the dark readouts** and the **keyboard's focus ring**. Pictures (the faces, the Santa hat,
-the Christmas tree) are drawings, not colours of the page, and the tab's and app's icon keeps #254's
-pick. `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
+the Christmas tree) are drawings, not colours of the page, and the tab's and app's icons are cream
+when nothing plays (#329). `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
 colour that is not counted is used for anything else, or when something but Stop takes the red.
 
 **The one exception, on purpose** (Miles, 23 Dec 2026): the screensaver's sunburst, rings and title
@@ -233,7 +233,7 @@ sideways, a little over four keys in view. Keys are 106 px high, 121 (three line
 312 px of page height, and 138 (with the show) from 340.
 
 Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
-narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city out.
+narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city and the quality out.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.

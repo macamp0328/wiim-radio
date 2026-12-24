@@ -1,9 +1,11 @@
 """Who picks the music now (onair/picking.py): never a guess."""
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from unittest import mock
 
-from onair import picking
+from onair import live, nowplaying, picking
 from onair.stations import STATIONS
+from lineup import named
 
 TODAY = date(2026, 12, 24)
 
@@ -66,6 +68,56 @@ class Picking(unittest.TestCase):
         self.assertEqual(said("KEXP 90.3", today=last), picking.PERSON)
         self.assertEqual(said("KEXP 90.3", today=last + timedelta(days=1)), picking.UNKNOWN)
         self.assertEqual(said("A station nobody has read about", "Wake", "Somebody"), picking.UNKNOWN)
+
+
+class CardHosts(unittest.TestCase):
+    """What a station's card says of the show on air (live.on_and_next), for the screensaver (#373)."""
+
+    AT = datetime(2026, 12, 24, 18, tzinfo=timezone.utc).timestamp()
+
+    def card(self, name, **show):
+        show = {"title": "A Show", "start": self.AT - 60, "end": self.AT + 60, **show}
+        guide = mock.Mock(now_and_next=lambda *_: (show, None))
+        return live.on_and_next(guide, named(name), self.AT)["on_now"]
+
+    def test_a_person_picking_is_marked(self):
+        self.assertEqual(self.card("KEXP", host="Cheryl Waters")["picks"], True)
+
+    def test_a_host_the_record_cannot_vouch_for_is_only_named(self):
+        card = self.card("WXPN", host="Mike Vasilikos")
+        self.assertEqual((card["host"], "picks" in card), ("Mike Vasilikos", False))
+
+    def test_a_name_that_is_no_persons_is_left_out(self):
+        for name, host in (("The Current", "Festive Music"), ("KALX", "Rotating DJ"), ("KEXP", "Youth DJ")):
+            card = self.card(name, host=host)
+            self.assertFalse({"host", "picks"} & set(card), host)
+        self.assertEqual(self.card("KEXP", host="Youth DJ, Morgan")["host"], "Morgan")
+        self.assertEqual(self.card("KEXP", host="Larry Mizell, Jr.")["host"], "Larry Mizell, Jr.")
+
+    def test_a_guess_from_last_week_is_no_grounds(self):
+        self.assertNotIn("picks", self.card("KEXP", host="DJ Riz", usual=True))
+
+    def test_a_feed_s_own_show_loses_the_name_too(self):
+        page = ('<div class="playlist-block onair"><h3 class="show-title">Freeform</h3>'
+                '<p class="dj-name">With {}</p></div>')
+        station = named("KALX")
+        for dj, show in (("Rotating DJ", "Freeform"), ("Sunspot", "Freeform with Sunspot")):
+            answer = lambda _, dj=dj: nowplaying.parse_spinitron(page.format(dj), "America/Los_Angeles", self.AT)
+            with mock.patch.dict(nowplaying.FEEDS, {station.feed: answer}):
+                told = nowplaying.ask_feed(station)
+            self.assertEqual(told["title"], show)     # between songs, this is the big line
+        self.assertEqual(picking.people_show("KALX 90.7", "Rotating DJ"), "")
+        self.assertEqual(picking.people_show("KALX 90.7", "Campus Podcasts"), "Campus Podcasts")
+
+    def test_festive_music_is_no_host_but_a_trainee_is_a_person(self):
+        self.assertEqual(said("The Current", "Morning Show", "Festive Music"), picking.UNKNOWN)
+        self.assertEqual(said("KALX 90.7", "FREEFORM", "DJ Trainee"), picking.PERSON)
+        self.assertEqual(said("KALX 90.7", "FREEFORM", "Rotating DJ"), picking.PERSON)
+
+    def test_the_guides_own_show_is_not_changed(self):
+        show = {"title": "Holiday Music Mixer", "host": "Festive Music", "start": self.AT - 60, "end": self.AT + 60}
+        live.on_and_next(mock.Mock(now_and_next=lambda *_: (show, None)), named("The Current"), self.AT)
+        self.assertEqual(show["host"], "Festive Music")
 
 
 if __name__ == "__main__":

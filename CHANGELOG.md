@@ -11,6 +11,28 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v145 (24 Dec 2026): No orange icons when nothing is playing
+
+- Changed: the browser tab's icon is a cream key when nothing is playing, and takes the station's colour while one plays, as before (#329).
+- Changed: the app icon is the same boombox on a cream background. An app installed from Chrome on Android keeps the orange one until Chrome offers the new icon and you accept. On an iPhone or a computer, or for a plain home screen shortcut, remove it and add it again if it stays orange.
+
+## v144 (24 Dec 2026): Names cut short on a small phone on its side
+
+- Fixed: on a small phone on its side a long station name was cut short beside the new album cover box, and so was the word on the House switch. Under 650 px wide the strip now leaves out the quality badge there, and both names fit (#350).
+
+## v143 (24 Dec 2026): The screensaver claims less
+
+- Fixed: the screensaver no longer says "Festive Music is choosing the music" (#373).
+- Changed: it says a host is choosing the music only where the station or reporting says a person picks. Any other host is named with their show, as in "with Mike Vasilikos", and names that are not a person's are left out.
+
+## v142 (24 Dec 2026): Sharper covers
+
+- Changed: where a station names a very small cover kept by Apple or the Internet Archive, the page asks for the larger copy, and shows the small one if the larger is not there (#341).
+
+## v141 (24 Dec 2026): A killed design check closes its browser
+
+- Fixed: a design check that was stopped partway (a timeout, a stopped session, even `kill -9`) left its hidden Chrome running at full speed. It now closes, with its temporary folder, however the check ends, and another check that is running is left alone. The other scripts that start a hidden Chrome do the same (#380).
+
 ## v140 (24 Dec 2026): New songs show sooner on the public site
 
 - Changed: the public site looks twice a minute at the stations that allow it, and an open page asks just after there is something new. On those 12 stations a new song waits 40 seconds at most, where it could be 90 (#273).

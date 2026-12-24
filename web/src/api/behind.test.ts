@@ -7,6 +7,7 @@ const row = {
   title: 'New',
   artist: 'B',
   album: 'Of the new one',
+  art_large: 'https://example.org/new-large.jpg',
   started: 990,
   live_at: 1000,
   starts_behind: 10,
@@ -29,6 +30,7 @@ describe('the song a listener hears (#273)', () => {
     expect(old.artist).toBe('A');
     expect(old.album).toBeUndefined();
     expect(old.started).toBeUndefined();
+    expect(old.art_large).toBeUndefined();
     expect(old.slot).toBe(1);
   });
 
