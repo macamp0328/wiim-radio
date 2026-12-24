@@ -13,6 +13,15 @@ from tools import release                   # noqa: E402
 CHANGELOG = "# Change log\n\n## v1 (18 Dec 2026): First version\n\n- It exists.\n"
 
 
+def sealed_env(protocols="file"):
+    """The environment with nothing from outside that could send git somewhere else (#348): no system or global config, no
+    config passed in by variables (a `url.<base>.insteadOf` turns an address for the stand-in `ssh` into HTTPS to GitHub,
+    with the session's own sign-in), and only `protocols` allowed, so HTTPS is refused whatever else is set."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k == "GIT_EXEC_PATH"}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_ALLOW_PROTOCOL=protocols)
+    return env
+
+
 def git(cwd, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     # The tests look into their bare origin from inside it, which a global `safe.bareRepository = explicit`

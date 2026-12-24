@@ -15,12 +15,18 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from release_repos import FakeBuild, git, make_repo, push_fragment, push_web_change    # noqa: E402
+from release_repos import FakeBuild, git, make_repo, push_fragment, push_web_change, sealed_env    # noqa: E402
 from tools import release                   # noqa: E402
 
 
 class ReleaseKeyTests(unittest.TestCase):
+    """Some of these push to GitHub's own address, where only a stand-in may answer. So those pushes read no git config
+    from outside, and may use `ssh` only while the stand-in is the `ssh` git finds."""
+
     def setUp(self):
+        sealed = mock.patch.dict(os.environ, sealed_env(), clear=True)
+        sealed.start()
+        self.addCleanup(sealed.stop)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.tmp = Path(folder.name)
@@ -45,7 +51,9 @@ for word in "$@"; do case "$word" in UserKnownHostsFile=*) cat "${{word#*=}}" >>
 """, encoding="utf-8")
         ssh.chmod(0o755)
         exec_path = subprocess.run(["git", "--exec-path"], capture_output=True, text=True).stdout.strip()
-        return mock.patch.dict(os.environ, {"PATH": f"{folder}:{os.environ['PATH']}:{exec_path}"})
+        env = sealed_env("file:ssh")
+        env["PATH"] = f"{folder}:{os.environ['PATH']}:{exec_path}"
+        return mock.patch.dict(os.environ, env, clear=True)
 
     def read(self, name):
         return (self.tmp / name).read_text(encoding="utf-8")
@@ -72,6 +80,22 @@ for word in "$@"; do case "$word" in UserKnownHostsFile=*) cat "${{word#*=}}" >>
         secret = key.splitlines()[1]
         for seen in (called, self.read("env"), said):
             self.assertNotIn(secret, seen)
+
+    def test_git_settings_from_outside_do_not_lead_past_the_stand_in(self):
+        # What a cloud session has, with an address that can never exist in place of GitHub's, and a setting that would
+        # make git call `ssh` twice. Both as variables and as a global config.
+        settings = self.tmp / "outside.gitconfig"
+        settings.write_text('[url "https://stand-in.invalid/"]\n\tinsteadOf = ssh://git@github.com/\n'
+                            '[push]\n\tnegotiate = true\n', encoding="utf-8")
+        outside = {"GIT_CONFIG_GLOBAL": str(settings), "GIT_CONFIG_COUNT": "1",
+                   "GIT_CONFIG_KEY_0": "url.https://stand-in.invalid/.insteadOf",
+                   "GIT_CONFIG_VALUE_0": "ssh://git@github.com/"}
+        key, _ = self.make_key()
+        push_fragment(self.work)
+        with mock.patch.dict(os.environ, outside), self.stand_in_ssh():
+            self.push(key)
+        self.assertEqual(len(self.read("called").splitlines()), 1)
+        self.assertEqual(git(self.origin, "log", "-1", "--format=%s", "main"), "Release v2: Faster")
 
     def test_a_key_that_is_refused_ends_the_job_and_does_not_fall_back_to_the_token(self):
         key, _ = self.make_key()

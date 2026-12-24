@@ -972,6 +972,31 @@ class WxycTests(unittest.TestCase):
             guide.refresh()
         self.assertEqual(guide.on_now(guide.stations[0])["host"], "DJ Moo")
 
+    def read(self, answer, when):
+        """One read of the guide at `when`, with `answer` as the feed: (did well, health, shows)."""
+        with mock.patch.object(schedule.nowplaying, "http_json", **answer), \
+                mock.patch.dict(guest._asked, {}, clear=True), mock.patch.dict(guest._refused, {}, clear=True), \
+                mock.patch.object(schedule.time, "sleep"):
+            guide = schedule.Guide([station("wxyc")], clock=lambda: when)
+            did_well = guide.read(guide.stations[0])
+        return did_well, guide.health()[0], guide.shows(guide.stations[0])
+
+    def test_when_every_show_read_is_over_nobody_is_on_air_and_that_is_an_answer(self):
+        quiet = dict(self.FEED, on_air=None, shows=self.FEED["shows"][:2])
+        did_well, health, shows = self.read({"return_value": quiet}, NOW + 24 * HOUR)
+        self.assertEqual((did_well, health["state"], health["error"], health["good"], shows),
+                         (True, "ok", "", NOW + 24 * HOUR, []))
+
+    def test_a_feed_that_fails_or_has_no_readable_show_is_still_a_failure(self):
+        for answer in ({"side_effect": OSError("down")}, {"return_value": {"entries": []}},
+                       {"return_value": {"shows": [{"start": "noon"}]}}):
+            did_well, health, _ = self.read(answer, NOW)
+            self.assertEqual((did_well, health["state"]), (False, "failing"), answer)
+
+    def test_shows_that_are_all_far_ahead_are_not_taken_for_nobody_on_air(self):
+        did_well, health, _ = self.read({"return_value": dict(self.FEED, on_air=None)}, NOW - 30 * 24 * HOUR)
+        self.assertEqual((did_well, health["error"]), (False, "no shows found"))
+
     def test_an_answer_that_has_changed_gives_nothing(self):
         for answer in (None, [], {}, {"entries": []}, {"shows": [{"start": "noon"}]}):
             self.assertEqual(schedule.parse_wxyc(answer), [])

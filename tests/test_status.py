@@ -1,6 +1,7 @@
 """Offline tests for the Status screen's server side: feed health in the cache, /api/status and /status.
 Run from the project folder:  python3 -m unittest discover tests
 """
+import dataclasses
 import json
 import os
 import re
@@ -212,6 +213,15 @@ class ScheduleWordsTests(unittest.TestCase):
         self.assertTrue(lines[0][0].startswith("ERR  1 One"))
         self.assertIn("the site is down", lines[0][0])
         self.assertTrue(lines[1][0].startswith("ERR  2 Two"))
+
+    def test_check_says_nobody_is_on_air_and_passes_where_the_reader_publishes_nothing_ahead(self):
+        over = [{"start": self.now - 9 * 3600, "end": self.now - 8 * 3600, "title": "Last night"}]
+        self.answers = {1: over, 2: over}
+        stations = dashboard.schedule.GUIDES
+        with mock.patch.dict(stations, {"plain": dataclasses.replace(stations["plain"], past_only=True)}):
+            self.guide.refresh(everything=True)
+        lines = dashboard.schedule_lines(self.guide, self.now)
+        self.assertEqual(lines[0], ("ok   1 One              schedule: nobody on air", True))
 
     def test_check_counts_a_broken_schedule_as_a_failure(self):
         self.answers = {1: self.shows("On Now", "After"), 2: []}

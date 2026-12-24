@@ -11,6 +11,18 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v125 (24 Dec 2026): The conductor runs four workers
+
+- Changed: `/orchestrate` may run 4 worker sessions at a time, up from 3 (Miles, 24 Dec 2026).
+
+## v124 (24 Dec 2026): Nobody on air at WXYC is not a fault
+
+- Fixed: the daily check no longer fails when WXYC's feed answers and every show in it is over. It says "nobody on air" and passes. A failed feed, or one with no show that can be read, still fails (#353).
+
+## v123 (24 Dec 2026): Tests that push stay off GitHub
+
+- Fixed: a test of the release's push could try to reach the real `main` where git rewrites GitHub addresses, as in Claude's cloud sessions. The tests that push to GitHub's address read no git settings from outside (#348).
+
 ## v122 (24 Dec 2026): Bigger station keys, on a dial
 
 - New: **Bigger station keys**, a switch under **More**, for anyone who finds the station keys hard to read (#346).
