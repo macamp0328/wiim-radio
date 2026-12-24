@@ -81,6 +81,9 @@ function LockPanel({ lock }: { lock: Lock }) {
             tone="red"
             depth="low"
             onPointerDown={readySound}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.repeat) e.preventDefault();
+            }}
             onClick={() => {
               playSound('stop');
               void actions.stop();
