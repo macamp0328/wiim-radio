@@ -12,6 +12,9 @@ There is no answer "playlist": no station says any of its hours runs with nobody
 name missing from a schedule does not say so. Where a record cannot tell, the answer is unknown,
 and so it is for a station with no record and for a record older than a year.
 
+A guide's "host" is now and then no person's name ("Festive Music", "Rotating DJ"): a record lists
+those under `not_people`, and `people_only` keeps them off the cards.
+
 Records are dated, and are read again by hand (the document says how). A renamed talk programme
 or unnamed hour must be changed here. Standard library only.
 """
@@ -38,6 +41,7 @@ class Picks:
     nobody: Tuple[str, ...] = ()       # words in a title or host that mean nobody is named for the hour
     talk: Tuple[str, ...] = ()         # titles that are talk
     talk_hosts: Tuple[str, ...] = ()   # hosts whose shows are talk
+    not_people: Tuple[str, ...] = ()   # what the guide gives as a host that is not a person's name
 
 
 def _read(person: str, **more: Any) -> Picks:
@@ -49,11 +53,11 @@ def _read(person: str, **more: Any) -> Picks:
 RECORDS: Dict[str, Picks] = {
     "KUTX 98.9": _read(NAMED, nobody=("music mix",)),
     "WFMU 91.1": _read(ALL_HOURS, talk=("Techtonic", "Joe Frank", "Ask Alan")),
-    "KEXP 90.3": _read(ALL_HOURS),
+    "KEXP 90.3": _read(ALL_HOURS, not_people=("Youth DJ",)),
     "WWOZ 90.7": _read(NAMED, nobody=("overnight music -",)),
     "WFMT 98.7": _read(NEVER),
     "WXYC 89.3": _read(HOSTED),
-    "The Current": _read(HOSTED, nobody=("holiday music mixer",)),
+    "The Current": _read(HOSTED, nobody=("holiday music mixer",), not_people=("Festive Music",)),
     "WKCR 89.9": _read(NEVER, talk=("News and Arts",)),
     "WUNC 91.5": _read(NEVER, talk=(
         "1A", "All Things Considered", "BBC Newshour", "BBC World News", "Due South", "Embodied",
@@ -71,9 +75,22 @@ RECORDS: Dict[str, Picks] = {
     "104.5 Dave FM": _read(NEVER),
     "WMSE 91.7": _read(ALL_HOURS),
     "WXPN 88.5": _read(NEVER),
-    "KALX 90.7": _read(HOSTED, nobody=("overnights",), talk_hosts=("Campus Podcasts",)),
+    "KALX 90.7": _read(HOSTED, nobody=("overnights",), talk_hosts=("Campus Podcasts",),
+                       not_people=("Campus Podcasts", "DJ Trainee", "KALX Overnights", "Rotating DJ")),
     "WNXP 91.1": _read(NEVER),
 }
+
+
+def people_only(name: str, show: Mapping[str, Any], records: Mapping[str, Picks] = RECORDS) -> Dict[str, Any]:
+    """A copy of the guide's `show` for the station called `name`, its host left out as far as it is not
+    a person's name. Ask `now` about the show as the guide gave it, not about this."""
+    shown = dict(show)
+    record = records.get(name)
+    if record and shown.get("host"):
+        host = ", ".join(part for part in shown.pop("host").split(", ") if part not in record.not_people)
+        if host:
+            shown["host"] = host
+    return shown
 
 
 def now(name: str, show: Optional[Mapping[str, Any]], today: date,

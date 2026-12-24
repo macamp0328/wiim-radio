@@ -324,7 +324,7 @@ class CacheAndGuideTests(unittest.TestCase):
 
     def test_a_card_carries_what_is_on_and_what_is_next(self):
         row = self.row(Schedule(self.on, self.then))
-        self.assertEqual((row["on_now"], row["up_next"]), (self.on, self.then))
+        self.assertEqual((row["on_now"], row["up_next"]), ({**self.on, "picks": True}, self.then))
 
     def test_a_station_the_guide_knows_nothing_about_says_nothing(self):
         row = self.row(Schedule())

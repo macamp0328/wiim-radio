@@ -21,7 +21,7 @@ Standard library only.
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from onair import art, badges, history, nowplaying, picking, schedule, traits
@@ -139,19 +139,31 @@ def with_guide_show(guide: Optional["schedule.Guide"], st: Station, info: dict, 
     """The feed's answer with the guide's show on air added, for a feed that names none."""
     on = guide.on_now(st, at) if guide else None
     if on and not on.get("always"):     # one programme all day is the station, not a show
-        return nowplaying.with_show(info, schedule.label(on))
+        return nowplaying.with_show(info, schedule.label(picking.people_only(st.name, on)))
     return info
+
+
+def _utc_day(at: float) -> date:
+    """The day a record's age is counted to: UTC's, which matters only as it grows too old."""
+    return datetime.fromtimestamp(at, timezone.utc).date()
 
 
 def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> dict:
     """What the programme guide has on now and next, for the card's "Until 5:00 PM, then ..."
-    line. Nothing at all for a station whose schedule is unknown or is one programme all day."""
+    line. Nothing at all for a station whose schedule is unknown or is one programme all day.
+    A host that is not a person's name is left out, and `on_now` has "picks" where its host can be said
+    to be choosing the music: the station's record says a person is (picking.py), and the show is no
+    guess from last week."""
     if not guide:
         return {}
     on, coming = guide.now_and_next(st, at)
     if on and on.get("always"):
         return {}
-    return {key: show for key, show in (("on_now", on), ("up_next", coming)) if show}
+    shows = {key: picking.people_only(st.name, show) for key, show in (("on_now", on), ("up_next", coming)) if show}
+    host = shows.get("on_now", {}).get("host")
+    if host and not on.get("usual") and picking.now(st.name, on, _utc_day(at)) == picking.PERSON:
+        shows["on_now"]["picks"] = True
+    return shows
 
 
 def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Optional[dict], at: float) -> dict:
@@ -554,13 +566,12 @@ def guide_notes(row: dict) -> List[str]:
 
 def picking_now(st: Station, on_now: Optional[Callable[[Station, float], Optional[dict]]], at: float) -> str:
     """Who picks the music on `st` at `at` (picking.py). `on_now` is `schedule.Guide.on_now`; with
-    none, or one that goes wrong, only what holds at every hour is said. The day is UTC's, which
-    matters only on the day a record grows too old."""
+    none, or one that goes wrong, only what holds at every hour is said."""
     try:
         show = on_now(st, at) if on_now else None
     except Exception:
         show = None
-    return picking.now(st.name, show, datetime.fromtimestamp(at, timezone.utc).date())
+    return picking.now(st.name, show, _utc_day(at))
 
 
 def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict],

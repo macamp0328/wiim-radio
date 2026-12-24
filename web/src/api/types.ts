@@ -36,6 +36,8 @@ export interface Show {
   end?: number;
   title: string;
   host?: string;
+  /** On `on_now`: the host can be said to be choosing the music. Absent from an older server. */
+  picks?: boolean;
   /** The schedule is a guess from the week before. */
   usual?: boolean;
   /** One programme around the clock: the station itself, not a show. */
