@@ -92,8 +92,9 @@ The front is a deck, like a portable radio:
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
-narrow column on the right: the **Guide** as a short list (who is on now and what is next, with
-**Full guide** for the timeline), and the bottom row has no Guide key there. **Last 10** puts the
+narrow column on the right: the **Guide**, a block for each station in its colour (who is on now,
+when that ends and what is next; press one to read about the show), with **Full guide** for the
+timeline, and the bottom row has no Guide key there. **Last 10** puts the
 last ten songs in that column, and the same key brings the Guide back. On a phone on its side the
 strip heads the column and the stations are one row you slide sideways. The **signal map** is under
 **More**; on a small phone on its side (under 700 px wide) it takes the whole window, and **Bigger keys and
