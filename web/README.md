@@ -105,7 +105,6 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Slot | Where | Export it mounts |
 | --- | --- | --- |
 | Light | header, left | `features/light` default |
-| Bigger station keys | header, left of More | `features/keys` **named `SizeKey`** (#346). Out of sight where a narrow phone's header also holds the House switch (`size.css`); `SizeRow`, the same choice, is always in More |
 | More key | header, right | `features/more` **named `MoreKey`** (a `<KeyLink depth="low" href="#/more">`) |
 | House or This phone switch | header, right of More | `features/player` **named `PlayerSwitch`** |
 | Tray of station keys | deck, fills the height and scrolls inside | `features/keys` default (draws its own `<Panel tone="tray">`) |

@@ -1,6 +1,6 @@
 // Two sizes of station key (#346): `small`, three across, and `big`, one across on a dial. The choice
-// is this device's own, so it is kept here and not with the radio's data. The key in the header, the
-// row in More and the tray all read it from this one place.
+// is this device's own, so it is kept here and not with the radio's data. The row in More and the
+// tray both read it from this one place.
 import { useSyncExternalStore } from 'react';
 
 export type KeySize = 'small' | 'big';

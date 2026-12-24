@@ -1,11 +1,11 @@
 // The shell mounts every feature by a fixed path: src/features/<name>/index.tsx, default export,
 // and a few extra named exports for the slots that belong to a feature but sit somewhere else
-// (the header's keys). A feature replaces the stub in its own
+// (the header's More key and House or This phone switch). A feature replaces the stub in its own
 // folder and keeps its export names; nothing here changes. The contract is in web/README.md.
 import Auth from '../features/auth';
 import BottomKeys from '../features/bottom-keys';
 import Guide from '../features/guide';
-import Keys, { SizeKey } from '../features/keys';
+import Keys from '../features/keys';
 import Last10 from '../features/last10';
 import Light from '../features/light';
 import MapScreen from '../features/map';
@@ -40,8 +40,6 @@ export const features = {
 export const slots = {
   /** The More key, top right of the header. Owned by #76 (more). */
   moreKey: MoreKey,
-  /** The bigger station keys (#346), left of the More key. Owned by the keys. */
-  sizeKey: SizeKey,
   /** The House or This phone switch, right of the More key. Owned by #72 (player). */
   playerSwitch: PlayerSwitch,
 };

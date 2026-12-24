@@ -1,35 +1,14 @@
-/* The two ways to the bigger station keys (#346): the key in the header and the row in More. */
-.key.size-key {
-  height: 42px;
-  margin-bottom: 6px;
-  padding-inline: 6px;
-}
-
+/* The switch for the bigger station keys, a row in More (#346): a small letter and a big one. */
 .size-letters {
   display: flex;
   flex: none;
   align-items: baseline;
   justify-content: center;
   gap: 1px;
-  height: 19px; /* as tall as the picture on More */
+  width: 24px; /* as wide as the picture on the rows beside it */
   font: 400 var(--text-1) / 19px var(--font-name);
 }
 
 .size-letters > :last-child {
   font-size: var(--text-7);
-}
-
-/* In the house the switch takes the room on a narrow phone. The row in More is there then. */
-@media (max-width: 411px) {
-  .shell-header:has(.player-switch) .shell-size {
-    display: none;
-  }
-
-  .shell-header:has(.player-switch) .shell-more {
-    margin-left: auto;
-  }
-}
-
-.size-row .size-letters {
-  width: 24px; /* as wide as the picture on the rows beside it */
 }

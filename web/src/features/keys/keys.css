@@ -786,10 +786,10 @@
     --key-h: 106px;
     --song-h: 90px;
     --song-lines: 2;
-    --name-h: 44px;
-    --logo-most: 44px;
+    --name-h: 50px;
+    --logo-most: 50px;
     --name-one: 30px;
-    --name-two: 20px;
+    --name-two: 24px;
     --city-size: 20px;
     --song-size: 22px;
     --wide-key: 76cqi;
@@ -839,6 +839,27 @@
     animation: keys-roll-over linear both;
     animation-timeline: view(inline);
     animation-range: cover;
+  }
+}
+
+/* A taller one has the height for the key as it is upright, with the song under the name. */
+@media (380px <= height <= 480px) {
+  .shell[data-wide="true"] .keys-tray[data-size="big"] {
+    --key-h: 176px;
+    --name-one: 36px;
+    --name-two: 24px;
+    --city-size: 22px;
+    --song-size: 25px;
+    --song-h: 85px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .key.stkey {
+    display: flex;
+    gap: 3px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-song {
+    margin-top: auto;
   }
 }
 

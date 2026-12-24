@@ -41,7 +41,7 @@
 }
 
 /* A hosted build before its first answer: the sign, which is the same in what comes next. */
-.shell[data-lock="hold"] :is(.shell-size, .shell-more, .shell-switch, .shell-deck, .shell-side) {
+.shell[data-lock="hold"] :is(.shell-more, .shell-switch, .shell-deck, .shell-side) {
   visibility: hidden;
 }
 
@@ -92,7 +92,7 @@
 }
 
 /* The rest of the deck is there, and out of reach. */
-.shell[data-lock] :is(.shell-size, .shell-more, .shell-switch, .shell-strip, .shell-bottom) {
+.shell[data-lock] :is(.shell-more, .shell-switch, .shell-strip, .shell-bottom) {
   opacity: calc(1 - 0.5 * var(--sleep));
 }
 

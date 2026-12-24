@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider } from '../../api';
 import { watchDial } from './dial';
-import Keys, { SizeKey, SizeRow } from './index';
+import Keys, { SizeRow } from './index';
 import { forgetKeySize, keySize, SIZE_KEY, setKeySize } from './size';
 
 beforeEach(() => {
@@ -21,7 +21,6 @@ const page = () => {
   const s = createSampleStore({ set: 'house' });
   render(
     <OnAirProvider store={s.store}>
-      <SizeKey />
       <SizeRow />
       <Keys />
     </OnAirProvider>,
@@ -36,17 +35,15 @@ describe('the two sizes of station key (#346)', () => {
     expect(document.querySelector('.keys-needle')).toBeNull();
   });
 
-  it('changes at the key in the header or the row in More, and both say so', () => {
+  it('changes at the row in More, which says so', () => {
     page();
-    const both = screen.getAllByRole('button', { name: /Bigger station keys/ });
-    expect(both).toHaveLength(2);
-    const [key, row] = both as [HTMLElement, HTMLElement];
-    fireEvent.click(key);
+    const row = screen.getByRole('button', { name: /Bigger station keys/ });
+    fireEvent.click(row);
     expect(tray()).toHaveAttribute('data-size', 'big');
-    for (const one of both) expect(one).toHaveAttribute('aria-pressed', 'true');
+    expect(row).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(row);
     expect(tray()).toHaveAttribute('data-size', 'small');
-    for (const one of both) expect(one).toHaveAttribute('aria-pressed', 'false');
+    expect(row).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('is remembered on the device', () => {

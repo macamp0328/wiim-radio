@@ -10,7 +10,7 @@ import './keys.css';
 import { StationKey } from './StationKey';
 import { type KeySize, useKeySize } from './size';
 
-export { SizeKey, SizeRow } from './SizeKey';
+export { SizeRow } from './SizeRow';
 
 /** Where Last 10 of one station lives (#74). */
 export const last10Hash = (slot: number) => `#/last10/${slot}`;

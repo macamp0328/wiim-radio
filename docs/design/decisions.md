@@ -134,8 +134,8 @@ taller wide keys (section 14).
   sizes".
 - "One across and scroll in a artful function". Offered a dial, a drum, a stack and one station at a time: "Dial is
   fine. Make it great".
-- Settled by the session that built it, and his to overrule: the switch is a key at the top, by its name, and a row in More;
-  the needle is ink (only the stations have colour); the dial opens at the station that plays, and only a hand turns it after
+- The switch, after seeing it built with a key at the top as well: "I want the switch to be in the more menu". It is only there.
+- Settled by the session that built it, and his to overrule: the needle is ink (only the stations have colour); the dial opens at the station that plays, and only a hand turns it after
   that; the stations beside the middle one lean back and may be cut by the tray, since a turn brings
   them whole.
 

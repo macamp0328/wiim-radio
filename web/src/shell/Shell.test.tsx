@@ -28,12 +28,7 @@ describe('shell, on a phone', () => {
         el.getAttribute('data-slot'),
       );
     // header: light on the left, then the More key, then the House or This phone switch
-    expect(slotsIn(screen.getByRole('banner'))).toEqual([
-      'light',
-      'size-key',
-      'more-key',
-      'player-switch',
-    ]);
+    expect(slotsIn(screen.getByRole('banner'))).toEqual(['light', 'more-key', 'player-switch']);
     // deck: tray of keys, strip, bottom keys
     expect(slotsIn(screen.getByRole('main', { name: 'Deck' }))).toEqual([
       'keys',
