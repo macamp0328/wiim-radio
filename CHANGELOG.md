@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v124 (24 Dec 2026): Nobody on air at WXYC is not a fault
+
+- Fixed: the daily check no longer fails when WXYC's feed answers and every show in it is over. It says "nobody on air" and passes. A failed feed, or one with no show that can be read, still fails (#353).
+
 ## v123 (24 Dec 2026): Tests that push stay off GitHub
 
 - Fixed: a test of the release's push could try to reach the real `main` where git rewrites GitHub addresses, as in Claude's cloud sessions. The tests that push to GitHub's address read no git settings from outside (#348).
