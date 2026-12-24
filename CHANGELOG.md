@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v128 (24 Dec 2026): Truer titles on WFMT and WNCU
+
+- Fixed: a long work on WFMT left the key after five minutes. It now stays for as long as the station
+  still names it, 90 minutes at most (#273).
+- Fixed: WNCU could show a song's version ("12" Version") as its artist (#320).
+- Changed: WNCU's songs leave the key by the length the station gives, not after five minutes.
+
 ## v127 (24 Dec 2026): Eight more faces on the screensaver
 
 - New: the eight stations that joined have faces of their own on the screensaver (#302): an ice cube for WFMU, a Chicago flag star for WFMT, an old computer for WXYC, a bird for WKCR, a clapperboard for KXLU, a frozen custard for WMSE, an acorn for KALX and a guitar for WNXP.
