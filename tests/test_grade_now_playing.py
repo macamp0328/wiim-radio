@@ -124,6 +124,33 @@ class Reading(unittest.TestCase):
                          [(0, 90, "One"), (90, 120, "Two")])
 
 
+class Sources(unittest.TestCase):
+    def test_a_feed_is_written_down_when_it_changes_and_survives_a_fault(self):
+        said, now, answers = [], [0.0], [{"title": "One"}, OSError(), {"title": "One"}, {"title": "Two", "started": 5}]
+
+        def read(_):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        g.ask_source(named("KEXP"), 80, said.append, read, lambda: now[0], sleep)
+        self.assertEqual([(e["type"], e["at"]) for e in said], [("source", 0), ("missed_source", 20), ("source", 60)])
+
+    def test_a_gentle_source_is_asked_once_a_minute(self):
+        def asked_at(station):
+            now, asked = [0.0], []
+            g.ask_source(named(station), 180, lambda _: None, lambda _: asked.append(now[0]), lambda: now[0],
+                         lambda seconds: now.__setitem__(0, now[0] + seconds))
+            return asked
+
+        self.assertEqual(asked_at("WXYC"), [0, 60, 120])
+        self.assertEqual(asked_at("WYEP"), [0, 60, 120])        # its reader may open the stream
+
+
 class Grading(unittest.TestCase):
     def grade(self, cards, titles, to=600):
         streams = [{"from": 0, "to": to, "titles": titles}]

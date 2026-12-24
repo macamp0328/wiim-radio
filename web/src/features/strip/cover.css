@@ -117,7 +117,8 @@
   --middle: 50vw;
   --top: calc(
     var(--edge-top) +
-    var(--header-h) +
+    var(--header-h) *
+    var(--up-head) +
     var(--space-4) +
     (var(--tray-h) - var(--size)) /
     2
@@ -128,6 +129,8 @@
 
   position: fixed;
   z-index: var(--z-engine);
+  /* It hangs on the page, not in the strip, which is drawn larger with the bigger keys (shell.css). */
+  zoom: calc(1 / var(--up));
   top: var(--top);
   left: calc(var(--middle) - var(--size) / 2);
   width: var(--size);
@@ -250,7 +253,14 @@
  */
 @media (max-height: 480px) {
   .taped {
-    --size: calc(100dvh - var(--edge-top) - var(--edge-bottom) - var(--bottom-h) - 16px);
+    --size: calc(
+      100dvh -
+      var(--edge-top) -
+      var(--edge-bottom) -
+      var(--bottom-h) *
+      var(--up) -
+      16px
+    );
     --top: calc(var(--edge-top) + 2px);
   }
 

@@ -140,6 +140,8 @@ songs go back to More; the Screensaver is bare (the frame draws nothing round it
 The shell also looks after the keyboard and the Back button (`src/shell/useScreenNav.ts`), so a
 feature does nothing for it: a screen takes focus when it opens, whatever opened it gets focus back,
 Escape does what the back crumb does, and closing goes one step Back where that is where it leads.
+On a wide window the More key stays down while More is open, and pressing it again closes More: the
+shell closes for any link in it with `aria-expanded="true"`.
 On the Screensaver, Tab and the arrow keys move between the faces, the back key and Stop, Enter or Space
 presses the one in focus, and any other key leaves.
 

@@ -77,12 +77,14 @@ The front is a deck, like a portable radio:
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
-  **Open the status page**, **Saved songs** and **Bigger station keys**.
-- **Bigger station keys**, in More, is for anyone who finds the station keys hard to read. It makes each
-  one as wide as the deck, with everything on it larger, and the stations turn like a dial: scroll, and
-  each one clicks into place at the needle. On an Android phone you feel the click. Turning the dial
-  never changes what is playing; a tap does. This phone or computer remembers the choice. With "reduce
-  motion" on, it is a plain list.
+  **Open the status page**, **Saved songs** and **Bigger keys and text**.
+- **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
+  key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
+  (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
+  go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
+  Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
 narrow column on the right: the **Guide** as a short list (who is on now and what is next, with
@@ -95,9 +97,9 @@ The **signal map** shows where the stations are; tap one to tune to it. A string
 station to your house: brush a finger across them (up and down still scrolls the page). From off the map
 (abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
-any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
+any other touch goes back. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
-station plays; a station nobody has drawn gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
+station plays; a new station nobody has drawn yet gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
 
 On the public site, a small number by a station on the map and on the screensaver says how many are
@@ -317,8 +319,10 @@ How close it can be depends on what the station says:
 - KUTX, The Current, WYEP and WWOZ give each song's length.
 - For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up. A longer take than the
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
+- WNCU's stream gives most songs' length.
 - A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
   WKCR, WNCU, WFMT and WNXP) is counted from when the dashboard first heard it, so a restart starts that count again.
+- WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 
 ### The last 10 songs
 
@@ -522,8 +526,8 @@ until its presets have been read by hand (`show`, `backup`) and
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
-time and the length. The five read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP) publish neither, so
-they never show one.
+time and the length. The five read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP) publish no start time, so
+they never show one. WNCU's puts the length of most songs beside the title, which says when the song leaves the key.
 
 For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up by artist and title, and that is the
 roughest part of the bar. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just

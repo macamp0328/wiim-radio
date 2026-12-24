@@ -11,6 +11,38 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v131 (24 Dec 2026): The bigger keys turn like a real dial, and the rest of the page grows with them
+
+- Changed: **Bigger station keys**, under **More**, is now **Bigger keys and text** (#346). With it on, the buttons and words
+  on the rest of the page are about an eighth larger too: the top row, the strip, the bottom keys, Last 10, the Guide, More,
+  Saved songs and Status. On a narrow phone, and on one on its side, the top row stays as it was.
+- Changed: a harder flick now turns the dial past more stations, and it comes to rest on one in a single movement.
+- Fixed: the buzz on an Android phone comes as a station reaches the needle, not halfway there.
+- New: slide a thumb along the scale beside the bigger keys to run through every station.
+- New: a song title too long for its bigger key rolls by, line by line. The needle flicks as stations pass.
+
+## v130 (24 Dec 2026): The More key opens and closes
+
+- Changed: on a wide window the More key stays down while More is open beside the deck, and
+  pressing it again closes More. "Back to the deck" is still there (#361).
+
+## v129 (24 Dec 2026): A running score for "now playing"
+
+- New: GitHub listens to each station whose stream names its songs for 40 minutes a day, at an hour that moves from day to day, and keeps a score for every station in one issue labelled `accuracy`. It adds a comment when a station falls a full grade (#273).
+- New: `python3 -m tools.sound_check` holds the cards of the other stations against the sound itself, on the Mac, using the 30-second previews in Apple's catalogue. The sound is never written down or sent anywhere.
+- New: `python3 -m tools.grade_now_playing report` says where a late card loses its time: the station's feed, our looks at it, or the listener's own distance behind live.
+
+## v128 (24 Dec 2026): Truer titles on WFMT and WNCU
+
+- Fixed: a long work on WFMT left the key after five minutes. It now stays for as long as the station
+  still names it, 90 minutes at most (#273).
+- Fixed: WNCU could show a song's version ("12" Version") as its artist (#320).
+- Changed: WNCU's songs leave the key by the length the station gives, not after five minutes.
+
+## v127 (24 Dec 2026): Eight more faces on the screensaver
+
+- New: the eight stations that joined have faces of their own on the screensaver (#302): an ice cube for WFMU, a Chicago flag star for WFMT, an old computer for WXYC, a bird for WKCR, a clapperboard for KXLU, a frozen custard for WMSE, an acorn for KALX and a guitar for WNXP.
+
 ## v126 (24 Dec 2026): WNXP's songs show on the public site again
 
 - Fixed: the public site rarely named WNXP's songs on a day with several updates (#340). The station plays

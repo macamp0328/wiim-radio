@@ -66,7 +66,8 @@ export function Tape({
     const x = from.left + from.width / 2 - (to.left + to.width / 2);
     const y = from.top + from.height / 2 - (to.top + to.height / 2);
     const tilt = getComputedStyle(el).getPropertyValue('--tilt').trim() || '0deg';
-    return `translate(${x}px, ${y}px) scale(${from.width / el.offsetWidth}) rotate(calc(-1 * ${tilt}))`;
+    // Straightened first: its tilt (`rotate`) comes before the transform, and would turn the way too.
+    return `rotate(calc(-1 * ${tilt})) translate(${x}px, ${y}px) scale(${from.width / el.offsetWidth})`;
   };
 
   // Up: once the picture can be painted, so what leaves the box is the cover and not a blank.

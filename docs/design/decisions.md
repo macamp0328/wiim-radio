@@ -138,6 +138,15 @@ taller wide keys (section 14).
 - Settled by the session that built it, and his to overrule: the needle is ink (only the stations have colour); the dial opens at the station that plays, and only a hand turns it after
   that; the stations beside the middle one lean back and may be cut by the tray, since a turn brings
   them whole.
+- Later that day, after trying it on his phone: "Its working. perhaps it could use some tweaks and polish to make it
+  best in class. perhaps we can nudge all buttons and text up just a bit, when the bigger setting is on". From pictures of
+  12% and 25% larger he chose 12%, and everywhere: not only the deck but Last 10, Guide, More, Saved songs and Status. The map
+  and the screensaver stay as they are.
+- Of the polish offered he chose whole song titles, livelier turning and the quick jump along the scale, and left out clearer
+  neighbours. On his phone the buzz was "Out of step" and the scroll "Too stiff" with a landing that "feels wrong", so the click
+  now comes as a station reaches the needle, and a finger's turn is the page's own (`features/keys/turn.ts`).
+- Settled by the session, his to overrule: the row in More is now called "Bigger keys and text", since it is no longer only
+  the keys.
 
 ## 4. The now-playing strip (A, C, #71)
 
@@ -206,7 +215,9 @@ Settled by the session that built it, not his words:
   to the newest answer, so nothing queues up. It never changes size or place.
 - **As large as the strip holds without growing:** 82 px on an upright phone, 64 px on a phone on its side
   and on one under 360 px wide (where 82 cut the station's own name), and 100 px on a wide screen, where
-  it stands beside all four lines. Play, while paused, has the same square. The map's strip keeps 50 px.
+  it stands beside all four lines. With the bigger keys (#346)
+  the strip and the square are drawn larger too, but on an upright phone under 405 px wide the square stays
+  about as it was. Play, while paused, has the same square. The map's strip keeps 50 px.
 - **It draws back a little as it turns,** since a box edge on is wider than its side. It stays 5 px or more
   clear of the words, the dotted line and the strip's outline all the way round.
 - **A press while the side changes does nothing.** The two sides do different things, and the one that was
@@ -337,6 +348,9 @@ A row for the screensaver is there instead, and it comes first.
   where we can tuck all the extra stuff that distracts from the UX."
 - The map goes there too: "Move Map in there too".
 - An attention dot on the More key: "No dot at all".
+- On a wide window the key opens and closes More (24 Dec 2026, #361): it "should serve as a toggle", and
+  "we can keep the 'back to the deck' button too". Settled by the session that built it: the key stays
+  down while More is open.
 - On the More screen itself, a streamer that needs a look is flagged as screen F draws it (amber
   lamp, tag and note). Asked whether More should stay calm or flag it: "Flag it like F".
 - From the sweep: the streamers' panel keeps its place while the first answer is awaited, and no line

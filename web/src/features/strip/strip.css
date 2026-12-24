@@ -60,6 +60,26 @@
   }
 }
 
+/* With the bigger keys the strip is drawn larger by --up, and has as much less room for its words. */
+@media (max-width: 404px) {
+  :root[data-size="big"] .panel.strip[data-tone="strip"][data-saver] {
+    --box: 72px;
+  }
+}
+
+@media (max-width: 379px) {
+  :root[data-size="big"] .panel.strip[data-tone="strip"][data-saver] {
+    --box: 60px;
+  }
+}
+
+/* There the city would be a letter or less. It is on the station's own key. */
+@media (max-width: 339px) {
+  :root[data-size="big"] .panel.strip[data-saver] .strip-city {
+    display: none;
+  }
+}
+
 /* On a wide screen it stands beside all four lines, with the same clear space round it. */
 @media (min-height: 481px) {
   .shell[data-wide="true"] .panel.strip[data-tone="strip"][data-saver] {
@@ -146,7 +166,7 @@
    keeps a long name to one line. */
 .strip-name {
   flex: none;
-  max-width: 55%;
+  max-width: 64%; /* "104.5 Dave FM" beside the square on a 320 px phone */
   overflow: hidden;
   font: 400 var(--text-5) / 1.4 var(--font-name);
   text-overflow: ellipsis;

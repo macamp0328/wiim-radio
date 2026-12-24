@@ -4,8 +4,11 @@
     python3 -m tools.grade_now_playing report /tmp/round1.jsonl /tmp/round2.jsonl
 
 `watch` keeps one connection to each named stream, as a listener would, and asks the public site and the
-Mac what is on every 10 seconds. It writes down only words and times: the audio is counted frame by frame
-and dropped. `report` turns one or more of those files into a table and a grade per station.
+Mac what is on every 10 seconds. Beside that it asks each named station's own feed, through the readers On Air
+uses, so that a late card can be put down to its cause. It writes down only words and times: the audio is counted
+frame by frame and dropped. `report` turns one or more of those files into a table and a grade per station, and
+says where the time goes. `tools/accuracy.py` keeps the scores over time, and `tools/sound_check.py` is for the
+stations whose streams have no titles.
 
 **What counts as the truth.** Only the titles inside a stream. A title's place in the audio gives the moment a
 listener who connected with this tool hears it: the connection's start plus the seconds of audio before it
@@ -29,6 +32,7 @@ import threading
 import time
 import urllib.request
 from bisect import bisect_right
+from functools import lru_cache
 from pathlib import Path
 from statistics import median
 from typing import Callable, Dict, List, Optional, Tuple
@@ -48,6 +52,9 @@ LATEST = 180                # and how long after it has ended
 TOO_FEW = 5                 # songs below which there is no grade
 GRADES = ((90, "A"), (80, "B"), (65, "C"), (50, "D"), (0, "F"))     # by share of song time shown right
 ADVERT_GAP = nowplaying.ADVERT_EVERY
+SOURCE_SECONDS = 20         # how often a station's own feed is asked, as the Mac does; the gentle ones once a minute
+SELDOM_SECONDS = 60
+SETTLED = 8                 # seconds into a connection by which a server has sent its head start
 TICKER = 360                # seconds a song may be spoken over by a station's line and still be the same song
 
 
@@ -126,8 +133,10 @@ def title_of(text: str) -> str:
 
 
 def listen(st: Station, until: float, note: Callable[[dict], None], web=None, clock=time.time,
-           sleep=time.sleep) -> None:
-    """Stay connected to one station until `until`, writing down each title with the time it is heard."""
+           sleep=time.sleep, keep: Optional[Callable[[bytes], None]] = None) -> None:
+    """Stay connected to one station until `until`, writing down each title with the time it is heard, and
+    once a connection how far behind the live end it begins ("ahead": the sound sent at once). `keep` is
+    handed the audio, for `tools/sound_check.py`; without it none is kept."""
     web = web or try_station.Web()
     advert = nowplaying.waits_for_advert(st)
     for _ in range(1 if advert else RECONNECTS + 1):
@@ -146,7 +155,7 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
                 raise OSError(f"answered {opened.status}")
             demux = Demux(int(opened.headers.get("icy-metaint") or 0))
             sound = FrameClock("mp3" if "mpeg" in (opened.headers.get("content-type") or "") else "aac")
-            said = None
+            said, settled = None, False
             while clock() < until:
                 data = opened.read(8192)
                 if not data:
@@ -159,23 +168,52 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
                     if kind == "audio":
                         sound.feed(value)
                         player.arrived(sound.seconds, now)
+                        if keep:
+                            keep(value)
                         continue
                     title = title_of(value)
                     if title != said:
                         said = title
                         note({"type": "title", "station": st.name, "at": player.heard(sound.seconds),
                               "came": now, "text": title, "advert": "adw_ad='true'" in value})
+                if not settled and now - player.started >= SETTLED:
+                    settled = True
+                    note({"type": "ahead", "station": st.name, "at": now,
+                          "seconds": round(player.heard(sound.seconds) - now, 1)})
         except BROKEN as e:
             note({"type": "drop", "station": st.name, "at": clock(), "why": type(e).__name__})
         finally:
             opened.close()
             if player:      # what the listener has heard by now, not what has been sent
-                note({"type": "end", "station": st.name, "at": clock()})
+                note({"type": "end", "station": st.name, "at": clock(), "waited": round(player.waited, 1)})
         sleep(5)
 
 
 # ---- what On Air says ------------------------------------------------------------
 CARD = ("title", "artist", "kind", "note", "show", "started", "stale")
+
+
+def ask_source(st: Station, until: float, note: Callable[[dict], None], read=None, clock=time.time,
+               sleep=time.sleep) -> None:
+    """Ask one station's own feed, by On Air's reader for it, and write down each new answer. `started` is the
+    feed's own, with no `delay` added. The answer of a reader that falls back on the stream may be the stream's."""
+    read = read or nowplaying.FEEDS[st.feed]
+    # The cadence reader opens the stream when its feed is empty, so it too is asked gently.
+    every = SELDOM_SECONDS if nowplaying.seldom(st) or st.feed == "cadence" else SOURCE_SECONDS
+    last = None
+    while clock() < until:
+        began = clock()
+        try:
+            info = read(st) or {}
+        except Exception as e:                  # a reader may raise anything; the next look tries again
+            note({"type": "missed_source", "station": st.name, "at": clock(), "why": type(e).__name__})
+        else:
+            said = (info.get("title"), info.get("artist"), info.get("started"))
+            if said != last:
+                last = said
+                note({"type": "source", "station": st.name, "at": clock(), "title": said[0], "artist": said[1],
+                      "started": said[2], "kind": info.get("kind")})
+        sleep(max(0.0, min(every - (clock() - began), until - clock())))
 
 
 def get_json(url: str) -> dict:
@@ -196,6 +234,7 @@ def poll(until: float, note: Callable[[dict], None], sites: Dict[str, str], get=
                 at = clock()
                 for row in answer["stations"]:
                     card = {key: row.get(key) for key in CARD}
+                    card["guide"] = (row.get("on_now") or {}).get("title")
                     if last.get((site, row["name"])) != card:
                         last[(site, row["name"])] = card
                         note({"type": "card", "site": site, "station": row["name"], "at": at, **card})
@@ -249,6 +288,8 @@ def watch(stations: List[Station], minutes: float, out: Path, sites: Dict[str, s
                 print(f"{st.name}: left out, it was connected to within the last half hour")
                 continue
             threads.append(threading.Thread(target=listen, args=(st, until, note), daemon=True))
+            if st.feed != "icy":                # there the stream is the source
+                threads.append(threading.Thread(target=ask_source, args=(st, until, note), daemon=True))
         for thread in threads:
             thread.start()
         for thread in threads:
@@ -258,8 +299,9 @@ def watch(stations: List[Station], minutes: float, out: Path, sites: Dict[str, s
 
 
 # ---- the report ------------------------------------------------------------------
-def words(text: Optional[str]) -> set:
-    return set(nowplaying.words(re.sub("['\u2019`]", "", text or "")))  # streams drop or swap apostrophes
+@lru_cache(maxsize=4096)        # a report asks about the same few titles for every second
+def words(text: Optional[str]) -> frozenset:
+    return frozenset(nowplaying.words(re.sub("['\u2019`]", "", text or "")))  # streams drop or swap apostrophes
 
 
 def stream_song(st: Station, text: str, shows: List[set]) -> Optional[dict]:
@@ -273,10 +315,6 @@ def stream_song(st: Station, text: str, shows: List[set]) -> Optional[dict]:
         info = nowplaying.parse_current_stream(text)
     else:
         info = nowplaying.parse_icy(text, st.trait("stream_text_order"))
-        parts = [p.strip() for p in text.split(" - ")]
-        if st.trait("stream_text_order") == "title-artist" and len(parts) >= 4:
-            # a title with the separator in it, then artist and album: count from the end (#320)
-            info = {"title": " - ".join(parts[:-2]), "artist": parts[-2]}
         if not info.get("artist") and " by " in text:
             info = nowplaying.parse_title_by_artist(text)
     title, artist = info.get("title"), info.get("artist") or ""
@@ -370,12 +408,26 @@ def stretches(events: List[dict], last: float = 0.0) -> List[dict]:
     return found
 
 
-def grade_stream(st: Station, streams: List[dict], cards: Cards) -> dict:
+def card_show(card: Optional[dict]) -> str:
+    """The programme a card names, beside a song or in place of one."""
+    card = card or {}
+    return (card.get("title") if card.get("kind") == nowplaying.PROGRAMME else card.get("show")) or ""
+
+
+def first_named(rows: List[dict], song: dict, start: float, end: float) -> Optional[dict]:
+    """The first of `rows` about this play of a song. None too when it was up from the start of the watch."""
+    found = next((r for r in rows if start - EARLIEST <= r["at"] <= end + LATEST and same(r, song)), None)
+    return None if found is rows[0] else found
+
+
+def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[dict, ...] = ()) -> dict:
     """The card set against the titles heard. A stretch's first title began before it was connected,
-    so it is never timed. A title heard after the watch ended is not counted."""
+    so it is never timed. A title heard after the watch ended is not counted. `plays` has one line a song,
+    times in seconds from when it is heard: when its title came in the stream, when the station's own feed
+    (`sources`) named it, and when the card did. `gap` is from the feed's start time to the live end."""
     shows = [words(r.get("show")) for r in cards.rows if r.get("show")]
     out = {"songs": 0, "missed": 0, "lags": [], "right": 0, "wrong_song": 0, "show": 0, "nothing": 0, "seconds": 0,
-           "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0}
+           "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "plays": []}
     for stretch in streams:
         titles = [t for t in stretch["titles"] if t["at"] < stretch["to"]]
         out["texts"] += sum(1 for t in titles if t["text"])
@@ -396,6 +448,9 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards) -> dict:
                         out["talk"][card_kind(c)] += share / len(seen)
                 continue
             out["seconds"] += share
+            play = {"at": round(start), "show": card_show(cards.at(start)), "seconds": round(share),
+                    "right": round(sum(same(c, song) for c in seen) * share / len(seen))}
+            out["plays"].append(play)
             for c in seen:
                 kind = card_kind(c)
                 out["right" if same(c, song) else "wrong_song" if kind == "song" else kind] += share / len(seen)
@@ -408,8 +463,18 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards) -> dict:
             if same(cards.at(start - EARLIEST), song) or (first and first is cards.rows[0]):
                 continue    # already up: no telling when it came
             out["songs"] += 1
+            play["counted"] = True
+            came = next((t["came"] for t in titles if t["at"] == start and "came" in t), None)
+            if came is not None:
+                play["stream"] = round(came - start)
+            named = first_named(sources, song, start, end) if sources else None
+            if named:
+                play["source"] = round(named["at"] - start)
+                if named.get("started") and came is not None and abs(came - named["started"]) < EARLIEST:
+                    play["gap"] = round(came - named["started"])
             if first:
                 out["lags"].append(first["at"] - start)
+                play["card"] = round(first["at"] - start)
             else:
                 out["missed"] += 1
     return out
@@ -490,9 +555,23 @@ def measure(rounds: List[List[dict]], stations: List[Station], site: str) -> Dic
             streams = stretches([e for e in mine if e["type"] in ("connect", "title", "end")],
                                  max(polls))
             if streams:
-                graded.append(grade_stream(st, streams, cards))
-        out[st.name] = {"stream": merge(graded), "card": merge(seen)}
+                graded.append(grade_stream(st, streams, cards, tuple(e for e in mine if e["type"] == "source")))
+        ahead = [e["seconds"] for events in rounds for e in events if e["type"] == "ahead" and e["station"] == st.name]
+        out[st.name] = {"stream": merge(graded), "card": merge(seen), "ahead": ahead}
     return out
+
+
+def where_the_time_goes(found: Dict[str, dict]) -> List[str]:
+    """Each step from the station to the card, against the moment a new listener hears the song."""
+    lines = ["| Station | A new listener starts behind live | Title comes in the stream | The station's feed names it | "
+             "The card names it | Feed's start time to the live end |", "| --- | --- | --- | --- | --- | --- |"]
+    for name, one in found.items():
+        plays = one["stream"].get("plays", [])
+        if one["ahead"] or any(p.get("counted") for p in plays):
+            had = {key: [p[key] for p in plays if key in p] for key in ("stream", "source", "card", "gap")}
+            lines.append(f"| {name} | " + (f"{median(one['ahead']):.0f} s" if one["ahead"] else "-") + " | "
+                         + " | ".join(spread(had[key]) for key in ("stream", "source", "card", "gap")) + " |")
+    return lines
 
 
 def report(rounds: List[List[dict]], stations: List[Station], site: str) -> str:
@@ -523,7 +602,8 @@ def report(rounds: List[List[dict]], stations: List[Station], site: str) -> str:
             untold.append(f"| {st.name} | {why} | {percent(card['song'], whole)} / {percent(card['show'], whole)} / "
                           f"{percent(card['nothing'], whole)} | {card['songs']} | {spread(card['after_start'])} |")
     return "\n".join(["Graded against the titles in the stream:", ""] + graded
-                     + ["", "Cannot be told this way (what the card did, nothing about what was heard):", ""] + untold)
+                     + ["", "Cannot be told this way (what the card did, nothing about what was heard):", ""] + untold
+                     + ["", "Where the time goes (minus: before it is heard):", ""] + where_the_time_goes(found))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
