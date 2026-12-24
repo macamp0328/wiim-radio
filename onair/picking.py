@@ -58,7 +58,7 @@ RECORDS: Dict[str, Picks] = {
     "WUNC 91.5": _read(NEVER, talk=(
         "1A", "All Things Considered", "BBC Newshour", "BBC World News", "Due South", "Embodied",
         "Fresh Air", "Here & Now", "Latino USA", "Left, Right & Center", "Marketplace",
-        "Morning Edition", "No Small Endeavor", "On Point", "Open to Debate", "People's Pharmacy",
+        "Morning Edition", "No Small Endeavor", "On Point", "On the Media", "Open to Debate", "People's Pharmacy",
         "Radiolab", "Science Friday", "Snap Judgment", "Splendid Table", "The Ezra Klein Show",
         "The Middle with Jeremy Hobson", "The New Yorker Radio Hour", "The Sam Sanders Show",
         "The World", "This American Life", "Travel with Rick Steves", "Wait Wait... Don't Tell Me!",
