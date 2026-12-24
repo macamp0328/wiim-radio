@@ -172,6 +172,23 @@ open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter
 when a station starts or stops (#189). Where the stations do not all fit, the tray then grows only as
 far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
 
+### Bigger keys, on a dial
+
+One key to a row (#346, `features/keys/keys.css`, from "Big keys"). The height of the page picks one of three:
+
+| Page | Key | Name, one line / two | City | Song box | Logo |
+| --- | --- | --- | --- | --- | --- |
+| under 700 px | 142 px, one every 172 | 30 / 20 px | 20 px | 22 px, one line of song | 44 px |
+| from 700 px | 168 px, one every 200 | 30 / 20 px | 20 px | 22 px, two lines | 44 px |
+| from 800 px | 196 px, one every 230 | 36 / 26 px | 22 px | 25 px, two lines | 58 px |
+
+At most 760 px wide. The scale is ink: a 24 px line at each station and ten steps between, scrolling with the
+keys; the needle stands still at half of `--tray-h`, whatever the strip does (#189). A key leaves the
+middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of its strength, driven by the scroll. A
+phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
+song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
+list, its peeking row cut as above.
+
 ### A name on a key
 
 15 px on one line where the whole name fits; else two lines of 13 px or less, as large as fits without

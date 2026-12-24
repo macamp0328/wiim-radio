@@ -1,12 +1,16 @@
-import { type CSSProperties, useCallback, useId } from 'react';
+import { type CSSProperties, useCallback, useId, useLayoutEffect, useRef } from 'react';
 import { deviceWord, type StationRow } from '../../api';
 import { goTo } from '../../shell/useScreenNav';
 import { Panel, useReducedMotion } from '../../theme';
 import { songLines } from '../last10/lines';
 import { Slip } from '../last10/slip';
 import { useTunedOnAir } from '../tuning';
+import { cellAt, turnTo, watchDial } from './dial';
 import './keys.css';
 import { StationKey } from './StationKey';
+import { type KeySize, useKeySize } from './size';
+
+export { SizeRow } from './SizeRow';
 
 /** Where Last 10 of one station lives (#74). */
 export const last10Hash = (slot: number) => `#/last10/${slot}`;
@@ -33,8 +37,9 @@ function watchFoot(grid: HTMLUListElement) {
   };
   see();
   // One row (a phone on its side, or a low window): a mouse's wheel slides it too.
+  // The dial turns by its own rule (dial.ts).
   const wheel = (event: WheelEvent) => {
-    if (grid.scrollHeight > grid.clientHeight + 1) return;
+    if (grid.scrollHeight > grid.clientHeight + 1 || grid.closest('[data-dial]')) return;
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) grid.scrollLeft += event.deltaY;
   };
   grid.addEventListener('wheel', wheel, { passive: true });
@@ -49,21 +54,59 @@ function watchFoot(grid: HTMLUListElement) {
 }
 
 /**
- * The tray of station keys: three to a row, one deep key per station, scrolling inside the deck
+ * The tray of station keys. Big (#346): one to a row on a dial, the one in the middle the largest.
+ * Small: three to a row, one deep key per station, scrolling inside the deck
  * (no rail; the row peeking in at the bottom is the hint). Tap tunes, long press or Shift+Enter
  * shows that station's last songs.
  */
-export default function Keys() {
+export default function Keys({ size }: { size?: KeySize }) {
   const { onAir, tuning } = useTunedOnAir();
   const { stations, mode, switching, actions } = onAir;
   // The tuning-in show (#81) on the one key it is about. Nothing under "reduce motion".
   const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
-  const gridRef = useCallback(
-    (grid: HTMLUListElement | null) => (grid ? watchFoot(grid) : undefined),
-    [],
+  // The bench holds the size still; on the page it is the device's own choice.
+  const chosen = useKeySize();
+  const big = (size ?? chosen) === 'big';
+  // Under "reduce motion" the big keys are a plain list.
+  const dial = big && !reduced;
+  const grid = useRef<HTMLUListElement | null>(null);
+  /** The station the tray stands at, so that the other size opens at it. */
+  const seen = useRef(0);
+  const gridRef = useCallback((el: HTMLUListElement | null) => {
+    grid.current = el;
+    if (!el) return;
+    const see = () => {
+      seen.current = cellAt(el);
+    };
+    el.addEventListener('scroll', see, { passive: true });
+    const done = watchFoot(el);
+    return () => {
+      el.removeEventListener('scroll', see);
+      done();
+    };
+  }, []);
+
+  const any = stations.length > 0;
+  const live = stations.findIndex((st) => st.playing || st.tuning);
+  const liveNow = useRef(live);
+  liveNow.current = live;
+  const was = useRef(big);
+  // The dial opens at the station that plays. Changing size keeps the place in the list. Nothing that
+  // starts or stops turns it after that: only a hand does.
+  useLayoutEffect(() => {
+    const el = grid.current;
+    const changed = was.current !== big;
+    was.current = big;
+    if (!el || !any || !(big || changed)) return;
+    turnTo(el, liveNow.current >= 0 ? liveNow.current : seen.current);
+  }, [big, any]);
+  useLayoutEffect(
+    () => (dial && any && grid.current ? watchDial(grid.current) : undefined),
+    [dial, any],
   );
+
   const slipFor = (st: StationRow, key: HTMLElement) =>
     new Slip(key, st.slot, songLines(st, onAir.history[st.slot]?.data?.entries));
   const tuneTo = (st: StationRow) => {
@@ -94,6 +137,8 @@ export default function Keys() {
       tone="tray"
       as="section"
       className="keys-tray"
+      data-size={big ? 'big' : 'small'}
+      data-dial={dial ? 'true' : undefined}
       aria-label="Stations"
       style={{ '--keys-count': stations.length } as CSSProperties}
     >
@@ -122,6 +167,7 @@ export default function Keys() {
           </li>
         ))}
       </ul>
+      {dial ? <i className="keys-needle" aria-hidden="true" /> : null}
     </Panel>
   );
 }

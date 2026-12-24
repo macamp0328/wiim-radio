@@ -10,6 +10,7 @@ import {
   Panel,
   StatusIcon,
 } from '../../theme';
+import { SizeRow } from '../keys';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import './more.css';
 import { savedLine, streamersLine } from './words';
@@ -77,6 +78,7 @@ export default function More() {
         sub="Where the stations are"
         href="#/map"
       />
+      <SizeRow />
       {publicSite ? (
         <LinkRow
           icon={<StatusIcon size={24} />}
