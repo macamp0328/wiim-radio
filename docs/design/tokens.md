@@ -256,7 +256,7 @@ sideways, a little over four keys in view. Keys are 106 px high, 121 (three line
 312 px of page height, and 138 (with the show) from 340.
 
 Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
-narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city out.
+narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city and the quality out.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.

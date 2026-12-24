@@ -68,6 +68,27 @@
   padding-inline: calc(var(--pad) - 0.2em);
 }
 
+/* The narrowest phone on its side (#350): the header has not the room for the two sides as they are.
+   They take what the longer word needs and no more, centred, and do not give way to the sign. */
+@media (max-width: 599px) and (max-height: 480px) {
+  .shell[data-wide="true"] .shell-header {
+    gap: var(--space-1);
+  }
+
+  .shell[data-wide="true"] .shell-switch {
+    flex: none;
+  }
+
+  .shell[data-wide="true"] .player-switch {
+    gap: 2px;
+  }
+
+  .shell[data-wide="true"] .player-switch .player-key {
+    width: 52px;
+    padding-inline: 0;
+  }
+}
+
 /* A small lamp in the corner of the side that is playing now. Not drawn when nothing plays there. */
 .player-lamp {
   position: absolute;
