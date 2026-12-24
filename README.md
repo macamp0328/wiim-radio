@@ -108,7 +108,7 @@ what to do about it, and the music and `/api/now` carry on.
 
 ### The Christmas tree on a station
 
-From 20 November to 6 January, a station wears a small tree on the top left corner of its key
+From 20 November to 6 January, a station wears a bright tree on the top left corner of its key
 while the song on now is Christmas music. A station that has mostly been playing Christmas music
 also keeps it between songs and over the odd other song: that starts when 6 of its last 10 songs
 were Christmas music and ends when fewer than 4 of 10 were. For that only songs from the last
