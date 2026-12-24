@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v138 (24 Dec 2026): Song names from whichever source is first
+
+- Changed: for WYEP, WMSE and The Current, On Air now reads the song from the audio stream as well as from the station's own feed, and shows the one that changed last. WYEP's feed was about two minutes late. In a 40-minute test its card was right 88% of the time instead of 55% (#273).
+- Fixed: a song the station has already moved on from no longer comes back when its feed is slow.
+
 ## v137 (24 Dec 2026): Small phones on their side
 
 - Fixed: on a small phone on its side the station keys showed only as a slice. From 560 px wide it now gets the sideways layout, with whole keys in one row in both sizes. The map covers the whole window there (#350).
