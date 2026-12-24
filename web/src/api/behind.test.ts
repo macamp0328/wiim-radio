@@ -50,6 +50,7 @@ describe('the song a listener hears (#273)', () => {
     expect(hearing(row, 10, 1011).title).toBe('New');
     const later = { ...row, live_at: 1030 }; // the next answer puts the song off
     expect(hearing(later, 10, 1012).title).toBe('New');
+    expect(hearing({ ...later, title: 'NEW' }, 10, 1013).title).toBe('NEW'); // only respelled
     const next = { ...later, title: 'Third', before: { title: 'New', artist: 'B' } };
     expect(hearing(next, 10, 1035).title).toBe('New');
     expect(hearing(next, 10, 1040).title).toBe('Third');

@@ -81,6 +81,13 @@ class OnTheLine(unittest.TestCase):
             self.look(st, song(1, duration=30))
         self.assertNotIn("before", self.look(st, song(2)))              # song 1 was over before that
 
+    def test_a_song_that_the_feed_spells_otherwise_is_no_new_song(self):
+        st = named("WYEP")
+        self.look(st, song(2), song(2))
+        came = self.look(st, song(2), {"title": "KARMA POLICE", "artist": "BAND 0"})["live_at"]
+        row = self.look(st, song(0), {"title": "KARMA POLICE", "artist": "BAND 0"})
+        self.assertEqual((row["title"], row["before"]["title"], row["live_at"]), (song(0)["title"], song(2)["title"], came))
+
     def test_a_tree_the_new_song_earns_is_not_put_on_the_one_before(self):
         st, carol = named("WNCU"), {"title": "White Christmas", "artist": "Bing Crosby"}
         self.look(st, song(0))

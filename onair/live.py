@@ -231,7 +231,8 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     looked = looked if looked and looked < at else None
     info, old, line = entry["info"], was.get("info") or {}, was.get("line") or {}
     card = lambda x: [x.get(key) for key in ("title", "artist", "kind", "note")]
-    same = card(info) == card(old)
+    # The feed may spell a song otherwise than the stream that named it first: that is no new song.
+    same = card(info) == card(old) or (_is_song(info) and _is_song(old) and nowplaying.same_song(old, info))
     if entry["at"] != at or entry["stale"]:             # nothing was learnt
         kept = {key: value for key, value in entry.items() if key != "line"}
         return {**kept, **({"line": line} if line and same else {})}

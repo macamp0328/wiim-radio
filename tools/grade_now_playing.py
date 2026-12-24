@@ -391,7 +391,7 @@ class Cards:
         self.rows: List[dict] = []
         for i, card in enumerate(self.sent):
             turns, until = reaches_at(card), self.times[i + 1] if i + 1 < len(self.sent) else float("inf")
-            if i and all(card.get(key) == self.sent[i - 1].get(key) for key in ("title", "artist")):
+            if i and all(words(card.get(key)) == words(self.sent[i - 1].get(key)) for key in ("title", "artist")):
                 if self.turns[-1] is None or self.turns[-1] <= card["at"]:
                     turns = None                    # a page never goes back to the song before
             self.turns.append(turns)

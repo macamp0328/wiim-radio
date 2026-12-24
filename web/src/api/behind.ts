@@ -2,6 +2,7 @@
 // live end of its stream, and how many is a matter of the station's server (2 to 32) and of every
 // stall since. The server says when the song on its card reached the live end (`live_at`) and what
 // was on before; the page goes over from one to the other when its own listener does (#273).
+import { songKey } from './helpers';
 import type { Station } from './types';
 
 /** The farthest behind that is believed. Past this the sum is likelier wrong than the listener late. */
@@ -55,7 +56,7 @@ export function asHeard(st: Station, behind: number | null, serverNow: number): 
 export function createHearing(): typeof asHeard {
   const reached = new Map<string, string>(); // by station name: slots move
   return (st, behind, serverNow) => {
-    const song = JSON.stringify([st.title, st.artist]);
+    const song = songKey(st.title, st.artist); // however it is spelled
     if (reached.get(st.name) === song) return st;
     const row = asHeard(st, behind, serverNow);
     if (row === st) reached.set(st.name, song);
