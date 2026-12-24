@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v146 (24 Dec 2026): Keys you can hear
+
+- New: Stop, the station keys and the ON AIR sign have a sound when you press them, picked by ear. One switch in More, "Button sounds", turns them off (#190).
+
 ## v145 (24 Dec 2026): No orange icons when nothing is playing
 
 - Changed: the browser tab's icon is a cream key when nothing is playing, and takes the station's colour while one plays, as before (#329).
