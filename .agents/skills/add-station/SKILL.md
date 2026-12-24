@@ -135,6 +135,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 | :--- | :--- |
 | `README.md` | the count at the top ("Seventeen stations"). The line under it, "Most of them are paid for by the people who listen", stays as it is for as long as most are: look at a new station's own page and add it to "Who pays for the new stations" in `docs/station-research.md`; its two pictures in `docs/pictures/` (the dev server's `?sample=hosted`, 427 px wide at double size); the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
+| `docs/who-picks-the-music.md` | a row for a new station (who picks and when, music or talk, sources and the day read), and the counts in its short answer; a station that leaves loses its row |
 | `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |
 | `changelog.d/<name>.md` | which stations came, went or moved, and that presets are behind until they are written |
 
