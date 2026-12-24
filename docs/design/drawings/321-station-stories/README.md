@@ -5,6 +5,8 @@
 >
 > Issue [#321](https://github.com/macamp0328/wiim-radio/issues/321).
 
+Pictures only: there is no `page.html` to touch here.
+
 Where a listener could find and read "about this station". None of the three tunes, stops or changes
 what is playing, and Stop stays where it is. The pictures are the built page at 427 px with sample
 songs, with the option drawn over it. WFMU's text is used, cut to its first four parts: the rest
