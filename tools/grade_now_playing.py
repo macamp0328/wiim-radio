@@ -273,10 +273,6 @@ def stream_song(st: Station, text: str, shows: List[set]) -> Optional[dict]:
         info = nowplaying.parse_current_stream(text)
     else:
         info = nowplaying.parse_icy(text, st.trait("stream_text_order"))
-        parts = [p.strip() for p in text.split(" - ")]
-        if st.trait("stream_text_order") == "title-artist" and len(parts) >= 4:
-            # a title with the separator in it, then artist and album: count from the end (#320)
-            info = {"title": " - ".join(parts[:-2]), "artist": parts[-2]}
         if not info.get("artist") and " by " in text:
             info = nowplaying.parse_title_by_artist(text)
     title, artist = info.get("title"), info.get("artist") or ""

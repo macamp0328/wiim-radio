@@ -166,6 +166,7 @@ STATIONS: List[Station] = [
             "https://wfmt.streamguys1.com/main-source", "icy", "",
             "https://www.wfmt.com/wp-content/uploads/2018/07/cropped-wfmt-favicon_512-192x192.png",
             traits={**_look(350, 0.68, "swell", 7, 41.88, -87.63, "America/Chicago", 98.7, own_signal=YES), "feed_zone": "America/Chicago", "timing": "none", "guide": "one_programme", "artist_is": "composer",
+                    "longest_piece": 90,     # a long symphony; a title left standing goes after that
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "stream_text": Seen("song", ADDED, how="a piece with its performers, or a programme's name alone"), "stream_text_order": "composer-work"}),
     Station(6, "WXYC 89.3", "Chapel Hill", "Freeform", "128k MP3",
@@ -208,7 +209,7 @@ STATIONS: List[Station] = [
     Station(12, "WNCU 90.7", "Durham", "Jazz", "128k MP3",
             "https://wncu.streamguys1.com/live", "icy", "",
             "https://www.wncu.org/wp-content/uploads/2026/08/512.png",
-            traits={**_look(325, 0.68, "swing", 2.9, 35.99, -78.9, "America/New_York", 90.7, own_signal=YES), "timing": "none", "guide": "wncu", "feed_zone": "America/New_York",
+            traits={**_look(325, 0.68, "swing", 2.9, 35.99, -78.9, "America/New_York", 90.7, own_signal=YES), "timing": "length_only", "guide": "wncu", "feed_zone": "America/New_York",
                     "delay": Seen(NOT_APPLICABLE, LOOKED, how="its feed gives no start times"),
                     "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
                     "opens_with_advert": _advert(0)}),
