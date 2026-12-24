@@ -20,8 +20,8 @@ from tools import release                   # noqa: E402
 
 
 class ReleaseKeyTests(unittest.TestCase):
-    """Some of these push to GitHub's own address, where only a stand-in may answer. So git reads no config from outside,
-    and may use `ssh` only while the stand-in is the `ssh` it finds."""
+    """Some of these push to GitHub's own address, where only a stand-in may answer. So those pushes read no git config
+    from outside, and may use `ssh` only while the stand-in is the `ssh` git finds."""
 
     def setUp(self):
         sealed = mock.patch.dict(os.environ, sealed_env(), clear=True)
