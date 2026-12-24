@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v123 (24 Dec 2026): Tests that push stay off GitHub
+
+- Fixed: a test of the release's push could try to reach the real `main` where git rewrites GitHub addresses, as in Claude's cloud sessions. The tests that push to GitHub's address read no git settings from outside (#348).
+
 ## v122 (24 Dec 2026): Bigger station keys, on a dial
 
 - New: **Bigger station keys**, a switch under **More**, for anyone who finds the station keys hard to read (#346).
