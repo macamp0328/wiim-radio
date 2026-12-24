@@ -635,7 +635,8 @@ its "until ..." line, and the status page says why. The page keeps the last good
 meantime.
 
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
-nobody is on air: the guide has a blank row and the daily check passes. A feed that fails, or that
+nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide
+column says "No schedule". A feed that fails, or that
 has no show that can be read, is still a failure, and so is any other station's empty schedule.
 
 A day-by-day schedule and the two that only know the near future (WXYC, The Current) are read
