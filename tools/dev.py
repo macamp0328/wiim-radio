@@ -53,7 +53,7 @@ LINT_SECONDS = 60
 # Several sessions check at once on one Mac. The slow half of `check` (web/ and the tests) uses every processor, and
 # with many of them together tests time out that are right. So only this many do that half at a time.
 CHECKS_AT_ONCE = 2
-TURN_SECONDS = 600             # after this long a check goes on without a turn: late is better than never
+TURN_SECONDS = 300             # then a check goes on without a turn. The wait and the check fit in the 10 minutes an agent's command may take
 GIT_WRITES = ("gitdir", "HEAD", "index", "logs/HEAD")
 IDLE_HOURS = 24                # a worktree with a commit or switch of branch since then is not pruned
 HOOK_NAME = "pre-commit"

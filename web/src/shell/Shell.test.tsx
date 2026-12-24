@@ -104,7 +104,7 @@ describe('shell, on a phone', () => {
     openAt('#/bench/nope');
     // The bench is loaded on demand; wait for what it says, with room for a busy machine.
     expect(await screen.findByRole('alert', {}, { timeout: 10_000 })).toHaveTextContent('nope');
-  }, 15_000);
+  });
 });
 
 describe('shell, wide', () => {
