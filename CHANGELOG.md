@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v155 (24 Dec 2026): The Guide names only people as hosts
+
+- Fixed: the full Guide and the Guide column no longer give "Festive Music", "Rotating DJ", "DJ Trainee" or "KALX Overnights" as a show's host, as the song cards and screensaver already did not (#405).
+
 ## v154 (24 Dec 2026): Three hours in the desktop Guide
 
 - Changed: the Guide beside the keys is now a timeline like the full Guide: about three hours, each
