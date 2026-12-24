@@ -237,3 +237,16 @@ So it is for listeners whose connection has fallen behind, and does little for o
 **Tried and left out.** Reading the streams of KUTX and WXPN for the time alone: no gain when just connected, and 2 points at most on KUTX when 40 s late. Learning the gap between a feed's start times and the sound from the last ten songs: 1 point at most.
 
 The report's figures from 24 Dec 2026 on see a card as a page shows it to a listener who has just connected, with an answer up to 6 seconds old where it was 30. Scores from before that day read a little lower for the same card.
+
+## The words themselves
+
+Faults seen in the names on 24 Dec 2026, and what is done about each. Everything else is shown as the station wrote it.
+
+| Seen | Now | Where |
+| --- | --- | --- |
+| "KXLU 12/24/26, 5:00 AM with KXLU Archives": Spinitron's label for a show without a name | "KXLU Archives", on the card and in the programme guide | `picking.people_show`, `schedule.parse_spinitron` |
+| "OVERNIGHTS with KALX Overnights": a host that only says the station and the show again | "OVERNIGHTS" | `picking._people`, by its words, so no list has to know it |
+| WFMT, "In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven": the line had a part too many | "In dulci jubilo", the performers beside it | `nowplaying.parse_composer_work` |
+| "little sunflower" by "freddie Hubbard" | "Little Sunflower" by "Freddie Hubbard" | `nowplaying.parse_itunes_spelling` |
+
+The last is only for a title all in small letters, and only where Apple was asked for the song's length anyway. WWOZ gives its own lengths, so its songs keep the DJ's typing: the example above was one of them.

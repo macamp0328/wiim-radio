@@ -176,6 +176,18 @@ class ComposerWorkTests(unittest.TestCase):
     def test_a_work_with_a_dash_in_its_name(self):
         self.assertEqual(self.parse("Composer - Sonata No. 1 - Allegro - Player, p - Album - Label")["title"], "Sonata No. 1 - Allegro")
 
+    def test_a_dash_in_the_album_or_the_label(self):
+        """The first came to the card with its performers in the title, 24 Dec 2026; what its label was is not known."""
+        for text, title, by in (
+                ("Dietrich Buxtehude - In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven - Angels & Shepherds"
+                 " - A Christmas - Label", "In dulci jubilo", "Netherlands Bach Society Cho & Orch/Jos van Veldhoven"),
+                ("John Williams - Air and Simple Gifts - Anthony McGill, cl; Yo-Yo Ma, vc - The Music - of America - Sony",
+                 "Air and Simple Gifts", "Anthony McGill, cl; Yo-Yo Ma, vc"),
+                ("Bartok - Concerto for Orchestra - Finale - Chicago Sym Orch/Solti - Album - Label",
+                 "Concerto for Orchestra - Finale", "Chicago Sym Orch/Solti")):
+            info = self.parse(text)
+            self.assertEqual((info["title"], info["album"]), (title, by))
+
     def test_a_programme_is_not_a_piece(self):
         for text in (" - Live from London -  -  - ", "- Live from London -  -  -"):       # as sent, and with the ends cut
             self.assertEqual(self.parse(text), {"show": "Live from London"})
@@ -597,7 +609,7 @@ class SongLengthTests(unittest.TestCase):
     ]}
 
     def setUp(self):
-        for cache in (np._LENGTHS, np._GENRES):
+        for cache in (np._LENGTHS, np._GENRES, np._SPELLINGS):
             cache.clear()
             self.addCleanup(cache.clear)
 
@@ -662,6 +674,20 @@ class SongLengthTests(unittest.TestCase):
     def test_no_genre_is_asked_for_on_its_own(self):
         with mock.patch.object(np, "http_json", side_effect=AssertionError("should not be called")):
             self.assertNotIn("genre", self._now_playing({"title": "A", "artist": "B", "started": 1, "duration": 9}))
+
+    def test_a_title_all_in_small_letters_takes_the_catalogues_spelling(self):
+        found = lambda title, artist: {"results": [{"trackName": title, "artistName": artist, "trackTimeMillis": 200000}]}
+        for title, artist, answer, want in (
+                ("little sunflower", "freddie Hubbard", ("Little Sunflower", "Freddie Hubbard"), ("Little Sunflower", "Freddie Hubbard")),
+                ("bad guy", "Billie Eilish", ("bad guy", "Billie Eilish"), ("bad guy", "Billie Eilish")),
+                ("minor swing", "soha", ("Minor Swing (Live)", "Soha"), ("minor swing", "soha")),        # another cut
+                ("minor swing", "soha", ("MINOR SWING", "Soha"), ("minor swing", "soha")),
+                ("Think Again", "speedometer.", ("Think Again", "Speedometer"), ("Think Again", "speedometer."))):
+            for cache in (np._LENGTHS, np._GENRES, np._SPELLINGS):
+                cache.clear()
+            with mock.patch.object(np, "http_json", return_value=found(*answer)):
+                info = np.with_length({"title": title, "artist": artist})
+            self.assertEqual((info["title"], info["artist"]), want)
 
     def test_song_length_survives_cache_clear(self):
         for i in range(505):
