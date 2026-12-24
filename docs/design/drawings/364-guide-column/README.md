@@ -1,7 +1,8 @@
 # The Guide column on a wide window (#364)
 
 > **Where it stands:** drawn again without keys on 24 Dec 2026. Miles picked **A, named blocks**, and it
-> is built.
+> was built. Seen live it "just looks like the station switch again", so the same day he asked for the
+> three hour range, and **B, three hours** is what is built now (`docs/design/decisions.md`, section 7).
 >
 > Issue [#364](https://github.com/macamp0328/wiim-radio/issues/364). Miles: "Its a lot of screenrealestate,
 > but pretty boring looking. it looks like an afterthought. Lets get it closer to the real guide component,
@@ -33,7 +34,7 @@ A small phone on its side, 568 by 320: [picture](img/small-on-its-side.webp).
 - A station with no schedule shows the song on air. A station with nothing next leaves no gap.
 - On a phone on its side two stations show.
 
-## A. Named blocks (picked)
+## A. Named blocks (picked first)
 
 One block in the station's colour for each: the name, the show on now, when it ends and what is next.
 
@@ -42,7 +43,7 @@ One block in the station's colour for each: the name, the show on now, when it e
   after B. Long show names end in three dots.
 - **Section 7 of the decisions:** keeps "the timeline is not squeezed into the column".
 
-## B. Three hours
+## B. Three hours (built)
 
 The full Guide's timeline, cut to three hours that fit, with the names as lettering. Press a show and its
 words lie over the foot of the column until you press it again.

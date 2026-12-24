@@ -506,8 +506,17 @@
         ...clippers(box).map((c) => c.bottom),
       );
       const at = (from, to) => edge > from + 0.75 && edge < to - 0.75;
+      // A line past a title's own limit of lines (line-clamp) is there to measure, and never seen.
+      const clamped = (l) =>
+        clippers(l.el).some(
+          (c) => c.el !== box && box.contains(c.el) && l.ink.top > c.bottom - 0.75,
+        );
       const line = lines.find(
-        (l) => box.contains(l.el) && at(l.rect.top, l.rect.bottom) && at(l.ink.top, l.ink.bottom),
+        (l) =>
+          box.contains(l.el) &&
+          at(l.rect.top, l.rect.bottom) &&
+          at(l.ink.top, l.ink.bottom) &&
+          !clamped(l),
       );
       if (line) {
         const { top, bottom } = line.ink;
