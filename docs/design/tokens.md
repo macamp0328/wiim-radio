@@ -151,7 +151,8 @@ One head for each station (`features/screensaver/faces/`), drawn in a 100 unit b
 own gradient (the key face's, at its hue), ink outline 2 px (0.6% of the map when larger), 27 px
 wide (8% of the map when larger), 32 on air (11.6%) and 38 tuning. No border or blob behind it; the
 one on air has a white and ink ring. Only the singing face moves, by its head's own dance (and the
-bat's wings, the sun's rays, the bell's clapper, the coffee's steam). "Reduce motion" and `still`
+bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
+clapperboard's stick). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
 
 ### The listener number by a station

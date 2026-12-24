@@ -1,12 +1,18 @@
 // The bench's sheet of faces (#195): every head large and at its size on the map.
 import { type Station, sampleSet } from '../../../api';
 import { christmas, listening } from '../../map/samples';
-import { headFor } from './heads';
 import { StationFace } from './StationFace';
 
-/** The stations nobody has drawn, which wear the creature. */
+/**
+ * Stations nobody has drawn, which wear the creature: the lineup's own are all drawn, so these are
+ * some it does not have, each with the look of one it does.
+ */
 const newcomers = (): Station[] =>
-  sampleSet('house').now.stations.filter((st) => headFor(st).id === 'creature');
+  ['KDVS 90.3', 'WPRB 103.3', 'KFJC 89.7', 'XRAY 91.1'].map((name, i) => ({
+    ...(sampleSet('house').now.stations[i * 3] as Station),
+    name,
+    city: 'Not in the lineup',
+  }));
 
 export function FaceSheet({
   singing = false,
