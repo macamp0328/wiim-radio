@@ -16,7 +16,8 @@ body {
   min-height: 100dvh;
   background: var(--faceplate-paint);
   color: var(--ink);
-  font: 400 var(--text-6) / 1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1;
   -webkit-tap-highlight-color: transparent;
 }
 

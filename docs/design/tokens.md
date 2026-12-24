@@ -87,19 +87,45 @@ rest is computed, never listed per station (line 706 on):
 
 ## Type
 
-| Face | Used for | Sizes in the sketch |
-| --- | --- | --- |
-| Bagel Fat One | Station names, keys, the sign, headings | 27 px the sign, 17 px names in the strip, 15 px names on keys and key labels |
-| VT323 | Labels, readouts, everything small | 18 px base, 15 px in song boxes, 14 px cities |
-| Caveat (600, 700) | Handwriting on the paper sheets | Last 10 lines |
+Three faces, each with one job ([#242](https://github.com/macamp0328/wiim-radio/issues/242); Miles
+picked "B, and the pen is for people" on 24 Dec 2026).
+
+| Face | What it stands for | Used for | Not for |
+| --- | --- | --- | --- |
+| Round: Bagel Fat One | Lettering moulded on a radio | Names, headings, and every word you press | Sentences |
+| Display: VT323 | The radio's little screen | What comes in and what it knows: songs, times, places, state. Ordinary small letters, never under 15 px | Anything you press |
+| Pen: Caveat (600, 700) | A person who listened and wrote it down | People's names (the artist on air, the DJ in the Guide, who is choosing the music and the host named with a show) and the written lists of songs: Last 10, and Saved songs on the same paper | Notices, hints, errors, empty lists and stories, even on a paper sheet |
 
 All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
 no outside host for anything.
 
-The steps, in px: 13 (a plate), 14 (a city, a word on a bottom key), 15 (a name on a key, the song
-box), 16 (running text), 17 (a name in the strip, the title of a row), 18 (the page's own size,
-HOUSE and PHONE), 20 (a heading inside a sheet), 26 (the heading of a screen), and two of their own:
-24 for the handwritten title of a paper sheet and 27 for the sign.
+The page is set in named styles (`--type-*` and `--size-*` in `tokens.css`; the bench page "Theme:
+the shared parts" shows each one):
+
+| Style | px | Used for |
+| --- | --- | --- |
+| `sign` | 27 | The ON AIR light |
+| `heading` | 26 | The top of a screen or a sheet |
+| `title` | 20 | A heading inside a sheet or a box |
+| `name` | 17 | A station, the song on air, a row, a wide key |
+| `key` | 15 | A name on a station key, a medium key |
+| `key-small` | 13 | A word on a small key, a show in the Guide |
+| `talk` | 17 | A sentence |
+| `readout` | 15 | Song boxes, times, places, tags |
+| `paper-title` | 24 | The top of a sheet of paper |
+| `paper-song` | 20 | A song on paper |
+| `paper-note` | 17 | An artist, a DJ or a time |
+| `person` | 21 | The artist on air |
+
+**Handwriting is only for people's names and the Last 10** (Miles, 24 Dec 2026), and Saved songs, the
+same kind of list. The note in the bottle and every notice on paper are in plain letters. The test
+lists every rule that may write in the pen.
+
+`web/src/theme/type.test.ts` fails on a size or a face set any other way. Its list of exceptions,
+each with its reason: the letters that stand in for a logo, a station key's name, city and song (sized
+from the room), the screensaver (it grows with the window) and its two music notes, the A A of the
+size key, and the password's dots. A few tags stay in capitals: the quality plate, a saved song's
+badge, the Guide's clock and the screensaver's city, date and ticker.
 
 **Line heights.** Text that is cut to its box (an ellipsis, a line clamp) loses its tails and
 accents unless its line is tall enough: 1.32 for Bagel Fat One, 1.16 for VT323, 1.2 for Caveat
@@ -220,7 +246,7 @@ eye. The light lies under the neighbouring keys and never on them, and it does n
 
 ### The key on a wide window
 
-138 px high: under the city, 14 px, the show on now without its host; and three lines of song. The
+138 px high: under the city, 15 px, the show on now without its host; and three lines of song. The
 show line stays empty where the song box already names the show. Only where the window is 1020 px wide
 and 860 high, or 900 wide and 1040 high; a smaller one keeps the phone's key, so no station is pushed
 out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.

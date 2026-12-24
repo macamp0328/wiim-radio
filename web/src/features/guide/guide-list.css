@@ -22,7 +22,8 @@
 
 .guide-list-head h2 {
   margin: 0;
-  font: 400 var(--text-7) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-title);
+  line-height: var(--lh-name-clip);
 }
 
 /* Drawn small, as the strip's Screensaver key is; what takes the tap is 40 px high. */
@@ -42,8 +43,8 @@
   border-radius: 7px;
   background: var(--key-cream);
   box-shadow: 0 3px 0 var(--drop);
-  font: 400 var(--text-3) / 1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-key-small);
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -93,13 +94,14 @@
 }
 
 .guide-list-name {
-  font: 400 var(--text-5) / 1.4 var(--font-name);
+  font: var(--type-name);
+  line-height: 1.4;
 }
 
 .guide-list-shows {
   flex: none;
   color: var(--ink-soft);
-  font: 400 var(--text-5) / var(--lh-label-clip) var(--font-label);
+  font: var(--type-talk);
 }
 
 /* A short column (a phone on its side) has room for two stations only at one line each, so the show

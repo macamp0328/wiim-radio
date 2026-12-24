@@ -44,7 +44,7 @@
   box-shadow:
     inset 0 0 0 var(--border-mid) var(--sign-rim),
     inset 0 3px 8px var(--shade-dark);
-  font: 400 var(--text-sign) / 1 var(--font-name);
+  font: var(--type-sign);
   letter-spacing: 0.05em;
 }
 

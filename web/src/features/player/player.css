@@ -17,10 +17,10 @@
   --raised:
     0 round(8px, var(--px)) 0 var(--key-cream-side), inset 0 round(2px, var(--px)) 0 var(--light-2);
   --sunk: inset 0 round(5px, var(--px)) 0 var(--shade-3);
-  --pad: 12px;
+  --pad: 6px;
   position: relative;
-  /* five letters of 0.4 em, said outright: the stand-in font is a hair wider, and would push More */
-  width: calc(5 * 0.4em + 2 * var(--pad));
+  /* said outright: the stand-in font is a hair wider, and would push More */
+  width: 60px;
   min-width: 0;
   min-height: 41px; /* with its housing, the 56 px of the header */
   padding: 0 var(--pad);
@@ -29,7 +29,8 @@
   background: var(--switch-off);
   box-shadow: var(--raised);
   color: var(--ink);
-  font: 400 var(--text-6) / 1 var(--font-label);
+  font: var(--type-key-small);
+  line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -44,7 +45,8 @@
 
 @media (max-width: 340px) {
   .player-key {
-    --pad: 7px; /* the word keeps equal room on both sides */
+    --pad: 3px; /* the word keeps equal room on both sides */
+    width: 50px;
   }
 }
 
@@ -60,8 +62,8 @@
   outline-offset: 2px;
 }
 
-/* DEVICE, the word on a computer or a tablet, is a letter longer than PHONE. The keys stay the same
-   size, so nothing beside them moves: each side gives up half a letter of its padding. */
+/* "Device", the word on a computer or a tablet, is a letter longer than "Phone". The keys stay the
+   same size, so nothing beside them moves: each side gives up half a letter of its padding. */
 .player-switch[data-word="device"] .player-key {
   padding-inline: calc(var(--pad) - 0.2em);
 }
@@ -142,6 +144,15 @@
   }
 }
 
+/* A notice, not somebody's writing: plain letters on the paper (docs/design/tokens.md, "Type"). */
+.paper.player-gone {
+  font: var(--type-talk);
+}
+
+.player-gone .paper-title {
+  font: var(--type-title);
+}
+
 .player-joke {
   margin: 8px 0 0;
   text-wrap: balance;
@@ -151,5 +162,5 @@
   width: 100%;
   height: var(--tap);
   margin-top: 12px;
-  font-size: var(--text-7);
+  font-size: var(--size-title);
 }

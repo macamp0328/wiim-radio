@@ -240,7 +240,7 @@ describe('the More key', () => {
     );
     const key = link(/^More/);
     expect(key).toHaveAttribute('href', '#/more');
-    expect(key.textContent).toBe('MORE');
+    expect(key.textContent).toBe('More');
     // Its icon and its word, and nothing else.
     expect([...key.children].map((part) => part.localName)).toEqual(['svg', 'span']);
   });
