@@ -1,5 +1,5 @@
-// Two "about this station" pieces (#321), as the page tells them. Their sources and what will go
-// stale are written up with the pieces in pull request #360. Read on 24 Dec 2026. WWOZ's own site refused the
+// Two "about this station" pieces (#321), as the page tells them. The longer text, its sources and
+// what will go stale are in docs/station-stories/. Read on 24 Dec 2026. WWOZ's own site refused the
 // reader, so its history is not checked against it: that is one reason these are the Mac's only.
 
 export interface Story {
