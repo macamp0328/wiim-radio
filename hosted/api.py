@@ -137,7 +137,7 @@ class Api:
     def _kept_stations(self) -> Dict[str, dict]:
         held = self._kept.get("now")
         if held and self.clock() - held[0] >= (self._next_look(held[1], held[0]) or NOW_KEPT):
-            del self._kept["now"]           # newer cards came since it was read, and pages ask just then
+            self._kept.pop("now", None)     # newer cards came since it was read, and pages ask just then
         return self._recall("now", NOW_KEPT, self.store.stations)
 
     def _guide(self) -> schedule.Guide:

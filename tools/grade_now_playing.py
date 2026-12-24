@@ -42,8 +42,8 @@ from onair.stations import STATIONS, Station
 from tools import try_station
 
 SITES = {"public": "https://impressivelyadequate.com/api/now", "mac": "http://onair.local/api/now"}
-POLL_SECONDS = 10           # how often each site is asked. A page asks every 30 s
-PAGE_SECONDS = 30           # web/src/api/store.ts REFRESH_MS
+POLL_SECONDS = 10           # how often each site is asked
+PAGE_SECONDS = 6            # how old a page's answer is at most: it asks 1 to 4 s after new cards (web/src/api/store.ts)
 AT_ONCE = 6                 # streams at once, at most
 RECONNECTS = 5              # per station in a run
 BROKEN = (OSError, http.client.HTTPException)    # a connection or an answer cut off
@@ -190,7 +190,8 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
 
 
 # ---- what On Air says ------------------------------------------------------------
-CARD = ("title", "artist", "kind", "note", "show", "started", "stale")
+SONG = ("title", "artist", "kind", "note", "show", "started")
+CARD = (*SONG, "stale", "live_at", "before", "starts_behind")
 
 
 def ask_source(st: Station, until: float, note: Callable[[dict], None], read=None, clock=time.time,
@@ -368,16 +369,41 @@ def same(card: Optional[dict], song: dict) -> bool:
     return False
 
 
+def reaches_at(card: dict) -> Optional[float]:
+    """When a page whose listener has just connected goes over to the card's song (web/src/api/behind.ts)."""
+    if not card.get("live_at") or not (card.get("before") or {}).get("title") or card.get("starts_behind") is None:
+        return None
+    return card["live_at"] + card["starts_behind"]
+
+
+def with_the_one_before(card: dict) -> dict:
+    return {**{key: value for key, value in card.items() if key not in SONG}, **card["before"]}
+
+
 class Cards:
-    """One site's card for one station over time."""
+    """One site's card for one station over time, as a page shows it to a listener who has just connected.
+    `rows` are what it shows from when, `sent` the server's answers."""
 
     def __init__(self, rows: List[dict]):
-        self.rows = sorted(rows, key=lambda r: r["at"])
-        self.times = [r["at"] for r in self.rows]
+        self.sent = sorted(rows, key=lambda r: r["at"])
+        self.times = [r["at"] for r in self.sent]
+        self.rows: List[dict] = []
+        for i, card in enumerate(self.sent):
+            turns, until = reaches_at(card), self.times[i + 1] if i + 1 < len(self.sent) else float("inf")
+            if turns is None or turns <= card["at"]:
+                self.rows.append(card)
+                continue
+            self.rows.append(with_the_one_before(card))
+            if turns < until:
+                self.rows.append({**card, "at": turns})
 
-    def at(self, moment: float) -> Optional[dict]:
-        i = bisect_right(self.times, moment) - 1
-        return self.rows[i] if i >= 0 else None
+    def at(self, moment: float, age: float = 0) -> Optional[dict]:
+        """What a page shows at `moment` whose answer is `age` seconds old."""
+        i = bisect_right(self.times, moment - age) - 1
+        if i < 0:
+            return None
+        turns = reaches_at(self.sent[i])
+        return self.sent[i] if turns is None or moment >= turns else with_the_one_before(self.sent[i])
 
 
 def card_kind(card: Optional[dict]) -> str:
@@ -424,7 +450,7 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
     """The card set against the titles heard. A stretch's first title began before it was connected,
     so it is never timed. A title heard after the watch ended is not counted. `plays` has one line a song,
     times in seconds from when it is heard: when its title came in the stream, when the station's own feed
-    (`sources`) named it, and when the card did. `gap` is from the feed's start time to the live end."""
+    (`sources`) named it, and when the card did. `timed` is by how much the server's `live_at` is off. `gap` is from the feed's start time to the live end."""
     shows = [words(r.get("show")) for r in cards.rows if r.get("show")]
     out = {"songs": 0, "missed": 0, "lags": [], "right": 0, "wrong_song": 0, "show": 0, "nothing": 0, "seconds": 0,
            "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "plays": []}
@@ -436,7 +462,7 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
         for i, part in enumerate(parts):
             start, end, song = part["from"], part["to"], part["song"]
             # a second of listening, seen through a page that last asked 0 to PAGE_SECONDS ago
-            seen = [cards.at(start + s - back) for s in range(int(end - start)) for back in range(0, PAGE_SECONDS, 3)]
+            seen = [cards.at(start + s, back) for s in range(int(end - start)) for back in range(0, PAGE_SECONDS, 3)]
             seen = [c for c in seen if c]
             if not seen:
                 continue
@@ -475,6 +501,9 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
             if first:
                 out["lags"].append(first["at"] - start)
                 play["card"] = round(first["at"] - start)
+                timed = next((r["live_at"] for r in reversed(cards.sent) if r.get("live_at") and r["at"] <= end and same(r, song)), None)
+                if timed and came is not None and abs(timed - came) < EARLIEST:
+                    play["timed"] = round(timed - came)
             else:
                 out["missed"] += 1
     return out
@@ -564,13 +593,15 @@ def measure(rounds: List[List[dict]], stations: List[Station], site: str) -> Dic
 def where_the_time_goes(found: Dict[str, dict]) -> List[str]:
     """Each step from the station to the card, against the moment a new listener hears the song."""
     lines = ["| Station | A new listener starts behind live | Title comes in the stream | The station's feed names it | "
-             "The card names it | Feed's start time to the live end |", "| --- | --- | --- | --- | --- | --- |"]
+             "The card names it | Feed's start time to the live end | On Air's own time for that is off by |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    keys = ("stream", "source", "card", "gap", "timed")
     for name, one in found.items():
         plays = one["stream"].get("plays", [])
         if one["ahead"] or any(p.get("counted") for p in plays):
-            had = {key: [p[key] for p in plays if key in p] for key in ("stream", "source", "card", "gap")}
+            had = {key: [p[key] for p in plays if key in p] for key in keys}
             lines.append(f"| {name} | " + (f"{median(one['ahead']):.0f} s" if one["ahead"] else "-") + " | "
-                         + " | ".join(spread(had[key]) for key in ("stream", "source", "card", "gap")) + " |")
+                         + " | ".join(spread(had[key]) for key in keys) + " |")
     return lines
 
 

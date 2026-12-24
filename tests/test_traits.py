@@ -146,6 +146,11 @@ class LineupTraitTests(unittest.TestCase):
         for wrong in (0, -5, "long", True):
             self.assertIn("longest_piece cannot be", traits.problems({"longest_piece": wrong})[0])
 
+    def test_a_starting_distance_is_a_number_of_seconds(self):
+        for wrong in (-1, 61, "ten", True):
+            self.assertIn("starts_behind", " ".join(traits.problems({"starts_behind": Seen(wrong, "2026-12-24")})))
+        self.assertEqual(traits.problems({"starts_behind": Seen(32, "2026-12-24")}), [])
+
     def test_a_call_sign_on_spinitron_is_the_same_for_the_songs_and_the_guide(self):
         for st in EVERY:
             if st.feed == "spinitron":
