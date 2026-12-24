@@ -461,7 +461,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
     python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
     python3 dev.py check                         # tests, Python and web/ checks, linters if installed, docs, secrets; offline once web/ is installed
-    python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
+    python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones nobody works in)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
     python3 runtests.py                          # offline tests, in about 10 seconds

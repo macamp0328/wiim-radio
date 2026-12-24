@@ -57,8 +57,10 @@ describe("Cloudflare's files", () => {
 
   it('keep hashed files for long and the entry page not at all', () => {
     expect(under('/assets/*')['Cache-Control']).toContain('immutable');
+    // no-transform keeps Cloudflare's own script out of the page (#374), and would cost the assets their compression
+    expect(under('/assets/*')['Cache-Control']).not.toContain('no-transform');
     for (const entry of ['/', '/index.html'])
-      expect(under(entry)['Cache-Control']).toBe('no-cache');
+      expect(under(entry)['Cache-Control']).toBe('no-cache, no-transform');
     // Two rules for one header are joined by a comma, so the rule for everything has none.
     expect(under('/*')['Cache-Control']).toBeUndefined();
   });

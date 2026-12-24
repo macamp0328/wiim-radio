@@ -11,6 +11,22 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v134 (24 Dec 2026): See who is changing a file before you start on it
+
+- New: `python3 -m tools.overlaps` lists the files that two or more open pull requests or worktrees are changing. With file names after it, it says who is changing those.
+- Changed: the design drawings have no shared list any more. Each folder says where it stands, so two new drawings no longer stop each other's pull requests.
+
+## v133 (24 Dec 2026): Many sessions at once get in each other's way less
+
+- Changed: `python3 dev.py check` takes turns. Two sessions run the slow half at a time on the Mac, and a third waits and says so, because tests that are right timed out when many ran together.
+- Fixed: `python3 dev.py worktrees --prune` could remove the folder of a session that had just begun. It now leaves every worktree that a program is running in, or that was worked in during the last day.
+- Changed: a merge no longer stops the checks of the merge before it, so the public site does not wait longer when several go in together.
+- Fixed: the page's tests no longer run out of time on a busy Mac.
+
+## v132 (24 Dec 2026): No more script error on the public site
+
+- Fixed: every visit to the public site logged an error in the browser's console, because Cloudflare put its own bot detection script into the page and the site's security rules refused it. The page now asks Cloudflare to leave it as it is. The security rules are as strict as before, and nothing has to be changed at Cloudflare (#374).
+
 ## v131 (24 Dec 2026): The bigger keys turn like a real dial, and the rest of the page grows with them
 
 - Changed: **Bigger station keys**, under **More**, is now **Bigger keys and text** (#346). With it on, the buttons and words
