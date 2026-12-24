@@ -275,7 +275,7 @@ Settled by the session that built it, not his words:
 - Last 10 is a handwritten sheet: "For the last 10, every song needs a save and a share button".
 - The Last 10 key opens the playing station's list. A long press on any station key opens that
   station's list (see section 3).
-- The hint for that long press: "A line in the Last 10 sheet". A small handwritten line at the
+- The hint for that long press: "A line in the Last 10 sheet". A small handwritten line (plain letters since #242) at the
   foot of the sheet, "Hold any station key to see its last 10."
 - **Changed by Miles, 23 Dec 2026 (#193):** the control keys are Last 10, Save, Share and Stop in
   every layout; the upright phone also has Guide, because it has no column. With a column, the Last 10

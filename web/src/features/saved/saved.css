@@ -175,6 +175,7 @@
   top: 0;
   left: 0;
   color: var(--hand-red);
+  font: var(--type-readout); /* a notice, so not in the row's pen */
   white-space: nowrap;
 }
 
