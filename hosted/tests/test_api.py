@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from hosted import api, local, store
+from hosted import api, local, poller, store
 from onair import history, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
@@ -115,6 +115,26 @@ class WhoIsLetIn(Base):
 
 
 class Now(Base):
+    def test_it_says_when_the_next_cards_are_due(self):
+        early, late = poller.CARDS_KEPT
+        self.on_air({"title": "A"})
+        self.assertNotIn("next_look", self.call("/api/now")[1])             # a card from before this was kept
+        began = self.now
+        self.api = self.make()
+        self.on_air({"title": "A"}, began=began)
+        for into, coming in ((0, early), (early, late - early), (20, late - 20), (40, 60 + early - 40), (62, early - 2)):
+            self.now = began + into
+            self.assertEqual(self.call("/api/now")[1]["next_look"], coming, into)
+
+    def test_an_answer_read_before_the_new_cards_is_not_given_after_them(self):
+        began = self.now
+        self.on_air({"title": "Old"}, began=began - 60)
+        self.now = began + poller.CARDS_KEPT[0] - 1
+        self.call("/api/now")
+        self.on_air({"title": "New"}, began=began)
+        self.now += 1.5                                                      # well within NOW_KEPT
+        self.assertEqual(self.call("/api/now")[1]["stations"][0]["title"], "New")
+
     def test_the_shape_the_page_reads_and_no_house(self):
         self.on_air({"title": "Puppet", "artist": "SAULT"})
         status, answer = self.call("/api/now")

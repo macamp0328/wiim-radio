@@ -12,6 +12,7 @@ import {
   FIRST_RETRY_MS,
   FIRST_STALL_MS,
   MODE_KEY,
+  NEXT_ASK_MS,
   type OnAir,
   REFRESH_MS,
   RETRY_MS,
@@ -1004,6 +1005,34 @@ describe('polling', () => {
     await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
     expect(count()).toBe(4);
     expect(store.getSnapshot().connection).toBe('ok');
+  });
+
+  it('asks just after the server has newer cards, when it says when that is', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // 2.5 s after
+    let next: number | undefined = 10;
+    let n = 0;
+    const client = fakeClient({
+      now: async () => {
+        n++;
+        return { ok: true, data: { ...fixedNow(), age: 1, next_look: next } };
+      },
+    });
+    createStoreOn(client);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(12_400);
+    expect(n).toBe(1);
+    next = 0; // whatever it says, not at once
+    await vi.advanceTimersByTimeAsync(200);
+    expect(n).toBe(2);
+    await vi.advanceTimersByTimeAsync(NEXT_ASK_MS[0] - 200);
+    expect(n).toBe(2);
+    next = undefined; // an older server: every 30 seconds
+    await vi.advanceTimersByTimeAsync(300);
+    expect(n).toBe(3);
+    await vi.advanceTimersByTimeAsync(REFRESH_MS - 1000);
+    expect(n).toBe(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(n).toBe(4);
   });
 
   it('does not ask while the page is hidden, and asks as it comes back', async () => {

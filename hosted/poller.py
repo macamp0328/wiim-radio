@@ -27,6 +27,11 @@ is mostly waiting, and theirs then has `ART_NEEDS` seconds afterwards (`ART_SECO
 any): one after the other made rounds of 31
 seconds (#316).
 
+**A second look** (`SECOND_LOOK`): about half a minute into a round the stations that may be asked again
+(`nowplaying.may_look_twice`) are, while those that take turns are finishing, so that a new song waits half as long.
+It writes only the cards that changed. One that fails or is slow is dropped: the first look has just been written, and the
+next round is near.
+
 **Listener totals** (listeners.py): once the cards are written, each round looks once at how many are
 listening, for the quarter's average and highest.
 
@@ -55,6 +60,9 @@ from onair.stations import STATIONS, Station
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
 TURNS_SECONDS = 32      # how far into a round the stations that take turns may be waited for
 TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
+SECOND_LOOK = 26        # seconds after the first look; more than nowplaying.STREAM_EVERY
+SECOND_PATIENCE = 4     # and how long it waits, so that a round ends by about 32 s (README.md, "Function time")
+CARDS_KEPT = (5, 31)    # seconds into a round by which its two looks are normally in the table, for the API
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
 GUIDE_BY = 110          # what it does after them ends by this many seconds into the run
@@ -156,9 +164,9 @@ def _fault(what: str, e: Exception) -> None:
 
 
 def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Station, previous: dict,
-                answer: Answer, now: float) -> Tuple[bool, Optional[dict]]:
-    """Write what one look at a station came to. Returns whether it added a line to the song log,
-    and, where the card's song has no art and nobody has found out whether there is any, what is
+                answer: Answer, now: float, began: Optional[float] = None) -> Tuple[bool, Optional[dict], dict]:
+    """Write what one look at a station came to, in the round that `began` then. Returns whether it added a line
+    to the song log, the item as it was kept, to be the `previous` of a second look, and before that, where the card's song has no art and nobody has found out whether there is any, what is
     needed to write the item again once someone has."""
     result, error = answer
     said, at = result if error is None else ({}, now)
@@ -197,11 +205,12 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
         except Exception as e:
             _fault(f"{st.name}: the badges went wrong", e)
     entry = live.settle(previous.get("entry"), at, info, heard, error, sources)
-    health = live.settle_health(previous.get("health"), at, heard=heard, error=error)
+    health = live.settle_health(previous.get("health"), at, heard=heard, error=error,
+                                broken=said.get("feed_error", ""))
     if nowplaying.spaced(st):
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)
     item = {"name": st.name, "entry": entry, "health": health,
-            "on": on, "looked": at, "badges": worn, "upto": (previous.get("kept") or {}).get("upto")}
+            "on": on, "looked": at, "badges": worn, "upto": (previous.get("kept") or {}).get("upto"), "began": began}
     over = live.is_over(st, entry, at)          # ended: nothing left to ask for
     song = None if over else art.subject(st, entry["info"])
     known = previous.get("art") or {}
@@ -217,7 +226,20 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     store.put_station(**item, art=known)
     tries, busy = known.get("tries", 0), known.get("busy", 0)
     wanting = song and "url" not in known and tries < art.LOOKUPS and busy < art.BUSY_LOOKUPS
-    return logged, {"item": item, "song": song, "tries": tries, "busy": busy} if wanting else None
+    kept = {**item, "art": known, "kept": {"upto": item["upto"]}}
+    return logged, {"item": item, "song": song, "tries": tries, "busy": busy, "kept": kept} if wanting else None, kept
+
+
+def _is_news(st: Station, previous: dict, answer: Answer) -> bool:
+    """Does a second look say anything that the first did not?"""
+    result, error = answer
+    entry = previous.get("entry")
+    if error is not None or not entry:
+        return False
+    if entry.get("stale") or (previous.get("health") or {}).get("failing_since"):
+        return True
+    said, at = result
+    return live.choose(st, entry, said, at)[0] != entry.get("heard")
 
 
 def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Song], str], seconds: float) -> None:
@@ -260,6 +282,7 @@ def _find_art(store: storage.Store, wanting: List[dict], look: Callable[[art.Son
                 store.put_art(song.key, url)
                 known = {"key": song.key, "url": url}
             store.put_station(**want["item"], art=known)
+            want["kept"]["art"] = known
         except Exception as e:
             _fault(f"{want['item']['name']}: cover art not written", e)
 
@@ -276,10 +299,12 @@ def cover_of(st: Station, item: dict) -> Optional[str]:
 
 def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
          ask: Callable[[Station], dict] = live.ask, patience: float = FETCH_SECONDS,
-         look: Optional[Callable[[art.Song], str]] = None, art_patience: float = ART_SECONDS) -> dict:
+         look: Optional[Callable[[art.Song], str]] = None, art_patience: float = ART_SECONDS,
+         second: Optional[float] = None) -> dict:
     """One round: ask every station, and keep what each said. Returns what was done, for the log.
-    `look` finds cover art (`art.find`); without it no catalogue is asked."""
-    began = time.monotonic()
+    `look` finds cover art (`art.find`); without it no catalogue is asked. `second` is how many seconds after the
+    first look there is another (SECOND_LOOK); without it there is none."""
+    began, began_at = time.monotonic(), clock()
     token = store.claim(POLLER, LEASE_SECONDS)
     if not token:
         print("Another round is under way, so this one does nothing.", flush=True)
@@ -293,13 +318,15 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             _fault("The stored programme guide could not be read", e)
         logged, failed, unwritten = 0, [], []
         wanting: List[dict] = []
+        latest: Dict[str, dict] = {}            # each station's item as this round last kept it
 
         def settle(st: Station, answer: Answer, now: float) -> None:
             nonlocal logged
             if answer[1] is not None and not isinstance(answer[1], nowplaying.AdvertAgain):
                 failed.append(st.name)
             try:
-                added, want = _settle_one(store, guide, st, before.get(st.name) or {}, answer, now)
+                previous = latest.get(st.name) or before.get(st.name) or {}
+                added, want, latest[st.name] = _settle_one(store, guide, st, previous, answer, now, began_at)
                 logged += added
                 if want:
                     wanting.append(want)
@@ -318,8 +345,18 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             line = sorted((st for st in stations if nowplaying.spaced(st)), key=asked_at)
             turns = in_turn(line, look_at, began + TURNS_SECONDS)
             others = [st for st in stations if not nowplaying.spaced(st)]
+            first = time.monotonic()
             answers = gather({st.name: (lambda st=st: look_at(st)) for st in others}, patience)
             now = clock()
+            twice = [st for st in others if second is not None and nowplaying.may_look_twice(st)]
+            seen_again: Dict[Hashable, Answer] = {}
+
+            def look_again() -> None:
+                time.sleep(max(0.0, first + second - time.monotonic()))
+                seen_again.update(gather({st.name: (lambda st=st: look_at(st)) for st in twice}, SECOND_PATIENCE))
+            another = threading.Thread(target=look_again, daemon=True) if twice else None
+            if another:
+                another.start()
             for st in others:
                 settle(st, answers[st.name], now)
             meanwhile = None
@@ -335,12 +372,19 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 if st not in answered:
                     print(f"{st.name}: no turn within {TURNS_SECONDS} s, so its card is left as it was. "
                           "It goes first next round.", flush=True)
+            if meanwhile:
+                meanwhile.join()            # it keeps to its own time (`_find_art`), and writes cards of the first look
+            if another:                     # the first look's art is looked for and written while the second is out
+                art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)
+                wanting.clear()
+                another.join()
+                for st in twice:
+                    if _is_news(st, latest.get(st.name) or {}, seen_again[st.name]):
+                        settle(st, seen_again[st.name], clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, {st.slot: st.name for st in stations}, clock)
         except Exception as e:
             print(f"The listener totals went wrong: {type(e).__name__}", flush=True)
-        if meanwhile:
-            meanwhile.join()                # it keeps to its own time (`_find_art`)
         art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)
         done = {"asked": len(stations), "failed": failed, "logged": logged, "unwritten": unwritten}
         print(json.dumps(done), flush=True)
@@ -396,7 +440,7 @@ def _store() -> storage.Store:
 
 
 def handler(event, context) -> dict:
-    return poll(_store(), look=art.find)
+    return poll(_store(), look=art.find, second=SECOND_LOOK)
 
 
 def refresh_guide(event, context) -> dict:
