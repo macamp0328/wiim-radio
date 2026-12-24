@@ -88,7 +88,7 @@ The **signal map** shows where the stations are; tap one to tune to it. A string
 station to your house: brush a finger across them (up and down still scrolls the page). From off the map
 (abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
-any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
+any other touch goes back. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
 station plays; a new station nobody has drawn yet gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
