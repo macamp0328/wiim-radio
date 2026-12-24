@@ -5,6 +5,8 @@
 >
 > Issue [#274](https://github.com/macamp0328/wiim-radio/issues/274).
 
+Pictures only: there is no `page.html` to touch here.
+
 The research changes the question. No station says that any hour is an unattended playlist, so a
 "playlist" flag would have nothing to sit on. What can be shown truthfully is **a person picking** and
 **talk**. Where nobody says, all three options show nothing.

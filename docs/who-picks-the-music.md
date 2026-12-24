@@ -8,11 +8,11 @@ Sketches of how it could look: [`design/drawings/274-who-picks/`](design/drawing
 - **No station in the lineup says that any hour of its FM signal is an unattended playlist.** So there is
   nothing On Air could honestly flag as "playlist" today. What it can do is say when a person is picking.
 - **A person picks around the clock** on 3 stations: WFMU, KEXP and WMSE.
-- **A person picks for much of the day** on 6 more, with hours where nobody says: KUTX, WWOZ, KXLU, KALX,
-  The Current and WNXP.
+- **A person picks for much of the day** on 5 more, with hours where nobody says: KUTX, WWOZ, KXLU, KALX
+  and The Current.
 - **WXYC** can be told as it happens (its playlist names the DJ), **WNCU** only overnight.
 - **WUNC** is mostly talk.
-- **Nobody says, for any hour, anything we could stand on:** WFMT, WKCR, WXPN, WYEP and 104.5 Dave FM.
+- **Nobody says, for any hour, anything we could stand on:** WFMT, WKCR, WXPN, WYEP, WNXP and 104.5 Dave FM.
 
 ## What counts
 
@@ -22,7 +22,8 @@ Sketches of how it could look: [`design/drawings/274-who-picks/`](design/drawing
 | **Playlist** | Someone says the hour runs from a playlist with nobody choosing |
 | **Unknown** | Everything else. A host's name alone does not say who chose the songs, and a missing name does not say a machine did |
 
-General claims about a station ("handcrafted curation") do not count: they do not say who chooses.
+General claims about a station ("handcrafted curation", "hosts curate a music experience") do not count:
+they do not say who chooses the songs.
 
 ## The 17 stations
 
@@ -47,7 +48,7 @@ Hours are the station's own time, from its regular weekly schedule as On Air's g
 | WMSE, Milwaukee | All hours | | Music | 1, 15 |
 | WXPN, Philadelphia | | All hours. Daytime has named hosts; "WXPN Overnight" is described only as a curated mix from its library | Music; some interview shows | 1, 16 |
 | KALX, Berkeley | DJ shows | "Overnights", about 2 or 3am to 7am | Music; short campus talk (Tue and Thu 9am) | 1, 17 |
-| WNXP, Nashville | Hosted hours, about 7am to 9 or 10pm on weekdays | "Music Mix", nights to 7 or 8am | Music | 1, 18 |
+| WNXP, Nashville | | All hours. Daytime has named hosts; "Music Mix" at night has none | Music | 1, 18 |
 
 ## Sources
 
@@ -70,7 +71,9 @@ All read on 24 Dec 2026. "Station" means the station's own words; they are a cla
 15. [Most DJs programme as they wish](https://en.wikipedia.org/wiki/WMSE); station: [volunteer staff](https://wmse.org/about/).
 16. Station: [about](https://xpn.org/about), and the overnight description in its programme list.
 17. Station: [there is an on-air DJ](https://www.kalx.berkeley.edu/about/faqs/). Freeform, students and volunteers per `station-research.md`.
-18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/).
+18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/), and "handpicked music": general
+    claims, so they do not count. Nothing else read says the hosts choose the songs (the Nashville Scene's
+    article on the launch refused the request and was not read).
 
 ## What On Air could tell by itself
 
@@ -107,7 +110,8 @@ Nobody has been contacted. #253 keeps the older ones.
 | Station | Question |
 | --- | --- |
 | All with hosts and a rotation (KUTX, KEXP, The Current, WXPN, WYEP, WNXP, WNCU by day) | How much of an hour does the host choose? |
-| KUTX, KEXP, The Current, WXPN, WYEP, WNXP, WWOZ | Are the night hours live, recorded by a person earlier, or a playlist? Who builds it? |
+| KUTX, The Current, WXPN, WYEP, WNXP, WWOZ | Are the night hours live, recorded by a person earlier, or a playlist? Who builds it? |
+| KEXP | Are the night shows live or recorded? (Its DJs programme their shows either way.) |
 | WXYC, KALX, KXLU | What plays when no DJ is on, and over winter and summer breaks? Are the archive hours whole past shows? |
 | WKCR | Do the DJs choose everything? |
 | WFMT | Do the hosts choose the pieces, or a programmer? What runs overnight? |
