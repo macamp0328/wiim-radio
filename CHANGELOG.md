@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v125 (24 Dec 2026): The conductor runs four workers
+
+- Changed: `/orchestrate` may run 4 worker sessions at a time, up from 3 (Miles, 24 Dec 2026).
+
 ## v124 (24 Dec 2026): Nobody on air at WXYC is not a fault
 
 - Fixed: the daily check no longer fails when WXYC's feed answers and every show in it is over. It says "nobody on air" and passes. A failed feed, or one with no show that can be read, still fails (#353).
