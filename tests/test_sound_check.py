@@ -2,6 +2,7 @@ import random
 import unittest
 
 from tests.lineup import named
+from tools import accuracy
 from tools import grade_now_playing as g
 from tools import sound_check as s
 
@@ -34,6 +35,14 @@ class Judging(unittest.TestCase):
         song = {"title": "One", "artist": "Ann"}
         self.assertEqual(s.judge(g.Cards([card(0, "One")]), song, 100, 130)["right"], 30)
         self.assertEqual(s.judge(g.Cards([card(0, "Zero"), card(200, "One")]), song, 100, 130)["right"], 0)
+
+    def test_a_look_from_before_the_first_poll_is_not_a_wrong_card(self):
+        song = {"title": "One", "artist": "Ann"}
+        self.assertEqual(s.judge(g.Cards([card(101, "One")]), song, 100, 130)["right"], 30)
+        none = s.judge(g.Cards([card(200, "One")]), song, 100, 130)
+        self.assertEqual((none["seconds"], none["right"]), (0, 0))
+        line = {"station": "WWOZ 90.7", "kind": "sound", **none, "at": 1_798_000_000}
+        self.assertIn("WWOZ 90.7", accuracy.sheet([line], 1_798_000_100, [named("WWOZ")]))
 
     def test_found_songs_are_scored_and_the_rest_are_only_counted(self):
         sound = noise(1, 900)

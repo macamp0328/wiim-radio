@@ -91,10 +91,11 @@ def named_songs(rows: List[dict]) -> List[dict]:
 
 def judge(cards: grader.Cards, song: dict, begins: float, ends: float) -> dict:
     """The seconds in which this song was surely heard, and how many of them a page showed it."""
-    seen = [cards.at(begins + s - back) for s in range(int(ends - begins)) for back in PAGE_VIEWS]
-    share = 1 / len(PAGE_VIEWS)
-    return {"at": round(begins), "show": grader.card_show(cards.at(begins)), "seconds": round(len(seen) * share),
-            "right": round(sum(grader.same(card, song) for card in seen) * share)}
+    looks = [cards.at(begins + s - back) for s in range(int(ends - begins)) for back in PAGE_VIEWS]
+    seen = [card for card in looks if card]             # before the first poll there is no card to be wrong
+    whole = int(ends - begins) if seen else 0
+    return {"at": round(begins), "show": grader.card_show(cards.at(begins)), "seconds": whole,
+            "right": round(sum(grader.same(card, song) for card in seen) * whole / max(1, len(seen)))}
 
 
 def check(st: Station, stretches: List[dict], rows: List[dict], fetch=preview_of, prints=fingerprint,
