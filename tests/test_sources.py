@@ -3,6 +3,7 @@ Run from the project folder:  python3 -m unittest tests.test_sources
 """
 import json
 import os
+import ssl
 import sys
 import tempfile
 import unittest
@@ -150,6 +151,16 @@ class StreamTitles(unittest.TestCase):
                               ("KUTX", "Playlist Videos 1A and more at kutx.org - https://kutx.org/"),
                               ("WMSE", "Poundcake Punk with Jack Hervert"), ("WYEP", "")):
             self.assertEqual(np.parse_stream_song(named(station), text), {}, text)
+
+
+class Secure(unittest.TestCase):
+    def test_a_stream_may_use_an_older_key_exchange_and_never_a_bad_certificate(self):
+        plain, stream = np._TLS, np._STREAM_TLS
+        names = lambda context: {c["name"] for c in context.get_ciphers()}
+        self.assertEqual(names(stream) - names(plain), {"AES256-GCM-SHA384", "AES128-GCM-SHA256"})
+        self.assertEqual(names(plain) - names(stream), set())
+        self.assertTrue(stream.check_hostname)
+        self.assertEqual(stream.verify_mode, ssl.CERT_REQUIRED)
 
 
 class Asking(unittest.TestCase):

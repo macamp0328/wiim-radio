@@ -43,17 +43,30 @@ USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) wiim-dashboard/1.0
 _TLS = ssl.create_default_context()
 
 
+def _stream_tls() -> ssl.SSLContext:
+    """For the titles in a stream alone. WMSE's stream server (24 Dec 2026) offers only AES-GCM with an RSA key
+    exchange, which Python leaves out for its lack of forward secrecy: no matter for a public broadcast.
+    Certificates are checked as everywhere else."""
+    context = ssl.create_default_context()
+    usual = [c["name"] for c in context.get_ciphers() if not c["name"].startswith("TLS_")]      # 1.3's are always on
+    context.set_ciphers(":".join([*usual, "AES256-GCM-SHA384", "AES128-GCM-SHA256"]))
+    return context
+
+
+_STREAM_TLS = _stream_tls()
+
+
 def check_tls() -> None:
     """Some Python installs on macOS ship without root certificates. The feeds are public,
     read-only track listings, so rather than show an empty dashboard, warn and carry on unverified."""
-    global _TLS
+    global _TLS, _STREAM_TLS
     try:
         urllib.request.urlopen("https://api.kexp.org/v2/", timeout=6, context=_TLS).close()
     except urllib.error.URLError as e:
         if isinstance(e.reason, ssl.SSLCertVerificationError):
             print("Warning: this Python has no root certificates; station feeds will be fetched without "
                   "certificate checks. Fix: run 'Install Certificates.command' from your Python folder.")
-            _TLS = ssl._create_unverified_context()
+            _TLS = _STREAM_TLS = ssl._create_unverified_context()
     except Exception:
         pass
 BREAK_MARKER = "WILL CONTINUE AFTER"   # ad-insertion placeholder some streams send as the title
@@ -148,7 +161,7 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
         raise AdvertAgain()
     req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
     end = time.monotonic() + ADVERT_PATIENCE
-    with urllib.request.urlopen(req, timeout=timeout, context=_TLS) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=_STREAM_TLS) as r:
         interval = int(r.headers.get("icy-metaint") or 0)
         if not interval:
             return "", ""
