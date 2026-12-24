@@ -93,7 +93,8 @@ Listening to the audio could tell (#273).
 
 ## What would need upkeep by hand
 
-- One answer per station in `onair/traits.py`: who picks, in which hours, the source and the day checked.
+- One record per station in `onair/picking.py` (#372): which hours a person picks and the day checked.
+  The sources stay in this document.
 - The titles that mean "nobody named", and the titles that are talk, per station. A renamed show falls
   back to unknown, which is the safe way to be wrong.
 - Nothing else: hosts and hours keep coming from the guide.
