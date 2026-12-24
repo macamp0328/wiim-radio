@@ -32,14 +32,29 @@ def _run(*args: str, cwd: Path = HERE) -> Optional[str]:
     return done.stdout if done.returncode == 0 else None
 
 
+def _warn(what: str) -> None:
+    """Somebody may be missing from the answer: say so, or "nobody" would be believed."""
+    print(what, file=sys.stderr)
+
+
 def from_github() -> Optional[Dict[str, Set[str]]]:
     """Branch -> files, for the open pull requests. A fork's are left out: nothing here is built on them."""
     said = _run("gh", "pr", "list", "--repo", REPO, "--state", "open", "--limit", "100",
-                "--json", "number,headRefName,isCrossRepository,files")
+                "--json", "number,headRefName,isCrossRepository,changedFiles,files")
     if said is None:
         return None
-    return {f"#{pr['number']} {pr['headRefName']}": {f["path"] for f in pr["files"]}
-            for pr in json.loads(said) if not pr["isCrossRepository"]}
+    found: Dict[str, Set[str]] = {}
+    for pr in json.loads(said):
+        if pr["isCrossRepository"]:
+            continue
+        files = {f["path"] for f in pr["files"]}
+        if len(files) < pr["changedFiles"]:          # that list stops at 100 files
+            whole = _run("gh", "api", "--paginate", f"repos/{REPO}/pulls/{pr['number']}/files?per_page=100", "--jq", ".[].filename")
+            if whole is None:
+                _warn(f"#{pr['number']}: only {len(files)} of its {pr['changedFiles']} files could be read")
+            files |= set((whole or "").splitlines())
+        found[f"#{pr['number']} {pr['headRefName']}"] = files
+    return found
 
 
 def not_committed(status: str) -> Set[str]:
@@ -62,11 +77,13 @@ def from_worktrees(root: Path = HERE, main: str = "origin/main") -> Dict[str, Se
         folder = Path(entry["worktree"])
         if not folder.is_dir():
             continue
-        ahead = _run("git", "diff", "--name-only", "-z", "--no-renames", f"{main}...HEAD", cwd=folder) or ""
-        files = {name for name in ahead.split("\0") if name}
-        files |= not_committed(_run("git", "status", "--porcelain", "-z", "-uall", cwd=folder) or "")
+        ahead = _run("git", "diff", "--name-only", "-z", "--no-renames", f"{main}...HEAD", cwd=folder)
+        status = _run("git", "status", "--porcelain", "-z", "-uall", cwd=folder)
+        if ahead is None or status is None:
+            _warn(f"{folder}: git could not say all that changed there")
+        files = {name for name in (ahead or "").split("\0") if name} | not_committed(status or "")
         if files:
-            found[entry.get("branch", folder.name).removeprefix("refs/heads/")] = files
+            found.setdefault(entry.get("branch", str(folder)).removeprefix("refs/heads/"), set()).update(files)
     return found
 
 
@@ -98,7 +115,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     pulls = from_github()
     if pulls is None:
-        print("GitHub could not be asked: these are the worktrees on this Mac only.", file=sys.stderr)
+        _warn("GitHub could not be asked: these are the worktrees on this Mac only.")
     found = by_file(together(pulls or {}, from_worktrees()), args.paths)
     for path, who in found.items():
         print(path)
