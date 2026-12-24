@@ -799,12 +799,12 @@
     grid-auto-columns: var(--wide-key);
     padding: var(--tray-top) calc((100cqi - var(--wide-key)) / 2) 18px;
     scroll-padding: 0;
-    scroll-snap-type: x mandatory;
     background: none;
   }
 
-  .shell[data-wide="true"] .keys-tray[data-size="big"] .keys-cell {
-    scroll-snap-align: center;
+  /* Not the plain list: it would click a mouse's wheel straight back. */
+  .shell[data-wide="true"] .keys-tray[data-dial="true"] .keys-grid {
+    scroll-snap-type: x mandatory;
   }
 
   .shell[data-wide="true"] .keys-needle {

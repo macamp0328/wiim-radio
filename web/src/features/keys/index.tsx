@@ -37,8 +37,9 @@ function watchFoot(grid: HTMLUListElement) {
   };
   see();
   // One row (a phone on its side, or a low window): a mouse's wheel slides it too.
+  // The dial turns by its own rule (dial.ts).
   const wheel = (event: WheelEvent) => {
-    if (grid.scrollHeight > grid.clientHeight + 1) return;
+    if (grid.scrollHeight > grid.clientHeight + 1 || grid.closest('[data-dial]')) return;
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) grid.scrollLeft += event.deltaY;
   };
   grid.addEventListener('wheel', wheel, { passive: true });

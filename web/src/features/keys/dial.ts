@@ -4,6 +4,13 @@
 /** The click of the dial under a finger, in ms. */
 const TICK_MS = 6;
 
+/** A wheel's one notch is at least this far, in px. A trackpad sends many smaller moves. */
+const NOTCH = 50;
+/** How far those smaller moves add up to for one station, in px. */
+const TURN = 120;
+/** After this long without the wheel, the next move starts afresh, in ms. */
+const REST_MS = 250;
+
 const cellsOf = (grid: HTMLElement) => [...grid.children] as HTMLElement[];
 
 /** The dial lies on its side on a phone on its side. */
@@ -42,6 +49,49 @@ export function turnTo(grid: HTMLElement, index: number): void {
   else grid.scrollTop = placeOf(cell, first, false);
 }
 
+/** Turn to a station so that the eye can follow. */
+function rollTo(grid: HTMLElement, index: number): void {
+  const cells = cellsOf(grid);
+  const [first] = cells;
+  const cell = cells[index];
+  if (!first || !cell) return;
+  const across = sideways(grid);
+  const place = placeOf(cell, first, across);
+  if (Math.abs(place - (across ? grid.scrollLeft : grid.scrollTop)) < 1) return;
+  // The browser would aim at the key as it leans now, and stop beside the middle. So it turns
+  // without snapping, and snaps again once it is there.
+  if ('onscrollend' in window) grid.style.scrollSnapType = 'none';
+  grid.scrollTo({ [across ? 'left' : 'top']: place, behavior: 'smooth' });
+}
+
+/**
+ * A wheel that rolls up and down turns the dial that lies on its side, a station a notch. It cannot
+ * just add to the scroll, as the small tray does: the dial snaps, and would click straight back.
+ */
+function wheelTurns(grid: HTMLElement): (event: WheelEvent) => void {
+  let to = 0;
+  let rolled = 0;
+  let last = Number.NEGATIVE_INFINITY;
+  return (event) => {
+    const { deltaX, deltaY, timeStamp } = event;
+    // Upright, or rolled sideways: the browser turns it. With Ctrl it zooms the page.
+    if (event.ctrlKey || !sideways(grid) || Math.abs(deltaY) <= Math.abs(deltaX)) return;
+    if (timeStamp - last > REST_MS) {
+      to = cellAt(grid);
+      rolled = 0;
+    }
+    last = timeStamp;
+    // Firefox may count in lines, not px: three to a notch.
+    const far = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? deltaY : deltaY * 40;
+    if (Math.sign(far) !== Math.sign(rolled)) rolled = 0;
+    rolled += far;
+    if (Math.abs(far) < NOTCH && Math.abs(rolled) < TURN) return;
+    rolled = 0;
+    to = Math.min(grid.children.length - 1, Math.max(0, to + Math.sign(far)));
+    rollTo(grid, to);
+  };
+}
+
 /** A small click in the hand for each station that goes by, while a finger turns the dial. */
 export function watchDial(grid: HTMLElement): () => void {
   let at = cellAt(grid);
@@ -51,7 +101,26 @@ export function watchDial(grid: HTMLElement): () => void {
   grid.addEventListener('touchmove', () => (turned = true), options);
   // A mouse, a key press, or the page itself turns it without a click.
   grid.addEventListener('wheel', () => (turned = false), options);
-  grid.addEventListener('scrollend', () => (turned = false), options);
+  grid.addEventListener('wheel', wheelTurns(grid), options);
+  // Tab brings the next station to the needle. A tap also gives a key the focus, and moves nothing.
+  grid.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
+      const at = cellsOf(grid).findIndex((cell) => cell.contains(target));
+      // Once the browser has done its own scroll to the key.
+      if (at >= 0) requestAnimationFrame(() => rollTo(grid, at));
+    },
+    options,
+  );
+  grid.addEventListener(
+    'scrollend',
+    () => {
+      turned = false;
+      grid.style.scrollSnapType = '';
+    },
+    options,
+  );
   grid.addEventListener(
     'scroll',
     () => {

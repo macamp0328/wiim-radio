@@ -123,6 +123,28 @@ describe('the click of the dial', () => {
     expect(buzz).toHaveBeenCalledTimes(2);
   });
 
+  it('turns a station a notch when a wheel rolls over the dial on its side', () => {
+    const { grid } = dial();
+    Object.defineProperty(grid, 'scrollWidth', { value: 300 });
+    [...grid.children].forEach((cell, i) => {
+      Object.defineProperty(cell, 'offsetLeft', { value: i * 100 });
+    });
+    const turned = vi.fn();
+    grid.scrollTo = turned;
+    const roll = (deltaY: number) => grid.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+    roll(100);
+    expect(turned).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
+    roll(100);
+    roll(100); // the last station: it stays there
+    expect(turned).toHaveBeenLastCalledWith({ left: 200, behavior: 'smooth' });
+    turned.mockClear();
+    roll(-30); // a trackpad: small moves add up
+    expect(turned).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) roll(-30);
+    expect(turned).toHaveBeenCalledTimes(1);
+    expect(turned).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
+  });
+
   it('is not felt when no finger turned it', () => {
     const { buzz, scroll } = dial();
     scroll(200);
