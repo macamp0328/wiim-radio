@@ -225,6 +225,13 @@ describe('a session', () => {
     expect(lost.types().at(-1)).toBe('lost 1');
     lost.sender.rejoin(1, 's1');
     expect(lost.log.at(-1)).toBe('by id s1');
+    // Until it is found nothing can be said to it, and then it can be told to stop.
+    const stop = { type: 'want', v: 1, client: 'me', n: 2, name: null } as const;
+    lost.sender.send(stop);
+    expect(lost.log.at(-1)).toBe('by id s1');
+    lost.resume();
+    lost.sender.send(stop);
+    expect(lost.log.at(-1)).toContain('"name":null');
   });
 
   it('let go of is no news, and says nothing more', async () => {

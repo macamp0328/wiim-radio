@@ -504,7 +504,13 @@ function reported(s: CastState, event: SenderEvent): CastStep {
       return said(s, event.state);
     case 'lost':
       if (s.phase === 'on') return search(s);
-      return only({ ...s, linked: false });
+      // The TV may have the station already. Without a line to it, giving up could not silence it.
+      return only(
+        { ...s, linked: false },
+        ...(s.phase === 'moving'
+          ? [{ do: 'rejoin' as const, attempt: s.attempt, session: s.session }]
+          : []),
+      );
     case 'ended': {
       const note: CastNote = { kind: 'stopped', tv: s.tv };
       if (early) return end(s, { kind: 'no-answer', tv: s.tv });

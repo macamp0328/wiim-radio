@@ -312,7 +312,7 @@ const TABLE: Record<CastEvent['type'], [string, CastEvent | ((s: CastState) => C
       [
         'the line drops',
         { type: 'lost', attempt: 1 },
-        stays({ on: ['reconnecting', null, 'rejoin'] }),
+        stays({ moving: ['moving', null, 'rejoin'], on: ['reconnecting', null, 'rejoin'] }),
       ],
     ],
     ended: [
@@ -505,6 +505,20 @@ describe('the waits', () => {
     const awake = run(asleep, { type: 'wake' }).state;
     expect(awake).toMatchObject({ phase: 'on', asking: true, wait: { ms: WAKE_MS } });
     expect(pictureOf(awake)).toEqual({ name: 'KEXP', status: 'playing' });
+  });
+
+  it('a line that drops while moving is found again, so that giving up can still silence the TV', () => {
+    // The TV has the station, and somebody else is on it too.
+    const taken = hears({ rev: 2, name: 'KEXP', status: 'tuning', acks: { [ME]: 1, other: 1 } });
+    const lost = run(moving, taken, { type: 'lost', attempt: 1 });
+    expect(lost.did).toEqual(['rejoin']);
+    expect(outgoing(lost.state)).toBeNull();
+    expect(lost.state.wait).toEqual(moving.wait); // the end of the move is not put off
+    const found = run(lost.state, CONNECTED).state;
+    expect(outgoing(found)?.message.type).toBe('hello');
+    const over = run(found, timeout(found));
+    expect(over.did).toEqual(['send null', 'leave 1']);
+    expect(over.state.note).toMatchObject({ kind: 'could-not-play' });
   });
 
   it('times the script, the list and the search', () => {
