@@ -1,7 +1,9 @@
 # Station stories: the "about this station" pieces (#321)
 
 Written for two people: one working out which station to try, and one who already likes what they hear
-and wants to know who is behind it. **Nothing here is on the page yet.** Miles reads them first.
+and wants to know who is behind it. **Both pieces are on the Mac's page only**,
+somewhere to be found, while Miles reads them. The page keeps its own copy in
+`web/src/features/map/stories.ts`: whoever refreshes a stale host or hour changes both.
 
 | Station | Piece | Checked |
 | --- | --- | --- |

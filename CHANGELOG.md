@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v139 (24 Dec 2026): Something new to find
+
+- New: something to stumble on, on the page at home. No hints (#321).
+
 ## v138 (24 Dec 2026): Song names from whichever source is first
 
 - Changed: for WYEP, WMSE and The Current, On Air now reads the song from the audio stream as well as from the station's own feed, and shows the one that changed last. WYEP's feed was about two minutes late. In a 40-minute test its card was right 88% of the time instead of 55% (#273).
