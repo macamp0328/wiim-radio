@@ -1,5 +1,5 @@
 // The signal map (#77, screen G): every station pinned at its city on a flat drawing of the
-// country, a chip for each to tune to it, rings for the one that plays, and the route from it to
+// country, its screensaver face and letters for each to tune to it (#365), rings for the one that plays, and the route from it to
 // the listener. The same piece sits full screen on a phone and in the side panel
 // of a wide window; it lays out from the room it is given. On a phone it takes the room the screen
 // has left, over the now-playing strip and the key to Last 10.
@@ -27,13 +27,14 @@ import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../the
 // The strip under the map is the deck's own (#71), used as it is.
 import { showsListeners } from '../keys/what';
 import { FaceIcon } from '../screensaver/FaceIcon';
+// The faces are the screensaver's own, hats and all: one added there is on the map too (#365).
+import { StationFace } from '../screensaver/faces/StationFace';
 import Strip from '../strip';
 import { LAKE, MAP_WIDTH, MERIDIANS, OUTLINE_PATH, PARALLELS } from './geo';
 import './map.css';
 import { Bottle, Message } from './Bottle';
 import { countSides } from './counts';
 import { spareFor, unitFor, useBox } from './measure';
-import { hatLook, SantaHat } from './SantaHat';
 import {
   chipSizes,
   ISLAND_LETTERS,
@@ -65,6 +66,13 @@ type Home = { lat: number; lon: number } | null;
 
 // The last few pictures, so opening the screen again costs nothing on a slow phone.
 const drawn = new Map<string, Layout>();
+
+/**
+ * The faces as map.css draws them, in CSS pixels. Bigger than the room spread.ts gives each
+ * (chipSizes), which is left as it was so that no station moved when the faces came (#365).
+ */
+const FACE = 32;
+const PLAYING_FACE = 46;
 
 /** The picture for these places (the stations' and the listener's, as one string) at this size. */
 function pictureFor(places: string, unit: number, spare = 0): Layout {
@@ -163,7 +171,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       id: String(st.slot),
       x: spot.chip.x / unit,
       y: (spot.chip.y - top) / unit,
-      half: sounds(st) || st.slot === tuningSlot ? 19 : 14,
+      half: sounds(st) || st.slot === tuningSlot ? PLAYING_FACE / 2 : FACE / 2,
       hat: wearsTree(st),
       count: showsListeners(st) ? st.listeners : null,
     })),
@@ -370,16 +378,16 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                 onClick={() => tune(st)}
               >
                 <span className="map-chip-face" aria-hidden="true">
+                  <span className="map-chip-ring" />
+                  <StationFace
+                    station={st}
+                    // Only the station on air sings, and not while another is being tuned in.
+                    singing={sounds(st) && !tuning}
+                    still={false}
+                  />
+                </span>
+                <span className="map-chip-tag" aria-hidden="true">
                   {stationMark(st.name)}
-                  {wearsTree(st) ? (
-                    <SantaHat
-                      look={hatLook(st.slot)}
-                      x={hatLook(st.slot).side > 0 ? '42%' : '58%'}
-                      y="1px"
-                      width={sounds(st) || st.slot === tuningSlot ? '40px' : '29px'}
-                      swing={sounds(st) && !tuning}
-                    />
-                  ) : null}
                 </span>
                 {showsListeners(st) ? (
                   <span

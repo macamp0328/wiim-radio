@@ -22,7 +22,7 @@ describe('the side a listener number hangs on', () => {
   });
 
   it("keeps off a neighbour's hat below", () => {
-    const neighbour = at('b', 118, 144, { hat: true });
+    const neighbour = at('b', 118, 134, { hat: true });
     expect(countSides([at('a', 100, 100, { count: 3 }), neighbour], room).get('a')).toBe('left');
   });
 
