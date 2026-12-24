@@ -54,6 +54,8 @@ export function goTo(href: string): void {
 
 /** Goes to `target` without leaving what is being closed one Back away. */
 export function closeTo(target: string): void {
+  // Pressed twice before the browser has moved: one step Back, not two.
+  if (leaving) return;
   if (cameFrom() === target) {
     leaving = true;
     window.addEventListener(
@@ -155,11 +157,14 @@ export function useScreenNav(view: View): void {
       closeTo(SCREENS[open].back?.href ?? hrefFor({ name: 'deck' }));
     };
 
-    // The back key is a plain link, so it can still be opened in a new tab.
+    // The back key is a plain link, so it can still be opened in a new tab. So is a key that
+    // stays down beside the screen it opened (More on a wide window): pressing it again closes that.
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const back = (event.target as Element).closest?.('.shell a.screen-back');
+      const back = (event.target as Element).closest?.(
+        '.shell a.screen-back, .shell a[aria-expanded="true"]',
+      );
       if (back) {
         event.preventDefault();
         closeTo(back.getAttribute('href') ?? hrefFor({ name: 'deck' }));

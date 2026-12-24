@@ -9,6 +9,7 @@ him the picture and ask before building.
 
 | Folder | Options | Where it stood on 23 Dec 2026 |
 | --- | --- | --- |
+| [Who picks the music (#274)](274-who-picks/README.md) | A the line says it, B a mark on each key, C in the Guide | Not picked (24 Dec 2026) |
 | [Station colours (#228)](228-station-colours/README.md) | A only stations have colour, B the page goes dark, C the stations move | A. Built |
 | [Album sleeves (#239)](239-album-sleeves/README.md) | A the logo turns over, B the sleeve behind the radio, C taped to the paper | B. Built |
 | [Lettering (#242)](242-lettering/README.md) | What is on the page now, and three ways to go | Not picked |
@@ -20,6 +21,7 @@ him the picture and ask before building.
 | [Stop on every screen (#237)](237-stop-everywhere/README.md) | A the key that stays, B a bar, and pause | A, no pause. Built |
 | [On its side, and wide (#193)](193-on-its-side-and-wide/README.md) | Layouts, then the wireframes that settled it | One deck everywhere. Built |
 | [Recent songs (#241)](241-recent-songs/README.md) | A the paper, B only the key, C on the switch | Settled with #193. Built |
+| [Station stories (#321)](321-station-stories/README.md) | A a line on the paper, B a postcard, C a cassette insert | Not picked (24 Dec 2026) |
 
 - `README.md` in each folder has all the words and pictures. "I" and "my pick" there are the agent
   that drew it, and "you" is Miles.

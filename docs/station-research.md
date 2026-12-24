@@ -94,6 +94,9 @@ What it balances, for whoever adds or moves a station later:
 
 The key colours used to run through the rainbow in slot order. This order mixes them, which suits a shuffled dial.
 
+**Who picks the music, hour by hour,** for all 17, is in [`who-picks-the-music.md`](who-picks-the-music.md)
+(24 Dec 2026, #274).
+
 ## The radio field in short
 
 ### "Independent" is not an official word

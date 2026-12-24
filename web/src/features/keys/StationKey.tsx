@@ -142,7 +142,10 @@ export function StationKey(props: StationKeyProps) {
       ],
     };
     const scrolled = (scroll: Event) => {
-      if (!(scroll.target as Node).contains(key)) return;
+      const { target } = scroll;
+      if (!(target as Node).contains(key)) return;
+      // The dial's last pixels, as this finger came down (dial.ts): no swipe.
+      if (target instanceof HTMLElement && target.dataset.landing) return;
       spent.current = true;
       giveUp();
     };
@@ -251,7 +254,7 @@ export function StationKey(props: StationKeyProps) {
       <span className="stkey-show">{showOn(st)}</span>
       <Well as="span" className="stkey-song" data-kind={box.kind} data-stale={String(st.stale)}>
         <Readout tone={programme ? 'cream' : 'green'} className="stkey-main">
-          {box.main}
+          <span className="stkey-text">{box.main}</span>
         </Readout>
         {box.sub ? (
           <Readout tone={programme ? 'sand' : 'teal'} className="stkey-sub">

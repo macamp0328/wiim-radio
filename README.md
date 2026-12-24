@@ -75,12 +75,14 @@ The front is a deck, like a portable radio:
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
-  **Open the status page**, **Saved songs** and **Bigger station keys**.
-- **Bigger station keys**, in More, is for anyone who finds the station keys hard to read. It makes each
-  one as wide as the deck, with everything on it larger, and the stations turn like a dial: scroll, and
-  each one clicks into place at the needle. On an Android phone you feel the click. Turning the dial
-  never changes what is playing; a tap does. This phone or computer remembers the choice. With "reduce
-  motion" on, it is a plain list.
+  **Open the status page**, **Saved songs** and **Bigger keys and text**.
+- **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
+  key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
+  (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
+  go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
+  Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
 narrow column on the right: the **Guide** as a short list (who is on now and what is next, with

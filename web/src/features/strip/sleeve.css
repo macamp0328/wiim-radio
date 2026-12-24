@@ -8,7 +8,7 @@
  */
 .sleeve {
   /* Numbers to turn. */
-  --sleeve-size: min(300px, 74vw, var(--tray-h, 300px));
+  --sleeve-size: calc(min(300px, 74vw, var(--tray-h, 300px)) / var(--up));
   --peek: 12px; /* how much of it shows at rest */
   --tuck: 8px; /* how much stays behind the strip when it is out */
   --tilt: -1.5deg;
@@ -150,7 +150,7 @@
 
 /* Beside the column there is more room. */
 .shell[data-wide="true"] .sleeve {
-  --sleeve-size: min(360px, var(--tray-h));
+  --sleeve-size: calc(min(360px, var(--tray-h)) / var(--up));
 }
 
 /* A small phone on its side, too narrow for the column: there is no room to pull anything up into. */
@@ -166,9 +166,8 @@
   .shell[data-wide="true"] .sleeve {
     --sleeve-size: min(
       300px,
-      100dvh -
-      var(--edge-top) -
-      var(--edge-bottom) -
+      (100dvh - var(--edge-top) - var(--edge-bottom)) /
+      var(--up) -
       var(--strip-open) +
       var(--tuck)
     );

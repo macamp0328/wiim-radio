@@ -16,10 +16,14 @@
   Cross-Origin-Opener-Policy: same-origin
 
 # The entry page names the files of its own build, so a kept copy of it would be an old site.
+# no-transform: Cloudflare's bot detection writes a script into a page, and the policy above refuses it, which put an
+# error in every visitor's console (#374). Told this, Cloudflare leaves the page as it is, and its bot protection can stay on:
+# https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/
+# Only here, never under /*: it may also stop Cloudflare compressing what it is on, and the scripts are large.
 /
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /index.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 # Which commit is live (hosted/package.py). A deploy is waited for by reading it.
 /build.json
   Cache-Control: no-store
