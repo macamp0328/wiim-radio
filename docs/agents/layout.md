@@ -57,6 +57,8 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
+  accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
+  sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
@@ -103,6 +105,8 @@ python3 service.py wait                  # after a merge: nudge dashboard and wa
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
 python3 -m tools.grade_now_playing watch --minutes 40 --stations KUTX,KEXP --out round.jsonl  # then: report round.jsonl
+python3 -m tools.sound_check --minutes 15 --out sound.jsonl   # is the song on the card the one in the sound? (needs ffmpeg, fpcalc)
+python3 -m tools.accuracy sheet          # the score of every station, from the log (then `add <file>` puts scores in it)
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes

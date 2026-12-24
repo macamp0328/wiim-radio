@@ -151,3 +151,37 @@ Gains are expected, not measured. Each is a choice for Miles.
 - A morning and a weekend, when different hosts and more talk are on, and no Christmas programming.
 - At least 20 songs a station, so one bad song stops moving a grade by a letter. WFMT needs a few hours to reach 5 works.
 - The long tail: how often a song is missed altogether. Almost none was in this round, which is too few to call it rare.
+
+## The running score
+
+Since 24 Dec 2026 the measuring goes on by itself, so that a change can be shown to have helped and a station that slips is seen.
+
+- **Every day, by GitHub** (`.github/workflows/accuracy.yml`): each of the 11 stations whose streams name their songs is listened to for 40 minutes, three hours later than the day before. It opens the station's stream, asks its feed, and reads the cards of the public site, not the Mac's.
+- **The sheet** is the open issue labelled `accuracy`, rewritten after each run: 7 and 30 days, by time of day, and the shows that do worst. A comment comes only when a station's last 7 days are a full grade below the weeks before, with at least 20 songs on each side.
+- **The log** is the branch `accuracy-log`: one line a song with its times and how much of it was right, and no titles.
+- **WUNC** names no songs. Its card is held against its schedule, which finds a card that is stuck, not a schedule that is wrong.
+
+**Against the sound itself,** for WWOZ, WXYC, KXLU, KALX and Dave FM, on the Mac and by hand:
+
+```bash
+python3 -m tools.sound_check --minutes 15 --out sound.jsonl
+python3 -m tools.accuracy add sound.jsonl
+```
+
+It looks for Apple's 30-second preview of each song in what was heard. A preview that is found proves which song was on. One that is not found proves nothing, and is counted as "cannot tell". On 24 Dec 2026, 40 unrelated pairs of preview and stream never differed in fewer than 41% of their bits, so 36% or less counts as found.
+
+### How far behind live a new listener starts
+
+Each server sends a new listener some seconds at once, and the listener stays that far behind. Three connections to each station on 24 Dec 2026 agreed within 0.4 s. From one Mac on one network:
+
+| Seconds | Stations |
+| --- | --- |
+| 32 | KUTX, WYEP |
+| 10 | KEXP, WWOZ, WFMT, The Current, WXPN |
+| 4 | WXYC, WNCU, WMSE |
+| 3 | WKCR |
+| 2 or less | WFMU, KXLU, KALX |
+
+A title comes in the stream that long before a new listener hears its song. The report's "Where the time goes" has it for every run, beside when the station's feed and the card named the song.
+
+A first try of the sound check that morning (6 minutes, 4 stations) found five songs: two on Dave FM, two on WYEP and one on KEXP. The WYEP and KEXP cards were wrong for one of theirs. That shows the method works and says nothing yet about a score.
