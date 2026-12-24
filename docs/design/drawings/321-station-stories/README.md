@@ -1,6 +1,6 @@
 # Station stories (#321)
 
-> **Where it stands:** drawn on 24 Dec 2026, **not picked**. Nothing is built. The two texts are in
+> **Where it stands:** drawn on 24 Dec 2026, **not picked**. None of these is built. The two texts are in
 > [`docs/station-stories/`](../../../station-stories/README.md), for Miles to read first.
 >
 > Issue [#321](https://github.com/macamp0328/wiim-radio/issues/321).
