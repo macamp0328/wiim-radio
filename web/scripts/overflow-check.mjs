@@ -13,9 +13,8 @@
 // DevTools protocol with Node's own WebSocket. It is not part of `npm run check` because that
 // stays free of a browser; run it before a pull request that touches the shell or a slot.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { tempProfile } from './design-check/chrome.mjs';
 
 const base = (process.argv[2] ?? 'http://localhost:5173/').replace(/#.*$/, '');
 const width = Number(process.argv[3] ?? 390);
@@ -57,13 +56,13 @@ if (!there) {
   process.exit(2);
 }
 
-const profile = mkdtempSync(join(tmpdir(), 'onair-overflow-'));
+const profile = tempProfile('onair-overflow-');
 const proc = spawn(
   chrome,
   [
     '--headless=new',
     '--disable-gpu',
-    `--user-data-dir=${profile}`,
+    `--user-data-dir=${profile.path}`,
     '--remote-debugging-port=0',
     'about:blank',
   ],
@@ -158,8 +157,6 @@ try {
   console.error(error);
   failed = true;
 } finally {
-  proc.kill();
-  await new Promise((resolve) => (proc.exitCode === null ? proc.once('exit', resolve) : resolve()));
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await profile.remove();
 }
 process.exit(failed ? 1 : 0);

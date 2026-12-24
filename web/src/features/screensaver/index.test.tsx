@@ -311,7 +311,7 @@ describe('screensaver, who is behind the song', () => {
   it('says who is choosing, the show, and what comes next', () => {
     const said = behind(
       row({
-        on_now: on({ host: 'Cheryl Waters' }),
+        on_now: on({ host: 'Cheryl Waters', picks: true }),
         up_next: { start: at(19), title: 'The Afternoon Show', host: 'Larry Mizell, Jr.' },
       }),
       NOW,
@@ -325,9 +325,22 @@ describe('screensaver, who is behind the song', () => {
   });
 
   it('counts two names as two people, and "Jr." as one', () => {
-    const who = (host: string) => behind(row({ on_now: on({ host }) }), NOW).who;
+    const who = (host: string) => behind(row({ on_now: on({ host, picks: true }) }), NOW).who;
     expect(who('Raina Douris, Stephen Kallao')).toMatch(/ are choosing the music$/);
     expect(who('Larry Mizell, Jr.')).toMatch(/ is choosing the music$/);
+  });
+
+  it.each([
+    [
+      'a host the record cannot vouch for, or an older server',
+      { host: 'Mike Vasilikos' },
+      'with Mike Vasilikos ',
+    ],
+    ['a host that is not a person, which the server leaves out', {}, ''],
+  ])('claims nothing for %s', (_, show, said) => {
+    const got = behind(row({ on_now: on(show) }), NOW, 'en-US');
+    expect(got.who).toBe('');
+    expect(got.show).toBe(`The Midday Show ${said}until 7 PM`);
   });
 
   it('says "usually" where the schedule is a guess', () => {
@@ -339,8 +352,8 @@ describe('screensaver, who is behind the song', () => {
       NOW,
       'en-US',
     );
-    expect(said.who).toBe('DJ Riz usually chooses the music at this hour');
-    expect(said.show).toBe('The Midday Show usually until 7 PM');
+    expect(said.who).toBe('');
+    expect(said.show).toBe('The Midday Show with DJ Riz usually until 7 PM');
     expect(said.next).toBe('Next, usually at 7 PM: Drive Time');
   });
 

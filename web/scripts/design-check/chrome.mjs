@@ -1,8 +1,8 @@
 // Headless Chrome with several tabs, over the DevTools protocol and Node's own WebSocket.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
@@ -12,8 +12,35 @@ export async function joinChrome(port) {
   return drive(about.webSocketDebuggerUrl, async () => {});
 }
 
+// A check that is killed gets no `finally`, and a SIGKILL not even a handler, so the browser is not
+// cleared away by Node but by a little shell beside it. It waits on a pipe from us, which the system
+// closes however we end, then kills what was started with this one profile and removes the folder.
+// It goes by the folder's random name alone, so it can never touch another check's browser or yours.
+const WATCHER = `cat >/dev/null
+while pkill -KILL -f -- "--user-data-dir=.*$NAME"; do sleep 0.2; done
+rm -rf -- "$PROFILE" || { sleep 1; rm -rf -- "$PROFILE"; }`;
+
+/** A new profile folder for a headless Chrome. `remove()` closes that Chrome and deletes the folder. */
+export function tempProfile(prefix) {
+  const path = mkdtempSync(join(tmpdir(), prefix));
+  // `detached`: a group of its own, so what kills the check's whole group leaves the watcher.
+  const watcher = spawn('/bin/sh', ['-c', WATCHER], {
+    detached: true,
+    stdio: ['pipe', 'ignore', 'inherit'],
+    env: { ...process.env, PROFILE: path, NAME: basename(path) },
+  });
+  const done = new Promise((resolve) => watcher.once('exit', resolve));
+  return {
+    path,
+    async remove() {
+      watcher.stdin.end();
+      await done;
+    },
+  };
+}
+
 export async function startChrome() {
-  const profile = mkdtempSync(join(tmpdir(), 'onair-design-'));
+  const profile = tempProfile('onair-design-');
   const flags = [
     '--headless=new',
     '--disable-gpu',
@@ -26,7 +53,7 @@ export async function startChrome() {
     '--disable-renderer-backgrounding',
     // Nothing leaves this machine: every other host does not exist (logos are answered in tab()).
     '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE *.localhost , EXCLUDE 127.0.0.1',
-    `--user-data-dir=${profile}`,
+    `--user-data-dir=${profile.path}`,
     '--remote-debugging-port=0',
     'about:blank',
   ];
@@ -50,14 +77,7 @@ export async function startChrome() {
     proc.on('exit', () => reject(new Error(`Chrome stopped: ${text}`)));
   });
 
-  return drive(address, async () => {
-    if (proc.exitCode === null) {
-      const gone = new Promise((resolve) => proc.once('exit', resolve));
-      proc.kill('SIGKILL'); // it sometimes ignores the polite signal
-      await gone;
-    }
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  });
+  return drive(address, profile.remove);
 }
 
 async function drive(address, end) {

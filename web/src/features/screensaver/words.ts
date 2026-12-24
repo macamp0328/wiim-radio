@@ -5,7 +5,7 @@ import { shortName } from '../keys/what';
 import { endLabel } from '../strip/words';
 
 export interface Behind {
-  /** The person choosing the music, when the schedule names one. */
+  /** The person choosing the music, where the server says one is. */
   who: string;
   /** The show on now, and when it ends. */
   show: string;
@@ -27,21 +27,20 @@ function hosted({ title, host }: Show): string {
 }
 
 function whoChooses(on: Show, many: boolean): string {
-  if (on.usual) return `${on.host} usually ${many ? 'choose' : 'chooses'} the music at this hour`;
   return `${on.host} ${many ? 'are' : 'is'} choosing the music`;
 }
 
 /**
  * Who is behind what is on: the person on air, their show and what follows it. Only what the
  * station's schedule (or its feed) says. A person is said to choose the music only where the
- * schedule names one and a song is on; with no name nobody is made up, and with no schedule these
- * are empty.
+ * server says so (`picks`, onair/picking.py) and a song is on; anyone else is named with the show
+ * ("with ..."). With no name nobody is made up, and with no schedule these are empty.
  */
 export function behind(st: StationRow, now: number, locale?: string): Behind {
   const on = st.on_now && !st.on_now.always ? st.on_now : undefined;
   const then = st.up_next && !st.up_next.always ? st.up_next : undefined;
   const song = isSong(st) && Boolean(st.title);
-  const who = on?.host && song ? whoChooses(on, several(on.host)) : '';
+  const who = on?.picks && on.host && song ? whoChooses(on, several(on.host)) : '';
 
   let show = '';
   if (on) {

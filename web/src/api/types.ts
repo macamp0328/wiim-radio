@@ -36,6 +36,8 @@ export interface Show {
   end?: number;
   title: string;
   host?: string;
+  /** On `on_now`: the host can be said to be choosing the music. Absent from an older server. */
+  picks?: boolean;
   /** The schedule is a guess from the week before. */
   usual?: boolean;
   /** One programme around the clock: the station itself, not a show. */
@@ -90,6 +92,8 @@ export interface Station {
   show?: string;
   /** Cover art address, when the feed gives one. */
   art?: string;
+  /** A larger copy of `art` where its host should have one. It may not be there: then `art`. */
+  art_large?: string;
   /** "programme": a programme name stands where a song would. Not a song, so it cannot be saved. */
   kind?: 'programme' | (string & {});
   /** When the song started, by the server's clock. */
