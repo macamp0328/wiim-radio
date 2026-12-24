@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v145 (24 Dec 2026): No orange icons when nothing is playing
+
+- Changed: the browser tab's icon is a cream key when nothing is playing, and takes the station's colour while one plays, as before (#329).
+- Changed: the app icon is the same boombox on a cream background. An app installed from Chrome on Android keeps the orange one until Chrome offers the new icon and you accept. On an iPhone or a computer, or for a plain home screen shortcut, remove it and add it again if it stays orange.
+
 ## v144 (24 Dec 2026): Names cut short on a small phone on its side
 
 - Fixed: on a small phone on its side a long station name was cut short beside the new album cover box, and so was the word on the House switch. Under 650 px wide the strip now leaves out the quality badge there, and both names fit (#350).
