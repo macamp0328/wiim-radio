@@ -1,0 +1,26 @@
+{"station": "KEXP 90.3", "kind": "song", "at": 1798125989, "show": "The Morning Show with John Richards", "seconds": 156, "right": 154}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798126327, "show": "The Morning Show with John Richards", "seconds": 259, "right": 250, "counted": true, "stream": -10, "source": -25, "gap": 30, "card": -5}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798126587, "show": "The Morning Show with John Richards", "seconds": 133, "right": 84, "counted": true, "stream": -10, "source": -5, "gap": 60, "card": 35}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798126720, "show": "The Morning Show with John Richards", "seconds": 135, "right": 90, "counted": true, "stream": -10, "source": 1, "gap": 38, "card": 31}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798126856, "show": "The Morning Show with John Richards", "seconds": 155, "right": 66, "counted": true, "stream": -10, "source": 5, "gap": 23, "card": 76}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798127137, "show": "The Morning Show with John Richards", "seconds": 300, "right": 260, "counted": true, "stream": -10, "source": 5, "gap": 28, "card": 25}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798127437, "show": "The Morning Show with John Richards", "seconds": 222, "right": 184, "counted": true, "stream": -10, "source": 4, "gap": 29, "card": 24}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798127660, "show": "The Morning Show with John Richards", "seconds": 115, "right": 50, "counted": true, "stream": -10, "source": 1, "gap": 24, "card": 51}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798127776, "show": "The Morning Show with John Richards", "seconds": 235, "right": 166, "counted": true, "stream": -10, "source": 6, "gap": 25, "card": 56}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798128012, "show": "The Morning Show with John Richards", "seconds": 270, "right": 256, "counted": true, "stream": -10, "source": -10, "gap": 18, "card": 0}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798128360, "show": "The Morning Show with John Richards", "seconds": 21, "right": 2}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798125991, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798126008, "show": "Thematic Static", "seconds": 167, "right": 0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798126176, "show": "Thematic Static", "seconds": 285, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798126461, "show": "Thematic Static", "seconds": 187, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798126649, "show": "Thematic Static", "seconds": 119, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798126769, "show": "Thematic Static", "seconds": 270, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798127040, "show": "Thematic Static", "seconds": 206, "right": 160, "counted": true, "stream": -10, "card": 32}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798127247, "show": "Thematic Static", "seconds": 274, "right": 214, "counted": true, "stream": -10, "card": 45}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798127521, "show": "Thematic Static", "seconds": 159, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798127680, "show": "Thematic Static", "seconds": 183, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798127863, "show": "Thematic Static", "seconds": 150, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798128014, "show": "Celia Gregory", "seconds": 202, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798128216, "show": "Celia Gregory", "seconds": 165, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798125991, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798125982, "seconds": 2389, "right": 2389}
