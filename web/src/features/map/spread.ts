@@ -127,6 +127,8 @@ export interface Rect {
  * shrinks and grows, so in map units it is so many times `unit`.
  */
 export const KEY_ROOM = { width: 153, height: 55 };
+/** How far the letters of the station on air, the biggest, hang below the room its chip is given. */
+const TAG_HANG = 13;
 /** The corner it sits in. */
 export const KEY_CORNER: Rect = {
   left: 0,
@@ -718,7 +720,7 @@ export function wordsRect(house: House, half: number): Rect {
 function keyRect({ keyCorner }: Frame, unit: number): Rect {
   return {
     ...keyCorner,
-    top: Math.min(keyCorner.top, keyCorner.bottom - KEY_ROOM.height * unit),
+    top: Math.min(keyCorner.top, keyCorner.bottom - (KEY_ROOM.height + TAG_HANG) * unit),
     right: Math.max(keyCorner.right, KEY_ROOM.width * unit),
   };
 }

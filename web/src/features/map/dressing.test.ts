@@ -45,6 +45,9 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
     return [tag, { of: c.id, what: 'number', box }];
   });
   const bad: string[] = [];
+  // The Screensaver key lies over everything in its corner.
+  const key = { left: 3, top: height * px - 55, right: KEY_ROOM.width, bottom: height * px - 9 };
+  for (const a of words) if (clash(a.box, key)) bad.push(`${a.of}'s ${a.what} under the key`);
   words.forEach((a, i) => {
     for (const b of words.slice(i + 1)) {
       if (clash(a.box, b.box)) bad.push(`${a.of}'s ${a.what} on ${b.of}'s ${b.what}`);
@@ -58,7 +61,7 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
 
 // The drawing's own width on screens 320, 390 and 427 wide, in the column of a phone on its side
 // (568 and 897) and of a laptop (1180 and 1440).
-const WIDTHS = [260, 322, 335, 365, 310, 388];
+const WIDTHS = [260, 274, 295, 322, 335, 365, 310, 388];
 
 describe('no name is covered (#365)', () => {
   it('is over the real lineup', () => {
@@ -66,16 +69,19 @@ describe('no name is covered (#365)', () => {
   });
 
   it.each(WIDTHS)('with the drawing %i px wide, whichever station is on air', (wide) => {
-    for (const on of ['KUTX 98.9', 'The Current', 'WFMT 98.7', 'WKCR 89.9', 'KALX 90.7']) {
-      expect(SITES.map((s) => s.id)).toContain(on);
-      expect(covered(wide, on, null), on).toEqual([]);
-    }
+    const all = SITES.flatMap(({ id }) => covered(wide, id, null).map((bad) => `${id} on: ${bad}`));
+    expect(all).toEqual([]);
   });
 
   it.each(WIDTHS)('with a number by every station, %i px wide', (wide) => {
-    for (const on of ['KUTX 98.9', 'The Current']) {
-      for (const count of [3, 128]) expect(covered(wide, on, count), `${on} ${count}`).toEqual([]);
-    }
+    // All 17 with a three-figure number is more than a small map holds clear of every eye, so
+    // there only the words are held: no name and no number under another.
+    const words = /('s name|'s number on .*'s number|under the key)/;
+    const all = SITES.flatMap(({ id }) => [
+      ...covered(wide, id, 3),
+      ...covered(wide, id, 128).filter((bad) => words.test(bad)),
+    ]);
+    expect(all).toEqual([]);
   });
 
   it('draws every face and hat under every name and number', () => {

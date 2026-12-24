@@ -1,6 +1,7 @@
 /**
  * Where each station's letters and listener number sit by its face (#365), so that a name can always
- * be read: no tag or number lies on another, or on a neighbour's eyes or mouth. They are drawn over
+ * be read: no tag or number lies on another, and both keep off a neighbour's eyes and mouth where there
+ * is room. They are drawn over
  * every face and hat (map.css); here they step aside from each other. A tag moves along, a number
  * takes another of the places round its face. The stations themselves never move for it.
  * Everything is in CSS pixels.
@@ -85,7 +86,11 @@ function places(c: Chip, count: number): { x: number; y: number; far: number }[]
       all.push({ x: dx, y, far }, { x: -dx - wide, y, far: far + 0.5 });
     }
   }
-  for (let x = -6; x <= 6; x += 3) all.push({ x: x - wide / 2, y: -half - 13, far: 30 });
+  for (let x = -10; x <= 10; x += 2) {
+    for (let y = -half - 17; y <= -half - 11; y += 2) all.push({ x: x - wide / 2, y, far: 30 });
+    // and under its own name
+    for (let y = half + 11; y <= half + 15; y += 2) all.push({ x: x - wide / 2, y, far: 40 });
+  }
   return all.sort((a, b) => a.far - b.far);
 }
 
@@ -112,6 +117,7 @@ export function dress(
         let sum = 4 * outside(tagBox(c, shift)) + Math.abs(shift) / 10;
         for (const [id, t] of tags) if (id !== c.id) sum += 10 * overlap(b, t.box);
         for (const e of eyes) if (e.id !== c.id) sum += 10 * overlap(b, e.box);
+        for (const k of blocked) sum += 10 * overlap(b, k);
         for (const [id, n] of numbers) if (id !== c.id) sum += 10 * overlap(b, n);
         return sum;
       };
@@ -152,7 +158,7 @@ export function dress(
       numbers.set(c.id, drawn(best));
     }
   };
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 5; round++) {
     settleTags();
     settleNumbers();
   }
