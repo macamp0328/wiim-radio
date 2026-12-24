@@ -48,8 +48,9 @@ From Chrome's own account of [how it updates installed web apps](https://develop
 
 - Chrome looks at the icons again only if the manifest's list of them changes, so the new pictures need **new
   addresses**. The app keeps its `id`, so it stays the same installed app.
-- A change this large is **not applied by itself**: the ⋮ menu offers "Review app update", and whoever installed it
-  may accept or ignore it. Until they accept, the orange icon stays.
+- A change this large is **not applied by itself**: whoever installed it is asked, and may accept or ignore it. Until
+  they accept, the orange icon stays. The article names a "Review app update" item in the ⋮ menu without saying that
+  Android gets it, and says icon updates are still off on computers.
 - A shortcut that is not an installed app (the house's plain `http` page, "Add to Home screen") should keep its old
   picture until it is removed and added again. An iPhone is, as far as I know, the same.
 
