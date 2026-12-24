@@ -185,7 +185,8 @@ def part_of_day(st: Station, at: float) -> str:
 
 def safe(text: str) -> str:
     """A show's name as plain words: it comes from outside, and must not reach anyone or draw anything."""
-    return " ".join(re.sub(r"[^\w\s.,'&!?:-]", " ", str(text)).split())[:60]
+    plain = re.sub(r"[^\w\s.,'&!?:-]", " ", str(text))
+    return " ".join(re.sub(r"(?i)\bwww\.", "www ", plain).split())[:60]       # GitHub makes a link of www.
 
 
 def fallen(by_station: Dict[str, List[dict]], now: float) -> List[str]:

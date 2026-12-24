@@ -76,9 +76,10 @@ class Sheet(unittest.TestCase):
         self.assertEqual(a.news("", few), "")
 
     def test_a_show_name_can_reach_nobody_and_draw_nothing(self):
-        lines = [play("KUTX 98.9", 1, 10, show="@macamp0328 | <img src=x> [a](http://b) `c` #1") for _ in range(6)]
+        lines = [play("KUTX 98.9", 1, 10, show="@macamp0328 | <img src=x> [a](http://b) www.c.com #1") for _ in range(6)]
         row = next(line for line in a.sheet(lines, NOW, [named("KUTX")]).splitlines() if "macamp0328" in line)
         self.assertEqual(row.count("|"), 4)
+        self.assertNotIn("www.", row)
         self.assertNotRegex(row.split("|")[2], r"[@<>`\[\]#()/]")
 
     def test_what_cannot_be_told_is_said_and_not_counted(self):

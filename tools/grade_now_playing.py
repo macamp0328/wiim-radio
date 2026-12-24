@@ -198,7 +198,8 @@ def ask_source(st: Station, until: float, note: Callable[[dict], None], read=Non
     """Ask one station's own feed, by On Air's reader for it, and write down each new answer. `started` is the
     feed's own, with no `delay` added. The answer of a reader that falls back on the stream may be the stream's."""
     read = read or nowplaying.FEEDS[st.feed]
-    every = SELDOM_SECONDS if nowplaying.seldom(st) else SOURCE_SECONDS
+    # The cadence reader opens the stream when its feed is empty, so it too is asked gently.
+    every = SELDOM_SECONDS if nowplaying.seldom(st) or st.feed == "cadence" else SOURCE_SECONDS
     last = None
     while clock() < until:
         began = clock()

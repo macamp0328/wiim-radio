@@ -141,10 +141,14 @@ class Sources(unittest.TestCase):
         self.assertEqual([(e["type"], e["at"]) for e in said], [("source", 0), ("missed_source", 20), ("source", 60)])
 
     def test_a_gentle_source_is_asked_once_a_minute(self):
-        now, asked = [0.0], []
-        g.ask_source(named("WXYC"), 180, lambda _: None, lambda _: asked.append(now[0]), lambda: now[0],
-                     lambda seconds: now.__setitem__(0, now[0] + seconds))
-        self.assertEqual(asked, [0, 60, 120])
+        def asked_at(station):
+            now, asked = [0.0], []
+            g.ask_source(named(station), 180, lambda _: None, lambda _: asked.append(now[0]), lambda: now[0],
+                         lambda seconds: now.__setitem__(0, now[0] + seconds))
+            return asked
+
+        self.assertEqual(asked_at("WXYC"), [0, 60, 120])
+        self.assertEqual(asked_at("WYEP"), [0, 60, 120])        # its reader may open the stream
 
 
 class Grading(unittest.TestCase):
