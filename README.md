@@ -66,7 +66,8 @@ The front is a deck, like a portable radio:
   a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
-  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
+  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
+  its side (under 650 px wide) leaves the city and the quality out, so the station's name has room.
 - **The album cover**, when there is one for the song, is on the small box at the start of the strip:
   the box turns from the station's logo to the cover, and back when the song is over. Tap the cover and
   it is taped up large over the page; tap it again, press Escape or, in Chrome on Android, go Back, and
@@ -98,7 +99,9 @@ The **signal map** shows where the stations are; tap one to tune to it. A string
 station to your house: brush a finger across them (up and down still scrolls the page). From off the map
 (abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
-any other touch goes back. Each face is a thing from the station or its town (a bat for Austin, a coffee
+any other touch goes back. Under a song it says a host **is choosing the music** only where the record of
+who picks says a person is (see the Status screen below); otherwise the host is named with the show
+("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
 station plays; a new station nobody has drawn yet gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.

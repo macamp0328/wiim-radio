@@ -11,6 +11,15 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v144 (24 Dec 2026): Names cut short on a small phone on its side
+
+- Fixed: on a small phone on its side a long station name was cut short beside the new album cover box, and so was the word on the House switch. Under 650 px wide the strip now leaves out the quality badge there, and both names fit (#350).
+
+## v143 (24 Dec 2026): The screensaver claims less
+
+- Fixed: the screensaver no longer says "Festive Music is choosing the music" (#373).
+- Changed: it says a host is choosing the music only where the station or reporting says a person picks. Any other host is named with their show, as in "with Mike Vasilikos", and names that are not a person's are left out.
+
 ## v142 (24 Dec 2026): Sharper covers
 
 - Changed: where a station names a very small cover kept by Apple or the Internet Archive, the page asks for the larger copy, and shows the small one if the larger is not there (#341).
