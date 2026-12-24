@@ -90,7 +90,7 @@ station to your house: brush a finger across them (up and down still scrolls the
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
 any other touch goes back. Each face is a thing from the station's town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
-station plays; a station nobody has drawn gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
+station plays; a new station nobody has drawn yet gets a lumpy little radio creature. A laptop or tablet goes to it by itself after five minutes without a
 touch while something is playing. A phone does not.
 
 On the public site, a small number by a station on the map and on the screensaver says how many are
