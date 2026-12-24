@@ -52,5 +52,8 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ['./src/test-setup.ts'],
     css: false,
     restoreMocks: true,
+    // The map's tests are seconds of arithmetic. With other sessions at work on the same Mac the usual 5 seconds ran
+    // out on tests that were right. It costs nothing when they pass.
+    testTimeout: 30_000,
   },
 }));
