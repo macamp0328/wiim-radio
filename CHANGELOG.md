@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v157 (24 Dec 2026): Faces on the signal map
+
+- Changed: the stations on the signal map are now the faces from the screensaver, each over its letters, and the one playing sings (#365).
+
+## v156 (24 Dec 2026): A first try at casting to a TV
+
+- New: `python3 -m tools.try_cast` serves a bare test page for a TV and a page to cast it from. It finds out what a real TV does before casting On Air is built (#334). Nothing on the site or the dashboard has changed.
+
 ## v155 (24 Dec 2026): The Guide names only people as hosts
 
 - Fixed: the full Guide and the Guide column no longer give "Festive Music", "Rotating DJ", "DJ Trainee" or "KALX Overnights" as a show's host, as the song cards and screensaver already did not (#405).

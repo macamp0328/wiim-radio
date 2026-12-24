@@ -36,7 +36,6 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/keys/keys.css | .stkey-mark[data-len="3"] | font-size: 8px',
     'features/keys/keys.css | .key.stkey .stkey-mark[data-len="3"] | font-size: 6.5px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-mark | font-size: calc(var(--logo-most) * 0.38)',
-    'features/map/map.css | .map-chip-face | font: 400 10px / 1 var(--font-name)',
     'features/screensaver/screensaver.css | .well.saver-logo[data-tone="white"] | font: 400 11px / 1 var(--font-name)',
     'features/strip/strip.css | .well.strip-logo[data-tone="white"] | font: 400 calc(var(--box) * 0.36) / 1 var(--font-name)',
   ],
@@ -80,7 +79,8 @@ const EXCEPTIONS: Record<string, string[]> = {
   'A line as high as the box it centres a number or a picture in': [
     'features/keys/keys.css | .stkey-count | line-height: 18px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-count | line-height: 28px',
-    'features/map/map.css | .map-count | line-height: 14px',
+    'features/map/map.css | .map-chip-tag | line-height: 12px',
+    'features/map/map.css | .map-count | line-height: 12px',
     'features/more/more.css | .sounds-note | line-height: 19px',
   ],
   'The paper slip is ruled: a line of writing is as high as a rule': [

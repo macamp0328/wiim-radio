@@ -388,7 +388,17 @@ A row for the screensaver is there instead, and it comes first.
   are getting from the users". So it is the listener's own city as the network sees it, at city
   level only, and somewhere else on a VPN. Finding it is #106; with no place known the map draws
   no house pin and no route.
-- The small station chips: "Fine as drawn". The keys are the main way to tune.
+- The small station chips: "Fine as drawn". The keys are the main way to tune. **The chips' look
+  is replaced** by the faces below (#365).
+- **Faces on the map** (#365, 24 Dec 2026): of three drawings
+  ([`drawings/365-faces-on-the-map/`](drawings/365-faces-on-the-map/README.md)) he picked "B, face
+  and letters". Every station is its screensaver face, hat and all, with its letters in a tag under
+  it, about 32 px and 46 px on air. The face on air **sings**, as on the screensaver, and is still
+  under reduce motion. One component draws the face in both places, so a new face or hat is in
+  both. No station moved for it: the room each is given on the map is the old chips'.
+- **No name is ever covered** (#365): he picked letters so that a station can be chosen by reading.
+  Every face and hat is drawn under every tag and number, and at any width a tag or number steps
+  aside from another's and from a neighbour's eyes and mouth.
 - Stations whose cities are close (two in New York, Newark next door): "Automatic spreading". The
   stations carry real coordinates only (#64); the map spreads chips that would collide, by rule.
 - From the sweep: chips keep their size in pixels while the map scales, so they stay easy to tap, and
@@ -426,6 +436,7 @@ A row for the screensaver is there instead, and it comes first.
 ## 10. Screensaver (H, O, #82)
 
 - Rings pour out of the playing city in that station's colours, and every station is a face.
+- **The same faces are on the signal map** (#365, section 9), with each station's letters under it.
 - **A face of its own for every station** (#195, 23 Dec 2026): of three drawn sets he picked "B, its
   town" ("I like B"): a thing from the station's town, at rest and singing. A face belongs to the
   station (its call sign), never to its slot. A station nobody has drawn gets a lumpy radio creature

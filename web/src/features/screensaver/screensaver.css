@@ -244,15 +244,11 @@
   z-index: 3;
 }
 
-/* A head of its own (faces/), in a round box so that the ring of the one on air is round. */
+/* A head of its own (faces/), at this window's size. */
 .saver-face {
   --face-line: max(2px, 0.6cqw);
 
-  position: relative;
-  display: block;
   width: max(27px, 8cqw);
-  aspect-ratio: 1;
-  border-radius: 50%;
   filter: drop-shadow(0 2px 0 var(--drop));
   transition: width 0.25s;
 }

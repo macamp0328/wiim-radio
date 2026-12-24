@@ -1,8 +1,16 @@
 /*
- * The screensaver's faces (#195). The head's shapes are in heads.tsx; its size and the ring round
- * the one on air are screensaver.css's. Only a singing face moves, and reduce motion stops it
+ * The screensaver's faces (#195), on the signal map too (#365). The head's shapes are in
+ * heads.tsx; its size and the ring round the one on air are screensaver.css's and map.css's. Only a singing face moves, and reduce motion stops it
  * (theme/motion.css), as the screensaver's own `still` does (screensaver.css).
  */
+/* A round box, so that the ring of the one on air is round. */
+.saver-face {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
 .face-body {
   position: relative;
   display: block;
