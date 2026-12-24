@@ -214,3 +214,26 @@ WYEP's gain is far beyond chance. The others' differences are not, so KUTX was l
 Until 24 Dec 2026 a song could wait up to 60 seconds for the poller and then 30 for the page. The poller now looks twice a minute at the 12 stations that may be asked so often, and the page asks just after new cards are due, so for those 12 the wait is 40 seconds at most and about 20 on average. WXYC, WNXP and the Spinitron stations are still asked once a minute, and can take a little over a minute.
 
 A feed that fails while its stream stands in for it now shows as failing on the status page. The card stays right.
+
+## The song you hear, not the song that went out
+
+A listener hears a song when it reaches the live end of the stream plus as long as they are behind it. Both parts are now worked out for the seven stations whose streams are read (The Current, WYEP, WMSE, WFMT, WNCU, WFMU, WKCR).
+
+**When it reached the live end.** A short look at a stream does not see the live end: it is told a title some seconds after it came there. Measured on 24 Dec 2026 against an open connection, one to three songs each: 10 s on The Current and WFMT, 28 on WYEP, about 2 on WNCU, WFMU, WKCR and WMSE. It is not always the starting distance: KEXP's was 30 where a listener starts 10 behind, and an hour later new connections there were told nothing at all.
+
+**How far behind this listener is.** Chrome cannot say: its `buffered` is 2.3 seconds on every station. So the page takes the station's starting distance and adds what the player has lost since (time gone by less sound played). Against a relay that counted the sound sent, on six real streams, two of them made to stall, that was at most 2.8 s off. Only Chrome on a Mac was tried.
+
+**What it is worth.** Two recordings, 25 and 35 minutes, put through the card's own code at 20 different look times. Share of song time right, before and after:
+
+| Station | Just connected | 20 s lost to stalls | 40 s lost |
+| --- | --- | --- | --- |
+| WYEP | 92% to 93% | 89% to 95% | 82% to 96% |
+| The Current | 90% to 90% | 96% to 96% | 89% to 96% |
+| WNCU | 95% to 95% | 98% to 98% | 93% to 97% |
+| WKCR | 96% to 96% | 98% to 98% | 96% to 99% |
+
+So it is for listeners whose connection has fallen behind, and does little for one who has just pressed play. WFMT, WFMU and WMSE were not in the recordings.
+
+**Tried and left out.** Reading the streams of KUTX and WXPN for the time alone: no gain when just connected, and 2 points at most on KUTX when 40 s late. Learning the gap between a feed's start times and the sound from the last ten songs: 1 point at most.
+
+The report's figures from 24 Dec 2026 on see a card as a page shows it to a listener who has just connected, with an answer up to 6 seconds old where it was 30. Scores from before that day read a little lower for the same card.

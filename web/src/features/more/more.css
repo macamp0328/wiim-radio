@@ -67,3 +67,11 @@
 .more-note {
   font-size: var(--size-talk);
 }
+
+.sounds-note {
+  flex: none;
+  width: 24px; /* as wide as the picture on the rows beside it */
+  font: var(--type-title);
+  line-height: 19px;
+  text-align: center;
+}

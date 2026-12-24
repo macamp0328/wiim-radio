@@ -474,6 +474,29 @@
   line-height: var(--lh-hand-clip);
 }
 
+/* The host named with a show is a person too. It grows with its line, which the screen sizes, and
+   adds nothing to the line's height, so the screen holds as many lines as before. */
+.saver-lines .saver-host {
+  font-family: var(--font-hand);
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 0;
+}
+
+/* Room round the pen for an accent and a tail, taken back so that the lines do not move. */
+.saver .saver-lines > p:has(.saver-host) {
+  margin-bottom: -0.12em;
+  padding-block: 0.2em 0.12em;
+}
+
+.saver .saver-lines > p:first-child:has(.saver-host) {
+  margin-top: -0.2em;
+}
+
+.saver .saver-lines > p + p:has(.saver-host) {
+  margin-top: calc(3px - var(--saver-gap) - 0.2em);
+}
+
 .saver-words .saver-hand {
   display: -webkit-box;
   /* room for the handwriting's own slant, taken back so that it lines up with the words round it */

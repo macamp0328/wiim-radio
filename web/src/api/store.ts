@@ -5,6 +5,7 @@
 // or This phone on the device, owns every action, and gets a dropped stream back with a growing
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
+import { behindLive, createHearing, reachesAt } from './behind';
 import type { ApiError, Client, Result } from './client';
 import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -360,6 +361,31 @@ export function createStore(options: StoreOptions): Store {
     stale: false,
   });
 
+  const hearing = createHearing();
+  /** How far behind live its listener is, or would be: the one place that knows it for every key. */
+  const behindHere = (s: State, st: Station, mode: Mode): number | null => {
+    const { slot, status } = s.phone;
+    const here = mode === 'phone' && slot === st.slot;
+    return behindLive(
+      st,
+      here && (status === 'playing' || status === 'loading') ? audio.late() : null,
+    );
+  };
+
+  let hearTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Draw again when the next listener's song changes: nobody asks the server just then. */
+  function hearNext(): void {
+    clearTimeout(hearTimer);
+    if (!listeners.size) return;
+    const now = serverNow();
+    const coming = (state.now?.stations ?? [])
+      .map((st) => reachesAt(st, behindHere(state, st, snapshot.mode)))
+      .filter((at): at is number => at !== null && at > now);
+    if (!coming.length) return;
+    // A stall may put it off: then this finds a later time and waits again.
+    hearTimer = setTimeout(() => set({}), Math.max(250, (Math.min(...coming) - now) * 1000 + 50));
+  }
+
   function derive(s: State): Omit<OnAir, 'actions'> {
     const now = s.now;
     const devices = now?.devices ?? [];
@@ -373,7 +399,9 @@ export function createStore(options: StoreOptions): Store {
     const phoneLive =
       s.phone.slot !== null && (s.phone.status === 'playing' || s.phone.status === 'loading');
 
-    const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((st) => {
+    const at = serverNow();
+    const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((row) => {
+      const st = hearing(row, behindHere(s, row, mode), at);
       const switchingHere = mode === 'house' && switching?.slot === st.slot;
       const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
       const phoneLoading = phoneHere && s.phone.status === 'loading';
@@ -445,6 +473,7 @@ export function createStore(options: StoreOptions): Store {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
+    hearNext();
     back.sounding(snapshot.phoneLive);
     // Started, stopped or moved: say so now, not at the next round.
     if (countDue()) void refresh();
@@ -1183,6 +1212,7 @@ export function createStore(options: StoreOptions): Store {
 
   function start(): void {
     if (!state.now) void refresh();
+    hearNext();
     globalThis.addEventListener?.('online', onOnline);
     if (!polling) return;
     ticking = true;
@@ -1193,6 +1223,7 @@ export function createStore(options: StoreOptions): Store {
   function stopTimers(): void {
     ticking = false;
     clearTimeout(nextTimer);
+    clearTimeout(hearTimer);
     clearTimeout(catchUpTimer);
     clearTimeout(toastTimer);
     for (const t of extraLooks) clearTimeout(t);

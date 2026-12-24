@@ -24,6 +24,10 @@ const EXCEPTIONS: Record<string, string[]> = {
   "The password's dots, at the heading's size": [
     'features/auth/auth.css | .lock-field | font: 400 var(--size-heading) / var(--lh-label-clip) var(--font-label)',
   ],
+  "A host's name in the pen, sized against the screensaver line it stands in": [
+    'features/screensaver/screensaver.css | .saver-lines .saver-host | font-family: var(--font-hand)',
+    'features/screensaver/screensaver.css | .saver-lines .saver-host | font-size: 1.2em',
+  ],
   'The three letters that stand in for a logo: a mark sized to its square, not a word': [
     'features/keys/keys.css | .stkey-mark | font: 400 9px / 1 var(--font-name)',
     'features/keys/keys.css | .stkey-mark[data-len="3"] | font-size: 8px',
@@ -84,6 +88,7 @@ const PEN: string[] = [
   'features/saved/saved.css | .saved-title',
   'features/saved/saved.css | .saved-when',
   'features/saved/saved.css | .saved-who',
+  'features/screensaver/screensaver.css | .saver-lines .saver-host',
   'features/screensaver/screensaver.css | .saver-lines .saver-who',
   'features/screensaver/screensaver.css | .saver-words .saver-hand',
   'features/strip/strip.css | .strip-artist',

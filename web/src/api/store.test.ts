@@ -1035,6 +1035,46 @@ describe('polling', () => {
     expect(n).toBe(4);
   });
 
+  it('goes over to the next song when its listener hears it, later after a stall (#273)', async () => {
+    const base = fixedNow();
+    const [first] = base.stations;
+    if (!first) throw new Error('no stations');
+    const timed = {
+      ...first,
+      title: 'New',
+      artist: 'B',
+      live_at: base.now,
+      starts_behind: 10,
+      before: { title: 'Old', artist: 'A' },
+    };
+    const { devices: _, ...phoneOnly } = base;
+    const began = Date.now();
+    const client = fakeClient({
+      now: async () => ({
+        ok: true,
+        data: {
+          ...phoneOnly,
+          age: 1,
+          now: base.now + (Date.now() - began) / 1000,
+          stations: [timed, ...base.stations.slice(1)],
+        },
+      }),
+    });
+    const audio = createSampleAudio();
+    const store = createStore({ client, audio, storage: null, clock: () => Date.now() / 1000 });
+    made.push(store);
+    store.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    const title = () => store.getSnapshot().stations[0]?.title;
+    expect(title()).toBe('Old');
+    await store.getSnapshot().actions.play(first.slot);
+    audio.setLate(6);
+    await vi.advanceTimersByTimeAsync(10_500); // when it would have come without the stall
+    expect(title()).toBe('Old');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(title()).toBe('New');
+  });
+
   it('does not ask while the page is hidden, and asks as it comes back', async () => {
     // No streamers, so nothing plays in a house that the tab's title would have to follow.
     const { client, count } = counting(() => 1, { devices: [] });

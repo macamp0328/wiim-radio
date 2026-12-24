@@ -2,6 +2,7 @@
 // same corner again (#237). Pressing it stops the sound and leaves you where you are.
 import { useOnAir } from '../../api';
 import { Key, StopIcon } from '../../theme';
+import { playSound, readySound } from '../../theme/sounds';
 import { nothingToStop } from './nothingToStop';
 
 export function StopKey() {
@@ -19,7 +20,14 @@ export function StopKey() {
       latched={stopping ? true : undefined}
       aria-disabled={faded || undefined}
       aria-busy={stopping || undefined}
-      onClick={() => void actions.stop()}
+      onPointerDown={readySound}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.repeat) e.preventDefault();
+      }}
+      onClick={() => {
+        playSound('stop');
+        void actions.stop();
+      }}
     >
       <StopIcon />
       <span>Stop</span>
