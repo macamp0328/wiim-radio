@@ -114,7 +114,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` lie over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
-| Column | wide layout only (900 px and up, or a phone on its side): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is the thin Guide list (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead, and `#/last10` lies over the column (shell.css) |
+| Column | wide layout only (900 px and up, or a phone on its side from 560 px): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is the thin Guide list (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead (as does `#/map` under 700 px wide), and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
@@ -126,7 +126,7 @@ mounted by the shell), in the deck's own corner on an upright phone; the back ke
 The deck is the same in every layout: keys over the strip over the bottom keys. A wide window
 only adds a thinner column beside it (`shell.css`), so nothing is mounted again when the window
 changes width, and the tray reads `--keys-across` and the gaps from the shell (four keys in a row,
-five from 1020 px). On a phone on its side (700 px wide or more, 480 high or less) the deck's boxes
+five from 1020 px). On a phone on its side (560 px wide or more, 480 high or less) the deck's boxes
 step aside (`display: contents`): the strip heads the column, the stations are one row that slides
 sideways, and the deck never scrolls up or down. Beside the column the strip is one height in every state;
 an upright phone's folds when nothing plays, and no key moves either way.

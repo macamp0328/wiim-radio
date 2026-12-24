@@ -351,8 +351,8 @@
 /*
  * Stop over whatever covers the deck (#237). On an upright phone it is the deck's own row with the
  * other places left empty, so it does not move by a pixel; the way back gives up its end for it.
- * Beside the column the deck stays in view, so only the full Guide and the screensaver get one, at
- * the end of their back keys.
+ * Beside the column the deck stays in view, so only what covers it gets one, at the end of its back
+ * keys: the full Guide, the screensaver, and under 700 px wide the map.
  */
 .shell[data-stop="5"] {
   --stop-w: calc((min(100vw, 560px) - 2 * var(--space-3) - 32px) / 5);
