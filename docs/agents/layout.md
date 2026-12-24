@@ -9,6 +9,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   config.py             Worktree-aware data_dir() and atomic 0600 config.json helpers
   stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations), and SHELF: those that have left, whole
   traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
+  picking.py            Who picks each station's music now (person, talk or unknown), by hand and dated (#274)
   nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
   guest.py              Manners towards sites that are not made for programs: time between requests, and leaving one alone that refuses
   schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
@@ -57,7 +58,10 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
+  accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
+  sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
+  overlaps.py           Which files two or more open pull requests or worktrees are changing
 
 dashboard.py            Thin root CLI shim -> house.dashboard
 service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
@@ -67,7 +71,9 @@ release.py              Thin root CLI shim -> tools.release
 runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
+docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; not on the page)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
@@ -84,10 +90,10 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
 ## Common commands
 
 ```sh
-python3 dev.py check                     # fast (~15s) checks, offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, ruff and actionlint if installed, web/, tests
+python3 dev.py check                     # all checks (under a minute on a quiet Mac; two at a time, a third waits), offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, ruff and actionlint if installed, web/, tests
 (cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
-python3 dev.py worktrees                 # list git worktrees with clean/dirty and merged status (--prune cleans merged)
+python3 dev.py worktrees                 # list git worktrees with clean/dirty, merged and in-use status (--prune removes merged ones nobody works in)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)
 python3 runtests.py                      # offline test suite in tests/, in parallel (~10s)
 python3 runtests.py --also hosted/tests  # the hosted site's tests too (dev.py check does this)
@@ -103,7 +109,10 @@ python3 service.py wait                  # after a merge: nudge dashboard and wa
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
 python3 -m tools.grade_now_playing watch --minutes 40 --stations KUTX,KEXP --out round.jsonl  # then: report round.jsonl
+python3 -m tools.sound_check --minutes 15 --out sound.jsonl   # is the song on the card the one in the sound? (needs ffmpeg, fpcalc)
+python3 -m tools.accuracy sheet          # the score of every station, from the log (then `add <file>` puts scores in it)
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
+python3 -m tools.overlaps                # which files are being changed in two places (or name files: who is changing them?)
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs

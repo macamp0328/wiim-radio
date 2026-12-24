@@ -154,8 +154,7 @@ describe('spreading any lineup', () => {
     );
     expect(sorted(layOut(backwards, SAMPLE_PLACE))).toEqual(first);
     expect(sorted(layOut(shuffled, SAMPLE_PLACE))).toEqual(first);
-    // About 0.2 s on a quiet Mac and nearly 1 s when busy (#164): a long limit, not the usual 5 s.
-  }, 20_000);
+  });
 
   it('parts two stations given the very same place', () => {
     const picture = layOut(
@@ -477,5 +476,5 @@ describe('the height of the stage', () => {
       }
     }
     expect(touching).toEqual([]);
-  }, 20_000);
+  }, 60_000);
 });

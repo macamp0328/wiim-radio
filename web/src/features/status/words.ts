@@ -170,6 +170,26 @@ function guideLines(g: FeedGuide, now: number): Line[] {
   return [g.state === 'failing' ? bad(line) : plain(line), ...g.notes.map(plain)];
 }
 
+/** Who picks the music now (#274): a few words for the row, and a sentence for the opened one. */
+const PICKING = {
+  person: [
+    'A person picks now',
+    'The station or reporting says a person picks the music at this hour.',
+  ],
+  talk: ['Talk now', 'This hour is talk, not music.'],
+  unknown: [
+    'Nobody says who picks',
+    'Nobody we can rely on says who picks the music at this hour.',
+  ],
+} as const;
+
+export function pickingWords(f: Feed): { row: string; detail: string } | null {
+  if (!f.picking) return null;
+  // A word this page does not know is no claim at all.
+  const [row, detail] = PICKING[f.picking] ?? PICKING.unknown;
+  return { row, detail };
+}
+
 /** What an opened feed row says: its trouble, its last answer, its source, notes and schedule. */
 export function feedDetails(f: Feed, now: number, publicSite = false): Line[] {
   const lines: Line[] = [];
@@ -193,6 +213,8 @@ export function feedDetails(f: Feed, now: number, publicSite = false): Line[] {
       lines.push(bad(`Answering, but it last named anything ${ago(now - f.heard)}.`));
     }
   }
+  const picking = pickingWords(f);
+  if (picking) lines.push(plain(picking.detail));
   lines.push(plain(`Source: ${f.source}`), ...f.notes.map(plain));
   if (f.guide) lines.push(...guideLines(f.guide, now));
   return lines;

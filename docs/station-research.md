@@ -94,6 +94,9 @@ What it balances, for whoever adds or moves a station later:
 
 The key colours used to run through the rainbow in slot order. This order mixes them, which suits a shuffled dial.
 
+**Who picks the music, hour by hour,** for all 17, is in [`who-picks-the-music.md`](who-picks-the-music.md)
+(24 Dec 2026, #274).
+
 ## The radio field in short
 
 ### "Independent" is not an official word
@@ -244,7 +247,7 @@ playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Sim
 `https://wnxp.tunegenie.com/api/v1/brand/nowplaying/?apiid=m2g_bar&b=wnxp&since=...&until=...`, with a `Referer` of
 `https://wnxp.tunegenie.com/onair/`. That site's `robots.txt` asks programs to stay away altogether, so On Air does not
 read it: WNXP's songs come from its stream. That stream opens with an advert, and Miles chose on 23 Dec 2026 to keep reading it:
-at most one look in half an hour sits through the advert, so each of the two readers (the Mac and the public site) is
+at most one look in half an hour sets the advert off, so each of the two readers (the Mac and the public site) is
 counted as at most 48 advert plays a day that nobody hears.
 
 ## Who pays for the new stations

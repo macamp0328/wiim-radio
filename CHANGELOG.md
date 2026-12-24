@@ -11,6 +11,88 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v135 (24 Dec 2026): Status says who picks the music
+
+- New: on the status page, under More, each station now says whether a person picks the music right now, it is talk, or nobody says. It goes by what the stations and reporting say, and never guesses (#274).
+
+## v134 (24 Dec 2026): See who is changing a file before you start on it
+
+- New: `python3 -m tools.overlaps` lists the files that two or more open pull requests or worktrees are changing. With file names after it, it says who is changing those.
+- Changed: the design drawings have no shared list any more. Each folder says where it stands, so two new drawings no longer stop each other's pull requests.
+
+## v133 (24 Dec 2026): Many sessions at once get in each other's way less
+
+- Changed: `python3 dev.py check` takes turns. Two sessions run the slow half at a time on the Mac, and a third waits and says so, because tests that are right timed out when many ran together.
+- Fixed: `python3 dev.py worktrees --prune` could remove the folder of a session that had just begun. It now leaves every worktree that a program is running in, or that was worked in during the last day.
+- Changed: a merge no longer stops the checks of the merge before it, so the public site does not wait longer when several go in together.
+- Fixed: the page's tests no longer run out of time on a busy Mac.
+
+## v132 (24 Dec 2026): No more script error on the public site
+
+- Fixed: every visit to the public site logged an error in the browser's console, because Cloudflare put its own bot detection script into the page and the site's security rules refused it. The page now asks Cloudflare to leave it as it is. The security rules are as strict as before, and nothing has to be changed at Cloudflare (#374).
+
+## v131 (24 Dec 2026): The bigger keys turn like a real dial, and the rest of the page grows with them
+
+- Changed: **Bigger station keys**, under **More**, is now **Bigger keys and text** (#346). With it on, the buttons and words
+  on the rest of the page are about an eighth larger too: the top row, the strip, the bottom keys, Last 10, the Guide, More,
+  Saved songs and Status. On a narrow phone, and on one on its side, the top row stays as it was.
+- Changed: a harder flick now turns the dial past more stations, and it comes to rest on one in a single movement.
+- Fixed: the buzz on an Android phone comes as a station reaches the needle, not halfway there.
+- New: slide a thumb along the scale beside the bigger keys to run through every station.
+- New: a song title too long for its bigger key rolls by, line by line. The needle flicks as stations pass.
+
+## v130 (24 Dec 2026): The More key opens and closes
+
+- Changed: on a wide window the More key stays down while More is open beside the deck, and
+  pressing it again closes More. "Back to the deck" is still there (#361).
+
+## v129 (24 Dec 2026): A running score for "now playing"
+
+- New: GitHub listens to each station whose stream names its songs for 40 minutes a day, at an hour that moves from day to day, and keeps a score for every station in one issue labelled `accuracy`. It adds a comment when a station falls a full grade (#273).
+- New: `python3 -m tools.sound_check` holds the cards of the other stations against the sound itself, on the Mac, using the 30-second previews in Apple's catalogue. The sound is never written down or sent anywhere.
+- New: `python3 -m tools.grade_now_playing report` says where a late card loses its time: the station's feed, our looks at it, or the listener's own distance behind live.
+
+## v128 (24 Dec 2026): Truer titles on WFMT and WNCU
+
+- Fixed: a long work on WFMT left the key after five minutes. It now stays for as long as the station
+  still names it, 90 minutes at most (#273).
+- Fixed: WNCU could show a song's version ("12" Version") as its artist (#320).
+- Changed: WNCU's songs leave the key by the length the station gives, not after five minutes.
+
+## v127 (24 Dec 2026): Eight more faces on the screensaver
+
+- New: the eight stations that joined have faces of their own on the screensaver (#302): an ice cube for WFMU, a Chicago flag star for WFMT, an old computer for WXYC, a bird for WKCR, a clapperboard for KXLU, a frozen custard for WMSE, an acorn for KALX and a guitar for WNXP.
+
+## v126 (24 Dec 2026): WNXP's songs show on the public site again
+
+- Fixed: the public site rarely named WNXP's songs on a day with several updates (#340). The station plays
+  an advert to each new listener, On Air allows itself one in half an hour, and every update to the site
+  started that half hour again. Now it does not. Right after an update WNXP can still show only its
+  programme, for half an hour at most.
+- Changed: the public site sets off fewer of those adverts: never two within half an hour just because it
+  was updated.
+- Changed: when WNXP plays an advert that On Air did not expect, its songs stay away for half an hour, on
+  the Mac too. It used to try again after ten minutes, which set off another advert each time.
+
+## v125 (24 Dec 2026): The conductor runs four workers
+
+- Changed: `/orchestrate` may run 4 worker sessions at a time, up from 3 (Miles, 24 Dec 2026).
+
+## v124 (24 Dec 2026): Nobody on air at WXYC is not a fault
+
+- Fixed: the daily check no longer fails when WXYC's feed answers and every show in it is over. It says "nobody on air" and passes. A failed feed, or one with no show that can be read, still fails (#353).
+
+## v123 (24 Dec 2026): Tests that push stay off GitHub
+
+- Fixed: a test of the release's push could try to reach the real `main` where git rewrites GitHub addresses, as in Claude's cloud sessions. The tests that push to GitHub's address read no git settings from outside (#348).
+
+## v122 (24 Dec 2026): Bigger station keys, on a dial
+
+- New: **Bigger station keys**, a switch under **More**, for anyone who finds the station keys hard to read (#346).
+  Each station gets the full width, with a larger name, city, song and logo, and they turn like a dial past a needle.
+  Each one clicks into place, and an Android phone lets you feel it. The device remembers the choice.
+- Turning the dial never changes what is playing. With "reduce motion" on, the bigger keys are a plain list.
+
 ## v121 (24 Dec 2026): A larger, brighter Christmas tree
 
 - Changed: the Christmas tree on a station key is half as large again and brighter, with lit bulbs and a glowing star. It still never covers the station's name.

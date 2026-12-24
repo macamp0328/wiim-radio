@@ -20,9 +20,10 @@ Standard library only.
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, Iterable, List, Optional
+from datetime import datetime, timezone
+from typing import Callable, Dict, Iterable, List, Optional
 
-from onair import art, badges, history, nowplaying, schedule, traits
+from onair import art, badges, history, nowplaying, picking, schedule, traits
 from onair.stations import Station
 
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -31,6 +32,7 @@ STALE_AFTER = 300        # keep showing the last good answer this long when a fe
 SELDOM_SECONDS = 60      # and how long an answer from a source that is asked gently is kept (nowplaying.SELDOM)
 SONG_GRACE = 30          # how long past its end a song stays on the card; a page asks again every 30 s
 TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
+STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
 # ---- the rules, one station at a time ----------------------------------------------
@@ -116,6 +118,19 @@ def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
     return at > began + (info.get("duration") or TYPICAL_LENGTH) + SONG_GRACE
 
 
+def is_over(st: Station, entry: dict, at: float) -> bool:
+    """`song_is_over` for a station's entry. Where the stream gives no lengths and its pieces are long
+    (the `longest_piece` trait), one stays past the typical length for as long as the stream still
+    names it, up to that trait's limit: a title may be left standing for hours."""
+    info, since = entry["info"], entry.get("since")
+    if not song_is_over(info, since, at):
+        return False
+    longest = st.trait("longest_piece")
+    if not longest or info.get("started") or info.get("duration"):
+        return True
+    return at > since + longest * 60 or at > entry["at"] + STILL_NAMED
+
+
 def after_the_song(on: dict) -> dict:
     """What a card says in place of a song that is over: the guide's show (`on` is what
     `on_and_next` said), and with no show, that nothing is reported. Nothing of the old song
@@ -159,7 +174,7 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
 def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: Iterable[dict] = (),
                 cover: Optional[str] = "") -> dict:
     """A station's line in /api/now. `on` is what `on_and_next` said, and `at` the time the line
-    is for (now). A song long over (`song_is_over`) gives way to `after_the_song`. `worn` is the
+    is for (now). A song long over (`is_over`) gives way to `after_the_song`. `worn` is the
     station's badges, as `badges.station_badges` said from its song log, to which the song on the
     card may add one (`badges.with_song_on`), and `cover` the art looked
     up (art.py) for the song in `entry`, used only where the card still shows that song and
@@ -168,7 +183,7 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     seconds from when the song was first heard, so that a wrong one does not show first."""
     entry = entry or {"info": {}, "stale": False}
     info = entry["info"]
-    if song_is_over(info, entry.get("since"), at):
+    if is_over(st, {"at": at, **entry}, at):
         info = after_the_song(on)
     if art.subject(st, info):
         if cover:
@@ -246,7 +261,7 @@ class NowPlayingCache:
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
             self._note_health(st.slot, at, info=heard, error=error)
             entry = self._entries[st.slot]
-            over = song_is_over(entry["info"], entry.get("since"), time.time())
+            over = is_over(st, entry, time.time())
             song = None if over else art.subject(st, entry["info"])
         if self.finder:
             self.finder.want(st.name, song)
@@ -416,6 +431,8 @@ def feed_notes(st: Station) -> List[str]:
         notes.append("The feed gives no song lengths. They are looked up, so the pie is rough.")
     elif timing == "none":
         notes.append("The feed gives no start times, so there is no pie.")
+    elif timing == "length_only":
+        notes.append("The feed gives song lengths and no start times, so there is no pie.")
     if isinstance(delay, (int, float)) and not isinstance(delay, bool):
         seen = st.observation("delay")
         notes.append(f"The sound runs {delay} s behind the feed" + (f" (measured {_day(seen.on)})." if seen else "."))
@@ -441,15 +458,30 @@ def guide_notes(row: dict) -> List[str]:
     return notes
 
 
-def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict]) -> List[dict]:
-    """The status page's line for each station: its feed, and its programme schedule under "guide".
+def picking_now(st: Station, on_now: Optional[Callable[[Station, float], Optional[dict]]], at: float) -> str:
+    """Who picks the music on `st` at `at` (picking.py). `on_now` is `schedule.Guide.on_now`; with
+    none, or one that goes wrong, only what holds at every hour is said. The day is UTC's, which
+    matters only on the day a record grows too old."""
+    try:
+        show = on_now(st, at) if on_now else None
+    except Exception:
+        show = None
+    return picking.now(st.name, show, datetime.fromtimestamp(at, timezone.utc).date())
+
+
+def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict],
+              on_now: Optional[Callable[[Station, float], Optional[dict]]] = None,
+              at: Optional[float] = None) -> List[dict]:
+    """The status page's line for each station: its feed, who picks its music now under "picking"
+    (`picking_now`, as of `at`), and its programme schedule under "guide".
     `healths` are the stations' `health_row`s in the same order, and `guide_healths` is what
     `schedule.Guide.health` gives."""
     guides = {row["slot"]: row for row in guide_healths}
+    at = time.time() if at is None else at
     feeds = []
     for st, row in zip(stations, healths):
         feed = {**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
-                "notes": feed_notes(st)}
+                "notes": feed_notes(st), "picking": picking_now(st, on_now, at)}
         guide = guides.get(st.slot)
         if guide:
             feed["guide"] = {**{k: guide[k] for k in ("state", "source", "scraped", "shows", "good", "error")},

@@ -66,6 +66,19 @@
   animation: face-steam 1s ease-in-out infinite alternate;
 }
 
+.face-clapstick {
+  transform-origin: 8px 39px;
+  transform: rotate(-12deg);
+}
+
+[data-sing] .face-clapstick {
+  animation: face-clap 0.5s cubic-bezier(0.6, 0, 1, 1) infinite alternate;
+}
+
+[data-sing] .face-drip {
+  animation: face-drip 1.2s ease-in infinite;
+}
+
 [data-dance="breathe"] {
   animation: face-breathe 0.8s ease-in-out infinite alternate;
 }
@@ -190,6 +203,28 @@
   to {
     transform: translateY(-6px);
     opacity: 0.4;
+  }
+}
+
+@keyframes face-clap {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes face-drip {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(8px);
   }
 }
 

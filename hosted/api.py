@@ -192,10 +192,11 @@ class Api:
         kept = self._kept_stations()
         healths = [live.health_row(st, (kept.get(st.name) or {}).get("entry"), (kept.get(st.name) or {}).get("health"))
                    for st in self.stations]
+        guide, now = self._guide(), self.clock()
         # no `updates`: nothing here updates itself. No streamers: there is no house.
-        return {"now": self.clock(), "version": {**self.built, **self.version()},
+        return {"now": now, "version": {**self.built, **self.version()},
                 "https": {"enabled": True, "mode": "proxy", "port": None, "url": "", "expires": None, "error": ""},
-                "feeds": live.feed_rows(self.stations, healths, self._guide().health()),
+                "feeds": live.feed_rows(self.stations, healths, guide.health(), guide.on_now, now),
                 "streamers": [], "switching": None,
                 "youtube": {"connected": False, "auth_expired": False, "playlist_name": "", "saved": 0,
                             "waiting": 0}}

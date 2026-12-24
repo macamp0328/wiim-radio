@@ -151,7 +151,8 @@ One head for each station (`features/screensaver/faces/`), drawn in a 100 unit b
 own gradient (the key face's, at its hue), ink outline 2 px (0.6% of the map when larger), 27 px
 wide (8% of the map when larger), 32 on air (11.6%) and 38 tuning. No border or blob behind it; the
 one on air has a white and ink ring. Only the singing face moves, by its head's own dance (and the
-bat's wings, the sun's rays, the bell's clapper, the coffee's steam). "Reduce motion" and `still`
+bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
+clapperboard's stick). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
 
 ### The listener number by a station
@@ -171,6 +172,33 @@ move apart by the least that brings one of those to the tray's foot. CSS works i
 open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter, so nothing moves
 when a station starts or stops (#189). Where the stations do not all fit, the tray then grows only as
 far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+
+### Bigger keys, on a dial
+
+One key to a row (#346, `features/keys/keys.css`, from "Big keys"). The height of the page picks one of three:
+
+| Page | Key | Name, one line / two | City | Song box | Logo |
+| --- | --- | --- | --- | --- | --- |
+| under 700 px | 142 px, one every 172 | 30 / 20 px | 20 px | 22 px, one line of song | 44 px |
+| from 700 px | 168 px, one every 200 | 30 / 20 px | 20 px | 22 px, two lines | 44 px |
+| from 800 px | 196 px, one every 230 | 36 / 26 px | 22 px | 25 px, two lines | 58 px |
+
+At most 760 px wide. The scale is ink: a 24 px line at each station and ten steps between, scrolling with the
+keys; the needle stands still at half of `--tray-h`, whatever the strip does (#189). A key leaves the
+middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of its strength, driven by the scroll. A
+phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
+song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
+list, its peeking row cut as above.
+
+A finger turns it by `turn.ts`: a flick coasts for 320 ms of its speed, eases out (power 2.6, 1.1 s at most) and ends on a
+station. Each station that comes to the needle flicks it by 15 degrees and gives a 10 ms buzz; the one it stops at grows by 3% and
+back in 260 ms. A long title is held 2.4 s a line and rolls on in 360 ms.
+While the page is zoomed in with two fingers the dial leaves a finger alone, and it moves the page.
+
+With the bigger keys everything else is larger by `--up`: 1.125, and 1.06 under 340 px wide. The header has its own,
+`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. The parts take it as `zoom` (`shell.css`), so a
+rule inside them keeps its plain sizes, and a height of theirs that is used outside them is times `--up`. The map's drawing and the
+screensaver do not take it.
 
 ### A name on a key
 

@@ -20,9 +20,10 @@
     100dvh -
     var(--edge-top) -
     var(--edge-bottom) -
-    var(--header-h) -
-    var(--strip-open) -
-    var(--bottom-h) -
+    var(--header-h) *
+    var(--up-head) -
+    (var(--strip-open) + var(--bottom-h)) *
+    var(--up) -
     3 *
     var(--space-4) -
     2 *
@@ -125,6 +126,23 @@
 
 .shell-engine .stub {
   display: none;
+}
+
+/* Larger, with the bigger keys (#346). The tray is not here: its keys have sizes of their own. */
+.shell-header {
+  zoom: var(--up-head);
+}
+
+.shell-strip,
+.shell-bottom,
+.corner-stop:not([data-saver]) > *,
+.shell-side > :where(:not(:has(.map))),
+.shell-overlay > .screen:where(:not([data-bare]):not(:has(.map))),
+.shell-overlay > .screen:has(.map) > :not(.screen-body),
+.sheet-body,
+.sheet-close,
+.toast {
+  zoom: var(--up);
 }
 
 /* A screen stacks over the deck and covers it. */
@@ -267,8 +285,10 @@
       100dvh -
       var(--edge-top) -
       var(--edge-bottom) -
-      var(--header-h) -
-      var(--bottom-h) -
+      var(--header-h) *
+      var(--up-head) -
+      var(--bottom-h) *
+      var(--up) -
       2 *
       var(--deck-gap) -
       2 *
@@ -276,8 +296,9 @@
     );
     /* the strip stands beside the header and the top of the tray */
     grid-template-rows:
-      var(--header-h) calc(var(--strip-open) - var(--header-h) - var(--deck-gap))
-      minmax(0, 1fr) var(--bottom-h);
+      calc(var(--header-h) * var(--up-head))
+      calc(var(--strip-open) * var(--up) - var(--header-h) * var(--up-head) - var(--deck-gap))
+      minmax(0, 1fr) calc(var(--bottom-h) * var(--up));
     row-gap: var(--deck-gap);
     column-gap: var(--space-4);
     padding-block: var(--edge-top) var(--edge-bottom);
@@ -320,7 +341,7 @@
   }
 
   .shell[data-wide="true"] .sheet-window {
-    top: calc(var(--edge-top) + var(--strip-open) + var(--deck-gap));
+    top: calc(var(--edge-top) + var(--strip-open) * var(--up) + var(--deck-gap));
   }
 
   .shell[data-wide="true"] .sheet {
@@ -328,7 +349,8 @@
       100dvh -
       var(--edge-top) -
       var(--edge-bottom) -
-      var(--strip-open) -
+      var(--strip-open) *
+      var(--up) -
       var(--deck-gap) -
       4px
     );
@@ -347,15 +369,22 @@
  * the end of their back keys.
  */
 .shell[data-stop="5"] {
-  --stop-w: calc((min(100vw, 560px) - 2 * var(--space-3) - 32px) / 5);
+  --stop-out: calc((min(100vw, 560px) - 2 * var(--space-3) - 32px * var(--up)) / 5);
 }
 
 .shell[data-stop="4"] {
-  --stop-w: calc((min(100vw, 560px) - 2 * var(--space-3) - 25px) / 4);
+  --stop-out: calc((min(100vw, 560px) - 2 * var(--space-3) - 25px * var(--up)) / 4);
 }
 
 .shell[data-wide="true"][data-stop] {
-  --stop-w: 96px;
+  --stop-out: calc(96px * var(--up));
+}
+
+/* The same, as it is said inside a part that is larger by --up. */
+.shell[data-stop] {
+  --stop-w: calc(var(--stop-out) / var(--up));
+  --stop-foot: calc(var(--edge-bottom) / var(--up));
+  --stop-side: calc(var(--space-3) / var(--up));
 }
 
 .corner-stop {
@@ -424,13 +453,21 @@
   transition: translate 3s ease-in-out;
 }
 
+/* The screensaver is not larger with the bigger keys, so there it is said as it is. */
+.shell[data-stop] .screen[data-bare],
+.shell[data-stop] .corner-stop[data-saver] {
+  --stop-w: var(--stop-out);
+  --stop-foot: var(--edge-bottom);
+  --stop-side: var(--space-3);
+}
+
 /* The back keys end short of it, level with it. */
 .shell[data-stop] :is(.shell-overlay, .wide-cover) .screen-back {
   align-self: stretch;
   width: auto;
   height: 46px;
-  margin: auto calc(var(--stop-w) + 7px + var(--space-3) + 2px - var(--space-4))
-    calc(var(--edge-bottom) + 16px - var(--space-4)) 0;
+  margin: auto calc(var(--stop-w) + 7px + var(--stop-side) + 2px - var(--space-4))
+    calc(var(--stop-foot) + 16px - var(--space-4)) 0;
 }
 
 .shell[data-stop] :is(.shell-overlay, .wide-cover) .key.saver-back {
@@ -443,10 +480,11 @@
 .shell[data-wide="false"][data-stop] .sheet {
   max-height: calc(
     100dvh -
-    66px -
+    var(--under-head) -
     env(safe-area-inset-top) -
     var(--edge-bottom) -
-    var(--bottom-h) -
+    var(--bottom-h) *
+    var(--up) -
     12px
   );
 }
@@ -454,7 +492,7 @@
 /* Where the page's one toast appears. */
 .toast-host {
   position: fixed;
-  top: calc(66px + env(safe-area-inset-top));
+  top: calc(var(--under-head) + env(safe-area-inset-top));
   left: 50%;
   z-index: var(--z-toast);
   display: flex;

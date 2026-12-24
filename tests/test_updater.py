@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from house import dashboard                 # noqa: E402
 from house import service                   # noqa: E402
+from release_repos import sealed_env        # noqa: E402
 
 
 class UpdaterTestCase(unittest.TestCase):
@@ -264,7 +265,8 @@ class BareCopyTests(unittest.TestCase):
         listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                                 capture_output=True)
         self.assertEqual(listed.returncode, 0, listed.stderr)
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != service.HOSTED}
+        env = sealed_env()                                  # the copy's tests push only to folders of their own (#348)
+        env.pop(service.HOSTED, None)
         with tempfile.TemporaryDirectory(prefix="onair-bare-") as copy:
             for name in filter(None, listed.stdout.decode().split("\0")):
                 source, target = ROOT / name, Path(copy) / name

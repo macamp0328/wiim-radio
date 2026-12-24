@@ -182,6 +182,52 @@ describe('a wide window', () => {
     await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
     expect(region('Signal map')).toHaveFocus();
   });
+
+  it('closes More with the key that opened it, and Back cannot reopen it', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    expect(moreKey()).toHaveAttribute('aria-expanded', 'false');
+    await follow(moreKey());
+    expect(moreKey()).toHaveAttribute('aria-expanded', 'true');
+    expect(moreKey()).toHaveAttribute('data-latched', 'true');
+    expect(within(region('More')).getByRole('link', { name: 'Back to the deck' })).toBeVisible();
+
+    await follow(moreKey());
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/');
+    expect(screen.queryByRole('region', { name: 'More' })).toBeNull();
+    expect(moreKey()).toHaveAttribute('aria-expanded', 'false');
+    expect(moreKey()).toHaveFocus();
+
+    await follow(moreKey());
+    expect(region('More')).toHaveFocus();
+  });
+
+  it('takes one step back when the key is pressed twice in a hurry', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    const back = vi.spyOn(window.history, 'back');
+    page();
+    await follow(moreKey());
+    await toNewAddress(() => {
+      moreKey().click();
+      moreKey().click();
+    });
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('goes from a screen under More back to More, and then closes it', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    page();
+    await follow(moreKey());
+    await follow(within(region('More')).getByRole('link', { name: /^Signal map/ }));
+    expect(moreKey()).toHaveAttribute('aria-expanded', 'false');
+    await follow(moreKey());
+    expect(region('More')).toBeInTheDocument();
+    await follow(moreKey());
+    expect(window.location.hash).toBe('#/');
+  });
 });
 
 describe('a list up beside the deck', () => {
