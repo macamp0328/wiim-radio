@@ -6,12 +6,15 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { GuideStation, Show, StationRow } from '../../api';
 import { showName, sounds, useOnAir, useServerClock } from '../../api';
 import { Panel, stationStyle } from '../../theme';
-import { shortName, songBox } from '../keys/what';
+import { ems, shortName, songBox } from '../keys/what';
 import './guide-list.css';
 import { endOf, isOn, shortClock, showCard } from './scale';
 import { useAskForGuide } from './useAskForGuide';
 
 const named = (show: Show) => (show.usual ? 'usually ' : '') + showName(show);
+
+// The most that fits on one line of the name column, in ems ("The Current" does).
+const ONE_LINE = 6;
 
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
@@ -122,12 +125,17 @@ export function GuideList() {
                   aria-expanded={isOpen}
                   aria-controls={isOpen ? card : undefined}
                   onClick={() => {
+                    // While the schedule is read there is nothing to open yet.
+                    if (!block.card.length) return;
                     setOpen(isOpen ? null : row.name);
                     // Said once, as it opens: not the minutes left, which would be read out again.
                     setSaid(isOpen ? '' : `${shortName(row.name)}: ${block.card.join('. ')}`);
                   }}
                 >
-                  <span className="guide-block-station">
+                  <span
+                    className="guide-block-station"
+                    data-long={ems(shortName(row.name)) > ONE_LINE || undefined}
+                  >
                     <span>{shortName(row.name)}</span>{' '}
                     {state ? <em>{state === 'playing' ? 'On air' : 'Tuning'}</em> : null}
                   </span>{' '}

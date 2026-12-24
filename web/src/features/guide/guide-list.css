@@ -132,6 +132,15 @@
   overflow-wrap: anywhere;
 }
 
+/* A name of two lines (104.5 Dave FM): the tag follows its last word, or the block would cut it. */
+.guide-block-station[data-long] {
+  display: block;
+}
+
+.guide-block-station[data-long] em {
+  display: inline-block;
+}
+
 .guide-block-station em {
   padding: 0 3px;
   border-radius: 4px;
