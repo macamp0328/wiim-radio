@@ -346,6 +346,16 @@
   .shell[data-wide="true"] {
     --side-width: clamp(248px, 100vw - 370px, 300px);
   }
+
+  /* Last 10 opened on the map, which covers the window here: the paper ends above Stop. It starts
+     at the top, the strip it otherwise lies under being covered too. */
+  .shell[data-wide="true"][data-stop] .sheet-window {
+    top: var(--edge-top);
+  }
+
+  .shell[data-wide="true"][data-stop] .sheet {
+    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - var(--bottom-h) - 12px);
+  }
 }
 
 /*
