@@ -79,8 +79,10 @@ interface Found {
 
 function declarations(): Found[] {
   const found: Found[] = [];
-  // The benches are pages for builders, and fonts.css names the faces themselves.
-  for (const file of files('.css').filter((f) => !/bench\.css$|fonts\.css$/.test(f))) {
+  // The benches and the page of button sounds (#190) are for builders, and fonts.css names the
+  // faces themselves.
+  const radio = (f: string) => !/bench\.css$|fonts\.css$|^theme\/button-sounds\//.test(f);
+  for (const file of files('.css').filter(radio)) {
     for (const [, selector, body] of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
       for (const [, property, value] of (body as string).matchAll(
         /(?:^|[;\s])(font(?:-size|-family)?)\s*:\s*([^;]+)/g,
