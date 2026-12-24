@@ -65,8 +65,17 @@
   height: var(--header-h);
 }
 
+.shell-size {
+  margin-left: auto;
+}
+
+/* where the header has no room for the one before it (features/keys/size.css) */
 .shell-more {
   margin-left: auto;
+}
+
+.shell-size + .shell-more {
+  margin-left: 0;
 }
 
 .shell-switch {

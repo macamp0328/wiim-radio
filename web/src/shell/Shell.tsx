@@ -67,6 +67,9 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
         <div className="shell-slot shell-light" data-slot="light">
           <features.light warming={lock.busy || undefined} />
         </div>
+        <div className="shell-slot shell-size" data-slot="size-key" inert={shut}>
+          <slots.sizeKey />
+        </div>
         <div className="shell-slot shell-more" data-slot="more-key" inert={shut}>
           <slots.moreKey />
         </div>
@@ -183,7 +186,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
 /**
  * The frame of the whole page. It owns every slot, so a feature never edits it:
  *
- *   header      light (left), More key, House or This phone switch (right)
+ *   header      light (left), bigger keys, More key, House or This phone switch (right)
  *   deck        the tray of station keys, the strip, the row of bottom keys
  *   engine      a layer over the deck for the player and the tuning-in show
  *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the column of

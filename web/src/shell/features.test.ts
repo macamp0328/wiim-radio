@@ -29,9 +29,10 @@ describe('feature folders', () => {
 });
 
 describe('named slots', () => {
-  it('are the two header pieces that belong to features: the More key and the switch', () => {
-    expect(Object.keys(slots).sort()).toEqual(['moreKey', 'playerSwitch']);
+  it('are the header pieces that belong to features: bigger keys, the More key and the switch', () => {
+    expect(Object.keys(slots).sort()).toEqual(['moreKey', 'playerSwitch', 'sizeKey']);
     expect(typeof slots.moreKey).toBe('function');
+    expect(typeof slots.sizeKey).toBe('function');
     expect(typeof slots.playerSwitch).toBe('function');
   });
 });
