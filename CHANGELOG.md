@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v130 (24 Dec 2026): The More key opens and closes
+
+- Changed: on a wide window the More key stays down while More is open beside the deck, and
+  pressing it again closes More. "Back to the deck" is still there (#361).
+
 ## v129 (24 Dec 2026): A running score for "now playing"
 
 - New: GitHub listens to each station whose stream names its songs for 40 minutes a day, at an hour that moves from day to day, and keeps a score for every station in one issue labelled `accuracy`. It adds a comment when a station falls a full grade (#273).
