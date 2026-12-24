@@ -66,9 +66,18 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("delay", "delay",
           "Seconds the audio stream runs behind the feed's clock. Shifts the pie and the times in the last 10.",
           None, UNKNOWN, observed=True, read_by="nowplaying.now_playing; the status page"),
+    Trait("named_early", "early",
+          "Whether the feed names a song before its sound has reached a listener. Then the title waits for the "
+          "song's start, `delay` included, and the one before it stays up. It needs a measured delay.",
+          (YES, NO), NO, read_by="nowplaying.now_playing"),
     Trait("timing", "timing",
-          "What the feed says about a song's timing: its start and length, its start only, or neither.",
-          ("start_and_length", "start_only", "none", UNKNOWN), UNKNOWN, read_by="the status page"),
+          "What the feed says about a song's timing: its start and length, one of the two only, or neither.",
+          ("start_and_length", "start_only", "length_only", "none", UNKNOWN), UNKNOWN,
+          read_by="nowplaying.fetch_icy, which reads the length beside a stream's title; the status page"),
+    Trait("longest_piece", "longest",
+          "For titles in a stream that come with no length: the most minutes one stays on the card while the "
+          "stream still names it. Empty where it leaves after the usual five.",
+          None, "", read_by="live.is_over"),
     Trait("artist_is", "artist",
           "Who the feed means by a piece's artist: the performer, or the composer (classical music).",
           ("performer", "composer"), "performer", read_by="art.subject, which looks no art up for a composer"),
@@ -181,9 +190,13 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
             out.append(f"{name} cannot be {plain!r}; it is one of {', '.join(trait.values)}")
         if name == "delay" and (isinstance(plain, bool) or not (isinstance(plain, (int, float)) or plain in (UNKNOWN, NOT_APPLICABLE))):
             out.append(f"delay cannot be {plain!r}; it is a number of seconds, {UNKNOWN!r} or {NOT_APPLICABLE!r}")
+        if name == "longest_piece" and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or plain <= 0):
+            out.append(f"longest_piece cannot be {plain!r}; it is a number of minutes")
         out += _look_problems(name, plain)
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
+    if value(stated, (), "named_early") == YES and not isinstance(value(stated, (), "delay"), (int, float)):
+        out.append("named_early needs a measured delay: how long the title waits")
     if value(stated, [b for b in bundles if b in BUNDLES], "guide") == "spinitron" and not value(stated, (), "spinitron"):
         out.append("the spinitron guide needs the spinitron trait, the station's call sign there")
     return out
@@ -217,7 +230,7 @@ def _look_problems(name: str, plain: Any) -> List[str]:
 
 # ---- the grid ----------------------------------------------------------------
 _BRIEF = {"": ".", NO: ".", UNKNOWN: "?", NOT_APPLICABLE: "n/a", NOT_SEEN: "not seen",
-          "start_and_length": "start+length", "start_only": "start", "artist-title": ".",
+          "start_and_length": "start+length", "start_only": "start", "length_only": "length", "artist-title": ".",
           "title-artist": "title first", "title-by-artist": "by", "composer-work": "composer"}
 
 

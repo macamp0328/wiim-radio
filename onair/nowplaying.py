@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from onair import guest
 from onair.stations import Station
@@ -127,7 +127,13 @@ class AdvertAgain(Exception):
 
 
 def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
-    """Return the StreamTitle from a Shoutcast/Icecast stream, or "" if it sends none.
+    """The title alone, as `read_icy` finds it."""
+    return read_icy(url, timeout, sit_through)[0]
+
+
+def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[str, str]:
+    """Return the StreamTitle from a Shoutcast/Icecast stream and the StreamUrl beside it, "" for either
+    it does not send.
 
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
@@ -143,7 +149,7 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
     with urllib.request.urlopen(req, timeout=timeout, context=_TLS) as r:
         interval = int(r.headers.get("icy-metaint") or 0)
         if not interval:
-            return ""
+            return "", ""
         blocks, in_advert = 0, False
         while blocks < 2 or in_advert:
             if in_advert and time.monotonic() > end:
@@ -163,9 +169,15 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
                         raise AdvertAgain()
                     in_advert = True
                     continue
-                m = re.search(r"StreamTitle='(.*?)';", said)
-                return m.group(1).strip() if m else ""
-    return ""
+                title, beside = (re.search(rf"{key}='(.*?)';", said) for key in ("StreamTitle", "StreamUrl"))
+                return title.group(1).strip() if title else "", beside.group(1).strip() if beside else ""
+    return "", ""
+
+
+def parse_icy_length(beside: str) -> Info:
+    """The song's length out of a StreamUrl such as 'isrc=USEE10607346&label=Strut&duration=00:07:18' (WNCU)."""
+    m = re.search(r"(?:^|&)duration=(\d+(?::\d\d){1,2})(?:&|$)", beside)
+    return _timing(None, clock_seconds(m.group(1)) if m else None)
 
 
 def _between_quotes(text: str) -> str:
@@ -215,6 +227,9 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
         return parse_composer_work(text)
     if len(parts) < 2:
         return {"title": text}
+    if order == "title-artist" and len(parts) > 3:
+        # the title has the separator in it ('Haven't You Heard - 12" Version'), so count from the end (#320)
+        return {"title": " - ".join(parts[:-2]), "artist": parts[-2], "album": parts[-1]}
     if order == "title-artist":
         return {"title": parts[0], "artist": parts[1], "album": parts[2] if len(parts) > 2 else None}
     return {"artist": parts[0], "title": " - ".join(parts[1:])}
@@ -222,8 +237,9 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
 
 def fetch_icy(st: Station) -> Info:
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
-        text = read_icy_title(st.url, sit_through=waits_for_advert(st))
-    return parse_icy(text, st.trait("stream_text_order"))
+        text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
+    info = parse_icy(text, st.trait("stream_text_order"))
+    return {**info, **parse_icy_length(beside)} if info.get("artist") and st.trait("timing") == "length_only" else info
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
@@ -388,6 +404,9 @@ def fetch_current(st: Station) -> Info:
     return info
 
 
+EARLIER = 3         # plays before the newest that are enough to find the one being heard among
+
+
 def parse_wxpn(rows: list, tz: str = "") -> Info:
     """Song start times here are the station's local time, hence `tz`."""
     if not rows:
@@ -402,7 +421,8 @@ def parse_wxpn(rows: list, tz: str = "") -> Info:
 
 
 def fetch_wxpn(st: Station) -> Info:
-    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia (its `feed_zone`)."""
+    """WXPN publishes one JSON playlist per day, named by the date in Philadelphia (its `feed_zone`),
+    newest first. The few before the newest come with it as `earlier`: see `as_heard`."""
     try:
         from zoneinfo import ZoneInfo
         now = datetime.now(ZoneInfo(st.trait("feed_zone")))
@@ -412,8 +432,10 @@ def fetch_wxpn(st: Station) -> Info:
     fetched, last_error = False, None
     for day in (now, now - timedelta(days=1)):   # just after midnight today's file can be empty
         try:
-            info = parse_wxpn(http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json"),
-                              st.trait("feed_zone"))
+            rows = http_json(f"https://origin.xpn.org/utils/playlist/json/{day:%Y-%m-%d}.json")
+            info = parse_wxpn(rows, st.trait("feed_zone"))
+            if info:
+                info["earlier"] = [parse_wxpn([row], st.trait("feed_zone")) for row in rows[1:EARLIER + 1]]
             fetched = True
         except Exception as e:
             last_error = e
@@ -694,14 +716,49 @@ def with_show(info: Info, show: str) -> Info:
     return {**info, "show": show}
 
 
+def as_heard(answers: List[Info], at: float) -> Info:
+    """Of a feed's plays, newest first, the one a listener hears at `at`: the newest that has begun by
+    then, its start already moved by the station's `delay`. Those still to be heard come with it as
+    `coming`, the soonest first, for live.py to put on when their time comes. With no start time
+    there is nothing to wait for."""
+    coming: List[Info] = []
+    for info in answers:
+        if (info.get("started") or 0) <= at:
+            return {**info, "coming": coming} if coming else info
+        coming.insert(0, info)
+    return {"note": NOTHING, "coming": coming}
+
+
 def now_playing(st: Station) -> Info:
-    """Look up one station and normalise the result. Raises if the feed is unreachable."""
-    info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
+    """Look up one station and normalise the result. Raises if the feed is unreachable. Where the feed
+    names a song before it is heard (the `named_early` trait), the answer is the song being heard, with
+    what is `coming` beside it."""
+    said = dict(FEEDS[st.feed](st) or {})
+    earlier = said.pop("earlier", [])
+    if st.trait("named_early") != YES:
+        return _with_length(_shifted(st, said))
+    info = as_heard([_shifted(st, one) for one in [said, *earlier]], time.time())
+    if info.get("coming"):
+        info["coming"] = [_with_length(one) for one in info["coming"]]
+    return _with_length(info)
+
+
+def _shifted(st: Station, said: Info) -> Info:
+    """One answer of a feed, normalised, its start moved to when it is heard."""
+    info = {k: v for k, v in said.items() if v}
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
             info = _between_songs(info["show"])
         else:
             info = {"note": NOTHING}
+    delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
+    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
+        info["started"] += delay        # the feed's clock runs ahead of what the house hears
+    return info
+
+
+def _with_length(info: Info) -> Info:
+    """The same with the song's length looked up, where the feed gives a start and no length."""
     if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
             and info.get("kind") != PROGRAMME):
         try:
@@ -713,7 +770,4 @@ def now_playing(st: Station) -> Info:
         genre = song_genre(info["artist"], info["title"])
         if genre:
             info["genre"] = genre
-    delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
-    if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
-        info["started"] += delay        # the feed's clock runs ahead of what the house hears
     return info

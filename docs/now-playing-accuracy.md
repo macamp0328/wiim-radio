@@ -10,7 +10,7 @@ Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.c
 - **WXPN is the other way round:** its card names the next song about a minute before the listener hears it.
 - **WFMT drops a long work after five minutes** while it is still playing.
 
-## How it works today
+## How it worked when this was measured
 
 1. **Each station has one source of song information** (`onair/stations.py`): its own JSON feed or playlist page (KUTX, KEXP, WWOZ, WXYC, The Current, WUNC, WYEP, Dave FM, WXPN, the Spinitron stations), or the titles inside its stream (WFMU, WFMT, WKCR, WNCU, WNXP).
 2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Stream titles, the Spinitron pages and WXYC's feed are asked at most once a minute. Programme guides are read again every 30 minutes, or every 6 hours for a weekly pattern.
@@ -132,6 +132,20 @@ Gains are expected, not measured. Each is a choice for Miles.
   before it connects. Expected: about what the Mac has on a day without deploys, and after a deploy nothing for
   up to half an hour. That evening's rounds, played again in a test, went from 8% to 60%. To measure:
   `watch --minutes 40 --stations WNXP`, begun more than half an hour after the last deploy.
+- **WXPN's titles wait for their sound.** The delay was 160 seconds and not 40: all ten songs timed were heard 159 to
+  160 seconds after the feed's start time. A title is now put on at that second, on the Mac and the public site alike,
+  whether or not the feed is looked at just then, and it leaves at the right time too. Expected: card changes at about
+  0 to +10 s in place of -56 s, and most of the 14% "nothing up" gone, since that came from songs taken off two
+  minutes too soon. To measure: `watch --minutes 40 --stations WXPN`.
+- **WFMT's works stay up while the stream names them,** 90 minutes at most. The stream is looked at once a minute, so
+  one goes within about a minute of the next title, or 3 minutes after the last look that worked. The other stations
+  read from their stream keep the 5 minutes: their songs are shorter, and a title left up while a DJ talks would be
+  wrong (WNXP's stream named a 3 minute song for almost 7). Expected: most of the 66% "nothing up" gone. To measure:
+  `watch --minutes 40 --stations WFMT`, several rounds, since a round has two or three works.
+- **WNCU's artist is counted from the end of the line, and its songs run for the length the stream gives** (#320).
+  Expected: no more `12" Version` as an artist, long songs up to their end, and short ones gone sooner. The tool
+  reads the line in the same way, so look at the names yourself; the share of time with "nothing up" (10%) is the
+  number to watch: `watch --minutes 40 --stations WNCU`.
 
 ## What more hours would add
 

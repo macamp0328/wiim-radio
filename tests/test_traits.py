@@ -38,10 +38,10 @@ KNOWN = {
     "WUNC 91.5": (91.5, "n/a", "none", "sometimes", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
     "KXLU 88.9": (88.9, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "kxlu", "unknown"),
     "WYEP 91.3": (91.3, 75, "start_and_length", "not_seen", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
-    "WNCU 90.7": (90.7, "n/a", "none", "not_seen", "title-artist", "performer", "no", "", "wncu", "unknown"),
+    "WNCU 90.7": (90.7, "n/a", "length_only", "not_seen", "title-artist", "performer", "no", "", "wncu", "unknown"),
     "104.5 Dave FM": (104.5, "unknown", "start_only", "unknown", "artist-title", "performer", "no", "SecureNet Systems", "one_programme", "unknown"),
     "WMSE 91.7": (91.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "wmse", "unknown"),
-    "WXPN 88.5": (88.5, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
+    "WXPN 88.5": (88.5, 160, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
     "KALX 90.7": (90.7, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "spinitron", "unknown"),
     "WNXP 91.1": (91.1, "n/a", "none", "sometimes", "artist-title", "performer", "no", "", "wnxp", "unknown"),
     "KCRW Eclectic24": (89.9, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "", "one_programme", "unknown"),
@@ -138,7 +138,18 @@ class LineupTraitTests(unittest.TestCase):
         for st in EVERY:
             if st.feed == "icy":
                 self.assertEqual(st.observation("stream_text").value, "song", st.name)
-                self.assertEqual((st.trait("timing"), st.trait("delay"), st.trait("scraped")), ("none", traits.NOT_APPLICABLE, traits.NO), st.name)
+                self.assertIn(st.trait("timing"), ("none", "length_only"), st.name)
+                self.assertEqual((st.trait("delay"), st.trait("scraped")), (traits.NOT_APPLICABLE, traits.NO), st.name)
+
+    def test_only_a_station_with_a_measured_delay_can_hold_its_titles_back(self):
+        self.assertEqual([st.name for st in EVERY if st.trait("named_early") == YES], [named("WXPN").name])
+        self.assertIn("named_early needs a measured delay", traits.problems({"named_early": YES})[0])
+        self.assertEqual(traits.problems({"named_early": YES, "delay": Seen(70, "2026-12-18")}), [])
+
+    def test_long_pieces_are_given_in_minutes(self):
+        self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named("WFMT").name])
+        for wrong in (0, -5, "long", True):
+            self.assertIn("longest_piece cannot be", traits.problems({"longest_piece": wrong})[0])
 
     def test_a_call_sign_on_spinitron_is_the_same_for_the_songs_and_the_guide(self):
         for st in EVERY:
@@ -182,7 +193,7 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
 
     def test_stream_text_is_read_in_the_station_s_order(self):
         text = "Giant Steps - Pat Metheny Trio"
-        with mock.patch.object(np, "read_icy_title", return_value=text):
+        with mock.patch.object(np, "read_icy", return_value=(text, "")):
             self.assertEqual(np.fetch_icy(station(traits={"stream_text_order": "title-artist"}))["artist"], "Pat Metheny Trio")
             self.assertEqual(np.fetch_icy(station())["artist"], "Giant Steps")
 
@@ -203,7 +214,7 @@ class RulesAskAboutTraitsTests(unittest.TestCase):
     def test_wxpn_times_are_read_in_the_station_s_zone(self):
         rows = [{"artist": "Blondie", "song": "Call Me", "timeslice": "2026-12-18 12:45:54"}]
         with mock.patch.object(np, "http_json", return_value=rows):
-            self.assertEqual(np.fetch_wxpn(named("WXPN"))["started"], 1797615954)
+            self.assertEqual(np.fetch_wxpn(named("WXPN"))["started"], 1797615954)     # its delay is not in yet
             self.assertNotIn("started", np.fetch_wxpn(station()))      # zone unknown: no guessing
 
 

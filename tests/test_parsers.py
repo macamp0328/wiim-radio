@@ -66,6 +66,35 @@ class IcyTests(unittest.TestCase):
     def test_ad_break_placeholder(self):
         self.assertEqual(np.parse_icy("THIS STATION WILL CONTINUE AFTER THIS BREAK"), {"note": "Station break"})
 
+    def test_a_version_is_not_the_artist(self):
+        # as WNCU sent it on 23 Dec 2026 (#320)
+        self.assertEqual(np.parse_icy('Haven\'t You Heard - 12" Version - Patrice Rushen - Pizzazz (Remastered)', "title-artist"),
+                         {"title": 'Haven\'t You Heard - 12" Version', "artist": "Patrice Rushen", "album": "Pizzazz (Remastered)"})
+        self.assertEqual(np.parse_icy("Song - Remix - Live - Band - Album", "title-artist")["artist"], "Band")
+        self.assertEqual(np.parse_icy("Song - Band", "title-artist"), {"title": "Song", "artist": "Band", "album": None})
+
+    def test_the_length_beside_a_title(self):
+        self.assertEqual(np.parse_icy_length("isrc=USEE10607346&label=Strut&duration=00:07:18"), {"duration": 438})
+        self.assertEqual(np.parse_icy_length("isrc=X&label=A&B&duration=04:05"), {"duration": 245})
+        for text in ("", "isrc=&label=&duration=", "duration=00:00:00", "duration=soon", "https://example.org/?noduration=00:01:00"):
+            self.assertEqual(np.parse_icy_length(text), {}, text)
+
+    def test_only_a_station_that_says_so_has_its_length_read(self):
+        said = ("Boombox - Kris Funn - Cornerstore", "isrc=X&duration=00:05:00")
+        for timing, length in (("length_only", 300), ("none", None)):
+            st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
+                         traits={"timing": timing, "stream_text_order": "title-artist"})
+            with mock.patch.object(np, "read_icy", return_value=said):
+                self.assertEqual(np.now_playing(st).get("duration"), length)
+
+    def test_the_stream_s_two_texts_are_read_together(self):
+        said = b"StreamTitle='It's On - A - B';StreamUrl='isrc=X&duration=00:05:00';"
+        size = -(-len(said) // 16)
+        stream = io.BytesIO(b"audio..." + bytes([size]) + said.ljust(size * 16, b"\0"))
+        stream.headers = {"icy-metaint": "8"}
+        with mock.patch.object(np.urllib.request, "urlopen", return_value=stream):
+            self.assertEqual(np.read_icy("https://example.org/stream"), ("It's On - A - B", "isrc=X&duration=00:05:00"))
+
     def test_an_advert_marker_is_not_a_song(self):
         self.assertEqual(np.parse_icy("Advert - Advert"), {})
         self.assertEqual(np.parse_icy("ADVERT"), {})

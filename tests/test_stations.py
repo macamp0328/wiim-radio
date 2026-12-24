@@ -74,7 +74,7 @@ class LineupTests(unittest.TestCase):
             self.assertRegex(st.page_quality, r"^\d+k (MP3|AAC)$", st.name)       # what every browser plays
 
     def test_stream_delays_are_plausible(self):
-        # Measured values have all been between 40 and 75 seconds. A slip of the keyboard (700, -70)
+        # Measured values have been between 40 and 75 seconds, and 160 for WXPN. A slip of the keyboard (700, -70)
         # would park every pie at empty or hide it, and nothing else would notice. A station nobody
         # has measured is "unknown", and one whose feed gives no start times is "n/a"; neither is 0.
         measured = 0
@@ -84,7 +84,7 @@ class LineupTests(unittest.TestCase):
                 continue
             measured += 1
             self.assertIsInstance(delay, int, st.name)
-            self.assertTrue(0 < delay <= 150, f"{st.name}: {delay}")
+            self.assertTrue(0 < delay <= 200, f"{st.name}: {delay}")
         self.assertTrue(measured)
 
     def test_every_station_has_artwork_the_app_can_draw(self):

@@ -162,7 +162,7 @@ class Api:
                 on = {}
                 poller._fault(f"{st.name}: the programme guide went wrong", e)
             rows.append(live.station_row(st, item.get("entry"), on, now, item.get("badges") or (),
-                                         poller.cover_of(st, item)))
+                                         poller.cover_of(st, item, now)))
             if counted.get(st.slot):                    # nobody, or not known: the row says nothing
                 rows[-1]["listeners"] = counted[st.slot]
         updated = max((item.get("looked") or 0 for item in kept.values()), default=0)
@@ -183,7 +183,9 @@ class Api:
         st = self.station(slot)
         # songs, or for a station that reports none its programmes: newest first, as on the Mac
         lines = self.store.recent_plays(st.name) or self.store.recent_plays(st.name, history.PROGRAMME)
-        return {"slot": st.slot, "name": st.name, "entries": lines[::-1]}
+        entry = (self._kept_stations().get(st.name) or {}).get("entry")
+        return {"slot": st.slot, "name": st.name,
+                "entries": live.with_song_on(st, entry, lines[::-1], self.clock())}
 
     def guide(self) -> dict:
         return live.guide_payload(self._guide(), self.clock())
@@ -235,7 +237,7 @@ class Api:
 
     def _played(self, station: str, key: str) -> Optional[dict]:
         """The line of the station's log, or its card, that is this song. None when there is none."""
-        card = (((self._kept_stations().get(station) or {}).get("entry") or {}).get("info")) or {}
+        card = (live.as_of((self._kept_stations().get(station) or {}).get("entry"), self.clock()) or {}).get("info") or {}
         lines: List[dict] = self.store.recent_plays(station, limit=SHARE_LOOKS_BACK)
         for line in [card, *reversed(lines)]:
             if (line.get("title") and line.get("kind") != history.PROGRAMME

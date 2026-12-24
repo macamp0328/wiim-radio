@@ -130,13 +130,14 @@ class FeedWordsTests(unittest.TestCase):
 
     def test_notes(self):
         wxpn = " ".join(live.feed_notes(named("WXPN")))
-        for part in ("no song lengths", "40 s behind the feed (measured 18 Dec 2026)",
+        for part in ("no song lengths", "160 s behind the feed (measured 23 Dec 2026)", "waits for its sound",
                      "advert (seen on 2 of 3 looks, 18 Dec 2026)"):
             self.assertIn(part, wxpn)
         self.assertIn("Read from a web page", " ".join(live.feed_notes(named("KXLU"))))
         self.assertIn("Nobody has measured", " ".join(live.feed_notes(named("104.5"))))     # unknown, not 0
         wncu = " ".join(live.feed_notes(named("WNCU")))
-        self.assertIn("no pie", wncu)
+        self.assertIn("song lengths and no start times, so there is no pie", wncu)
+        self.assertIn("no start times, so there is no pie", " ".join(live.feed_notes(named("WNXP"))))
         self.assertNotIn("measured", wncu)                # a delay does not apply, which is not "unknown"
         self.assertNotIn("advert", " ".join(live.feed_notes(named("KUTX"))))               # not seen: nothing to say
 

@@ -357,6 +357,13 @@ class OtherStoreTests(unittest.TestCase):
         self.assertIsNone(self.note(song("One"), NOON + history.FLAP_WINDOW - 1))
         self.assertTrue(self.note(song("One"), NOON + history.FLAP_WINDOW))
 
+    def test_a_long_work_that_flips_back_after_its_end_is_still_one_play(self):
+        self.note(song("Symphony"), NOON)
+        self.note(song("Overture"), NOON + 3000)
+        self.assertIsNone(self.note(song("Symphony"), NOON + 3060))         # an old title for one look
+        self.assertIsNone(self.note(song("Overture"), NOON + 3120))
+        self.assertTrue(self.note(song("Symphony"), NOON + 3000 + history.FLAP_WINDOW))
+
     def test_songs_and_programmes_in_one_list_are_told_apart(self):
         dj = {"title": "Trina Quinn", "kind": "programme"}
         for n, info in enumerate([song("One"), dj, song("One"), dj, song("Two"), dj]):
