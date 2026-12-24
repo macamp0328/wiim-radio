@@ -8,7 +8,8 @@ store of its own (the hosted poller and API). For each station that state is two
 `settle` and `settle_health` return them, with times as ordinary numbers:
 
     entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
-             "song": the last song's title and artist, "since": when that song was first heard}
+             "song": the last song's title and artist, "since": when that song was first heard,
+             "sources": what the feed and the stream have named lately, where both are read (`choose`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
 
@@ -20,7 +21,7 @@ Standard library only.
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from onair import art, badges, history, nowplaying, schedule, traits
 from onair.stations import Station
@@ -31,6 +32,7 @@ STALE_AFTER = 300        # keep showing the last good answer this long when a fe
 SELDOM_SECONDS = 60      # and how long an answer from a source that is asked gently is kept (nowplaying.SELDOM)
 SONG_GRACE = 30          # how long past its end a song stays on the card; a page asks again every 30 s
 TYPICAL_LENGTH = 5 * 60  # what a song with no length at all is taken to run
+SOURCE_SONGS = 4         # of a station's feed and its stream, the last songs each has named, to tell which is behind
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
@@ -44,6 +46,92 @@ def ask(st: Station) -> dict:
         if nowplaying.seldom(st):
             raise
         return nowplaying.now_playing(st)
+
+
+def _is_song(info: dict) -> bool:
+    return bool(info.get("title") and info.get("artist")) and info.get("kind") != nowplaying.PROGRAMME
+
+
+def _named(before: Optional[dict], song: dict, at: float) -> dict:
+    """What a source has named lately, after a look: its last songs, the newest last, when it came to that one,
+    and whether it names it still."""
+    kept = before or {"songs": [], "at": at}
+    if not song:
+        return {**kept, "on": False, "looked": at}
+    songs = kept["songs"]
+    if songs and nowplaying.same_song(songs[-1], song):
+        return {**kept, "on": True, "looked": at}
+    songs = [old for old in songs if not nowplaying.same_song(old, song)]
+    return {"songs": [*songs, {"title": song["title"], "artist": song["artist"]}][-SOURCE_SONGS:], "at": at,
+            "on": True, "looked": at}
+
+
+def _is_behind(source: dict, other: dict) -> bool:
+    """Is the song one source names one that the other has named and gone on from?"""
+    if not source["songs"] or not other["songs"]:
+        return False
+    song = source["songs"][-1]
+    return not nowplaying.same_song(song, other["songs"][-1]) and any(
+        nowplaying.same_song(song, old) for old in other["songs"][:-1])
+
+
+def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tuple[dict, Optional[dict]]:
+    """Whom to believe, where a station's feed and its stream are both read. `answer` is what `ask` gave.
+    Returns the answer to go by, and the "sources" to keep in the entry (`settle`).
+
+    Which of the two is first differs from station to station and through a day, so nothing here goes by
+    a fixed rule. The one that changed last is right: a source that is stuck does not change. But
+    a change to a song that the other has already gone on from is only a late one, and does not count. When both
+    are new to us, the stream is believed. The feed's answer has the album, the art and the times, so it is the one
+    used wherever both name the same song."""
+    heard = dict(answer)
+    song = heard.pop("stream", None)
+    if not nowplaying.reads_both(st):
+        return heard, None
+    entry = previous or {}
+    before = entry.get("sources") or {}
+    was = entry.get("heard") or {}
+    failed = not heard.get("title") and not heard.get("note")
+    named = _is_song(heard)
+    feed = before.get("feed") if failed else _named(before.get("feed"), heard if named else {}, at)
+    feed = feed or {"songs": [], "at": at, "on": False, "looked": at}
+    stream = before.get("stream") if song is None else _named(before.get("stream"), song, at)
+    sources = {"feed": feed, **({"stream": stream} if stream else {})}
+    if not stream or at - stream["looked"] > STILL_NAMED:
+        return _worded_as(was, heard), sources
+    if not stream["on"]:
+        late = named and _is_behind(feed, stream)
+        return (_without_song(heard) if late else _worded_as(was, heard)), sources
+    told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
+    if named and nowplaying.same_song(heard, told):
+        return _worded_as(was, heard), sources
+    if named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]):
+        return heard, sources
+    if _is_song(was) and nowplaying.same_song(was, told):
+        return was, sources                     # the same song still, with all that was learnt about it
+    show = _show_of(heard)
+    return {**told, **({"show": show} if show else {})}, sources
+
+
+def _show_of(info: dict) -> str:
+    """The show an answer names, beside a song or in place of one."""
+    if info.get("kind") != nowplaying.PROGRAMME:
+        return info.get("show") or ""
+    return info["title"] + (f" with {info['artist']}" if info.get("artist") else "")
+
+
+def _without_song(info: dict) -> dict:
+    show = _show_of(info)
+    return nowplaying.with_show({"note": nowplaying.NOTHING}, show)
+
+
+def _worded_as(was: dict, heard: dict) -> dict:
+    """The feed's answer about a song that is on the card already. Where it spells it otherwise than by capitals
+    and accents the card's wording stays, so that the song log does not have one play twice."""
+    key = lambda info: sorted(nowplaying.words(info["title"]) + nowplaying.words(info["artist"]))
+    if _is_song(was) and _is_song(heard) and nowplaying.same_song(was, heard) and key(was) != key(heard):
+        return {**heard, "title": was["title"], "artist": was["artist"]}
+    return heard
 
 
 def with_guide_show(guide: Optional["schedule.Guide"], st: Station, info: dict, at: float) -> dict:
@@ -77,21 +165,25 @@ def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Opti
     return now if now.get("title") or not heard.get("title") else heard
 
 
-def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None) -> dict:
+def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: Optional[Exception] = None,
+           sources: Optional[dict] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
     One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: the previous answer
     stands for as long as that goes on, with `info` (from `during_advert`) on the card when it is given.
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
-    that a title a station is stuck on does not come back as a new song after either."""
+    that a title a station is stuck on does not come back as a new song after either. So do `sources`,
+    from `choose`: a failed look says nothing new of them."""
     before = previous or {}
     last = {"song": before.get("song"), "since": before.get("since")}
+    if sources or before.get("sources"):
+        last["sources"] = sources or before["sources"]
     if error is None:
         if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
             song = [heard["title"], heard.get("artist")]        # a list, as a store gives it back
             if song != last["song"]:
-                last = {"song": song, "since": at}
+                last.update(song=song, since=at)
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if isinstance(error, nowplaying.AdvertAgain):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
@@ -239,10 +331,12 @@ class NowPlayingCache:
     def _fetch(self, st: Station) -> None:
         info: dict = {}
         heard: dict = {}
+        sources: Optional[dict] = None
         error: Optional[Exception] = None
         try:
-            info = ask(st)
-            at, heard = time.time(), info           # `heard` is the feed's own answer, for its health
+            answer, at = ask(st), time.time()
+            heard, sources = choose(st, self._entries.get(st.slot), answer, at)
+            info = heard                            # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
             if self.history:
                 self.history.note(st, info, at)
@@ -257,7 +351,7 @@ class NowPlayingCache:
                                                     # status page never sees one without the other
             self._answered[st.slot] = time.monotonic()
             self._badges_now(st, at)                # kept up while nobody is looking, too
-            self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error)
+            self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error, sources)
             self._note_health(st.slot, at, info=heard, error=error)
             entry = self._entries[st.slot]
             over = is_over(st, entry, time.time())

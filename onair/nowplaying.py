@@ -18,6 +18,7 @@ feed (a minute or more on some stations). A station's `delay` trait corrects the
 Where stations differ, the code here asks about a trait (`st.trait(...)`, see traits.py) and never
 about a station's name.
 """
+import difflib
 import html
 import json
 import re
@@ -29,6 +30,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional, Tuple
 
@@ -225,6 +227,11 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
         return parse_title_by_artist(text)
     if order == "composer-work":
         return parse_composer_work(text)
+    if order == "title-by-artist-alone":
+        title, by, artist = text.rpartition(" by ")
+        return {"title": title.strip(), "artist": artist.strip()} if by and title.strip() and artist.strip() else {}
+    if order == "title-hyphen-artist":
+        return parse_current_stream(text)
     if len(parts) < 2:
         return {"title": text}
     if order == "title-artist" and len(parts) > 3:
@@ -284,7 +291,7 @@ def parse_cadence_program(data: dict) -> Info:
 def fetch_cadence(st: Station) -> Info:
     data = http_json(f"https://cadence.nprstations.org/api/cadence/widget/{st.feed_arg}?show_song=true")
     info = parse_cadence_song(data)
-    if not info:   # some stations only put the track in the stream itself
+    if not info and not reads_both(st):   # some stations only put the track in the stream itself
         try:
             from_stream = parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
         except Exception:
@@ -395,13 +402,7 @@ def parse_current_stream(text: str) -> Info:
 
 
 def fetch_current(st: Station) -> Info:
-    try:
-        info = parse_current(http_get("https://www.thecurrent.org/playlist/the-current", timeout=8))
-    except Exception:
-        info = {}
-    if not info.get("title"):   # fall back to the MP3 mount, which carries a "Title-Artist" string
-        info = parse_current_stream(read_icy_title("https://current.stream.publicradio.org/current.mp3"))
-    return info
+    return parse_current(http_get("https://www.thecurrent.org/playlist/the-current", timeout=8))
 
 
 def parse_wxpn(rows: list, tz: str = "") -> Info:
@@ -674,6 +675,9 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
     "wxpn": fetch_wxpn, "wfuv": fetch_wfuv, "securenetsystems": fetch_securenetsystems,
     "spinitron": fetch_spinitron, "wxyc": fetch_wxyc,
 }
+STREAM_EVERY = 25       # seconds between two looks at a stream whose titles are read beside a feed: twice a minute
+SAME_TITLE = 0.85       # how alike two titles by one artist must be to be one song
+_LOOKED: Dict[str, float] = {}          # when each of those streams was last looked at
 SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once
 SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
 
@@ -686,6 +690,11 @@ def spaced(st: Station) -> bool:
     """Must this station wait its turn at a site it shares? Then ask such stations one after another,
     where nobody waits for them."""
     return st.feed in SPACED
+
+
+def reads_both(st: Station) -> bool:
+    """Are the titles in this station's stream read beside its feed? `live.choose` settles which is right."""
+    return st.trait("titles_from") == "stream"
 
 
 def waits_for_advert(st: Station) -> bool:
@@ -710,8 +719,75 @@ def with_show(info: Info, show: str) -> Info:
     return {**info, "show": show}
 
 
+def with_length(info: Info) -> Info:
+    """A song with its length and genre looked up, where the catalogue knows them."""
+    try:
+        length = song_length(info["artist"], info["title"])
+    except Exception:
+        length = None      # a nicety: the card must never fail because the catalogue did
+    genre = song_genre(info["artist"], info["title"])
+    return {**info, **({"duration": length} if length else {}), **({"genre": genre} if genre else {})}
+
+
+def same_song(a: Info, b: Info) -> bool:
+    """Do two sources mean one song? They may differ in accents, credits, a word of the artist's name or a
+    slip of the keys. Both must name an artist."""
+    if not set(words(a.get("artist") or "")) & set(words(b.get("artist") or "")):
+        return (a.get("title"), a.get("artist")) == (b.get("title"), b.get("artist"))
+    one, other = (_song(x.get("title") or "") or (x.get("title") or "").casefold() for x in (a, b))
+    if re.findall(r"\d+", one) != re.findall(r"\d+", other):
+        return False                    # Part 1 is not Part 2
+    return one == other or difflib.SequenceMatcher(None, one, other).ratio() >= SAME_TITLE
+
+
+def parse_stream_song(st: Station, text: str) -> Info:
+    """The song a stream's title names, or {}: a show, a break, a web address or the station naming itself."""
+    info = parse_icy(text, st.trait("stream_text_order"))
+    title, artist = info.get("title"), info.get("artist")
+    if not title or not artist or "://" in text or set(words(artist)) <= set(words(st.name)):
+        return {}
+    return {"title": title, "artist": artist}
+
+
+def stream_song(st: Station) -> Optional[Info]:
+    """The song in the station's stream now, {} when it names none, and None when nothing was learnt: the look
+    failed, or the last one was under STREAM_EVERY seconds ago."""
+    now = time.monotonic()
+    with _LENGTHS_LOCK:
+        if now - _LOOKED.get(st.url, -STREAM_EVERY) < STREAM_EVERY:
+            return None
+        _LOOKED[st.url] = now
+    try:
+        with guest.visit(urllib.parse.urlsplit(st.url).netloc):
+            text = read_icy_title(st.url)
+    except Exception:
+        return None
+    song = parse_stream_song(st, text)
+    return with_length(song) if song else {}
+
+
 def now_playing(st: Station) -> Info:
-    """Look up one station and normalise the result. Raises if the feed is unreachable."""
+    """Look up one station and normalise the result. Raises if the feed is unreachable.
+
+    Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
+    along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
+    fails is then no failure, as long as the stream names a song."""
+    if not reads_both(st):
+        return ask_feed(st)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        look = pool.submit(stream_song, st)
+        try:
+            answer, error = ask_feed(st), None
+        except Exception as e:
+            answer, error = {}, e
+        song = look.result()
+    if error and not song:
+        raise error
+    return answer if song is None else {**answer, "stream": song}
+
+
+def ask_feed(st: Station) -> Info:
+    """What the station's feed says, with its times as the house hears them."""
     info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
@@ -720,15 +796,7 @@ def now_playing(st: Station) -> Info:
             info = {"note": NOTHING}
     if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
             and info.get("kind") != PROGRAMME):
-        try:
-            length = song_length(info["artist"], info["title"])
-        except Exception:
-            length = None      # a nicety: the card must never fail because the catalogue did
-        if length:
-            info["duration"] = length
-        genre = song_genre(info["artist"], info["title"])
-        if genre:
-            info["genre"] = genre
+        info = with_length(info)
     delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
     if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
         info["started"] += delay        # the feed's clock runs ahead of what the house hears

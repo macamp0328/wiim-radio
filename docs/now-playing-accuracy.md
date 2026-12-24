@@ -38,7 +38,7 @@ python3 -m tools.grade_now_playing report round.jsonl            # --site mac fo
 - **The stream's titles are taken as true.** No one listened to check them against the sound.
 - **"Timing only"** (WFMU, WFMT, WKCR, WNCU, WNXP): On Air reads the very same titles, so a wrong title from the station would pass. Only lateness, gaps and how the line is split are tested.
 - **Elsewhere the feed and the stream are separate paths**, often from the same station software. They agreeing does not prove either is right.
-- **The Current and WYEP** can fall back on their streams, so part of their check is circular.
+- **The Current and WYEP** could fall back on their streams, so part of their check was circular. Since 24 Dec 2026 KUTX, The Current, WYEP and WMSE are read from both, so for them too a wrong title in the stream would pass.
 - **A listener means one who has just connected.** Servers send some seconds of audio at once, and a player that plays all of it stays that far behind. The speakers and each browser may differ.
 - **One late afternoon, 40 minutes a station, 7 to 14 songs each** for most. One song shown badly moves a station several points. Christmas programming was on some of them.
 
@@ -185,3 +185,16 @@ Each server sends a new listener some seconds at once, and the listener stays th
 A title comes in the stream that long before a new listener hears its song. The report's "Where the time goes" has it for every run, beside when the station's feed and the card named the song.
 
 A first try of the sound check that morning (6 minutes, 4 stations) found five songs: two on Dave FM, two on WYEP and one on KEXP. The WYEP and KEXP cards were wrong for one of theirs. That shows the method works and says nothing yet about a score.
+
+## Feed or stream: the one that changed last
+
+On 24 Dec 2026 the stream of WYEP named each song 30 s before a new listener heard it and its feed 31 to 99 s after. KUTX's feed came between 29 s before and 18 s after, and The Current's between 25 s before and 31 s after. So no fixed order is right, even for one station.
+
+KUTX, The Current, WYEP and WMSE are now asked for both on each look (`titles_from`), and `live.choose` decides:
+
+- Both name the same song: the feed's answer is used, with its album, art and times.
+- They differ: the one that changed last is believed, so a source that is stuck loses its say until it moves again. A change to a song the other has already gone on from is a late one and does not count.
+- The stream names no song (a break, a show, the station itself): the feed's answer stands, unless the stream has already gone on from that song.
+- A stream not read for three minutes is not used.
+
+KEXP and WXPN stay on their feeds, which were not behind their streams by enough to matter. The Mac and the public site use the same rule.
