@@ -60,6 +60,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
   sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
+  overlaps.py           Which files two or more open pull requests or worktrees are changing
 
 dashboard.py            Thin root CLI shim -> house.dashboard
 service.py              Thin root CLI shim -> house.service (must stay Python 3.9-parseable)
@@ -108,6 +109,7 @@ python3 -m tools.grade_now_playing watch --minutes 40 --stations KUTX,KEXP --out
 python3 -m tools.sound_check --minutes 15 --out sound.jsonl   # is the song on the card the one in the sound? (needs ffmpeg, fpcalc)
 python3 -m tools.accuracy sheet          # the score of every station, from the log (then `add <file>` puts scores in it)
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
+python3 -m tools.overlaps                # which files are being changed in two places (or name files: who is changing them?)
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs

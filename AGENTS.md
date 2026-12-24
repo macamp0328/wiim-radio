@@ -69,7 +69,7 @@ Project runbooks live once in `.agents/skills/<name>/SKILL.md` (auto-discovered 
 
 Multiple agents (Antigravity and Claude Code) often run concurrently on this repo:
 
-1. **Always isolate work in a git worktree on a branch.** Never edit in the main checkout: Hammerspoon runs the live dashboard directly from `main`, and auto-update refuses a dirty or non-`main` checkout.
+1. **Always isolate work in a git worktree on a branch.** Never edit in the main checkout: Hammerspoon runs the live dashboard directly from `main`, and auto-update refuses a dirty or non-`main` checkout. Before you change a file that many share (`house/dashboard.py`, `onair/stations.py`, a long doc), `python3 -m tools.overlaps <files>` names the open pull requests and worktrees that are changing it.
 2. **Never collide with the live dashboard.** Test UI or API changes with `python3 dashboard.py --trial` (ephemeral port, no Bonjour, no auto-join/auto-update, temp data dir cleaned on exit, non-secret device list only). Stop trial servers before finishing.
 3. **Runtime state is shared from the main checkout** via `onair.config.data_dir()`: `config.json`, `certs/`, `backups/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, and `deploy.lock`. A trial dashboard isolates everything except `backups/`, which always stays in the main checkout so real preset backups outlive worktrees.
 4. **Run `python3 dev.py check`** (~15s via `runtests.py`) before committing, and clean up merged worktrees periodically with `python3 dev.py worktrees --prune`.
