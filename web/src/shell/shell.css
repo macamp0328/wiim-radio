@@ -362,11 +362,29 @@
   }
 }
 
+/* A small phone on its side (#350): the column gives up width, so that the deck keeps what an upright
+   small phone gives it and a whole station key shows. */
+@media (max-width: 699px) and (max-height: 480px) {
+  .shell[data-wide="true"] {
+    --side-width: clamp(248px, 100vw - 370px, 300px);
+  }
+
+  /* Last 10 opened on the map, which covers the window here: the paper ends above Stop. It starts
+     at the top, the strip it otherwise lies under being covered too. */
+  .shell[data-wide="true"][data-stop] .sheet-window {
+    top: var(--edge-top);
+  }
+
+  .shell[data-wide="true"][data-stop] .sheet {
+    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - var(--bottom-h) - 12px);
+  }
+}
+
 /*
  * Stop over whatever covers the deck (#237). On an upright phone it is the deck's own row with the
  * other places left empty, so it does not move by a pixel; the way back gives up its end for it.
- * Beside the column the deck stays in view, so only the full Guide and the screensaver get one, at
- * the end of their back keys.
+ * Beside the column the deck stays in view, so only what covers it gets one, at the end of its back
+ * keys: the full Guide, the screensaver, and under 700 px wide the map.
  */
 .shell[data-stop="5"] {
   --stop-out: calc((min(100vw, 560px) - 2 * var(--space-3) - 32px * var(--up)) / 5);

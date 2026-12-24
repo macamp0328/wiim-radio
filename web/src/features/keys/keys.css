@@ -256,6 +256,14 @@
   }
 }
 
+/* A small phone on its side has a narrower tray (#350): fewer keys in sight, and none narrower than
+   on a small upright phone, so that a name keeps its room. */
+@media (max-width: 699px) and (max-height: 480px) {
+  .shell[data-wide="true"] .keys-grid {
+    grid-auto-columns: max(87px, calc((100% - 3 * var(--keys-col-gap, 7px)) / 3.3));
+  }
+}
+
 @media (312px <= height <= 480px) {
   .shell[data-wide="true"] .keys-tray {
     --key-h: 121px;
@@ -860,8 +868,9 @@
   }
 }
 
-/* A taller one has the height for the key as it is upright, with the song under the name. */
-@media (380px <= height <= 480px) {
+/* A taller one has the height for the key as it is upright, with the song under the name. So has a
+   small phone at a little less (#350): its tray is too narrow for the song beside the name. */
+@media (380px <= height <= 480px), (max-width: 699px) and (370px <= height <= 480px) {
   .shell[data-wide="true"] .keys-tray[data-size="big"] {
     --key-h: 176px;
     --name-one: 36px;
@@ -878,6 +887,43 @@
 
   .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-song {
     margin-top: auto;
+  }
+}
+
+/* A small phone that is shorter still (#350): the same, on a lower key. */
+@media (max-width: 699px) and (340px <= height < 370px) {
+  .shell[data-wide="true"] .keys-tray[data-size="big"] {
+    --key-h: 142px;
+    --name-h: 44px;
+    --logo-most: 44px;
+    --song-h: 54px;
+    --song-lines: 1;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .key.stkey {
+    display: flex;
+    gap: 3px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-song {
+    margin-top: auto;
+  }
+}
+
+/* And shorter than that, the song stays beside the name: a wider key and smaller letters, so that
+   the name has its room. */
+@media (max-width: 699px) and (height < 340px) {
+  .shell[data-wide="true"] .keys-tray[data-size="big"] {
+    --name-one: 22px;
+    --name-two: 18px;
+    --logo-most: 30px;
+    --city-size: 18px;
+    --song-size: 20px;
+    --wide-key: 92cqi;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .key.stkey {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   }
 }
 

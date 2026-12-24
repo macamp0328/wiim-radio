@@ -187,8 +187,10 @@ At most 760 px wide. The scale is ink: a 24 px line at each station and ten step
 keys; the needle stands still at half of `--tray-h`, whatever the strip does (#189). A key leaves the
 middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of its strength, driven by the scroll. A
 phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
-song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
-list, its peeking row cut as above.
+song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. Under 700 px wide (#350)
+the tray is too narrow for much of that: under 340 px high the key is 106 px with the song beside a name of
+22 / 18 px (city 18, song 20, logo 30); from 340 px it is 142 px with one line of song below; from 370 px it is
+the 176 px key. "Reduce motion": a plain list, its peeking row cut as above.
 
 A finger turns it by `turn.ts`: a flick coasts for 320 ms of its speed, eases out (power 2.6, 1.1 s at most) and ends on a
 station. Each station that comes to the needle flicks it by 15 degrees and gives a 10 ms buzz; the one it stops at grows by 3% and
@@ -196,7 +198,8 @@ back in 260 ms. A long title is held 2.4 s a line and rolls on in 360 ms.
 While the page is zoomed in with two fingers the dial leaves a finger alone, and it moves the page.
 
 With the bigger keys everything else is larger by `--up`: 1.125, and 1.06 under 340 px wide. The header has its own,
-`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. The parts take it as `zoom` (`shell.css`), so a
+`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. A small phone on its side (560 to
+699 px wide, #350) keeps `--up` at 1 too: only its keys are bigger. The parts take it as `zoom` (`shell.css`), so a
 rule inside them keeps its plain sizes, and a height of theirs that is used outside them is times `--up`. The map's drawing and the
 screensaver do not take it.
 
@@ -224,10 +227,13 @@ out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
 
 ### A phone on its side
 
-From 700 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
+From 560 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
 right, the strip at its top and the Guide list under it. The stations are one row that slides
 sideways, a little over four keys in view. Keys are 106 px high, 121 (three lines of song) from
 312 px of page height, and 138 (with the show) from 340.
+
+Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
+narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city out.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.

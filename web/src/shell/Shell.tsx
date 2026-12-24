@@ -21,9 +21,13 @@ const Bench = lazy(() => import('../bench/Bench'));
  * From this width up the page is the wide layout: the deck on the left (the same one, keys over
  * strip over controls) and a thinner column of more to know on the right. A phone on its side is
  * too short for one column, so it is laid out that way too, with the strip at the top of the
- * column (shell.css places them; the slots are the same).
+ * column (shell.css places them; the slots are the same). A small phone on its side is under
+ * 700 px wide (#350), and no upright phone is as wide as this.
  */
-export const WIDE_QUERY = '(min-width: 900px), (min-width: 700px) and (max-height: 480px)';
+export const WIDE_QUERY = '(min-width: 900px), (min-width: 560px) and (max-height: 480px)';
+
+/** A wide layout with a column too narrow for the map (a small phone on its side, #350). */
+export const NARROW_QUERY = '(max-width: 699px)';
 
 /** The feature that draws the body of a stacked screen. `quiet`: the deck beside it speaks. */
 function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
@@ -116,14 +120,17 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   const toDeck = lock.phase === 'locked' || (publicSite && asked.name === 'saved');
   const route: typeof asked = toDeck ? { name: 'deck' } : asked;
   const wide = useMediaQuery(WIDE_QUERY);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const sheet = route.name === 'last10' ? route : null;
   const screen = sheet ? screenUnderSheet() : stackedScreen(route);
   // Focus, Escape and the Back button, for every screen and the sheet.
   const view = sheet ? 'last10' : (screen ?? 'deck');
   useScreenNav(view);
   // The full Guide is a timeline, too wide for the column: it covers a wide window as it does a
-  // phone. The other screens open in the column, with the deck still in reach.
-  const stacked = screen && (!wide || screen === 'guide') ? screen : null;
+  // phone. So does the map where the column is narrow, or its stations lie on one another. The other
+  // screens open in the column, with the deck still in reach.
+  const full = screen === 'guide' || (screen === 'map' && narrow);
+  const stacked = screen && (!wide || full) ? screen : null;
   // Stacked screens cover the deck on a phone. The screensaver covers it on any width. Last 10
   // covers a phone; on a wide window it lies in the column, and the deck stays in reach.
   const covered =

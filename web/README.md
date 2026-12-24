@@ -28,7 +28,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
-| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at each phone and window size in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run shots:tray` | Pictures of the whole tray in two or three sets of colours, for Miles to choose from. Reads the stations from a running trial: `-- --port=<port> A "B: WFMU=244/0.67"`. |
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
@@ -114,7 +114,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
 | Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` lie over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
-| Column | wide layout only (900 px and up, or a phone on its side): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is the thin Guide list (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead, and `#/last10` lies over the column (shell.css) |
+| Column | wide layout only (900 px and up, or a phone on its side from 560 px): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is the thin Guide list (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead (as does `#/map` under 700 px wide), and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
@@ -126,7 +126,7 @@ mounted by the shell), in the deck's own corner on an upright phone; the back ke
 The deck is the same in every layout: keys over the strip over the bottom keys. A wide window
 only adds a thinner column beside it (`shell.css`), so nothing is mounted again when the window
 changes width, and the tray reads `--keys-across` and the gaps from the shell (four keys in a row,
-five from 1020 px). On a phone on its side (700 px wide or more, 480 high or less) the deck's boxes
+five from 1020 px). On a phone on its side (560 px wide or more, 480 high or less) the deck's boxes
 step aside (`display: contents`): the strip heads the column, the stations are one row that slides
 sideways, and the deck never scrolls up or down. Beside the column the strip is one height in every state;
 an upright phone's folds when nothing plays, and no key moves either way.
@@ -415,7 +415,8 @@ has any of this but the words for a server that is away (below).
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
-(Miles's phone on its side), 915x412 and 1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+(Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
+bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
 | It says | It means |

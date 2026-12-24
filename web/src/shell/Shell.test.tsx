@@ -1,10 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { OnAirSample, useOnAir } from '../api';
 import { REDUCED_MOTION_QUERY } from '../theme';
 import { stubMedia, unstubMedia } from '../theme/testMedia';
 import { SCREEN_NAMES } from './routes';
-import { Shell, WIDE_QUERY } from './Shell';
+import { NARROW_QUERY, Shell, WIDE_QUERY } from './Shell';
 
 function openAt(hash: string) {
   window.location.hash = hash;
@@ -136,6 +136,18 @@ describe('shell, wide', () => {
     const side = screen.getByRole('complementary', { name: 'Side panel' });
     expect(within(side).getByRole('region', { name: 'Signal map' })).toBeInTheDocument();
     expect(document.querySelector('.shell-deck-col')).not.toHaveAttribute('inert');
+  });
+});
+
+describe('shell, wide, on a small phone on its side', () => {
+  it('lets the map have the whole window, and More stays in the column', () => {
+    stubMedia({ [WIDE_QUERY]: true, [NARROW_QUERY]: true });
+    openAt('#/map');
+    expect(slot('screen')).not.toBeNull();
+    expect(document.querySelector('.shell-deck-col')).toHaveAttribute('inert');
+    cleanup();
+    openAt('#/more');
+    expect(slot('screen')).toBeNull();
   });
 });
 
