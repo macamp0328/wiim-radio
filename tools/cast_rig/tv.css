@@ -1,0 +1,10 @@
+/* Plain on purpose: it must draw on the oldest TV. The ring turns so that a frozen picture shows. */
+body { margin: 0; padding: 10vh 10vw; background: #23180f; color: #efe2c4; font: 4vh sans-serif; }
+#station { font-size: 11vh; margin: 2vh 0; }
+#clock { font-size: 8vh; margin: 0; }
+#about { font-size: 2.4vh; }
+#ring {
+  position: absolute; right: 10vw; top: 10vh; width: 16vh; height: 16vh; border-radius: 50%;
+  border: 2vh solid #efe2c4; border-top-color: #d0452c; box-sizing: border-box; animation: turn 4s linear infinite;
+}
+@keyframes turn { to { transform: rotate(360deg); } }
