@@ -246,6 +246,7 @@ Faults seen in the names on 24 Dec 2026, and what is done about each. Everything
 | --- | --- | --- |
 | "KXLU 12/24/26, 5:00 AM with KXLU Archives": Spinitron's label for a show without a name | "KXLU Archives", on the card and in the programme guide | `picking.people_show`, `schedule.parse_spinitron` |
 | "OVERNIGHTS with KALX Overnights": a host that only says the station and the show again | "OVERNIGHTS" | `picking._people`, by its words, so no list has to know it |
+| "Festive Music", "Rotating DJ", "DJ Trainee", "KALX Overnights" as hosts in the programme guide (#405) | Left out, on the card and in both Guides; who picks is still judged on the show as the guide gave it | `picking.people_only`, in `live.on_and_next` and `live.guide_payload` |
 | WFMT, "In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven": the line had a part too many | "In dulci jubilo", the performers beside it | `nowplaying.parse_composer_work` |
 | "little sunflower" by "freddie Hubbard" | "Little Sunflower" by "Freddie Hubbard" | `nowplaying.parse_itunes_spelling` |
 

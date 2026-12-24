@@ -697,6 +697,10 @@ def guide_payload(guide: "schedule.Guide", now: Optional[float] = None) -> dict:
     covers the hour before now, where the grid opens, to the end of tomorrow wherever the phone
     is. Times are seconds since 1970; the page turns them into its own. `ready` is false until
     every schedule has been tried once after a start. It only reads what the guide already
-    holds; it asks no station anything."""
+    holds; it asks no station anything. A host that is not a person's name is left out, as on
+    the cards."""
     now = time.time() if now is None else now
-    return {"now": now, "ready": guide.ready, "stations": guide.window(now - schedule.BACK, now + schedule.AHEAD)}
+    rows = guide.window(now - schedule.BACK, now + schedule.AHEAD)
+    for row in rows:        # copies: the guide keeps each show as it was given, for picking.now
+        row["shows"] = [picking.people_only(row["name"], show) for show in row["shows"]]
+    return {"now": now, "ready": guide.ready, "stations": rows}
