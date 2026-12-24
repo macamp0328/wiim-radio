@@ -6,7 +6,7 @@ Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.c
 
 - **Eleven stations can be graded, six cannot.** The six send no titles in their streams, so nothing here says what was actually heard.
 - **On the public site most graded stations show the right song for about three quarters of its time.** Most of the rest is lateness: the card changes about half a minute to a minute after the listener hears the change.
-- **WNXP is broken on the public site** (4% right, against 75% on the Mac): [#340](https://github.com/macamp0328/wiim-radio/issues/340).
+- **WNXP is broken on the public site** (4% right, against 75% on the Mac): [#340](https://github.com/macamp0328/wiim-radio/issues/340). Put right since, see below.
 - **WXPN is the other way round:** its card names the next song about a minute before the listener hears it.
 - **WFMT drops a long work after five minutes** while it is still playing.
 
@@ -122,6 +122,16 @@ Gains are expected, not measured. Each is a choice for Miles.
 4. **Make everything later than a few seconds less late.** A page that asks more often than every 30 seconds saves 10 seconds or so on average, at more requests to the hosted site. A poller that looks more often than once a minute saves up to half a minute, at more cost and more asking of the stations' feeds. This lifts every late station.
 5. **Read titles from the stream** where it carries them and is faster than the feed (KUTX, KEXP, The Current, WYEP, WMSE). Likely the biggest gain, and the biggest change: each look is a connection the station counts as a listener, and this tool could no longer check those stations independently.
 6. **Use what WNCU's stream already says** ([#320](https://github.com/macamp0328/wiim-radio/issues/320)): the artist counted from the end of the line, and the song's length in place of the assumed 5 minutes.
+
+### What has been done since
+
+- **WNXP on the public site** (#340). Its stream plays an advert to every listener it does not know, and On Air
+  allows one in half an hour. Each new copy of the poller is such a listener, and each one that met the advert
+  too soon began the half hour again for itself. The poller was replaced at 17:14, 17:38, 18:04 and 18:35 that
+  evening, so the time never came. Now all copies go by one half hour, and a new one waits for the end of it
+  before it connects. Expected: about what the Mac has on a day without deploys, and after a deploy nothing for
+  up to half an hour. That evening's rounds, played again in a test, went from 8% to 60%. To measure:
+  `watch --minutes 40 --stations WNXP`, begun more than half an hour after the last deploy.
 
 ## What more hours would add
 

@@ -115,15 +115,15 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
-ADVERT_EVERY = 1800                   # each advert sat through is a play the station is credited with and
-ADVERT_REST = 600                     # nobody heard: one in half an hour at most (Miles, 23 Dec 2026)
+ADVERT_EVERY = 1800                   # each advert is a play the station is credited with and nobody heard: one
+                                      # in half an hour at most (Miles, 23 Dec 2026), and none is set off knowingly
 
 
 class AdvertAgain(Exception):
-    """The stream is playing its opening advert and it is not time to sit through another."""
+    """The stream opens with an advert, and it is not time for another. Often it was not even asked."""
 
     def __init__(self):
-        super().__init__("the stream opened with an advert, and one was already sat through in the last half hour")
+        super().__init__("the stream opens with an advert, and there was one in the last half hour")
 
 
 def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> str:
@@ -132,7 +132,9 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
     once in ADVERT_EVERY seconds at most. An advert met sooner raises AdvertAgain at once, and the
-    stream is left alone for ADVERT_REST seconds."""
+    stream is left alone for ADVERT_EVERY seconds from then, since the next connection would only set
+    off another. So is it by a hosted function that has just started, whose address the stream has
+    never seen, until the last advert another one sat through is that long ago (`guest.resting`)."""
     job = f"advert at {urllib.parse.urlsplit(url).netloc}"
     if sit_through and guest.resting(job):
         raise AdvertAgain()
@@ -157,7 +159,7 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
                 said = r.read(length).decode("utf-8", "replace")
                 if sit_through and OPENING_ADVERT in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
-                        guest.rest(job, ADVERT_REST)
+                        guest.rest(job, ADVERT_EVERY)
                         raise AdvertAgain()
                     in_advert = True
                     continue

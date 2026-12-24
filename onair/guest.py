@@ -124,23 +124,39 @@ def _end_turn(site: str, token: str) -> None:
 
 def once(job: str, every: float) -> bool:
     """One go at `job` in any `every` seconds, for what costs a station something each time. True when
-    this is it. The hosted functions count together."""
+    this is it. The hosted functions count together. A go that another function has had is not counted
+    here as ours: that would put the next one off by `every` seconds from now, for each new instance
+    again, and with a few deploys in an hour it never came (#340)."""
     with _lock:
         if time.monotonic() < _spent.get(job, 0.0):
             return False
         _spent[job] = time.monotonic() + every
-    return not _store or bool(_store.claim(job, every))
+    if not _store or _store.claim(job, every):
+        return True
+    with _lock:
+        _spent.pop(job, None)
+    return False
 
 
 def rest(job: str, seconds: float) -> None:
     """Leave `job` alone for a while. Kept in memory only."""
     with _lock:
         _resting[job] = time.monotonic() + seconds
+    if seconds > 0:
+        print(f"The {job}: left alone for {round(seconds / 60)} min.", flush=True)
 
 
 def resting(job: str) -> bool:
+    """Is `job` being left alone? A hosted function that has just started knows nothing, and to the
+    station it is somebody new. So it asks the table first, and leaves the job alone for as long as
+    another's go at it (`once`) still counts."""
     with _lock:
-        return time.monotonic() < _resting.get(job, 0.0)
+        until = _resting.get(job)
+    if until is None and _store:
+        rest(job, _store.claimed_for(job))
+        with _lock:
+            until = _resting[job]
+    return until is not None and time.monotonic() < until
 
 
 @contextlib.contextmanager
