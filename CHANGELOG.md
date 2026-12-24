@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v147 (24 Dec 2026): The card changes when you hear the song
+
+- Changed: a card now goes over to the next song when it reaches your own ears, not when the station sends it out. Each station starts you 2 to 32 seconds behind, and every stall adds to that; the page keeps count. For The Current, WYEP, WMSE, WFMT, WNCU, WFMU and WKCR, whose streams say when (#273).
+- Changed: the accuracy report sees a card as a listener's page shows it, and says how far off On Air's own times are.
+
 ## v146 (24 Dec 2026): Keys you can hear
 
 - New: Stop, the station keys and the ON AIR sign have a sound when you press them, picked by ear. One switch in More, "Button sounds", turns them off (#190).
