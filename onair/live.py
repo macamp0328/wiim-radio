@@ -20,9 +20,10 @@ Standard library only.
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, Iterable, List, Optional
+from datetime import datetime, timezone
+from typing import Callable, Dict, Iterable, List, Optional
 
-from onair import art, badges, history, nowplaying, schedule, traits
+from onair import art, badges, history, nowplaying, picking, schedule, traits
 from onair.stations import Station
 
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
@@ -441,15 +442,30 @@ def guide_notes(row: dict) -> List[str]:
     return notes
 
 
-def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict]) -> List[dict]:
-    """The status page's line for each station: its feed, and its programme schedule under "guide".
+def picking_now(st: Station, on_now: Optional[Callable[[Station, float], Optional[dict]]], at: float) -> str:
+    """Who picks the music on `st` at `at` (picking.py). `on_now` is `schedule.Guide.on_now`; with
+    none, or one that goes wrong, only what holds at every hour is said. The day is UTC's, which
+    matters only on the day a record grows too old."""
+    try:
+        show = on_now(st, at) if on_now else None
+    except Exception:
+        show = None
+    return picking.now(st.name, show, datetime.fromtimestamp(at, timezone.utc).date())
+
+
+def feed_rows(stations: List[Station], healths: List[dict], guide_healths: List[dict],
+              on_now: Optional[Callable[[Station, float], Optional[dict]]] = None,
+              at: Optional[float] = None) -> List[dict]:
+    """The status page's line for each station: its feed, who picks its music now under "picking"
+    (`picking_now`, as of `at`), and its programme schedule under "guide".
     `healths` are the stations' `health_row`s in the same order, and `guide_healths` is what
     `schedule.Guide.health` gives."""
     guides = {row["slot"]: row for row in guide_healths}
+    at = time.time() if at is None else at
     feeds = []
     for st, row in zip(stations, healths):
         feed = {**row, "preset": st.is_preset, "source": feed_source(st), "scraped": st.trait("scraped") == traits.YES,
-                "notes": feed_notes(st)}
+                "notes": feed_notes(st), "picking": picking_now(st, on_now, at)}
         guide = guides.get(st.slot)
         if guide:
             feed["guide"] = {**{k: guide[k] for k in ("state", "source", "scraped", "shows", "good", "error")},

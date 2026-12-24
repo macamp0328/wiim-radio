@@ -258,8 +258,16 @@ class GuideStoreTests(unittest.TestCase):
         self.assertEqual([row["slot"] for row in payload["stations"]], [st.slot for st in STATIONS])
         rows = live.feed_rows(STATIONS, [live.health_row(st, None, None) for st in STATIONS], guide.health())
         self.assertEqual({row["state"] for row in rows}, {"waiting"})
-        self.assertTrue(all({"source", "scraped", "notes", "preset", "guide"} <= set(row) for row in rows))
+        self.assertTrue(all({"source", "scraped", "notes", "preset", "guide", "picking"} <= set(row) for row in rows))
 
+    def test_who_picks_goes_by_the_show_on_air_and_survives_a_guide_that_fails(self):
+        def fails(st, at):
+            raise ValueError("no guide")
+        at = 1798113600                                     # 24 Dec 2026
+        kexp, susan = named("KEXP"), named("KUTX")
+        self.assertEqual(live.picking_now(kexp, fails, at), "person")
+        self.assertEqual(live.picking_now(susan, fails, at), "unknown")
+        self.assertEqual(live.picking_now(susan, lambda st, t: {"title": "Susan Castle"}, at), "person")
 
 if __name__ == "__main__":
     unittest.main()

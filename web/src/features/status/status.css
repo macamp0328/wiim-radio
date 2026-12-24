@@ -206,9 +206,22 @@ p.status-either {
   white-space: nowrap;
 }
 
-.status-feed-said {
+/* What it says, and under that who picks the music now. */
+.status-feed-words {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  padding: 3px 0;
+}
+
+.status-feed-picking {
+  color: var(--ink-soft);
+  font-size: var(--text-3);
+}
+
+.status-feed-said {
   overflow: hidden;
   --may-cut: ellipsis; /* the opened row has it whole */
   line-height: var(--lh-label-clip);

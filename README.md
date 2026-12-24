@@ -206,6 +206,10 @@ at **http://onair.local/status** (which leads to `/#/status`):
   that changed its layout shows up. The same place shows the station's programme schedule:
   where it comes from, how many shows it holds, when it was last read, what it cannot show, and
   the error if the last read failed.
+  Each station's row also says who is choosing the music right now: **a person picks now**,
+  **talk now**, or **nobody says who picks**. It goes by what the station or reporting says about
+  that hour (`onair/picking.py`, research in `docs/who-picks-the-music.md`), read by hand and dated,
+  never by listening, and it never guesses. A record more than a year old says nobody says.
 - **Streamers**: which are on, who leads, what is playing, volume and mute, and each one's
   firmware. A streamer whose presets are behind the lineup says so here, with what differs and
   a **Bring up to date** button (see "When a streamer was off for a change" below).
@@ -414,7 +418,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `picking.py` (who picks each station's music now: a person, talk or nobody says), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
 | `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |

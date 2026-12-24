@@ -274,6 +274,7 @@ function paddedSet(): SampleSet {
       error: '',
       preset: false,
       source: 'Sample feed',
+      picking: 'unknown',
       scraped: false,
       notes: [],
     });
