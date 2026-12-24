@@ -48,8 +48,8 @@ things:
 
 Not counted, because they are small and mean the same on every station: **lamps** (and a lit window),
 **words on the dark readouts** and the **keyboard's focus ring**. Pictures (the faces, the Santa hat,
-the Christmas tree) are drawings, not colours of the page, and the tab's and app's icon keeps #254's
-pick. `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
+the Christmas tree) are drawings, not colours of the page, and the tab's and app's icons are cream
+when nothing plays (#329). `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
 colour that is not counted is used for anything else, or when something but Stop takes the red.
 
 **The one exception, on purpose** (Miles, 23 Dec 2026): the screensaver's sunburst, rings and title
@@ -324,9 +324,12 @@ the station's own `look.frequency`, over a scale marked every 4 MHz.
 Pips too close to sit side by side stand above and below the line. A server that sends no frequency
 gets the pips spaced evenly in the order of the keys, with no scale.
 
-A tap on the sign (#189) gets radio static or two or three taps on a mic, chosen and varied each
-time, made in the browser (`features/light/knock.ts`), under a second, and the sign jolts on each
-beat of it. Under reduced motion it sounds and holds still.
+Three presses have a sound (#190, `theme/sounds`): Stop (a tape deck's key, four recorded takes), a
+station key (console buttons, three) and the ON AIR sign (two taps on a mic, made in the browser, a
+little different each time; the sign jolts on each). The same take never twice running, and only for
+a press: a hold, a slide or a scroll past a key is silent. They play beside the radio and never touch
+it. More has one switch, "Button sounds", kept on the device and on to begin with. Under reduced
+motion they sound and the sign holds still.
 
 ### On a tap
 

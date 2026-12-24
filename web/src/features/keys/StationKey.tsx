@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { type StationRow, safeHref, sounds, wearsTree } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
+import { playSound, readySound } from '../../theme/sounds';
 import type { Slip } from '../last10/slip';
 import { Tree } from './Tree';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
@@ -116,6 +117,7 @@ export function StationKey(props: StationKeyProps) {
 
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || !e.isPrimary) return;
+    readySound();
     giveUp();
     spent.current = false;
     kind.current = e.pointerType || 'mouse';
@@ -180,11 +182,15 @@ export function StationKey(props: StationKeyProps) {
       e.preventDefault();
       return;
     }
+    // Only here: a hold, a slide and a scroll past never get this far.
+    playSound('key');
     onTune(st);
   };
 
   const keydown = (e: KeyboardEvent<HTMLButtonElement>) => {
     spent.current = false;
+    // Enter held down is one press, not a row of them.
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();
     if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault(); // no click: Shift+Enter is the long press, not a tap
       if (!e.repeat) onLast10(st, slipFor?.(st, e.currentTarget));

@@ -56,7 +56,7 @@ class TheCommittedBuildTests(unittest.TestCase):
         manifest = json.loads((dashboard.NEXT / dashboard.MANIFEST).read_text(encoding="utf-8"))
         self.assertTrue(manifest["icons"])
         for entry in manifest["icons"]:
-            self.assertTrue((dashboard.NEXT / entry["src"]).is_file(), entry["src"])
+            self.assertTrue((dashboard.NEXT / entry["src"].split("?")[0]).is_file(), entry["src"])
 
 
 class WholenessTests(unittest.TestCase):

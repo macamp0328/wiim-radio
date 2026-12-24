@@ -11,6 +11,20 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v147 (24 Dec 2026): The card changes when you hear the song
+
+- Changed: a card now goes over to the next song when it reaches your own ears, not when the station sends it out. Each station starts you 2 to 32 seconds behind, and every stall adds to that; the page keeps count. For The Current, WYEP, WMSE, WFMT, WNCU, WFMU and WKCR, whose streams say when (#273).
+- Changed: the accuracy report sees a card as a listener's page shows it, and says how far off On Air's own times are.
+
+## v146 (24 Dec 2026): Keys you can hear
+
+- New: Stop, the station keys and the ON AIR sign have a sound when you press them, picked by ear. One switch in More, "Button sounds", turns them off (#190).
+
+## v145 (24 Dec 2026): No orange icons when nothing is playing
+
+- Changed: the browser tab's icon is a cream key when nothing is playing, and takes the station's colour while one plays, as before (#329).
+- Changed: the app icon is the same boombox on a cream background. An app installed from Chrome on Android keeps the orange one until Chrome offers the new icon and you accept. On an iPhone or a computer, or for a plain home screen shortcut, remove it and add it again if it stays orange.
+
 ## v144 (24 Dec 2026): Names cut short on a small phone on its side
 
 - Fixed: on a small phone on its side a long station name was cut short beside the new album cover box, and so was the word on the House switch. Under 650 px wide the strip now leaves out the quality badge there, and both names fit (#350).

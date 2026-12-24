@@ -253,7 +253,7 @@ dialog has `role="dialog"` or is a `<dialog>`, and a new key that works for a wh
 **The tab's title** (and an installed app window's) says what is heard: "Song · Artist · Station",
 else the programme or show and the station, else `SITE_NAME`
 (`features/player/tabTitle.ts`). The tab's icon goes by the same rule: the station's colour with
-the lamp lit, else orange with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
+the lamp lit, else cream with it dark (`tabIcon.ts`). In a hidden tab with nothing playing the store does not ask, so
 music started from somewhere else shows once the tab is looked at again. A browser may slow a
 hidden tab's asking to once a minute.
 

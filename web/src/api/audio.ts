@@ -17,6 +17,12 @@ export interface PhoneAudio {
   pause(): void;
   /** Stop and let go of the stream. */
   stop(): void;
+  /**
+   * Seconds lost since the stream was asked for: the time gone by, less the sound played. It takes
+   * in the start and every stall. Null before the first sound. (A browser cannot say how far behind
+   * live it is: Chrome's `buffered` is 2.3 seconds on every station, whatever the server sent.)
+   */
+  late(): number | null;
   /** Listen to what the speaker does. Returns the way to stop listening. */
   subscribe(listener: (event: AudioEvent) => void): () => void;
 }
@@ -53,6 +59,7 @@ export function createBrowserAudio(): PhoneAudio {
   let element: HTMLAudioElement | null = null;
   let quiet: HTMLAudioElement | null = null;
   let bridging = false;
+  let asked = 0;
   const listeners = new Set<(event: AudioEvent) => void>();
   const emit = (event: AudioEvent) => {
     for (const l of listeners) l(event);
@@ -106,6 +113,7 @@ export function createBrowserAudio(): PhoneAudio {
       const audio = get();
       audio.src = url;
       audio.load();
+      asked = performance.now();
       return audio.play();
     },
     bridge() {
@@ -129,6 +137,10 @@ export function createBrowserAudio(): PhoneAudio {
       element.removeAttribute('src');
       element.load();
     },
+    late() {
+      const played = element?.currentTime;
+      return played ? Math.max(0, (performance.now() - asked) / 1000 - played) : null;
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -141,6 +153,8 @@ export interface SampleAudio extends PhoneAudio {
   readonly log: string[];
   /** Make the pretend speaker raise an event, like a stream that drops. */
   emit(event: AudioEvent): void;
+  /** Say how many seconds it has lost. */
+  setLate(seconds: number | null): void;
 }
 
 /**
@@ -150,6 +164,7 @@ export interface SampleAudio extends PhoneAudio {
 export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } = {}): SampleAudio {
   const listeners = new Set<(event: AudioEvent) => void>();
   const log: string[] = [];
+  let lost: number | null = null;
   const emit = (event: AudioEvent) => {
     for (const l of listeners) l(event);
   };
@@ -169,6 +184,10 @@ export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } 
     },
     stop() {
       log.push('stop');
+    },
+    late: () => lost,
+    setLate(seconds) {
+      lost = seconds;
     },
     subscribe(listener) {
       listeners.add(listener);

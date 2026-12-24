@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type HistoryEntry, songKey, useOnAir } from '../../api';
 import { Key } from '../../theme';
 import './last10.css';
+import { lineOnNow } from './lines';
 import { Row } from './Row';
 import { slips } from './slip';
 
@@ -125,7 +126,7 @@ export default function Last10({ slot }: { slot?: string }) {
               key={`${station.slot}|${keys[i]}`}
               entry={entry}
               station={station.name}
-              onNow={i === 0 && onAir !== null && songKey(entry.title, entry.artist) === onAir}
+              onNow={i === lineOnNow(entries, onAir)}
               now={now}
               place={i}
             />

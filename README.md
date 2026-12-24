@@ -78,7 +78,11 @@ The front is a deck, like a portable radio:
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
-  **Open the status page**, **Saved songs** and **Bigger keys and text**.
+  **Open the status page**, **Saved songs**, **Bigger keys and text** and **Button sounds**.
+- **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
+  checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
+  was. The sound comes from this phone or computer, never from the speakers in the house (unless the
+  device itself is sending its sound to one). **Button sounds**, in More, turns them off.
 - **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
   key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
@@ -341,6 +345,10 @@ the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).
+
+What you hear is some seconds behind the station itself: 2 to 32 from the first moment, and more after
+every hiccup of the connection. Where On Air knows when a song went out, the card waits and changes when
+the song reaches you. So two phones on one station may show two songs for a moment, and both are right.
 
 The dashboard asks every station what it is playing once a minute, all day, whether or not the
 page is open, and keeps a month of answers in `history/`, one file per day. A few things follow
