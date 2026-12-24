@@ -1,5 +1,5 @@
-/* The thin Guide list of a wide window's column (#193): a station's name, the show on now and the
-   one next, a line each, and it scrolls. */
+/* The Guide in a wide window's column (#193, #364): one flat block per station in its colour, and it
+   scrolls. Nothing is raised and there is no lamp: nothing here tunes. */
 .panel.guide-list[data-tone="strip"] {
   display: flex;
   flex: 1;
@@ -52,18 +52,21 @@
   box-shadow: 0 1px 0 var(--drop);
 }
 
-/* The list has the rest of the column. It ends on a whole row, so the foot never cuts a name. */
+/* The list has the rest of the column. It ends on a whole row, so the foot never cuts a block. */
 .guide-list-body {
-  --row: 63px;
+  --row: 48px;
+  --block: 45px;
+  --foot: 3px;
   flex: 1;
   min-height: 0;
   container-type: size;
 }
 
 .guide-list ul {
-  max-height: round(down, 100cqh, var(--row));
+  box-sizing: border-box;
+  max-height: calc(round(down, 100cqh - var(--foot), var(--row)) + var(--foot));
   margin: 0;
-  padding: 0 12px;
+  padding: 0 8px var(--foot);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -71,56 +74,135 @@
 }
 
 .guide-list li {
+  padding-top: calc(var(--row) - var(--block));
+}
+
+.guide-block {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
-  height: var(--row);
-  /* from the top, so a name does not move when its second line arrives: 63 px holds all three */
+  width: 100%;
+  height: var(--block);
+  margin: 0;
+  padding: 0 8px 4px;
+  overflow: hidden;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 9px;
+  background: var(--st-face);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.guide-list li + li {
-  border-top: var(--border-hair) solid var(--shade-4);
+/* No schedule: an outline with the station's colour down its edge. */
+.guide-block[data-bare] {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: inset 6px 0 0 var(--st-face);
 }
 
-.guide-list-name,
-.guide-list-line {
+.guide-block[data-state] {
+  width: calc(100% - 6px);
+  margin-inline: 3px;
+}
+
+.guide-block[data-state="playing"] {
+  box-shadow:
+    0 0 0 var(--border) var(--st-neon),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
+}
+
+.guide-block[data-state="tuning"] {
+  outline: var(--border-mid) dashed var(--ink);
+  outline-offset: 2px;
+}
+
+/* The station's name as plain lettering. */
+.guide-block-station {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 88px;
+  font: 400 var(--text-3) / 1.05 var(--font-name);
+  overflow-wrap: anywhere;
+}
+
+.guide-block-station em {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--well-white);
+  font: 400 var(--text-2) / 1.1 var(--font-label);
+  text-transform: uppercase;
+}
+
+.guide-block-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.guide-block-title,
+.guide-block-sub {
   display: block;
   overflow: hidden;
-  --may-cut: ellipsis; /* one line each: the full Guide says it whole */
+  --may-cut: ellipsis; /* a press says it whole */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.guide-list-name {
-  font: 400 var(--text-5) / 1.4 var(--font-name);
+.guide-block-title {
+  padding: 1px 0 2px;
+  font: 400 var(--text-3) / 1.2 var(--font-name);
 }
 
-.guide-list-shows {
-  flex: none;
-  color: var(--ink-soft);
-  font: 400 var(--text-5) / var(--lh-label-clip) var(--font-label);
+.guide-block-sub {
+  min-height: 1.05em; /* its line is held while the schedule is read */
+  font: 400 var(--text-3) / 1.05 var(--font-label);
 }
 
-/* A short column (a phone on its side) has room for two stations only at one line each, so the show
-   on now and the next share it, and the ellipsis takes what does not fit. */
-@container (max-height: 200px) {
+/* How much of the show has gone. */
+.guide-block-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--st-deep);
+}
+
+.guide-block-card {
+  margin-top: 3px;
+  padding: 6px 8px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 9px;
+  background: var(--key-cream);
+  font: 400 var(--text-3) / 1.15 var(--font-label);
+}
+
+.guide-block-card p {
+  margin: 0;
+}
+
+.guide-block-card p + p {
+  margin-top: 2px;
+}
+
+/* A short column (a phone on its side): two stations must still show. */
+@container (max-height: 230px) {
   .guide-list ul {
     --row: 44px;
+    --block: 43px;
+    --foot: 2px;
   }
 
-  .guide-list-shows {
-    overflow: hidden;
-    --may-cut: ellipsis;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .guide-list-line {
-    display: inline;
-  }
-
-  .guide-list-line + .guide-list-line::before {
-    content: ", ";
+  .guide-block[data-state] {
+    height: 41px;
+    margin-block: 1px;
   }
 }

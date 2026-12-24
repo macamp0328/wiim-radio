@@ -231,7 +231,7 @@ describe('a wide window', () => {
 });
 
 describe('a list up beside the deck', () => {
-  const holdKey = () => screen.getByRole('button', { name: /KEXP/ });
+  const holdKey = () => screen.getByRole('button', { name: /^KEXP 90\.3/ });
   const enterList = (key: HTMLElement) =>
     toNewAddress(() => fireEvent.keyDown(key, { key: 'Enter', shiftKey: true }));
 

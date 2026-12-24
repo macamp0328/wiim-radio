@@ -18,20 +18,34 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 afterEach(() => unstubMedia());
 
 describe('wide: the column', () => {
-  it('is the Guide as a list, each station with what is on and next, and a way to the full one', async () => {
+  it('is the Guide in blocks, each station with what is on and next, and a way to the full one', async () => {
     render(panel());
     await settle();
     const list = guide() as HTMLElement;
     const rows = within(list).getAllByRole('listitem');
-    expect(rows.length).toBeGreaterThan(1);
-    // what is next has a line of its own
-    const lines = [...list.querySelectorAll('.guide-list-line')];
-    expect(lines.some((line) => line.textContent?.startsWith('then '))).toBe(true);
+    expect(rows).toHaveLength(17);
+    expect(list).toHaveTextContent(/until \d+:\d\d · then /);
     expect(within(list).getByRole('link', { name: 'Full guide' })).toHaveAttribute(
       'href',
       '#/guide',
     );
-    expect(within(list).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('says more about a show on a press, shuts it on another, and tunes nothing', async () => {
+    render(panel());
+    await settle();
+    const list = guide() as HTMLElement;
+    const block = within(list).getAllByRole('button')[0] as HTMLElement;
+    expect(block).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(block);
+    expect(block).toHaveAttribute('aria-expanded', 'true');
+    const card = document.getElementById(block.getAttribute('aria-controls') ?? '');
+    expect(card?.textContent).toMatch(/ to /);
+    expect(list.querySelector('[aria-live="polite"]')?.textContent).toContain('KUTX: ');
+    fireEvent.click(block);
+    expect(block).toHaveAttribute('aria-expanded', 'false');
+    expect(list.querySelector('.guide-block-card')).toBeNull();
+    expect(list.querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 
   it.each(['more', 'status', 'saved', 'map'] as const)(
