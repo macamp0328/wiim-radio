@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { type Feed, type StatusAnswer, useOnAir } from '../../api';
 import { ChevronIcon, Led, type LedTone, Panel } from '../../theme';
-import { feedAge, feedDetails, feedSaid, feedsSummary, titleFirst } from './words';
+import { feedAge, feedDetails, feedSaid, feedsSummary, pickingWords, titleFirst } from './words';
 
 function lamp(f: Feed): LedTone {
   if (f.state === 'ok') return 'green';
@@ -23,6 +23,7 @@ function Row({
 }) {
   const details = useId();
   const trouble = feed.state === 'stale' || feed.state === 'failing';
+  const picking = pickingWords(feed);
   return (
     <li className="status-feed">
       <button
@@ -34,7 +35,10 @@ function Row({
       >
         <Led tone={lamp(feed)} />
         <span className="status-feed-name">{feed.name}</span>
-        <span className="status-feed-said">{feedSaid(feed)}</span>
+        <span className="status-feed-words">
+          <span className="status-feed-said">{feedSaid(feed)}</span>
+          {picking ? <span className="status-feed-picking">{picking.row}</span> : null}
+        </span>
         <span className="status-feed-age">{feedAge(feed, now)}</span>
         <span className="status-chevron">
           <ChevronIcon size={13} />

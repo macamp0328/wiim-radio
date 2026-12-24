@@ -274,6 +274,8 @@ export interface Feed {
   source: string;
   scraped: boolean;
   notes: string[];
+  /** Who picks the music now (onair/picking.py). Absent from a server older than it. */
+  picking?: 'person' | 'talk' | 'unknown';
   guide?: FeedGuide;
 }
 

@@ -78,6 +78,8 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   - **place**: the city's real position, never a nudge. The map spreads close cities by itself.
   - **frequency**: looked up, never read from the name.
 
+**Who picks**: give it a line in `RECORDS` in `onair/picking.py` (`NEVER` until something says who chooses); `tests/test_picking.py` asks for one.
+
 **5. What is known**: add its line to `KNOWN` in `tests/test_traits.py`, by hand from what you measured, not copied from the entry. `FACTS` above it names the columns; what nobody measured is `"unknown"`.
 
 ## Remove

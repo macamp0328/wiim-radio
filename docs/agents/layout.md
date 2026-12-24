@@ -9,6 +9,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   config.py             Worktree-aware data_dir() and atomic 0600 config.json helpers
   stations.py           Station lineup (slots 1-12 = WiiM presets, slots 13+ = extra stations), and SHELF: those that have left, whole
   traits.py             Station traits data model, bundles, and CLI grid (`python3 -m onair.traits`)
+  picking.py            Who picks each station's music now (person, talk or unknown), by hand and dated (#274)
   nowplaying.py         Now-playing parsers (`parse_*`) and fetchers (`fetch_*`)
   guest.py              Manners towards sites that are not made for programs: time between requests, and leaving one alone that refuses
   schedule.py           Programme schedule parsers, fetchers, and in-memory Guide store
