@@ -547,16 +547,16 @@
   opacity: 0.85;
 }
 
-/* The Christmas tree (#34): a sticker on the top left corner, turned a little. Its foot covers a bit
-   of the logo, so that the top right is always the listener bubble's (Miles, 23 Dec 2026). It
-   stands no higher than the tray's top room and no further out than the gap between keys, takes no
-   tap and does not move. */
+/* The Christmas tree (#34): a sticker on the top left corner, turned a little. It covers most of
+   the logo and none of the name, so that the top right is always the listener bubble's (Miles,
+   23 Dec 2026). It stands no higher than the tray's top room and no further out than the gap
+   between keys, takes no tap and does not move. */
 .stkey-tree {
   position: absolute;
   top: -13px;
   left: -7px;
-  width: 25px;
-  height: 29px;
+  width: 37px;
+  height: 43px;
   overflow: visible;
   pointer-events: none;
   rotate: -8deg;
@@ -567,8 +567,8 @@
   .stkey-tree {
     top: -11px;
     left: -6px;
-    width: 20px;
-    height: 23px;
+    width: 30px;
+    height: 35px;
   }
 }
 

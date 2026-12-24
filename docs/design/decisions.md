@@ -173,6 +173,9 @@ and `c-stopped.jpg` show the older strip.
   included: it is true, and pressing a key that then reads 1 is how the number explains itself. The
   bubble is always on the top right corner. The Christmas tree moved to the top left for it, "even if
   it covers the radio logo" (23 Dec 2026).
+- **A larger, brighter tree** (24 Dec 2026): "Christmas tree need to be larger and brighter". It is
+  half as large again (37 by 43 px, was 25 by 29), a brighter green with lit bulbs and a glowing
+  star. The size is the session's: as large as it goes without touching the station's name.
 
 ### The sleeve behind the radio (#239)
 

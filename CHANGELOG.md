@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v121 (24 Dec 2026): A larger, brighter Christmas tree
+
+- Changed: the Christmas tree on a station key is half as large again and brighter, with lit bulbs and a glowing star. It still never covers the station's name.
+
 ## v120 (23 Dec 2026): A command that tries the keys on muted speakers
 
 - New: `python3 -m tools.try_keys [slot ...]` presses the page's keys on the real speakers without a sound and says of each whether the right station plays. It refuses when something is playing or paused, and puts volume, mute and groups back however it ends. For after a lineup change (#323).
