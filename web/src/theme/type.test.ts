@@ -61,16 +61,16 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/screensaver/screensaver.css | .saver-words .saver-hint | font-family: var(--font-label)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 30px',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: clamp(30px, 5.2cqw, 112px)',
-    'features/screensaver/screensaver.css | .saver-clock span | font-size: clamp(16px, 1.6cqw, 32px)',
+    'features/screensaver/screensaver.css | .saver-clock span | font-size: max(var(--size-readout), min(1.6cqw, 32px))',
     'features/screensaver/screensaver.css | .saver-words .saver-title | font-size: clamp(32px, min(5.1cqw, 9cqh), 112px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="long"] | font-size: clamp(28px, min(3.9cqw, 7cqh), 86px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longer"] | font-size: clamp(24px, min(3cqw, 5.4cqh), 64px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longest"] | font-size: clamp(22px, min(2.6cqw, 4.6cqh), 54px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: clamp(30px, 3.9cqw, 80px)',
-    'features/screensaver/screensaver.css | .saver-lines > p | font-size: clamp(16px, 1.6cqw, 30px)',
+    'features/screensaver/screensaver.css | .saver-lines > p | font-size: max(var(--size-readout), min(1.6cqw, 30px))',
     'features/screensaver/screensaver.css | .saver-lines .saver-who | font-size: clamp(24px, 2.4cqw, 44px)',
     'features/screensaver/screensaver.css | .saver-ticker | font-size: clamp(18px, 1.9cqw, 34px)',
-    'features/screensaver/screensaver.css | .saver-also | font-size: clamp(14px, 1.4cqw, 24px)',
+    'features/screensaver/screensaver.css | .saver-also | font-size: max(var(--size-readout), min(1.4cqw, 24px))',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: 40px',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: 28px',
     'features/screensaver/screensaver.css | .saver-words .saver-title, .saver-words .saver-title[data-size="long"] | font-size: clamp(22px, 8cqh, 40px)',
@@ -80,7 +80,7 @@ const EXCEPTIONS: Record<string, string[]> = {
   'A line as high as the box it centres a number or a picture in': [
     'features/keys/keys.css | .stkey-count | line-height: 18px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-count | line-height: 28px',
-    'features/map/map.css | .map-count | line-height: 12px',
+    'features/map/map.css | .map-count | line-height: 14px',
     'features/more/more.css | .sounds-note | line-height: 19px',
   ],
   'The paper slip is ruled: a line of writing is as high as a rule': [
@@ -98,7 +98,6 @@ const EXCEPTIONS: Record<string, string[]> = {
 
 /** Every rule that may write in the pen: a person's name, or a line of a written list of songs. */
 const PEN: string[] = [
-  'features/guide/guide-list.css | .guide-block-who, .guide-block-with',
   'features/guide/guide.css | .guide-who, .guide-with',
   'features/last10/last10.css | .last10-sub',
   'features/last10/last10.css | .last10-title',
@@ -167,14 +166,28 @@ describe('lettering', () => {
     expect(named.sort()).toEqual(TEXT_STYLES.map(([style]) => style).sort());
   });
 
-  it('keeps display letters at 15 px or more, and everything at 13', () => {
+  it('keeps display letters at 17 px or more, and everything at 13', () => {
     for (const [style, size, face] of TEXT_STYLES) {
       expect(value(`type-${style}`), style).toContain(`var(--size-${size})`);
       expect(value(`type-${style}`), style).toContain(`var(--font-${face})`);
       expect(parseInt(value(`size-${size}`) ?? '', 10), style).toBeGreaterThanOrEqual(
-        face === 'label' ? 15 : 13,
+        face === 'label' ? 17 : 13,
       );
     }
+  });
+
+  // A size that grows with the window has a least size too, and that is what a phone gets.
+  it('lets no exception in display letters go under 17 px', () => {
+    // the rules listed above that are set in display letters, by the class that is only theirs
+    const display = /\.(saver-(clock span|count|hint|lines > p|ticker|also)|stkey-(where|song))/;
+    const small = listed
+      .filter((line) => display.test(line) && /\| font(-size)?: /.test(line))
+      .filter((line) => {
+        const said = line.slice(line.lastIndexOf(': ') + 2);
+        const least = said.match(/(?:clamp\()?([\d.]+)px/)?.[1];
+        return !said.includes('var(--size-readout)') && Number(least) < 17;
+      });
+    expect(small).toEqual([]);
   });
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved

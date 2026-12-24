@@ -18,17 +18,35 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 afterEach(() => unstubMedia());
 
 describe('wide: the column', () => {
-  it('is the Guide in blocks, each station with what is on and next, and a way to the full one', async () => {
+  it('is three hours of the Guide for each station, and a way to the full one', async () => {
     render(panel());
     await settle();
     const list = guide() as HTMLElement;
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(17);
-    expect(list).toHaveTextContent(/until \d+:\d\d · then /);
+    expect(list.querySelectorAll('.guide-hour')).toHaveLength(3);
+    for (const row of rows) expect(within(row).getAllByRole('button').length).toBeGreaterThan(0);
+    expect(within(list).getAllByRole('button').length).toBeGreaterThan(17);
     expect(within(list).getByRole('link', { name: 'Full guide' })).toHaveAttribute(
       'href',
       '#/guide',
     );
+  });
+
+  it('has one Tab stop for the shows, and the arrows move between them', async () => {
+    render(panel());
+    await settle();
+    const list = guide() as HTMLElement;
+    const stops = within(list)
+      .getAllByRole('button')
+      .filter((b) => b.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    const first = stops[0] as HTMLElement;
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(document.activeElement).not.toBe(first);
+    expect(document.activeElement).toHaveClass('guide-show');
+    expect(document.activeElement).toHaveAttribute('tabindex', '0');
   });
 
   it('says more about a show on a press, shuts it on another, and tunes nothing', async () => {
@@ -44,7 +62,7 @@ describe('wide: the column', () => {
     expect(list.querySelector('[aria-live="polite"]')?.textContent).toContain('KUTX: ');
     fireEvent.click(block);
     expect(block).toHaveAttribute('aria-expanded', 'false');
-    expect(list.querySelector('.guide-block-card')).toBeNull();
+    expect(list.querySelector('.guide-list-card')).toBeNull();
     expect(list.querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 

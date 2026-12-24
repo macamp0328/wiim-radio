@@ -50,7 +50,7 @@
 .demo-song {
   display: flex;
   flex-direction: column;
-  height: 47px;
+  height: calc(2px + 3 * var(--size-readout));
   margin-top: auto;
 }
 

@@ -653,28 +653,62 @@ describe('the tray and its keys (keys.css, shell.css)', () => {
     expect(keysCss).toContain('var(--tray-h)');
   });
 
-  /** px from the key's top edge, drawn: capitals to tails. The city, then the song box's lines. */
-  const CITY = [37.3, 47.4];
-  const SHOW = [54.8, 65];
+  /**
+   * px from the key's top edge, drawn: capitals to tails, at the size the display letters have now
+   * (--size-readout, #242). The city, then the song box's lines. A capital's top is 0.24em under the
+   * top of its line, and a tail ends at 0.96em; the city has no tail to speak of.
+   */
+  const S = Number(css['theme/tokens.css']?.match(/--size-readout: (\d+)px/)?.[1]);
+  const drawn = (top: number, foot: number) => [top + 0.24 * S, top + foot * S] as const;
+  const CITY = drawn(34, 0.9);
+  const SHOW_H = 1 + 1.16 * S;
+  const SHOW = drawn(35 + S + 0.08 * S, 0.92);
   const song = (top: number, lines: number) =>
-    Array.from({ length: lines }, (_, n) => [top + 15 * n, top + 10.8 + 15 * n]);
+    Array.from({ length: lines }, (_, n) => drawn(top + S * n, 0.96));
+  /** A cut both between two lines and, 12 px lower, between two others has this much to spare. */
+  const HAIR = 0.2;
+
+  /** What a --cut-* comes to, in px: a sum of lengths, some of them times a number. */
+  const px = (value: string) =>
+    value
+      .replaceAll('var(--show-h)', `${SHOW_H}`)
+      .replaceAll('var(--s)', `${S}`)
+      .replace(/calc|px|[()]/g, '')
+      .split('+')
+      .reduce((sum, part) => sum + part.split('*').reduce((all, n) => all * Number(n), 1), 0);
+  /** Every cut a rule of the stylesheet names, or the ones it falls back on. */
+  const cutsOf = (rule: RegExp, find: RegExp) =>
+    [...(keysCss.match(rule)?.[0] ?? '').matchAll(find)].map((m) => px(m[1] as string));
+  const SET = /--cut-\d: ([^;]+);/g;
 
   it.each([
-    ['the phone key', /var\(--cut-\d, ([\d.]+)px\)/g, [CITY, ...song(56.6, 3)], 5],
-    ['the taller phone key', /--cut-5: (98)px/g, [CITY, ...song(56.6, 4)], 1],
-    ['the wide key', /--cut-\d: (66\.5|85|100|115)px/g, [CITY, SHOW, ...song(73.6, 4)], 4],
-  ])('never cuts the row that peeks in through a line of text: %s', (_, find, lines, least) => {
-    const cuts = [...keysCss.matchAll(find)].map((m) => Number(m[1]));
-    expect(cuts.length).toBeGreaterThanOrEqual(least);
-    for (const cut of cuts) {
-      for (const at of [cut, cut - 12]) {
-        // the playing key stands 12 px lower
-        for (const [top = 0, foot = 0] of lines) {
-          expect(at <= top || at >= foot, `${cut}: ${at} is in ${top} to ${foot}`).toBe(true);
+    [
+      'the phone key',
+      /--room:[\s\S]*?--rows:/,
+      /var\(--cut-\d, (calc\(.*?\)\)|[\d.]+px)\)/g,
+      [CITY, ...song(38 + S, 3)],
+      5,
+    ],
+    ['the taller phone key', /--cut-5: calc\(37\.2px[^;]+;/, SET, [CITY, ...song(38 + S, 4)], 1],
+    ['the wide key', /--show-h:[\s\S]*?\}/, SET, [CITY, SHOW, ...song(36.6 + S + SHOW_H, 4)], 4],
+  ])(
+    'never cuts the row that peeks in through a line of text: %s',
+    (_, rule, find, lines, least) => {
+      const cuts = cutsOf(rule, find);
+      expect(cuts.length).toBeGreaterThanOrEqual(least);
+      for (const cut of cuts) {
+        for (const at of [cut, cut - 12]) {
+          // the playing key stands 12 px lower
+          for (const [top = 0, foot = 0] of lines) {
+            expect(
+              at <= top + HAIR || at >= foot - HAIR,
+              `${cut}: ${at} is in ${top} to ${foot}`,
+            ).toBe(true);
+          }
         }
       }
-    }
-  });
+    },
+  );
 });
 
 // #236. The browser check (check:hold) measures the keys; this holds the rule where CI sees it.
