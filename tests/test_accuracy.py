@@ -118,8 +118,8 @@ class Log(unittest.TestCase):
                 a.add([play("KUTX 98.9", 1, 50)])
                 a.add([play("KUTX 98.9", 1, 50), play("KUTX 98.9", 2, 70)])
                 self.assertEqual(len(a.logged(NOW)), 2)
-            self.assertEqual(run("log", "--format=%s", "accuracy-log", cwd=remote).split("\n")[:-1], ["Accuracy scores"] * 2)
-            self.assertNotIn("code", run("ls-tree", "-r", "--name-only", "accuracy-log", cwd=remote))
+            self.assertEqual(run(f"--git-dir={remote}", "log", "--format=%s", "accuracy-log").split("\n")[:-1], ["Accuracy scores"] * 2)
+            self.assertNotIn("code", run(f"--git-dir={remote}", "ls-tree", "-r", "--name-only", "accuracy-log"))
             self.assertEqual(list((here / ".git").glob("worktrees/*")), [])
             self.assertEqual(run("status", "--porcelain", cwd=here), "")
 
