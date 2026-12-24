@@ -56,4 +56,5 @@ The name, the show, and a bar for how much has gone. A thin edge of the station'
 
 - **Gains:** the calmest; the keys beside it keep the colour.
 - **Costs:** no times and nothing about what is next until you press.
-- **Section 7:** keeps it.
+- **Section 7:** keeps the timeline out of the column, but **changes** it: section 7 has each station
+  with who is on now and what is next, and here what is next shows only after a press.
