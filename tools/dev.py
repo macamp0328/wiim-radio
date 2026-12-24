@@ -5,8 +5,8 @@
     python3 dev.py secrets            scan all tracked files for secrets or forbidden local files
     python3 dev.py secrets --staged   scan only staged changes (used by the pre-commit hook)
     python3 dev.py pre-commit         fast checks on staged files only
-    python3 dev.py worktrees          list git worktrees with clean/dirty and merged status
-    python3 dev.py worktrees --prune  safely remove clean worktrees already merged into main
+    python3 dev.py worktrees          list git worktrees: clean/dirty, merged, and whether someone works in them
+    python3 dev.py worktrees --prune  remove clean, merged worktrees that nobody works in
     python3 dev.py hooks              install the pre-commit safety hook (leaves service.py hooks alone)
     python3 dev.py hooks --uninstall  remove the pre-commit safety hook
 
@@ -14,6 +14,8 @@ Standard library only, targeting the Python version pinned in .python-version.
 """
 import argparse
 import ast
+import contextlib
+import fcntl
 import importlib.util
 import json
 import os
@@ -22,8 +24,9 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import time
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import IO, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 
 from tools import release
 
@@ -47,6 +50,12 @@ WEB_CHECK_SECONDS = 300
 # pin file and reads the same file, so it is the one place a version is changed. A pin file holds the
 # version, and for a downloaded binary its SHA-256 after it.
 LINT_SECONDS = 60
+# Several sessions check at once on one Mac. The slow half of `check` (web/ and the tests) uses every processor, and
+# with many of them together tests time out that are right. So only this many do that half at a time.
+CHECKS_AT_ONCE = 2
+TURN_SECONDS = 600             # after this long a check goes on without a turn: late is better than never
+GIT_WRITES = ("gitdir", "HEAD", "index", "logs/HEAD")
+IDLE_HOURS = 24                # a worktree with a commit or switch of branch since then is not pruned
 HOOK_NAME = "pre-commit"
 HOOK_MARK = "# On Air dev guard: installed by dev.py"
 
@@ -573,6 +582,53 @@ def _preferred_python(choice: str = "auto") -> str:
     return sys.executable
 
 
+@contextlib.contextmanager
+def check_turn(folder: Optional[Path], at_once: int = CHECKS_AT_ONCE, wait: float = TURN_SECONDS, pause: float = 1.0) -> Iterator[bool]:
+    """Hold one of the turns that all worktrees share. `folder` is git's common folder, or None in a bare copy (no
+    waiting there). Yields whether it got one: after `wait` seconds it goes on without.
+
+    A turn is a lock on a file, which the system lets go when the process ends, however it ends."""
+    held: Optional[IO[str]] = None
+    began = time.monotonic()
+    said = False
+    try:
+        while folder is not None:
+            for number in range(at_once):
+                try:
+                    handle = open(folder / f"onair-check-{number}.lock", "a", encoding="utf-8")
+                except OSError:                # a folder that cannot be written to is no reason not to check
+                    folder = None
+                    break
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    handle.close()
+                    continue
+                held = handle
+                break
+            if held or folder is None:
+                break
+            if time.monotonic() - began >= wait:
+                print(f"[WAIT] No turn after {wait:.0f} seconds: going on without one", flush=True)
+                break
+            if not said:
+                said = True
+                print(f"[WAIT] {at_once} other checks are running on this Mac: waiting for a turn", flush=True)
+            time.sleep(pause)
+        yield held is not None
+    finally:
+        if held:
+            held.close()
+
+
+def _common_git_dir(root: Path = HERE) -> Optional[Path]:
+    """The .git folder that all worktrees share, or None in a bare copy."""
+    if not (root / ".git").exists():
+        return None
+    said = _git("rev-parse", "--git-common-dir", cwd=root)
+    return (root / said.stdout.strip()).resolve() if said.returncode == 0 and said.stdout.strip() else None
+
+
 def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: bool = False) -> int:
     """Run all fast verification checks (offline once web/ is installed)."""
     files = repo_files(HERE)
@@ -605,30 +661,40 @@ def run_check(python_choice: str = "auto", skip_tests: bool = False, skip_web: b
     secret_problems = scan_secrets(staged=False, root=HERE)
     report("Secret & forbidden-file scan", secret_problems)
 
-    for label, problems in [*lint_checks(HERE), web_checks(HERE, enabled=not skip_web)]:
+    def report_or_skip(label: str, problems: List[str]) -> None:
         if label.startswith("skipped"):
             print(f"[SKIP] {label.removeprefix('skipped ')} (skipped)")
         else:
             report(label, problems)
 
-    if not skip_tests:
-        py = _preferred_python(python_choice)
-        ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"],
-                             capture_output=True, text=True).stdout.strip()
-        # runtests.py: the same tests as `unittest discover tests`, one process per test file.
-        # The hosted site's tests run here too, and not in the Mac's preflight, which runs none of its code.
-        proc = subprocess.run([py, str(HERE / "runtests.py"), "--also", HOSTED_TESTS],
-                              cwd=HERE, capture_output=True, text=True)
-        if proc.returncode == 0:
-            summary = [line for line in (proc.stdout or proc.stderr).splitlines() if line.startswith("Ran ")]
-            detail = summary[-1] if summary else "passed"
-            print(f"[ OK ] Offline tests on Python {ver} ({detail})")
-        else:
-            failures += 1
-            print(f"[FAIL] Offline tests on Python {ver}")
-            tail = (proc.stdout or proc.stderr).strip().splitlines()[-40:]
-            for line in tail:
-                print(f"       {line}")
+    for label, problems in lint_checks(HERE):
+        report_or_skip(label, problems)
+
+    if skip_tests and skip_web:
+        report_or_skip(*web_checks(HERE, enabled=False))
+        return 1 if failures else 0
+
+    with check_turn(_common_git_dir(HERE)):
+        report_or_skip(*web_checks(HERE, enabled=not skip_web))
+
+        if not skip_tests:
+            py = _preferred_python(python_choice)
+            ver = subprocess.run([py, "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"],
+                                 capture_output=True, text=True).stdout.strip()
+            # runtests.py: the same tests as `unittest discover tests`, one process per test file.
+            # The hosted site's tests run here too, and not in the Mac's preflight, which runs none of its code.
+            proc = subprocess.run([py, str(HERE / "runtests.py"), "--also", HOSTED_TESTS],
+                                  cwd=HERE, capture_output=True, text=True)
+            if proc.returncode == 0:
+                summary = [line for line in (proc.stdout or proc.stderr).splitlines() if line.startswith("Ran ")]
+                detail = summary[-1] if summary else "passed"
+                print(f"[ OK ] Offline tests on Python {ver} ({detail})")
+            else:
+                failures += 1
+                print(f"[FAIL] Offline tests on Python {ver}")
+                tail = (proc.stdout or proc.stderr).strip().splitlines()[-40:]
+                for line in tail:
+                    print(f"       {line}")
 
     return 1 if failures else 0
 
@@ -694,8 +760,35 @@ def parse_worktrees(porcelain: str) -> List[Dict[str, str]]:
     return items
 
 
+def folders_in_use() -> Optional[Set[Path]]:
+    """Every folder that a running program of this user stands in, or None when that cannot be found out."""
+    try:
+        said = subprocess.run(["lsof", "-w", "-a", "-d", "cwd", "-Fn"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    # Its exit code says nothing: it is 1 when any one program could not be read. This one at least is always there.
+    return {Path(line[1:]).resolve() for line in said.splitlines() if line.startswith("n/")} or None
+
+
+def _worked_in(worktree: Path, in_use: Optional[Set[Path]], now: float) -> str:
+    """Why this worktree may still be somebody's: "in use", "recent" or "unknown". "" when it looks left behind.
+
+    A session that has just begun is clean and has nothing that main lacks, exactly like one that is finished."""
+    if in_use is None:
+        return "unknown"
+    if any(folder == worktree or worktree in folder.parents for folder in in_use):
+        return "in use"
+    # What git writes when a worktree is made, and at a commit, a merge or a switch of branch. Those that the
+    # Claude app makes have no log of HEAD until something is committed there.
+    where = Path(_git("rev-parse", "--absolute-git-dir", cwd=worktree).stdout.strip())
+    written = [path.stat().st_mtime for path in (where / name for name in GIT_WRITES) if path.is_file()]
+    if not written:
+        return "unknown"
+    return "recent" if now - max(written) < IDLE_HOURS * 3600 else ""
+
+
 def run_worktrees(prune: bool = False) -> int:
-    """List git worktrees, and optionally remove clean worktrees merged into main."""
+    """List git worktrees, and optionally remove the clean, merged ones that nobody works in."""
     raw = _git("worktree", "list", "--porcelain", check=True).stdout
     entries = parse_worktrees(raw)
     if not entries:
@@ -704,6 +797,7 @@ def run_worktrees(prune: bool = False) -> int:
 
     main_path = Path(entries[0]["worktree"]).resolve()
     removed = 0
+    in_use, now = folders_in_use(), time.time()
     for idx, entry in enumerate(entries):
         wt_path = Path(entry["worktree"]).resolve()
         branch = entry.get("branch", "").replace("refs/heads/", "") or "(detached)"
@@ -714,6 +808,7 @@ def run_worktrees(prune: bool = False) -> int:
             print(f"{role:<8}  {head}  {branch:<36}  MISSING  {wt_path}")
             continue
 
+        busy = _worked_in(wt_path, in_use, now) if idx > 0 else ""      # before `git status`, which may write the index
         dirty = bool(_git("status", "--porcelain", cwd=wt_path).stdout.strip())
         merged = False
         if idx > 0 and entry.get("HEAD"):
@@ -721,9 +816,9 @@ def run_worktrees(prune: bool = False) -> int:
 
         state = "dirty" if dirty else "clean"
         merge_note = "primary" if idx == 0 else ("merged" if merged else "unmerged")
-        print(f"{role:<8}  {head}  {branch:<36}  {state:<5}  {merge_note:<8}  {wt_path}")
+        print(f"{role:<8}  {head}  {branch:<36}  {state:<5}  {merge_note:<8}  {busy or '-':<7}  {wt_path}")
 
-        if prune and idx > 0 and not dirty and merged:
+        if prune and idx > 0 and not dirty and merged and not busy:
             rm = _git("worktree", "remove", str(wt_path), cwd=main_path)
             if rm.returncode == 0:
                 removed += 1
@@ -738,7 +833,8 @@ def run_worktrees(prune: bool = False) -> int:
     if prune:
         _git("worktree", "prune", cwd=main_path)
         if removed == 0:
-            print("Nothing to prune (only clean worktrees merged into main are removed).")
+            print("Nothing to prune (only clean worktrees merged into main are removed, and none that is in use, "
+                  f"or had a commit or a new branch in the last {IDLE_HOURS} hours).")
     return 0
 
 
@@ -798,7 +894,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser("pre-commit", help="fast staged-only check for git pre-commit hook")
 
     p_wt = sub.add_parser("worktrees", help="list or prune merged git worktrees")
-    p_wt.add_argument("--prune", action="store_true", help="remove clean worktrees merged into main")
+    p_wt.add_argument("--prune", action="store_true", help="remove clean, merged worktrees that nobody works in")
 
     p_hooks = sub.add_parser("hooks", help="install or remove the pre-commit safety hook")
     p_hooks.add_argument("--uninstall", action="store_true", help="remove the pre-commit hook")

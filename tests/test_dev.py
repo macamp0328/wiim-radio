@@ -2,6 +2,8 @@
 Run from the project folder:  python3 -m unittest discover tests
 """
 import ast
+import contextlib
+import io
 import json
 import os
 import re
@@ -10,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -226,6 +229,100 @@ class WorktreeAndHookTests(unittest.TestCase):
         self.assertIn(dev.HOOK_MARK, script)
         self.assertIn('dev.py" pre-commit', script)
         self.assertIn('[ -f "$TOP/dev.py" ] || exit 0', script)
+
+
+class PruneTests(unittest.TestCase):
+    """--prune takes only what is left behind: a session that has just begun is clean and "merged" too."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.top = Path(tmp.name).resolve()
+        self.repo = self.top / "repo"
+        self.git("init", "-q", "-b", "main", str(self.repo), cwd=self.top)
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "one")
+        self.tree = self.top / "feat"
+        self.git("worktree", "add", "-q", "-b", "feat", str(self.tree))
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(["git", *args], cwd=cwd or self.repo, check=True, capture_output=True, text=True).stdout
+
+    def age(self, hours):
+        where = Path(self.git("rev-parse", "--absolute-git-dir", cwd=self.tree).strip())
+        then = time.time() - hours * 3600
+        for name in dev.GIT_WRITES:
+            if (where / name).exists():
+                os.utime(where / name, (then, then))
+
+    def prune(self, in_use):
+        real = dev._git
+        out = io.StringIO()
+        with mock.patch.object(dev, "_git", lambda *a, cwd=self.repo, **k: real(*a, cwd=cwd, **k)), \
+                mock.patch.object(dev, "folders_in_use", return_value=in_use), contextlib.redirect_stdout(out):
+            self.assertEqual(dev.run_worktrees(prune=True), 0)
+        return out.getvalue()
+
+    def test_takes_an_old_merged_one(self):
+        self.age(dev.IDLE_HOURS + 1)
+        self.assertIn("removed merged worktree feat", self.prune(set()))
+        self.assertFalse(self.tree.exists())
+
+    def test_leaves_one_that_a_program_stands_in(self):
+        self.age(dev.IDLE_HOURS + 1)
+        self.assertIn("in use", self.prune({self.tree / "web"}))
+        self.assertTrue(self.tree.exists())
+
+    def test_leaves_one_made_a_moment_ago(self):
+        self.assertIn("recent", self.prune(set()))
+        self.assertTrue(self.tree.exists())
+
+    def test_one_without_a_log_of_head_is_told_by_the_other_files(self):
+        log = Path(self.git("rev-parse", "--absolute-git-dir", cwd=self.tree).strip()) / "logs" / "HEAD"
+        log.unlink(missing_ok=True)
+        self.assertIn("recent", self.prune(set()))
+        self.age(dev.IDLE_HOURS + 1)
+        self.assertIn("removed merged worktree feat", self.prune(set()))
+
+    def test_leaves_all_when_it_cannot_tell_who_is_there(self):
+        self.age(dev.IDLE_HOURS + 1)
+        self.assertIn("unknown", self.prune(None))
+        self.assertTrue(self.tree.exists())
+
+    @unittest.skipUnless(shutil.which("lsof"), "no lsof here")
+    def test_finds_the_folder_this_test_runs_in(self):
+        self.assertIn(Path.cwd().resolve(), dev.folders_in_use())
+
+
+class CheckTurnTests(unittest.TestCase):
+    """Only so many full checks at a time on one Mac."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.out = io.StringIO()
+        quiet = contextlib.redirect_stdout(self.out)
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
+    def test_the_third_waits_and_then_goes_on_without(self):
+        with dev.check_turn(self.folder, at_once=2) as one, dev.check_turn(self.folder, at_once=2) as two:
+            with dev.check_turn(self.folder, at_once=2, wait=0.05, pause=0.01) as three:
+                self.assertEqual((one, two, three), (True, True, False))
+        self.assertEqual(self.out.getvalue().count("waiting for a turn"), 1)
+
+    def test_a_turn_is_free_again_when_a_check_ends_even_badly(self):
+        with self.assertRaises(ValueError):
+            with dev.check_turn(self.folder, at_once=1):
+                raise ValueError
+        with dev.check_turn(self.folder, at_once=1, wait=0) as again:
+            self.assertTrue(again)
+
+    def test_a_bare_copy_never_waits(self):
+        with dev.check_turn(None) as turn:
+            self.assertFalse(turn)
+        self.assertEqual(self.out.getvalue(), "")
+        self.assertIsNone(dev._common_git_dir(self.folder))
 
 
 class DashboardTrialModeTests(unittest.TestCase):
@@ -543,6 +640,10 @@ class WebFolderTests(unittest.TestCase):
         ignored = (dev.HERE / ".gitignore").read_text(encoding="utf-8").splitlines()
         for entry in ("web/node_modules/", "web/dist/", "web/.shots/"):
             self.assertIn(entry, ignored)
+
+    def test_a_merge_does_not_stop_the_checks_of_the_one_before(self):
+        text = (dev.HERE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}", text)
 
     def test_ci_is_still_one_job_that_runs_the_web_checks_when_web_changed(self):
         text = (dev.HERE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

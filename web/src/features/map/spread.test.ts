@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SAMPLE_PLACE, sampleSet } from '../../api';
 import { inOutline, onTheMap, type Point, project, STAGE_HEIGHT, STAGE_SHORT } from './geo';
 import {
@@ -24,6 +24,10 @@ import {
   WORDS_HALF,
   wordsRect,
 } from './spread';
+
+// These lay out whole maps: seconds of arithmetic with nothing to wait for. On a busy Mac the usual 5 seconds
+// ran out on tests that were right.
+vi.setConfig({ testTimeout: 30_000 });
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
