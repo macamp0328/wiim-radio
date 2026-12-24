@@ -221,7 +221,7 @@ STATIONS: List[Station] = [
                     "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML")}),
     Station(14, "WMSE 91.7", "Milwaukee", "Eclectic", "128k MP3",
             "https://wmse.streamguys1.com/wmselivemp3", "spinitron", "WMSE",
-            "https://wmse.org/wp-content/themes/WMSE_2026/favicon.png",
+            "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6a/a8/3e/6aa83e66-0c42-e78e-0f04-1871c67a3555/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
             traits={**_look(280, 0.68, "beat", 1.8, 43.04, -87.91, "America/Chicago", 91.7, own_signal=YES), "platform": "Spinitron", "feed_zone": "America/Chicago", "timing": "start_only", "guide": "wmse", "scraped": YES}),
     Station(15, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3",
             "https://wxpnhi.xpn.org/xpnhi", "wxpn", "",
@@ -232,7 +232,7 @@ STATIONS: List[Station] = [
                     "opens_with_advert": _advert(2, 16)}),
     Station(16, "KALX 90.7", "Berkeley", "College / indie", "425k FLAC",
             "https://stream.kalx.berkeley.edu:8443/kalx.flac", "spinitron", "KALX",
-            "https://www.kalx.berkeley.edu/wp-content/uploads/2023/07/kalx-logo.png",
+            "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/27/27/5c/27275cdf-2886-cd42-659b-31b494e268a2/AppIcon-0-0-1x_U007emarketing-0-5-85-220.png/512x512bb.jpg",
             traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
                     "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way")},
             # The house gets the lossless stream (16-bit, 44.1 kHz, about 425k to 500k). A page gets the 320k AAC:
