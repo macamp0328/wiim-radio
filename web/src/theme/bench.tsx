@@ -27,6 +27,7 @@ import { Sheet } from './Sheet';
 import { Stub } from './Stub';
 import { type StationLook, stationColours } from './station';
 import { Toast } from './Toast';
+import { FACES, TEXT_STYLES } from './type';
 
 const ICONS = [
   ['Last 10', Last10Icon],
@@ -218,11 +219,11 @@ function BottomKeys({ stopped }: { stopped?: boolean }) {
   return (
     <div className="demo-bottom">
       <Key>Last 10</Key>
-      <Key font="label" stack disabled={stopped} aria-label="Save this song">
+      <Key stack disabled={stopped} aria-label="Save this song">
         <HeartIcon />
         <span>SAVE</span>
       </Key>
-      <Key font="label" stack disabled={stopped} aria-label="Share this song">
+      <Key stack disabled={stopped} aria-label="Share this song">
         <ShareIcon />
         <span>SHARE</span>
       </Key>
@@ -244,18 +245,6 @@ const swatchRows = [
 ] as const;
 
 // Every step of the type scale (tokens.css), with something that is really set in it.
-const TYPE = [
-  ['text-sign', 'name', 'ON AIR'],
-  ['text-8', 'name', 'Saved songs'],
-  ['text-7', 'name', 'No speakers are on'],
-  ['text-6', 'label', 'HOUSE, PHONE, NOTHING PLAYING'],
-  ['text-5', 'name', 'The Current'],
-  ['text-4', 'label', 'Times are your own phone clock'],
-  ['text-3', 'name', 'WQXR'],
-  ['text-2', 'label', 'Minneapolis, SAVE, SHARE'],
-  ['text-1', 'label', '128K AAC'],
-] as const;
-
 const COLOURS = [
   ...['faceplate', 'tray', 'panel', 'paper', 'key-cream', 'groove', 'well-white', 'well-dark'],
   ...['well-faded', 'ink', 'ink-soft', 'ink-faded', 'amber-pale', 'red', 'red-deep', 'red-pale'],
@@ -419,7 +408,9 @@ export default defineBench({
               <p>STREAMERS</p>
               <p style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42 }}>
                 <Led tone="green" label="On" />
-                <strong style={{ font: '400 var(--text-5)/var(--lh-name-clip) var(--font-name)' }}>
+                <strong
+                  style={{ font: '400 var(--size-name)/var(--lh-name-clip) var(--font-name)' }}
+                >
                   BeatBaton
                 </strong>
               </p>
@@ -464,7 +455,7 @@ export default defineBench({
           <Sheet label="The Current: last 10" onClose={() => undefined}>
             <h2
               style={{
-                font: '700 var(--text-8)/var(--lh-hand-clip) var(--font-hand)',
+                font: '700 var(--size-heading)/var(--lh-hand-clip) var(--font-hand)',
                 borderBottom: 'var(--border-mid) solid var(--ink)',
               }}
             >
@@ -482,7 +473,7 @@ export default defineBench({
           <Sheet label="The Current: last 10" onClose={() => undefined}>
             <h2
               style={{
-                font: '700 var(--text-8)/var(--lh-hand-clip) var(--font-hand)',
+                font: '700 var(--size-heading)/var(--lh-hand-clip) var(--font-hand)',
                 borderBottom: 'var(--border-mid) solid var(--ink)',
               }}
             >
@@ -540,18 +531,24 @@ export default defineBench({
       ),
     },
     {
-      name: 'Type: every step, in the face that uses it most',
+      name: 'Type: every text style, by job (tokens.css)',
       render: () => (
         <div className="demo-stack">
-          {TYPE.map(([size, face, words]) => (
-            <p key={size} style={{ font: `400 var(--${size})/1.2 var(--font-${face})` }}>
-              {words}
-            </p>
+          {FACES.map(({ face, title }) => (
+            <div key={face} className="demo-type">
+              <h3>{title}</h3>
+              {TEXT_STYLES.filter(([, , of]) => of === face).map(([style, size, , job, words]) => (
+                <p key={style}>
+                  <span style={{ font: `var(--type-${style})` }}>{words}</span>
+                  <small>
+                    {style},{' '}
+                    {getComputedStyle(document.documentElement).getPropertyValue(`--size-${size}`)}.{' '}
+                    {job}.
+                  </small>
+                </p>
+              ))}
+            </div>
           ))}
-          <p style={{ font: '700 var(--text-paper)/1.2 var(--font-hand)' }}>
-            Saved, from every station
-          </p>
-          <p style={{ font: '600 var(--text-6)/1.2 var(--font-hand)' }}>Bull Believer, Wednesday</p>
         </div>
       ),
     },
@@ -563,7 +560,7 @@ export default defineBench({
             <p
               key={face}
               className="demo-clip"
-              style={{ font: `600 var(--text-8)/var(--lh-${face}-clip) var(--font-${face})` }}
+              style={{ font: `600 var(--size-heading)/var(--lh-${face}-clip) var(--font-${face})` }}
             >
               WQXR Ågy Éjp Çq, and on past the edge of the box
             </p>

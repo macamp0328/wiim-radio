@@ -130,7 +130,7 @@
   height: var(--guide-ruler);
   border-bottom: var(--border-mid) solid var(--ink);
   background: var(--faceplate);
-  font-size: var(--text-4);
+  font-size: var(--size-readout);
 }
 
 /* The hours keep to the top of the ruler: the now dot has the rest, and is never on a word. */
@@ -191,7 +191,8 @@
   width: 100%;
   height: var(--tap-min);
   padding: 0 1px 0 3px;
-  font: 400 var(--text-1) / 1 var(--font-name);
+  font: var(--type-key-small);
+  line-height: 1;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -218,7 +219,7 @@
   left: calc(var(--guide-names) + 10px);
   align-self: center;
   margin-left: 10px;
-  font-size: var(--text-4);
+  font-size: var(--size-talk);
   white-space: nowrap;
 }
 
@@ -298,11 +299,16 @@
   --may-cut: ellipsis; /* a block is as wide as its show is long: a tap says it whole in the plate */
 }
 
+/* A name in the pen reaches above its line: cut at the sides alone. */
+.guide-label .guide-sub {
+  overflow: clip visible;
+}
+
 .guide-title {
   /* room for an accent and a tail, taken back */
   margin: -1px 0 -2px;
   padding: 1px 0 2px;
-  font: 400 var(--text-1) / 1.15 var(--font-name);
+  font: var(--type-key-small);
 }
 
 /* A show with no host under its name has the room for a second line of it. */
@@ -319,7 +325,7 @@
 }
 
 .guide-sub {
-  font: 400 var(--text-2) / 1 var(--font-label);
+  font: var(--type-readout);
 }
 
 /* The line at now: over the shows, under their words, and under the pinned names and hours. */
@@ -365,6 +371,16 @@
   overflow-wrap: anywhere;
 }
 
+/* A person who stands by name is in the pen: the DJ of a show (#242). */
+.guide-who,
+.guide-with {
+  font: var(--type-paper-note);
+}
+
+.guide-who {
+  line-height: 0.8;
+}
+
 .guide-plate-head {
   display: -webkit-box;
   flex: none;
@@ -376,7 +392,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   --may-cut: ellipsis; /* a show's name past two lines: its block in the grid says it all */
-  font: 400 var(--text-4) / 1.15 var(--font-name);
+  font: var(--type-name);
+  line-height: 1.15;
 }
 
 /* When and who, with the Play key at their right. */
@@ -393,7 +410,7 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  font-size: var(--text-4);
+  font-size: var(--size-talk);
   line-height: 1.1;
 }
 
@@ -407,7 +424,7 @@
   margin: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  font-size: var(--text-4);
+  font-size: var(--size-talk);
   line-height: 1.1;
   text-wrap: pretty;
   scrollbar-width: thin;

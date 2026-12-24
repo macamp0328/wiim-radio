@@ -54,7 +54,6 @@ export default function BottomKeys() {
         aria-expanded={listed}
         data-pressed={listed ? 'true' : undefined}
         stack
-        font="label"
         onClick={(event) => {
           if (!listed) return;
           event.preventDefault();
@@ -62,13 +61,13 @@ export default function BottomKeys() {
         }}
       >
         <Last10Icon />
-        <span>LAST 10</span>
+        <span>Last 10</span>
       </KeyLink>
       <SaveButton song={playing} station={playing?.name} />
       <ShareButton song={playing} station={playing?.name} />
-      <KeyLink className="bk-guide" href="#/guide" aria-label="Guide" stack font="label">
+      <KeyLink className="bk-guide" href="#/guide" aria-label="Guide" stack>
         <GuideIcon />
-        <span>GUIDE</span>
+        <span>Guide</span>
       </KeyLink>
       <StopKey />
     </div>

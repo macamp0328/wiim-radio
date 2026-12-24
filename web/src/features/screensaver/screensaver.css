@@ -11,7 +11,8 @@
   container: saver / size;
   background: var(--faceplate-paint);
   color: var(--ink);
-  font: 400 var(--text-5) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
   outline: none;
   touch-action: none;
   user-select: none;
@@ -83,7 +84,7 @@
 }
 
 .saver-clock span {
-  font-size: var(--text-4);
+  font-size: var(--size-readout);
   text-transform: uppercase;
 }
 
@@ -215,9 +216,8 @@
   stroke: var(--faceplate);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 var(--text-3) var(--font-label);
+  font: var(--type-readout);
   text-anchor: middle;
-  text-transform: uppercase;
 }
 
 /* A station: a 40 px tap box (more on a big map) round a little face. Lines grow with the face. */
@@ -302,7 +302,7 @@
   border-radius: 999px;
   background: var(--key-cream);
   color: var(--ink);
-  font: 400 max(var(--text-2), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label);
+  font: 400 max(var(--size-readout), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label);
   text-align: center;
   pointer-events: none;
 }
@@ -409,12 +409,12 @@
   min-width: 0;
   overflow: hidden;
   /* tall enough for a tail and an accent, which the box would cut */
-  font: 400 19px / var(--lh-name-clip) var(--font-name);
+  font: var(--type-name);
   text-overflow: ellipsis;
 }
 
 .saver-city {
-  font-size: var(--text-6);
+  font-size: var(--size-talk);
   text-transform: uppercase;
 }
 
@@ -464,6 +464,35 @@
   font-size: clamp(22px, 3.2cqh, 27px);
 }
 
+/* A person is in the pen (docs/design/tokens.md, "Type"): who is choosing the music, too. */
+.saver-lines .saver-who {
+  font: var(--type-paper-title);
+  line-height: var(--lh-hand-clip);
+}
+
+/* The host named with a show is a person too. It grows with its line, which the screen sizes, and
+   adds nothing to the line's height, so the screen holds as many lines as before. */
+.saver-lines .saver-host {
+  font-family: var(--font-hand);
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 0;
+}
+
+/* Room round the pen for an accent and a tail, taken back so that the lines do not move. */
+.saver .saver-lines > p:has(.saver-host) {
+  margin-bottom: -0.12em;
+  padding-block: 0.2em 0.12em;
+}
+
+.saver .saver-lines > p:first-child:has(.saver-host) {
+  margin-top: -0.2em;
+}
+
+.saver .saver-lines > p + p:has(.saver-host) {
+  margin-top: calc(3px - var(--saver-gap) - 0.2em);
+}
+
 .saver-words .saver-hand {
   display: -webkit-box;
   /* room for the handwriting's own slant, taken back so that it lines up with the words round it */
@@ -488,7 +517,6 @@
 
 .saver-lines {
   display: contents;
-  text-transform: uppercase;
   text-wrap: balance;
 }
 
@@ -525,7 +553,7 @@
   background: var(--well-dark);
   color: var(--readout-green);
   box-shadow: inset 0 5px 7px var(--shade-dark);
-  font-size: var(--text-6);
+  font-size: var(--size-talk);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -539,7 +567,8 @@
   border-right: var(--border) solid var(--ink);
   background: var(--key-cream);
   color: var(--ink);
-  font: 400 var(--text-1) / 1 var(--font-name);
+  font: var(--type-key-small);
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -612,7 +641,7 @@
 /* Standing still, a station has the bar to itself: its name over its song, so more of the song fits. */
 .saver-step {
   height: 100%;
-  font-size: var(--text-2);
+  font-size: var(--size-readout);
   line-height: 1;
 }
 
@@ -639,11 +668,16 @@
 .key.saver-back {
   grid-area: back;
   height: 52px;
-  font-size: var(--text-5);
+  font-size: var(--size-name);
 }
 
 /* A phone held upright with words to show under the song: the map gives up a little for them. */
 @container saver (max-height: 860px) and (max-aspect-ratio: 5 / 4) {
+  /* the handwriting gives way before the last line does */
+  .saver-lines .saver-who {
+    font-size: var(--size-person);
+  }
+
   .saver-drift:has(.saver-lines) .saver-stage {
     width: min(100%, calc(var(--saver-ratio, 1.3) * 32cqh));
   }
@@ -651,6 +685,11 @@
 
 /* A short phone: everything a little tighter. */
 @container saver (max-height: 780px) and (max-aspect-ratio: 5 / 4) {
+  /* the handwriting gives way before the last line does */
+  .saver-lines .saver-who {
+    font-size: var(--size-name);
+  }
+
   .saver-drift {
     gap: 6px;
   }
@@ -669,7 +708,7 @@
   }
 
   .saver-lines > p {
-    font-size: var(--text-3);
+    font-size: var(--size-readout);
   }
 }
 
@@ -741,6 +780,10 @@
     font-size: clamp(16px, 1.6cqw, 30px);
   }
 
+  .saver-lines .saver-who {
+    font-size: clamp(24px, 2.4cqw, 44px);
+  }
+
   .saver-ticker {
     align-self: start;
     height: 52px;
@@ -793,6 +836,10 @@
 
 /* A phone on its side: the sign and the clock share the top, so the words get the middle. */
 @container saver (min-aspect-ratio: 5 / 4) and (max-height: 500px) {
+  .saver-lines .saver-who {
+    font-size: var(--size-name);
+  }
+
   .saver-drift {
     /* the ticker is tapped, so it stays clear of the phone's gesture bar */
     padding: 8px 14px max(12px, env(safe-area-inset-bottom));
@@ -821,7 +868,7 @@
   }
 
   .saver-clock span {
-    font-size: var(--text-3);
+    font-size: var(--size-readout);
   }
 
   .saver-stage {
@@ -856,7 +903,7 @@
   }
 
   .saver-lines > p {
-    font-size: var(--text-2);
+    font-size: var(--size-readout);
   }
 
   .key.saver-back {

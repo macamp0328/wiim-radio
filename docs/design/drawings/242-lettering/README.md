@@ -1,6 +1,6 @@
 # The three kinds of lettering (#242)
 
-> **Where it stands:** **Not picked.** The drawer's pick is C. The sizes and line numbers were measured on 22 Dec 2026 and will have moved.
+> **Where it stands:** **Picked: C** (Miles, 24 Dec 2026), and built the same day. The page as built is in [`tokens.md`, "Type"](../../tokens.md#type). The sizes and line numbers below were measured on 22 Dec 2026 and have moved.
 >
 > Issue [#242](https://github.com/macamp0328/wiim-radio/issues/242). To touch the options, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. "Touch" below means the buttons there.
 

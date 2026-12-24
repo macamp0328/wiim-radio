@@ -1,3 +1,5 @@
+import { sentence } from './sentence';
+
 /** The tones a toast has: the same three kinds the data layer's toast has. */
 export type ToastTone = 'ok' | 'warn' | 'error';
 
@@ -9,7 +11,7 @@ export type ToastTone = 'ok' | 'warn' | 'error';
 export function Toast({ message, tone = 'ok' }: { message: string; tone?: ToastTone }) {
   return (
     <div className="toast" data-tone={tone}>
-      {message}
+      {sentence(message)}
     </div>
   );
 }

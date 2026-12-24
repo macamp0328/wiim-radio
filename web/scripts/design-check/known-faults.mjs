@@ -14,7 +14,14 @@ export const KNOWN = [];
 // reads `#/bench/screensaver "A short phone" @427x817`): anywhere else it is a fault again.
 export const ON_PURPOSE = [
   // The screensaver's lines under the song, in the order they are given up.
-  ...['.saver-who', '.saver-show', '.saver-next'].map((line) => ({
+  ...[
+    '.saver-who',
+    '.saver-show',
+    '.saver-next',
+    '.saver-show span',
+    '.saver-next span',
+    '.saver-host',
+  ].map((line) => ({
     check: 'short',
     sel: `${line} in .saver-words`,
     at: ['@320x568', '@360x640', '@897x295', '@568x320', '"A short phone"'],

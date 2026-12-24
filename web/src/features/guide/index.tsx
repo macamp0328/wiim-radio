@@ -366,9 +366,7 @@ export default function Guide({
                   if (!place) return null;
                   const key = keyOf(row, show);
                   const [what, when] = describeShow(row.name, show, now);
-                  const sub = show.always
-                    ? 'around the clock'
-                    : [show.usual ? 'usually' : '', show.host].filter(Boolean).join(' · ');
+                  const usual = show.usual ? 'usually' : '';
                   return (
                     <button
                       key={key}
@@ -394,7 +392,15 @@ export default function Guide({
                     >
                       <span className="guide-label" data-left={place.left} data-width={place.width}>
                         <span className="guide-title">{show.title}</span>
-                        {sub ? <span className="guide-sub">{sub}</span> : null}
+                        {show.always ? (
+                          <span className="guide-sub">around the clock</span>
+                        ) : usual || show.host ? (
+                          <span className="guide-sub">
+                            {usual}
+                            {usual && show.host ? ' · ' : ''}
+                            {show.host ? <span className="guide-who">{show.host}</span> : null}
+                          </span>
+                        ) : null}
                       </span>
                     </button>
                   );
@@ -418,7 +424,7 @@ export default function Guide({
                 </span>{' '}
                 {card.left ? <span className="guide-plate-fact">{card.left}</span> : null}
               </span>
-              {card.host ? <span>{card.host}</span> : null}
+              {card.host ? <span className="guide-with">{card.host}</span> : null}
             </div>
             <Key
               station={picking.look}

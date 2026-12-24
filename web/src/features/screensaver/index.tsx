@@ -68,6 +68,21 @@ export function backLabel(address: string | null): string {
   return address === '#/' || address === '#' ? 'Back to the deck' : 'Back';
 }
 
+/** A line with its host in the pen, like the Guide's: "with" and the rest stay the screen's. */
+function penned(line: string, host: string | undefined) {
+  const at = host ? line.indexOf(` with ${host}`) : -1;
+  if (!host || at < 0) return line;
+  const from = at + ' with '.length;
+  // One box round it all: the line is a clamped -webkit-box, which would stack loose pieces.
+  return (
+    <span>
+      {line.slice(0, from)}
+      <span className="saver-host">{host}</span>
+      {line.slice(from + host.length)}
+    </span>
+  );
+}
+
 /** Back to where the listener was, with no leftover screensaver in the Back button's way. */
 function goBack(): void {
   if (returnAddress() !== null) window.history.back();
@@ -281,8 +296,12 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
           {by && (by.who || by.show || by.next) ? (
             <div className="saver-lines">
               {by.who ? <p className="saver-who">{by.who}</p> : null}
-              {by.show ? <p className="saver-show">{by.show}</p> : null}
-              {by.next ? <p className="saver-next">{by.next}</p> : null}
+              {by.show ? (
+                <p className="saver-show">{penned(by.show, focus?.on_now?.host)}</p>
+              ) : null}
+              {by.next ? (
+                <p className="saver-next">{penned(by.next, focus?.up_next?.host)}</p>
+              ) : null}
             </div>
           ) : null}
         </div>

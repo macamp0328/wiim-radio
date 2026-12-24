@@ -33,8 +33,6 @@ interface KeyLook {
   latched?: boolean;
   /** Icon above the label (Save, Share) instead of side by side. */
   stack?: boolean;
-  /** `name` is the fat round face (default), `label` is the terminal face (SAVE, SHARE). */
-  font?: 'name' | 'label';
   /** Drop the space under the key that its side needs (when a parent already makes room). */
   flush?: boolean;
   children?: ReactNode;
@@ -46,7 +44,6 @@ function keyProps({
   depth = 'tall',
   latched,
   stack,
-  font = 'name',
   flush,
   className,
   style,
@@ -63,7 +60,6 @@ function keyProps({
     'data-depth': depth,
     'data-latched': latched === undefined ? undefined : String(latched),
     'data-stack': stack ? 'true' : undefined,
-    'data-font': font === 'label' ? 'label' : undefined,
     'aria-pressed': latched,
   } as const;
 }
@@ -80,7 +76,6 @@ export function Key({
   depth,
   latched,
   stack,
-  font,
   flush,
   className,
   style,
@@ -91,7 +86,7 @@ export function Key({
   return (
     <button
       type={type}
-      {...keyProps({ tone, station, depth, latched, stack, font, flush, className, style })}
+      {...keyProps({ tone, station, depth, latched, stack, flush, className, style })}
       {...rest}
     >
       {children}
@@ -108,7 +103,6 @@ export function KeyLink({
   station,
   depth,
   stack,
-  font,
   flush,
   className,
   style,
@@ -120,7 +114,6 @@ export function KeyLink({
     station,
     depth,
     stack,
-    font,
     flush,
     className,
     style,

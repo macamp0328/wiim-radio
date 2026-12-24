@@ -16,7 +16,8 @@
   padding: 6px 12px 5px;
   overflow: hidden;
   color: var(--ink);
-  font: 400 var(--text-4) / 1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1;
   /* Opening is quick and eases out; folding away is a little slower (tokens.md, "On a tap"). */
   transition:
     height var(--dur-open) var(--ease-out),
@@ -168,7 +169,8 @@
   flex: none;
   max-width: 64%; /* "104.5 Dave FM" beside the square on a 320 px phone */
   overflow: hidden;
-  font: 400 var(--text-5) / 1.4 var(--font-name);
+  font: var(--type-name);
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -177,7 +179,7 @@
   min-width: 0;
   overflow: hidden;
   --may-cut: ellipsis; /* the name and the quality come first */
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -203,7 +205,7 @@
   padding: 1px 5px;
   border: var(--border-fine) solid var(--ink);
   border-radius: 5px;
-  font: 400 var(--text-1) / 1 var(--font-label);
+  font: var(--type-readout);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -212,16 +214,19 @@
 .strip-title {
   overflow: hidden;
   --may-cut: ellipsis; /* one line of a song: the whole of it is in Last 10 */
-  font: 400 var(--text-4) / var(--lh-name-clip) var(--font-name);
+  margin-block: -1px; /* the strip's height is fixed: the two lines share their spare room */
+  font: var(--type-name);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .strip-artist {
-  min-height: calc(1em * var(--lh-label-clip));
+  min-height: calc(1em * var(--lh-hand-clip));
   overflow: hidden;
   --may-cut: ellipsis; /* one line, like the title */
-  font: 400 var(--text-6) / var(--lh-label-clip) var(--font-label);
+  margin-block: -2px;
+  font: var(--type-person);
+  line-height: var(--lh-hand-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -251,13 +256,13 @@
 }
 
 .strip-time {
-  font-size: var(--text-2);
+  font-size: var(--size-readout);
   white-space: nowrap;
 }
 
 .strip-late {
   color: var(--ink-soft);
-  font-size: var(--text-2);
+  font-size: var(--size-readout);
   white-space: nowrap;
 }
 
@@ -274,7 +279,7 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
   background: var(--key-cream);
-  font: 400 var(--text-1) / 1 var(--font-label);
+  font: var(--type-readout);
   white-space: nowrap;
 }
 
@@ -284,7 +289,7 @@
   padding-top: 2px;
   border-top: var(--border-mid) dotted var(--shade-4);
   color: var(--ink-soft);
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -296,8 +301,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: var(--text-6);
-  text-transform: uppercase;
+  font-size: var(--size-talk);
   white-space: nowrap;
 }
 
@@ -311,7 +315,7 @@
 .strip-quiet > .strip-phone {
   flex: none;
   margin: 0 0 0 auto;
-  font-size: var(--text-2);
+  font-size: var(--size-key);
 }
 
 /* Folded away: one line, "Nothing playing" and what played last. */
@@ -320,8 +324,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: var(--text-6);
-  text-transform: uppercase;
+  font-size: var(--size-talk);
   white-space: nowrap;
 }
 
@@ -329,7 +332,7 @@
   margin-left: auto;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--text-4);
+  font-size: var(--size-talk);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
 }
@@ -360,8 +363,8 @@
   border-radius: 7px;
   background: var(--key-cream);
   box-shadow: 0 3px 0 var(--drop);
-  font: 400 var(--text-2) / 1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-key-small);
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -391,7 +394,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   row-gap: 0;
   padding-right: 96px;
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
   line-height: 1;
 }
 
@@ -403,7 +406,7 @@
 .panel.strip[data-saver] .strip-idle > :nth-child(3) {
   grid-column: 2;
   margin-left: 0;
-  font-size: var(--text-1);
+  font-size: var(--size-readout);
   line-height: 1;
   --may-cut: ellipsis; /* the station's name is on its own key */
 }

@@ -428,15 +428,14 @@
 
 .tune-lead {
   flex: none;
-  font-size: var(--text-3);
-  text-transform: uppercase;
+  font-size: var(--size-talk);
 }
 
 .tune-name {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font: 400 var(--text-5) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-name);
   text-overflow: ellipsis;
 }
 
@@ -445,7 +444,7 @@
   min-width: 0;
   overflow: hidden;
   --may-cut: ellipsis; /* the name comes first */
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
 }
@@ -461,7 +460,7 @@
 /* An FM dial: smaller pips, so that a crowded stretch of it still shows each one, and numbers. */
 .tune-dial[data-dial="fm"] {
   --pip: 9px;
-  --scale: calc(var(--text-1) + 1px);
+  --scale: var(--size-readout);
 }
 
 .tune-dial::before {
@@ -507,7 +506,7 @@
   left: 8px;
   height: var(--scale);
   color: var(--ink-soft);
-  font: 400 var(--text-1) / 1 var(--font-label);
+  font: var(--type-readout);
 }
 
 .tune-mark {
@@ -555,10 +554,9 @@
 .tune-foot {
   overflow: hidden;
   color: var(--ink-soft);
-  font-size: var(--text-3);
+  font-size: var(--size-talk);
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
