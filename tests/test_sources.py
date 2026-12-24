@@ -81,6 +81,11 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(C), B), C["title"])
         self.assertEqual(self.look(fed(C), D), D["title"])          # it moves: believed again
 
+    def test_a_song_the_feed_has_only_just_named_does_not_beat_the_stream_yet(self):
+        song = fed(A, started=NOON + 100)       # the stream may be right to name the song before
+        self.assertEqual(self.look(song, B), B["title"])
+        self.assertEqual(self.look(song, B, after=80), A["title"])      # but not for this long
+
     def test_a_title_left_standing_that_is_first_seen_a_look_later(self):
         song = fed(A, started=NOON)
         self.look(song)

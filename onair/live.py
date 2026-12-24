@@ -133,7 +133,8 @@ def _times_known(st: Station) -> bool:
 
 def _left_standing(st: Station, stream: dict, info: dict, at: float) -> bool:
     """Is the stream's title an old one? So it is taken to be when nobody here has seen it change, and it named
-    another song while the feed's was in its middle by its own times."""
+    another song while the feed's was in its middle by its own times. Earlier than that the stream may rightly name
+    the song before, so a stuck title is still believed then."""
     began, length = info.get("started"), info.get("duration")
     if stream.get("from") or len(stream["songs"]) > 1 or not (_times_known(st) and began and length):
         return False
