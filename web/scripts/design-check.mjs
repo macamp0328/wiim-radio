@@ -74,7 +74,7 @@ const sizes = phone
 // The other sample sets are looked at here only: Miles's phone and the smallest one of today.
 const SMALL = '360x640';
 const SET_SIZES = ['phone', '427x817', SMALL];
-const SIDEWAYS = '568x320';
+const SIDEWAYS = ['568x320', '667x375'];
 // What moves when something happens or comes late.
 const FLOW_SIZES = [...SET_SIZES, '1180x820'];
 
@@ -185,7 +185,7 @@ for (const size of sizes) {
   }
   // Sideways and small, the tray is at its tightest, so the bigger keys are looked at there too.
   // (Still, as a plain row: on the dial the keys that lean away are measured as if they were cut.)
-  if (size.name === SIDEWAYS)
+  if (SIDEWAYS.includes(size.name))
     jobs.push({ kind: 'look', page: '#/', set: 'house', size, keys: 'big', note: 'big keys' });
   if (FLOW_SIZES.includes(size.name)) {
     for (const flow of FLOWS) jobs.push({ kind: 'flow', ...flow, size });

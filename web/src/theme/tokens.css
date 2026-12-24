@@ -191,6 +191,14 @@
   }
 }
 
+/* A small phone on its side has two columns in under 700 px and no room to give (#350): there the
+   station keys alone are bigger. */
+@media (560px <= width < 700px) and (height <= 480px) {
+  :root[data-size="big"] {
+    --up: 1;
+  }
+}
+
 /* Five bottom keys in 320 px: their words would touch the sides. */
 @media (width < 340px) {
   :root[data-size="big"] {

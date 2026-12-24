@@ -198,7 +198,8 @@ back in 260 ms. A long title is held 2.4 s a line and rolls on in 360 ms.
 While the page is zoomed in with two fingers the dial leaves a finger alone, and it moves the page.
 
 With the bigger keys everything else is larger by `--up`: 1.125, and 1.06 under 340 px wide. The header has its own,
-`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. The parts take it as `zoom` (`shell.css`), so a
+`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. A small phone on its side (560 to
+699 px wide, #350) keeps `--up` at 1 too: only its keys are bigger. The parts take it as `zoom` (`shell.css`), so a
 rule inside them keeps its plain sizes, and a height of theirs that is used outside them is times `--up`. The map's drawing and the
 screensaver do not take it.
 

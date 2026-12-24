@@ -89,7 +89,8 @@ narrow column on the right: the **Guide** as a short list (who is on now and wha
 **Full guide** for the timeline), and the bottom row has no Guide key there. **Last 10** puts the
 last ten songs in that column, and the same key brings the Guide back. On a phone on its side the
 strip heads the column and the stations are one row you slide sideways. The **signal map** is under
-**More**; on a small phone on its side (under 700 px wide) it takes the whole window.
+**More**; on a small phone on its side (under 700 px wide) it takes the whole window, and **Bigger keys and
+text** makes only the station keys larger there.
 
 The **signal map** shows where the stations are; tap one to tune to it. A string runs from each
 station to your house: brush a finger across them (up and down still scrolls the page). From off the map

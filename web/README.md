@@ -415,7 +415,7 @@ has any of this but the words for a server that is away (below).
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
-(Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; at 568x320 the
+(Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
 bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
