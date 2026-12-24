@@ -9,13 +9,15 @@ import ssl
 import sys
 import unittest
 import urllib.error
+from contextlib import redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from fake_streamers import Streamer              # noqa: E402
 from hosted import check_site                  # noqa: E402
 from house import wiim                         # noqa: E402
-from tools import try_station as ts            # noqa: E402
+from tools import muted, try_station as ts     # noqa: E402
 
 URL = "https://example.org/live"
 
@@ -236,56 +238,6 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Audio: not heard", "\n".join(said))
 
 
-class Streamer:
-    """A stand-in for one WiiM, keeping a list of what was done to it."""
-
-    def __init__(self, name, ip, model, log, state="stop", volume=40, muted=False, master=None, followers=()):
-        self.name, self.ip, self.model, self.log = name, ip, model, log
-        self.state, self.volume, self.muted, self.master, self.followers = state, str(volume), muted, master, list(followers)
-        self.position, self.uri, self.deaf, self.stuck = 0, "", False, False
-        self.joining = None          # a streamer that joins this one once it plays, as auto-join does
-
-    def status(self):
-        return {"state": self.state, "volume": self.volume, "muted": self.muted}
-
-    def leader_ip(self):
-        return self.master
-
-    def follower_ips(self):
-        return self.followers
-
-    def set_mute(self, muted):
-        self.log.append(f"{self.name} mute {muted}")
-        if not self.deaf:
-            self.muted = muted
-
-    def api(self, command):
-        self.log.append(f"{self.name} {command}")
-        self.volume = command.rsplit(":", 1)[1]
-
-    def play_url(self, url, title=""):
-        self.log.append(f"{self.name} play")
-        self.state, self.uri = "play", url
-        if self.joining:
-            self.followers = self.followers + [self.joining]
-
-    def release(self, ip):
-        self.log.append(f"{self.name} release {ip}")
-        self.followers = [f for f in self.followers if f != ip]
-
-    def stop(self):
-        self.log.append(f"{self.name} stop")
-        if not self.stuck:
-            self.state = "stop"
-
-    def _api_json(self, command):
-        self.position += 900
-        return {"status": self.state, "curpos": str(self.position)}
-
-    def current_uri(self):
-        return self.uri
-
-
 class WiimTests(unittest.TestCase):
     def setUp(self):
         self.log = []
@@ -319,18 +271,18 @@ class WiimTests(unittest.TestCase):
         for change in ({"state": "play"}, {"state": "pause"}, {"master": "10.0.0.9"}):
             self.setUp()
             vars(self.mini).update(change)
-            with self.assertRaises(ts.Refused):
+            with self.assertRaises(muted.Refused):
                 self.go()
             self.assertEqual(self.log, [], change)
         self.setUp()
         self.leader.followers = ["10.0.0.3"]          # one that could not be muted
-        with self.assertRaises(ts.Refused) as refused:
+        with self.assertRaises(muted.Refused) as refused:
             self.go()
         self.assertNotIn("10.0.0", str(refused.exception))
 
     def test_nothing_is_played_where_the_mute_does_not_hold(self):
         self.mini.deaf = True
-        with self.assertRaises(ts.Refused):
+        with self.assertRaises(muted.Refused):
             self.go()
         self.assertNotIn("Leader play", self.log)
         self.assertEqual(self.mini.volume, "35")
@@ -361,6 +313,32 @@ class WiimTests(unittest.TestCase):
         self.assertTrue(self.leader.muted and self.mini.muted)
         self.assertIn("left muted", "\n".join(said))
 
+    def test_a_start_slower_than_the_whole_wait(self):
+        times = iter((0, 10))
+        said = ts.try_on_wiim(URL, self.leader, [self.leader, self.mini], say=lambda line: None, clock=lambda: next(times))
+        self.assertTrue(said.startswith("NOT PLAYING"), said)
+        self.assert_as_before()
+
+    def test_played_but_not_all_put_back_is_no_success(self):
+        def refuse(command):
+            if command.endswith(":35"):
+                raise wiim.WiiMError("busy")
+            Streamer.api(self.mini, command)
+        for how in ({"api": refuse}, {"api": lambda command: setattr(self.mini, "volume", "0")}):
+            self.setUp()
+            vars(self.mini).update(how)
+            result, _ = self.go()
+            self.assertTrue(result.startswith("NOT ALL PUT BACK"), result)
+            self.assertIn("plays on Leader", result)
+        self.setUp()
+        late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
+        self.leader.joining = late.ip
+        self.leader.release = mock.Mock(side_effect=wiim.WiiMError("busy"))
+        with mock.patch.object(ts, "report", return_value=True), redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(muted, "find_streamers", return_value=(self.leader, [self.leader, self.mini, late])):
+            self.assertEqual(ts.main([URL, "--wiim"]), 1)
+        self.assertIn("NOT ALL PUT BACK", said.getvalue())
+
     def test_no_address_is_ever_said(self):
         self.leader.name = self.leader.ip
         result, _ = self.go()
@@ -384,7 +362,7 @@ class WiimTests(unittest.TestCase):
         late = Streamer("Late", "10.0.0.3", "Muzo_Mini", self.log, volume=55)
         late.deaf = True
         self.leader.joining = late.ip
-        with self.assertRaises(ts.Refused):
+        with self.assertRaises(muted.Refused):
             ts.try_on_wiim(URL, self.leader, [self.leader, self.mini], say=lambda line: None, find=lambda ip: late)
         self.assertLess(self.log.index("Leader stop"), self.log.index("Leader release 10.0.0.3"))
 
@@ -394,13 +372,13 @@ class WiimTests(unittest.TestCase):
         self.assertEqual(self.leader.followers, [self.mini.ip])
 
     def test_the_leader_may_be_named_by_its_address(self):
-        with mock.patch.object(ts.wiim, "remembered", return_value=[]), \
-                mock.patch.object(ts.wiim, "probe_known", return_value=[self.mini, self.leader]), \
-                mock.patch.object(ts.config, "read_config", return_value={"leader": "10.0.0.1"}):
-            self.assertIs(ts.find_streamers()[0], self.leader)
+        with mock.patch.object(muted.wiim, "remembered", return_value=[]), \
+                mock.patch.object(muted.wiim, "probe_known", return_value=[self.mini, self.leader]), \
+                mock.patch.object(muted.config, "read_config", return_value={"leader": "10.0.0.1"}):
+            self.assertIs(muted.find_streamers()[0], self.leader)
 
     def test_only_with_the_flag(self):
-        with mock.patch.object(ts, "report", return_value=True), mock.patch.object(ts, "find_streamers") as found, \
+        with mock.patch.object(ts, "report", return_value=True), mock.patch.object(muted, "find_streamers") as found, \
                 mock.patch("builtins.print"):
             self.assertEqual(ts.main([URL]), 0)
         found.assert_not_called()
