@@ -7,7 +7,7 @@ import { heard, tabTitle } from '../features/player/tabTitle';
 import { IDLE_MS, ScreensaverWatch } from '../features/screensaver/idle';
 import Strip from '../features/strip';
 import { createTuneMachine } from '../features/tuning/machine';
-import { ASK_EVERY_MS, buildOf, useFreshPage } from '../shell/useFreshPage';
+import { ASK_EVERY_MS, buildOf, type FreshPageOptions, useFreshPage } from '../shell/useFreshPage';
 import type { SenderEvent } from './castMachine';
 import type { TvState } from './castMessages';
 import { createSampleSender, createSampleStore, OnAirProvider } from './index';
@@ -67,6 +67,11 @@ function onTv(status: TvState['status'], piece: ReactNode = null) {
   return { ...made, sender, view, say };
 }
 
+function Page(options: FreshPageOptions) {
+  useFreshPage(options);
+  return null;
+}
+
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe('while the TV plays', () => {
@@ -87,10 +92,6 @@ describe('while the TV plays', () => {
     });
     let hidden = false;
     vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
-    function Page() {
-      useFreshPage({ own, reload });
-      return null;
-    }
     const comeBack = async () => {
       hidden = true;
       document.dispatchEvent(new Event('visibilitychange'));
@@ -99,7 +100,7 @@ describe('while the TV plays', () => {
       document.dispatchEvent(new Event('visibilitychange'));
       await wait(0);
     };
-    const tv = onTv('silent', <Page />); // a silent TV: nothing else could hold the reload off
+    const tv = onTv('silent', <Page own={own} reload={reload} />); // a silent TV: nothing else could hold the reload off
     await comeBack();
     expect(tv.view().cast.phase).toBe('on');
     expect(reload).not.toHaveBeenCalled();
