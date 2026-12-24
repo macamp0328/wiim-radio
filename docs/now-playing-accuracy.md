@@ -238,6 +238,15 @@ So it is for listeners whose connection has fallen behind, and does little for o
 
 The report's figures from 24 Dec 2026 on see a card as a page shows it to a listener who has just connected, with an answer up to 6 seconds old where it was 30. Scores from before that day read a little lower for the same card.
 
+### When the stream's title stands still
+
+On 24 Dec 2026 WYEP's stream named one song from before 2:39 PM until after 4:47 PM, while others played. Two things went wrong, and Miles heard the first on his phone:
+
+- **Cards went over early.** With no title to go by, a card changed as soon as the feed named the next song. That was 16 to 60 s after the feed's start time for most songs, and a new listener heard them about 95 s after it. Now such a card goes by the feed's start time, plus the station's measured `delay`, on WYEP and The Current: the two whose stream and feed are both read and whose delay is known.
+- **A wrong song after a restart.** With nothing remembered, the stream was believed. Now a title that nobody here has seen change loses to a feed's song that is in its middle by its own times.
+
+WYEP's `delay` was measured again: 71 to 102 s for 15 songs in the morning by the stream's titles (middle 88), and about 95 to 102 s for 7 songs in the afternoon, by where Apple's previews lay in the sound. It is set to 88, so a card may still be some 15 s off either way.
+
 ## The words themselves
 
 Faults seen in the names on 24 Dec 2026, and what is done about each. Everything else is shown as the station wrote it.

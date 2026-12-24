@@ -69,7 +69,26 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(B), C), C["title"])
 
     def test_the_first_look_believes_the_stream(self):
-        self.assertEqual(self.look(fed(A), B), B["title"])
+        self.assertEqual(self.look(fed(A, started=NOON - 130), B), B["title"])      # ten seconds from its end
+        self.assertEqual(self.look(fed(A, started=NOON - 130), B), B["title"])
+
+    def test_the_first_look_does_not_believe_a_title_left_standing(self):
+        """WYEP, 24 Dec 2026: its stream had named one song for two hours when the Mac's dashboard started again."""
+        song = fed(A, started=NOON)
+        self.assertEqual(self.look(song, B), A["title"])
+        for _ in range(3):
+            self.assertEqual(self.look(song, B), A["title"])        # nor at its end
+        self.assertEqual(self.look(fed(C), B), C["title"])
+        self.assertEqual(self.look(fed(C), D), D["title"])          # it moves: believed again
+
+    def test_a_title_left_standing_that_is_first_seen_a_look_later(self):
+        song = fed(A, started=NOON)
+        self.look(song)
+        self.assertEqual(self.look(song, B), A["title"])
+
+    def test_start_times_nobody_has_measured_prove_nothing(self):
+        self.st = named("WMSE")
+        self.assertEqual(self.look(fed(A, started=NOON), B), B["title"])
 
     def test_a_song_the_stream_has_gone_on_from_does_not_come_back(self):
         self.look(fed(A), A)
