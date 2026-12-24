@@ -478,6 +478,11 @@ Chrome 133: at 1.3 every box measured the same as at 1.0.
 It also checks itself: every full or partial run first puts nine faults back into the page and
 stops if it does not find each of them.
 
+**A run that is killed** (a timeout, a stopped session, even `kill -9`) leaves no browser behind. Every
+script that starts its own Chrome gets it from `tempProfile()` in `scripts/design-check/chrome.mjs`,
+which keeps a small shell beside it: when the script ends, however it ends, that shell closes what was
+started with that one profile folder and removes the folder. A new script that starts Chrome uses it too.
+
 ## Rules that hold here
 
 - **One feature folder per session.** Edit only `src/features/<yours>/`, its bench page and its

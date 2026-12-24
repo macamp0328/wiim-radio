@@ -6,10 +6,9 @@
 // Needs Google Chrome (or CHROME=/path/to/chrome), like check:overflow. Nothing in `npm run check`
 // or the release runs it: the files it writes are committed.
 import { spawn } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { tempProfile } from './design-check/chrome.mjs';
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -30,10 +29,15 @@ const PICTURES = [
   ]),
 ];
 
-const profile = mkdtempSync(join(tmpdir(), 'onair-icons-'));
+const profile = tempProfile('onair-icons-');
 const proc = spawn(
   chrome,
-  ['--headless=new', '--disable-gpu', `--user-data-dir=${profile}`, '--remote-debugging-port=0'],
+  [
+    '--headless=new',
+    '--disable-gpu',
+    `--user-data-dir=${profile.path}`,
+    '--remote-debugging-port=0',
+  ],
   { stdio: ['ignore', 'ignore', 'pipe'] },
 );
 
@@ -101,7 +105,5 @@ try {
   copyFileSync(at('icons/tab.svg'), at('public/favicon.svg'));
   console.log('public/favicon.svg');
 } finally {
-  proc.kill();
-  await new Promise((resolve) => (proc.exitCode === null ? proc.once('exit', resolve) : resolve()));
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await profile.remove();
 }
