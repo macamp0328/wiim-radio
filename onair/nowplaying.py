@@ -408,8 +408,9 @@ def parse_current(page: str) -> Info:
             **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
 
 
-# The Drop between songs: "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", a show and then its host again.
-_SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2\b.*", re.IGNORECASE)
+# The Drop between songs: "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", a show and then its host again,
+# with a surname at most: "Being With You-You Me At Six" is a song.
+_SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2(?: \S+)?", re.IGNORECASE)
 
 
 def parse_current_stream(text: str) -> Info:

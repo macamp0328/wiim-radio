@@ -211,7 +211,7 @@ WYEP's gain is far beyond chance. The others' differences are not, so KUTX was l
 
 ## Two looks a minute on the public site
 
-Until 24 Dec 2026 a song could wait up to 60 seconds for the poller and then 30 for the page. The poller now looks twice a minute at the 12 stations that may be asked so often, and the page asks just after new cards are due, so for those 12 the wait is 40 seconds at most and about 20 on average. WXYC, WNXP and the Spinitron stations are still asked once a minute, and can take a little over a minute.
+Until 24 Dec 2026 a song could wait up to 60 seconds for the poller and then 30 for the page. The poller now looks twice a minute at the 13 stations that may be asked so often, and the page asks just after new cards are due, so for those 13 the wait is 40 seconds at most and about 20 on average. WXYC, WNXP and the Spinitron stations are still asked once a minute, and can take a little over a minute.
 
 A feed that fails while its stream stands in for it now shows as failing on the status page. The card stays right.
 

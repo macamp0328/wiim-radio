@@ -114,13 +114,15 @@ class IcyTests(unittest.TestCase):
         self.assertEqual(np.parse_current_stream(""), {})
 
     def test_the_drop_s_stream(self):
-        """What it said between 16:52 and 17:52 on 24 Dec 2026, but for the last two, which are made up."""
+        """What it said between 16:52 and 17:52 on 24 Dec 2026, but for the last four, which are made up."""
         for text, expected in (
                 ("THE DROP-", {}),
                 ("The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", {"show": "The Afternoon Reverie With Mang-Yee"}),
                 ("You're Mine-Cordae/Anderson .Paak", {"title": "You're Mine", "artist": "Cordae/Anderson .Paak"}),
                 ("Honeybutter-Isaiah Falls ft. Mahalia", {"title": "Honeybutter", "artist": "Isaiah Falls ft. Mahalia"}),
                 ("The Vibe With Indigo Jones-Indigo Jones", {"show": "The Vibe With Indigo Jones"}),
+                ("The Saturday Drop With Mang-Yee-Mang-Yee Reverie", {"show": "The Saturday Drop With Mang-Yee"}),
+                ("Being With You-You Me At Six", {"title": "Being With You", "artist": "You Me At Six"}),
                 ("Dancing With Myself-Billy Idol", {"title": "Dancing With Myself", "artist": "Billy Idol"})):
             self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
 
