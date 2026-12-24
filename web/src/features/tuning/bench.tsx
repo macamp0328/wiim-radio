@@ -22,25 +22,28 @@ function Pieces({ still }: { still?: true }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Light still={still} />
       <Strip />
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 7,
-          padding: '14px 8px 24px',
-        }}
-      >
-        {keys.map((st) => (
-          <div key={st.slot} className="keys-cell">
-            <StationKey
-              station={st}
-              onTune={() => void onAir.actions.play(st.slot)}
-              onLast10={() => {}}
-              tune={st.slot === tuning.slot ? tune : undefined}
-              waiting={onAir.switching !== null}
-            />
-          </div>
-        ))}
+      {/* the tray says how high a key is (keys.css) */}
+      <div className="keys-tray">
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 7,
+            padding: '14px 8px 24px',
+          }}
+        >
+          {keys.map((st) => (
+            <div key={st.slot} className="keys-cell">
+              <StationKey
+                station={st}
+                onTune={() => void onAir.actions.play(st.slot)}
+                onLast10={() => {}}
+                tune={st.slot === tuning.slot ? tune : undefined}
+                waiting={onAir.switching !== null}
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
