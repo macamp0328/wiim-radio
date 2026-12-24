@@ -409,7 +409,9 @@ through [a translator, K284CI, 250 watts](https://radioinsight.com/headlines/204
 arrangement as 104.5 Dave FM. *DJs:* named hosts through the day; it
 [plays the songs its listeners ask for](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/).
 Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd2-aac-128`; a new listener starts about 10 s behind.
-*Songs:* in the stream, `Title-Artist`, with a picture of the sleeve beside it. Its site's `robots.txt` turns AI programs away
+*Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
+cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes. Only the shape
+"Show With Host-Host" is known to be a show, so another show's line may yet be taken for a song. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
 
 **WNSB Hot 91.1, Norfolk.** [Norfolk State University](https://en.wikipedia.org/wiki/WNSB), a historically Black university; urban

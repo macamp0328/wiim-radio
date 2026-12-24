@@ -408,13 +408,20 @@ def parse_current(page: str) -> Info:
             **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
 
 
+# The Drop between songs: "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", a show and then its host again.
+_SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2\b.*", re.IGNORECASE)
+
+
 def parse_current_stream(text: str) -> Info:
     """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
     hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
-    one side ("The Current-") it is the station naming itself, not a song."""
+    one side ("The Current-") it is the station naming itself, not a song. A show named with its host is a show."""
     info = parse_icy(text)
     if not info or "note" in info:       # empty, an advert or a break; its song and artist cuts are not ours
         return info
+    show = _SHOW_WITH_HOST.fullmatch(text)
+    if show:
+        return {"show": show.group(1).strip()}
     if text.count("-") != 1:
         return {"title": text}
     title, artist = (p.strip() for p in text.split("-"))
