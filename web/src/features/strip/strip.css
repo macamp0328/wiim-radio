@@ -11,6 +11,8 @@
   box-sizing: border-box;
   width: 100%;
   height: var(--strip-open);
+  /* The square at the start: the box, or Play while it is paused. A map's strip keeps the small one. */
+  --box: 50px;
   padding: 6px 12px 5px;
   overflow: hidden;
   color: var(--ink);
@@ -46,14 +48,43 @@
   outline-offset: -6px;
 }
 
+/* The deck's is larger (#239), and the strip no taller for it. */
+.panel.strip[data-tone="strip"][data-saver] {
+  --box: 82px;
+}
+
+/* Where the words are short of room: a phone on its side, and the narrowest upright ones. */
+@media (max-height: 480px), (max-width: 359px) {
+  .panel.strip[data-tone="strip"][data-saver] {
+    --box: 64px;
+  }
+}
+
+/* On a wide screen it stands beside all four lines, with the same clear space round it. */
+@media (min-height: 481px) {
+  .shell[data-wide="true"] .panel.strip[data-tone="strip"][data-saver] {
+    --box: 100px;
+  }
+
+  .shell[data-wide="true"] .panel.strip[data-saver] :is(.strip-box, .key.strip-play) {
+    position: absolute;
+    top: calc(50% - var(--box) / 2);
+    left: 13px;
+  }
+
+  .shell[data-wide="true"] .panel.strip[data-saver] :is(.strip-main, .strip-foot) {
+    margin-left: calc(var(--box) + 14px);
+  }
+}
+
 /* The box lies over that link, so it takes its own taps: the cover, or the screensaver (cover.css). */
 /* Paused: Play, in the logo's own square, and over the Last 10 link as the logo is. */
 .key.strip-play {
   z-index: 2;
   flex: none;
   gap: 4px;
-  width: 50px;
-  height: 50px;
+  width: var(--box);
+  height: var(--box);
   padding: 0;
 }
 
@@ -72,14 +103,14 @@
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  width: 50px;
-  height: 50px;
+  width: var(--box);
+  height: var(--box);
   padding: 0;
-  /* 22% of the inside, the corner a logo with corners of its own is drawn with, so the two nest */
-  border-radius: var(--radius-key);
+  /* 22%, the corner a logo with corners of its own is drawn with, so the two nest */
+  border-radius: calc(var(--box) * 0.22);
   overflow: hidden;
   color: var(--st-deep, var(--ink));
-  font: 400 var(--text-6) / 1 var(--font-name);
+  font: 400 calc(var(--box) * 0.36) / 1 var(--font-name);
 }
 
 .strip-logo img {

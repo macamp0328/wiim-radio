@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 're
 import { safeHref } from '../../api';
 import { stationMark, usePicture, Well } from '../../theme';
 import { SMALLEST } from '../player/picture';
-import type { Box, Cover, Mark, Side } from './cover';
+import { type Box, type Cover, type Mark, type Side, TURN_MS } from './cover';
 
 type At = 'front' | 'next' | 'waiting';
 
@@ -28,9 +28,11 @@ function CoverSide({ cover, at, saw }: { cover: Cover; at: At; saw: Box['saw'] }
   const [small, setSmall] = useState(false);
   const heard = useRef(saw);
   heard.current = saw;
+  // Told again when it changes place: one that was turned away and is wanted back is not loaded again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `at` is why it is told again
   useEffect(() => {
     if (ready || failed) heard.current(cover.id, ready && !small);
-  }, [ready, failed, small, cover.id]);
+  }, [ready, failed, small, cover.id, at]);
   return (
     <Well tone="white" className="strip-logo" data-at={at}>
       <img
@@ -108,9 +110,34 @@ export function CoverBox({
     ['waiting', box.waiting],
   ];
   const facing = box.next ?? box.front;
+  const facingId = facing?.id ?? null;
+  // The two sides do different things. A press meant for the side that is leaving does neither, and
+  // does not reach the strip under it: it was for what stood there before. The same when it does not turn.
+  const last = useRef(facingId);
+  const changed = useRef(Number.NEGATIVE_INFINITY);
+  const pressed = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (last.current && facingId && last.current !== facingId) changed.current = performance.now();
+    last.current = facingId;
+  }, [facingId]);
+  const tooSoon = (byPointer: boolean) => {
+    const at = (byPointer && pressed.current) || performance.now();
+    return !up && at < changed.current + TURN_MS;
+  };
   const cover = facing?.kind === 'cover' ? facing : null;
   return (
-    <div className="strip-box" ref={place}>
+    <div
+      className="strip-box"
+      ref={place}
+      onPointerDownCapture={() => {
+        pressed.current = performance.now();
+      }}
+      onClickCapture={(event) => {
+        if (!tooSoon(event.detail > 0)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       <div className="strip-turner" aria-hidden="true" data-turning={box.next ? 'true' : undefined}>
         {sides.map(([at, side]) =>
           !side ? null : side.kind === 'cover' ? (

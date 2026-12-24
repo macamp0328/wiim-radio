@@ -196,13 +196,22 @@ it breaks up the lines". Shown four homes ([the drawings](drawings/239-cover-hom
 the logo's square, his own way: "I like the image living where the station logo art. Tapping it should
 "tape" it across the screen via animation. And the logo square and cover art should "rotate" animation
 when its switching. Like the song ending and going back to the station, or when we first get the album
-art in. a 3d box or something".
+art in. a 3d box or something". Shown it at the logo's old 50 px, the same day: "The square can get larger.
+I like having the tap mean two different things, depending on if tis the station or album art".
 
 Settled by the session that built it, not his words:
 
 - **The box turns once for each real change:** logo to cover, cover to the next song's cover, back to
   the logo, and to another station's logo. It turns only when the next side can be painted, and always
   to the newest answer, so nothing queues up. It never changes size or place.
+- **As large as the strip holds without growing:** 82 px on an upright phone, 64 px on a phone on its side
+  and on one under 360 px wide (where 82 cut the station's own name), and 100 px on a wide screen, where
+  it stands beside all four lines. Play, while paused, has the same square. The map's strip keeps 50 px.
+- **It draws back a little as it turns,** since a box edge on is wider than its side. It stays 5 px or more
+  clear of the words, the dotted line and the strip's outline all the way round.
+- **A press while the side changes does nothing.** The two sides do different things, and the one that was
+  aimed at is leaving. It counts from the finger coming down, for the 0.62 s of a turn, and does not reach
+  Last 10 behind it. The name a screen reader hears is that of the side turning in.
 - **A slow cover does not leave the last song's beside the new song:** after 1.5 s the logo comes back.
 - **Taped up, it lies over the page's lines on purpose,** a little askew, clear of the bottom keys (so
   Stop is always there) and of the strip, except on a phone too small for the column on its side. What

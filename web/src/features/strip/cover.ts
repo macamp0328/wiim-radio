@@ -99,7 +99,12 @@ export function useBox(
       setNext(null);
       return;
     }
-    if (next || goalId === frontId) return;
+    if (next) return;
+    if (goalId === frontId) {
+      // Kept from the first on, or another station's logo would be in front before it could turn.
+      if (!shown) setShown(goal);
+      return;
+    }
     if (off ? goal.kind === 'cover' : still) setShown(goal);
     else if (!off) setNext(goal);
   }, [goalId, frontId, next, off, still]);

@@ -5,8 +5,7 @@
 
 /* ---- the box ------------------------------------------------------------------------------ */
 .strip-box {
-  /* Numbers to turn. */
-  --box: 50px;
+  /* Its size is --box, in strip.css. */
   --box-turn: 0.62s; /* TURN_MS in cover.ts */
 
   position: relative;
@@ -36,7 +35,10 @@
 
 .strip-turner[data-turning] {
   transform-style: preserve-3d;
-  animation: box-turn var(--box-turn) cubic-bezier(0.45, 0.05, 0.3, 1.15) both;
+  /* Edge on, a box is wider than its side: it draws back as it turns, off the words and the outline. */
+  animation:
+    box-turn var(--box-turn) cubic-bezier(0.45, 0.05, 0.3, 1.15) both,
+    box-back var(--box-turn) ease-in-out both;
 }
 
 .strip-turner[data-turning] > .strip-logo {
@@ -52,13 +54,24 @@
   transform: rotateY(90deg) translateZ(calc(var(--box) / 2));
 }
 
+@keyframes box-back {
+  32% {
+    scale: 0.82;
+  }
+
+  72%,
+  100% {
+    scale: 1;
+  }
+}
+
 @keyframes box-turn {
   from {
-    transform: perspective(300px) translateZ(calc(var(--box) / -2)) rotateY(0deg);
+    transform: perspective(calc(var(--box) * 6)) translateZ(calc(var(--box) / -2)) rotateY(0deg);
   }
 
   to {
-    transform: perspective(300px) translateZ(calc(var(--box) / -2)) rotateY(-90deg);
+    transform: perspective(calc(var(--box) * 6)) translateZ(calc(var(--box) / -2)) rotateY(-90deg);
   }
 }
 
@@ -68,7 +81,7 @@
 
 /* The cover hangs on the page: the box stands open. */
 .strip-box[data-empty] > .strip-turner {
-  border-radius: var(--radius-key);
+  border-radius: calc(var(--box) * 0.22);
   background: var(--key-cream-side);
   box-shadow:
     inset 0 0 0 var(--border-mid) var(--ink),
@@ -85,7 +98,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-key);
+  border-radius: calc(var(--box) * 0.22);
   background: none;
   cursor: pointer;
 }

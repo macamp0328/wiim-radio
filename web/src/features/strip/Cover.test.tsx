@@ -201,11 +201,85 @@ describe('the box', () => {
     expect(turning()).toBe(false);
   });
 
+  it('comes back to a cover that was gone for less than a turn', async () => {
+    const { now } = await covered();
+    now(house(none));
+    await pass(100);
+    now(house());
+    await pass(TURN_MS);
+    await pass(TURN_MS);
+    expect(front()).toBe(ONE);
+    expect(turning()).toBe(false);
+  });
+
+  it("turns to another station's logo, also when it has never turned before", async () => {
+    const { rerender } = render(strip(house(none)));
+    await pass(1000);
+    const other = house(none);
+    for (const d of other.now.devices ?? []) if (d.slot === 7) d.slot = 3;
+    for (const st of other.now.stations) delete st.art;
+    rerender(strip(other));
+    expect(turning()).toBe(true);
+    await pass(TURN_MS);
+    expect(turning()).toBe(false);
+    expect(document.querySelectorAll('.strip-turner > *')).toHaveLength(1);
+  });
+
   it('keeps the keyboard on the square when it turns', async () => {
     const { now } = await covered();
     box().focus();
     now(house(none));
     expect(screen.getByRole('link', { name: 'Open the screensaver' })).toHaveFocus();
+  });
+
+  describe('a press while the side changes', () => {
+    /** The click, and whether the browser may follow the link. */
+    const press = (el: Element, how?: MouseEventInit) => fireEvent.click(el, how);
+    const saver = () => screen.getByRole('link', { name: 'Open the screensaver' });
+
+    it('does nothing on the way to the cover, and tapes it up after', async () => {
+      render(strip(house()));
+      await load(ONE);
+      expect(box()).toHaveAccessibleName('Album cover: Slow Tide by Paper Harbour');
+      press(box());
+      await pass(0);
+      expect(card()).toBeNull();
+      await pass(TURN_MS);
+      press(box());
+      await pass(0);
+      expect(card()).not.toBeNull();
+    });
+
+    it('does nothing on the way to the logo, and opens the screensaver after', async () => {
+      const { now } = await covered();
+      await pass(TURN_MS);
+      now(house(none));
+      expect(press(saver())).toBe(false);
+      await pass(TURN_MS);
+      expect(press(saver())).toBe(true);
+    });
+
+    it('goes by when the finger came down, not when it left', async () => {
+      const { now } = await covered();
+      now(house(second));
+      await load(TWO);
+      await pass(TURN_MS - 50);
+      fireEvent.pointerDown(box());
+      await pass(100);
+      press(box(), { detail: 1 });
+      await pass(0);
+      expect(card()).toBeNull();
+    });
+
+    it('is the same under reduce motion, where the picture changes at once', async () => {
+      stubMedia({ '(prefers-reduced-motion: reduce)': true });
+      render(strip(house()));
+      await load(ONE);
+      expect(front()).toBe(ONE);
+      press(box());
+      await pass(0);
+      expect(card()).toBeNull();
+    });
   });
 
   it('does not turn under reduce motion: the picture is simply another', async () => {
@@ -311,6 +385,7 @@ describe('the tape', () => {
     stubMedia({ '(prefers-reduced-motion: reduce)': true });
     render(strip(house()));
     await load(ONE);
+    await pass(TURN_MS);
     fireEvent.click(box());
     await pass(0);
     expect(document.querySelector('.taped')).toHaveAttribute('data-lifted');
