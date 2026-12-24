@@ -1,18 +1,31 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { OnAirSample, sampleSet } from '../../api';
 import { defineBench } from '../../bench/types';
 import Keys from './index';
+import type { KeySize } from './size';
 
 /** The tray as the deck gives it: a box of a set height, the tray filling it and scrolling inside. */
 function Deck({ children, height }: { children: ReactNode; height: number }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height, minHeight: 0 }}>{children}</div>
+    <div
+      style={
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          height,
+          minHeight: 0,
+          '--tray-h': `${height - 6}px`, // the shell says it on the deck
+        } as CSSProperties
+      }
+    >
+      {children}
+    </div>
   );
 }
 
-const tray = (height = 640) => (
+const tray = (height = 640, size: KeySize = 'small') => (
   <Deck height={height}>
-    <Keys />
+    <Keys size={size} />
   </Deck>
 );
 
@@ -39,6 +52,27 @@ const playingSlot = () => sampleSet('house').now.devices?.find((d) => d.leader)?
 export default defineBench({
   title: 'keys',
   states: [
+    {
+      name: 'Bigger keys: the dial, at the station that plays',
+      sample: 'house',
+      render: () => tray(560, 'big'),
+    },
+    {
+      name: 'Bigger keys, stopped: the first station at the needle',
+      sample: 'stopped',
+      render: () => tray(560, 'big'),
+    },
+    {
+      name: 'Bigger keys: trees, listener numbers and late feeds',
+      render: () => {
+        const set = trees(() => true);
+        set.now.stations.forEach((st, i) => {
+          st.listeners = i % 2 ? 128 : 7;
+          st.stale = i % 3 === 0;
+        });
+        return <OnAirSample set={set}>{tray(560, 'big')}</OnAirSample>;
+      },
+    },
     { name: 'House: every station, one latched', sample: 'house', render: () => tray() },
     {
       name: 'Padded: 18 stations, the next row peeks',

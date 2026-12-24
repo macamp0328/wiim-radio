@@ -183,7 +183,7 @@
       1000,
       min(
         var(--more),
-        max(0px, mod(var(--tall) - 33.5px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-0, 33.5px), var(--pitch)) - 1px),
         max(0px, mod(var(--tall) - var(--cut-2, 48.5px) + 1px, var(--pitch)) - 1px),
         max(0px, mod(var(--tall) - var(--cut-3, 68px) + 1px, var(--pitch)) - 1px),
         max(0px, mod(var(--tall) - var(--cut-4, 83px) + 1px, var(--pitch)) - 1px),
@@ -296,7 +296,7 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
-  --logo: 24px;
+  --logo: var(--logo-most, 24px);
   gap: 1px;
   width: 100%;
   height: var(--key-h, 106px);
@@ -313,7 +313,7 @@
   align-items: center;
   gap: 4px;
   /* One height for a name of one line or two, so city, lamp and song box share a line along a row */
-  height: 26px;
+  height: var(--name-h, 26px);
   container-type: inline-size;
 }
 
@@ -382,8 +382,13 @@
      it takes not to break inside a word. --ems-one is the width of the whole name, --ems of the
      longer of its two lines (what.ts); the room is the key less the logo and the gap. */
   --name-room: calc(100cqi - var(--logo) - 4px);
-  --one-line: calc((var(--name-room) - var(--ems-one, 3) * var(--text-3)) * 1000);
-  --name-most: clamp(var(--text-1), var(--text-1) + var(--one-line), var(--text-3));
+  --one-line: calc((var(--name-room) - var(--ems-one, 3) * var(--name-one, var(--text-3))) * 1000);
+  --name-most: clamp(
+    var(--name-two, var(--text-1)),
+    var(--name-two, var(--text-1)) +
+    var(--one-line),
+    var(--name-one, var(--text-3))
+  );
   font: 400 var(--text-3) / 1 var(--font-name);
   font-size: clamp(9px, var(--name-room) / var(--ems, 3), var(--name-most));
   overflow-wrap: anywhere;
@@ -408,7 +413,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: var(--text-2);
+  font-size: var(--city-size, var(--text-2));
 }
 
 .stkey-city {
@@ -487,7 +492,7 @@
   height: var(--song-h, 47px);
   margin-top: auto;
   overflow: hidden;
-  font: 400 var(--text-3) / 1 var(--font-label);
+  font: 400 var(--song-size, var(--text-3)) / 1 var(--font-label);
 }
 
 /* Each line keeps the 15 px it has. The room above it is for an accent on a capital. */
@@ -587,4 +592,288 @@
   font: 400 var(--text-5) / 18px var(--font-label);
   text-align: center;
   pointer-events: none;
+}
+
+/*
+ * ---- Big keys (#346) ----------------------------------------------------------------------
+ * For someone who does not see so well: one station to a row, and everything on its key larger.
+ * Three heights of key, by the height of the page. Each pitch (--row) is a multiple of 10, so the
+ * lines of the dial fall on whole pixels. The class is written twice to weigh as much as the sizes
+ * above, which hang on the shell.
+ */
+.keys-tray.keys-tray[data-size="big"] {
+  --keys-across: 1;
+  --keys-row-gap: 30px;
+  --key-h: 142px;
+  --name-h: 44px;
+  --logo-most: 44px;
+  --name-one: 30px;
+  --name-two: 20px;
+  --city-size: 20px;
+  --song-size: 22px;
+  --song-h: 54px;
+  --song-lines: 1;
+  --show-line: none;
+  --cut-0: 54.5px; /* a clean cut for the plain list, as above */
+  --cut-1: 9px; /* or a strip of its plastic, where the rows would stand far apart */
+  --cut-2: 79px;
+  --cut-3: 102px;
+  --cut-4: 126px;
+  --cut-5: 126px;
+  --key-most: 760px;
+  --beside: max(0px, (100cqi - var(--key-most)) / 2);
+  container-type: inline-size;
+}
+
+@media (height >= 700px) {
+  .keys-tray.keys-tray[data-size="big"] {
+    --key-h: 168px;
+    --keys-row-gap: 32px;
+    --song-h: 76px;
+    --song-lines: 2;
+    --cut-3: 105px;
+    --cut-4: 127px;
+    --cut-5: 149px;
+  }
+}
+
+@media (height >= 800px) {
+  .keys-tray.keys-tray[data-size="big"] {
+    --key-h: 196px;
+    --keys-row-gap: 34px;
+    --name-h: 58px;
+    --logo-most: 58px;
+    --name-one: 36px;
+    --name-two: 26px;
+    --city-size: 22px;
+    --song-size: 25px;
+    --song-h: 85px;
+    --cut-0: 68.5px;
+    --cut-2: 97.5px;
+    --cut-3: 127px;
+    --cut-4: 152px;
+    --cut-5: 177px;
+  }
+}
+
+.keys-tray[data-size="big"] .keys-grid {
+  padding-inline: calc(var(--beside) + 12px);
+}
+
+.keys-tray[data-size="big"] .key.stkey {
+  --logo: var(--logo-most);
+  gap: 3px;
+  padding: 7px 9px;
+}
+
+.keys-tray[data-size="big"] .stkey-top {
+  gap: 10px;
+}
+
+/* The shortest of them has two lines in its song box: the song, and that its feed is late. */
+@media (height < 700px) {
+  .keys-tray[data-size="big"] .stkey-sub:has(~ .stkey-note) {
+    display: none;
+  }
+
+  .keys-tray[data-size="big"] .stkey-main:has(~ .stkey-sub ~ .stkey-note) {
+    -webkit-line-clamp: 1;
+  }
+}
+
+.keys-tray[data-size="big"] .stkey-mark {
+  font-size: calc(var(--logo-most) * 0.38);
+}
+
+.keys-tray[data-size="big"] .stkey-lamp {
+  width: 18px;
+  height: 18px;
+}
+
+.keys-tray[data-size="big"] .stkey-count {
+  min-width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  font-size: var(--text-8);
+  line-height: 28px;
+}
+
+.keys-tray[data-size="big"] .stkey-tree {
+  width: 38px;
+  height: 44px;
+}
+
+/*
+ * The dial. Every station's place is a long line on a scale that rolls past a needle, and the one at
+ * the needle stands forward, the others leaning back round the drum. The needle stands at the middle
+ * of the tray as it is with the strip open (--tray-h), whatever the strip does, so nothing that plays
+ * or stops moves a key (#189).
+ */
+.keys-tray.keys-tray[data-dial="true"] {
+  --row-spare: 0px;
+  --focus-at: calc(var(--tray-h) / 2);
+  --scale-w: 34px;
+  margin-bottom: 0;
+}
+
+.keys-tray[data-dial="true"] .keys-grid {
+  --end: calc((var(--tray-h) - var(--key-h)) / 2);
+  /* at the foot, also what a folded strip adds: the last station reaches the needle then too */
+  padding: var(--end) calc(var(--beside) + 12px)
+    calc(var(--end) + var(--strip-open) - var(--strip-shut))
+    calc(var(--beside) + var(--scale-w) + 12px);
+  scroll-padding: 0 0 calc(100% - var(--tray-h));
+  scroll-snap-type: y mandatory;
+  --may-cut: moving; /* what is cut at an end is a turn away */
+  background:
+    linear-gradient(var(--ink) 3px, transparent 3px) calc(var(--beside) + 8px)
+    calc(var(--focus-at) - 1.5px) / 24px var(--row) repeat-y local,
+    linear-gradient(var(--ink-soft) 2px, transparent 2px) calc(var(--beside) + 8px)
+    calc(var(--focus-at) - 1px) / 12px calc(var(--row) / 10) repeat-y local;
+}
+
+.keys-tray[data-dial="true"] .keys-grid .keys-cell {
+  scroll-snap-align: center;
+}
+
+.keys-needle {
+  position: absolute;
+  top: calc(var(--focus-at) - 9px);
+  left: calc(var(--beside) + 6px);
+  z-index: 1;
+  width: 38px;
+  height: 18px;
+  background: var(--ink);
+  clip-path: polygon(0 34%, 60% 34%, 60% 0, 100% 50%, 60% 100%, 60% 66%, 0 66%);
+  pointer-events: none;
+}
+
+/* The ends of the drum turn away into the dark. */
+.panel.keys-tray[data-dial="true"][data-tone="tray"]::before {
+  height: 34px;
+}
+
+.panel.keys-tray[data-dial="true"][data-tone="tray"]::after {
+  height: 44px;
+}
+
+@keyframes keys-roll {
+  from {
+    opacity: 0.78;
+    transform: perspective(700px) translateY(-26px) rotateX(-46deg) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: perspective(700px) translateY(0) rotateX(0deg) scale(1);
+  }
+  to {
+    opacity: 0.78;
+    transform: perspective(700px) translateY(26px) rotateX(46deg) scale(0.8);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .keys-tray[data-dial="true"] .keys-grid[data-scroll-in="true"] .keys-cell {
+    animation: keys-roll linear both;
+    animation-timeline: view(block 0px calc(100% - var(--tray-h)));
+    animation-range: cover;
+  }
+}
+
+/* A phone on its side: the dial lies on its side too, and a key has its song beside its name. */
+@media (max-height: 480px) {
+  .shell[data-wide="true"] .keys-tray[data-size="big"] {
+    --key-h: 106px;
+    --song-h: 90px;
+    --song-lines: 2;
+    --name-h: 50px;
+    --logo-most: 50px;
+    --name-one: 30px;
+    --name-two: 24px;
+    --city-size: 20px;
+    --song-size: 22px;
+    --wide-key: 76cqi;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .keys-grid {
+    grid-auto-columns: var(--wide-key);
+    padding: var(--tray-top) calc((100cqi - var(--wide-key)) / 2) 18px;
+    scroll-padding: 0;
+    background: none;
+  }
+
+  /* Not the plain list: it would click a mouse's wheel straight back. */
+  .shell[data-wide="true"] .keys-tray[data-dial="true"] .keys-grid {
+    scroll-snap-type: x mandatory;
+  }
+
+  .shell[data-wide="true"] .keys-needle {
+    display: none;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .key.stkey {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 5px 7px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-song {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+  }
+
+  /* room for all three here */
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-sub {
+    display: block;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-show {
+    display: none;
+  }
+
+  .shell[data-wide="true"]
+    .keys-tray[data-dial="true"]
+    .keys-grid[data-scroll-in="true"]
+    .keys-cell {
+    animation: keys-roll-over linear both;
+    animation-timeline: view(inline);
+    animation-range: cover;
+  }
+}
+
+/* A taller one has the height for the key as it is upright, with the song under the name. */
+@media (380px <= height <= 480px) {
+  .shell[data-wide="true"] .keys-tray[data-size="big"] {
+    --key-h: 176px;
+    --name-one: 36px;
+    --name-two: 24px;
+    --city-size: 22px;
+    --song-size: 25px;
+    --song-h: 85px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .key.stkey {
+    display: flex;
+    gap: 3px;
+  }
+
+  .shell[data-wide="true"] .keys-tray[data-size="big"] .stkey-song {
+    margin-top: auto;
+  }
+}
+
+@keyframes keys-roll-over {
+  from {
+    opacity: 0.78;
+    transform: perspective(700px) rotateY(40deg) scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: perspective(700px) rotateY(0deg) scale(1);
+  }
+  to {
+    opacity: 0.78;
+    transform: perspective(700px) rotateY(-40deg) scale(0.86);
+  }
 }

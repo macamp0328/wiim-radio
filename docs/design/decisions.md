@@ -128,6 +128,17 @@ Miles was shown four look changes, before and after, and said "Build all four". 
 The other two are "just played" under the phone's map (taken out again by #192, section 9) and the
 taller wide keys (section 14).
 
+### Bigger keys, 24 Dec 2026 (#346)
+
+- "Current design won't work for people who don't see as well. We need to offer the station buttons in two
+  sizes".
+- "One across and scroll in a artful function". Offered a dial, a drum, a stack and one station at a time: "Dial is
+  fine. Make it great".
+- The switch, after seeing it built with a key at the top as well: "I want the switch to be in the more menu". It is only there.
+- Settled by the session that built it, and his to overrule: the needle is ink (only the stations have colour); the dial opens at the station that plays, and only a hand turns it after
+  that; the stations beside the middle one lean back and may be cut by the tray, since a turn brings
+  them whole.
+
 ## 4. The now-playing strip (A, C, #71)
 
 - "And then lets keep the slim strip idea. tahts the cleanest".
