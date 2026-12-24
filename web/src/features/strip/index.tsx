@@ -209,7 +209,6 @@ function Filled({
             depth="flat"
             stack
             flush
-            font="label"
             onClick={play}
             aria-label={`Play ${row.name} on this ${deviceWord()}`}
           >

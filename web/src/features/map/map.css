@@ -11,7 +11,8 @@
   gap: 10px;
   min-width: 0;
   color: var(--ink);
-  font: 400 var(--text-4) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
 }
 
 .panel.map-panel {
@@ -163,9 +164,9 @@
   stroke: var(--panel);
   stroke-width: 3;
   paint-order: stroke;
-  font: 400 var(--text-4) var(--font-label);
+  font: var(--type-readout);
+  line-height: normal;
   text-anchor: middle;
-  text-transform: uppercase;
 }
 
 /* A 40 px tap box round a 28 px face. */
@@ -216,7 +217,7 @@
   height: 38px;
   border-width: var(--border);
   border-radius: 11px;
-  font-size: var(--text-1);
+  font-size: var(--size-key-small);
   box-shadow:
     0 0 0 var(--border) var(--st-neon),
     0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
@@ -242,7 +243,8 @@
   border-radius: 8px;
   background: var(--key-cream);
   color: var(--ink);
-  font: 400 var(--text-2) / 12px var(--font-label);
+  font: var(--type-readout);
+  line-height: 12px;
   text-align: center;
   pointer-events: none;
 }
@@ -275,12 +277,12 @@
   column-gap: 7px;
   align-items: center;
   padding: 0 11px 0 9px;
-  font-size: var(--text-4);
+  font-size: var(--size-name);
 }
 
 .map-words {
-  text-transform: uppercase;
   text-wrap: pretty;
+  font-size: var(--size-talk);
 }
 
 /*
@@ -309,7 +311,7 @@
 @media (max-width: 339px) {
   .map-words {
     min-height: 2lh;
-    font-size: var(--text-3);
+    font-size: var(--size-readout);
   }
 }
 
@@ -325,7 +327,7 @@
   flex: none;
   gap: 9px;
   height: 46px;
-  font-size: var(--text-5);
+  font-size: var(--size-name);
 }
 
 @keyframes map-draw {

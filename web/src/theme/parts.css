@@ -54,7 +54,7 @@
   background: var(--key-face);
   color: var(--ink);
   box-shadow: var(--side), var(--shade), var(--top);
-  font: 400 var(--text-2) / 1 var(--font-name);
+  font: var(--type-key);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -77,10 +77,13 @@
 
 .key[data-stack="true"] {
   flex-direction: column;
+  line-height: 1; /* a word under an icon sits tight to it */
 }
 
-.key[data-font="label"] {
-  font: 400 var(--text-2) / 1 var(--font-label);
+/* Round letters hang low in their line: lifted to where they look centred. */
+.key[data-stack="true"] > span {
+  position: relative;
+  top: -2px;
 }
 
 /* Depth: how far the side shows. */
@@ -233,7 +236,7 @@
   border-radius: var(--radius-well);
   background: var(--well-dark);
   color: var(--readout-green);
-  font: 400 var(--text-3) / 1 var(--font-label);
+  font: var(--type-readout);
 }
 
 .well[data-tone="white"] {
@@ -303,12 +306,12 @@
   border-radius: var(--radius-paper);
   background: var(--paper);
   box-shadow: 0 6px 0 var(--shade-3);
-  font: 600 var(--text-6) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-note);
 }
 
 .paper-title {
   border-bottom: var(--border-mid) solid var(--ink);
-  font: 700 var(--text-paper) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-title);
 }
 
 .paper-row {
@@ -326,7 +329,8 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
   background: var(--faceplate-paint);
   color: var(--ink);
-  font: 400 var(--text-6) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
   animation: grow var(--dur-grow) var(--ease-out) backwards;
 }
 
@@ -339,13 +343,12 @@
 }
 
 .screen-title {
-  font: 400 var(--text-8) / 1 var(--font-name);
+  font: var(--type-heading);
 }
 
 .screen-aside {
   margin-left: auto;
-  font-size: var(--text-4);
-  text-transform: uppercase;
+  font-size: var(--size-talk);
 }
 
 /* the place of a ScreenAside that no screen has filled */
@@ -383,7 +386,7 @@
   gap: 9px;
   height: 52px;
   margin: auto 0 15px;
-  font-size: var(--text-5);
+  font-size: var(--size-name);
 }
 
 /* ---- LinkRow: the row that leads to another screen -------------------------------------- */
@@ -406,14 +409,14 @@
 }
 
 .link-row-title {
-  font: 400 var(--text-5) / 1 var(--font-name);
+  font: var(--type-name);
+  line-height: 1;
 }
 
 /* Never cut: no other place says it whole. On a narrow phone it takes a second line, which the
    row's own height has room for, so nothing below moves. */
 .link-row-sub {
-  font: 400 var(--text-3) / 1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-readout);
   text-wrap: balance;
 }
 
@@ -440,9 +443,9 @@
   box-shadow:
     0 4px 0 var(--shade-3),
     0 0 0 var(--border-mid) var(--light-1);
-  font: 400 var(--text-6) / 1.1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.1;
   text-align: center;
-  text-transform: uppercase;
   animation: toastIn var(--dur-toast) var(--ease-out) both;
 }
 
@@ -497,7 +500,7 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 10px 0 var(--shade-4);
-  font: 600 var(--text-6) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-note);
   pointer-events: auto;
 }
 
@@ -561,7 +564,8 @@
   border: var(--border-mid) dashed var(--ink-soft);
   border-radius: var(--radius-small);
   background: var(--light-1);
-  font: 400 var(--text-4) / 1 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1;
 }
 
 .stub strong,
@@ -572,10 +576,11 @@
 }
 
 .stub strong {
-  font: 400 var(--text-3) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-key);
+  line-height: var(--lh-name-clip);
 }
 
 .stub span {
-  font-size: var(--text-2);
+  font-size: var(--size-readout);
   opacity: 0.75;
 }

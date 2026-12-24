@@ -13,7 +13,8 @@
   margin: 0;
   padding: 0;
   border-bottom: var(--border-mid) solid var(--ink);
-  font: 700 var(--text-8) / 1.1 var(--font-hand);
+  font: var(--type-paper-title);
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
@@ -29,7 +30,7 @@
 
 .last10-said {
   padding: 10px 0 6px;
-  font: 600 var(--text-7) / 1.15 var(--font-hand);
+  font: var(--type-talk);
 }
 
 /* An empty line takes no room, but stays in the page for screen readers. */
@@ -61,7 +62,7 @@
 
 .key.last10-retry {
   height: var(--tap-min);
-  font-size: var(--text-1);
+  font-size: var(--size-key-small);
 }
 
 .last10-list {
@@ -87,13 +88,14 @@
   flex: none;
   width: 34px;
   color: var(--hand-red);
-  font: 600 var(--text-5) / 1 var(--font-hand);
+  font: var(--type-paper-note);
+  line-height: 1;
   white-space: nowrap;
 }
 
 .last10-day {
   display: block;
-  font-size: var(--text-1);
+  font-size: var(--size-key-small);
 }
 
 .last10-text {
@@ -111,7 +113,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font: 700 var(--text-7) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-song);
   overflow-wrap: anywhere;
 }
 
@@ -132,7 +134,7 @@
   gap: var(--space-1);
   min-width: 0;
   min-height: 1lh; /* a song with no artist keeps the line, where "(saved)" will stand */
-  font: 600 var(--text-4) / var(--lh-hand-clip) var(--font-hand);
+  font: var(--type-paper-note);
 }
 
 .last10-artist {
@@ -156,7 +158,7 @@
 .last10-hint {
   padding: 9px 0 2px;
   color: var(--ink-soft);
-  font: 600 var(--text-5) / 1.15 var(--font-hand);
+  font: var(--type-talk);
   text-align: center;
 }
 
@@ -203,7 +205,9 @@
   border-radius: var(--radius-paper);
   background: var(--paper);
   color: var(--ink);
-  font: 700 var(--text-4) / 1 var(--font-hand);
+  font: var(--type-paper-note);
+  line-height: 1;
+  font-weight: 700;
 }
 
 .slip-head,
@@ -216,10 +220,14 @@
   white-space: nowrap;
 }
 
+.slip-line {
+  font-size: var(--size-key);
+}
+
 .slip-head {
   height: 24px;
   border-bottom: var(--border-mid) solid var(--ink);
-  font-size: var(--text-6);
+  font-size: var(--size-paper-note);
   line-height: 22px;
 }
 

@@ -21,6 +21,8 @@ const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1
 /** What one block says, and what a press on it opens. */
 export interface Block {
   title: string;
+  /** The host named with the show, written after the title. */
+  who?: string;
   sub: string;
   /** How much of the show has gone, 0 to 1. Null where no end is known. */
   gone: number | null;
@@ -54,7 +56,8 @@ export function blockOf(row: GuideStation, st: StationRow | undefined, now: numb
   const until = on.always ? 'around the clock' : on.open ? '' : `until ${shortClock(endOf(on))}`;
   const card = showCard(row, on, now);
   return {
-    title: capital(named(on)),
+    title: capital((on.usual ? 'usually ' : '') + on.title),
+    who: on.host ?? '',
     sub: [until, then].filter(Boolean).join(' · ') || (st?.city ?? ''),
     gone: ends ? (now - on.start) / (endOf(on) - on.start) : null,
     bare: false,
@@ -140,7 +143,15 @@ export function GuideList() {
                     {state ? <em>{state === 'playing' ? 'On air' : 'Tuning'}</em> : null}
                   </span>{' '}
                   <span className="guide-block-words">
-                    <span className="guide-block-title">{block.title}</span>{' '}
+                    <span className="guide-block-title">
+                      {block.title}
+                      {block.who ? (
+                        <>
+                          {' with '}
+                          <span className="guide-block-who">{block.who}</span>
+                        </>
+                      ) : null}
+                    </span>{' '}
                     <span className="guide-block-sub">{block.sub}</span>
                   </span>
                   {block.gone === null ? null : (
@@ -154,7 +165,16 @@ export function GuideList() {
                 {isOpen ? (
                   <div className="guide-block-card" id={card}>
                     {block.card.map((line) => (
-                      <p key={line}>{line}</p>
+                      <p key={line}>
+                        {/* the host's line: "With" and then the person, in the pen */}
+                        {line.startsWith('With ') ? (
+                          <>
+                            With <span className="guide-block-with">{line.slice(5)}</span>
+                          </>
+                        ) : (
+                          line
+                        )}
+                      </p>
                     ))}
                   </div>
                 ) : null}

@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v148 (24 Dec 2026): Lettering with a job each
+
+- Changed: every word you press is now in the round letters, in ordinary capitals and small letters, on the bottom keys, More, the House switch and the Screensaver key.
+- Changed: sentences are no longer in capitals, and the small display text is a little bigger, so More, Status and Saved songs are easier to read.
+- New: where a person stands by name, it is handwritten: the artist on air, the DJ in the Guide and who is choosing the music.
+- Changed: handwriting is now only for people's names and the lists of songs. Notices and hints on paper are in plain letters.
+
 ## v147 (24 Dec 2026): The card changes when you hear the song
 
 - Changed: a card now goes over to the next song when it reaches your own ears, not when the station sends it out. Each station starts you 2 to 32 seconds behind, and every stall adds to that; the page keeps count. For The Current, WYEP, WMSE, WFMT, WNCU, WFMU and WKCR, whose streams say when (#273).

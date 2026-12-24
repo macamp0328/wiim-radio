@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type SyncResult, safeHref, useOnAir, type YouTubeStatus } from '../../api';
 import { Key, KeyLink, Led, type LedTone, Panel, Paper, PaperRow, ScreenAside } from '../../theme';
 import './saved.css';
+import { sentence } from '../../theme/sentence';
 import { SongRow } from './SongRow';
 import { syncWords, waitingWords } from './words';
 
@@ -104,7 +105,7 @@ function YouTubePanel({
       {/* Always in the page, so a screen reader hears what a sync said. A live region without
           role="status": the shell's one toast owns that role. */}
       <p className="saved-said" aria-live="polite">
-        {said}
+        {sentence(said)}
       </p>
     </Panel>
   );
@@ -127,7 +128,7 @@ export default function Saved() {
           {saved.error ? (
             <div className="saved-note" role="alert">
               <p>Could not load saved songs.</p>
-              <p className="saved-reason">{saved.error}</p>
+              <p className="saved-reason">{sentence(saved.error)}</p>
               <Key
                 className="saved-retry"
                 depth="low"

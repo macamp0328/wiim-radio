@@ -5,9 +5,9 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  font: 400 var(--text-4) / 1.12 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.12;
   overflow-wrap: anywhere;
-  text-transform: uppercase;
 }
 
 .status > .status-failed:empty {
@@ -39,8 +39,8 @@
 }
 
 .status-head h3 {
-  font: 400 var(--text-5) / 1 var(--font-name);
-  text-transform: none;
+  font: var(--type-name);
+  line-height: 1;
 }
 
 .status-head span {
@@ -62,11 +62,6 @@
   color: var(--hand-red);
 }
 
-/* What the Mac names exactly (a backup file) is not shouted. */
-.status-asis {
-  text-transform: none;
-}
-
 /* ---- streamers ---- */
 .status-streamer {
   display: flex;
@@ -86,14 +81,14 @@
 .status-name {
   min-width: 0;
   margin: 0;
-  font: 400 var(--text-4) / 1.1 var(--font-name);
-  text-transform: none;
+  font: var(--type-name);
+  line-height: 1.1;
 }
 
 .status-ip {
   margin-left: auto;
   color: var(--ink-soft);
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
 }
 
 /* Nothing said yet: take back the gap the empty box would add. */
@@ -129,8 +124,8 @@
 }
 
 .status-box-title {
-  font: 400 var(--text-2) / 1.1 var(--font-name);
-  text-transform: none;
+  font: var(--type-key);
+  line-height: 1.1;
 }
 
 .status-apply.key {
@@ -138,7 +133,7 @@
   min-height: 48px;
   margin: 3px 0 13px;
   padding: 6px var(--space-2);
-  font-size: var(--text-3);
+  font-size: var(--size-key);
   line-height: 1.05;
 }
 
@@ -201,7 +196,8 @@ p.status-either {
   flex: 0 0 104px;
   overflow: hidden;
   --may-cut: ellipsis; /* the opened row, and the station's key, have it whole */
-  font: 400 var(--text-1) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-key-small);
+  line-height: var(--lh-name-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -218,7 +214,7 @@ p.status-either {
 
 .status-feed-picking {
   color: var(--ink-soft);
-  font-size: var(--text-3);
+  font-size: var(--size-readout);
 }
 
 .status-feed-said {
@@ -226,15 +222,14 @@ p.status-either {
   --may-cut: ellipsis; /* the opened row has it whole */
   line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
+  font-size: var(--size-readout);
 }
 
 .status-feed-age {
   flex: none;
   color: var(--ink-soft);
-  font-size: var(--text-3);
-  text-transform: uppercase;
+  font-size: var(--size-readout);
   white-space: nowrap;
 }
 
@@ -254,8 +249,8 @@ p.status-either {
 
 /* ---- version, YouTube Music, HTTPS ---- */
 .status-title {
-  font: 400 var(--text-2) / 1.15 var(--font-name);
-  text-transform: none;
+  font: var(--type-key);
+  line-height: 1.15;
 }
 
 .status-link.key {
@@ -265,9 +260,8 @@ p.status-either {
   min-height: var(--tap);
   margin: 2px 0 9px;
   padding: 0 var(--space-3);
-  font-size: var(--text-3);
+  font-size: var(--size-key);
   text-align: left;
-  text-transform: none;
 }
 
 .status-link-title {
@@ -281,8 +275,7 @@ p.status-either {
 }
 
 .status-link-aside {
-  font: 400 var(--text-3) / 1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-readout);
   white-space: nowrap;
 }
 

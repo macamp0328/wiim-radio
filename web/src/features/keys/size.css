@@ -6,9 +6,9 @@
   justify-content: center;
   gap: 1px;
   width: 24px; /* as wide as the picture on the rows beside it */
-  font: 400 var(--text-1) / 19px var(--font-name);
+  font: 400 var(--size-key-small) / 19px var(--font-name);
 }
 
 .size-letters > :last-child {
-  font-size: var(--text-7);
+  font-size: var(--size-title);
 }

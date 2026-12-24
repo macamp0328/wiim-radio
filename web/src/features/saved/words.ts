@@ -2,6 +2,7 @@
 // The badge and link rules are pure, so that each state of a saved song can be tested without the
 // screen.
 import { type SavedSong, type SyncResult, safeHref } from '../../api';
+import { sentence } from '../../theme/sentence';
 
 export type BadgeKind = 'ok' | 'pending' | 'error' | 'none';
 
@@ -40,7 +41,7 @@ export function songLink(item: Pick<SavedSong, 'music_url' | 'video_id'>): strin
 
 /** The line under a song that would not go to the playlist. */
 export function errorWords(error: string, connected: boolean): string {
-  const said = error.trim();
+  const said = sentence(error.trim());
   const ended = said && !/[.!?]$/.test(said) ? `${said}.` : said;
   const again = connected ? 'It will be tried again at the next sync.' : '';
   return [ended, again].filter(Boolean).join(' ');

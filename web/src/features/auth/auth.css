@@ -160,8 +160,8 @@
 
 .lock-lost p {
   margin: 0;
-  font: 400 var(--text-7) / 1.2 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-talk);
+  line-height: 1.2;
 }
 
 .lock-form {
@@ -171,7 +171,8 @@
 .lock-label {
   display: block;
   margin-bottom: 4px;
-  font: 400 var(--text-7) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-title);
+  line-height: var(--lh-name-clip);
 }
 
 .lock-line {
@@ -190,7 +191,7 @@
   background: var(--well-dark);
   box-shadow: inset 0 5px 7px var(--shade-dark);
   color: var(--readout-green);
-  font: 400 var(--text-8) / var(--lh-label-clip) var(--font-label);
+  font: 400 var(--size-heading) / var(--lh-label-clip) var(--font-label);
 }
 
 .lock-field:focus-visible {
@@ -203,7 +204,7 @@
   flex: none;
   width: 98px;
   height: 50px;
-  font-size: var(--text-7);
+  font-size: var(--size-title);
 }
 
 /* Its line is kept, so nothing moves when it speaks. */
@@ -211,7 +212,8 @@
   height: 26px;
   padding-top: 2px;
   color: var(--ink);
-  font: 400 var(--text-7) / 1.2 var(--font-label);
+  font: var(--type-talk);
+  line-height: 1.2;
 }
 
 .lock-on {
@@ -224,7 +226,7 @@
 
 .lock-station {
   min-width: 0;
-  font: 400 var(--text-5) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-name);
 }
 
 .lock-on .key {

@@ -22,7 +22,8 @@
 
 .guide-list-head h2 {
   margin: 0;
-  font: 400 var(--text-7) / var(--lh-name-clip) var(--font-name);
+  font: var(--type-title);
+  line-height: var(--lh-name-clip);
 }
 
 /* Drawn small, as the strip's Screensaver key is; what takes the tap is 40 px high. */
@@ -42,8 +43,8 @@
   border-radius: 7px;
   background: var(--key-cream);
   box-shadow: 0 3px 0 var(--drop);
-  font: 400 var(--text-3) / 1 var(--font-label);
-  text-transform: uppercase;
+  font: var(--type-key-small);
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -128,8 +129,17 @@
   align-items: flex-start;
   gap: 1px;
   width: 88px;
-  font: 400 var(--text-3) / 1.05 var(--font-name);
+  font: var(--type-key);
   overflow-wrap: anywhere;
+}
+
+.guide-block-station em {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--well-white);
+  font: var(--type-readout);
+  text-transform: uppercase;
 }
 
 /* A name of two lines (104.5 Dave FM): the tag follows its last word, or the block would cut it. */
@@ -139,15 +149,6 @@
 
 .guide-block-station[data-long] em {
   display: inline-block;
-}
-
-.guide-block-station em {
-  padding: 0 3px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--well-white);
-  font: 400 var(--text-2) / 1.1 var(--font-label);
-  text-transform: uppercase;
 }
 
 .guide-block-words {
@@ -167,13 +168,26 @@
 }
 
 .guide-block-title {
-  padding: 1px 0 2px;
-  font: 400 var(--text-3) / 1.2 var(--font-name);
+  font: var(--type-key-small); /* "a show in the Guide" (#242) */
+  line-height: 1.4; /* room for the pen's tails beside it */
 }
 
 .guide-block-sub {
-  min-height: 1.05em; /* its line is held while the schedule is read */
-  font: 400 var(--text-3) / 1.05 var(--font-label);
+  min-height: 1.16em; /* its line is held while the schedule is read */
+  font: var(--type-readout);
+  line-height: var(--lh-label-clip);
+}
+
+/* A person who stands by name is in the pen: the DJ of a show (#242). */
+.guide-block-who,
+.guide-block-with {
+  font: var(--type-paper-note);
+}
+
+/* Inside a line that is cut to its box: small enough, and the line tall enough, for its tails. */
+.guide-block-who {
+  font-size: var(--size-key);
+  line-height: 1;
 }
 
 /* How much of the show has gone. */
@@ -191,7 +205,8 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
   background: var(--key-cream);
-  font: 400 var(--text-3) / 1.15 var(--font-label);
+  font: var(--type-readout);
+  line-height: var(--lh-label-clip);
 }
 
 .guide-block-card p {
@@ -208,6 +223,10 @@
     --row: 44px;
     --block: 43px;
     --foot: 2px;
+  }
+
+  .guide-block {
+    padding-bottom: 2px;
   }
 
   .guide-block[data-state] {

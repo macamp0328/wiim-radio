@@ -245,7 +245,7 @@ describe('streamers', () => {
     const bedroom = streamer('Bedroom');
     expect(bedroom.getByText(/Presets will not be written to it until/)).toBeInTheDocument();
     expect(
-      bedroom.getByText('slot 3: holds KEXP 90.3 Seattle, but not the way this code writes it'),
+      bedroom.getByText('Slot 3: holds KEXP 90.3 Seattle, but not the way this code writes it'),
     ).toBeInTheDocument();
     expect(bedroom.getByText('3 of 12 presets are behind the lineup.')).toBeInTheDocument();
     expect(bedroom.queryByRole('button')).toBeNull();

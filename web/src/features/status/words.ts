@@ -10,6 +10,7 @@ import {
   type StatusAnswer,
   stateOf,
 } from '../../api';
+import { sentence } from '../../theme/sentence';
 
 /** How long a feed may answer and name nothing before it gets a line saying so (seconds). */
 export const QUIET_AFTER_S = 1800;
@@ -162,12 +163,15 @@ function guideLines(g: FeedGuide, now: number): Line[] {
   const read = g.good ? `${count(g.shows, 'show')}, read ${ago(now - g.good)}` : 'not read yet';
   const said =
     g.state === 'failing'
-      ? `The last read failed. ${g.error || ''}${g.good ? ` Still showing the ${read}.` : ''}`
+      ? `The last read failed. ${sentence(g.error || '')}${g.good ? ` Still showing the ${read}.` : ''}`
       : g.state === 'waiting'
         ? 'Not read yet.'
         : `${read.charAt(0).toUpperCase()}${read.slice(1)}.`;
   const line = `Programme schedule: ${g.source}. ${said.trim()}`;
-  return [g.state === 'failing' ? bad(line) : plain(line), ...g.notes.map(plain)];
+  return [
+    g.state === 'failing' ? bad(line) : plain(line),
+    ...g.notes.map((note) => plain(sentence(note))),
+  ];
 }
 
 /** Who picks the music now (#274): a few words for the row, and a sentence for the opened one. */
@@ -194,7 +198,9 @@ export function pickingWords(f: Feed): { row: string; detail: string } | null {
 export function feedDetails(f: Feed, now: number, publicSite = false): Line[] {
   const lines: Line[] = [];
   if (f.failing_since) {
-    lines.push(bad(`Failing since ${formatWhen(f.failing_since)}. ${f.error || ''}`.trim()));
+    lines.push(
+      bad(`Failing since ${formatWhen(f.failing_since)}. ${sentence(f.error || '')}`.trim()),
+    );
   }
   if (f.state === 'stale')
     lines.push(plain('Its key still shows the last good answer, greyed out.'));
@@ -215,7 +221,7 @@ export function feedDetails(f: Feed, now: number, publicSite = false): Line[] {
   }
   const picking = pickingWords(f);
   if (picking) lines.push(plain(picking.detail));
-  lines.push(plain(`Source: ${f.source}`), ...f.notes.map(plain));
+  lines.push(plain(`Source: ${f.source}`), ...f.notes.map((note) => plain(sentence(note))));
   if (f.guide) lines.push(...guideLines(f.guide, now));
   return lines;
 }
@@ -227,7 +233,7 @@ export function updateLines(d: StatusAnswer): Line[] {
   if (!u) return [];
   const lines: Line[] = [];
   let text: string;
-  if (!u.on) text = `Does not update itself. ${u.why || ''}`;
+  if (!u.on) text = `Does not update itself. ${sentence(u.why || '')}`;
   else if (!u.checked) text = 'Updates itself from GitHub. It has not looked yet.';
   else {
     text = `Updates itself from GitHub. Looked ${ago(d.now - u.checked)}: ${u.result || 'no answer'}.${u.doing ? ` Now ${u.doing}.` : ''}`;

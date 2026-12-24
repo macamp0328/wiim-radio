@@ -131,10 +131,9 @@ export function MoreKey() {
       aria-expanded={open}
       aria-label={`More: the map, ${behind}`}
       stack
-      font="label"
     >
       <MoreIcon />
-      <span>MORE</span>
+      <span>More</span>
     </KeyLink>
   );
 }
