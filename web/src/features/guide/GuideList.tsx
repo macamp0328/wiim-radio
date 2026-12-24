@@ -24,8 +24,9 @@ const HOURS_NARROW = 2;
 const NARROW_PX = 210;
 /** The timeline starts on a half hour, and at least this long before now, so the now line is in it. */
 const LEAD_SECONDS = 600;
-/** The end of a show that is cut by the edge is left out when it is shorter than this. */
-const LEAST_CUT_SECONDS = 900;
+/** The end of a show that is cut by the edge is left out when it is narrower (px) than this: a finger
+ * needs 40, and its block is 2 px narrower. */
+const LEAST_CUT_PX = 42;
 /** The narrowest block (px) with words in it: a wide capital, the three dots and its padding. */
 const LEAST_WORDS_PX = 46;
 
@@ -70,20 +71,22 @@ function cardOf(row: GuideStation, show: Show, now: number): string[] {
   ].filter(Boolean);
 }
 
-/** What one station has between `from` and `to`. Never empty. */
+/** What one station has between `from` and `to`, drawn `room` px wide. Never empty. */
 export function blocksOf(
   row: GuideStation,
   st: StationRow | undefined,
   now: number,
   from: number,
   to: number,
+  room: number,
 ): Block[] {
   const blocks = row.shows.flatMap((show): Block[] => {
     const [start, end] = [Math.max(show.start, from), Math.min(endOf(show), to)];
     if (end <= start) return [];
     const [before, after] = [show.start < from, endOf(show) > to];
     const live = isOn(show, now);
-    if (!live && (before || after) && end - start < LEAST_CUT_SECONDS) return [];
+    if (!live && (before || after) && ((end - start) / (to - from)) * room < LEAST_CUT_PX)
+      return [];
     return [
       {
         key: `${row.name}:${show.start}`,
@@ -182,7 +185,7 @@ export function GuideList() {
   const lines = rows.map((row) => {
     const st = stations.find((s) => s.name === row.name);
     const state = st && sounds(st) ? 'playing' : st?.tuning ? 'tuning' : undefined;
-    return { row, st, state, blocks: blocksOf(row, st, now, from, to) };
+    return { row, st, state, blocks: blocksOf(row, st, now, from, to, room) };
   });
 
   // One Tab stop for all the shows, as in the full Guide. The arrows move between them.

@@ -15,7 +15,7 @@ const row = (shows: GuideStation['shows'], more: Partial<GuideStation> = {}): Gu
   ...more,
 });
 const blocks = (shows: GuideStation['shows'], more?: Partial<GuideStation>) =>
-  blocksOf(row(shows, more), undefined, NOW, FROM, TO);
+  blocksOf(row(shows, more), undefined, NOW, FROM, TO, 330);
 const on = { title: 'The Afternoon Show', start: at(13), end: at(18) };
 
 describe("the column's three hours", () => {
@@ -36,7 +36,7 @@ describe("the column's three hours", () => {
     const shows = [
       { title: 'Over', start: at(14), end: at(16, 35) },
       { title: 'On now', start: at(16, 35), end: at(16, 42) },
-      { title: 'Just begins', start: at(19, 20), end: at(21) },
+      { title: 'Just begins', start: at(19, 10), end: at(21) },
       { title: 'Tonight', start: at(21), end: at(22) },
     ];
     expect(blocks(shows).map((b) => b.show.title)).toEqual(['On now']);
