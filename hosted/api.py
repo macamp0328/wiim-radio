@@ -125,7 +125,19 @@ class Api:
             held = self._kept[key] = (self.clock(), read())
         return held[1]
 
+    def _next_look(self, kept: Dict[str, dict], now: float) -> Optional[float]:
+        """In how many seconds there will be newer cards in the table (poller.CARDS_KEPT), going by when the last
+        round began."""
+        began = max((item.get("began") or 0 for item in kept.values()), default=0)
+        if not began:
+            return None
+        into = (now - began) % POLL_EVERY
+        return min(at - into for at in (*poller.CARDS_KEPT, POLL_EVERY + poller.CARDS_KEPT[0]) if at > into)
+
     def _kept_stations(self) -> Dict[str, dict]:
+        held = self._kept.get("now")
+        if held and self.clock() - held[0] >= (self._next_look(held[1], held[0]) or NOW_KEPT):
+            del self._kept["now"]           # newer cards came since it was read, and pages ask just then
         return self._recall("now", NOW_KEPT, self.store.stations)
 
     def _guide(self) -> schedule.Guide:
@@ -170,7 +182,9 @@ class Api:
         # seconds. Here the stations are asked once a minute and by nobody's request, so an answer
         # is old only once the next round is late.
         age = max(0.0, now - updated - POLL_EVERY) if updated else now
+        coming = self._next_look(kept, now)
         return {"updated": updated, "age": round(age, 1), "now": now, "stations": rows,
+                **({"next_look": round(coming, 1)} if coming is not None else {}),
                 "listener": listener, "saved_count": 0, "youtube": self.yt.status()}
 
     def station(self, slot: int) -> Station:

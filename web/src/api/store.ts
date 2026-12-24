@@ -1,4 +1,5 @@
-// The one store every feature reads. It polls `/api/now` (every 30 seconds, and a quick second
+// The one store every feature reads. It polls `/api/now` (just after the server says it has newer
+// cards, else every 30 seconds, and a quick second
 // look when the answer is old, so a card is soon right), pausing while the page is hidden unless
 // this phone or the house plays. It measures song progress by the server's clock, remembers House
 // or This phone on the device, owns every action, and gets a dropped stream back with a growing
@@ -34,8 +35,12 @@ import type {
 
 // ---- timing ----
 
-/** Ask for `/api/now` this often while the page is visible. */
+/** Ask for `/api/now` this often while the page is visible, when the server does not say when to. */
 export const REFRESH_MS = 30_000;
+/** When it does (`next_look`), ask this long after, at a moment of each page's own. */
+export const AFTER_LOOK_MS = [1000, 4000] as const;
+/** And never sooner or later than this, whatever it says. */
+export const NEXT_ASK_MS = [3000, 60_000] as const;
 
 const pageId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -568,6 +573,21 @@ export function createStore(options: StoreOptions): Store {
     return { patch, guide };
   }
 
+  let ticking = false;
+  let nextTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ask after this long, and from then on every `REFRESH_MS` until an answer says better. */
+  function nextAskIn(ms: number): void {
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(() => {
+      nextAskIn(REFRESH_MS);
+      // A phone that plays is being listened to, locked or not: the lock screen must keep up. So
+      // must the tab's title while the house plays (#254).
+      const { status } = state.phone;
+      const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
+      if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
+    }, ms);
+  }
+
   let newestAsk: Promise<void> = Promise.resolve();
   async function askNow(): Promise<void> {
     const seq = ++loadSeq;
@@ -597,6 +617,11 @@ export function createStore(options: StoreOptions): Store {
       return;
     }
     const answer = result.data;
+    if (typeof answer.next_look === 'number' && Number.isFinite(answer.next_look)) {
+      const [least, most] = AFTER_LOOK_MS;
+      const wait = answer.next_look * 1000 + least + Math.random() * (most - least);
+      if (ticking) nextAskIn(Math.min(NEXT_ASK_MS[1], Math.max(NEXT_ASK_MS[0], wait)));
+    }
     const previousCount = state.savedCount;
     const moves = lineupMoves(answer);
     set({
@@ -1152,7 +1177,6 @@ export function createStore(options: StoreOptions): Store {
 
   // ---- starting and stopping the timers ----
 
-  let interval: ReturnType<typeof setInterval> | undefined;
   const onVisible = () => {
     if (!document.hidden) void refresh();
   };
@@ -1161,18 +1185,14 @@ export function createStore(options: StoreOptions): Store {
     if (!state.now) void refresh();
     globalThis.addEventListener?.('online', onOnline);
     if (!polling) return;
-    interval = setInterval(() => {
-      // A phone that plays is being listened to, locked or not: the lock screen must keep up. So
-      // must the tab's title while the house plays (#254).
-      const { status } = state.phone;
-      const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
-      if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
-    }, REFRESH_MS);
+    ticking = true;
+    nextAskIn(REFRESH_MS);
     document.addEventListener('visibilitychange', onVisible);
   }
 
   function stopTimers(): void {
-    clearInterval(interval);
+    ticking = false;
+    clearTimeout(nextTimer);
     clearTimeout(catchUpTimer);
     clearTimeout(toastTimer);
     for (const t of extraLooks) clearTimeout(t);

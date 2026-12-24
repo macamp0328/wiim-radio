@@ -76,6 +76,10 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
+- **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
+  (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). It writes only the cards that changed, and one that
+  fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
+  after that, so a new song waits 40 seconds at most where it was 90, for the same number of requests.
 - **A stream that opens with an advert** (WNXP) plays it to every listener it does not know, and a new instance
   of the poller is one: AWS gives it another address. After that it is asked once a minute without another. The
   half hour between two adverts (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by, and a new one
@@ -206,7 +210,7 @@ total. Someone with many addresses can still make up as many as `MOST`.
 | Each of the three marks | 2 |
 | The poller's look, once a minute | 1 |
 
-So 300 at once are 10 a second, beside the poller's 1.8. If all 300 also came new every 75 seconds, which only a flood does, that is
+So 300 at once are 10 a second, beside the poller's 3. If all 300 also came new every 75 seconds, which only a flood does, that is
 12 for their starts and 4 for their stops: 16, and still inside. Pages that change station every 3 seconds without end could use up more. The
 fifty of the launch goal are under 2 a second. A page that is refused writes nothing. Reads are shared: each warm instance reads two stretches
 at most once in 10 seconds, about 6 units each with 300 pages, so 1.2 a second an instance and 12 with all 10 busy, and the poller
@@ -411,7 +415,7 @@ Looked up on 22 Dec 2026; prices are for `us-east-1`, from [AWS's public price l
 
 The page and its files are free on Cloudflare without a limit: `_routes.json` sends only `/api/*` to the proxy.
 
-- **Listeners.** A page asks every 30 seconds while it is open or playing. The free Lambda requests are 11 pages around the
+- **Listeners.** A page asks twice a minute while it is open or playing. The free Lambda requests are 11 pages around the
   clock, or 130 people for two hours a day; Cloudflare's day is 34 pages, or 400 people.
 - **A flood through Cloudflare** stops at 100,000 a day: 3.1 million a month, **$0.43**, and 31 of the 100 free GB.
 - **A flood on the Function URL itself**, whose address is random and in no file or page. An API with a cap of 5 copies answers
@@ -500,15 +504,16 @@ on every show, which is the most the parser keeps, a station's guide would be 12
 | Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 51 |
 | The look at how many are listening | 1 |
 | A turn at a site stations share, for each of them | 1 or 2 |
-| One round | 38 to 107 |
+| The second look: a snapshot, a log line and art for each of 12 stations whose song has changed since | 0 to 72 |
+| One round | 38 to 179 |
 
-107 units a minute, with every station on a new song that needs art, is **1.8 a second on average,
+179 units a minute, with every station on a new song that needs art at both looks, is **3 a second on average,
 against 20 provisioned**. All in the same second, it is 87 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **When a station leaves** (`shelf.py`), its log is written once more, one unit a row. A station with a song every four minutes has
 11,000 rows in 31 days, and its programmes about 750. So four stations are at most some 48,000 rows: 160 runs, about 13 hours at 5
-units a second for a minute in every five, beside the poller's 1.8 and the listeners' 16 at the very worst. The bank covers what
+units a second for a minute in every five, beside the poller's 3 and the listeners' 16 at the very worst. The bank covers what
 little that is over 20. Oldest first, each station gets through hours of its log in every five minutes, so its rows are done long before
 they run out. Reading them is about 2,000 units in all. In money it is nothing (the units are provisioned and free), and 160 minutes of the
 function are 2,400 GB-s, once, of the month's 400,000. After that it is one read of the cards every five minutes (2 units), and each card of a
@@ -544,7 +549,8 @@ API also needs `dynamodb:UpdateItem`, for the count.
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
 seconds are 32,000. With three stations taking turns their answers come about 1, 12 and 23 seconds into a
 round (measured 23 Dec 2026), nearly all of it waiting, so a round is 24 to 27 seconds: 260,000 to
-290,000, and more only for rounds where art is wanted for nothing but their songs. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is
+290,000, and more only for rounds where art is wanted for nothing but their songs. The second look is asked while the last of
+them answers and ends about 28 seconds in (a round of the twelve it asks: 27.7, 24 Dec 2026), 31 at the latest: about 300,000, and still under the 346,000 below. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is
 346,000 even if every round ran to 32 seconds, past which no cover art is
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
