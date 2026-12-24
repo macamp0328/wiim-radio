@@ -22,6 +22,9 @@ Sketches of how it could look: [`design/drawings/274-who-picks/`](design/drawing
 | **Playlist** | Someone says the hour runs from a playlist with nobody choosing |
 | **Unknown** | Everything else. A host's name alone does not say who chose the songs, and a missing name does not say a machine did |
 
+A station that calls itself **freeform** counts: the word means that
+[each DJ has control of what plays](https://wfmu.org/freeform.html).
+
 General claims about a station ("handcrafted curation", "hosts curate a music experience") do not count:
 they do not say who chooses the songs.
 
@@ -70,7 +73,8 @@ All read on 24 Dec 2026. "Station" means the station's own words; they are a cla
 14. [KIMO's HD2 channel](https://en.wikipedia.org/wiki/KIMO) and the [station's page](https://1045davefm.com/).
 15. [Most DJs programme as they wish](https://en.wikipedia.org/wiki/WMSE); station: [volunteer staff](https://wmse.org/about/).
 16. Station: [about](https://xpn.org/about), and the overnight description in its programme list.
-17. Station: [there is an on-air DJ](https://www.kalx.berkeley.edu/about/faqs/). Freeform, students and volunteers per `station-research.md`.
+17. Station: [KALX broadcasts freeform radio 24 hours a day](https://www.kalx.berkeley.edu/about/philosophy/). The page
+    does not say in other words who chooses, and names nobody for the overnight hours.
 18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/), and "handpicked music": general
     claims, so they do not count. Nothing else read says the hosts choose the songs (the Nashville Scene's
     article on the launch refused the request and was not read).
