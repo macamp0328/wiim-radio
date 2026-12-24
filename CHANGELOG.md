@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v153 (24 Dec 2026): Easier to read names on the now-playing strip
+
+- Changed: the letters on the song or show line of the now-playing strip have a little more room between them, so a DJ's name reads more easily, on a desktop screen above all.
+
 ## v152 (24 Dec 2026): WWOZ's titles in small letters
 
 - Fixed: a song that WWOZ's DJ types all in small letters now takes Apple's capitals too ("little sunflower" is "Little Sunflower"). Apple is asked once for such a song, and WWOZ's own length for it stays (#273).
