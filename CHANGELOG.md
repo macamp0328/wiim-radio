@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v144 (24 Dec 2026): Names cut short on a small phone on its side
+
+- Fixed: on a small phone on its side a long station name was cut short beside the new album cover box, and so was the word on the House switch. Under 650 px wide the strip now leaves out the quality badge there, and both names fit (#350).
+
 ## v143 (24 Dec 2026): The screensaver claims less
 
 - Fixed: the screensaver no longer says "Festive Music is choosing the music" (#373).
