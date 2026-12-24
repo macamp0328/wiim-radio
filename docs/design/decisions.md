@@ -138,6 +138,15 @@ taller wide keys (section 14).
 - Settled by the session that built it, and his to overrule: the needle is ink (only the stations have colour); the dial opens at the station that plays, and only a hand turns it after
   that; the stations beside the middle one lean back and may be cut by the tray, since a turn brings
   them whole.
+- Later that day, after trying it on his phone: "Its working. perhaps it could use some tweaks and polish to make it
+  best in class. perhaps we can nudge all buttons and text up just a bit, when the bigger setting is on". From pictures of
+  12% and 25% larger he chose 12%, and everywhere: not only the deck but Last 10, Guide, More, Saved songs and Status. The map
+  and the screensaver stay as they are.
+- Of the polish offered he chose whole song titles, livelier turning and the quick jump along the scale, and left out clearer
+  neighbours. On his phone the buzz was "Out of step" and the scroll "Too stiff" with a landing that "feels wrong", so the click
+  now comes as a station reaches the needle, and a finger's turn is the page's own (`features/keys/turn.ts`).
+- Settled by the session, his to overrule: the row in More is now called "Bigger keys and text", since it is no longer only
+  the keys.
 
 ## 4. The now-playing strip (A, C, #71)
 
