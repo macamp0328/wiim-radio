@@ -149,7 +149,7 @@ async function drive(address, end) {
   return { tab, stop };
 }
 
-/** A stand-in for a station's own logo, or a record's sleeve. Real ones come square, wide and tall, so these do too. */
+/** A stand-in for a station's own logo, or a record's cover. Real ones come square, wide and tall, so these do too. */
 function logo(url) {
   const n = [...url].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7);
   const [w, h] = [

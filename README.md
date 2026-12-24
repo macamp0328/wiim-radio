@@ -67,9 +67,11 @@ The front is a deck, like a portable radio:
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
-- **The record sleeve**, when there is one for the song, stands behind the strip with only its edge
-  showing. Pull it out or tap it to see it large; touch anywhere, or press Escape, to put it back. Many
-  songs have none, and it can come up to a minute after the song starts.
+- **The album cover**, when there is one for the song, is on the small box at the start of the strip:
+  the box turns from the station's logo to the cover, and back when the song is over. Tap the cover and
+  it is taped up large over the page; tap it again, press Escape or, in Chrome on Android, go Back, and
+  it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
+  up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
@@ -208,6 +210,10 @@ at **http://onair.local/status** (which leads to `/#/status`):
   that changed its layout shows up. The same place shows the station's programme schedule:
   where it comes from, how many shows it holds, when it was last read, what it cannot show, and
   the error if the last read failed.
+  Each station's row also says who is choosing the music right now: **a person picks now**,
+  **talk now**, or **nobody says who picks**. It goes by what the station or reporting says about
+  that hour (`onair/picking.py`, research in `docs/who-picks-the-music.md`), read by hand and dated,
+  never by listening, and it never guesses. A record more than a year old says nobody says.
 - **Streamers**: which are on, who leads, what is playing, volume and mute, and each one's
   firmware. A streamer whose presets are behind the lineup says so here, with what differs and
   a **Bring up to date** button (see "When a streamer was off for a change" below).
@@ -418,7 +424,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
 
 | Path | What it is |
 | --- | --- |
-| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
+| `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `picking.py` (who picks each station's music now: a person, talk or nobody says), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
 | `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
@@ -459,7 +465,7 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
     python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
     python3 dev.py check                         # tests, Python and web/ checks, linters if installed, docs, secrets; offline once web/ is installed
-    python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones)
+    python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones nobody works in)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook
     python3 dashboard.py --trial                 # isolated local trial dashboard on a free port
     python3 runtests.py                          # offline tests, in about 10 seconds

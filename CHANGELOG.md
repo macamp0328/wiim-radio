@@ -11,6 +11,35 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v136 (24 Dec 2026): The album cover has a home of its own
+
+- Changed: the album cover no longer peeks out from behind the strip. The station's logo in the strip is
+  now a small box that turns to the cover when a song has one, and back when the song is over (#239).
+- Changed: that square is larger: 82 px on an upright phone (it was 50), 100 px on a wide screen.
+- New: tap the cover and it is taped up large over the page. Tap it again, press Escape or, in Chrome
+  on Android, go Back, and it returns to the box. Stop stays in reach. A tap on the logo still opens the screensaver.
+- Fixed: the letters that stand in for a missing logo in the strip are no longer underlined (#355).
+
+## v135 (24 Dec 2026): Status says who picks the music
+
+- New: on the status page, under More, each station now says whether a person picks the music right now, it is talk, or nobody says. It goes by what the stations and reporting say, and never guesses (#274).
+
+## v134 (24 Dec 2026): See who is changing a file before you start on it
+
+- New: `python3 -m tools.overlaps` lists the files that two or more open pull requests or worktrees are changing. With file names after it, it says who is changing those.
+- Changed: the design drawings have no shared list any more. Each folder says where it stands, so two new drawings no longer stop each other's pull requests.
+
+## v133 (24 Dec 2026): Many sessions at once get in each other's way less
+
+- Changed: `python3 dev.py check` takes turns. Two sessions run the slow half at a time on the Mac, and a third waits and says so, because tests that are right timed out when many ran together.
+- Fixed: `python3 dev.py worktrees --prune` could remove the folder of a session that had just begun. It now leaves every worktree that a program is running in, or that was worked in during the last day.
+- Changed: a merge no longer stops the checks of the merge before it, so the public site does not wait longer when several go in together.
+- Fixed: the page's tests no longer run out of time on a busy Mac.
+
+## v132 (24 Dec 2026): No more script error on the public site
+
+- Fixed: every visit to the public site logged an error in the browser's console, because Cloudflare put its own bot detection script into the page and the site's security rules refused it. The page now asks Cloudflare to leave it as it is. The security rules are as strict as before, and nothing has to be changed at Cloudflare (#374).
+
 ## v131 (24 Dec 2026): The bigger keys turn like a real dial, and the rest of the page grows with them
 
 - Changed: **Bigger station keys**, under **More**, is now **Bigger keys and text** (#346). With it on, the buttons and words

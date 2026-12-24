@@ -57,8 +57,10 @@ describe("Cloudflare's files", () => {
 
   it('keep hashed files for long and the entry page not at all', () => {
     expect(under('/assets/*')['Cache-Control']).toContain('immutable');
+    // no-transform keeps Cloudflare's own script out of the page (#374), and would cost the assets their compression
+    expect(under('/assets/*')['Cache-Control']).not.toContain('no-transform');
     for (const entry of ['/', '/index.html'])
-      expect(under(entry)['Cache-Control']).toBe('no-cache');
+      expect(under(entry)['Cache-Control']).toBe('no-cache, no-transform');
     // Two rules for one header are joined by a comma, so the rule for everything has none.
     expect(under('/*')['Cache-Control']).toBeUndefined();
   });
@@ -69,7 +71,7 @@ describe("Cloudflare's files", () => {
     expect(parts['script-src']).toBe("script-src 'self'");
     expect(parts['connect-src']).toBe("connect-src 'self'");
     expect(parts['media-src']).toBe('media-src https: blob:');
-    // logos, and the sleeve behind the strip, from whichever host the song's feed names
+    // logos, and the song's cover in the strip, from whichever host the song's feed names
     expect(parts['img-src']).toContain('https:');
     expect(policy).not.toContain('unsafe');
   });

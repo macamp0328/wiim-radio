@@ -784,7 +784,7 @@ def status_payload() -> dict:
     """Everything the status page shows: the version and its updates, each feed, each streamer, YouTube Music.
     It only reads what the dashboard already knows; it asks no station anything."""
     store, yt = _saved(), _youtube_status()
-    feeds = live.feed_rows(CACHE.stations, CACHE.health(), GUIDE.health())
+    feeds = live.feed_rows(CACHE.stations, CACHE.health(), GUIDE.health(), GUIDE.on_now)
     return {
         "now": time.time(),
         "version": {**RELEASE, "commit": VERSION.get("commit", ""), "started": VERSION.get("started")},

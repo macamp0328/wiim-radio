@@ -1,6 +1,6 @@
 import { OnAirSample, type SampleSet, sampleSet } from '../../api';
 import { defineBench } from '../../bench/types';
-import madeUp from './bench-sleeve.svg?no-inline';
+import madeUp from './bench-cover.svg?no-inline';
 import Strip from './index';
 
 /** The slot the house plays, by the leader streamer. */
@@ -69,8 +69,8 @@ const pausedNoTiming = paused(4, (st) => {
 });
 const pausedProgramme = paused(15);
 
-/** A song with a sleeve: a made-up one, not a real record. */
-const sleeve = (() => {
+/** A song with a cover: a made-up one, not a real record. */
+const covered = (() => {
   const set = sampleSet('house');
   const st = set.now.stations.find((s) => s.slot === 7);
   if (st) st.art = new URL(madeUp, document.baseURI).href;
@@ -82,14 +82,11 @@ export default defineBench({
   states: [
     { name: 'A song with progress (house)', sample: 'house', render: () => <Strip /> },
     {
-      name: 'With a sleeve behind it',
+      name: 'With a cover (tap it)',
       render: () => (
-        // The room it is pulled up into, which on the page is the tray's.
-        <div style={{ paddingTop: 300 }}>
-          <OnAirSample set={sleeve}>
-            <Strip />
-          </OnAirSample>
-        </div>
+        <OnAirSample set={covered}>
+          <Strip />
+        </OnAirSample>
       ),
     },
     { name: 'On this phone', sample: 'phone', render: () => <Strip /> },
