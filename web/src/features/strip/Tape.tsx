@@ -46,10 +46,11 @@ export function Tape({
   const card = useRef<HTMLButtonElement>(null);
   const flight = useRef<Animation | null>(null);
   const [lifted, setLifted] = useState(false);
-  // The picture before this one stays under it while it comes up.
+  // The picture before this one stays under it while it comes up. Settled before the browser paints, or
+  // the new one would show whole for a frame first.
   const [under, setUnder] = useState<string | null>(null);
   const last = useRef(cover.src);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (last.current === cover.src) return;
     setUnder(last.current);
     last.current = cover.src;
