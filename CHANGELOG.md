@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v127 (24 Dec 2026): Eight more faces on the screensaver
+
+- New: the eight stations that joined have faces of their own on the screensaver (#302): an ice cube for WFMU, a Chicago flag star for WFMT, an old computer for WXYC, a bird for WKCR, a clapperboard for KXLU, a frozen custard for WMSE, an acorn for KALX and a guitar for WNXP.
+
 ## v126 (24 Dec 2026): WNXP's songs show on the public site again
 
 - Fixed: the public site rarely named WNXP's songs on a day with several updates (#340). The station plays
