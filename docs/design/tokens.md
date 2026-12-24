@@ -48,8 +48,8 @@ things:
 
 Not counted, because they are small and mean the same on every station: **lamps** (and a lit window),
 **words on the dark readouts** and the **keyboard's focus ring**. Pictures (the faces, the Santa hat,
-the Christmas tree) are drawings, not colours of the page, and the tab's and app's icon keeps #254's
-pick. `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
+the Christmas tree) are drawings, not colours of the page, and the tab's and app's icons are cream
+when nothing plays (#329). `web/src/theme/colourRule.test.ts` fails when a colour in `tokens.css` breaks the rule, when a
 colour that is not counted is used for anything else, or when something but Stop takes the red.
 
 **The one exception, on purpose** (Miles, 23 Dec 2026): the screensaver's sunburst, rings and title

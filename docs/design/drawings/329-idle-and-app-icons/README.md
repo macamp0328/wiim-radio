@@ -1,6 +1,6 @@
 # On Air: the idle tab icon and the app icon (#329)
 
-> **Where it stands:** **Waiting for Miles.** Nothing in the product has changed.
+> **Where it stands:** **A. Built** (24 Dec 2026). Miles: "you can pick the icon pairs"; A is the agent's pick.
 >
 > Issue [#329](https://github.com/macamp0328/wiim-radio/issues/329). The same page as a browser draws it: [`page.html`](page.html).
 
@@ -26,8 +26,8 @@ playing and the installed app's. While a station plays the tab takes its colour,
   - **Costs:** the boombox is gone from the home screen, which undoes half of your pick in "Icons"
     (`decisions.md`, section 15). On a dark home screen the dark ground all but disappears.
 
-A tab and an app icon from different columns can be mixed. All three keep the small coloured speakers and station
-keys of the boombox (C has none): I read them as a drawing of a radio, not as the page's colour. If you want those
+A tab and an app icon from different columns can be mixed. A and B keep the small coloured speakers and station
+keys of the boombox: I read them as a drawing of a radio, not as the page's colour. If you want those
 cream too, say so.
 
 The yellow of KXLU is the station nearest to a cream idle key. In A and C the yellow and the red lamp still set
@@ -58,11 +58,9 @@ From Chrome's own account of [how it updates installed web apps](https://develop
 On Air ships no one-colour icon, and as far as I could find Chrome does not use one from a web app. A phone set to
 tint icons may recolour the picture itself; the row in the drawing is my approximation of that, not a screenshot.
 
-## If one is picked
+## How it was built
 
-`web/src/features/player/tabIcon.ts` (the idle colours), `web/icons/tab.svg`, `app.svg`, `app-maskable.svg`, then
-`npm run icons`, the new file names in the manifest, and the two lines in `decisions.md` and `tokens.md` that say
-the icons keep #254's pick.
+The manifest's three icons kept their names and gained `?v=2`, which is the change Chrome looks for.
 
 The pictures are drawn with the tab icon's own shapes and today's app drawing. The home screens, their other icons
 and the tab bars are stand-ins.

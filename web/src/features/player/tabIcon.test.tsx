@@ -79,17 +79,17 @@ afterEach(() => {
 });
 
 describe("the tab's icon", () => {
-  it("is the station's colour with the lamp lit, and today's orange with it dark when stopped", () => {
+  it("is the station's colour with the lamp lit, and cream with it dark when stopped", () => {
     expect(keyColours(250)).toEqual({
       face: 'oklch(0.83 0.14 250)',
       side: 'oklch(0.56 0.15 250)',
       lamp: '#ff3b1f',
     });
-    expect(keyColours(undefined)).toEqual({ face: '#ffa650', side: '#b9560a', lamp: '#6a5560' });
+    expect(keyColours(undefined)).toEqual({ face: '#fff8e6', side: '#b9a77f', lamp: '#6a5560' });
     // a station with no look still lights the lamp
     expect(keyColours(heardHue(row(3, null)))).toEqual({
-      face: '#ffa650',
-      side: '#b9560a',
+      face: '#fff8e6',
+      side: '#b9a77f',
       lamp: '#ff3b1f',
     });
   });
