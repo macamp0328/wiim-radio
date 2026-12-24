@@ -186,8 +186,10 @@ At most 760 px wide. The scale is ink: a 24 px line at each station and ten step
 keys; the needle stands still at half of `--tray-h`, whatever the strip does (#189). A key leaves the
 middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of its strength, driven by the scroll. A
 phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
-song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
-list, its peeking row cut as above.
+song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. Under 700 px wide (#350)
+the tray is too narrow for much of that: under 340 px high the key is 106 px with the song beside a name of
+22 / 18 px (city 18, song 20, logo 30); from 340 px it is 142 px with one line of song below; from 370 px it is
+the 176 px key. "Reduce motion": a plain list, its peeking row cut as above.
 
 ### A name on a key
 
@@ -213,10 +215,13 @@ out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
 
 ### A phone on its side
 
-From 700 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
+From 560 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
 right, the strip at its top and the Guide list under it. The stations are one row that slides
 sideways, a little over four keys in view. Keys are 106 px high, 121 (three lines of song) from
 312 px of page height, and 138 (with the show) from 340.
+
+Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
+narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city out.
 
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
