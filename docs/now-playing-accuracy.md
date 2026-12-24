@@ -249,4 +249,4 @@ Faults seen in the names on 24 Dec 2026, and what is done about each. Everything
 | WFMT, "In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven": the line had a part too many | "In dulci jubilo", the performers beside it | `nowplaying.parse_composer_work` |
 | "little sunflower" by "freddie Hubbard" | "Little Sunflower" by "Freddie Hubbard" | `nowplaying.parse_itunes_spelling` |
 
-The last is only for a title all in small letters. Most songs with no length of their own are looked up at Apple anyway. A station that gives its own lengths, such as WWOZ, whose song this was, has Apple asked once for such a title alone, and keeps its own length.
+The last is only for a title all in small letters. A song with a start time and no length is looked up at Apple anyway. Any other, such as one of WWOZ's, which come with their own lengths (this was one), or WFMU's, which have no start time, is asked about only for such a title, and keeps whatever length it has.
