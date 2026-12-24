@@ -291,7 +291,7 @@
   border-top: var(--border-mid) dotted var(--shade-4);
   color: var(--ink-soft);
   font-size: var(--size-readout);
-  line-height: var(--lh-roomy);
+  line-height: var(--lh-label-clip);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

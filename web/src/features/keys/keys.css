@@ -4,8 +4,10 @@
    here, so that the tray can work out its own foot from them as well as the rows ("The row that
    peeks in", below). */
 .keys-tray {
-  --key-h: 106px;
-  --song-h: 47px; /* two lines of song and one of artist */
+  /* A key is as tall as its display letters need (--s, #242): the city's line, then the song box. */
+  --s: var(--size-readout);
+  --key-h: calc(46px + 4 * var(--s));
+  --song-h: calc(2px + 3 * var(--s)); /* two lines of song and one of artist */
   --song-lines: 2;
   --tray-top: 14px; /* 1 px more than the Christmas tree stands above its key */
   --row: calc(var(--key-h) + var(--keys-row-gap, 20px));
@@ -82,27 +84,29 @@
  * instead (the ranges below), and a long title shows more of itself. The height of the page decides
  * it, never the state: a key does not change size while the page is open.
  */
-@media (553px <= height < 615px), (695px <= height < 756px), (837px <= height < 882px) {
+@media (572px <= height < 652px), (706px <= height < 786px), (854px <= height < 920px) {
   .shell[data-wide="false"] .keys-tray {
-    --key-h: 121px;
-    --song-h: 62px;
+    --key-h: calc(46px + 5 * var(--s));
+    --song-h: calc(2px + 4 * var(--s));
     --song-lines: 3;
-    --cut-5: 98px;
+    --cut-5: calc(38px + 4 * var(--s));
   }
 }
 
 /* A wide window has room for a taller key: the show on now under the city, and a third line of song.
    Not where it would push stations out of sight that the shorter key shows. */
-@media (width >= 1020px) and (height >= 860px), (width >= 900px) and (height >= 1040px) {
+@media (width >= 1020px) and (height >= 900px), (width >= 900px) and (height >= 1090px) {
   .shell[data-wide="true"] .keys-tray {
-    --key-h: 138px;
-    --song-h: 62px;
+    --show-h: calc(1px + var(--s) * var(--lh-label-clip));
+    --key-h: calc(44.6px + 5 * var(--s) + var(--show-h));
+    --song-h: calc(2px + 4 * var(--s));
     --song-lines: 3;
     --show-line: block;
-    --cut-2: 66.5px; /* under the show; the rest are between the lines of the song box */
-    --cut-3: 85px;
-    --cut-4: 100px;
-    --cut-5: 115px;
+    --cut-2: calc(33.1px + var(--s) + var(--show-h)); /* under the show */
+    /* the rest are between the lines of the song box */
+    --cut-3: calc(36.6px + 2 * var(--s) + var(--show-h));
+    --cut-4: calc(36.6px + 3 * var(--s) + var(--show-h));
+    --cut-5: calc(36.6px + 4 * var(--s) + var(--show-h));
   }
 }
 
@@ -110,7 +114,7 @@
    cuts under a name: down or not, or the rows would shift when a station starts. */
 @media (height >= 630px) {
   .shell[data-wide="false"] .keys-tray {
-    --cut-1: 83px;
+    --cut-1: calc(38px + 3 * var(--s));
   }
 }
 
@@ -118,10 +122,10 @@
   .shell .keys-tray {
     --room: calc(var(--tray-h) - var(--tray-top));
     --a: calc(var(--room) - var(--cut-1, 34.5px));
-    --b: calc(var(--room) - var(--cut-2, 48.5px));
-    --c: calc(var(--room) - var(--cut-3, 68px));
-    --d: calc(var(--room) - var(--cut-4, 83px));
-    --e: calc(var(--room) - var(--cut-5, 83px));
+    --b: calc(var(--room) - var(--cut-2, calc(33.5px + var(--s))));
+    --c: calc(var(--room) - var(--cut-3, calc(38px + 2 * var(--s))));
+    --d: calc(var(--room) - var(--cut-4, calc(38px + 3 * var(--s))));
+    --e: calc(var(--room) - var(--cut-5, calc(38px + 3 * var(--s))));
     --rows: round(up, var(--keys-count) / var(--keys-across, 3), 1);
     /* more than nothing when the last row goes past the foot */
     --over: calc(var(--rows) * var(--row) - var(--room));
@@ -184,10 +188,10 @@
       min(
         var(--more),
         max(0px, mod(var(--tall) - var(--cut-0, 33.5px), var(--pitch)) - 1px),
-        max(0px, mod(var(--tall) - var(--cut-2, 48.5px) + 1px, var(--pitch)) - 1px),
-        max(0px, mod(var(--tall) - var(--cut-3, 68px) + 1px, var(--pitch)) - 1px),
-        max(0px, mod(var(--tall) - var(--cut-4, 83px) + 1px, var(--pitch)) - 1px),
-        max(0px, mod(var(--tall) - var(--cut-5, 83px) + 1px, var(--pitch)) - 1px)
+        max(0px, mod(var(--tall) - var(--cut-2, calc(33.5px + var(--s))) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-3, calc(38px + 2 * var(--s))) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-4, calc(38px + 3 * var(--s))) + 1px, var(--pitch)) - 1px),
+        max(0px, mod(var(--tall) - var(--cut-5, calc(38px + 3 * var(--s))) + 1px, var(--pitch)) - 1px)
       )
     );
     /* with the strip, at its pace */
@@ -266,15 +270,15 @@
 
 @media (312px <= height <= 480px) {
   .shell[data-wide="true"] .keys-tray {
-    --key-h: 121px;
-    --song-h: 62px;
+    --key-h: calc(46px + 5 * var(--s));
+    --song-h: calc(2px + 4 * var(--s));
     --song-lines: 3;
   }
 }
 
 @media (340px <= height <= 480px) {
   .shell[data-wide="true"] .keys-tray {
-    --key-h: 138px;
+    --key-h: calc(45.6px + 5 * var(--s) + var(--s) * var(--lh-label-clip));
     --show-line: block;
   }
 }
@@ -307,7 +311,7 @@
   --logo: var(--logo-most, 24px);
   gap: 1px;
   width: 100%;
-  height: var(--key-h, 106px);
+  height: var(--key-h);
   padding: 4px 6px;
   text-align: left;
   font: var(--type-talk);
@@ -501,13 +505,13 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  height: var(--song-h, 47px);
+  height: var(--song-h);
   margin-top: auto;
   overflow: hidden;
   font: 400 var(--song-size, var(--size-readout)) / 1 var(--font-label);
 }
 
-/* Each line keeps the 15 px it has. The room above it is for an accent on a capital. */
+/* Each line keeps the height it has. The room above it is for an accent on a capital. */
 .stkey-main,
 .stkey-sub {
   margin-top: -0.1em;
