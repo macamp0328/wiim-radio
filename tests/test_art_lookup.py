@@ -357,5 +357,35 @@ class Cards(unittest.TestCase):
             self.assertEqual(cache.snapshot()["stations"][0]["art"], "https://example.org/a.jpg")
 
 
+class LargerTest(unittest.TestCase):
+    APPLE = "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ad/a.jpg/{}bb.jpg"
+    ARCHIVE = "https://ia601905.us.archive.org/28/items/mbid-x/mbid-x-398_thumb{}.jpg"
+
+    def test_the_two_hosts(self):
+        for small in ("60x60", "150x150", "225x225"):
+            self.assertEqual(art.larger(self.APPLE.format(small)), self.APPLE.format("600x600"))
+        self.assertEqual(art.larger(self.ARCHIVE.format(250)), self.ARCHIVE.format(500))
+
+    def test_nothing_else_is_touched(self):
+        for url in (self.APPLE.format("600x600"), self.APPLE.format("1200x1200"), self.APPLE.format("150x100"),
+                    self.APPLE.format("150x150") + "?x=1", self.ARCHIVE.format(500), self.ARCHIVE.format(1200),
+                    "https://i.scdn.co/image/ab67616d00001e02/150x150bb.jpg",
+                    "https://notmzstatic.com/150x150bb.jpg", "https://mzstatic.com.example.com/150x150bb.jpg",
+                    "https://example.com/archive.org/a_thumb250.jpg", "https://mzstatic.com@example.com/150x150bb.jpg",
+                    "https://[bad", "", None):
+            self.assertEqual(art.larger(url), "", url)
+
+    def test_a_card_carries_both_addresses(self):
+        small = self.APPLE.format("150x150")
+        row = live.station_row(PLAIN, self.entry(small), {}, 1050)
+        self.assertEqual((row["art"], row["art_large"]), (small, self.APPLE.format("600x600")))
+        self.assertNotIn("art_large", live.station_row(PLAIN, self.entry("https://example.com/a.jpg"), {}, 1050))
+
+    @staticmethod
+    def entry(picture):
+        info = {"title": "T", "artist": "A", "art": picture}
+        return {"info": info, "stale": False, "since": 1000, "at": 1000}
+
+
 if __name__ == "__main__":
     unittest.main()

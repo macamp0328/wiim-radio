@@ -28,7 +28,7 @@ export default function Player() {
   lineup.current = stations;
 
   // The station, song, artist and picture, as they change.
-  const picture = useLockPicture(station?.art, station?.logo);
+  const picture = useLockPicture(station?.art, station?.logo, station?.art_large);
   const { name, city, title, artist, show, kind } = station ?? {};
   // biome-ignore lint/correctness/useExhaustiveDependencies: `station` and `picture` are rebuilt every time; their fields are the dependencies
   useEffect(() => {

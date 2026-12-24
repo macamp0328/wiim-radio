@@ -282,10 +282,11 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
             info = {**info, "art": cover}
         elif cover is None and info.get("art") and at - (entry.get("since") or 0) < art.HOLD:
             info = {key: value for key, value in info.items() if key != "art"}
+    large = art.larger(info.get("art"))
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "page_quality": st.page_quality, "url": st.page_url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **info, **on,
+            "stale": entry["stale"], **info, **({"art_large": large} if large else {}), **on,
             "badges": badges.with_song_on(worn, info, entry["stale"], at)}
 
 

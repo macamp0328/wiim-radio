@@ -20,6 +20,11 @@ names, and the song is asked about again, ever less often, for as long as it is 
 is the archive's own, which leads to its copy on archive.org, so a visitor sends nothing but the
 request for the picture.
 
+A station's own picture is sometimes far smaller than the page draws it. For the two hosts that
+keep a larger copy at an address that can be worked out, `larger` names it, and the card carries
+both: the page asks for the larger and falls back to the feed's own, so nothing here has to ask
+whether it is there.
+
 Nothing here is waited for: the Mac looks up on a thread of its own (`Finder`), and the hosted
 poller after it has written the cards. tests/test_art.py scores the matching against real plays.
 
@@ -65,6 +70,31 @@ _MIX = re.compile(r"\bmix\b", re.I)                      # a "Dub Mix" is a remi
 _PLAIN_MIX = re.compile(r"\b(?:original|album|single|radio|mono|monaural|stereo|main|lp|remaster(?:ed)?)\b|\b5\.1\b", re.I)
 _NOT_A_NAME = {"remix", "remixed", "rmx", "rework", "reworked", "refix", "mix", "edit", "version", "extended",
                "radio", "a", "s"}                  # what is left of a remix's name says who made it
+
+
+# A small picture's address, by the host's registered domain: the end of its path, and that end made larger
+_LARGER = {
+    "mzstatic.com": (re.compile(r"/(\d+)x\1bb\.(jpg|png)$"),                    # Apple: ".../150x150bb.jpg"
+                     lambda m: f"/600x600bb.{m[2]}" if int(m[1]) < 600 else m[0]),
+    "archive.org": (re.compile(r"_thumb250\.jpg$"), lambda m: "_thumb500.jpg"),    # the archive's sleeves
+}
+
+
+def larger(url) -> str:
+    """Where the larger copy of a feed's picture would be, or "" when there is none to work out: another
+    host, an address of any other shape, or a picture that is large already."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = parts.hostname or ""
+    except (AttributeError, TypeError, ValueError):
+        return ""
+    if parts.scheme not in ("http", "https") or parts.query or parts.fragment:
+        return ""
+    for domain, (end, made) in _LARGER.items():
+        if host == domain or host.endswith("." + domain):
+            path = end.sub(made, parts.path)
+            return "" if path == parts.path else urllib.parse.urlunsplit(parts._replace(path=path))
+    return ""
 
 
 class Song(NamedTuple):
