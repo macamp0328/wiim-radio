@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v137 (24 Dec 2026): Small phones on their side
+
+- Fixed: on a small phone on its side the station keys showed only as a slice. From 560 px wide it now gets the sideways layout, with whole keys in one row in both sizes. The map covers the whole window there (#350).
+
 ## v136 (24 Dec 2026): The album cover has a home of its own
 
 - Changed: the album cover no longer peeks out from behind the strip. The station's logo in the strip is
