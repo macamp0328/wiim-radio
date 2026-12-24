@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v152 (24 Dec 2026): WWOZ's titles in small letters
+
+- Fixed: a song that WWOZ's DJ types all in small letters now takes Apple's capitals too ("little sunflower" is "Little Sunflower"). Apple is asked once for such a song, and WWOZ's own length for it stays (#273).
+
 ## v151 (24 Dec 2026): Cleaner song and show names
 
 - Fixed: a show nobody has named no longer shows as a date and time ("KXLU 12/24/26, 5:00 AM with KXLU Archives" is now "KXLU Archives"), and a host that only says the station and the show again is left out (#273).
