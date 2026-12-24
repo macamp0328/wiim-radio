@@ -1,5 +1,5 @@
 // The words on the signal map: the sentence under it, and a station's spoken name.
-import { type DeviceWord, type StationRow, wearsTree } from '../../api';
+import { type SoundWord, type StationRow, wearsTree } from '../../api';
 import { showsListeners } from '../keys/what';
 
 /**
@@ -16,8 +16,8 @@ export function tuneName(st: StationRow): string {
 export interface RouteWords {
   station: { name: string; city: string } | null;
   tuning: boolean;
-  /** Where the sound comes out: "house", "phone" or "device" (`deviceWord`). */
-  to: 'house' | DeviceWord;
+  /** Where the sound comes out: "house", "TV", "phone" or "device" (`soundWord`). */
+  to: SoundWord;
   listener: { city: string } | null;
   /** The listener's city is off the drawing. */
   off: boolean;

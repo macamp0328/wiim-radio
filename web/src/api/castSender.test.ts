@@ -1,0 +1,290 @@
+// Google's Cast script behind the small interface (#334), with a pretend window in Google's place.
+import { afterEach, describe, expect, it } from 'vitest';
+import type { SenderEvent } from './castMachine';
+import { CAST_CHANNEL, readPhoneMessage, readTvState } from './castMessages';
+import { CAST_SCRIPT, type CastWindow, createGoogleSender } from './castSender';
+
+afterEach(() => {
+  for (const script of document.querySelectorAll('script')) script.remove();
+});
+
+const STATE = {
+  type: 'state',
+  v: 1,
+  boot: 1,
+  rev: 1,
+  name: 'KEXP',
+  status: 'playing',
+  acks: {},
+  others: false,
+};
+
+/** A window before and after Google's script has run in it. */
+function setUp() {
+  const active = { isActive: true };
+  const win: CastWindow = { document, navigator: { userActivation: active } };
+  const log: string[] = [];
+  let changed: (event: { sessionState: string }) => void = () => {};
+  let picked: (receiver: { friendlyName?: string } | null, action: string) => void = () => {};
+  let session: ReturnType<typeof makeSession> | null = null;
+  let answer: { yes: () => void; no: (why: string) => void } | undefined;
+
+  function makeSession(id: string) {
+    let hear: (channel: string, text: string) => void = () => {};
+    const made = {
+      status: 'connected',
+      say: (what: unknown) => hear(CAST_CHANNEL, JSON.stringify(what)),
+      getSessionId: () => id,
+      getCastDevice: () => ({ friendlyName: 'Den TV' }),
+      getSessionObj: () => ({ status: made.status }),
+      addMessageListener: (_: string, listener: typeof hear) => {
+        hear = listener;
+      },
+      sendMessage: (channel: string, message: object) => {
+        log.push(`send ${channel === CAST_CHANNEL} ${JSON.stringify(message)}`);
+        return Promise.reject('channel_error'); // never the page's trouble
+      },
+    };
+    return made;
+  }
+
+  const context = {
+    setOptions: (options: object) => log.push(`options ${JSON.stringify(options)}`),
+    requestSession: () => {
+      log.push('list');
+      return new Promise<void>((yes, no) => {
+        answer = { yes, no };
+      });
+    },
+    getCurrentSession: () => session,
+    endCurrentSession: (stop: boolean) => {
+      log.push(`end ${stop}`);
+      session = null;
+      changed({ sessionState: 'SESSION_ENDED' });
+    },
+    addEventListener: (_: string, listener: typeof changed) => {
+      changed = listener;
+    },
+  };
+
+  const sender = createGoogleSender('ABCD1234', win);
+  const said: SenderEvent[] = [];
+  sender.subscribe((event) => said.push(event));
+  return {
+    sender,
+    said,
+    types: () => said.map((e) => `${e.type} ${e.attempt}`),
+    log,
+    active,
+    win,
+    scripts: () => [...document.querySelectorAll('script')],
+    /** The script has run. */
+    arrive(available = true) {
+      win.cast = {
+        framework: {
+          CastContext: { getInstance: () => context },
+          CastContextEventType: { SESSION_STATE_CHANGED: 'changed' },
+          SessionState: { SESSION_RESUMED: 'SESSION_RESUMED', SESSION_ENDED: 'SESSION_ENDED' },
+        },
+      };
+      win.chrome = {
+        cast: {
+          AutoJoinPolicy: { ORIGIN_SCOPED: 'origin_scoped' },
+          requestSessionById: (id) => log.push(`by id ${id}`),
+          addReceiverActionListener: (listener) => {
+            picked = listener;
+          },
+        },
+      };
+      win.__onGCastApiAvailable?.(available);
+    },
+    pick: () => picked({ friendlyName: 'Den TV' }, 'cast'),
+    async start(id = 's1') {
+      session = makeSession(id);
+      answer?.yes();
+      await Promise.resolve();
+      return session;
+    },
+    async refuse(why: string) {
+      answer?.no(why);
+      await Promise.resolve();
+      await Promise.resolve();
+    },
+    resume(id = 's1') {
+      session = makeSession(id);
+      changed({ sessionState: 'SESSION_RESUMED' });
+      return session;
+    },
+    end(status: string) {
+      if (session) session.status = status;
+      session = null;
+      changed({ sessionState: 'SESSION_ENDED' });
+    },
+  };
+}
+
+describe("Google's script", () => {
+  it('is not asked for until the tap, and then once', () => {
+    const g = setUp();
+    g.sender.leave(1, true);
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
+    g.sender.rejoin(1, null);
+    expect(g.scripts()).toHaveLength(0);
+    g.sender.choose(1);
+    expect(g.scripts().map((s) => s.src)).toEqual([CAST_SCRIPT]);
+    g.arrive();
+    g.sender.leave(1, false);
+    g.sender.choose(2);
+    expect(g.scripts()).toHaveLength(1);
+    expect(g.log.filter((l) => l === 'list')).toHaveLength(2);
+  });
+
+  it('is asked for to find the TV again', () => {
+    const g = setUp();
+    g.sender.rejoin(1, 's1');
+    expect(g.scripts()).toHaveLength(1);
+    g.arrive();
+    expect(g.log).toContain('by id s1');
+    g.resume();
+    expect(g.said).toEqual([{ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' }]);
+  });
+
+  it('blocked, says so, and the next tap loads it again', () => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.scripts()[0]?.dispatchEvent(new Event('error'));
+    expect(g.types()).toEqual(['no-script 1']);
+    expect(g.scripts()).toHaveLength(0);
+    g.sender.choose(2);
+    expect(g.scripts()).toHaveLength(1);
+  });
+
+  it('in a browser that cannot cast is the same as none', () => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.arrive(false);
+    expect(g.types()).toEqual(['no-script 1']);
+  });
+
+  it('arriving after it was given up opens no list', () => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.sender.leave(1, false);
+    g.arrive();
+    expect(g.log).not.toContain('list');
+    expect(g.said).toEqual([]);
+  });
+
+  it('too slow for the tap, asks for a fresh one', () => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.active.isActive = false;
+    g.arrive();
+    expect(g.types()).toEqual(['needs-tap 1']);
+    expect(g.log).not.toContain('list');
+  });
+});
+
+describe('a session', () => {
+  async function connected() {
+    const g = setUp();
+    g.sender.choose(1);
+    g.arrive();
+    g.pick();
+    const session = await g.start();
+    return { ...g, session };
+  }
+
+  it('is chosen, connects, and speaks', async () => {
+    const g = await connected();
+    g.session.say(STATE);
+    g.session.say({ type: 'something else' });
+    expect(g.types()).toEqual(['listing 1', 'chosen 1', 'connected 1', 'said 1']);
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
+    expect(g.log.at(-1)).toBe('send true {"type":"hello","v":1,"client":"me"}');
+    expect(g.log[0]).toContain('"receiverApplicationId":"ABCD1234"');
+  });
+
+  it.each([
+    ['cancel', 'closed 1'],
+    ['receiver_unavailable', 'failed 1'],
+  ])('not begun: %s', async (why, event) => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.arrive();
+    await g.refuse(why);
+    expect(g.types()).toEqual(['listing 1', event]);
+  });
+
+  it('that ends is told from a line that drops', async () => {
+    const ended = await connected();
+    ended.end('stopped');
+    expect(ended.types().at(-1)).toBe('ended 1');
+    const lost = await connected();
+    lost.end('disconnected');
+    expect(lost.types().at(-1)).toBe('lost 1');
+    lost.sender.rejoin(1, 's1');
+    expect(lost.log.at(-1)).toBe('by id s1');
+  });
+
+  it('let go of is no news, and says nothing more', async () => {
+    const g = await connected();
+    const before = g.said.length;
+    g.sender.leave(1, true);
+    g.session.say(STATE);
+    expect(g.log.at(-1)).toBe('end true');
+    expect(g.said).toHaveLength(before);
+  });
+
+  it('that comes of a tap given up belongs to that tap, and only it can end it', async () => {
+    const g = setUp();
+    g.sender.choose(1);
+    g.arrive();
+    g.sender.leave(1, false);
+    await g.start();
+    expect(g.types()).toEqual(['listing 1', 'connected 1']);
+    g.sender.leave(2, true);
+    expect(g.log.some((l) => l.startsWith('end'))).toBe(false);
+    g.sender.leave(1, false);
+    expect(g.log.at(-1)).toBe('end false');
+  });
+
+  it('still there is found again without asking Google', async () => {
+    const g = await connected();
+    g.sender.rejoin(1, 's1');
+    expect(g.types().at(-1)).toBe('connected 1');
+    expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
+  });
+});
+
+describe('the messages', () => {
+  it("are read from text or an object, and nothing else is taken for the TV's", () => {
+    expect(readTvState(STATE)).toEqual(STATE);
+    expect(readTvState(JSON.stringify(STATE))).toEqual(STATE);
+    const wrong = [
+      'no',
+      null,
+      [],
+      { ...STATE, type: 'want' },
+      { ...STATE, status: 'dancing' },
+      { ...STATE, name: null },
+      { ...STATE, rev: '1' },
+      { ...STATE, acks: null },
+    ];
+    for (const message of wrong) expect(readTvState(message)).toBeNull();
+  });
+
+  it('that do not say whether others take part are read as if they do', () => {
+    const { others: _, ...rest } = STATE;
+    expect(readTvState(rest)?.others).toBe(true);
+    expect(readTvState({ ...STATE, status: 'silent' })?.name).toBeNull();
+  });
+
+  it("of a phone's are read, and nothing else", () => {
+    const want = { type: 'want', v: 1, client: 'me', n: 3, name: null };
+    expect(readPhoneMessage(want)).toEqual(want);
+    for (const message of [{ ...want, name: '' }, { ...want, client: '' }, { type: 'hello' }]) {
+      expect(readPhoneMessage(message)).toBeNull();
+    }
+  });
+});

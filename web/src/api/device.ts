@@ -2,6 +2,8 @@
 // screensaver starts only when it is opened (#196). Told by what it is like to hold, never by its
 // user agent.
 
+import type { SoundPlace } from './types';
+
 /** A screen whose shorter side is under this, in CSS px, is a phone's. */
 export const PHONE_SIDE = 600;
 
@@ -18,6 +20,12 @@ export function isPhone(win: Window = window): boolean {
 }
 
 export type DeviceWord = 'phone' | 'device';
+
+/** Where the sound comes out, for "your ...". */
+export type SoundWord = 'house' | 'TV' | DeviceWord;
+
+export const soundWord = (place: SoundPlace): SoundWord =>
+  place === 'house' ? 'house' : place === 'tv' ? 'TV' : deviceWord();
 
 /**
  * The word for what the page is on: "this phone" on a phone, "this device" on a computer (a mouse or

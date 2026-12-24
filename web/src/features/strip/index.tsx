@@ -1,5 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { deviceWord, isSong, type StationRow, songProgress, useServerClock } from '../../api';
+import {
+  deviceWord,
+  heldQuiet,
+  isSong,
+  type StationRow,
+  songProgress,
+  useServerClock,
+} from '../../api';
 import { Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import { CoverBox } from './CoverBox';
@@ -56,12 +63,8 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
     if (playing) lastName.current = playing.name;
   }, [playing]);
 
-  // This phone holding its station without a sound: there is nothing to measure, and Play is wanted.
-  const paused =
-    state === 'playing' &&
-    onAir.mode === 'phone' &&
-    onAir.phone.status === 'paused' &&
-    onAir.phone.slot === row?.slot;
+  // This phone, or its TV, holding its station without a sound: there is nothing to measure, and Play is wanted.
+  const paused = state === 'playing' && heldQuiet(onAir);
 
   // The deck's only: a map's strip keeps the logo.
   const still = useReducedMotion();
@@ -125,8 +128,9 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
                 }}
               />
             }
-            quality={(onAir.mode === 'phone' && row.page_quality) || row.quality}
+            quality={(onAir.place !== 'house' && row.page_quality) || row.quality}
             play={paused ? () => void actions.resumePhone() : null}
+            tv={onAir.place === 'tv'}
           />
         ) : state === 'quiet' ? (
           <div className="strip-quiet">
@@ -175,6 +179,7 @@ function Filled({
   saverKey,
   quality,
   play,
+  tv,
 }: {
   row: StationRow;
   /** The box with the logo and the cover. */
@@ -184,8 +189,10 @@ function Filled({
   saverKey: boolean;
   /** The house and a browser may play the same station in different formats (KALX: FLAC and AAC). */
   quality: string;
-  /** Given while This phone is paused: what Play does. */
+  /** Given while This phone, or its TV, is paused: what Play does. */
   play: (() => void) | null;
+  /** The sound is on the TV this phone casts to. */
+  tv: boolean;
 }) {
   const playing = state === 'playing';
   const song = isSong(row);
@@ -210,7 +217,7 @@ function Filled({
             stack
             flush
             onClick={play}
-            aria-label={`Play ${row.name} on this ${deviceWord()}`}
+            aria-label={`Play ${row.name} on ${tv ? 'your TV' : `this ${deviceWord()}`}`}
           >
             <PlayIcon size={18} />
             Play

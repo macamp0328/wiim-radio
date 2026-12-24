@@ -100,13 +100,14 @@ export interface FreshPageOptions {
 }
 
 export function useFreshPage(options: FreshPageOptions = {}): void {
-  const { phone, switching, stopping } = useOnAir();
+  const { phone, switching, stopping, cast } = useOnAir();
   const own = options.own === undefined ? startedAs : options.own;
   const reload = useRef(options.reload);
   reload.current = options.reload;
 
   const now = useRef<{ phone: PhoneState; busy: boolean }>({ phone, busy: false });
-  now.current = { phone, busy: Boolean(switching) || stopping };
+  // A cast in any state but off (#334): a reload would drop the remote.
+  now.current = { phone, busy: Boolean(switching) || stopping || cast.phase !== 'off' };
 
   /** Since when this phone has held a station without sound. */
   const heldSince = useRef<number | null>(null);

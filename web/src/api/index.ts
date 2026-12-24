@@ -16,10 +16,13 @@ export const apiMode: ApiMode = apiModeFor(import.meta.env.MODE);
 
 export type { AudioEvent, PhoneAudio, SampleAudio } from './audio';
 export { createBrowserAudio, createSampleAudio } from './audio';
+export type { CastOptions } from './casting';
+export type { SampleSender } from './castSender';
+export { createSampleSender } from './castSender';
 export type { ApiError, Client, ClientOptions, Fetch, Result } from './client';
 export { createClient, READ_TIMEOUT, WRITE_TIMEOUT } from './client';
-export type { DeviceWord } from './device';
-export { deviceWord, isPhone, PHONE_SIDE } from './device';
+export type { DeviceWord, SoundWord } from './device';
+export { deviceWord, isPhone, PHONE_SIDE, soundWord } from './device';
 export type { SampleSet, SampleSetName } from './fixtures/sets';
 export { isSampleSetName, SAMPLE_PLACE, SAMPLE_SET_NAMES, sampleSet } from './fixtures/sets';
 export {
@@ -27,6 +30,7 @@ export {
   dayLabel,
   describeDevice,
   formatWhen,
+  heldQuiet,
   hourLabel,
   isSong,
   leaderOf,
@@ -55,6 +59,7 @@ export { buildSharePayload, copyText, nativeShare, publicShare } from './share';
 export { hostedBuild, SITE_NAME, siteAddress, UNREACHABLE, UNREACHABLE_HOUSE } from './site';
 export type {
   Actions,
+  CastView,
   Connection,
   OnAir,
   Resource,

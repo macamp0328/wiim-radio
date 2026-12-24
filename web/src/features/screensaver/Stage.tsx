@@ -2,7 +2,7 @@
 // big and singing with rings and a sunburst pouring out of its city, and the listener's house with
 // the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
 import { type CSSProperties, useMemo } from 'react';
-import { type DeviceWord, type Place, type StationRow, sounds, wearsTree } from '../../api';
+import { type Place, type SoundWord, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
 import { countSides } from '../map/counts';
@@ -28,8 +28,8 @@ export interface StageProps {
   /** True while `focus` is being tuned: no rings and no singing yet. */
   tuning: boolean;
   listener: Place | null;
-  /** "house", "phone" or "device": where the sound comes out, for the words by the house. */
-  to: 'house' | DeviceWord;
+  /** "house", "TV", "phone" or "device": where the sound comes out, for the words by the house. */
+  to: SoundWord;
   /** Nothing that moves ("reduce motion"). */
   still: boolean;
   /** The house is switching: a face that waits its turn looks as it did (as the map's chips do). */

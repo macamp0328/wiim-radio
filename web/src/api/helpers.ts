@@ -1,4 +1,5 @@
 // Small pure helpers every feature shares, kept in one place so the pieces agree.
+import type { OnAir } from './store';
 import type { Device, Show, Station } from './types';
 
 // ---- songs: how a song is matched to the saved list ----
@@ -140,6 +141,15 @@ export function formatWhen(val: number | string | null | undefined, opts: When =
     return `${d.toLocaleDateString(opts.locale ?? [], { weekday: 'short' })} ${t}`;
   }
   return `${d.toLocaleDateString(opts.locale ?? [], { month: 'short', day: 'numeric' })}, ${t}`;
+}
+
+/**
+ * The station on the deck is held without a sound, and Play is wanted: paused on this phone, or on
+ * the TV it casts to.
+ */
+export function heldQuiet(o: Pick<OnAir, 'place' | 'phone' | 'cast'>): boolean {
+  if (o.place === 'tv') return o.cast.status === 'paused';
+  return o.place === 'phone' && o.phone.status === 'paused';
 }
 
 /** "3 PM". */

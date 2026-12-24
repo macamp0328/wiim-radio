@@ -2,18 +2,20 @@
 // tab still shows it, then the artist and the station. Never read out: a screen reader does not
 // announce a title that changes.
 import { useEffect } from 'react';
-import { isSong, type OnAir, SITE_NAME, type StationRow } from '../../api';
+import { heldQuiet, isSong, type OnAir, SITE_NAME, type StationRow } from '../../api';
 import { heardHue, useTabIcon } from './tabIcon';
 
 /** What the title is worked out from. */
-export type Heard = Pick<OnAir, 'mode' | 'playing' | 'phone' | 'stations' | 'connection'>;
+export type Heard = Pick<OnAir, 'place' | 'cast' | 'playing' | 'phone' | 'stations' | 'connection'>;
 
 /**
- * The station that is heard: the house's while the house is chosen and plays, else this phone's.
+ * The station that is heard: the house's while the house is chosen and plays, the TV's while this
+ * phone casts, else this phone's.
  * A paused or failed stream is not heard.
  */
-export function heard({ mode, playing, phone, stations }: Heard): StationRow | null {
-  if (mode === 'house' && playing) return playing;
+export function heard({ place, cast, playing, phone, stations }: Heard): StationRow | null {
+  if (place === 'tv') return heldQuiet({ place, cast, phone }) ? null : playing;
+  if (place === 'house' && playing) return playing;
   if (phone.status !== 'playing' && phone.status !== 'loading') return null;
   return stations.find((s) => s.slot === phone.slot) ?? null;
 }

@@ -1,4 +1,4 @@
-import type { OnAir, StationRow } from '../../api';
+import { heldQuiet, type OnAir, type StationRow } from '../../api';
 
 /** What the sign is doing: lit, warming up (a station is being tuned) or dark. */
 export type LightState = 'lit' | 'warming' | 'dark';
@@ -21,7 +21,7 @@ export interface LightReading {
 /** The part of the data layer's answer the sign reads. */
 export type LightInput = Pick<
   OnAir,
-  'playing' | 'stations' | 'switching' | 'starting' | 'mode' | 'leader' | 'phone'
+  'playing' | 'stations' | 'switching' | 'starting' | 'place' | 'cast' | 'leader' | 'phone'
 >;
 
 /**
@@ -38,21 +38,21 @@ export type LightInput = Pick<
  * `true` is warming, `false` is never warming, and leaving it out lets the data layer decide.
  */
 export function readLight(onAir: LightInput, warming?: boolean): LightReading {
-  const { playing, stations, switching, starting, mode, leader, phone } = onAir;
+  const { playing, stations, switching, starting, place, leader } = onAir;
   const tuned =
     stations.find((s) => s.tuning) ??
-    (mode === 'house' && starting && leader
+    (place === 'house' && starting && leader
       ? stations.find((s) => s.slot === leader.slot)
       : undefined);
-  const underway = Boolean(tuned) || (mode === 'house' && (switching !== null || starting));
+  const underway = Boolean(tuned) || (place === 'house' && (switching !== null || starting));
   const isWarming = warming ?? underway;
 
   if (isWarming) {
     const station = tuned ?? playing;
-    const name = station?.name ?? (mode === 'house' ? switching?.name : undefined);
+    const name = station?.name ?? (place === 'house' ? switching?.name : undefined);
     return { state: 'warming', station, say: name ? `Tuning in: ${name}` : 'Tuning in' };
   }
-  if (playing && mode === 'phone' && phone.status === 'paused') {
+  if (playing && heldQuiet(onAir)) {
     return { state: 'dark', station: null, say: `Paused: ${playing.name}` };
   }
   if (playing) return { state: 'lit', station: playing, say: `On air: ${playing.name}` };

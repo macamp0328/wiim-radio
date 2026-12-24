@@ -1,0 +1,272 @@
+// The way to a TV (#334): Google's Cast script for web pages behind a small interface, so that the
+// cast machine never meets it, and a pretend one for tests and the bench, as `createSampleAudio` is
+// for the speaker.
+//
+// Nothing is asked of Google until `choose` (the listener's tap) or `rejoin` (this tab was casting a
+// moment ago): making a sender loads nothing.
+//
+// Not tried on a real TV yet, so taken from Google's documents alone: that a reloaded page may join
+// its session again by id, what a second phone finds, and `SessionStatus` telling a line that dropped
+// from a session that ended. The machine has a way out where any of them turns out otherwise.
+import type { SenderEvent } from './castMachine';
+import { CAST_CHANNEL, type PhoneMessage, readTvState } from './castMessages';
+
+export interface CastSender {
+  /** Load Google's script if it is not there, then open Chrome's list of TVs. */
+  choose(attempt: number): void;
+  /** Find the TV again: the session in hand, or the one with this id. */
+  rejoin(attempt: number, session: string | null): void;
+  /** Say something to the TV. It may never arrive. */
+  send(message: PhoneMessage): void;
+  /** Let go of the TV, if that try has one. `close` ends the TV's page too. */
+  leave(attempt: number, close: boolean): void;
+  subscribe(listener: (event: SenderEvent) => void): () => void;
+}
+
+// ---- the parts of Google's script that are used ----
+
+interface GoogleSession {
+  getSessionId(): string;
+  getCastDevice(): { friendlyName?: string };
+  getSessionObj(): { status?: string } | null;
+  addMessageListener(channel: string, listener: (channel: string, text: string) => void): void;
+  sendMessage(channel: string, message: object): Promise<unknown>;
+}
+
+interface GoogleContext {
+  setOptions(options: object): void;
+  requestSession(): Promise<unknown>;
+  getCurrentSession(): GoogleSession | null;
+  endCurrentSession(stopCasting: boolean): void;
+  addEventListener(type: string, listener: (event: { sessionState: string }) => void): void;
+}
+
+/** The window, as Google's script leaves it. */
+export interface CastWindow {
+  document: Document;
+  navigator: { userActivation?: { isActive: boolean } };
+  __onGCastApiAvailable?: (available: boolean) => void;
+  cast?: {
+    framework?: {
+      CastContext: { getInstance(): GoogleContext };
+      CastContextEventType: { SESSION_STATE_CHANGED: string };
+      SessionState: { SESSION_RESUMED: string; SESSION_ENDED: string };
+    };
+  };
+  chrome?: {
+    cast?: {
+      AutoJoinPolicy: { ORIGIN_SCOPED: string };
+      ReceiverAction?: { CAST: string };
+      SessionStatus?: { DISCONNECTED: string };
+      ErrorCode?: { CANCEL: string };
+      requestSessionById?(id: string): void;
+      addReceiverActionListener?(
+        listener: (receiver: { friendlyName?: string } | null, action: string) => void,
+      ): void;
+    };
+  };
+}
+
+export const CAST_SCRIPT =
+  'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+
+const nameOf = (session: GoogleSession): string | null =>
+  session.getCastDevice()?.friendlyName || null;
+
+/** `app` is the id Google gave the TV's page. It is public. */
+export function createGoogleSender(
+  app: string,
+  win: CastWindow = window as unknown as CastWindow,
+): CastSender {
+  const listeners = new Set<(event: SenderEvent) => void>();
+  const emit = (event: SenderEvent) => {
+    for (const l of [...listeners]) l(event);
+  };
+
+  /** The try in hand. */
+  let asked = 0;
+  /** The tries that wait for the script. */
+  let waiting: ((there: boolean) => void)[] = [];
+  let script: HTMLScriptElement | null = null;
+  let context: GoogleContext | null = null;
+  /** The session in hand, and the try it belongs to. */
+  let held: { attempt: number; session: GoogleSession } | null = null;
+
+  function scriptIs(there: boolean): void {
+    const then = waiting;
+    waiting = [];
+    if (!there) dropScript();
+    for (const next of then) next(there);
+  }
+
+  /** So that the next tap loads it again. */
+  function dropScript(): void {
+    script?.remove();
+    script = null;
+  }
+
+  function ready(): GoogleContext | null {
+    if (context) return context;
+    const framework = win.cast?.framework;
+    const cast = win.chrome?.cast;
+    if (!framework || !cast) return null;
+    const made = framework.CastContext.getInstance();
+    made.setOptions({
+      receiverApplicationId: app,
+      autoJoinPolicy: cast.AutoJoinPolicy.ORIGIN_SCOPED,
+    });
+    made.addEventListener(framework.CastContextEventType.SESSION_STATE_CHANGED, (event) => {
+      const states = framework.SessionState;
+      if (event.sessionState === states.SESSION_RESUMED) take(asked);
+      else if (event.sessionState === states.SESSION_ENDED) over();
+    });
+    // It may never be called, so nothing leans on it: only the wait for the TV starts sooner.
+    cast.addReceiverActionListener?.((receiver, action) => {
+      if (action !== (cast.ReceiverAction?.CAST ?? 'cast')) return;
+      emit({ type: 'chosen', attempt: asked, tv: receiver?.friendlyName || null });
+    });
+    context = made;
+    return made;
+  }
+
+  /** There is a session: it belongs to this try. */
+  function take(attempt: number): void {
+    const session = context?.getCurrentSession();
+    if (!session) return;
+    if (held?.session !== session) {
+      session.addMessageListener(CAST_CHANNEL, (_, text) => {
+        const state = readTvState(text);
+        if (state && held?.session === session) {
+          emit({ type: 'said', attempt: held.attempt, state });
+        }
+      });
+    }
+    held = { attempt, session };
+    emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
+  }
+
+  function over(): void {
+    if (!held) return;
+    const { attempt, session } = held;
+    held = null;
+    const dropped = win.chrome?.cast?.SessionStatus?.DISCONNECTED ?? 'disconnected';
+    emit({ type: session.getSessionObj()?.status === dropped ? 'lost' : 'ended', attempt });
+  }
+
+  function load(then: (there: boolean) => void): void {
+    if (ready()) {
+      then(true);
+      return;
+    }
+    waiting.push(then);
+    if (script) return;
+    win.__onGCastApiAvailable = (available) => scriptIs(available && ready() !== null);
+    const made = win.document.createElement('script');
+    made.src = CAST_SCRIPT;
+    made.onerror = () => {
+      if (script === made) scriptIs(false);
+    };
+    script = made;
+    win.document.head.append(made);
+  }
+
+  async function openList(attempt: number, from: GoogleContext): Promise<void> {
+    // Chrome opens the list only right after a tap, and the script may have taken too long.
+    if (win.navigator.userActivation?.isActive === false) {
+      emit({ type: 'needs-tap', attempt });
+      return;
+    }
+    emit({ type: 'listing', attempt });
+    try {
+      await from.requestSession();
+      if (from.getCurrentSession()) take(attempt);
+      else emit({ type: 'failed', attempt });
+    } catch (why) {
+      const cancel = win.chrome?.cast?.ErrorCode?.CANCEL ?? 'cancel';
+      emit({ type: why === cancel ? 'closed' : 'failed', attempt });
+    }
+  }
+
+  return {
+    choose(attempt) {
+      asked = attempt;
+      load((there) => {
+        if (attempt !== asked) return; // given up meanwhile
+        if (!there || !context) emit({ type: 'no-script', attempt });
+        else void openList(attempt, context);
+      });
+    },
+    rejoin(attempt, session) {
+      asked = attempt;
+      if (held && context?.getCurrentSession() === held.session) {
+        take(attempt);
+        return;
+      }
+      if (!session) return;
+      load((there) => {
+        if (there && attempt === asked) win.chrome?.cast?.requestSessionById?.(session);
+      });
+    },
+    send(message) {
+      // What does not arrive is said again until the TV answers.
+      held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+    },
+    leave(attempt, close) {
+      if (attempt === asked) {
+        asked = 0;
+        // Still loading, so perhaps never to come: the next tap starts it afresh.
+        if (waiting.length) {
+          waiting = [];
+          dropScript();
+        }
+      }
+      if (held?.attempt !== attempt) return;
+      held = null; // first: the end that follows is no news
+      context?.endCurrentSession(close);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+// ---- the pretend one ----
+
+export interface SampleSender extends CastSender {
+  /** What was asked of it: "choose 1", "rejoin 1 <session>", "leave 1", "close 1", "want KEXP 90.3"... */
+  readonly log: string[];
+  /** Report something, as Google's script would. */
+  emit(event: SenderEvent): void;
+}
+
+/** A sender with no Google and no TV behind it. A test says what happens, with `emit`. */
+export function createSampleSender(
+  options: { onSend?: (message: PhoneMessage) => void } = {},
+): SampleSender {
+  const listeners = new Set<(event: SenderEvent) => void>();
+  const log: string[] = [];
+  return {
+    log,
+    emit(event) {
+      for (const l of [...listeners]) l(event);
+    },
+    choose(attempt) {
+      log.push(`choose ${attempt}`);
+    },
+    rejoin(attempt, session) {
+      log.push(`rejoin ${attempt} ${session}`);
+    },
+    send(message) {
+      log.push(message.type === 'want' ? `want ${message.name}` : 'hello');
+      options.onSend?.(message);
+    },
+    leave(attempt, close) {
+      log.push(`${close ? 'close' : 'leave'} ${attempt}`);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

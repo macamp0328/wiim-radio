@@ -267,6 +267,24 @@ tab of the site sounds (asked over a `BroadcastChannel`, which plain http has to
 `Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not
 `station.playing`: a `ready` station is latched and must not look or read as playing.
 
+**Casting to a TV** (#334). The phone's half is built and nothing shows it yet: no page is given a
+way to a TV, so `actions.castTap()` does nothing and no request goes to Google. The parts, in
+`src/api`:
+
+- `castMachine.ts`: every state, event and wait, as one pure function. Its tests have a row for every
+  event in every state; a new event does not compile without one.
+- `castMessages.ts`: what the phone and the TV say to each other, and what the TV must do with it.
+  Both ends import it.
+- `castSender.ts`: Google's script behind a small interface, and `createSampleSender()`, which a bench
+  state or a test hands to `createSampleStore({ cast: { sender, tabStorage: null } })`.
+- `casting.ts`: the timers, the messages said again until answered, and the tab's own note for a reload.
+
+While the TV has the sound, `place` is `tv`, and `playing`, `tuning` and `canStop` are the TV's.
+**Ask `place` where the sound is**, not `mode`, which stays House or This phone. `phone` is always this
+device's own speaker. `heldQuiet(onAir)` says that the station is paused, here or on the TV, and
+`soundWord(place)` is the word after "your". The page never reloads itself in the middle of a cast,
+and one opened after a cast starts no sound.
+
 **Sample data in dev, the real server in a build.** `npm run dev` and every test run on recorded,
 scrubbed sample sets through the same client: nothing needs a server and nothing reaches a speaker.
 `npm run dev:trial` and a production build send the same calls to same-origin `/api`. The built page

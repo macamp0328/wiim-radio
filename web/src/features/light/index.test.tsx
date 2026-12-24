@@ -158,7 +158,8 @@ describe('readLight and pulseOf, on hand-made answers', () => {
     playing: null,
     switching: null,
     starting: false,
-    mode: 'house',
+    place: 'house',
+    cast: { phase: 'off', tv: null, status: null, note: null },
     leader: null,
   };
 
@@ -174,7 +175,7 @@ describe('readLight and pulseOf, on hand-made answers', () => {
   });
 
   it('a switch is not warming on This phone', () => {
-    expect(readLight({ ...base, mode: 'phone', switching: { slot: 15, name: 'X' } }).state).toBe(
+    expect(readLight({ ...base, place: 'phone', switching: { slot: 15, name: 'X' } }).state).toBe(
       'dark',
     );
   });
@@ -182,12 +183,12 @@ describe('readLight and pulseOf, on hand-made answers', () => {
   it('a stream paused on this phone is dark and says so, and only there', () => {
     const playing = row({ playing: true });
     const phone = { slot: 5, status: 'paused' } as const;
-    const paused = readLight({ ...base, mode: 'phone', phone, playing });
+    const paused = readLight({ ...base, place: 'phone', phone, playing });
     expect(paused).toEqual({ state: 'dark', station: null, say: 'Paused: X' });
     // the house is what counts in House mode, whatever this phone holds
-    expect(readLight({ ...base, mode: 'house', phone, playing }).say).toBe('On air: X');
+    expect(readLight({ ...base, place: 'house', phone, playing }).say).toBe('On air: X');
     const resumed = { slot: 5, status: 'playing' } as const;
-    expect(readLight({ ...base, mode: 'phone', phone: resumed, playing }).state).toBe('lit');
+    expect(readLight({ ...base, place: 'phone', phone: resumed, playing }).state).toBe('lit');
   });
 
   it('a pulse with no period, or of an unknown kind, holds steady', () => {
