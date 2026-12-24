@@ -49,6 +49,11 @@ class Picking(unittest.TestCase):
         always = {"title": "WFMT 98.7", "always": True}
         self.assertEqual(picking.now("WFMT 98.7", always, TODAY), picking.UNKNOWN)
 
+    def test_a_guessed_show_is_no_grounds(self):
+        guess = {"title": "The Current Music", "host": "Gannon", "usual": True}
+        self.assertEqual(picking.now("The Current", guess, TODAY), picking.UNKNOWN)
+        self.assertEqual(picking.now("WUNC 91.5", {"title": "Morning Edition", "usual": True}, TODAY), picking.UNKNOWN)
+
     def test_talk_is_only_what_is_listed(self):
         self.assertEqual(said("WUNC 91.5", "Morning Edition"), picking.TALK)
         self.assertEqual(said("WUNC 91.5", "Back Porch Music Friday"), picking.UNKNOWN)

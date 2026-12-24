@@ -79,11 +79,12 @@ RECORDS: Dict[str, Picks] = {
 def now(name: str, show: Optional[Mapping[str, Any]], today: date,
         records: Mapping[str, Picks] = RECORDS) -> str:
     """PERSON, TALK or UNKNOWN for the station called `name`, while the guide's `show` is on
-    (None when the guide has nothing). A show marked `always` is the station, not a show."""
+    (None when the guide has nothing). A show marked `always` is the station, not a show, and one
+    marked `usual` is the guide's guess from last week, which is no grounds for a claim."""
     record = records.get(name)
     if record is None or (today - date.fromisoformat(record.checked)).days > GOOD_FOR_DAYS:
         return UNKNOWN
-    show = show if show and not show.get("always") else {}
+    show = show if show and not (show.get("always") or show.get("usual")) else {}
     title, host = str(show.get("title") or ""), str(show.get("host") or "")
     if title in record.talk or (host and host in record.talk_hosts):
         return TALK
