@@ -57,6 +57,9 @@ const SIZES = [
   { name: '915x412', w: 915, h: 412, dpr: 2.625 },
   // Miles's phone on its side: two columns, and hardly any height.
   { name: '897x295', w: 897, h: 295, dpr: 2.25 },
+  // A small phone on its side (#350), which gets the two columns too.
+  { name: '568x320', w: 568, h: 320, dpr: 2 },
+  { name: '667x375', w: 667, h: 375, dpr: 2 },
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
   { name: '1440x900', w: 1440, h: 900, dpr: 1, desktop: true },
   { name: '1920x1080', w: 1920, h: 1080, dpr: 1, desktop: true },
@@ -71,6 +74,7 @@ const sizes = phone
 // The other sample sets are looked at here only: Miles's phone and the smallest one of today.
 const SMALL = '360x640';
 const SET_SIZES = ['phone', '427x817', SMALL];
+const SIDEWAYS = '568x320';
 // What moves when something happens or comes late.
 const FLOW_SIZES = [...SET_SIZES, '1180x820'];
 
@@ -179,6 +183,10 @@ for (const size of sizes) {
     for (const page of ['#/', '#/last10', '#/screensaver'])
       jobs.push({ kind: 'look', page, set: 'house', size, motion: true, note: 'with motion' });
   }
+  // Sideways and small, the tray is at its tightest, so the bigger keys are looked at there too.
+  // (Still, as a plain row: on the dial the keys that lean away are measured as if they were cut.)
+  if (size.name === SIDEWAYS)
+    jobs.push({ kind: 'look', page: '#/', set: 'house', size, keys: 'big', note: 'big keys' });
   if (FLOW_SIZES.includes(size.name)) {
     for (const flow of FLOWS) jobs.push({ kind: 'flow', ...flow, size });
   }
@@ -247,7 +255,7 @@ async function open(tab, job, name) {
 }
 
 async function look(tab, job, n) {
-  await open(tab, job, `look${n}--${job.set}`);
+  await open(tab, job, `${job.keys === 'big' ? 'bigkeys' : 'look'}${n}--${job.set}`);
   const place = `${job.page}${job.set === 'house' ? '' : ` ${job.set}`}${job.note ? ` ${job.note}` : ''}`;
   const found = await tab.evaluate(`window.__design.look({ inset: ${job.size.inset} })`);
   for (const f of found) {
@@ -258,6 +266,20 @@ async function look(tab, job, n) {
       f.by,
       `${place}${f.state ? ` "${f.state}"` : ''} @${job.size.name}`,
     );
+  }
+  if (job.page === '#/') {
+    // Whatever else is cut, one station key can be seen whole and tapped (#350).
+    const none = await tab.evaluate(`(() => {
+      const grid = document.querySelector('.keys-grid')?.getBoundingClientRect();
+      const keys = [...document.querySelectorAll('.stkey')];
+      return keys.length > 0 && !keys.some((key) => {
+        const r = key.getBoundingClientRect();
+        return r.top >= grid.top - 0.5 && r.bottom <= grid.bottom + 0.5 &&
+          r.left >= grid.left - 0.5 && r.right <= grid.right + 0.5;
+      });
+    })()`);
+    if (none)
+      add('fold', '.keys-grid', 'not one whole station key shows', 1, `${place} @${job.size.name}`);
   }
   if (job.page === '#/' && !job.note) {
     const parts = await tab.evaluate(
@@ -414,7 +436,9 @@ try {
     Array.from({ length: Math.min(TABS, todo.length) }, async () => {
       const tab = await chrome.tab({ newWindow: !phone });
       await tab.send('Page.addScriptToEvaluateOnNewDocument', {
-        source: `window.__clockOffset = ${CLOCK_OFFSET_MS};${inPage}`,
+        source: `window.__clockOffset = ${CLOCK_OFFSET_MS};
+          if (location.hostname.startsWith('bigkeys')) localStorage.setItem('key-size', 'big');
+          ${inPage}`,
       });
       if (phone) {
         await open(tab, { page: '#/', size: PHONE }, 'size--house');

@@ -28,7 +28,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
-| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at thirteen sizes in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
+| `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at each phone and window size in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
 | `npm run shots:tray` | Pictures of the whole tray in two or three sets of colours, for Miles to choose from. Reads the stations from a running trial: `-- --port=<port> A "B: WFMU=244/0.67"`. |
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
@@ -413,7 +413,8 @@ has any of this but the words for a server that is away (below).
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
-(Miles's phone on its side), 915x412 and 1180x820. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+(Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; at 568x320 the
+bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
 | It says | It means |

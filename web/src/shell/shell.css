@@ -340,6 +340,14 @@
   }
 }
 
+/* A small phone on its side (#350): the column gives up width, so that the deck keeps what an upright
+   small phone gives it and a whole station key shows. */
+@media (max-width: 699px) and (max-height: 480px) {
+  .shell[data-wide="true"] {
+    --side-width: clamp(248px, 100vw - 370px, 300px);
+  }
+}
+
 /*
  * Stop over whatever covers the deck (#237). On an upright phone it is the deck's own row with the
  * other places left empty, so it does not move by a pixel; the way back gives up its end for it.

@@ -17,7 +17,7 @@ export const ON_PURPOSE = [
   ...['.saver-who', '.saver-show', '.saver-next'].map((line) => ({
     check: 'short',
     sel: `${line} in .saver-words`,
-    at: ['@320x568', '@360x640', '@897x295', '"A short phone"'],
+    at: ['@320x568', '@360x640', '@897x295', '@568x320', '"A short phone"'],
     why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The Guide says the show and what is next.',
   })),
   {
