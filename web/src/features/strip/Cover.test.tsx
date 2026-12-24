@@ -80,6 +80,23 @@ async function up() {
   return view;
 }
 
+describe('a larger copy of the cover', () => {
+  const BIG = 'https://covers.example/one-big.jpg';
+  const larger = () => house((st) => Object.assign(st, { art_large: BIG }));
+
+  it("is asked for, and the feed's own only when it is not there", async () => {
+    render(strip(larger()));
+    expect(art(BIG)).not.toBeNull();
+    expect(art(ONE)).toBeNull();
+    await act(async () => {
+      fireEvent.error(art(BIG) as HTMLImageElement);
+    });
+    await load(ONE);
+    await pass(TURN_MS);
+    expect(front()).toBe(ONE);
+  });
+});
+
 describe('when there is a cover', () => {
   const row = {
     ...house().now.stations.find((s) => s.slot === 7),

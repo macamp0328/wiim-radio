@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 're
 import { safeHref } from '../../api';
 import { stationMark, usePicture, Well } from '../../theme';
 import { SMALLEST } from '../player/picture';
-import { type Box, type Cover, type Mark, type Side, TURN_MS } from './cover';
+import { type Box, type Cover, type Mark, missed, type Side, TURN_MS } from './cover';
 
 type At = 'front' | 'next' | 'waiting';
 
@@ -31,6 +31,7 @@ function CoverSide({ cover, at, saw }: { cover: Cover; at: At; saw: Box['saw'] }
   // Told again when it changes place: one that was turned away and is wanted back is not loaded again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `at` is why it is told again
   useEffect(() => {
+    if (failed) missed(cover);
     if (ready || failed) heard.current(cover.id, ready && !small);
   }, [ready, failed, small, cover.id, at]);
   return (

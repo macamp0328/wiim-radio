@@ -28,6 +28,7 @@ from onair import art, badges, history, nowplaying, picking, schedule, traits
 from onair.stations import Station
 
 REFRESH_SECONDS = 20     # how fresh station data is kept while someone is looking
+NEARLY = 2               # seconds after which a page may ask for a round that is under way
 LOG_SECONDS = 60         # how often the stations are asked when nobody is, so the song log has no holes
 STALE_AFTER = 300        # keep showing the last good answer this long when a feed fails
 SELDOM_SECONDS = 60      # and how long an answer from a source that is asked gently is kept (nowplaying.SELDOM)
@@ -87,6 +88,7 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     used wherever both name the same song."""
     heard = dict(answer)
     song = heard.pop("stream", None)
+    heard.pop("feed_error", None)               # for `settle_health`
     if not nowplaying.reads_both(st):
         return heard, None
     entry = previous or {}
@@ -232,12 +234,15 @@ def after_the_song(on: dict) -> dict:
 
 
 def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
-                  error: Optional[Exception] = None) -> dict:
-    """The feed's health after the same look."""
+                  error: Optional[Exception] = None, broken: str = "") -> dict:
+    """The feed's health after the same look. `broken` is the "feed_error" of an answer in which the stream
+    stood in for a feed that failed (`nowplaying.now_playing`): the card is well and the feed is not."""
     h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
     if isinstance(error, nowplaying.AdvertAgain):
         return h                        # nothing was learnt about the feed, good or bad
-    if error is None:
+    if error is None and broken:
+        h.update(failing_since=h["failing_since"] or at, error=" ".join(broken.split())[:160], heard=at)
+    elif error is None:
         h.update(good=at, failing_since=None, error="")
         if (heard or {}).get("title"):
             h["heard"] = at             # a feed can answer and still name nothing: a scraper gone quiet
@@ -282,10 +287,11 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
             info = {**info, "art": cover}
         elif cover is None and info.get("art") and at - (entry.get("since") or 0) < art.HOLD:
             info = {key: value for key, value in info.items() if key != "art"}
+    large = art.larger(info.get("art"))
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
             "quality": st.quality, "page_quality": st.page_quality, "url": st.page_url, "logo": st.logo,
             "look": st.look(),
-            "stale": entry["stale"], **info, **on,
+            "stale": entry["stale"], **info, **({"art_large": large} if large else {}), **on,
             "badges": badges.with_song_on(worn, info, entry["stale"], at)}
 
 
@@ -332,6 +338,7 @@ class NowPlayingCache:
     def _fetch(self, st: Station) -> None:
         info: dict = {}
         heard: dict = {}
+        answer: dict = {}
         sources: Optional[dict] = None
         error: Optional[Exception] = None
         try:
@@ -353,16 +360,17 @@ class NowPlayingCache:
             self._answered[st.slot] = time.monotonic()
             self._badges_now(st, at)                # kept up while nobody is looking, too
             self._entries[st.slot] = settle(self._entries.get(st.slot), at, info, heard, error, sources)
-            self._note_health(st.slot, at, info=heard, error=error)
+            self._note_health(st.slot, at, info=heard, error=error, broken=answer.get("feed_error", ""))
             entry = self._entries[st.slot]
             over = is_over(st, entry, time.time())
             song = None if over else art.subject(st, entry["info"])
         if self.finder:
             self.finder.want(st.name, song)
 
-    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None) -> None:
+    def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None,
+                     broken: str = "") -> None:
         """Call it with the lock held."""
-        self._health[slot] = settle_health(self._health.get(slot), at, heard=info, error=error)
+        self._health[slot] = settle_health(self._health.get(slot), at, heard=info, error=error, broken=broken)
 
     def health(self) -> List[dict]:
         """How each station's feed is doing, for the status page (see `health_row`)."""
@@ -494,7 +502,12 @@ class NowPlayingCache:
             # Until the first round has finished, "updated" is 0 and the age is enormous, which
             # has the same effect: a page that arrives mid-round asks again for the full answer.
             # "now" lets the page measure song progress by this clock, not the phone's.
-            return {"updated": self._updated, "age": round(now - self._updated, 1), "now": now, "stations": rows}
+            # "next_look" is in how many seconds it pays to ask again: soon while a round is under way, else
+            # when the next is due, which that ask then sets off.
+            age = now - self._updated
+            coming = NEARLY if self._refreshing else max(0.0, REFRESH_SECONDS - age)
+            return {"updated": self._updated, "age": round(age, 1), "now": now, "next_look": round(coming, 1),
+                    "stations": rows}
 
 
 # ---- in plain words, for the pages --------------------------------------------------

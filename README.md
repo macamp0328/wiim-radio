@@ -313,7 +313,7 @@ down) it is usually within 20 seconds; on WWOZ, WXYC, KXLU, WMSE, KALX and 104.5
 about a minute early.
 
 So that a key never offers a song that has finished, a song gives way to the programme from the
-guide ("Overnight Music") half a minute after it ends. An open page asks every 30 seconds, so
+guide ("Overnight Music") half a minute after it ends. An open page asks about twice a minute, so
 the key is right within about a minute. Where the guide names no show, the key says "Nothing
 reported right now". This happens between songs while a DJ talks, and for hours where a station
 stops reporting songs overnight. There is no Save or Share then (the song is still in the last
@@ -591,8 +591,10 @@ where that finds nothing. Its card goes without a picture while we look, for a m
 song was first heard at most. For any other song
 On Air looks the sleeve up by artist and title, preferring the album the feed names, in
 MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is
-shown, so the picture can arrive a little after it does. The page shows cover art on the lock
-screen only.
+shown, so the picture can arrive a little after it does. The page shows cover art in the box at
+the start of the strip, taped up large from there, and on the lock screen. Where a station names a
+very small picture kept by Apple or the Internet Archive, the page asks for the larger copy, and
+shows the small one if the larger is not there.
 
 No art is better than wrong art: a compilation, a live recording or a various-artists collection is
 only used when the station names that very album. For a remix, our lookup takes a sleeve only from

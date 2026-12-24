@@ -90,6 +90,8 @@ export interface Station {
   show?: string;
   /** Cover art address, when the feed gives one. */
   art?: string;
+  /** A larger copy of `art` where its host should have one. It may not be there: then `art`. */
+  art_large?: string;
   /** "programme": a programme name stands where a song would. Not a song, so it cannot be saved. */
   kind?: 'programme' | (string & {});
   /** When the song started, by the server's clock. */
@@ -180,6 +182,8 @@ export interface NowAnswer {
   age: number;
   /** The server's clock. Measure song progress by this, not by the phone's. */
   now: number;
+  /** In how many seconds the server will have newer cards, so that a page asks then. */
+  next_look?: number;
   stations: Station[];
   devices?: Device[];
   switching?: Switching | null;
