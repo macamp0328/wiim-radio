@@ -1,6 +1,7 @@
 # The screensaver's faces and hats on the map (#365)
 
-> **Where it stands:** drawn on 24 Dec 2026, **not picked**. None of this is built.
+> **Where it stands:** Miles picked **B, face and letters**, with the face on air singing (24 Dec 2026),
+> and it is built. The room each station has on the map is the old chips', not the drawing's wider one.
 >
 > Issue [#365](https://github.com/macamp0328/wiim-radio/issues/365). Miles: "I want the screensaver faces
 > and hats used on the map screen too".
