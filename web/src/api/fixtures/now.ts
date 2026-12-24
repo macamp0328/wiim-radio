@@ -93,6 +93,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'Polyglot',
         host: 'Jesse Dorris',
+        picks: true,
       },
       up_next: {
         start: 1797883200,
@@ -139,6 +140,7 @@ export const recordedNow: NowAnswer = {
         end: 1797886800,
         title: 'The Midday Show',
         host: 'Cheryl Waters',
+        picks: true,
       },
       up_next: {
         start: 1797886800,
@@ -249,6 +251,7 @@ export const recordedNow: NowAnswer = {
         title: 'Freeform',
         host: 'dj lil guy',
         open: true,
+        picks: true,
       },
       badges: [],
     },
@@ -287,6 +290,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'The Current Music',
         host: 'Zach McCormick',
+        picks: true,
       },
       up_next: {
         start: 1797883200,
@@ -557,6 +561,7 @@ export const recordedNow: NowAnswer = {
         end: 1797886800,
         title: 'Squid Inc.',
         host: 'Sid',
+        picks: true,
       },
       up_next: {
         start: 1797886800,
@@ -648,6 +653,7 @@ export const recordedNow: NowAnswer = {
         end: 1797883200,
         title: 'FREEFORM',
         host: 'Sex 14s',
+        picks: true,
       },
       up_next: {
         start: 1797883200,
