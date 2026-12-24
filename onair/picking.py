@@ -95,8 +95,8 @@ def people_only(name: str, show: Mapping[str, Any], records: Mapping[str, Picks]
     return shown
 
 
-# What Spinitron calls a show that nobody has named: "KXLU 12/24/26, 5:00 AM".
-_DATED = re.compile(r"(?:[KW][A-Z]{2,3}\s)?\d{1,2}/\d{1,2}/\d{2,4},?\s\d{1,2}:\d\d\s?[AP]M")
+# What Spinitron calls a show that nobody has named: "KXLU 12/24/26, 5:00 AM". Its calendar has them too (schedule.py).
+DATED = re.compile(r"(?:[KW][A-Z]{2,3}\s)?\d{1,2}/\d{1,2}/\d{2,4},?\s\d{1,2}:\d\d\s?[AP]M")
 
 
 def people_show(name: str, show: str, records: Mapping[str, Picks] = RECORDS) -> str:
@@ -104,7 +104,7 @@ def people_show(name: str, show: str, records: Mapping[str, Picks] = RECORDS) ->
     person's name, and less a date and time standing for a show without a name: then whoever is on is
     the show. "" when they were no more than such a name or time; a talk programme's name stands."""
     record = records.get(name)
-    dated = _DATED.match(show)
+    dated = DATED.match(show)
     if dated and (dated.end() == len(show) or show.startswith(" with ", dated.end())):
         show = show[dated.end():][len(" with "):]
     if record and show in record.not_people and show not in record.talk_hosts:

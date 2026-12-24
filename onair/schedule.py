@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from onair import guest, nowplaying
+from onair import guest, nowplaying, picking
 from onair.stations import Station
 
 Show = Dict[str, Any]
@@ -820,14 +820,18 @@ def _ask_gently(site: str, url: str) -> Any:
 def parse_spinitron(rows, call: str) -> List[Show]:
     """A station's Spinitron calendar: each show's name, its DJ in `text`, and its start and end
     with their offset. It holds what has aired and what is booked for the next few days. The
-    station's own call sign in place of a DJ says nothing and is left out."""
+    station's own call sign in place of a DJ says nothing and is left out. A show nobody has named has a date
+    for its title: whoever is on is then the show, and with nobody named either it is left out."""
     shows = []
     for row in map(_dict, _list(rows)):
         start = nowplaying.to_epoch(_words(row.get("start")))
         end = nowplaying.to_epoch(_words(row.get("end")))
-        host = _words(row.get("text"))
-        if start and end and _words(row.get("title")):
-            shows.append(_show(round(start), round(end), _words(row["title"]), "" if host.upper() == call else host))
+        title, host = _words(row.get("title")), _words(row.get("text"))
+        host = "" if host.upper() == call else host
+        if picking.DATED.fullmatch(title):
+            title, host = host, ""
+        if start and end and title:
+            shows.append(_show(round(start), round(end), title, host))
     return shows
 
 
