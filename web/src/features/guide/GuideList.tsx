@@ -166,10 +166,11 @@ export function GuideList() {
                   <div className="guide-block-card" id={card}>
                     {block.card.map((line) => (
                       <p key={line}>
-                        {/* the host's line: "With" and then the person, in the pen */}
-                        {line.startsWith('With ') ? (
+                        {/* the host's line: "With" and then the person, in the pen. Only that line: a
+                            station's own words can start "With" too */}
+                        {block.who && line === `With ${block.who}` ? (
                           <>
-                            With <span className="guide-block-with">{line.slice(5)}</span>
+                            With <span className="guide-block-with">{block.who}</span>
                           </>
                         ) : (
                           line
