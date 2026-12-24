@@ -10,7 +10,7 @@ Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.c
 - **WXPN is the other way round:** its card names the next song about a minute before the listener hears it.
 - **WFMT drops a long work after five minutes** while it is still playing.
 
-## How it works today
+## How it worked when this was measured
 
 1. **Each station has one source of song information** (`onair/stations.py`): its own JSON feed or playlist page (KUTX, KEXP, WWOZ, WXYC, The Current, WUNC, WYEP, Dave FM, WXPN, the Spinitron stations), or the titles inside its stream (WFMU, WFMT, WKCR, WNCU, WNXP).
 2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Stream titles, the Spinitron pages and WXYC's feed are asked at most once a minute. Programme guides are read again every 30 minutes, or every 6 hours for a weekly pattern.
@@ -132,9 +132,56 @@ Gains are expected, not measured. Each is a choice for Miles.
   before it connects. Expected: about what the Mac has on a day without deploys, and after a deploy nothing for
   up to half an hour. That evening's rounds, played again in a test, went from 8% to 60%. To measure:
   `watch --minutes 40 --stations WNXP`, begun more than half an hour after the last deploy.
+- **WXPN is not settled: its sound does not run a fixed time behind its feed.** A song was heard 159 to 160 s after
+  the feed's start time on 23 Dec (10 songs, 16:55 to 17:36 Eastern) and 32 to 33 s after on 24 Dec (6 songs, 09:26 to
+  10:02). Nothing in the feed says which it is. With the 40 s in its `delay`, its card came about a minute early on
+  the first day and about a minute late on the second, so holding its titles back by one fixed time is wrong.
+- **WFMT's works stay up while the stream names them,** 90 minutes at most. The stream is looked at once a minute, so
+  one goes within about a minute of the next title, or 3 minutes after the last look that worked. The other stations
+  read from their stream keep the 5 minutes: their songs are shorter, and a title left up while a DJ talks would be
+  wrong (WNXP's stream named a 3 minute song for almost 7). Expected: most of the 66% "nothing up" gone. To measure:
+  `watch --minutes 40 --stations WFMT`, several rounds, since a round has two or three works.
+- **WNCU's artist is counted from the end of the line, and its songs run for the length the stream gives** (#320).
+  Expected: no more `12" Version` as an artist, long songs up to their end, and short ones gone sooner. The tool
+  reads the line in the same way, so look at the names yourself; the share of time with "nothing up" (10%) is the
+  number to watch: `watch --minutes 40 --stations WNCU`.
 
 ## What more hours would add
 
 - A morning and a weekend, when different hosts and more talk are on, and no Christmas programming.
 - At least 20 songs a station, so one bad song stops moving a grade by a letter. WFMT needs a few hours to reach 5 works.
 - The long tail: how often a song is missed altogether. Almost none was in this round, which is too few to call it rare.
+
+## The running score
+
+Since 24 Dec 2026 the measuring goes on by itself, so that a change can be shown to have helped and a station that slips is seen.
+
+- **Every day, by GitHub** (`.github/workflows/accuracy.yml`): each of the 11 stations whose streams name their songs is listened to for 40 minutes, three hours later than the day before. It opens the station's stream, asks its feed, and reads the cards of the public site, not the Mac's.
+- **The sheet** is the open issue labelled `accuracy`, rewritten after each run: 7 and 30 days, by time of day, and the shows that do worst. A comment comes only when a station's last 7 days are a full grade below the weeks before, with at least 20 songs on each side.
+- **The log** is the branch `accuracy-log`: one line a song with its times and how much of it was right, and no titles.
+- **WUNC** names no songs. Its card is held against its schedule, which finds a card that is stuck, not a schedule that is wrong.
+
+**Against the sound itself,** for WWOZ, WXYC, KXLU, KALX and Dave FM, on the Mac and by hand:
+
+```bash
+python3 -m tools.sound_check --minutes 15 --out sound.jsonl
+python3 -m tools.accuracy add sound.jsonl
+```
+
+It looks for Apple's 30-second preview of each song in what was heard. A preview that is found proves which song was on. One that is not found proves nothing, and is counted as "cannot tell". On 24 Dec 2026, 40 unrelated pairs of preview and stream never differed in fewer than 41% of their bits, so 36% or less counts as found.
+
+### How far behind live a new listener starts
+
+Each server sends a new listener some seconds at once, and the listener stays that far behind. Three connections to each station on 24 Dec 2026 agreed within 0.4 s. From one Mac on one network:
+
+| Seconds | Stations |
+| --- | --- |
+| 32 | KUTX, WYEP |
+| 10 | KEXP, WWOZ, WFMT, The Current, WXPN |
+| 4 | WXYC, WNCU, WMSE |
+| 3 | WKCR |
+| 2 or less | WFMU, KXLU, KALX |
+
+A title comes in the stream that long before a new listener hears its song. The report's "Where the time goes" has it for every run, beside when the station's feed and the card named the song.
+
+A first try of the sound check that morning (6 minutes, 4 stations) found five songs: two on Dave FM, two on WYEP and one on KEXP. The WYEP and KEXP cards were wrong for one of theirs. That shows the method works and says nothing yet about a score.

@@ -70,7 +70,7 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   ```
 
   A good answer is `png` or `jpeg` and two equal numbers. Nothing at all means the address is wrong. Where the site has nothing better, take its best and say so in the pull request.
-- **Traits**: only where it differs. `timing` (`none` for a feed with no start times, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
+- **Traits**: only where it differs. `timing` (`none` for a feed with no start times, `length_only` where a stream's `StreamUrl` has a `duration`, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `longest_piece` (long works with no lengths), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
 - **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
   - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it. Any hue is free of the page: only the stations have colour (#228), so there is nothing of the page's to check it against.
   - **lightness**: about 0.6 to 0.85. Take it from a station with a near hue.
@@ -137,6 +137,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 | :--- | :--- |
 | `README.md` | the count at the top ("Seventeen stations"). The line under it, "Most of them are paid for by the people who listen", stays as it is for as long as most are: look at a new station's own page and add it to "Who pays for the new stations" in `docs/station-research.md`; its two pictures in `docs/pictures/` (the dev server's `?sample=hosted`, 427 px wide at double size); the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
+| `docs/who-picks-the-music.md` | a row for a new station (who picks and when, music or talk, sources and the day read), and the counts in its short answer; a station that leaves loses its row |
 | `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |
 | `changelog.d/<name>.md` | which stations came, went or moved, and that presets are behind until they are written |
 

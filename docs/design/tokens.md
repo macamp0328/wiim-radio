@@ -151,7 +151,8 @@ One head for each station (`features/screensaver/faces/`), drawn in a 100 unit b
 own gradient (the key face's, at its hue), ink outline 2 px (0.6% of the map when larger), 27 px
 wide (8% of the map when larger), 32 on air (11.6%) and 38 tuning. No border or blob behind it; the
 one on air has a white and ink ring. Only the singing face moves, by its head's own dance (and the
-bat's wings, the sun's rays, the bell's clapper, the coffee's steam). "Reduce motion" and `still`
+bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
+clapperboard's stick). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
 
 ### The listener number by a station
@@ -188,6 +189,16 @@ middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of 
 phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
 song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
 list, its peeking row cut as above.
+
+A finger turns it by `turn.ts`: a flick coasts for 320 ms of its speed, eases out (power 2.6, 1.1 s at most) and ends on a
+station. Each station that comes to the needle flicks it by 15 degrees and gives a 10 ms buzz; the one it stops at grows by 3% and
+back in 260 ms. A long title is held 2.4 s a line and rolls on in 360 ms.
+While the page is zoomed in with two fingers the dial leaves a finger alone, and it moves the page.
+
+With the bigger keys everything else is larger by `--up`: 1.125, and 1.06 under 340 px wide. The header has its own,
+`--up-head`: 1 under 400 px wide and on a phone on its side, where it has no room. The parts take it as `zoom` (`shell.css`), so a
+rule inside them keeps its plain sizes, and a height of theirs that is used outside them is times `--up`. The map's drawing and the
+screensaver do not take it.
 
 ### A name on a key
 

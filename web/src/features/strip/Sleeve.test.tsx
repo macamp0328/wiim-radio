@@ -247,6 +247,22 @@ describe('a touch', () => {
     );
   });
 
+  it('stays under the finger where the strip is drawn larger', async () => {
+    await standing();
+    const el = document.querySelector<HTMLElement>('.sleeve') as HTMLElement;
+    const pulled = () => {
+      fireEvent.pointerDown(shown(), { pointerId: 1, isPrimary: true, clientY: 400 });
+      fireEvent.pointerMove(shown(), { pointerId: 1, isPrimary: true, clientY: 300 });
+      const far = Number(el.style.getPropertyValue('--out'));
+      fireEvent.pointerCancel(shown(), { pointerId: 1, isPrimary: true });
+      return far;
+    };
+    const plain = pulled();
+    el.style.setProperty('--up', '1.125');
+    expect(plain).toBeGreaterThan(0);
+    expect(pulled() * 1.125).toBeCloseTo(plain, 5);
+  });
+
   it('comes out when pulled far enough, or thrown', async () => {
     await standing();
     pull(160, 400);

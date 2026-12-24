@@ -1,4 +1,4 @@
-/* The switch for the bigger station keys, a row in More (#346): a small letter and a big one. */
+/* The switch for the bigger keys and text, a row in More (#346): a small letter and a big one. */
 .size-letters {
   display: flex;
   flex: none;

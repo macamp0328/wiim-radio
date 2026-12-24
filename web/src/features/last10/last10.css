@@ -167,7 +167,8 @@
 
 /*
  * The paper on its way from a key to the sheet (#169). film.ts says where each part is; every one
- * of them starts at the layer's top left corner. Nothing here takes a tap.
+ * of them starts at the layer's top left corner. Nothing here takes a tap. With the bigger keys the
+ * slip keeps its size: all of it is on the roll before the larger sheet unrolls, so no text jumps.
  */
 .slip-layer {
   position: fixed;

@@ -58,6 +58,8 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
+  accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
+  sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
 
 dashboard.py            Thin root CLI shim -> house.dashboard
@@ -68,7 +70,9 @@ release.py              Thin root CLI shim -> tools.release
 runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
+docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; not on the page)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
@@ -104,6 +108,8 @@ python3 service.py wait                  # after a merge: nudge dashboard and wa
 python3 service.py update                # fast-forward main and restart immediately (no tests, lifts holds)
 python3 service.py back                  # roll back local main one update and hold there
 python3 -m tools.grade_now_playing watch --minutes 40 --stations KUTX,KEXP --out round.jsonl  # then: report round.jsonl
+python3 -m tools.sound_check --minutes 15 --out sound.jsonl   # is the song on the card the one in the sound? (needs ffmpeg, fpcalc)
+python3 -m tools.accuracy sheet          # the score of every station, from the log (then `add <file>` puts scores in it)
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes

@@ -106,7 +106,8 @@
 
 /* Share's last resort: the message in a box, to copy by hand. */
 .bk-copy {
-  width: min(340px, calc(100vw - 32px));
+  zoom: var(--up);
+  width: min(340px, calc((100vw - 32px) / var(--up)));
   padding: 12px 14px 8px;
   border: var(--border) solid var(--ink);
   border-radius: var(--radius-panel);

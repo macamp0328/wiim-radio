@@ -201,7 +201,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)
     item = {"name": st.name, "entry": entry, "health": health,
             "on": on, "looked": at, "badges": worn, "upto": (previous.get("kept") or {}).get("upto")}
-    over = live.song_is_over(entry["info"], entry.get("since"), at)    # ended: nothing left to ask for
+    over = live.is_over(st, entry, at)          # ended: nothing left to ask for
     song = None if over else art.subject(st, entry["info"])
     known = previous.get("art") or {}
     if not song or known.get("key") != song.key:

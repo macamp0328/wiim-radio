@@ -44,6 +44,7 @@ KEEP_DAYS = 31        # day files older than this are deleted
 PER_STATION = 10      # how many of each kind are kept in memory and shown
 REPLAY_GAP = 600      # the same song with feed start times further apart than this was played again
 FLAP_WINDOW = 1200    # a feed that flips back to an earlier answer within this long has not replayed it
+LONG_WORK = 600       # no pop song runs this long
 AHEAD_SLACK = 300     # a start time further in the future than this is a feed's mistake, not a time
 SONG = "song"
 TEXT = ("title", "artist", "album", "show", "genre")
@@ -101,8 +102,14 @@ def is_new_play(entry: dict, recent: Iterable[dict]) -> bool:
     last = [old for old in recent if kind_of(old) == kind_of(entry)][-3:]
     if last and same_play(last[-1], entry):
         return False
-    # the two before it: feeds sometimes flip back and forth
-    return not any(same_play(old, entry) and entry["seen"] - old["seen"] < FLAP_WINDOW for old in last[:-1])
+    # the two before it: feeds sometimes flip back and forth. For a long work (one with no start time that
+    # ran past LONG_WORK) that is counted from when the next one took its place
+    for old, after in zip(last, last[1:]):
+        long = kind_of(old) == SONG and not old.get("started") and after["seen"] - old["seen"] > LONG_WORK
+        left = after["seen"] if long else old["seen"]
+        if same_play(old, entry) and entry["seen"] - left < FLAP_WINDOW:
+            return False
+    return True
 
 
 def _day(when: float) -> str:

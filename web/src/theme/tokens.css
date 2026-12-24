@@ -105,6 +105,9 @@
   --space-3: 12px; /* the sides of the deck, the gap between blocks on a screen */
   --space-4: 14px; /* the gap between the rows of the deck */
   --space-5: 16px; /* the edges of the wide layout */
+  --up: 1; /* everything but the station keys, larger by this with the bigger keys (#346) */
+  --up-head: var(--up); /* the header, where it has the room */
+  --under-head: calc(10px + 56px * var(--up-head)); /* where a sheet or a toast starts, under it */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
   --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
   --strip-shut: 34px; /* nothing playing */
@@ -172,4 +175,25 @@
   --dur-fade: 0.35s; /* the light comes on or goes out */
   --ease-out: ease-out;
   --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+/* "Bigger keys and text", under More (features/keys/size.ts). The parts of the page take it with
+   `zoom`, so that what is inside them keeps its own sizes. Outside them, a height of theirs is
+   times --up. Not the map and the screensaver. */
+:root[data-size="big"] {
+  --up: 1.125;
+}
+
+/* The header is full on a narrow phone, and a phone on its side has no height to give. */
+@media (width < 400px) or (height <= 480px) {
+  :root[data-size="big"] {
+    --up-head: 1;
+  }
+}
+
+/* Five bottom keys in 320 px: their words would touch the sides. */
+@media (width < 340px) {
+  :root[data-size="big"] {
+    --up: 1.06;
+  }
 }
