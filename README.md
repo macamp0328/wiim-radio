@@ -80,7 +80,7 @@ The front is a deck, like a portable radio:
   key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
-  Slide a thumb along the scale at the left to run through all of them. A song title too long for its key
+  Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
   rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
