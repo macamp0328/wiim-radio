@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v135 (24 Dec 2026): Status says who picks the music
+
+- New: on the status page, under More, each station now says whether a person picks the music right now, it is talk, or nobody says. It goes by what the stations and reporting say, and never guesses (#274).
+
 ## v134 (24 Dec 2026): See who is changing a file before you start on it
 
 - New: `python3 -m tools.overlaps` lists the files that two or more open pull requests or worktrees are changing. With file names after it, it says who is changing those.
