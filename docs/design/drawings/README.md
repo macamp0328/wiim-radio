@@ -16,6 +16,7 @@ him the picture and ask before building.
 | [Livelier map routes (#194)](194-livelier-routes/README.md) | A strings, B hops, C the cable, and a listener far away | A, strings (23 Dec 2026). Built |
 | [Support this station (#173)](173-support-this-station/README.md) | A a line on the paper, B a key on the strip, C a coin slot | C, later. Miles builds it himself |
 | [Station faces (#195)](195-station-faces/README.md) | A its expression, B its town, C its people | B |
+| [Button sounds (#190)](190-button-sounds/README.md) | Recordings and synth takes for Stop, ON AIR and a station key | Not picked (24 Dec 2026) |
 | [Stop on every screen (#237)](237-stop-everywhere/README.md) | A the key that stays, B a bar, and pause | A, no pause. Built |
 | [On its side, and wide (#193)](193-on-its-side-and-wide/README.md) | Layouts, then the wireframes that settled it | One deck everywhere. Built |
 | [Recent songs (#241)](241-recent-songs/README.md) | A the paper, B only the key, C on the switch | Settled with #193. Built |
