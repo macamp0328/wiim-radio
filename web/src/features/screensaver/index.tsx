@@ -242,15 +242,9 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
             ? UNREACHABLE
             : 'Dashboard server not reachable'
           : 'Loading';
-  const hand = tuned
-    ? ''
-    : onNow
-      ? isSong(onNow)
-        ? (onNow.artist ?? '')
-        : ''
-      : stations.length
-        ? 'tap a face to bring a station in'
-        : '';
+  // Under the title: the artist, in the pen since it is a person, or else how to begin.
+  const artist = !tuned && onNow && isSong(onNow) ? (onNow.artist ?? '') : '';
+  const hint = !tuned && !onNow && stations.length ? 'Tap a face to bring a station in' : '';
 
   const clock = new Date(deviceNow);
 
@@ -292,7 +286,8 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
           <p className="saver-title" data-size={titleSize(title)}>
             <span>{title}</span>
           </p>
-          {hand ? <p className="saver-hand">{hand}</p> : null}
+          {artist ? <p className="saver-hand">{artist}</p> : null}
+          {hint ? <p className="saver-hint">{hint}</p> : null}
           {by && (by.who || by.show || by.next) ? (
             <div className="saver-lines">
               {by.who ? <p className="saver-who">{by.who}</p> : null}

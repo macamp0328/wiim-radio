@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v149 (24 Dec 2026): How to begin, in plain letters
+
+- Changed: the screensaver's "Tap a face to bring a station in" is in plain letters, no longer handwriting.
+
 ## v148 (24 Dec 2026): Lettering with a job each
 
 - Changed: every word you press is now in the round letters, in ordinary capitals and small letters, on the bottom keys, More, the House switch and the Screensaver key.

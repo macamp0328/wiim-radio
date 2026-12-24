@@ -131,7 +131,9 @@ describe('screensaver, what it shows', () => {
     show('stopped');
     expect(saver()).toHaveAttribute('data-state', 'stopped');
     expect(one('.saver-title')).toHaveTextContent('Nothing on air');
-    expect(one('.saver-hand')).toHaveTextContent('tap a face to bring a station in');
+    expect(one('.saver-hint')).toHaveTextContent('Tap a face to bring a station in');
+    // Only a name is in the pen (.saver-hand), and no artist is on here.
+    expect(document.querySelector('.saver-hand')).toBeNull();
     expect(one('.saver-rings')).toBeNull();
     expect(one('.saver-route')).toBeNull();
     expect(one('.saver-pill')).toBeNull();
