@@ -141,7 +141,7 @@ STATIONS: List[Station] = [
             traits={**_look(28, 0.74, "breathe", 3.2, 30.27, -97.74, "America/Chicago", 98.9, own_signal=YES), "platform": "NPR Composer", "feed_zone": "America/Chicago", "timing": "start_and_length",
                     "guide": "composer",
                     "delay": _delay(63, "5 songs, 60 to 82 s"),
-                    "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist", "titles_from": "stream",
+                    "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
                     "marks_breaks": Seen(YES, LOOKED, how='said "this station will continue after this break"'),
                     "opens_with_advert": _advert(0)}),
     Station(2, "WFMU 91.1", "Jersey City", "Freeform", "256k AAC",
