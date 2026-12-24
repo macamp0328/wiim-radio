@@ -17,7 +17,9 @@ from"). Which reader a station uses is its `guide` trait. Whether a schedule is 
 page, and how often it is read, are facts about the reader and live in `GUIDES` here.
 
 A reader that scrapes a page returns [] for a page it does not recognise; it never raises on a
-change of layout. `Guide` treats an empty answer as a failed read and keeps the last good one.
+change of layout. `Guide` treats an empty answer as a failed read and keeps the last good one. The
+one exception is a reader that publishes nothing ahead (`Reader.past_only`): when it reads shows and
+every one of them is over, nobody is on air, and that is an answer.
 """
 import html
 import json
@@ -872,6 +874,7 @@ class Reader:
     scraped: bool = False            # read from a web page, so it breaks when the site is redesigned
     every: int = GUIDE_SECONDS       # how often it is read again
     limit: str = ""                  # what this schedule cannot show, one plain sentence
+    past_only: bool = False          # lists only what has begun, so a stretch with no show is an answer (#353)
     # hand a fresh reader the shows held before, and when they were read
     recall: Optional[Callable[[Station, List[Show], Optional[float]], None]] = None
 
@@ -905,7 +908,7 @@ GUIDES: Dict[str, Reader] = {
                       limit="The station publishes nothing ahead, so its later hours are what it had on a week before, marked usually."),
     "spinitron": Reader(fetch_spinitron, "The station's calendar on Spinitron", every=GUIDE_SLOW_SECONDS,
                         limit="It is read every six hours, so a late change of DJ may not show."),
-    "wxyc": Reader(fetch_wxyc, "The station's own playlist feed",
+    "wxyc": Reader(fetch_wxyc, "The station's own playlist feed", past_only=True,
                    limit="The station publishes nothing ahead, and a new DJ can take up to half an hour to show."),
     "one_programme": Reader(fetch_one_programme, "One programme around the clock", every=GUIDE_SLOW_SECONDS),
 }
@@ -917,7 +920,8 @@ class Guide:
 
     Nothing here is written to disk, and nothing is read until `start` or `refresh` is called, so
     importing the dashboard or running its tests asks no station anything. A read that fails, or
-    that finds no shows, keeps the schedule read before it and is tried again sooner."""
+    that finds no shows, keeps the schedule read before it and is tried again sooner (but see
+    `Reader.past_only`: nobody on air is a good read, of no shows)."""
 
     def __init__(self, stations: List[Station], clock: Callable[[], float] = time.time):
         self.stations = list(stations)
@@ -932,24 +936,29 @@ class Guide:
         return GUIDES.get(st.trait("guide"))
 
     def read(self, st: Station) -> bool:
-        """Read one station's schedule now. True if it gave any shows. Never raises."""
+        """Read one station's schedule now. True if the read did well: it gave shows, or said that
+        nobody is on air (`Reader.past_only`). Never raises."""
         reader, now = self.reader(st), self._clock()
         if not reader:
             return False
         try:
             start, end = span(now, reader.every)
-            shows = [s for s in tidy(reader.fetch(st, now), now) if s["end"] > start and s["start"] < end]
-            error = "" if shows else "no shows found"
+            listed = tidy(reader.fetch(st, now), now)
+            shows = [s for s in listed if s["end"] > start and s["start"] < end]
+            # Every show read is over: nobody has been on since. An answer with no show in it at all
+            # may be a changed layout, and is still a failed read.
+            nobody_on = reader.past_only and bool(listed) and all(s["end"] <= start for s in listed)
+            error = "" if shows or nobody_on else "no shows found"
         except Exception as e:
             shows, error = [], " ".join(f"{type(e).__name__}: {e}".split())[:160]
         self._note(st, now, shows, error)
-        return bool(shows)
+        return not error
 
     def _note(self, st: Station, now: float, shows: List[Show], error: str) -> None:
         with self._lock:
             health = self._health.setdefault(st.slot, {"tried": None, "good": None, "error": ""})
             health.update(tried=now, error=error)
-            if shows:
+            if not error:
                 health["good"] = now
                 self._shows[st.slot] = shows
 
@@ -1053,7 +1062,8 @@ class Guide:
             return all(self._health.get(st.slot, {}).get("tried") for st in self.stations if self.reader(st))
 
     def health(self) -> List[dict]:
-        """How each station's schedule is doing, for the status page and the grid. `state` is "ok",
+        """How each station's schedule is doing, for the status page and the grid. `state` is "ok"
+        (with no `shows` when nobody is on air),
         "failing" (the last read gave nothing; older shows may still be showing), "waiting" (not
         read yet) or "none" (the station has no schedule to read)."""
         rows = []
