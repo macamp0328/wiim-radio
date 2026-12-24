@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v141 (24 Dec 2026): A killed design check closes its browser
+
+- Fixed: a design check that was stopped partway (a timeout, a stopped session, even `kill -9`) left its hidden Chrome running at full speed. It now closes, with its temporary folder, however the check ends, and another check that is running is left alone. The other scripts that start a hidden Chrome do the same (#380).
+
 ## v140 (24 Dec 2026): New songs show sooner on the public site
 
 - Changed: the public site looks twice a minute at the stations that allow it, and an open page asks just after there is something new. On those 12 stations a new song waits 40 seconds at most, where it could be 90 (#273).
