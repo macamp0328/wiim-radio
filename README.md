@@ -95,8 +95,8 @@ strip heads the column and the stations are one row you slide sideways. The **si
 **More**; on a small phone on its side (under 700 px wide) it takes the whole window, and **Bigger keys and
 text** makes only the station keys larger there.
 
-The **signal map** shows where the stations are; tap one to tune to it. A string runs from each
-station to your house: brush a finger across them (up and down still scrolls the page). From off the map
+The **signal map** shows where the stations are, each as its screensaver face over its letters; tap
+one to tune to it, and the one playing sings. A string runs from each station to your house: brush a finger across them (up and down still scrolls the page). From off the map
 (abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
 any other touch goes back. Under a song it says a host **is choosing the music** only where the record of
@@ -135,8 +135,8 @@ already looked the song up for its length. Of Handel's Messiah, the Christmas pa
 the Hallelujah chorus count, and the Passion and Easter pieces do not. Every station is judged by
 the same rule. To add a song, add its line to `onair/christmas_songs.py`.
 
-While a station wears the tree it also wears a Santa hat, on its chip on the signal map and on its
-face on the screensaver. Each station has a hat of its own (floppy, tall, tiny, striped, bent and so
+While a station wears the tree it also wears a Santa hat, on its face on the signal map and on
+the screensaver. Each station has a hat of its own (floppy, tall, tiny, striped, bent and so
 on, leaning one way or the other), and it keeps it. The bobble swings only on the station that is
 playing, and holds still under "reduce motion".
 
