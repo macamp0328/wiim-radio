@@ -689,6 +689,22 @@ class SongLengthTests(unittest.TestCase):
                 info = np.with_length({"title": title, "artist": artist})
             self.assertEqual((info["title"], info["artist"]), want)
 
+    def test_a_feed_with_its_own_length_is_asked_about_only_for_small_letters(self):
+        apple = {"results": [{"trackName": "Little Sunflower", "artistName": "Freddie Hubbard", "trackTimeMillis": 561000,
+                              "primaryGenreName": "Jazz"}]}
+        wwoz = {"title": "little sunflower", "artist": "freddie Hubbard", "started": 1000, "duration": 480}
+        with mock.patch.object(np, "http_json", return_value=apple) as asked:
+            self.assertEqual(self._now_playing(wwoz), {**wwoz, "title": "Little Sunflower", "artist": "Freddie Hubbard"})
+            self._now_playing(wwoz)
+            asked.assert_called_once()      # once a song, not once a look
+            typed = {**wwoz, "title": "Sidewinder"}
+            self.assertEqual(self._now_playing(typed), typed)
+            asked.assert_called_once()
+        np._LENGTHS.clear()
+        np._SPELLINGS.clear()
+        with mock.patch.object(np, "http_json", side_effect=OSError("no")):
+            self.assertEqual(self._now_playing(wwoz), wwoz)
+
     def test_song_length_survives_cache_clear(self):
         for i in range(505):
             np._LENGTHS[(f"a{i}", f"t{i}")] = i
