@@ -113,6 +113,9 @@ const SPEED_MS = 80;
 /** A phone's motor takes a moment to start: the click is asked for this much ahead, in ms. */
 const AHEAD_MS = 15;
 
+/** The page is zoomed in from here on: two fingers that rest on it may make it 1.01. */
+const ZOOMED = 1.05;
+
 interface Hand {
   id: number;
   /** On the scale beside the keys: it runs through all the stations. */
@@ -189,6 +192,16 @@ export function watchDial(grid: HTMLElement): () => void {
   };
 
   // ---- a finger ---------------------------------------------------------------------------
+  // Zoomed in with two fingers to read: then one finger moves the page about, here as everywhere,
+  // and it is the browser's. keys.css keeps it from the browser the rest of the time.
+  const view = window.visualViewport;
+  const zoomed = () => (view?.scale ?? 1) > ZOOMED;
+  const share = () => {
+    grid.style.touchAction = zoomed() ? 'auto' : '';
+  };
+  view?.addEventListener('resize', share, options);
+  share();
+
   let hand: Hand | null = null;
   let frame = 0;
   /** Where the turn that is on now ends. */
@@ -252,6 +265,7 @@ export function watchDial(grid: HTMLElement): () => void {
     (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       caught = false;
+      if (event.pointerType !== 'mouse' && zoomed()) return;
       look();
       const left = grid.getBoundingClientRect().left;
       const scale =
@@ -418,5 +432,6 @@ export function watchDial(grid: HTMLElement): () => void {
     still();
     flick?.cancel();
     grid.style.scrollSnapType = '';
+    grid.style.touchAction = '';
   };
 }

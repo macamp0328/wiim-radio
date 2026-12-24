@@ -175,6 +175,26 @@ describe('the dial', () => {
     expect(grid.scrollTop).toBe(230);
   });
 
+  it('leaves a finger to the browser while the page is zoomed in', () => {
+    const view = Object.assign(new EventTarget(), { scale: 1 });
+    vi.stubGlobal('visualViewport', view);
+    const { grid, flick, buzz } = dial();
+    expect(grid.style.touchAction).toBe('');
+    view.scale = 2;
+    view.dispatchEvent(new Event('resize'));
+    expect(grid.style.touchAction).toBe('auto');
+    flick(60);
+    vi.advanceTimersByTime(1500);
+    expect([grid.scrollTop, buzz.mock.calls.length]).toEqual([0, 0]);
+    view.scale = 1;
+    view.dispatchEvent(new Event('resize'));
+    expect(grid.style.touchAction).toBe('');
+    flick(60);
+    vi.advanceTimersByTime(1500);
+    expect(grid.scrollTop).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+
   it('stops when it goes off the page', () => {
     const { grid, flick, stop, buzz } = dial();
     flick(60);
