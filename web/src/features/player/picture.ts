@@ -36,15 +36,20 @@ export function look(src: string): Promise<Picture | null> {
   });
 }
 
-/** The first of the cover and the logo that can be drawn; the app's icon meanwhile and otherwise. */
-export function useLockPicture(art: string | undefined, logo: string | undefined): Picture {
+/** The first of the larger cover, the cover and the logo that can be drawn; else the app's icon. */
+export function useLockPicture(
+  art: string | undefined,
+  logo: string | undefined,
+  artLarge?: string,
+): Picture {
+  const big = safeHref(artLarge);
   const cover = safeHref(art);
   const mark = safeHref(logo);
   const [, loaded] = useState(0);
   useEffect(() => {
     let live = true;
     void (async () => {
-      for (const src of [cover, mark]) {
+      for (const src of [big, cover, mark]) {
         if (!src) continue;
         const picture = seen.has(src) ? seen.get(src) : await look(src);
         if (!live) return;
@@ -55,6 +60,8 @@ export function useLockPicture(art: string | undefined, logo: string | undefined
     return () => {
       live = false;
     };
-  }, [cover, mark]);
-  return (cover && seen.get(cover)) || (mark && seen.get(mark)) || appPicture();
+  }, [big, cover, mark]);
+  return (
+    (big && seen.get(big)) || (cover && seen.get(cover)) || (mark && seen.get(mark)) || appPicture()
+  );
 }
