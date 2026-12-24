@@ -57,6 +57,86 @@ class Rounds(unittest.TestCase):
     def entry(self, name="One FM"):
         return self.store.station(name)["entry"]
 
+    def again(self, then, **more):
+        """A round whose second look finds `then`, by station."""
+        answers = dict(self.says)
+
+        def ask(st):
+            said = answers
+            if self.asked.count(st.name) > before[st.name]:
+                said, self.now = then, began + 26
+            self.asked.append(st.name)
+            answer = said.get(st.name, answers.get(st.name, {"note": nowplaying.NOTHING}))
+            if isinstance(answer, Exception):
+                raise answer
+            return dict(answer)
+        before = {st.name: self.asked.count(st.name) for st in (self.one, self.two)}
+        self.now += 60
+        began = self.now
+        return poller.poll(self.store, [self.one, self.two], clock=lambda: self.now, ask=ask, second=0.01, **more)
+
+    def test_a_second_look_shows_and_logs_a_new_song(self):
+        self.says = {"One FM": song("Puppet"), "Two FM": song("Same")}
+        written, put = [], self.store.put_station
+        with mock.patch.object(self.store, "put_station", lambda **k: written.append(k["name"]) or put(**k)):
+            done = self.again({"One FM": song("Next")})
+        self.assertEqual(self.titles(), ["Puppet", "Next"])
+        self.assertEqual(self.entry()["heard"]["title"], "Next")
+        self.assertEqual(done["logged"], 3)
+        self.assertEqual(sorted(written), ["One FM", "One FM", "Two FM"])       # a card that did not change is left
+
+    def test_a_second_look_that_fails_changes_nothing(self):
+        self.says = {"One FM": song("Puppet")}
+        done = self.again({"One FM": OSError("no")})
+        item = self.store.station("One FM")
+        self.assertFalse(item["entry"]["stale"])
+        self.assertIsNone(item["health"]["failing_since"])
+        self.assertEqual(done["failed"], [])
+
+    def test_a_second_look_mends_a_first_that_failed(self):
+        self.says = {"One FM": song("Puppet")}
+        self.round()
+        self.says = {"One FM": OSError("no")}
+        self.again({"One FM": song("Puppet")})
+        item = self.store.station("One FM")
+        self.assertFalse(item["entry"]["stale"])
+        self.assertIsNone(item["health"]["failing_since"])
+
+    def test_only_the_song_that_is_on_gets_its_art_after_a_second_look(self):
+        self.says = {"One FM": song("Puppet")}
+        self.again({"One FM": song("Next")}, look=lambda found: f"https://example.org/{found.title}.jpg")
+        self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/Next.jpg")
+
+    def test_a_slow_second_look_leaves_time_for_the_art_of_those_that_take_turns(self):
+        turns = station("Turn FM", 3)
+        self.says = {"One FM": song("Puppet"), "Turn FM": song("Spun")}
+        looked = []
+
+        def ask(st):
+            if self.asked.count(st.name):
+                late.wait(5)
+            self.asked.append(st.name)
+            return dict(self.says[st.name])
+
+        def look(found):
+            looked.append(found.title)
+            if found.title == "Spun":
+                late.set()                          # only now may the second look end
+            return "https://example.org/a.jpg"
+        late = threading.Event()
+        with mock.patch.object(nowplaying, "spaced", lambda st: st.name == "Turn FM"):
+            poller.poll(self.store, [self.one, turns], clock=lambda: self.now, ask=ask, look=look, second=0.01)
+        self.assertEqual(sorted(looked), ["Puppet", "Spun"])
+        self.assertTrue(late.is_set())
+        for st in (self.one, turns):
+            self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
+
+    def test_who_is_never_asked_twice_in_a_round(self):
+        from onair.stations import STATIONS
+        once = {st.name.split()[0] for st in STATIONS if not nowplaying.may_look_twice(st)}
+        self.assertEqual(once, {"WXYC", "KXLU", "WMSE", "KALX", "WNXP"})
+        self.assertGreater(poller.SECOND_LOOK, nowplaying.STREAM_EVERY)
+
     def test_cover_art_is_found_after_the_cards_are_written_and_kept_for_everyone(self):
         self.says["One FM"] = self.says["Two FM"] = song("Puppet")
         looked = []

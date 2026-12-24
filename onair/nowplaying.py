@@ -691,7 +691,8 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
 STREAM_EVERY = 25       # seconds between two looks at a stream whose titles are read beside a feed: twice a minute
 SAME_TITLE = 0.85       # how alike two titles by one artist must be to be one song
 _LOOKED: Dict[str, Tuple[float, Optional[Info]]] = {}      # each of those streams: when it was last looked at, and what it said
-SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once
+SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most on the Mac, and never a second time at once
+ONCE = {"wxyc"}         # and the hosted poller, which looks twice in a round, asks these only the first time
 SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
 
 
@@ -708,6 +709,12 @@ def spaced(st: Station) -> bool:
 def reads_both(st: Station) -> bool:
     """Are the titles in this station's stream read beside its feed? `live.choose` settles which is right."""
     return st.trait("titles_from") == "stream"
+
+
+def may_look_twice(st: Station) -> bool:
+    """May the hosted poller ask this station a second time in its minute? Not at a site that spaces its
+    requests, nor where a new listener is played an advert."""
+    return st.feed not in ONCE and not spaced(st) and not waits_for_advert(st)
 
 
 def waits_for_advert(st: Station) -> bool:
@@ -794,7 +801,7 @@ def now_playing(st: Station) -> Info:
 
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
-    fails is then no failure, as long as the stream names a song."""
+    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error"."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -808,6 +815,7 @@ def now_playing(st: Station) -> Info:
         song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
         if not song:
             raise error
+        answer = {"feed_error": f"{type(error).__name__}: {error}"}
     return answer if song is None else {**answer, "stream": song}
 
 

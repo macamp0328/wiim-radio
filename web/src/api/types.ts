@@ -182,6 +182,8 @@ export interface NowAnswer {
   age: number;
   /** The server's clock. Measure song progress by this, not by the phone's. */
   now: number;
+  /** In how many seconds the server will have newer cards, so that a page asks then. */
+  next_look?: number;
   stations: Station[];
   devices?: Device[];
   switching?: Switching | null;

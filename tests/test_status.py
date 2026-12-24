@@ -86,10 +86,10 @@ class FeedHealthTests(unittest.TestCase):
         seen = []
         real = self.cache._note_health
 
-        def note(slot, at, info=None, error=None):
+        def note(slot, at, info=None, error=None, broken=""):
             entry = self.cache._entries.get(slot)
             seen.append((self.cache._lock.locked(), bool(entry and entry["stale"]), bool(error)))
-            real(slot, at, info=info, error=error)
+            real(slot, at, info=info, error=error, broken=broken)
         self.cache._note_health = note
         self.cache.refresh()
         self.error = OSError("down")

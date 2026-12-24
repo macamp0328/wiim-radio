@@ -183,8 +183,20 @@ class Asking(unittest.TestCase):
         np._LOOKED.clear()
         self.assertEqual(self.ask(down, {"return_value": "Marfa - Waco"})["stream"]["title"], "Waco")
         np._LOOKED.clear()
+        self.assertIn("no", self.ask(down, {"return_value": "Marfa - Waco"})["feed_error"])
+        np._LOOKED.clear()
         with self.assertRaises(OSError):
             self.ask(down, {"return_value": ""})
+
+    def test_a_feed_that_the_stream_stands_in_for_still_shows_as_failing(self):
+        well = live.settle_health(None, NOON, heard=fed(A))
+        ill = live.settle_health(well, NOON + 60, heard=A, broken="OSError: no")
+        ill = live.settle_health(ill, NOON + 120, heard=A, broken="OSError: no")
+        self.assertEqual((ill["good"], ill["failing_since"], ill["error"]), (NOON, NOON + 60, "OSError: no"))
+        entry = live.settle(None, NOON + 120, A, A)
+        self.assertEqual(live.health_row(named("WYEP"), entry, ill)["state"], "failing")
+        self.assertIsNone(live.settle_health(ill, NOON + 180, heard=fed(A))["failing_since"])
+        self.assertNotIn("feed_error", live.choose(named("WYEP"), None, {"feed_error": "x", "stream": A}, NOON)[0])
 
     def test_a_failing_feed_does_not_make_every_other_look_fail(self):
         clock, looks, st = [1000.0], [], named("The Current")

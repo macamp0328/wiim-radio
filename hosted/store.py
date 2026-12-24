@@ -235,15 +235,19 @@ class Store:
     # ---- what is on air, one item a station --------------------------------------
     def put_station(self, name: str, entry: dict, health: dict, on: Optional[dict] = None,
                     looked: Optional[float] = None, badges: Optional[list] = None,
-                    art: Optional[dict] = None, upto: Optional[dict] = None) -> None:
+                    art: Optional[dict] = None, upto: Optional[dict] = None,
+                    began: Optional[float] = None) -> None:
         """`entry` and `health` as `live.settle` and `live.settle_health` return them, and `on` as
         `live.on_and_next` does, kept here so that /api/now need not read the whole guide. `looked`
         is when the poller asked, whether or not the feed answered, and `badges` what
         `badges.station_badges` said, which the next round hands back to it. `art` is what the
         poller knows of cover art for the song in `entry`: its `key`, and the `url` found ("" for
         none) or how many `tries` at finding out have failed and how many found it `busy`. `upto` is
-        how far its log was kept for good when it was last out of the lineup (shelf.py)."""
+        how far its log was kept for good when it was last out of the lineup (shelf.py). `began` is when the
+        round that wrote it began, from which the API works out when the next cards are due."""
         item = {"entry": entry, "health": health, "on": on or {}, "looked": looked}
+        if began:
+            item["began"] = began
         if badges:
             item["badges"] = badges
         if art:
