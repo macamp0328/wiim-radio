@@ -21,6 +21,7 @@ him the picture and ask before building.
 | [Stop on every screen (#237)](237-stop-everywhere/README.md) | A the key that stays, B a bar, and pause | A, no pause. Built |
 | [On its side, and wide (#193)](193-on-its-side-and-wide/README.md) | Layouts, then the wireframes that settled it | One deck everywhere. Built |
 | [Recent songs (#241)](241-recent-songs/README.md) | A the paper, B only the key, C on the switch | Settled with #193. Built |
+| [Station stories (#321)](321-station-stories/README.md) | A a line on the paper, B a postcard, C a cassette insert | Not picked (24 Dec 2026) |
 
 - `README.md` in each folder has all the words and pictures. "I" and "my pick" there are the agent
   that drew it, and "you" is Miles.
