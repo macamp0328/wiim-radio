@@ -67,6 +67,7 @@ release.py              Thin root CLI shim -> tools.release
 runtests.py             Parallel test runner (one process per test file, ~10s)
 tests/                  Offline unittest suite (parallel-safe, must pass in a bare copy with no .git folder)
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
+docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 

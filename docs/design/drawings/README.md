@@ -9,6 +9,7 @@ him the picture and ask before building.
 
 | Folder | Options | Where it stood on 23 Dec 2026 |
 | --- | --- | --- |
+| [Who picks the music (#274)](274-who-picks/README.md) | A the line says it, B a mark on each key, C in the Guide | Not picked (24 Dec 2026) |
 | [Station colours (#228)](228-station-colours/README.md) | A only stations have colour, B the page goes dark, C the stations move | A. Built |
 | [Album sleeves (#239)](239-album-sleeves/README.md) | A the logo turns over, B the sleeve behind the radio, C taped to the paper | B. Built |
 | [Lettering (#242)](242-lettering/README.md) | What is on the page now, and three ways to go | Not picked |
