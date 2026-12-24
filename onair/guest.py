@@ -138,10 +138,14 @@ def once(job: str, every: float) -> bool:
     return False
 
 
-def rest(job: str, seconds: float) -> None:
-    """Leave `job` alone for a while. Kept in memory only."""
+def rest(job: str, seconds: float, everyone: bool = False) -> None:
+    """Leave `job` alone for a while. `everyone` has the hosted functions that start in that time leave
+    it alone too."""
     with _lock:
         _resting[job] = time.monotonic() + seconds
+    store = _store
+    if everyone and store:
+        _share(f"The {job}", lambda: store.put_off(job, seconds))
     if seconds > 0:
         print(f"The {job}: left alone for {round(seconds / 60)} min.", flush=True)
 

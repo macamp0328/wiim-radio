@@ -165,7 +165,7 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
                 said = r.read(length).decode("utf-8", "replace")
                 if sit_through and OPENING_ADVERT in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
-                        guest.rest(job, ADVERT_EVERY)
+                        guest.rest(job, ADVERT_EVERY, everyone=True)
                         raise AdvertAgain()
                     in_advert = True
                     continue

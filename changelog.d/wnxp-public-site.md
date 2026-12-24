@@ -6,3 +6,5 @@
   programme, for half an hour at most.
 - Changed: the public site sets off fewer of those adverts: never two within half an hour just because it
   was updated.
+- Changed: when WNXP plays an advert that On Air did not expect, its songs stay away for half an hour, on
+  the Mac too. It used to try again after ten minutes, which set off another advert each time.
