@@ -49,6 +49,7 @@ class Stream:
 
 class Clock:
     now = NOW
+    lag = 0.0
 
     def time(self):
         return self.now
@@ -86,7 +87,7 @@ class Evening(unittest.TestCase):
         """A round each minute. Returns the share of them that ended with a song on the card."""
         right = 0
         for minute in range(first, last):
-            self.clock.now = NOW + minute * 60
+            self.clock.now = NOW + minute * 60 + self.clock.lag
             if minute in deploys:
                 self.new_instance()
             poller.poll(self.store, [ST], clock=self.clock.time)
@@ -119,6 +120,19 @@ class Evening(unittest.TestCase):
         self.stream.last.clear()                                        # the stream forgets who we are
         self.minutes(20, 60, deploys=(35,))
         self.assertEqual([round((at - NOW) / 60) for at in self.stream.adverts], [0, 20, 51])
+
+    def test_an_advert_nobody_expected_costs_one_half_hour_and_not_the_next_too(self):
+        # the wait of an instance that lives on ends after the table's: were it the other way round, the go it then
+        # has would be refused, for another half hour, and so on for as long as it lives
+        for late in (0, 0.4, 0.9):                                      # rounds do not start on the whole second
+            with self.subTest(late=late):
+                self.setUp()
+                self.clock.lag = late
+                self.minutes(0, 20)
+                self.stream.last.clear()
+                self.minutes(20, 180)
+                self.assertEqual(len(self.stream.adverts), 3)
+                self.assertEqual(self.minutes(180, 200), 1)
 
 
 if __name__ == "__main__":
