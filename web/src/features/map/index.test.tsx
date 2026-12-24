@@ -392,6 +392,26 @@ describe('Santa hats (#279)', () => {
   });
 });
 
+describe('faces (#365)', () => {
+  const chips = (c: HTMLElement) => [...c.querySelectorAll('.map-chip')];
+  const singing = (c: HTMLElement) =>
+    chips(c)
+      .filter((chip) => chip.querySelector('[data-sing]'))
+      .map((chip) => chip.getAttribute('data-chip'));
+
+  it('draws each station as its screensaver face, its letters under it', () => {
+    const { container } = show(sampleSet('house'));
+    for (const chip of chips(container)) {
+      expect(chip.querySelector('.saver-face [data-head]')).not.toBeNull();
+      expect(chip.querySelector('.map-chip-tag')?.textContent).not.toBe('');
+    }
+  });
+
+  it('has only the face on air sing', () => {
+    expect(singing(show(sampleSet('house')).container)).toEqual(['7']);
+  });
+});
+
 describe('listener numbers (#278)', () => {
   const counts = (c: HTMLElement) =>
     [...c.querySelectorAll('.map-count')].map((n) => [

@@ -33,7 +33,6 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/keys/keys.css | .stkey-mark[data-len="3"] | font-size: 8px',
     'features/keys/keys.css | .key.stkey .stkey-mark[data-len="3"] | font-size: 6.5px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-mark | font-size: calc(var(--logo-most) * 0.38)',
-    'features/map/map.css | .map-chip-face | font: 400 10px / 1 var(--font-name)',
     'features/screensaver/screensaver.css | .well.saver-logo[data-tone="white"] | font: 400 11px / 1 var(--font-name)',
     'features/strip/strip.css | .well.strip-logo[data-tone="white"] | font: 400 calc(var(--box) * 0.36) / 1 var(--font-name)',
   ],

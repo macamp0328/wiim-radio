@@ -169,76 +169,115 @@
   text-anchor: middle;
 }
 
-/* A 40 px tap box round a 28 px face. */
+/*
+ * A station is its screensaver face (faces/) with its letters in a tag under it (#365), in a 40 px
+ * tap box. The face on air, or being tuned in, is bigger and overhangs the box.
+ *
+ * The chips are no layers of their own: every face, hats and all, is under every station's letters
+ * and number (z-index 1 and 2 under 3), so that no neighbour can cover a name.
+ */
 .map-chip {
+  --face: 32px;
   position: absolute;
-  z-index: 2;
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: var(--tap-min);
   height: var(--tap-min);
   margin: -20px 0 0 -20px;
   padding: 0;
-  place-items: center;
   border: 0;
   border-radius: 11px;
   background: none;
+  color: var(--ink);
   cursor: pointer;
+}
+
+.map-chip[data-state="playing"],
+.map-chip[data-state="tuning"] {
+  --face: 46px;
 }
 
 .map-chip-face {
   position: relative;
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: var(--border-mid) solid var(--ink);
-  border-radius: 8px;
-  background: var(--well-white);
-  color: var(--st-deep);
-  box-shadow:
-    0 4px 0 -1px var(--st-side),
-    0 4px 0 1px var(--ink);
-  font: 400 10px / 1 var(--font-name);
+  z-index: 1;
+  flex: none;
+  width: var(--face);
+  height: var(--face);
   transition: transform 0.12s;
+}
+
+/* Over the screensaver's own size for a face, which is its window's. */
+.map-chip .saver-face {
+  --face-line: 2px;
+  width: var(--face);
+  filter: drop-shadow(0 2px 0 var(--drop));
+}
+
+.map-chip[data-state="playing"] .map-chip-face,
+.map-chip[data-state="tuning"] .map-chip-face {
+  z-index: 2;
 }
 
 .map-chip:active .map-chip-face {
   transform: translateY(3px);
 }
 
-.map-chip[data-state="playing"],
-.map-chip[data-state="tuning"] {
-  z-index: 3;
+/* On air: a white disc ringed in the station's neon. Tuning in: a dashed ring that turns. */
+.map-chip-ring {
+  position: absolute;
+  inset: 1px;
+  display: none;
+  border-radius: 50%;
 }
 
-.map-chip[data-state="playing"] .map-chip-face,
-.map-chip[data-state="tuning"] .map-chip-face {
-  width: 38px;
-  height: 38px;
-  border-width: var(--border);
-  border-radius: 11px;
-  font-size: var(--size-key-small);
+.map-chip[data-state="playing"] .map-chip-ring {
+  display: block;
+  background: var(--well-white);
   box-shadow:
     0 0 0 var(--border) var(--st-neon),
     0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
 }
 
-.map-chip[aria-disabled="true"] .map-chip-face {
-  opacity: 0.6;
+.map-chip[data-state="tuning"] .map-chip-ring {
+  display: block;
+  border: var(--border) dashed var(--ink);
+  background: var(--well-white);
+  animation: map-hunt 1.6s linear infinite;
+}
+
+.map-chip-tag {
+  position: absolute;
+  z-index: 3;
+  top: calc(20px + var(--face) / 2 - 5px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 2px;
+  border: var(--border-fine) solid var(--ink);
+  border-radius: 5px;
+  background: var(--well-white);
+  font: var(--type-key-small);
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+/* Cannot play: grey and faded, face and letters. */
+.map-chip[aria-disabled="true"] .map-chip-face,
+.map-chip[aria-disabled="true"] .map-chip-tag {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 /*
- * How many are listening (#278): the keys' listener bubble, made smaller. It hangs off the face's bottom
- * right corner, clear of the letters above and of the hat on top.
+ * How many are listening (#278): the keys' listener bubble, made smaller. It stands by the face,
+ * where dressing.ts finds it room.
  */
 .map-count {
   position: absolute;
-  top: 26px;
-  left: 27px;
+  z-index: 3;
   box-sizing: border-box;
-  min-width: 15px;
   height: 15px;
-  padding: 0 3px;
+  padding: 0;
   border: var(--border-fine) solid var(--ink);
   border-radius: 8px;
   background: var(--key-cream);
@@ -247,22 +286,6 @@
   line-height: 12px;
   text-align: center;
   pointer-events: none;
-}
-
-.map-chip[data-state="playing"] .map-count,
-.map-chip[data-state="tuning"] .map-count {
-  top: 31px;
-  left: 32px;
-}
-
-.map-chip .map-count[data-side="left"] {
-  right: 27px;
-  left: auto;
-}
-
-.map-chip[data-state="playing"] .map-count[data-side="left"],
-.map-chip[data-state="tuning"] .map-count[data-side="left"] {
-  right: 32px;
 }
 
 .key.map-saver {
@@ -328,6 +351,12 @@
   gap: 9px;
   height: 46px;
   font-size: var(--size-name);
+}
+
+@keyframes map-hunt {
+  to {
+    rotate: 360deg;
+  }
 }
 
 @keyframes map-draw {
