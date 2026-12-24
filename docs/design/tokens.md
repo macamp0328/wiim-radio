@@ -94,7 +94,7 @@ picked "B, and the pen is for people" on 24 Dec 2026).
 | --- | --- | --- | --- |
 | Round: Bagel Fat One | Lettering moulded on a radio | Names, headings, and every word you press | Sentences |
 | Display: VT323 | The radio's little screen | What comes in and what it knows: songs, times, places, state. Ordinary small letters, never under 15 px | Anything you press |
-| Pen: Caveat (600, 700) | A person who listened and wrote it down | The paper sheets, and people: the artist on air, the DJ in the Guide, who is choosing the music | The machine's own state. A hint or notice written on a paper sheet stays in the sheet's pen |
+| Pen: Caveat (600, 700) | A person who listened and wrote it down | People's names (the artist on air, the DJ in the Guide, who is choosing the music) and the written lists of songs: Last 10, and Saved songs on the same paper | Notices, hints, errors, empty lists and stories, even on a paper sheet |
 
 All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
 no outside host for anything.
@@ -114,9 +114,12 @@ the shared parts" shows each one):
 | `readout` | 15 | Song boxes, times, places, tags |
 | `paper-title` | 24 | The top of a sheet of paper |
 | `paper-song` | 20 | A song on paper |
-| `paper-letter` | 20 | A letter on paper (the note in the bottle) |
-| `paper-note` | 17 | An artist, a DJ, a time or a hint |
+| `paper-note` | 17 | An artist, a DJ or a time |
 | `person` | 21 | The artist on air |
+
+**Handwriting is only for people's names and the Last 10** (Miles, 24 Dec 2026), and Saved songs, the
+same kind of list. The note in the bottle and every notice on paper are in plain letters. The test
+lists every rule that may write in the pen.
 
 `web/src/theme/type.test.ts` fails on a size or a face set any other way. Its list of exceptions,
 each with its reason: the letters that stand in for a logo, a station key's name, city and song (sized

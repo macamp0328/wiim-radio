@@ -4,7 +4,7 @@
 export const FACES = [
   { face: 'name', title: 'Round letters: what is moulded on the radio' },
   { face: 'label', title: 'Display letters: what the radio reports' },
-  { face: 'hand', title: 'The pen: a person, and what they write or say' },
+  { face: 'hand', title: "The pen: people's names, and the written lists of songs" },
 ] as const;
 
 /** [style, size token, face, job, words to show it with] */
@@ -25,7 +25,6 @@ export const TEXT_STYLES = [
     'Saved, from every station',
   ],
   ['paper-song', 'paper-song', 'hand', 'A song on paper', 'Static on the Porch'],
-  ['paper-letter', 'paper-song', 'hand', 'A letter on paper', 'Picked by somebody who loves it'],
-  ['paper-note', 'paper-note', 'hand', 'An artist, a DJ, a time or a hint', 'Juniper & Tin'],
+  ['paper-note', 'paper-note', 'hand', 'An artist, a DJ or a time', 'Juniper & Tin'],
   ['person', 'person', 'hand', 'The artist on air', 'Wyclef Jean'],
 ] as const;

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { type Device, leaderOf, needsLook, type StatusAnswer, useOnAir } from '../../api';
 import { Key, Led, Panel } from '../../theme';
+import { sentence } from '../../theme/sentence';
 import { canBeBroughtUpToDate, type Said, useBringUpToDate } from './useBringUpToDate';
 import { behindWords, firmwareWords, streamerLine, volumeWords } from './words';
 
@@ -33,7 +34,7 @@ function Behind({ device, armed, writing, locked, onTap, onLeave }: FixProps) {
     <div className="status-box">
       <p className="status-box-title">{behindWords(presets.behind, presets.of)}</p>
       {presets.lines.map((line) => (
-        <p key={line}>{line}</p>
+        <p key={line}>{sentence(line)}</p>
       ))}
       {canBeBroughtUpToDate(device) ? (
         <>
@@ -66,7 +67,7 @@ function Outcome({ said }: { said: Said }) {
   return (
     <p className="status-box" data-tone={said.ok ? 'ok' : 'hold'}>
       <span>
-        {said.text}
+        {sentence(said.text)}
         {said.backup ? (
           <>
             {' '}
@@ -121,7 +122,7 @@ export function Streamers({ status, held }: { status: StatusAnswer; held?: HeldK
                 <div className="status-box" data-tone="bad">
                   <p>{firmware.text}</p>
                   {firmware.problems.map((problem) => (
-                    <p key={problem}>{problem}</p>
+                    <p key={problem}>{sentence(problem)}</p>
                   ))}
                 </div>
               ) : null}

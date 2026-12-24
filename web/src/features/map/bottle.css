@@ -93,8 +93,7 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: var(--radius-small);
   background: var(--paper);
-  font: var(--type-paper-letter);
-  line-height: 1.2;
+  font: var(--type-talk);
 }
 
 /* Focus comes here to be scrolled and read, not pressed: no ring round the whole note. */

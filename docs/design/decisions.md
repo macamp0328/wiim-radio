@@ -597,3 +597,6 @@ listener's place on the map, the long-press hint); those answers are in sections
 - **Miles picked "B, and the pen is for people."** Round letters are every word you press, display
   letters are what the radio reports, in ordinary small letters and never under 15 px, and a person
   who stands by name is handwritten. The styles and their jobs are in [`tokens.md`](tokens.md#type).
+- **Then, on the pictures: handwriting is only for people's names and the Last 10** (and Saved
+  songs, the same kind of written list). The note in the bottle, the line about holding a station
+  key, and every other notice on paper are in plain letters.

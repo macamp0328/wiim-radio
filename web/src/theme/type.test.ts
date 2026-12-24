@@ -73,6 +73,25 @@ const EXCEPTIONS: Record<string, string[]> = {
   ],
 };
 
+/** Every rule that may write in the pen: a person's name, or a line of a written list of songs. */
+const PEN: string[] = [
+  'features/guide/guide.css | .guide-who, .guide-with',
+  'features/last10/last10.css | .last10-sub',
+  'features/last10/last10.css | .last10-title',
+  'features/last10/last10.css | .last10-when',
+  'features/last10/last10.css | .sheet-body .last10-head',
+  'features/last10/last10.css | .slip',
+  'features/saved/saved.css | .saved-title',
+  'features/saved/saved.css | .saved-when',
+  'features/saved/saved.css | .saved-who',
+  'features/screensaver/screensaver.css | .saver-lines .saver-who',
+  'features/screensaver/screensaver.css | .saver-words .saver-hand',
+  'features/strip/strip.css | .strip-artist',
+  'theme/parts.css | .paper',
+  'theme/parts.css | .paper-title',
+  'theme/parts.css | .sheet',
+];
+
 interface Found {
   line: string;
 }
@@ -131,5 +150,18 @@ describe('lettering', () => {
         face === 'label' ? 15 : 13,
       );
     }
+  });
+
+  // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved
+  // songs, the same kind of written list). Never for a notice, a hint or a story.
+  it('keeps the pen to names and the written lists', () => {
+    const pen = files('.css')
+      .filter((f) => !/bench\.css$|fonts\.css$|tokens\.css$/.test(f))
+      .flatMap((file) =>
+        [...read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+          .filter(([, , body]) => /var\(--(type-paper-|type-person|font-hand)/.test(body as string))
+          .map(([, selector]) => `${file} | ${(selector as string).trim().replace(/\s+/g, ' ')}`),
+      );
+    expect(pen.sort()).toEqual([...PEN].sort());
   });
 });

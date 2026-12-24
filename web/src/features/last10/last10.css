@@ -30,8 +30,7 @@
 
 .last10-said {
   padding: 10px 0 6px;
-  font: var(--type-paper-letter);
-  line-height: 1.15;
+  font: var(--type-talk);
 }
 
 /* An empty line takes no room, but stays in the page for screen readers. */
@@ -159,8 +158,7 @@
 .last10-hint {
   padding: 9px 0 2px;
   color: var(--ink-soft);
-  font: var(--type-paper-note);
-  line-height: 1.15;
+  font: var(--type-talk);
   text-align: center;
 }
 

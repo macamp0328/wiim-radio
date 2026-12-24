@@ -144,6 +144,15 @@
   }
 }
 
+/* A notice, not somebody's writing: plain letters on the paper (docs/design/tokens.md, "Type"). */
+.paper.player-gone {
+  font: var(--type-talk);
+}
+
+.player-gone .paper-title {
+  font: var(--type-title);
+}
+
 .player-joke {
   margin: 8px 0 0;
   text-wrap: balance;

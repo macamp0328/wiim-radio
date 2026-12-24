@@ -218,7 +218,6 @@
   paint-order: stroke;
   font: var(--type-readout);
   text-anchor: middle;
-  text-transform: uppercase;
 }
 
 /* A station: a 40 px tap box (more on a big map) round a little face. Lines grow with the face. */

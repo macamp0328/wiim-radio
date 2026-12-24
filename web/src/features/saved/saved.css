@@ -197,8 +197,7 @@
 .saved-problem {
   margin: 2px 0 0 53px;
   color: var(--hand-red);
-  font: var(--type-paper-note);
-  line-height: 1.05;
+  font: var(--type-talk);
   overflow-wrap: anywhere;
 }
 
@@ -209,8 +208,7 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: 10px 0;
-  font: var(--type-paper-letter);
-  line-height: 1.15;
+  font: var(--type-talk);
 }
 
 .saved-reason {

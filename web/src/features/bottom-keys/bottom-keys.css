@@ -14,6 +14,20 @@
   white-space: nowrap;
 }
 
+/* "Last 10" is the longest word down there: its key takes a little more, so the word has air. */
+.bottom-keys > .key.bk-last10 {
+  flex-basis: 14px;
+  word-spacing: -1px;
+}
+
+/* On a narrow phone the room comes from between the keys. */
+@media (max-width: 379px) {
+  .bottom-keys {
+    gap: 4px;
+    padding-inline: 0;
+  }
+}
+
 /* Save and Share, wherever they sit. The doubled class beats the key's own sizes. */
 .key.bk-deck {
   height: 46px;

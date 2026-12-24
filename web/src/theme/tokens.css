@@ -145,7 +145,7 @@
   --size-paper-title: 24px; /* the top of a sheet of paper */
   --size-person: 21px; /* the artist on air */
   --size-title: 20px; /* a heading inside a sheet or a box */
-  --size-paper-song: 20px; /* a song on paper, and a letter on it */
+  --size-paper-song: 20px; /* a song on paper */
   --size-name: 17px; /* a station, the song on air, a row, a wide key */
   --size-talk: 17px; /* a sentence */
   --size-paper-note: 17px; /* an artist, a DJ, a time or a hint on paper */
@@ -163,7 +163,6 @@
   --type-readout: 400 var(--size-readout) / 1 var(--font-label);
   --type-paper-title: 700 var(--size-paper-title) / var(--lh-hand-clip) var(--font-hand);
   --type-paper-song: 700 var(--size-paper-song) / var(--lh-hand-clip) var(--font-hand);
-  --type-paper-letter: 600 var(--size-paper-song) / var(--lh-hand-clip) var(--font-hand);
   --type-paper-note: 600 var(--size-paper-note) / var(--lh-hand-clip) var(--font-hand);
   --type-person: 600 var(--size-person) / 1 var(--font-hand);
 
