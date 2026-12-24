@@ -3,7 +3,7 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
-from onair import live, picking
+from onair import live, nowplaying, picking
 from onair.stations import STATIONS
 from lineup import named
 
@@ -96,6 +96,23 @@ class CardHosts(unittest.TestCase):
 
     def test_a_guess_from_last_week_is_no_grounds(self):
         self.assertNotIn("picks", self.card("KEXP", host="DJ Riz", usual=True))
+
+    def test_a_feed_s_own_show_loses_the_name_too(self):
+        page = ('<div class="playlist-block onair"><h3 class="show-title">Freeform</h3>'
+                '<p class="dj-name">With {}</p></div>')
+        station = named("KALX")
+        for dj, show in (("Rotating DJ", "Freeform"), ("Sunspot", "Freeform with Sunspot")):
+            answer = lambda _, dj=dj: nowplaying.parse_spinitron(page.format(dj), "America/Los_Angeles", self.AT)
+            with mock.patch.dict(nowplaying.FEEDS, {station.feed: answer}):
+                told = nowplaying.ask_feed(station)
+            self.assertEqual(told["title"], show)     # between songs, this is the big line
+        self.assertEqual(picking.people_show("KALX 90.7", "Rotating DJ"), "")
+        self.assertEqual(picking.people_show("KALX 90.7", "Campus Podcasts"), "Campus Podcasts")
+
+    def test_festive_music_is_no_host_but_a_trainee_is_a_person(self):
+        self.assertEqual(said("The Current", "Morning Show", "Festive Music"), picking.UNKNOWN)
+        self.assertEqual(said("KALX 90.7", "FREEFORM", "DJ Trainee"), picking.PERSON)
+        self.assertEqual(said("KALX 90.7", "FREEFORM", "Rotating DJ"), picking.PERSON)
 
     def test_the_guides_own_show_is_not_changed(self):
         show = {"title": "Holiday Music Mixer", "host": "Festive Music", "start": self.AT - 60, "end": self.AT + 60}

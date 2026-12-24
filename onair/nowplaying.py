@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from onair import guest
+from onair import guest, picking
 from onair.stations import Station
 from onair.traits import SOMETIMES, YES
 
@@ -822,6 +822,10 @@ def now_playing(st: Station) -> Info:
 def ask_feed(st: Station) -> Info:
     """What the station's feed says, with its times as the house hears them."""
     info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
+    if info.get("show"):        # a feed's DJ may be no one's name, as a guide's host may (picking.py)
+        info["show"] = picking.people_show(st.name, info["show"])
+        if not info["show"]:
+            del info["show"]
     if not info.get("title") and not info.get("note"):
         if info.get("show"):      # between songs: show the programme instead of nothing
             info = _between_songs(info["show"])

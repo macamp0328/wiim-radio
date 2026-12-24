@@ -13,7 +13,8 @@ name missing from a schedule does not say so. Where a record cannot tell, the an
 and so it is for a station with no record and for a record older than a year.
 
 A guide's "host" is now and then no person's name ("Festive Music", "Rotating DJ"): a record lists
-those under `not_people`, and `people_only` keeps them off the cards.
+those under `not_people`, and `people_only` (the guide's shows) and `people_show` (a feed's own) keep
+them off the cards.
 
 Records are dated, and are read again by hand (the document says how). A renamed talk programme
 or unnamed hour must be changed here. Standard library only.
@@ -57,7 +58,7 @@ RECORDS: Dict[str, Picks] = {
     "WWOZ 90.7": _read(NAMED, nobody=("overnight music -",)),
     "WFMT 98.7": _read(NEVER),
     "WXYC 89.3": _read(HOSTED),
-    "The Current": _read(HOSTED, nobody=("holiday music mixer",), not_people=("Festive Music",)),
+    "The Current": _read(HOSTED, nobody=("holiday music mixer", "festive music"), not_people=("Festive Music",)),
     "WKCR 89.9": _read(NEVER, talk=("News and Arts",)),
     "WUNC 91.5": _read(NEVER, talk=(
         "1A", "All Things Considered", "BBC Newshour", "BBC World News", "Due South", "Embodied",
@@ -85,12 +86,29 @@ def people_only(name: str, show: Mapping[str, Any], records: Mapping[str, Picks]
     """A copy of the guide's `show` for the station called `name`, its host left out as far as it is not
     a person's name. Ask `now` about the show as the guide gave it, not about this."""
     shown = dict(show)
-    record = records.get(name)
-    if record and shown.get("host"):
-        host = ", ".join(part for part in shown.pop("host").split(", ") if part not in record.not_people)
+    if shown.get("host"):
+        host = _people(records.get(name), shown.pop("host"))
         if host:
             shown["host"] = host
     return shown
+
+
+def people_show(name: str, show: str, records: Mapping[str, Picks] = RECORDS) -> str:
+    """A feed's own words for the show on air ("Freeform with Rotating DJ"), less a host that is not a
+    person's name. "" when they were no more than such a name; a talk programme's name stands."""
+    record = records.get(name)
+    if record and show in record.not_people and show not in record.talk_hosts:
+        return ""
+    title, joined, host = show.rpartition(" with ")
+    if not joined:
+        return show
+    host = _people(record, host)
+    return f"{title} with {host}" if host else title
+
+
+def _people(record: Optional[Picks], host: str) -> str:
+    """`host`, a name or several with commas between, less those the record lists as no person's."""
+    return ", ".join(part for part in host.split(", ") if not record or part not in record.not_people)
 
 
 def now(name: str, show: Optional[Mapping[str, Any]], today: date,
