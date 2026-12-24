@@ -280,6 +280,7 @@
 
   .guide-list-hours .guide-hour {
     top: 6px;
+    padding-left: 3px; /* or the last "12 AM" of the narrowest column is cut */
   }
 
   .guide-list-hours .guide-now-dot {

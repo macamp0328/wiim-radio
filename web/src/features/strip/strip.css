@@ -236,7 +236,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 16px;
+  min-height: var(--size-readout);
 }
 
 .strip-bar {

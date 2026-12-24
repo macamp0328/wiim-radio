@@ -93,7 +93,7 @@ picked "B, and the pen is for people" on 24 Dec 2026).
 | Face | What it stands for | Used for | Not for |
 | --- | --- | --- | --- |
 | Round: Bagel Fat One | Lettering moulded on a radio | Names, headings, and every word you press | Sentences |
-| Display: VT323 | The radio's little screen | What comes in and what it knows: songs, times, places, state. Ordinary small letters, never under 15 px | Anything you press |
+| Display: VT323 | The radio's little screen | What comes in and what it knows: songs, times, places, state. Ordinary small letters, never under 17 px | Anything you press |
 | Pen: Caveat (600, 700) | A person who listened and wrote it down | People's names (the artist on air, the DJ in the Guide, who is choosing the music and the host named with a show) and the written lists of songs: Last 10, and Saved songs on the same paper | Notices, hints, errors, empty lists and stories, even on a paper sheet |
 
 All three are free to bundle (SIL Open Font License). The real page serves them itself and asks
@@ -111,7 +111,7 @@ the shared parts" shows each one):
 | `key` | 15 | A name on a station key, a medium key |
 | `key-small` | 13 | A word on a small key, a show in the Guide |
 | `talk` | 17 | A sentence |
-| `readout` | 15 | Song boxes, times, places, tags |
+| `readout` | 17 | Song boxes, times, places, tags |
 | `paper-title` | 24 | The top of a sheet of paper |
 | `paper-song` | 20 | A song on paper |
 | `paper-note` | 17 | An artist, a DJ or a time |
@@ -121,15 +121,20 @@ the shared parts" shows each one):
 same kind of list. The note in the bottle and every notice on paper are in plain letters. The test
 lists every rule that may write in the pen.
 
-`web/src/theme/type.test.ts` fails on a size or a face set any other way. Its list of exceptions,
+`web/src/theme/type.test.ts` fails on a size, a face, a line height or a letter spacing set any other way. Its list of exceptions,
 each with its reason: the letters that stand in for a logo, a station key's name, city and song (sized
 from the room), the screensaver (it grows with the window) and its two music notes, the A A of the
-size key, and the password's dots. A few tags stay in capitals: the quality plate, a saved song's
+size key, the password's dots, and lines as high as the bubble or the ruled paper they stand in. A few tags stay in capitals: the quality plate, a saved song's
 badge, the Guide's clock and the screensaver's city, date and ticker.
 
 **Line heights.** Text that is cut to its box (an ellipsis, a line clamp) loses its tails and
 accents unless its line is tall enough: 1.32 for Bagel Fat One, 1.16 for VT323, 1.2 for Caveat
-(`--lh-name-clip`, `--lh-label-clip`, `--lh-hand-clip`). Text that is never cut may sit tighter.
+(`--lh-name-clip`, `--lh-label-clip`, `--lh-hand-clip`). Text that is never cut may sit tighter:
+a plain 1 for one line, `--lh-wrap` (1.1) for a few words over two, `--lh-name-wrap` (1.15) for the same in round
+letters, `--lh-easy` (1.2) for whole sentences, and `--lh-roomy` (1.4) for a line that lends room to a taller neighbour.
+
+**Room between letters** is the font's own, but for ON AIR (`--ls-sign`, 0.05em) and the song on air
+(`--ls-name`, 0.04em), whose round letters run together at that size.
 
 **While a font loads.** Bagel Fat One and VT323 come inside the style sheet, and the page waits the
 few milliseconds it takes to read them, so no word is ever drawn in another font first. The
@@ -146,12 +151,12 @@ Current is TC, 104.5 Dave FM is DFM). One rule, `stationMark()`, for the keys, t
 | --- | --- |
 | Phone screen | 390 by 844, padding 10 px 12 px, 14 px between rows |
 | Header | 56 px high: the sign (126 by 44, radius 9, 27 px letters), the More key (42 px high), the switch |
-| Station key | 106 px high, border 3 px ink, radius 14; three columns, 7 px apart and at least 20 px down (see "The row that peeks in") |
+| Station key | 114 px high (46, and four times the display letters), border 3 px ink, radius 14; three columns, 7 px apart and at least 20 px down (see "The row that peeks in") |
 | Key at rest | Deep, a station key: a 17 px side, the first 8 px of it the bright lip; the outline round both; a soft shadow under it, `0 27px 12px`; light on the top edge, 3 px; shade at the foot of the face, 4 px |
 | Key while pressed | The face goes down 12 px, in 0.07 s (4 px on the low and flat keys) |
 | Key latched (playing) | The face stays down 12 px (the sketch: 13, which left the foot of the key 2 px too low), its top 7 px in shade |
 | Key faded (cannot be pressed now) | Pale plastic and soft ink, not see-through: with no speakers on the whole deck looks like this, and what each station plays still has to be read |
-| Song box | 47 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 15 px type on 15 px lines. A text with nothing under it (a feed's note, a programme with no host) has all three. 62 px and three lines of song at the page heights where that keeps the rows close |
+| Song box | 53 px high on every key: two lines for the song (clamped), one for the artist (ellipsis), 17 px type on 17 px lines. A text with nothing under it (a feed's note, a programme with no host) has all three. 70 px and three lines of song (a key of 131) at the page heights where that keeps the rows close |
 | Logo square | 24 px on a key, radius 7; 50 px in the strip, radius 12; border 2 px. The inside corner is 22% of the inside width, the corner an app icon is drawn with, so a logo with corners of its own nests |
 | Key lamp | 10 px circle, border 2 px; red with `0 0 10px 3px` glow when playing |
 | Listener bubble | 22 px high, cream, border 2 px, at the key's top right corner (the Christmas tree has the top left) |
@@ -183,7 +188,7 @@ hold it, and it keeps its open mouth.
 
 ### The listener number by a station
 
-On the map and the screensaver: the key's listener bubble made smaller, 15 px (more on a big
+On the map and the screensaver: the key's listener bubble made smaller, 17 px (more on a big
 screensaver map), at a bottom corner of the chip or face, under the letters or eyes. The right
 corner, or the left where a neighbour, a hat, the edge or the Screensaver key is in the way
 (`features/map/counts.ts`). It does not move and takes no taps.
@@ -191,13 +196,14 @@ corner, or the left where a neighbour, a hat, the edge or the Screensaver key is
 ### The row that peeks in
 
 The row cut by the foot of the tray is the only sign that there is more, so the cut is chosen. A key
-is cut under its name (34.5 px down; only on short pages, since a key that is down stands 12 px lower), under its city (48.5), or between two lines of its song box (68,
-83, and 98 where the box has three lines of song), never through text, an edge or its foot. The rows
+is cut under its name (34.5 px down; only on short pages, since a key that is down stands 12 px lower), under its city (50.1), or between two lines of its song box (71.2,
+88.2, and 105.2 where the box has three lines of song), never through text, an edge or its foot. The rows
 move apart by the least that brings one of those to the tray's foot. CSS works it out
 (`features/keys/keys.css`) from `--tray-h`, the room the shell says the tray has **while the strip is
 open** (`shell/shell.css`). The rows keep that spacing when the strip is shorter, so nothing moves
 when a station starts or stops (#189). Where the stations do not all fit, the tray then grows only as
-far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
+far as its last clean cut, and the rest of the strip's room stays faceplate above the strip. The heights and cuts are worked out from `--size-readout`; the
+page heights that choose the extra line of song (media queries) are not, and move by hand with it. **Whoever changes the height of the header, the strip, the bottom keys or a gap changes it there.**
 
 ### Bigger keys, on a dial
 
@@ -246,17 +252,17 @@ eye. The light lies under the neighbouring keys and never on them, and it does n
 
 ### The key on a wide window
 
-138 px high: under the city, 15 px, the show on now without its host; and three lines of song. The
+150 px high: under the city, 17 px, the show on now without its host; and three lines of song. The
 show line stays empty where the song box already names the show. Only where the window is 1020 px wide
-and 860 high, or 900 wide and 1040 high; a smaller one keeps the phone's key, so no station is pushed
-out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
+and 920 high, or 900 wide and 1100 high; a smaller one keeps the phone's key, so no station is pushed
+out of sight. Its row is cut 34.5, 69.3, 90.5, 107.5 or 124.5 px down.
 
 ### A phone on its side
 
 From 560 px wide and up to 480 px high the deck is on the left and a column of 300 to 400 px on the
 right, the strip at its top and the Guide list under it. The stations are one row that slides
-sideways, a little over four keys in view. Keys are 106 px high, 121 (three lines of song) from
-312 px of page height, and 138 (with the show) from 340.
+sideways, a little over four keys in view. Keys are 114 px high, 131 (three lines of song) from
+312 px of page height, and 150 (with the show) from 340.
 
 Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
 narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city and the quality out.

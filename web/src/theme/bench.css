@@ -11,7 +11,7 @@
 
 .demo-station {
   width: 100%;
-  height: 110px;
+  height: 122px;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
@@ -56,6 +56,7 @@
 
 .demo-song > span:first-child {
   display: -webkit-box;
+  overflow-wrap: anywhere;
   overflow: hidden;
   --may-cut: ellipsis;
   -webkit-box-orient: vertical;
@@ -91,7 +92,7 @@
   flex: 1;
   height: 46px;
   padding: 0;
-  font-size: var(--size-readout);
+  font-size: var(--size-key-small);
 }
 
 .demo-bottom > .key:first-child {
