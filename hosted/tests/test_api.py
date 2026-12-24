@@ -11,7 +11,7 @@ import urllib.request
 from unittest import mock
 
 from hosted import api, local, poller, store
-from onair import history, live, nowplaying, schedule
+from onair import history, live, nowplaying, picking, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
 
@@ -228,6 +228,19 @@ class Reads(Base):
         self.assertEqual((answer["now"], answer["ready"]), (NOW, True))
         self.assertEqual(answer["stations"][0], {"slot": 1, "name": "One FM", "state": "ok", "scraped": False,
                                                  "shows": [show]})
+
+    def test_the_guide_names_only_hosts_who_are_people(self):
+        self.one = station(1, "KALX 90.7", guide="stand-in")
+        show = {"title": "FREEFORM", "start": NOW - 100, "end": NOW + 100, "host": "DJ Trainee"}
+        other = {"title": "Sonic Sounds", "start": NOW + 100, "end": NOW + 200, "host": "DJ Giant"}
+        self.store.put_guide("KALX 90.7", {"shows": [show, other], "tried": NOW, "good": NOW, "error": ""})
+        with mock.patch.dict(schedule.GUIDES, {"stand-in": schedule.Reader(lambda st, now: [], "A stand-in")}):
+            self.api = self.make()
+            shows = self.call("/api/guide")[1]["stations"][0]["shows"]
+            picks = self.call("/api/status")[1]["feeds"][0]["picking"]
+        self.assertEqual([s.get("host") for s in shows], [None, "DJ Giant"])
+        self.assertEqual(picks, picking.PERSON)      # a trainee still picks: the stored show is as it came
+        self.assertEqual(self.store.guide("KALX 90.7")["shows"][0]["host"], "DJ Trainee")
 
     def test_status_has_every_feed_and_nothing_of_the_house(self):
         self.on_air({"title": "Puppet", "artist": "SAULT"})

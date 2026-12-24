@@ -864,9 +864,12 @@ def ask_feed(st: Station) -> Info:
             info = _between_songs(info["show"])
         else:
             info = {"note": NOTHING}
-    if (info.get("started") and not info.get("duration") and info.get("artist") and info.get("title")
-            and info.get("kind") != PROGRAMME):
-        info = with_length(info)
+    if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
+        if info.get("started") and not info.get("duration"):
+            info = with_length(info)
+        elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
+            looked = with_length(info)
+            info = {**info, "title": looked["title"], "artist": looked["artist"]}
     delay = st.trait("delay")           # seconds, or "unknown" or "n/a", which shift nothing
     if info.get("started") and isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay:
         info["started"] += delay        # the feed's clock runs ahead of what the house hears

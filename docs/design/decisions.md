@@ -337,8 +337,17 @@ Settled by the session that built it, not his words:
   A show with no host gives its name a second line before it is cut; a tap says it whole.
 
 - **In a column (#193):** a wide window shows the Guide in the column beside the keys, and "Full
-  guide" opens this timeline over the whole window. The timeline is not squeezed into the column.
-- **Named blocks** (#364, 24 Dec 2026): the column was "pretty boring looking. it looks like an
+  guide" opens this timeline over the whole window.
+- **Three hours in the column** (24 Dec 2026, later the same day): seen live, the named blocks below
+  "just looks like the station switch again". Miles: "I do want to see that three(?) hour range with
+  the bars representing the time range. just like the real guide." So the column is drawing B: the
+  station names as plain lettering, and each show a bar as long as it lasts, in the full Guide's own
+  blocks, hours and now line. Settled by the session that built it: it does not scroll sideways; it
+  starts on a half hour, 10 to 40 minutes before now; a show that runs past an edge is open at that
+  end; a press opens its words under its row, with its times; a column with too little room (a small
+  phone on its side) shows two hours; on any phone on its side the hours share a line with "Full
+  guide". Still nothing in it tunes or looks like a key.
+- **Named blocks** (#364, 24 Dec 2026, replaced the same day by the three hours above): the column was "pretty boring looking. it looks like an
   afterthought". Of the drawings
   ([`drawings/364-guide-column/`](drawings/364-guide-column/README.md)) he picked "A. Named blocks":
   one flat block per station in its colour, with its name as plain lettering, the show on now, when

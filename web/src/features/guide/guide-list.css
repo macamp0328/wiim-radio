@@ -1,13 +1,21 @@
-/* The Guide in a wide window's column (#193, #364): one flat block per station in its colour, and it
-   scrolls. Nothing is raised and there is no lamp: nothing here tunes. */
+/* The Guide in a wide window's column (#193, #364): three hours of every station on a timeline. The
+   show blocks, the hours and the now line are the full Guide's own (guide.css); here is what a
+   column changes. Nothing is raised and there is no lamp: nothing here tunes. */
 .panel.guide-list[data-tone="strip"] {
+  --names: 92px;
+  --row: 45px;
+  --ruler: 30px;
+  --guide-line: var(--shade-2);
+
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   padding: 0;
+  overflow: hidden;
   color: var(--ink);
+  container-type: size;
 }
 
 .guide-list-head {
@@ -53,87 +61,108 @@
   box-shadow: 0 1px 0 var(--drop);
 }
 
+.guide-list-ruler {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--ruler);
+  border-bottom: var(--border-mid) solid var(--ink);
+  background: var(--faceplate);
+  font-size: var(--size-readout);
+}
+
+.guide-list-clock {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--names);
+  padding: 2px 0 0 8px;
+  border-right: var(--border-mid) solid var(--ink);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.guide-list-hours {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-list-hours .guide-hour {
+  padding-left: 5px;
+}
+
 /* The list has the rest of the column. It ends on a whole row, so the foot never cuts a block. */
 .guide-list-body {
-  --row: 48px;
-  --block: 45px;
-  --foot: 3px;
   flex: 1;
   min-height: 0;
   container-type: size;
 }
 
-.guide-list ul {
-  box-sizing: border-box;
-  max-height: calc(round(down, 100cqh - var(--foot), var(--row)) + var(--foot));
-  margin: 0;
-  padding: 0 8px var(--foot);
+.guide-list-scroll {
+  max-height: round(down, 100cqh, var(--row));
   overflow-y: auto;
   overscroll-behavior: contain;
-  list-style: none;
   scrollbar-width: none;
 }
 
-.guide-list li {
-  padding-top: calc(var(--row) - var(--block));
-}
-
-.guide-block {
+.guide-list-inner {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--block);
+}
+
+.guide-list ul {
   margin: 0;
-  padding: 0 8px 4px;
-  overflow: hidden;
-  border: var(--border-mid) solid var(--ink);
-  border-radius: 9px;
-  background: var(--st-face);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  padding: 0;
+  list-style: none;
 }
 
-/* No schedule: an outline with the station's colour down its edge. */
-.guide-block[data-bare] {
-  border-style: dashed;
-  background: transparent;
-  box-shadow: inset 6px 0 0 var(--st-face);
+/* The hour lines and the now line, down every row. */
+.guide-list-lines {
+  position: absolute;
+  inset: 0 0 0 var(--names);
+  pointer-events: none;
 }
 
-.guide-block[data-state] {
-  width: calc(100% - 6px);
-  margin-inline: 3px;
+.guide-list-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: var(--border-mid) solid var(--guide-line);
 }
 
-.guide-block[data-state="playing"] {
-  box-shadow:
-    0 0 0 var(--border) var(--st-neon),
-    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
+.guide-list-line[data-half] {
+  border-left: var(--border-hair) dashed var(--guide-line);
 }
 
-.guide-block[data-state="tuning"] {
-  outline: var(--border-mid) dashed var(--ink);
-  outline-offset: 2px;
+.guide-list-row {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--row);
+  border-bottom: var(--border-hair) solid var(--guide-line);
 }
 
 /* The station's name as plain lettering. */
-.guide-block-station {
+.guide-list-station {
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 1px;
-  width: 88px;
-  font: var(--type-key);
+  box-sizing: border-box;
+  width: var(--names);
+  padding: 0 2px 0 8px;
+  border-right: var(--border-mid) solid var(--ink);
+  font: var(--type-key-small);
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
-.guide-block-station em {
+/* The one heard, or being tuned: its name stands on its colour. */
+.guide-list-row[data-state] .guide-list-station {
+  background: var(--st-face);
+}
+
+.guide-list-station em {
   padding: 0 3px;
   border-radius: 4px;
   background: var(--ink);
@@ -142,65 +171,68 @@
   text-transform: uppercase;
 }
 
-/* A name of two lines (104.5 Dave FM): the tag follows its last word, or the block would cut it. */
-.guide-block-station[data-long] {
+/* A name of two lines (104.5 Dave FM): the tag follows its last word, or the row would cut it. */
+.guide-list-station[data-long] {
   display: block;
+  align-content: center;
 }
 
-.guide-block-station[data-long] em {
+.guide-list-station[data-long] em {
   display: inline-block;
 }
 
-.guide-block-words {
-  display: flex;
+.guide-list-track {
+  position: relative;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
 }
 
-.guide-block-title,
-.guide-block-sub {
-  display: block;
-  overflow: hidden;
-  --may-cut: ellipsis; /* a press says it whole */
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.guide-list .guide-show {
+  top: 2px;
+  box-sizing: border-box;
+  min-width: 6px;
+  margin: 0;
+  color: var(--ink);
 }
 
-.guide-block-title {
-  font: var(--type-key-small); /* "a show in the Guide" (#242) */
-  line-height: 1.4; /* room for the pen's tails beside it */
+/* It goes on past the edge: that end is open. */
+.guide-list .guide-show[data-before] {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
-.guide-block-sub {
-  min-height: 1.16em; /* its line is held while the schedule is read */
-  font: var(--type-readout);
-  line-height: var(--lh-label-clip);
+.guide-list .guide-show[data-after] {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
-/* A person who stands by name is in the pen: the DJ of a show (#242). */
-.guide-block-who,
-.guide-block-with {
-  font: var(--type-paper-note);
+/* No schedule: an outline with the station's colour down its edge. */
+.guide-list .guide-show[data-bare] {
+  padding-left: 12px;
+  border-style: dashed;
+  background: transparent;
+  box-shadow: inset 6px 0 0 var(--st-face);
 }
 
-/* Inside a line that is cut to its box: small enough, and the line tall enough, for its tails. */
-.guide-block-who {
-  font-size: var(--size-key);
-  line-height: 1;
+.guide-list .guide-show[data-bare][aria-current] {
+  background: var(--well-white);
+  box-shadow:
+    inset 6px 0 0 var(--st-face),
+    0 0 0 var(--border) var(--ink);
 }
 
-/* How much of the show has gone. */
-.guide-block-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background: var(--st-deep);
+.guide-list-row[data-state="playing"] .guide-show[data-live]:not([aria-current]) {
+  box-shadow:
+    inset 0 -5px 0 var(--st-deep),
+    0 0 0 var(--border) var(--st-neon);
 }
 
-.guide-block-card {
-  margin-top: 3px;
+.guide-list-card {
+  position: relative;
+  z-index: 3; /* over the hour lines and the now line */
+  margin: 3px 8px 5px;
   padding: 6px 8px;
   border: var(--border-mid) solid var(--ink);
   border-radius: 9px;
@@ -209,28 +241,48 @@
   line-height: var(--lh-label-clip);
 }
 
-.guide-block-card p {
+.guide-list-card p {
   margin: 0;
 }
 
-.guide-block-card p + p {
+.guide-list-card p + p {
   margin-top: 2px;
 }
 
-/* A short column (a phone on its side): two stations must still show. */
-@container (max-height: 230px) {
-  .guide-list ul {
-    --row: 44px;
-    --block: 43px;
-    --foot: 2px;
+.guide-list-card .guide-list-card-head {
+  font: var(--type-key-small);
+  line-height: 1.2;
+}
+
+/* A short column (a phone on its side): two stations must still show, so the hours share the head's
+   line, with the way to the full Guide over the names. */
+@container (max-height: 280px) {
+  .guide-list-head {
+    position: absolute;
+    z-index: 1;
+    width: 92px;
+    padding: 0;
+    border: 0;
   }
 
-  .guide-block {
-    padding-bottom: 2px;
+  .guide-list-head h2,
+  .guide-list-clock {
+    visibility: hidden;
   }
 
-  .guide-block[data-state] {
-    height: 41px;
-    margin-block: 1px;
+  .guide-list-head h2 {
+    position: absolute;
+  }
+
+  .guide-list-ruler {
+    height: 42px;
+  }
+
+  .guide-list-hours .guide-hour {
+    top: 6px;
+  }
+
+  .guide-list-hours .guide-now-dot {
+    top: 27px;
   }
 }

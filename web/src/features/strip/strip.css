@@ -216,6 +216,8 @@
   --may-cut: ellipsis; /* one line of a song: the whole of it is in Last 10 */
   margin-block: -1px; /* the strip's height is fixed: the two lines share their spare room */
   font: var(--type-name);
+  /* the round letters run together at this size, on a desktop screen above all */
+  letter-spacing: 0.04em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

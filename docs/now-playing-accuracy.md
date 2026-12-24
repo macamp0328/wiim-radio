@@ -246,7 +246,8 @@ Faults seen in the names on 24 Dec 2026, and what is done about each. Everything
 | --- | --- | --- |
 | "KXLU 12/24/26, 5:00 AM with KXLU Archives": Spinitron's label for a show without a name | "KXLU Archives", on the card and in the programme guide | `picking.people_show`, `schedule.parse_spinitron` |
 | "OVERNIGHTS with KALX Overnights": a host that only says the station and the show again | "OVERNIGHTS" | `picking._people`, by its words, so no list has to know it |
+| "Festive Music", "Rotating DJ", "DJ Trainee", "KALX Overnights" as hosts in the programme guide (#405) | Left out, on the card and in both Guides; who picks is still judged on the show as the guide gave it | `picking.people_only`, in `live.on_and_next` and `live.guide_payload` |
 | WFMT, "In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven": the line had a part too many | "In dulci jubilo", the performers beside it | `nowplaying.parse_composer_work` |
 | "little sunflower" by "freddie Hubbard" | "Little Sunflower" by "Freddie Hubbard" | `nowplaying.parse_itunes_spelling` |
 
-The last is only for a title all in small letters, and only where Apple was asked for the song's length anyway. WWOZ gives its own lengths, so its songs keep the DJ's typing: the example above was one of them.
+The last is only for a title all in small letters. A song with a start time and no length is looked up at Apple anyway. Any other, such as one of WWOZ's, which come with their own lengths (this was one), or WFMU's, which have no start time, is asked about only for such a title, and keeps whatever length it has.
