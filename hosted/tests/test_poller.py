@@ -107,6 +107,30 @@ class Rounds(unittest.TestCase):
         self.again({"One FM": song("Next")}, look=lambda found: f"https://example.org/{found.title}.jpg")
         self.assertEqual(poller.cover_of(self.one, self.store.station("One FM")), "https://example.org/Next.jpg")
 
+    def test_a_slow_second_look_leaves_time_for_the_art_of_those_that_take_turns(self):
+        turns = station("Turn FM", 3)
+        self.says = {"One FM": song("Puppet"), "Turn FM": song("Spun")}
+        looked = []
+
+        def ask(st):
+            if self.asked.count(st.name):
+                late.wait(5)
+            self.asked.append(st.name)
+            return dict(self.says[st.name])
+
+        def look(found):
+            looked.append(found.title)
+            if found.title == "Spun":
+                late.set()                          # only now may the second look end
+            return "https://example.org/a.jpg"
+        late = threading.Event()
+        with mock.patch.object(nowplaying, "spaced", lambda st: st.name == "Turn FM"):
+            poller.poll(self.store, [self.one, turns], clock=lambda: self.now, ask=ask, look=look, second=0.01)
+        self.assertEqual(sorted(looked), ["Puppet", "Spun"])
+        self.assertTrue(late.is_set())
+        for st in (self.one, turns):
+            self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
+
     def test_who_is_never_asked_twice_in_a_round(self):
         from onair.stations import STATIONS
         once = {st.name.split()[0] for st in STATIONS if not nowplaying.may_look_twice(st)}

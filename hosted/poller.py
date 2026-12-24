@@ -374,11 +374,12 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                           "It goes first next round.", flush=True)
             if meanwhile:
                 meanwhile.join()            # it keeps to its own time (`_find_art`), and writes cards of the first look
-            if another:
+            if another:                     # the first look's art is looked for and written while the second is out
+                art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)
+                wanting.clear()
                 another.join()
                 for st in twice:
                     if _is_news(st, latest.get(st.name) or {}, seen_again[st.name]):
-                        wanting[:] = [want for want in wanting if want["item"]["name"] != st.name]
                         settle(st, seen_again[st.name], clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, {st.slot: st.name for st in stations}, clock)

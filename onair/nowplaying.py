@@ -691,7 +691,7 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
 STREAM_EVERY = 25       # seconds between two looks at a stream whose titles are read beside a feed: twice a minute
 SAME_TITLE = 0.85       # how alike two titles by one artist must be to be one song
 _LOOKED: Dict[str, Tuple[float, Optional[Info]]] = {}      # each of those streams: when it was last looked at, and what it said
-SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most, and never a second time at once
+SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most on the Mac, and never a second time at once
 ONCE = {"wxyc"}         # and the hosted poller, which looks twice in a round, asks these only the first time
 SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
 

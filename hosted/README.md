@@ -79,7 +79,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
   (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
-  after that, so a new song waits 40 seconds at most where it was 90, for the same number of requests.
+  after that, so a new song on those stations waits 40 seconds at most where it was 90, for the same number of requests.
 - **A stream that opens with an advert** (WNXP) plays it to every listener it does not know, and a new instance
   of the poller is one: AWS gives it another address. After that it is asked once a minute without another. The
   half hour between two adverts (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by, and a new one
