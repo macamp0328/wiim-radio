@@ -185,8 +185,9 @@ One key to a row (#346, `features/keys/keys.css`, from "Big keys"). The height o
 At most 760 px wide. The scale is ink: a 24 px line at each station and ten steps between, scrolling with the
 keys; the needle stands still at half of `--tray-h`, whatever the strip does (#189). A key leaves the
 middle by leaning back (46 degrees at the ends), at 0.8 of its size and 0.78 of its strength, driven by the scroll. A
-phone on its side has the dial on its side, 106 px high, with the song beside the name. "Reduce motion": a
-plain list, its peeking row cut as above.
+phone on its side has the dial on its side: under 380 px high the key is 106 px, its name 30 / 24 px, with the
+song beside it; from 380 px it is 176 px, its name 36 / 24 px, with the song below. "Reduce motion": a plain
+list, its peeking row cut as above.
 
 ### A name on a key
 
