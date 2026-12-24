@@ -66,7 +66,8 @@ The front is a deck, like a portable radio:
   a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
-  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too.
+  runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
+  its side (under 650 px wide) leaves the city and the quality out, so the station's name has room.
 - **The album cover**, when there is one for the song, is on the small box at the start of the strip:
   the box turns from the station's logo to the cover, and back when the song is over. Tap the cover and
   it is taped up large over the page; tap it again, press Escape or, in Chrome on Android, go Back, and
