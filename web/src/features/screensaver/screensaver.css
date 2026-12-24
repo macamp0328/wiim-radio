@@ -497,7 +497,10 @@
   margin-top: calc(3px - var(--saver-gap) - 0.2em);
 }
 
-.saver-words .saver-hand {
+/* The artist under the title, and how to begin where it will be: one size and one line height, so
+   nothing moves when a station starts. */
+.saver-words .saver-hand,
+.saver-words .saver-hint {
   display: -webkit-box;
   /* room for the handwriting's own slant, taken back so that it lines up with the words round it */
   width: calc(100% + 8px);
@@ -507,15 +510,27 @@
   padding-inline: 4px;
   padding-block: 0.1em 0.12em;
   overflow: hidden;
-  font: 700 38px / 1.05 var(--font-hand);
+  font-size: 38px;
+  line-height: 1.05;
   overflow-wrap: anywhere;
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* A name is in the pen; what the screen itself says is in its own letters. */
+.saver-words .saver-hand {
+  font-family: var(--font-hand);
+  font-weight: 700;
+}
+
+.saver-words .saver-hint {
+  font-family: var(--font-label);
+  font-weight: 400;
+}
+
 /* How to begin is never cut short, even in the largest text. */
-.saver[data-state="stopped"] .saver-hand {
+.saver[data-state="stopped"] .saver-hint {
   -webkit-line-clamp: 3;
 }
 
@@ -707,7 +722,8 @@
     --saver-gap: 6px;
   }
 
-  .saver-words .saver-hand {
+  .saver-words .saver-hand,
+  .saver-words .saver-hint {
     font-size: 30px;
   }
 
@@ -776,7 +792,8 @@
     font-size: clamp(22px, min(2.6cqw, 4.6cqh), 54px);
   }
 
-  .saver-words .saver-hand {
+  .saver-words .saver-hand,
+  .saver-words .saver-hint {
     font-size: clamp(30px, 3.9cqw, 80px);
   }
 
@@ -902,7 +919,8 @@
     font-size: clamp(20px, 6cqh, 30px);
   }
 
-  .saver-words .saver-hand {
+  .saver-words .saver-hand,
+  .saver-words .saver-hint {
     font-size: 24px;
   }
 
