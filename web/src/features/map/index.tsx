@@ -168,7 +168,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   );
   // In CSS pixels, for where each name and listener number goes. The panel's padding is room too.
   const px = drawing.width > 0 ? drawing.width / MAP_WIDTH : 1 / unit;
-  const dressed = dress(
+  // Finding room is work, and this draws again at every poll: only what it reads starts it again.
+  const wanted = JSON.stringify([
     placed.map(({ st, spot }) => ({
       id: String(st.slot),
       x: spot.chip.x * px,
@@ -186,7 +187,11 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
         bottom: height * px,
       },
     ],
-  );
+  ]);
+  const dressed = useMemo(() => {
+    const [chips, room, blocked] = JSON.parse(wanted) as Parameters<typeof dress>;
+    return dress(chips, room, blocked);
+  }, [wanted]);
 
   const busy = mode === 'house' && switching !== null;
   const tune = (st: StationRow) => {

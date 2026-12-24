@@ -121,7 +121,14 @@ export function dress(
         for (const [id, n] of numbers) if (id !== c.id) sum += 10 * overlap(b, n);
         return sum;
       };
-      const shift = STEPS.reduce((best, s) => (cost(s) < cost(best) ? s : best), 0);
+      let shift = 0;
+      let least = cost(0);
+      for (const step of STEPS) {
+        // STEPS goes outwards, so nothing further on can beat a clear spot
+        if (least <= Math.abs(step) / 10) break;
+        const now = cost(step);
+        if (now < least) [shift, least] = [step, now];
+      }
       tags.set(c.id, { shift, box: tagBox(c, shift) });
     }
   };
@@ -153,14 +160,24 @@ export function dress(
       };
       // `places` gives at least one.
       let best = at[0] as (typeof at)[number];
-      for (const p of at) if (cost(p) < cost(best)) best = p;
+      let least = Number.POSITIVE_INFINITY;
+      for (const p of at) {
+        // a place costs at least its distance and `at` is nearest first: stop looking
+        if (4 * p.far >= least) break;
+        const now = cost(p);
+        if (now < least) [best, least] = [p, now];
+      }
       spots.set(c.id, best);
       numbers.set(c.id, drawn(best));
     }
   };
+  let settled = '';
   for (let round = 0; round < 5; round++) {
     settleTags();
     settleNumbers();
+    const now = JSON.stringify([...tags.values(), ...numbers.values()]);
+    if (now === settled) break;
+    settled = now;
   }
 
   return new Map(
