@@ -1637,7 +1637,7 @@ def check() -> int:
 def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     """One line per station for `--check`: how many shows its schedule gave, what is on and what is
     next. Each comes with whether it counts as working: a station with no schedule to read does,
-    one whose schedule gave nothing does not."""
+    one whose schedule gave nothing does not, unless the reader said that nobody is on air."""
     lines = []
     for st, row in zip(guide.stations, guide.health()):
         ok = row["state"] in ("ok", "none")
@@ -1645,6 +1645,8 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
             text = "no schedule to read"
         elif not ok:
             text = row["error"] or "not read"
+        elif not row["shows"]:
+            text = "nobody on air"
         else:
             on, then = guide.now_and_next(st, now)
             text = f"{row['shows']} shows   on now: {schedule.label(on) or 'nothing listed'}"
