@@ -243,7 +243,7 @@ eye. The light lies under the neighbouring keys and never on them, and it does n
 
 ### The key on a wide window
 
-138 px high: under the city, 14 px, the show on now without its host; and three lines of song. The
+138 px high: under the city, 15 px, the show on now without its host; and three lines of song. The
 show line stays empty where the song box already names the show. Only where the window is 1020 px wide
 and 860 high, or 900 wide and 1040 high; a smaller one keeps the phone's key, so no station is pushed
 out of sight. Its row is cut 34.5, 66.5, 85, 100 or 115 px down.
