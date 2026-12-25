@@ -255,7 +255,7 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const turns = useTurns(coverOf(onNow), pace);
+  const turns = useTurns(coverOf(onNow), onNow?.slot ?? null, pace);
   const skyTime = pace?.at ?? deviceNow;
   const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
   const leaving = useLeaving(!inHand, turns);

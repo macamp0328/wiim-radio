@@ -52,9 +52,10 @@ export interface Pace {
   again?: number;
 }
 
-/** Whose turn it is. */
+/** Whose turn it is. `station` is the one on air, with a cover or without, or null. */
 export function useTurns(
   cover: Cover | null,
+  station: number | null,
   { held = false, first = FIRST_MS, stays = UP_MS, again = AGAIN_MS }: Pace = {},
 ): Turns {
   const { ready, failed, img } = usePicture(cover?.src ?? null);
@@ -65,8 +66,13 @@ export function useTurns(
   const [, retry] = useState(0);
   const [called, setCalled] = useState(0);
   const [leaving, setLeaving] = useState<Cover | null>(null);
-  /** The station and the call of the last turns, to know what is new. */
-  const last = useRef({ slot: '', called: 0 });
+  const lastCalled = useRef(0);
+  /** When the station came on, or this screen opened. */
+  const since = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `station` is why it starts again
+  useEffect(() => {
+    since.current = Date.now();
+  }, [station]);
   const unsure = useRef({ from: 0, until: 0 });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cover is known by its id
@@ -100,9 +106,9 @@ export function useTurns(
         timer = setTimeout(turn, stays);
       }
     };
-    const { current: before } = last;
-    last.current = { slot: cover.slot, called };
-    const wait = called !== before.called ? again : cover.slot === before.slot ? NEXT_MS : first;
+    const wait =
+      called !== lastCalled.current ? again : Math.max(NEXT_MS, since.current + first - Date.now());
+    lastCalled.current = called;
     let timer = setTimeout(turn, wait);
     return () => {
       clearTimeout(timer);

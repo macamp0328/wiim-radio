@@ -148,6 +148,31 @@ it.each([
   },
 );
 
+it('gives the map its time again on coming back from a station without covers', async () => {
+  const other = withArt();
+  for (const device of other.now.devices ?? []) if (device.slot === 7) device.slot = 1;
+  const ui = (set: SampleSet) => (
+    <OnAirSample set={set}>
+      <Screensaver />
+    </OnAirSample>
+  );
+  const { rerender } = render(ui(withArt(ART)));
+  await loads();
+  await wait(FIRST_MS + 100);
+  expect(up()).toBe(true);
+  rerender(ui(other));
+  await wait(SET_MS + 100);
+  expect(document.querySelector('[data-face="1"]')).toHaveAttribute('data-state', 'playing');
+  expect(img()).toBeNull();
+  rerender(ui(withArt(ART)));
+  await wait(100);
+  await loads();
+  await wait(FIRST_MS - 1000);
+  expect(up()).toBe(false);
+  await wait(1000);
+  expect(up()).toBe(true);
+});
+
 it('goes back to the map when the station stops', async () => {
   const { store } = show(withArt(ART));
   await loads();
