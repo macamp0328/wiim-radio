@@ -412,7 +412,7 @@ Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd
 *Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
 cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes,
 or, overnight, the show with a long blurb about it. Two shapes are known to be a show: "Show With Host-Host", and "Show-" with a blurb
-that says the show's name again. A line of any other shape may yet be taken for a song. Its site's `robots.txt` turns AI programs away
+that says the show's name again, if that name has two words or more. A line of any other shape may yet be taken for a song. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
 
 **WNSB Hot 91.1, Norfolk.** [Norfolk State University](https://en.wikipedia.org/wiki/WNSB), a historically Black university; urban
