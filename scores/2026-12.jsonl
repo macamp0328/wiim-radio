@@ -64,3 +64,19 @@
 {"station": "WKCR 89.9", "kind": "song", "at": 1798169755, "show": "BACHFEST", "seconds": 1200, "right": 648, "counted": true, "stream": -3, "card": 11}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798168564, "seconds": 3.3}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798168556, "seconds": 2389, "right": 2389}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798179726, "show": "WYEP Holiday Music", "seconds": 226, "right": 226}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798179953, "show": "WYEP Holiday Music", "seconds": 213, "right": 200, "counted": true, "stream": -32, "source": 71, "gap": -42, "card": 11, "timed": -6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798180166, "show": "WYEP Holiday Music", "seconds": 117, "right": 108, "counted": true, "stream": -32, "source": 38, "gap": -41, "card": 8, "timed": -9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798180284, "show": "WYEP Holiday Music", "seconds": 196, "right": 184, "counted": true, "stream": -32, "source": 40, "gap": -41, "card": 10, "timed": -7}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798180481, "show": "WYEP Holiday Music", "seconds": 119, "right": 94, "counted": true, "stream": -32, "source": 83, "gap": -47, "card": 23, "timed": 6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798180600, "show": "WYEP Holiday Music", "seconds": 207, "right": 182, "counted": true, "stream": -32, "source": 84, "gap": -46, "card": 24, "timed": 7}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798180808, "show": "WYEP Holiday Music", "seconds": 231, "right": 204, "counted": true, "stream": -32, "source": 116, "gap": -46, "card": 26, "timed": 9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181040, "show": "WYEP Holiday Music", "seconds": 163, "right": 158, "counted": true, "stream": -32, "source": 64, "gap": -48, "card": 4, "timed": -13}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181203, "show": "WYEP Holiday Music", "seconds": 170, "right": 148, "counted": true, "stream": -32, "source": 81, "gap": -47, "card": 21, "timed": 4}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181373, "show": "WYEP Holiday Music", "seconds": 171, "right": 138, "counted": true, "stream": -31, "source": 151, "gap": -56, "card": 31, "timed": 14}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181545, "show": "WYEP Holiday Music", "seconds": 157, "right": 146, "counted": true, "stream": -32, "source": 99, "gap": -56, "card": 9, "timed": -8}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181702, "show": "WYEP Holiday Music", "seconds": 235, "right": 202, "counted": true, "stream": -32, "source": 122, "gap": -56, "card": 32, "timed": 15}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798181938, "show": "WYEP Holiday Music", "seconds": 141, "right": 134, "counted": true, "stream": -32, "source": 66, "gap": -56, "card": 6, "timed": -11}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798182079, "show": "WYEP Holiday Music", "seconds": 45, "right": 28}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798179733, "seconds": 31.7}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798179724, "seconds": 2389, "right": 2389}
