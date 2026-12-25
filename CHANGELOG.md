@@ -11,6 +11,17 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v168 (25 Dec 2026): The Drop is Denver's big blue bear
+
+- Changed: The Drop 104.7's face on the signal map and the screensaver is now a blue bear in place of
+  the record. It is after "I See What You Mean", Lawrence Argent's sculpture that looks in at Denver's
+  convention center: made of flat facets, with its paws up on the glass. It pats the glass when you
+  tune in.
+
+## v167 (25 Dec 2026): Casting: fewer gaps on the TV
+
+- Changed: when a station's stream stops arriving at the TV, the TV changes over to a fresh one while the old one can still be heard. It used to wait until the sound had run out. (#334)
+
 ## v166 (25 Dec 2026): The Drop has a face of its own
 
 - New: on the signal map and the screensaver, The Drop 104.7 is now a record. Its arm hangs beside it,

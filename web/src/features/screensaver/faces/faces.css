@@ -83,20 +83,13 @@
   animation: face-clap 0.5s cubic-bezier(0.6, 0, 1, 1) infinite alternate;
 }
 
-[data-sing] .face-spin {
-  transform-origin: 46px 52px;
-  animation: face-turn 1.8s linear infinite;
+/* The bear pats the glass, one paw and then the other. */
+[data-sing] .face-paw {
+  animation: face-pat 0.5s ease-in-out infinite alternate;
 }
 
-/* The needle: beside the record at rest, dropped on it while it sings. */
-.face-arm {
-  transform-origin: 105px 4px;
-  transform: rotate(-17deg);
-  transition: transform 0.35s cubic-bezier(0.5, 0, 0.6, 1.5);
-}
-
-[data-sing] .face-arm {
-  transform: none;
+[data-sing] .face-paw-right {
+  animation-delay: -0.5s;
 }
 
 [data-sing] .face-drip {
@@ -236,6 +229,15 @@
   }
   to {
     transform: rotate(0deg);
+  }
+}
+
+@keyframes face-pat {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-9px);
   }
 }
 

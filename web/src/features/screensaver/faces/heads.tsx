@@ -69,6 +69,25 @@ const STAR = `M${Array.from({ length: 12 }, (_, i) => {
   return `${r1(50 + far * Math.cos(a))} ${r1(52 + far * Math.sin(a))}`;
 }).join('L')}Z`;
 
+const BEAR = {
+  pale: 'oklch(0.86 0.08 245)',
+  light: 'oklch(0.74 0.13 247)',
+  mid: 'oklch(0.65 0.16 250)',
+  deep: 'oklch(0.55 0.17 254)',
+};
+const BEAR_HEAD = 'M30 6H70L92 28L98 54L82 80L64 98H36L18 80L2 54L8 28Z';
+/** The flat faces the bear is built of, lit from the upper left. */
+const BEAR_FACETS: [string, keyof typeof BEAR][] = [
+  ['M30 6H70L50 32Z', 'light'],
+  ['M70 6L92 28L50 32Z', 'deep'],
+  ['M8 28L50 32L2 54Z', 'light'],
+  ['M92 28L98 54L50 32Z', 'mid'],
+  ['M2 54L30 60L18 80Z', 'deep'],
+  ['M98 54L70 60L82 80Z', 'deep'],
+  ['M50 32L38 58H62Z', 'light'],
+  ['M38 58L26 72L36 98H64L74 72L62 58Z', 'pale'],
+];
+
 const eyesAndMouth = (
   eyes: [EyeKind, number, number, number, number?],
   mouth: [MouthKind, number, number, number],
@@ -554,31 +573,35 @@ export const HEADS: { station: RegExp; head: Head }[] = [
     },
   },
   {
-    // the needle drops when it sings: its name, and the records hip-hop came from
+    // Denver's big blue bear, "I See What You Mean" by Lawrence Argent (2005): faceted, its paws up on
+    // the convention center's glass as it looks in. Blue whatever the station's colour.
     station: /\bThe Drop\b/,
     head: {
-      id: 'record',
+      id: 'bear',
       dance: 'beat',
-      hat: { x: 42, y: 20, width: 60, tilt: -8 },
-      draw: ({ fill, singing }) => (
+      hat: { x: 50, y: 14, width: 58 },
+      draw: ({ singing }) => (
         <>
-          <Dot x={46} y={52} rx={54} />
-          <g className="face-spin">
-            <path
-              d="M7 29.5A45 45 0 0 1 23.5 13M85 74.5A45 45 0 0 1 68.5 91"
-              fill="none"
-              stroke={WHITE}
-              strokeWidth={4}
-              strokeLinecap="round"
-            />
-          </g>
-          <circle className="face-line" cx="46" cy="52" r="37" fill={fill} />
-          {eyesAndMouth(['tall', 46, 44, 14, 1], ['smile', 46, 65, 1], singing)}
-          <g className="face-arm">
-            {outlined('M99 4H111V48L98 70L88 64L99 45Z', WHITE)}
-            {outlined('M88 58L103 67L94 82L79 73Z', fill)}
-            <circle className="face-line" cx="105" cy="4" r="10" fill={WHITE} />
-          </g>
+          {outlined('M8 34L4 10L18 -4L36 8Z', BEAR.deep)}
+          {outlined('M92 34L96 10L82 -4L64 8Z', BEAR.deep)}
+          {outlined(BEAR_HEAD, BEAR.mid)}
+          {BEAR_FACETS.map(([d, tone]) => (
+            <path key={d} d={d} fill={BEAR[tone]} />
+          ))}
+          <path d={BEAR_HEAD} className="face-line" fill="none" />
+          {eyesAndMouth(['dot', 50, 45, 20, 1.05], ['smile', 50, 82, 0.75], singing)}
+          <path d="M38 58H62L56 68L50 71L44 68Z" fill={INK} />
+          {(['left', 'right'] as const).map((side) => (
+            <g key={side} transform={side === 'right' ? 'translate(100 0) scale(-1 1)' : undefined}>
+              <g className={`face-paw face-paw-${side}`}>
+                {outlined('M-10 78L-4 64L10 60L22 68L24 86L14 100L-4 98Z', BEAR.mid)}
+                <path d="M-1 85L7 79L16 85L13 94H1Z" fill={BEAR.pale} />
+                <Dot x={-2} y={76} rx={3.2} fill={BEAR.pale} />
+                <Dot x={7} y={71} rx={3.2} fill={BEAR.pale} />
+                <Dot x={16} y={76} rx={3.2} fill={BEAR.pale} />
+              </g>
+            </g>
+          ))}
         </>
       ),
     },
