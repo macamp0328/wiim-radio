@@ -59,3 +59,8 @@
 {"station": "The Current", "kind": "song", "at": 1798160947, "show": "The Current's Holiday Music Mixer", "seconds": 161, "right": 138, "counted": true, "stream": -10, "source": 5, "gap": 58, "card": 21, "timed": 6}
 {"station": "The Current", "kind": "ahead", "at": 1798158718, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798158708, "seconds": 2389, "right": 2309}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798168556, "show": "BACHFEST", "seconds": 786, "right": 546}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798169344, "show": "BACHFEST", "seconds": 410, "right": 320, "counted": true, "stream": -3, "card": 31, "timed": 8}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798169755, "show": "BACHFEST", "seconds": 1200, "right": 648, "counted": true, "stream": -3, "card": 11}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798168564, "seconds": 3.3}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798168556, "seconds": 2389, "right": 2389}
