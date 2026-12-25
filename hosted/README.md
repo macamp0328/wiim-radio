@@ -499,16 +499,16 @@ on every show, which is the most the parser keeps, a station's guide would be 12
 | Written | Units |
 | :--- | :--- |
 | The lease, taken and given back | 2 |
-| 17 snapshots, counted as 2 KB each (most are under 1 KB) | 34 |
-| New song log lines, only when the song has changed | 0 to 17 |
-| Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 51 |
+| 18 snapshots, counted as 2 KB each (most are under 1 KB) | 36 |
+| New song log lines, only when the song has changed | 0 to 18 |
+| Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 54 |
 | The look at how many are listening | 1 |
 | A turn at a site stations share, for each of them | 1 or 2 |
-| The second look: a snapshot, a log line and art for each of 12 stations whose song has changed since | 0 to 72 |
-| One round | 38 to 179 |
+| The second look: a snapshot, a log line and art for each of 13 stations whose song has changed since | 0 to 78 |
+| One round | 40 to 191 |
 
-179 units a minute, with every station on a new song that needs art at both looks, is **3 a second on average,
-against 20 provisioned**. All in the same second, it is 87 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
+191 units a minute, with every station on a new song that needs art at both looks, is **3 a second on average,
+against 20 provisioned**. All in the same second, it is 93 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **When a station leaves** (`shelf.py`), its log is written once more, one unit a row. A station with a song every four minutes has
@@ -519,20 +519,20 @@ they run out. Reading them is about 2,000 units in all. In money it is nothing (
 function are 2,400 GB-s, once, of the month's 400,000. After that it is one read of the cards every five minutes (2 units), and each card of a
 station that has left adds about 0.1 to the poller's read. The rows kept take about 20 MB of the 25 GB for all four.
 
-**Reads by the poller:** one round is the 17 snapshots (2 units), the stored guide (5), each
-station's last songs read consistently (17, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
-**26 units a minute, 0.4 a second**. A new song with no art of its own has one read more for the
-kept answer (0.5), 8.5 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
-song, or a programme, has one read more, so at worst **43 a minute, 0.7 a second**. The refresher
+**Reads by the poller:** one round is the 18 snapshots (2 units), the stored guide (5), each
+station's last songs read consistently (18, since 10 lines are under 4 KB) and the lease (1), and the sites that refused us (0.5): about
+**27 units a minute, 0.4 a second**. A new song with no art of its own has one read more for the
+kept answer (0.5), 9 a minute at the very most. In the badge season (20 Nov to 6 Jan) a station that named no
+song, or a programme, has one read more, so at worst **45 a minute, 0.7 a second**. The refresher
 reads the guide every five minutes (5 units). A guide of 106 KB is 13.5 units rather than 5, which
-puts the poller's worst at 52 a minute, 0.9 a second.
+puts the poller's worst at 54 a minute, 0.9 a second.
 
 **Reads by the API**, per warm instance (measured 23 Dec 2026: `/api/now` 12 KB, the stored guide
 39 KB):
 
 | Asked | Units |
 | :--- | :--- |
-| `/api/now`, `/api/status`: the 17 snapshots, kept for 5 seconds | 2, at most 0.4 a second |
+| `/api/now`, `/api/status`: the 18 snapshots, kept for 5 seconds | 2, at most 0.4 a second |
 | The guide, for any of those and `/api/guide`, kept for 60 seconds | 5 (13.5 at 106 KB), at most 0.23 a second |
 | `/api/history/<slot>`: a station's last 10 songs | 0.5 (1 for a station with programmes only) |
 | `/api/share`: up to 30 songs and the kept answer | 2 |
@@ -555,5 +555,5 @@ them answers and ends about 28 seconds in (a round of the twelve it asks: 27.7, 
 looked for (`ART_BY`). The refresher's 8,640 runs,
 nearly all of them reading nothing, are a few thousand.
 
-**Storage:** if every station logged something every minute for 31 days, that is 760,000 lines of
+**Storage:** if every station logged something every minute for 31 days, that is 800,000 lines of
 under 400 bytes, about 0.3 GB of 25.
