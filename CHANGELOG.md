@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v171 (25 Dec 2026): The Drop's overnight show is no longer taken for a song
+
+- Fixed: between songs overnight, The Drop's stream gives its show's name and a few lines about it. On Air took that for
+  a song called "Urban Alternative Overnights", and now reads it as the show (#410).
+
 ## v170 (25 Dec 2026): The Drop's social media names are no longer taken for a song
 
 - Fixed: between songs, The Drop's stream sometimes gives the station's and a DJ's social media names. On Air showed
