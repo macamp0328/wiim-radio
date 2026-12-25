@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v159 (24 Dec 2026): Larger letters on the radio's little screens
+
+- Changed: cities, songs on the station keys, times, tags and other display letters are larger (17 px, from 15), so they read more easily on a phone. The station keys are a little taller for it, and a long title on a key may be shortened sooner: Last 10 has the whole of it.
+- Fixed: on some short phones the rows of station keys no longer stand far apart.
+
 ## v158 (24 Dec 2026): WYEP's cards wait for the sound again
 
 - Fixed: when WYEP's stream stops changing its song titles, as it did for hours on 24 Dec 2026, the card no longer goes over to the next song up to a minute or so early. It goes by the start times in WYEP's own feed, which are now measured afresh against the sound. The Current is covered too (#273).
