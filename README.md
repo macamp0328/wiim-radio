@@ -274,6 +274,9 @@ is paused and has a **Play** key where the station's picture was (the station's 
 starts it again too). A dropped stream is tried again by itself, and only if that fails does the
 page say the signal is lost, with **Try again**.
 
+Outside the USA, a station that never starts says **No answer from** its city: it may not play
+there, or it may just be off. A browser cannot tell which, so try another station.
+
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
 middle of something.

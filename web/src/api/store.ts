@@ -238,6 +238,8 @@ export interface OnAir {
   last: string | null;
   /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
   listener: Place | null;
+  /** Known to be outside the USA: a station that stays silent gets words of its own. */
+  abroad: boolean;
   /** When the server last asked the stations, by its clock; null before the first answer. */
   updated: number | null;
   /** Seconds old that answer was when it came. */
@@ -504,6 +506,7 @@ export function createStore(options: StoreOptions): Store {
       youtube: now?.youtube ?? null,
       last: s.last,
       listener: now?.listener ?? null,
+      abroad: now?.abroad === true,
       updated: now?.updated || null,
       age,
       refreshing: age > OLD_AFTER_S,
@@ -956,7 +959,16 @@ export function createStore(options: StoreOptions): Store {
     const { slot } = state.phone;
     if (slot === null) return;
     settle();
-    set({ phone: { slot, status: 'error', ...(lost ? { lost } : {}) } });
+    // With no network at all, a silent station says nothing about where it may be heard.
+    const unheard = lost && !heard && globalThis.navigator?.onLine !== false;
+    set({
+      phone: {
+        slot,
+        status: 'error',
+        ...(lost ? { lost } : {}),
+        ...(unheard ? { unheard } : {}),
+      },
+    });
     audio.pause();
   }
 

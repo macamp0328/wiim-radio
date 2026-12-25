@@ -497,6 +497,37 @@ and KJLH 102.3 in Los Angeles (Stevie Wonder's). All three are commercial. The s
   change or be closed. Miles decided on 23 Dec 2026 that nobody has to be written to first. A site that refuses us is
   left alone, never worked around: WFMT's own site turns programs away, and TuneGenie asks them to stay out.
 
+## Do they play outside the USA? (25 Dec 2026, #307)
+
+**No public statement was found that any of the 18 stations, or their stream hosts, blocks or limits listeners
+outside the USA. That is not proof that they all play abroad.** Nothing was tried from another country (no VPN,
+no proxy, no third party's machine), no stream was tested, and the stations' terms and privacy pages were not
+all read. This came from web searches by a session; not every page was opened, so check one before you quote it.
+
+| Station | What is said in public about listeners abroad |
+| --- | --- |
+| KUTX | [Says it streams worldwide](https://kutx.org/?p=258463) |
+| WWOZ | [A 2023 report: stream listeners in more than 195 countries](https://www.wwoz.org/sites/default/files/images/wwoz_2023_local_content_and_service_report.pdf) |
+| WXYC | [Has heard from listeners in many countries](https://wxyc.org/about/first) |
+| The Current | [Hears from listeners all over the world](https://www.thecurrent.org/feature/2015/01/20/current10-loving-the-current-from-afar) |
+| WMSE | [A release says its website serves listeners worldwide](https://urbanmilwaukee.com/?p=404354) |
+| WXPN | [A 2021 report: World Cafe reaches the world online](https://backend.xpn.org/app/uploads/2022/10/CPB-FY21-Local-Content-and-Services-Report.pdf) (the programme, not the stream) |
+| KEXP | An [international audience online](https://kexp.org/read/2014/9/30/fall-fundraising-drive-you-span-the-globe-with-kexp/) (from a search summary, page not opened) |
+| WFMU | [Older press reports listeners abroad](https://www.eweek.com/pt/it-management/making-waves/) |
+| WFMT, WKCR | Said to stream worldwide, from search summaries only: not confirmed |
+| The Drop (KUVO HD2) | [KUVO speaks of listeners worldwide](https://kuvo.org/about-kuvo); nothing about The Drop itself |
+| KALX, WNXP | Offer the stream [beyond FM range](https://kalx.berkeley.edu/faq/who-can-get-kalx/); [countries are not mentioned](https://wpln.org/post/wpln-sister-station-91-one-wnxp-hits-the-airwaves/) |
+| WUNC, KXLU, WYEP, WNCU, Dave FM | Nothing found either way |
+
+**The hosts can block, station by station.** StreamGuys (WFMT, KEXP, WWOZ and others)
+[offers geo-blocking](https://www.radioworld.com/industry/geofencing-geoblocking). Dave FM's host, SecureNet,
+[leaves geo-blocking to the station](https://cir.st/terms-of-service/) and keeps the right to shut out countries
+itself, sanctions among the reasons. Nothing found says that either is on by default.
+
+**On the page**, a station that never makes a sound for someone outside the USA says "No answer from" its city, and
+that it may not play there or may just be off. A browser usually cannot tell the two apart. To learn which stations
+are really silent somewhere, ask a listener there.
+
 ## How the streams were tested
 
 One connection to each stream at the same time, for 10 minutes, on the evening of 22 Dec 2026, from a cloud

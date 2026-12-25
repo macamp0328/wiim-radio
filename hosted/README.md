@@ -103,7 +103,7 @@ the stored schedule when a refresher has just started, else the top of the hour.
 
 | Asked | Answered |
 | :--- | :--- |
-| `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null`. A row has `listeners` when somebody is ("Listener counts") |
+| `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null`, and `abroad` is `true` for one outside the USA (absent otherwise). A row has `listeners` when somebody is ("Listener counts") |
 | `GET /api/history/<slot>`, `/api/guide` | As on the Mac |
 | `GET /api/status` | `now`, `version`, `feeds`, `youtube`; `streamers` is empty and there is no `updates` |
 | `GET /api/version` | `commit` and when this instance started |
@@ -128,6 +128,7 @@ and would only cost reads here.
 | Header | Value |
 | :--- | :--- |
 | `x-onair-proxy-secret` | The same secret as the `ProxySecret` parameter of the template (32 characters or more) |
+| `x-onair-country` | The visitor's country, two letters. Outside the USA and its territories `/api/now` says `"abroad": true`, and a station that stays silent there gets words of its own (#307) |
 | `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |
 | `x-onair-address` | The visitor's address (`CF-Connecting-IP`), for counting wrong passwords, and how many listen from one address |

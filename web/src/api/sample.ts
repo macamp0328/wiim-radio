@@ -186,6 +186,7 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
       switching: switching ? { ...switching } : null,
       listener: state.now.listener ? { ...state.now.listener } : null,
     };
+    if (state.now.abroad) answer.abroad = true;
     if (devices) answer.devices = shift(structuredClone(devices), delta());
     return answer;
   }
