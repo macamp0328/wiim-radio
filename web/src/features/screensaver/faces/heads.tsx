@@ -553,6 +553,36 @@ export const HEADS: { station: RegExp; head: Head }[] = [
       ),
     },
   },
+  {
+    // the needle drops when it sings: its name, and the records hip-hop came from
+    station: /\bThe Drop\b/,
+    head: {
+      id: 'record',
+      dance: 'beat',
+      hat: { x: 42, y: 20, width: 60, tilt: -8 },
+      draw: ({ fill, singing }) => (
+        <>
+          <Dot x={46} y={52} rx={54} />
+          <g className="face-spin">
+            <path
+              d="M7 29.5A45 45 0 0 1 23.5 13M85 74.5A45 45 0 0 1 68.5 91"
+              fill="none"
+              stroke={WHITE}
+              strokeWidth={4}
+              strokeLinecap="round"
+            />
+          </g>
+          <circle className="face-line" cx="46" cy="52" r="37" fill={fill} />
+          {eyesAndMouth(['tall', 46, 44, 14, 1], ['smile', 46, 65, 1], singing)}
+          <g className="face-arm">
+            {outlined('M99 4H111V48L98 70L88 64L99 45Z', WHITE)}
+            {outlined('M88 58L103 67L94 82L79 73Z', fill)}
+            <circle className="face-line" cx="105" cy="4" r="10" fill={WHITE} />
+          </g>
+        </>
+      ),
+    },
+  },
 ];
 
 // ---- a station nobody has drawn ----------------------------------------------------------------

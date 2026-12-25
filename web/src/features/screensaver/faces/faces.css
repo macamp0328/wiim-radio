@@ -83,6 +83,22 @@
   animation: face-clap 0.5s cubic-bezier(0.6, 0, 1, 1) infinite alternate;
 }
 
+[data-sing] .face-spin {
+  transform-origin: 46px 52px;
+  animation: face-turn 1.8s linear infinite;
+}
+
+/* The needle: beside the record at rest, dropped on it while it sings. */
+.face-arm {
+  transform-origin: 105px 4px;
+  transform: rotate(-17deg);
+  transition: transform 0.35s cubic-bezier(0.5, 0, 0.6, 1.5);
+}
+
+[data-sing] .face-arm {
+  transform: none;
+}
+
 [data-sing] .face-drip {
   animation: face-drip 1.2s ease-in infinite;
 }
