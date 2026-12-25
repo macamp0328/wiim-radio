@@ -278,9 +278,3 @@ p.status-either {
   font: var(--type-readout);
   white-space: nowrap;
 }
-
-.status-address a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
