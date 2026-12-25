@@ -114,3 +114,32 @@
 {"station": "WMSE 91.7", "kind": "song", "at": 1798203434, "show": "jing jong triple play with Dr.Fell", "seconds": 84, "right": 76}
 {"station": "WMSE 91.7", "kind": "ahead", "at": 1798201127, "seconds": 4.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798201119, "seconds": 2389, "right": 2389}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798211571, "show": "Nat Roe", "seconds": 144, "right": 134}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798211717, "show": "Nat Roe", "seconds": 165, "right": 150, "counted": true, "stream": -2, "card": 13, "timed": -6}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798211882, "show": "Nat Roe", "seconds": 234, "right": 204, "counted": true, "stream": -2, "card": 28, "timed": 10}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212116, "show": "Nat Roe", "seconds": 161, "right": 154, "counted": true, "stream": -2, "card": 4, "timed": -15}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212277, "show": "Nat Roe", "seconds": 181, "right": 146, "counted": true, "stream": -2, "card": 33, "timed": 4}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212459, "show": "Nat Roe", "seconds": 170, "right": 146, "counted": true, "stream": -2, "card": 21, "timed": 2}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212630, "show": "Nat Roe", "seconds": 126, "right": 94, "counted": true, "stream": -2, "card": 31, "timed": 11}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212756, "show": "Nat Roe", "seconds": 186, "right": 160, "counted": true, "stream": -2, "card": 24, "timed": 5}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798212943, "show": "Nat Roe", "seconds": 209, "right": 180, "counted": true, "stream": -2, "card": 27, "timed": -2}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798213152, "show": "Nat Roe", "seconds": 241, "right": 222, "counted": true, "stream": -2, "card": 18, "timed": -1}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798213394, "show": "Nat Roe", "seconds": 140, "right": 122, "counted": true, "stream": -2, "card": 16, "timed": -2}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798213535, "show": "Nat Roe", "seconds": 115, "right": 78, "counted": true, "stream": -2, "card": 35, "timed": 6}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798213650, "show": "Nat Roe", "seconds": 191, "right": 150, "counted": true, "stream": -2, "card": 40, "timed": 12}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798213841, "show": "Nat Roe", "seconds": 128, "right": 98, "counted": true, "stream": -2, "card": 29, "timed": -6}
+{"station": "WFMU 91.1", "kind": "ahead", "at": 1798211578, "seconds": 2.0}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798211588, "show": "WXPN Middays with Mike Vasilikos", "seconds": 95, "right": 95}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798211683, "show": "WXPN Middays with Mike Vasilikos", "seconds": 224, "right": 170, "counted": true, "stream": -10, "source": 27, "gap": 22, "card": 47}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798211941, "show": "WXPN Middays with Mike Vasilikos", "seconds": 176, "right": 144, "counted": true, "stream": -10, "source": 29, "gap": 22, "card": 29}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798212117, "show": "WXPN Middays with Mike Vasilikos", "seconds": 283, "right": 248, "counted": true, "stream": -10, "source": 33, "gap": 22, "card": 33}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798212459, "show": "WXPN Middays with Mike Vasilikos", "seconds": 132, "right": 98, "counted": true, "stream": -10, "source": 32, "gap": 22, "card": 32}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798212592, "show": "WXPN Middays with Mike Vasilikos", "seconds": 162, "right": 122, "counted": true, "stream": -10, "source": 19, "gap": 22, "card": 39}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798212754, "show": "WXPN Middays with Mike Vasilikos", "seconds": 258, "right": 220, "counted": true, "stream": -10, "source": 36, "gap": 23, "card": 36}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798213013, "show": "WXPN Middays with Mike Vasilikos", "seconds": 267, "right": 108, "counted": true, "stream": -10, "source": 157, "gap": 22, "card": 157}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798213333, "show": "WXPN Middays with Mike Vasilikos", "seconds": 231, "right": 172, "counted": true, "stream": -10, "source": 18, "gap": 23, "card": 58}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798213564, "show": "WXPN Middays with Mike Vasilikos", "seconds": 150, "right": 122, "counted": true, "stream": -10, "source": 27, "gap": 22, "card": 26}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798213715, "show": "WXPN Middays with Mike Vasilikos", "seconds": 128, "right": 90, "counted": true, "stream": -10, "source": 36, "gap": 23, "card": 36}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798213843, "show": "WXPN Middays with Mike Vasilikos", "seconds": 126, "right": 78, "counted": true, "stream": -10, "source": 27, "gap": 23, "card": 47}
+{"station": "WXPN 88.5", "kind": "ahead", "at": 1798211580, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798211570, "seconds": 2389, "right": 2389}
