@@ -715,7 +715,8 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
         this.pose('wave');
         await this.wait(900);
         this.ok(turn);
-        this.doing(any(['dance', 'cartwheel', 'peek', 'drum']));
+        // After Stop there is no follow-up: they lie down again.
+        this.doing(world.live() ? any(['dance', 'cartwheel', 'peek', 'drum']) : undefined);
       } catch (e) {
         if (e !== GONE) console.error(e);
       }
@@ -760,7 +761,10 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     try {
       await f.wait(wait);
       for (;;) {
-        if (world.live()) await f.hopInPlace(16);
+        if (world.live()) {
+          f.getUp();
+          await f.hopInPlace(16);
+        } else f.sitDown();
         await f.wait(900);
       }
     } catch (e) {
@@ -940,7 +944,11 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
   const map = document.createElement('div');
   map.id = 'figmap';
   map.setAttribute('aria-hidden', 'true');
-  const Z = { deep: 'behind, z1', ledge: 'ledge, z3', front: 'front, z40' };
+  const Z = { deep: 'behind', ledge: 'ledge', front: 'front' };
+  const zOf = (depth) => {
+    const z = getComputedStyle(world.layers[depth]).zIndex;
+    return z === 'auto' ? Z[depth] : `${Z[depth]}, z${z}`;
+  };
   function drawMap() {
     map.replaceChildren();
     if (!showMap || !world) return;
@@ -949,7 +957,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
       const line = document.createElement('i');
       line.dataset.depth = p.depth;
       line.style.cssText = `left:${r.x1}px;top:${r.y}px;width:${r.x2 - r.x1}px`;
-      if (p.depth === 'deep' || p.id === 'strip' || p.id === 'ticker') line.textContent = Z[p.depth];
+      if (p.depth === 'deep' || p.id === 'strip' || p.id === 'ticker') line.textContent = zOf(p.depth);
       map.append(line);
     }
   }

@@ -68,7 +68,7 @@ they would be watched longest. It is not tried on a real TV, and a small TV stic
 ## What holds, and what it costs
 
 - Stop is never under them. Playing about never changes the music. After Stop everyone drops what they are doing, lies or
-  sits down, and nothing moves. Under reduce motion they sit and stand, and nothing animates.
+  sits down, and nothing moves. A tap on the one with headphones still gets a hop and a wave, and they lie down again. Under reduce motion they sit and stand, and nothing animates.
 - Only transform, translate, scale and opacity are animated.
 - The one with headphones holds a 44 px square on the deck: a tap aimed just there is lost to the key under it.
 - They are small (about 40 px) and seven of them make a busy deck. Each number is one line.
