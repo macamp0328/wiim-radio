@@ -422,6 +422,10 @@ A row for the screensaver is there instead, and it comes first.
   number somewhere". A small plain number by each station on the map and on the screensaver, only
   where the keys would show one. Nothing livelier. He sees screenshots before it goes live.
 
+- **Both maps are to be redrawn** (#434, 25 Dec 2026; drawn, not built): "I like the towers for the screen saver, but
+  lets add some variety in them"; "atlas pins work for the map and backup if towers don't for whatever reason". The country
+  comes from official map data, not from memory: "lets triple check the map and details are accurate". The radio and "You" go: "Lets just
+  make ti a cool glowing dot that is easy to see?" Whether the strings below stay is not decided. [The drawings](drawings/434-maps-without-pins/README.md)
 - **The routes are strings** (#194, 23 Dec 2026): of three drawings
   ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,
   strings". Every station's line is a solid string tied to the roof. A finger brushed across bends
