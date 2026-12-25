@@ -36,6 +36,31 @@ class Bundle(unittest.TestCase):
                                       capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
 
+    def test_the_poller_s_own_bundle_runs_both_its_handlers_and_has_no_version(self):
+        with tempfile.TemporaryDirectory() as out:
+            with zipfile.ZipFile(package.build(Path(out)).with_name(package.POLLER_ZIP)) as archive:
+                names = archive.namelist()
+                archive.extractall(Path(out) / "unzipped")
+            self.assertEqual(names, package.poller_sources())
+            self.assertEqual({*package.sources()} - {*names}, {"hosted/api.py", "hosted/auth.py"})
+            code = "import sys; sys.path.insert(0, '.'); from hosted import poller; poller.handler, poller.refresh_guide"
+            done = subprocess.run([sys.executable, "-I", "-S", "-c", code], cwd=Path(out) / "unzipped", capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_the_poller_s_name_changes_with_its_own_files_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for rel in ("onair/live.py", "hosted/poller.py", "hosted/api.py", "hosted/template.yaml", "CHANGELOG.md", "web/src/a.ts"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("1")
+            first = package.poller_key(root)
+            self.assertRegex(first, r"^poller-[0-9a-f]{16}\.zip$")
+            for rel, same in (("hosted/api.py", True), ("hosted/template.yaml", True), ("CHANGELOG.md", True), ("web/src/a.ts", True),
+                              ("hosted/poller.py", False), ("onair/live.py", False)):
+                before = package.poller_key(root)
+                (root / rel).write_text("2")
+                self.assertEqual(package.poller_key(root) == before, same, rel)
+
     def test_the_version_is_the_change_log_beside_the_code_and_the_commit_where_there_is_one(self):
         with tempfile.TemporaryDirectory() as bare:
             self.assertEqual(package.version(Path(bare)), {})
@@ -72,6 +97,8 @@ class Template(unittest.TestCase):
         for handler in handlers:
             module, name = handler.rsplit(".", 1)
             self.assertTrue(callable(getattr(importlib.import_module(module), name)), handler)
+        self.assertEqual(re.findall(r"Handler: (\S+)\n      CodeUri:.*\n        Bucket: !Ref BundleBucket\n        Key: !Ref PollerKey\n", TEMPLATE),
+                         ["hosted.poller.handler", "hosted.poller.refresh_guide"])      # and the API has the other bundle
         self.assertEqual(TEMPLATE.count("Type: AWS::Logs::LogGroup"), len(handlers))
 
     def test_the_secrets_are_never_shown_and_have_no_default(self):

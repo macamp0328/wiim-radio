@@ -83,8 +83,9 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **A stream that opens with an advert** (WNXP) plays it to every listener it does not know, and a new instance
   of the poller is one: AWS gives it another address. After that it is asked once a minute without another. The
   half hour between two adverts (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by, and a new one
-  looks at it before it connects at all. So a deploy costs that station's songs for up to half an hour, and no
-  more: until #340 each new instance began the half hour again. The log says "The advert at ...: left alone
+  looks at it before it connects at all. So a deploy that changes the poller costs that station's songs for up to half an hour, and no
+  more. One that does not leaves it running: it has a bundle of its own (`package.poller_key`), with no commit in it. Until
+  25 Dec 2026 every deploy replaced it. (Before #340 each new instance began the half hour again.) The log says "The advert at ...: left alone
   for N min" when that happens.
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
   finds it taken does nothing. A run that dies holds it for 40 seconds, the function's own limit.
@@ -338,7 +339,9 @@ in Chrome all 13 stations of that day played under the page's content policy wit
 - **The order matters twice.** The code is uploaded after the yes and before the change. Cloudflare gives a deployment the
   secrets that exist when it is made, so they are set before the page goes up. After `--new-secret` the site is shut for the
   minute between the two halves, and an older deployment of the page no longer fits.
-- **`back`** runs an earlier bundle with the template that is live. Every bundle is kept, for that and because AWS fetches
+- **Two bundles:** the API's, a new one for each commit, and the poller's and refresher's, named after what is in it, so that AWS
+  replaces those two only when their own code changed.
+- **`back`** runs an earlier bundle, in all three functions, with the template that is live. Every bundle is kept, for that and because AWS fetches
   the running one again when a change has to be put back.
 - **The page** is uploaded by wrangler to a "direct upload" Pages project. Cloudflare does not let such a project be tied to
   GitHub later, so a workflow of ours does it ("After a merge", below).
@@ -366,9 +369,9 @@ has no cap of its own until AWS raises that.
 | Job | Holds | Does |
 | :--- | :--- | :--- |
 | `plan` | nothing | Takes the newest commit of `main` that passed CI, with the release commits on top of it. Is the site made of anything else than what `build.json` says is live? Then it builds the page in `Auto Release`'s sandbox. |
-| `aws` | the AWS role | AWS's list of changes, `held` or made, then one round of the new poller |
+| `aws` | the AWS role | AWS's list of changes, `held` or made, then one round of the poller, if that is new |
 | `page` | the Cloudflare token | wrangler, then the check from outside for up to two minutes or so. Not well: the page before goes up again (Cloudflare's rollback). |
-| `undo` | the AWS role | Only when AWS changed and the rest did not work: the bundle and the template from before, and the check again |
+| `undo` | the AWS role | Only when AWS changed and the rest did not work: the bundles and the template from before, and the check again |
 
 - **What the site is made of** (`package.py`): the files of the bundle and `template.yaml` for AWS; the built files, `web/functions/` and
   `web/wrangler.jsonc` for Cloudflare. When either differs, both go up, so that one commit is live everywhere.
@@ -395,7 +398,7 @@ has no cap of its own until AWS raises that.
   A site that was put back is older than the code that checks it, so there it is enough that it has stations at all.
 - **`wait`** says that a merge changes nothing only when the run says so itself. When a run put a page up that this computer does not get yet,
   it looks for another 90 seconds and then ends with 1 (#286).
-- **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of the new poller stands in for the first.
+- **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of a new poller stands in for the first; an unchanged one gets no round and keeps running.
 
 ## What it costs
 

@@ -63,7 +63,7 @@ class Machine:
             self.copies = None
         if action == "list-objects-v2":
             return json.dumps({"Contents": [{"Key": key, "LastModified": f"2026-12-2{n}T10:00:00+00:00"}
-                                            for n, key in enumerate(("older.zip", "now.zip", "newer.zip"))]})
+                                            for n, key in enumerate(("older.zip", "now.zip", "newer.zip", "poller-1.zip"))]})
         if action == "describe-stacks":
             found = self.stacks[option("--stack-name")]
             return json.dumps({"Stacks": [{
@@ -277,6 +277,10 @@ class Deploys(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertTrue(machine.ran("--use-previous-template"))
         self.assertEqual({k: v for k, v in machine.pending.items() if v}, {"BundleKey": "older.zip"})
+        self.assertNotIn("poller-1.zip", said)          # no whole bundle
+        machine = Machine({**LIVE, deploy.SITE: {**LIVE[deploy.SITE], "parameters": {**LIVE[deploy.SITE]["parameters"], "PollerKey": "poller-1.zip"}}})
+        self.assertEqual(self.go(machine, "back", answers=["2", "y"])[0], 0)
+        self.assertEqual({k: v for k, v in machine.pending.items() if v}, {"BundleKey": "older.zip", "PollerKey": "older.zip"})
         for answer in ("", "0", "3", "x"):
             machine = Machine(LIVE)
             self.assertEqual(self.go(machine, "back", answers=[answer])[0], 1)
