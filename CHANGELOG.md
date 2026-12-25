@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v178 (25 Dec 2026): A station's story, on the back of its Last 10
+
+- New: on the Mac's page, WFMU's and WWOZ's Last 10 start with one line to choose by. Touch it and the paper turns over to the station's story; Back to the songs turns it back. Not on the public site yet (part of #321).
+
 ## v177 (25 Dec 2026): The leaves and the snow fall again
 
 - Fixed: on the real screensaver the leaves, snow and petals hung in a row at the top of the screen. Now they fall all the
