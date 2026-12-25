@@ -55,15 +55,18 @@ const EDGE = { x: 20, top: 20, bottom: 33 };
 const APART = 7;
 /** East of this (in the country's units) a station's face goes out to sea. */
 const EAST = 815;
-/** Room over the country and under it, where the Screensaver key and the bottle are. */
+/** Room over the country and under it, where the Screensaver key is. */
 const OVER = 46;
 const UNDER = 64;
 /** Room for the column at sea. */
 const SEA = CHIP + 8;
 /** The Screensaver key in its corner (map.css): 150 wide and 3 from the left, 46 high and 9 up. */
 export const KEY_ROOM = { width: 153, height: 55 };
-/** The bottle's (bottle.css), from the right and the foot. */
-const BOTTLE = { right: SEA + 4, width: 52, height: 56 };
+/**
+ * A patch of sea no face settles in, from the right and the foot. The bottle lay here (#321). It is
+ * still kept clear: without it every face settles elsewhere, and KALX comes to lie south of KXLU.
+ */
+const CORNER = { right: SEA + 4, width: 52, height: 56 };
 /** Half the listener's dot, with a little air. */
 const DOT = 9;
 
@@ -143,9 +146,9 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
     you = { ...draw(real.off ? ISLANDS[real.off] : real.at), off: real.off };
     // The faces out at sea are there already: it goes beside them, under Florida.
     if (real.off === 'east') you = { ...you, x: wide - SEA - 52, y: height };
-    // Its city's name, under it, stays on the drawing, and clear of the Screensaver key and the bottle.
+    // Its city's name, under it, stays on the drawing, and clear of the Screensaver key and that patch.
     if (real.off) {
-      const y = Math.min(you.y, height - BOTTLE.height - 32);
+      const y = Math.min(you.y, height - CORNER.height - 32);
       you = { ...you, x: Math.max(50, you.x), y };
     }
   }
@@ -191,10 +194,10 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
     right: KEY_ROOM.width,
     bottom: height,
   };
-  const bottle: Rect = {
-    left: wide - BOTTLE.right - BOTTLE.width,
-    top: height - BOTTLE.height,
-    right: wide - BOTTLE.right,
+  const corner: Rect = {
+    left: wide - CORNER.right - CORNER.width,
+    top: height - CORNER.height,
+    right: wide - CORNER.right,
     bottom: height,
   };
   const HARD = 60;
@@ -214,7 +217,7 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
     }
     // Its letters hang below it, lowest while it plays.
     if (inside(at, { ...key, top: key.top - 14 }, CHIP / 2 + 3)) cost += 3 * HARD;
-    if (inside(at, bottle, CHIP / 2)) cost += HARD;
+    if (inside(at, corner, CHIP / 2)) cost += HARD;
     if (you) {
       const over = you.off
         ? // Its island, and the city's name under it.

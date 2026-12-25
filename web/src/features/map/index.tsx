@@ -3,7 +3,7 @@
 // the one that plays, and its route runs to the glowing dot that is the listener. It lays out from
 // the room it is given: on a phone in the middle of what the screen has left, over the now-playing strip and the key
 // to Last 10.
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import {
   deviceWord,
   type OnAir,
@@ -22,7 +22,6 @@ import { StationFace } from '../screensaver/faces/StationFace';
 import Strip from '../strip';
 import { type Atlas, type Home, KEY_ROOM, layAtlas, type Site } from './atlas';
 import './map.css';
-import { Bottle, Message } from './Bottle';
 import { dress, numberWide } from './dressing';
 import type { Point } from './geo';
 import { kept } from './kept';
@@ -88,14 +87,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     publicSite,
     actions,
   } = onAir;
-
-  const [reading, setReading] = useState(false);
-  const screen = useRef<HTMLDivElement>(null);
-  const putBack = useCallback(() => {
-    setReading(false);
-    // The bottle is under the paper until the next draw.
-    requestAnimationFrame(() => screen.current?.querySelector<HTMLElement>('.map-bottle')?.focus());
-  }, []);
 
   const tuningSlot = useTuningSlot(onAir);
   // A station waiting for its first tap (#297) has no route and no rings.
@@ -184,8 +175,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   const off = Boolean(you?.off);
 
   return (
-    <div className="map" ref={screen}>
-      <Panel tone="panel" className="map-panel" inert={reading}>
+    <div className="map">
+      <Panel tone="panel" className="map-panel">
         <div
           className="map-room"
           style={
@@ -265,9 +256,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               />
             ) : null}
 
-            {/* Before the chips in the page, so that a chip over it is the one tapped. */}
-            {publicSite ? null : <Bottle onOpen={() => setReading(true)} />}
-
             {placed.map(({ st, spot }) => {
               const dress = dressed.get(String(st.slot));
               const number = dress?.number;
@@ -336,7 +324,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
         </div>
       </Panel>
 
-      <div className="map-words" inert={reading} data-off={off ? 'true' : undefined}>
+      <div className="map-words" data-off={off ? 'true' : undefined}>
         {/* Read out when it changes. */}
         <p aria-live={quiet ? 'off' : 'polite'}>
           {routeLine({
@@ -358,7 +346,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
         ))}
       </ul>
 
-      <div className="map-strip" inert={reading}>
+      <div className="map-strip">
         {/* The Screensaver key is on the map above. */}
         <Strip saverKey={false} />
       </div>
@@ -366,7 +354,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       {quiet ? null : (
         <KeyLink
           className="map-last10"
-          inert={reading}
           depth="low"
           // Its station's while the house switches to one, as the strip's own link is.
           href={tuning ? `#/last10/${tuning.slot}` : '#/last10'}
@@ -375,8 +362,6 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
           Last 10
         </KeyLink>
       )}
-
-      {reading && !publicSite ? <Message onClose={putBack} /> : null}
     </div>
   );
 }

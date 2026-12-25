@@ -46,7 +46,7 @@ describe('the atlas pins (#434)', () => {
     ['Hawaii', { lat: 21, lon: -157 }],
     ['Mexico City', { lat: 19.4, lon: -99.1 }],
   ])(
-    'keeps the island of a listener in %s clear of the key, the bottle and the faces',
+    'keeps the island of a listener in %s clear of the key, the kept corner and the faces',
     (_, home) => {
       for (const wide of [264, 272, 304, 320, 328, 344, 368, 520]) {
         const { you, pins, height } = layAtlas(SITES, home, wide);
@@ -54,8 +54,8 @@ describe('the atlas pins (#434)', () => {
         // The island, and the longest name under it (you.css).
         const isle = { left: you.x - 50, right: you.x + 50, top: you.y - 9, bottom: you.y + 28 };
         const key = { left: 0, right: KEY_ROOM.width, top: height - KEY_ROOM.height };
-        const bottle = { left: wide - 104, right: wide - 52, top: height - 56 }; // bottle.css
-        for (const [what, box] of Object.entries({ key, bottle })) {
+        const corner = { left: wide - 104, right: wide - 52, top: height - 56 }; // CORNER
+        for (const [what, box] of Object.entries({ key, corner })) {
           const over = isle.left < box.right && isle.right > box.left && isle.bottom > box.top;
           expect(over, `${what}, ${wide} px`).toBe(false);
         }
