@@ -3,11 +3,12 @@
 #
 # Pictures and sound may come from any https address on purpose. Logos and cover art come from a dozen hosts
 # that change with the song, a stream may lead through its host's advert server, and a list would silence a
-# station the day it moves. Scripts, styles and requests are this site's own and nobody else's.
+# station the day it moves. Scripts, styles and requests are this site's own and nobody else's, but for Google's Cast
+# script (#334): these three folders are all it loads, and the page asks for it only after a tap on "Cast to a TV".
 #   blob: (sound)  the silence that keeps a locked phone awake (src/api/audio.ts)
 #   data: (font)   the two fonts that are built into the style sheet
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://www.gstatic.com/cv/js/sender/v1/ https://www.gstatic.com/cast/sdk/libs/sender/1.0/ https://www.gstatic.com/eureka/clank/; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=2592000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

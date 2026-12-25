@@ -65,10 +65,13 @@ describe("Cloudflare's files", () => {
     expect(under('/*')['Cache-Control']).toBeUndefined();
   });
 
-  it('let sound and pictures come from any https host, and scripts only from here', () => {
+  it('let sound and pictures come from any https host, and scripts only from here and Google Cast', () => {
     const policy = under('/*')['Content-Security-Policy'] ?? '';
     const parts = Object.fromEntries(policy.split('; ').map((p) => [p.split(' ')[0], p]));
-    expect(parts['script-src']).toBe("script-src 'self'");
+    expect(parts['script-src']).toBe(
+      // The three folders its Cast script loads from (#334), and not the rest of that host.
+      "script-src 'self' https://www.gstatic.com/cv/js/sender/v1/ https://www.gstatic.com/cast/sdk/libs/sender/1.0/ https://www.gstatic.com/eureka/clank/",
+    );
     expect(parts['connect-src']).toBe("connect-src 'self'");
     expect(parts['media-src']).toBe('media-src https: blob:');
     // logos, and the song's cover in the strip, from whichever host the song's feed names
@@ -91,7 +94,7 @@ describe("Cloudflare's files", () => {
       "connect-src 'self' ws://localhost:*",
       "form-action 'none'",
     ]);
-    expect(headers.match(/gstatic/g)).toHaveLength(1);
+    expect(under('/*')['Content-Security-Policy']).not.toContain('cast/sdk/libs/ ');
     expect(tv['Cache-Control']).toBe('no-cache, no-transform');
     expect(tv['X-Robots-Tag']).toBe('noindex');
   });

@@ -1,4 +1,10 @@
-import { OnAirSample, type SampleSet, sampleSet } from '../../api';
+import {
+  CastSample,
+  type CastSampleOptions,
+  OnAirSample,
+  type SampleSet,
+  sampleSet,
+} from '../../api';
 import { defineBench } from '../../bench/types';
 import madeUp from './bench-cover.svg?no-inline';
 import Strip from './index';
@@ -76,6 +82,15 @@ const covered = (() => {
   if (st) st.art = new URL(madeUp, document.baseURI).href;
   return set;
 })();
+
+/** The deck while a TV has the sound (#334). */
+const onTv =
+  (options: Partial<CastSampleOptions> = {}) =>
+  () => (
+    <CastSample phase="on" {...options}>
+      <Strip />
+    </CastSample>
+  );
 
 export default defineBench({
   title: 'strip',
@@ -173,5 +188,20 @@ export default defineBench({
     { name: 'Switching (tuning in)', sample: 'switching', render: () => <Strip /> },
     { name: 'Stopped (folded)', sample: 'stopped', render: () => <Strip /> },
     { name: 'No speakers are on', sample: 'no-speakers', render: () => <Strip /> },
+    { name: 'On a TV', sample: 'hosted', render: onTv() },
+    {
+      name: 'On a TV with a long name',
+      sample: 'hosted',
+      render: onTv({ tv: 'The big television in the living room', station: 'WFMU 91.1' }),
+    },
+    { name: 'On a TV, tuning', sample: 'hosted', render: onTv({ status: 'tuning' }) },
+    { name: 'On a TV, paused', sample: 'hosted', render: onTv({ status: 'paused' }) },
+    { name: 'On a TV, silent', sample: 'hosted', render: onTv({ status: 'silent' }) },
+    { name: 'On a TV, it did not play', sample: 'hosted', render: onTv({ status: 'failed' }) },
+    {
+      name: 'Looking for the TV',
+      sample: 'hosted',
+      render: onTv({ phase: 'reconnecting' }),
+    },
   ],
 });

@@ -159,7 +159,7 @@ describe('readLight and pulseOf, on hand-made answers', () => {
     switching: null,
     starting: false,
     place: 'house',
-    cast: { phase: 'off', tv: null, status: null, note: null },
+    cast: { there: false, phase: 'off', tv: null, status: null, name: null, note: null },
     leader: null,
   };
 

@@ -1,3 +1,4 @@
+import { CastSample } from '../../api';
 import { defineBench } from '../../bench/types';
 import Auth from './index';
 import type { Lock, LockSays } from './useLock';
@@ -30,6 +31,11 @@ export default defineBench({
     { name: 'Too many tries', sample: 'hosted', render: panel('later') },
     { name: 'No connection', sample: 'hosted', render: panel('offline') },
     { name: 'Ran out while playing', sample: 'phone', render: panel('nothing') },
+    {
+      name: 'Ran out while casting',
+      sample: 'hosted',
+      render: () => <CastSample phase="on">{panel('nothing')()}</CastSample>,
+    },
     {
       name: 'Server not answering',
       sample: 'hosted',
