@@ -13,8 +13,24 @@ export type { Story };
 export const storiesShown = (publicSite: boolean): boolean => !publicSite;
 
 const TEXTS: Readonly<Record<string, () => Promise<{ default: Story }>>> = {
+  'KUTX 98.9': () => import('./kutx'),
   'WFMU 91.1': () => import('./wfmu'),
+  'KEXP 90.3': () => import('./kexp'),
   'WWOZ 90.7': () => import('./wwoz'),
+  'WFMT 98.7': () => import('./wfmt'),
+  'WXYC 89.3': () => import('./wxyc'),
+  'The Current': () => import('./the-current'),
+  'WKCR 89.9': () => import('./wkcr'),
+  'WUNC 91.5': () => import('./wunc'),
+  'KXLU 88.9': () => import('./kxlu'),
+  'WYEP 91.3': () => import('./wyep'),
+  'WNCU 90.7': () => import('./wncu'),
+  '104.5 Dave FM': () => import('./dave-fm'),
+  'WMSE 91.7': () => import('./wmse'),
+  'WXPN 88.5': () => import('./wxpn'),
+  'KALX 90.7': () => import('./kalx'),
+  'WNXP 91.1': () => import('./wnxp'),
+  'The Drop 104.7': () => import('./the-drop'),
 };
 
 /** The line to choose by, or null for a station with no story. */
