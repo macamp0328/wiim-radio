@@ -465,19 +465,25 @@ A row for the screensaver is there instead, and it comes first.
   route: the person on air choosing the music, the show and when it ends, and what comes next and
   when. Only what the page already has: a guessed schedule keeps "usually", and nobody is said to be
   choosing when no host is known.
-- **The song's cover takes turns with the map** (25 Dec 2026): Miles asked for "the cover album art to the screen saver
-  page, including the chromecast version". Built as option D of [the drawings](drawings/239-cover-home/README.md). Settled by the
-  session, his to overrule: the map has the first 6 seconds of a song, then each has 30; nothing else moves; no cover, or
-  one under 128 px, is the map. A tap on the cover closes the screensaver like any other. A press just as they
-  change does nothing, and the map stays while the keyboard is among the faces
-  (Tab or an arrow brings it back at once).
-- **The sky makes the change** (25 Dec 2026). Shown the cover small beside the title with the map always up, Miles kept the turns: "I like the
-  roatation idea better actually", with "a very cool animation to the rotation. Lets over engineer it, make it evironmentally
-  influence, time of day or something". Settled by the session, his to overrule: the faces go out from east to west; the cover comes up
-  round from where the listener's real sun stands, or at night the moon, in tonight's phase, lands and is a sleeve; it sets in the west and
-  the faces wake from the east. Dawn, day, dusk and night have their own light, in ink, cream and the station's colours only. Snow, petals,
-  leaves, dust or fireflies by the season. The sleeve's shadow falls away from the sun. All of it is sums on the page (`sky.ts`): no
-  weather service, and nobody is sent the listener's place. About 3 seconds up and 2 down, then still. "Reduce motion": the two just swap.
+- **The song brings its cover** (25 Dec 2026): Miles asked for "the cover album art to the screen saver page, including the
+  chromecast version". Shown it small beside the title with the map always up, he chose to let the cover take the map's place (option D of
+  [the drawings](drawings/239-cover-home/README.md)): "I like the roatation idea better actually", with "a very cool animation", "evironmentally
+  influence, time of day or something". Then: "its a screen designed to be on for long periods of time. I get nervous of things
+  getting boring when its exactly the same every time". A critic counted 137 changes an hour, all alike, so he agreed to let **the music make
+  the change, not a clock**, and to cut the show down. Settled by the session, his to overrule:
+  - A new song's cover comes up, stays 75 seconds and goes; the map has the rest, and in a long song the cover is back after almost four
+    minutes. When the screen opens, and after a change of station, the map has the first 10 seconds.
+  - The faces go out from east to west. The cover comes round from where the listener's real sun stands, or at night the moon if it is out, in
+    its phase; else from under the horizon. It lands as a sleeve, and goes back the same way. Its shadow falls away from the sun.
+  - No cover, or one under 128 px, is the map. A tap on the cover closes the screensaver. A press just as they change does nothing. Tab or an
+    arrow brings the map back at once, and it stays while the keyboard is among the faces.
+- **Weather, as the old games had it** (25 Dec 2026): "I also like those older game animation styles, which its leaves or snow falling in such a way
+  its not obvious its looping". Three sheets, near ones larger and faster, every bit with a time of its own in prime seconds, so they do not line up
+  again (`Weather.tsx`). Behind every word, only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
+  winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
+- All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
+  cover and the map just swap.
+- Not done, on purpose: real night crossing the map, with faces that doze. Another session was changing the map that day.
 - From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
   strip's short one.
 - From the sweep: under "reduce motion" the ticker stands still, and on an upright phone it puts the

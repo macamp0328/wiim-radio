@@ -19,9 +19,8 @@ import {
   wordsRect,
 } from '../map/spread';
 import { tuneName } from '../map/words';
-import { Air } from './Air';
 import { StationFace } from './faces/StationFace';
-import { RISE_MS, SET_MS, Sleeve, type Turns } from './Sleeve';
+import { Sleeves, type Turns } from './Sleeve';
 import { type Sky, skyStyle } from './sky';
 
 export interface StageProps {
@@ -39,7 +38,7 @@ export interface StageProps {
   busy: boolean;
   /** The song's cover, which takes turns with the map. */
   turns: Turns;
-  /** Over the listener now: it sets the scene when they change. */
+  /** Over the listener now: the cover comes from it. */
   sky: Sky;
   onTune: (station: StationRow) => void;
 }
@@ -114,7 +113,7 @@ export function Stage({
     <div
       ref={stage}
       className="saver-stage"
-      data-cover={turns.up ? 'up' : turns.changes ? 'down' : undefined}
+      data-cover={turns.up ? 'up' : undefined}
       inert={turns.up}
       style={
         {
@@ -261,15 +260,7 @@ export function Stage({
           ))
         : null}
 
-      {turns.changes && !still ? (
-        <Air
-          key={turns.changes}
-          sky={sky}
-          change={turns.changes}
-          ms={turns.up ? RISE_MS : SET_MS}
-        />
-      ) : null}
-      <Sleeve key={turns.cover?.id} {...turns} sky={sky} />
+      <Sleeves {...turns} sky={sky} />
     </div>
   );
 }

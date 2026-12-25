@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driftOf } from './Air';
-import { moonShade, skyAt, skyStyle } from './sky';
+import { driftOf, moonIsOut, moonShade, skyAt, skyStyle } from './sky';
 
 const NEW_YORK = { lat: 40.71, lon: -74.01 };
 const at = (when: string, place: typeof NEW_YORK | null = NEW_YORK) =>
@@ -59,11 +58,22 @@ describe('the way the cover comes', () => {
     expect(Math.abs(shade('2026-06-21T12:58:00-04:00'))).toBeLessThan(0.1);
   });
 
-  it('is up from the east on a night with no moon in the sky', () => {
-    const night = at('2026-08-12T23:30:00-04:00');
-    expect(night.moon.altitude).toBeLessThan(0);
-    expect(skyStyle(night)).toMatchObject({ '--sky-x': 0.95, '--sky-y': 0.3 });
+  it('is the moon only when it is out: else from under the horizon, where the sun is', () => {
+    const none = at('2026-08-12T23:30:00-04:00');
+    expect(none.moon.altitude).toBeLessThan(0);
+    expect(moonIsOut(none)).toBe(false);
+    expect(skyStyle(none)['--sky-y']).toBeGreaterThan(0);
+    const full = at('2026-08-28T01:00:00-04:00');
+    expect(moonIsOut(full)).toBe(true);
+    expect(skyStyle(full)['--sky-y']).toBeLessThan(0);
+    expect(moonIsOut(at('2026-08-24T18:00:00-04:00'))).toBe(false); // out, but in daylight
   });
+});
+
+it('has snow only where winters bring it', () => {
+  const when = '2026-12-25T22:00:00-05:00';
+  expect(driftOf(at(when))).toBe('snow');
+  expect(driftOf(at(when, { lat: 25.76, lon: -80.19 }))).toBe('leaf');
 });
 
 it('draws the dark of the moon: all of it when new, none when full, the left half as it grows', () => {

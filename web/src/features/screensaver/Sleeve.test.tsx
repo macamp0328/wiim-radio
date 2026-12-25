@@ -10,7 +10,7 @@ import {
   sampleSet,
 } from '../../api';
 import Screensaver from './index';
-import { FIRST_MS, TURN_EVERY_MS } from './Sleeve';
+import { AGAIN_MS, FIRST_MS, NEXT_MS, SET_MS, UP_MS } from './Sleeve';
 
 const ART = 'https://covers.example/one.jpg';
 const BIG = 'https://covers.example/one-big.jpg';
@@ -45,7 +45,7 @@ const loads = (size = 500) =>
     fireEvent.load(el);
   });
 
-it('shows the map first, then the cover and the map in turn', async () => {
+it('shows the map first, the cover for a while, and in a long song the cover again', async () => {
   show(withArt(ART));
   expect(img()).toHaveAttribute('src', ART);
   expect(img()).toHaveAttribute('referrerpolicy', 'no-referrer');
@@ -55,10 +55,12 @@ it('shows the map first, then the cover and the map in turn', async () => {
   await wait(200);
   expect(up()).toBe(true);
   expect(stage()).toHaveAttribute('inert');
-  await wait(TURN_EVERY_MS);
+  await wait(UP_MS);
   expect(up()).toBe(false);
   expect(stage()).not.toHaveAttribute('inert');
-  await wait(TURN_EVERY_MS);
+  await wait(AGAIN_MS - 1000);
+  expect(up()).toBe(false);
+  await wait(1000);
   expect(up()).toBe(true);
 });
 
@@ -78,7 +80,7 @@ it.each([
   show(withArt(art));
   if (!art) expect(img()).toBeNull();
   if (size) await loads(size);
-  await wait(FIRST_MS + TURN_EVERY_MS / 2);
+  await wait(FIRST_MS + UP_MS);
   expect(up()).toBe(false);
 });
 
@@ -91,35 +93,60 @@ it("asks for the feed's own cover when the larger copy is not there, and gives u
   expect(img()).toBeNull();
 });
 
+const ways = () =>
+  [...document.querySelectorAll<HTMLElement>('.saver-orbit')].map((el) => [
+    el.querySelector('img')?.getAttribute('src'),
+    el.dataset.way,
+  ]);
+
 it.each([
-  ['while the map shows', TURN_EVERY_MS],
+  ['while the map shows', UP_MS],
   ['while the cover is up', 0],
-])("never sends off the next song's cover before its turn: a new song %s", async (_, more) => {
-  const next = withArt('https://covers.example/two.jpg');
-  for (const st of next.now.stations) if (st.slot === 7) st.title = 'The next one';
-  const ui = (set: SampleSet) => (
-    <OnAirSample set={set}>
-      <Screensaver />
-    </OnAirSample>
-  );
-  const { rerender } = render(ui(withArt(ART)));
-  const sent = () => document.querySelector('.saver-orbit')?.hasAttribute('data-seen');
-  await loads();
-  expect(sent()).toBe(false);
-  await wait(FIRST_MS + 100);
-  await wait(more);
-  expect(up()).toBe(more === 0);
-  expect(sent()).toBe(true);
-  rerender(ui(next));
-  await wait(100);
-  expect(img()).toHaveAttribute('src', 'https://covers.example/two.jpg');
-  expect(stage()).toHaveAttribute('data-cover', 'down');
-  expect(sent()).toBe(false);
-  await loads();
-  await wait(FIRST_MS + 100);
-  expect(up()).toBe(true);
-  expect(sent()).toBe(true);
-});
+])(
+  'brings the next song in by its cover, once the last has gone: a new song %s',
+  async (_, more) => {
+    const TWO = 'https://covers.example/two.jpg';
+    const next = withArt(TWO);
+    for (const st of next.now.stations) if (st.slot === 7) st.title = 'The next one';
+    const ui = (set: SampleSet) => (
+      <OnAirSample set={set}>
+        <Screensaver />
+      </OnAirSample>
+    );
+    const { rerender } = render(ui(withArt(ART)));
+    await loads();
+    expect(ways()).toEqual([[ART, 'waiting']]);
+    await wait(FIRST_MS + 100);
+    expect(ways()).toEqual([[ART, 'up']]);
+    if (more) {
+      await wait(more);
+      expect(ways()).toEqual([[ART, 'down']]);
+      await wait(SET_MS + 100);
+      expect(ways()).toEqual([[ART, 'waiting']]);
+    }
+    const old = img();
+    rerender(ui(next));
+    await wait(100);
+    // the old one goes, in the same picture, and the new one waits out of sight
+    expect(ways()).toEqual(
+      more
+        ? [[TWO, 'waiting']]
+        : [
+            [ART, 'down'],
+            [TWO, 'waiting'],
+          ],
+    );
+    if (!more) expect(img()).toBe(old);
+    await act(async () => {
+      const el = [...document.querySelectorAll<HTMLImageElement>('.saver-sleeve img')].at(-1);
+      for (const side of ['naturalWidth', 'naturalHeight'])
+        Object.defineProperty(el, side, { configurable: true, value: 500 });
+      fireEvent.load(el as HTMLImageElement);
+    });
+    await wait(NEXT_MS + 100);
+    expect(ways()).toEqual([[TWO, 'up']]);
+  },
+);
 
 it('goes back to the map when the station stops', async () => {
   const { store } = show(withArt(ART));
@@ -129,7 +156,7 @@ it('goes back to the map when the station stops', async () => {
   await act(() => store.getSnapshot().actions.stop());
   await wait(5000);
   expect(up()).toBe(false);
-  expect(img()).toBeNull();
+  expect(img()).toBeNull(); // it has gone down, too
 });
 
 it.each(['Tab', 'ArrowRight'])(
@@ -149,7 +176,8 @@ it.each(['Tab', 'ArrowRight'])(
 it('takes no press on a face that has only just come back', async () => {
   const { server } = show(withArt(ART));
   await loads();
-  await wait(FIRST_MS + TURN_EVERY_MS + 50);
+  await wait(FIRST_MS + 10);
+  await wait(UP_MS);
   expect(up()).toBe(false);
   const face = document.querySelector('[data-face="1"]') as HTMLElement;
   const press = () => {

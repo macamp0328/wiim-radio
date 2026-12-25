@@ -6,7 +6,8 @@
 // It is also what a TV shows while a phone casts to it (`src/tv`, #334): there is nothing to press
 // there, so it takes no keys and has no way back.
 //
-// While the song has a cover, the cover and the map take turns (Sleeve.tsx).
+// A new song brings its cover up in the map's place for a while (Sleeve.tsx). While a station plays, the season
+// goes by in front (Weather.tsx).
 //
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
@@ -35,6 +36,7 @@ import { Stage } from './Stage';
 import { skyAt } from './sky';
 import { Ticker } from './Ticker';
 import { DRIFT, TV_DRIFT, useDeviceClock, useDrift, useWakeLock } from './timers';
+import { Weather } from './Weather';
 import { behind, ringStyle, tickerItems, titleSize } from './words';
 
 export { IDLE_MS, ScreensaverWatch } from './idle';
@@ -335,6 +337,8 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
           sky={sky}
           onTune={tune}
         />
+
+        {onNow && !held ? <Weather sky={sky} /> : null}
 
         <div className="saver-words">
           {shown ? <Pill row={shown} /> : null}

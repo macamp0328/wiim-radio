@@ -104,8 +104,8 @@ The **signal map** shows where the stations are, each as its screensaver face ov
 one to tune to it, and the one playing sings. A string runs from each station to your house: brush a finger across them (up and down still scrolls the page). From off the map
 (abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
 the song, a clock and a face for each station over the whole screen; tap a face to tune, and
-any other touch goes back. When the song has a cover, the cover and the map take turns, about half a minute
-each (on a TV too). The cover rises like the sun, or at night like tonight's moon, from where it really stands in your sky. Under a song it says a host **is choosing the music** only where the record of
+any other touch goes back. When the song has a cover, the cover takes the map's place for
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that

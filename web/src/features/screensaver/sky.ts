@@ -1,4 +1,4 @@
-// The real sky over the listener, for the moment the cover and the map change places (Sleeve.tsx): where
+// The real sky over the listener, for the cover's coming and going (Sleeve.tsx) and the weather (Weather.tsx): where
 // the sun and the moon stand, what the light is like, how much of the moon is lit, and the season. All of it
 // is sums on the clock and the place the page already has: nothing is asked of anybody.
 //
@@ -22,6 +22,8 @@ export interface Stand {
 export interface Sky {
   light: Light;
   season: Season;
+  /** Winters bring snow here. */
+  cold: boolean;
   sun: Stand;
   moon: Stand;
   /** 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
@@ -66,32 +68,54 @@ export function skyAt(ms: number, place: Pick<Place, 'lat' | 'lon'> | null): Sky
   return {
     light,
     season: seasons[(quarter + (at.lat < 0 ? 2 : 0)) % 4] ?? 'summer',
+    cold: Math.abs(at.lat) >= 37.5,
     sun,
     moon: stand(days, at, moonAt, moonUp),
     phase: round - Math.floor(round),
   };
 }
 
-/** One step from the middle of the map towards something in the sky: east is right, as on the map. */
+/** One step from the middle of the map towards something in the sky, or under the horizon: east is right. */
 function towards({ altitude, azimuth }: Stand): [x: number, y: number] {
   const x = sin(azimuth * RAD) * cos(altitude * RAD);
-  const y = -Math.max(0.12, sin(altitude * RAD));
-  const long = Math.hypot(x, y);
+  const y = -sin(altitude * RAD);
+  // Nearly overhead or nearly due north or south at the horizon: still a whole step.
+  const long = Math.hypot(x, y) || 1;
   return [x / long, y / long];
+}
+
+/** At night, and over the horizon: only then does the cover come as the moon. */
+export const moonIsOut = ({ light, moon }: Sky) => light === 'night' && moon.altitude > 0;
+
+/**
+ * What goes by outside. Snow only where winters are cold (about the line from San Francisco to Richmond); south
+ * of it the leaves come down in winter. In summer it is dust in the sun, or fireflies when that is gone.
+ */
+export function driftOf({
+  season,
+  light,
+  cold,
+}: Sky): 'snow' | 'petal' | 'leaf' | 'mote' | 'firefly' {
+  if (season === 'winter') return cold ? 'snow' : 'leaf';
+  if (season === 'spring') return 'petal';
+  if (season === 'autumn') return 'leaf';
+  return light === 'day' || light === 'dawn' ? 'mote' : 'firefly';
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * The way the cover comes in, the way it goes down (west, always), and where its shadow falls. By
- * day it is the sun and at night the moon; with no moon up it rises in the east as if there were.
+ * Where the cover comes from and goes back to, and where its shadow falls. It is the sun by day, the moon when
+ * one is out at night, and else the sun again, which is then under the horizon.
  */
 export function skyStyle(sky: Sky): Record<`--sky-${string}`, string | number> {
-  const night = sky.light === 'night';
-  const body = night ? sky.moon : sky.sun;
-  const [x, y] = night && body.altitude < 0 ? [0.95, 0.3] : towards(night ? sky.moon : sky.sun);
-  // Long towards evening and in the morning, short at noon.
-  const long = Math.min(1, 0.25 / Math.max(0.05, tan(Math.max(1, body.altitude) * RAD)));
+  const body = moonIsOut(sky) ? sky.moon : sky.sun;
+  const [x, y] = towards(body);
+  // Long towards evening and in the morning, short at noon. With nothing up it is straight below.
+  const long =
+    body.altitude < 0
+      ? 0
+      : Math.min(1, 0.25 / Math.max(0.05, tan(Math.max(1, body.altitude) * RAD)));
   return {
     '--sky-x': round(x),
     '--sky-y': round(y),
