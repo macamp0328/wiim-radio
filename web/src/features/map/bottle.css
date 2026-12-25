@@ -17,11 +17,6 @@
   touch-action: manipulation;
 }
 
-/* A listener far to the east has their island in its place. */
-.map-stage[data-off="east"] .map-bottle {
-  right: 136px;
-}
-
 /* It lies still until a hand comes near, then rides the water. */
 .map-bottle svg {
   overflow: visible;

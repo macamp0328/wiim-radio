@@ -194,7 +194,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
             } as CSSProperties
           }
         >
-          <div className="map-stage" ref={stage} data-off={you?.off ?? undefined}>
+          <div className="map-stage" ref={stage}>
             <svg
               className="map-drawing"
               viewBox={`0 0 ${wide} ${height}`}

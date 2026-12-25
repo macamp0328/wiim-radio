@@ -430,7 +430,7 @@ A row for the screensaver is there instead, and it comes first.
     the map and details are accurate". `geo.test.ts` holds it to real distances.
   - **You are a glowing dot**, on both maps: "Lets just make ti a cool glowing dot that is easy to see?" No house, no "Your
     house". Amber at rest, the station's colour while it plays. It pulses at rest too, the one thing that does with nothing on.
-    Off the map it stands on a small island on its own side, under the city's name.
+    Off the map it stands on a small island on its own side, the city's name under it.
   - **No strings.** This ends #194's strings and #289's rules for lines round the house, both below.
 - **The routes were strings** (#194, 23 Dec 2026; gone with #434): of three drawings
   ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,

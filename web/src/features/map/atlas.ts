@@ -107,9 +107,12 @@ export function stepApart(at: Point[], you: Point | null, apart: number, off: nu
   }
 }
 
+/** The sea under the country, with more of it where an island lies in the way of the land. */
+const under = (off?: Side | null) => UNDER + (off === 'east' ? 38 : off === 'south' ? 20 : 0);
+
 /** The room a map of this many stations asks for by itself, before any the screen has to spare. */
-export function naturalHeight(wide: number): number {
-  return Math.round(OVER + (COUNTRY_HIGH * (wide - SEA - 4)) / COUNTRY_WIDE + UNDER);
+export function naturalHeight(wide: number, off?: Side | null): number {
+  return Math.round(OVER + (COUNTRY_HIGH * (wide - SEA - 4)) / COUNTRY_WIDE + under(off));
 }
 
 /**
@@ -118,9 +121,10 @@ export function naturalHeight(wide: number): number {
  * jump whenever something under the map grew a little.
  */
 export function layAtlas(sites: readonly Site[], home: Home, wide: number): Atlas {
+  const off = known(home) ? placeOn(home.lat, home.lon).off : null;
   let best: Atlas | null = null;
   for (const extra of [0, 24, 48, 72, 96]) {
-    const atlas = layIn(sites, home, wide, naturalHeight(wide) + extra);
+    const atlas = layIn(sites, home, wide, naturalHeight(wide, off) + extra);
     if (!best || atlas.clashes < best.clashes) best = atlas;
     if (best.clashes === 0) break;
   }
@@ -129,19 +133,20 @@ export function layAtlas(sites: readonly Site[], home: Home, wide: number): Atla
 
 function layIn(sites: readonly Site[], home: Home, wide: number, height: number): Atlas {
   const k = (wide - SEA - 4) / COUNTRY_WIDE;
-  const free = height - COUNTRY_HIGH * k - OVER - UNDER;
+  const real = known(home) ? placeOn(home.lat, home.lon) : null;
+  const free = height - COUNTRY_HIGH * k - OVER - under(real?.off);
   const land = { x: 4, y: OVER + free * 0.45, k };
   const draw = (p: Point): Point => ({ x: land.x + p.x * k, y: land.y + p.y * k });
 
-  const real = known(home) ? placeOn(home.lat, home.lon) : null;
   let you: You | null = null;
   if (real) {
     you = { ...draw(real.off ? ISLANDS[real.off] : real.at), off: real.off };
-    // The faces out at sea are there already: it goes under them, in the corner.
-    if (real.off === 'east') you = { ...you, x: wide - SEA - 44, y: height - 34 };
-    // Its city's name, under it, keeps clear of the Screensaver key.
-    else if (real.off && you.x < KEY_ROOM.width + 50) {
-      you = { ...you, y: Math.min(you.y, height - KEY_ROOM.height - 32) };
+    // The faces out at sea are there already: it goes beside them, under Florida.
+    if (real.off === 'east') you = { ...you, x: wide - SEA - 52, y: height };
+    // Its city's name, under it, stays on the drawing, and clear of the Screensaver key and the bottle.
+    if (real.off) {
+      const y = Math.min(you.y, height - BOTTLE.height - 32);
+      you = { ...you, x: Math.max(50, you.x), y };
     }
   }
 

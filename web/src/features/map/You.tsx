@@ -1,6 +1,6 @@
 // The listener on both maps: a glowing dot at their own city (#434), in place of a house and words.
 // Amber like the page's lamps; while a station plays it takes that station's colour, as if lit by it.
-// Off the map it stands on a little island, under its city's name, since only the direction is true.
+// Off the map it stands on a little island, its city's name under it, since only the direction is true.
 import type { CSSProperties } from 'react';
 import type { StationRow } from '../../api';
 import { stationStyle } from '../../theme';
