@@ -3,7 +3,6 @@
 import { useId } from 'react';
 import { formatWhen, type StatusAnswer, useOnAir } from '../../api';
 import { ChevronIcon, KeyLink, Panel } from '../../theme';
-import { sentence } from '../../theme/sentence';
 import { type Line, savedLine, span, updateLines, youtubeHead } from './words';
 
 function Words({ line }: { line: Line }) {
