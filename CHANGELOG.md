@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v169 (25 Dec 2026): Casting: no gap when the TV changes to a fresh stream
+
+- Fixed: the TV watches how much sound it has left, and changes over to a fresh stream before it runs out. It used to wait for a warning that some browsers never give, which left a short silence. (#334)
+- Fixed: the TV no longer lets go of its second stream at the very moment the first one goes quiet. (#334)
+
 ## v168 (25 Dec 2026): The Drop is Denver's big blue bear
 
 - Changed: The Drop 104.7's face on the signal map and the screensaver is now a blue bear in place of
