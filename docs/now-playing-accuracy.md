@@ -193,7 +193,7 @@ On 24 Dec 2026 the stream of WYEP named each song 30 s before a new listener hea
 The Current, WYEP and WMSE are now asked for both on each look (`titles_from`), and `live.choose` decides:
 
 - Both name the same song: the feed's answer is used, with its album, art and times.
-- They differ: the one that changed last is believed, so a source that is stuck loses its say until it moves again. A change to a song the other has already gone on from is a late one and does not count.
+- They differ: the one that changed last is believed, so a source that is stuck loses its say until it moves again. A change to a song the other has already gone on from is a late one and does not count, nor does a song from the feed that leaves the stream's new title under two minutes (below, "When the feed names a song that is not played").
 - The stream names no song (a break, a show, the station itself): the feed's answer stands, unless the stream has already gone on from that song.
 - A stream not read for three minutes is not used.
 
