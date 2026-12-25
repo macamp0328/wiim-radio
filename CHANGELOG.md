@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v170 (25 Dec 2026): The Drop's social media names are no longer taken for a song
+
+- Fixed: between songs, The Drop's stream sometimes gives the station's and a DJ's social media names. On Air showed
+  that as a song, "@THEDROP303" by "@SugaBearOnAir", and now shows no song instead (#425).
+
 ## v169 (25 Dec 2026): Casting: no gap when the TV changes to a fresh stream
 
 - Fixed: the TV watches how much sound it has left, and changes over to a fresh stream before it runs out. It used to wait for a warning that some browsers never give, which left a short silence. (#334)
