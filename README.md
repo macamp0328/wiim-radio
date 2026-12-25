@@ -176,8 +176,8 @@ New versions reach `main` on GitHub through pull requests. The dashboard asks Gi
 `main` is every 15 seconds. When there is something newer it first runs the new code's own tests
 in a separate copy (about ten seconds); only if they pass does it move this folder forward and
 restart onto it. A merged pull request is running here about half a minute later. The page
-is away for about half a second and the music carries on. A phone playing on Phone keeps
-playing.
+is away for about half a second and the music carries on. The public site is
+not touched by it.
 
 - A merge is followed a few seconds later by a second commit that stamps the version into the
   change log. The dashboard waits for that one, for up to a minute, and takes the two together:
