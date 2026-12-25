@@ -125,6 +125,12 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(C, started=self.at + 60), {}), "show")
         self.assertEqual(self.look(fed(B, started=self.at - 60), {}), B["title"])      # the stream's own song is not doubted
 
+    def test_a_doubted_song_that_the_stream_comes_to_is_doubted_no_more(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        short = fed(C, started=self.at + 60)                        # B was a real song of under two minutes
+        self.assertEqual([self.look(short, song) for song in (B, C, {}, C)], [B["title"]] + [C["title"]] * 3)
+
     def test_the_songs_place_is_taken_only_from_a_title_seen_to_change(self):
         self.look(fed(A), B)                                        # nobody knows how long B has stood there
         self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
