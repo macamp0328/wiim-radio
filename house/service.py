@@ -742,7 +742,7 @@ def preflight(commit: str) -> Tuple[bool, str]:
             # The copy and the tests' own temporary files sit side by side in one folder, so both
             # go together even when the run is cut short. Not one inside the other: the test files
             # run side by side, and one of them scans the whole copy for secrets while another is
-            # writing throwaway certificate keys to the temporary folder.
+            # writing pretend secrets to the temporary folder.
             folder, scratch = os.path.join(held, "copy"), os.path.join(held, "tmp")
             os.mkdir(folder)
             os.mkdir(scratch)

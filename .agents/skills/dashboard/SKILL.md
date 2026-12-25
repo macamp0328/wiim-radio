@@ -7,7 +7,7 @@ description: Report whether the live On Air dashboard on this Mac is running, on
 
 1. Run `python3 service.py status` to check whether the dashboard is serving, which commit it is on, and whether macOS Local Network permissions are blocking streamer access.
 2. Inspect `http://localhost:8377/api/now` and `http://localhost:8377/api/status` (read-only) and report:
-   - The address to open (normally `http://onair.local` / `https://onair.local`).
+   - The address to open (normally `http://onair.local`).
    - Whether it is running the latest commit on `main`.
    - Which streamers are currently online vs offline.
    - What `updates` reports (last GitHub check, held back, or refused version).

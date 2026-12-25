@@ -231,8 +231,6 @@ at **http://onair.local/status** (which leads to `/#/status`):
   a **Bring up to date** button (see "When a streamer was off for a change" below).
 - **YouTube Music**: connected or not, and how many saved songs are still waiting to reach the
   playlist.
-- **HTTPS & full screen**: whether HTTPS is active (local certificate, custom certificate, or
-  hosted proxy), the HTTPS address, certificate expiry, and a link to `/https` setup.
 
 It asks again every 30 seconds. Bring up to date is the only thing on it that changes anything.
 `http://onair.local/api/status` gives the same as data.
@@ -300,9 +298,8 @@ station's last 10 songs has both too, and **More**, then **Saved songs**, opens 
   while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
   Each song in the saved list says whether it is in the playlist yet.
 - **Share** sends a message naming the song, artist, station and direct YouTube video link.
-  Over HTTPS on a phone it opens the native Share sheet; on desktop or plain http it copies
-  the message to the clipboard (or opens a pre-selected copy box if clipboard access is
-  restricted). If no confident match is found it says so instead of sending a wrong song.
+  On the public site a phone opens its own Share sheet; elsewhere it copies the message to the
+  clipboard (or, if the browser will not, opens a pre-selected copy box). If no confident match is found it says so instead of sending a wrong song.
 - **One-time YouTube setup:** open **http://onair.local/youtube/setup** (the saved list and the
   status page link to it while YouTube is not connected, or run `python3 -m onair.youtube setup`)
   to connect your Google account once for both search and playlist writes. Credentials and tokens
@@ -414,37 +411,28 @@ Anything else counts as `"off"`, and the dashboard says so once in its log. A tr
 (`--trial`) never looks anything up; to see a place there, write one by hand into the
 `config.json` of its `--data-dir`.
 
-### On the phone's home screen (full screen over HTTPS)
+### On the phone's home screen
 
-The dashboard serves **https://onair.local** alongside plain **http://onair.local** using an
-automatically generated local certificate in `certs/` (renewed automatically before expiry).
+Open **https://impressivelyadequate.com** in Chrome on Android and tap the three-dot menu -> **Add to
+Home screen** -> **Install** (or **Install app**). It opens full screen, with nothing to set up first.
+`http://onair.local` is plain http only, so Chrome can only make a shortcut to it, which opens with
+the address bar.
 
-- **Full screen on Android:** open **http://onair.local/https** on your phone, tap **Download CA
-  certificate**, install `onair-local-ca.crt` once under Android's CA certificate settings, then
-  open **https://onair.local** in Chrome and tap the three-dot menu -> **Add to Home screen** ->
-  **Install** (or **Install app**). That puts the On Air icon on your home screen, opens full
-  screen with no address bar, and unlocks the native Android Share sheet.
-- **An icon added from `/next/`** (while the new page was a preview) is a separate app now. Remove
-  it and add the one from the front page.
-- **Guests:** plain **http://onair.local** stays open alongside HTTPS, so anyone on Wi-Fi can
-  use it without installing a certificate.
-- **Custom or hosted certificates:** pass `--tls-cert` and `--tls-key` (or set `"tls": {"cert":
-  "...", "key": "..."}` in `config.json`) to serve your own certificate, or run behind a hosted
-  HTTPS reverse proxy with `--trust-proxy` (or `"trust_proxy": true`; only use this behind a
-  proxy that overwrites `X-Forwarded-*` headers, never with direct LAN access). Set
-  `"https": false` in `config.json` (or `--no-tls`) to switch local HTTPS off.
+- **An icon from `https://onair.local`** no longer opens: that address is gone. Remove it.
+- **The On Air certificate** is no longer used. Remove it from any phone or computer that has it. On
+  Android, search Settings for **Trusted credentials**, open its **User** tab, tap **On Air** and
+  remove it. On a Mac, delete it in **Keychain Access**.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `onair/` | Shared internet-radio core (no WiiM or macOS dependencies, ready to share with the hosted site): `stations.py` (lineup: slots 1-12 presets, 13+ extra stations), `traits.py` (station traits model and grid), `nowplaying.py` (feed parsers/fetchers), `schedule.py` (programme schedule readers and Guide), `picking.py` (who picks each station's music now: a person, talk or nobody says), `live.py` (now-playing cache, feed health and guide answers), `history.py` (the song log: a month, and for good for a station that has left), `saved.py` (saved songs deduplication), `place.py` (the listener's city, for the signal map), `youtube.py` (YouTube Data API search, OAuth 2.0, playlist sync), and `config.py` (worktree-aware `data_dir` and atomic `0600` config helpers). |
-| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `tls.py` (local HTTPS CA and cert renewal), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
+| `house/` | Local Mac server and WiiM streamer control: `dashboard.py` (web server, cache, switching, Bonjour, auto-updater), `wiim.py` (WiiM HTTPS/UPnP client, grouping, discovery), `presets.py` (preset CLI), `upkeep.py` (preset drift and firmware watch), `service.py` (Hammerspoon/launchd service, bare-copy test gate, rollback), and `webbuild.py` (what the committed build of the page is made from, and the check that it is whole), and `static/` (`next/`, the built page that the release commits, served at `/`, and `menubar/`, the Mac menu bar's pictures). |
 | `tools/` | Developer and release tooling: `dev.py` (checks that are offline once `web/` is installed, secret scanner, worktree cleanup, pre-commit hook) and `release.py` (`CHANGELOG.md` and `changelog.d/` validation, version stamping, GitHub Releases, and the build of `web/` into `house/static/next/`). |
 | `dashboard.py`, `service.py`, `wiim_presets.py`, `dev.py`, `release.py` | Thin root CLI entrypoints into `house.*` and `tools.*`. |
 | `web/` | The On Air page, built with Vite, React and TypeScript, which will also be the hosted site's front end (#33). It is built in small feature folders, with its own checks (`npm run check`). Start with `web/README.md`. The design it follows is in `docs/design/`, with `inspiration.md` there (Rafaël Rozendaal's websites) for whatever it leaves open. |
-| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, `"listener_place": "off"` to stop it looking up which city it is in (see "Where you are, for the signal map"), `"https": false` to disable local HTTPS, `"tls": {"cert": "...", "key": "..."}` for custom certs, or `"trust_proxy": true` behind a hosted HTTPS proxy. `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
-| `certs/` | Local HTTPS Root CA and auto-renewing server certificate/keys (not in git, `0700` dir and `0600` keys). |
+| `config.json` | Remembered streamers and optional YouTube credentials, created on first run (not in git, `0600` permissions). Add `"leader": "name"` to change the group leader, `"auto_join": false` to stop streamers joining by themselves, `"auto_update": false` to stop the dashboard updating itself, or `"listener_place": "off"` to stop it looking up which city it is in (see "Where you are, for the signal map"). `"firmware"` is each streamer's firmware as last checked; the dashboard keeps it. |
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
@@ -477,7 +465,6 @@ automatically generated local certificate in `certs/` (renewed automatically bef
     python3 -m onair.youtube status              # is YouTube Music connected, and how many saves are pending?
     python3 -m onair.youtube setup               # one-time Google OAuth setup (or open /youtube/setup)
     python3 -m onair.youtube sync                # backfill pending saved songs to the YouTube Music playlist
-    python3 -m house.tls status                  # show HTTPS certificate mode, expiry, SANs, and CA fingerprint
     python3 dev.py check                         # tests, Python and web/ checks, linters if installed, docs, secrets; offline once web/ is installed
     python3 dev.py worktrees                     # list git worktrees (--prune removes clean merged ones nobody works in)
     python3 dev.py hooks                         # install pre-commit secret and syntax safety hook

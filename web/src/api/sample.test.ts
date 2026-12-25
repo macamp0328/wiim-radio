@@ -72,7 +72,6 @@ describe('sample sets', () => {
       expect(saved.items).toEqual([]);
       expect(status.streamers).toEqual([]);
       expect('updates' in status).toBe(false);
-      expect(status.https.mode).toBe('proxy');
     }
   });
 

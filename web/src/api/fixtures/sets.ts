@@ -118,7 +118,6 @@ function publicSite(about: string): SampleSet {
     youtube,
     status: (s) => {
       delete s.updates;
-      s.https = { enabled: true, mode: 'proxy', port: null, url: '', expires: null, error: '' };
       s.youtube = {
         connected: false,
         auth_expired: false,

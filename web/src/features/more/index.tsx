@@ -22,7 +22,7 @@ import { savedLine, streamersLine } from './words';
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
 // The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
 // The public site has no streamers and no saved songs: Status is a row like the others there (#186).
-// The YouTube Music set-up and the phone's HTTPS set-up have no row: they were clutter (#192).
+// The YouTube Music set-up has no row: it was clutter (#192).
 
 /** Rows held for the streamers until the server has named them, so the page below stays put. */
 const HELD = [0, 1, 2];

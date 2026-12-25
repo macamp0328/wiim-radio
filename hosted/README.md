@@ -105,7 +105,7 @@ the stored schedule when a refresher has just started, else the top of the hour.
 | :--- | :--- |
 | `GET /api/now` | As on the Mac, without `devices` and `switching`. `saved_count` is 0, `youtube.connected` is false, `listener` is the asker's city or `null`. A row has `listeners` when somebody is ("Listener counts") |
 | `GET /api/history/<slot>`, `/api/guide` | As on the Mac |
-| `GET /api/status` | `now`, `version`, `https`, `feeds`, `youtube`; `streamers` is empty and there is no `updates` |
+| `GET /api/status` | `now`, `version`, `feeds`, `youtube`; `streamers` is empty and there is no `updates` |
 | `GET /api/version` | `commit` and when this instance started |
 | `GET /api/saved` | An empty list, until accounts (#95) |
 | `POST /api/share` | The song's link and a message, as on the Mac (see below) |

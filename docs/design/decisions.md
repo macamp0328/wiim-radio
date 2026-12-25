@@ -496,8 +496,9 @@ A row for the screensaver is there instead, and it comes first.
 
 - Drawn as today's five Android steps, as a list to tick off.
 - **Not being built.** On 21 Dec 2026 Miles said of today's `/https` page: "this whole page is
-  likely not needed, since we are going to start working on" the hosted site (#33). Today's page
-  stays on the server, and since #192 More no longer links to it.
+  likely not needed, since we are going to start working on" the hosted site (#33).
+- **Gone** (#390, 25 Dec 2026): the `/https` page, `https://onair.local` and the certificate behind
+  them. Miles: "yes, that is fine. its not needed". The full screen app is the public site's.
 
 ## 14. Wide screens (M, N, O, #83, #193)
 
