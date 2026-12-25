@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v162 (25 Dec 2026): Cast to a TV
+
+- New: More has a "Cast to a TV" key on the public site, in Chrome and browsers like it. The TV shows the screensaver and plays the sound, and the phone is the remote. Until it is published with Google it works only on the TVs registered for trying it. Google is asked for nothing until the key is tapped. (#334)
+- New: while a TV plays, the strip says which one, Stop and the station keys work the TV, and tapping the key again lets go of it.
+- Changed: the public site's security rule lets the page load Google's Cast script, from three folders and nowhere else.
+- Fixed: on a TV, the "Also on air" bar moves a whole number of pixels at every frame, for a steadier scroll.
+
 ## v161 (25 Dec 2026): The Drop: hip-hop and R&B from Denver
 
 - New: an eighteenth station, The Drop 104.7 from Denver, playing hip-hop and R&B. It is at the end of the deck and on
