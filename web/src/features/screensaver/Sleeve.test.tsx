@@ -2,7 +2,13 @@
 // key does meanwhile.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createSampleStore, OnAirProvider, type SampleSet, sampleSet } from '../../api';
+import {
+  createSampleStore,
+  OnAirProvider,
+  OnAirSample,
+  type SampleSet,
+  sampleSet,
+} from '../../api';
 import Screensaver from './index';
 import { FIRST_MS, TURN_EVERY_MS } from './Sleeve';
 
@@ -83,6 +89,36 @@ it("asks for the feed's own cover when the larger copy is not there, and gives u
   expect(img()).toHaveAttribute('src', ART);
   await act(async () => void fireEvent.error(img() as HTMLImageElement));
   expect(img()).toBeNull();
+});
+
+it.each([
+  ['while the map shows', TURN_EVERY_MS],
+  ['while the cover is up', 0],
+])("never sends off the next song's cover before its turn: a new song %s", async (_, more) => {
+  const next = withArt('https://covers.example/two.jpg');
+  for (const st of next.now.stations) if (st.slot === 7) st.title = 'The next one';
+  const ui = (set: SampleSet) => (
+    <OnAirSample set={set}>
+      <Screensaver />
+    </OnAirSample>
+  );
+  const { rerender } = render(ui(withArt(ART)));
+  const sent = () => document.querySelector('.saver-orbit')?.hasAttribute('data-seen');
+  await loads();
+  expect(sent()).toBe(false);
+  await wait(FIRST_MS + 100);
+  await wait(more);
+  expect(up()).toBe(more === 0);
+  expect(sent()).toBe(true);
+  rerender(ui(next));
+  await wait(100);
+  expect(img()).toHaveAttribute('src', 'https://covers.example/two.jpg');
+  expect(stage()).toHaveAttribute('data-cover', 'down');
+  expect(sent()).toBe(false);
+  await loads();
+  await wait(FIRST_MS + 100);
+  expect(up()).toBe(true);
+  expect(sent()).toBe(true);
 });
 
 it('goes back to the map when the station stops', async () => {

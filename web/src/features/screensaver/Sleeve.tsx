@@ -120,12 +120,17 @@ export function useTurns(
   };
 }
 
-/** Decoration for a screen reader: the song is in the words beside it. */
-export function Sleeve({ cover, img, sky }: Turns & { sky: Sky }) {
+/**
+ * Decoration for a screen reader: the song is in the words beside it. Mounted anew for each cover (its
+ * key), so that only one that has been up goes down: the next song's would fly off before its turn.
+ */
+export function Sleeve({ up, cover, img, sky }: Turns & { sky: Sky }) {
+  const [seen, setSeen] = useState(up);
+  if (up && !seen) setSeen(true);
   if (!cover || !img) return null;
   return (
     // Two boxes, one for each direction, so that together they make an arc.
-    <div className="saver-orbit" key={cover.id} aria-hidden="true">
+    <div className="saver-orbit" data-seen={seen ? 'true' : undefined} aria-hidden="true">
       <div className="saver-sleeve">
         {/* A station's cover host has no business knowing who asks. */}
         <img alt="" referrerPolicy="no-referrer" fetchPriority="low" {...img} src={cover.src} />

@@ -269,7 +269,7 @@ export function Stage({
           ms={turns.up ? RISE_MS : SET_MS}
         />
       ) : null}
-      <Sleeve {...turns} sky={sky} />
+      <Sleeve key={turns.cover?.id} {...turns} sky={sky} />
     </div>
   );
 }
