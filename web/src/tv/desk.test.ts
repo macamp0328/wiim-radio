@@ -324,3 +324,12 @@ describe('closing by itself', () => {
     expect(t.link.closed).toBe(0);
   });
 });
+
+it('tells what its streams did to whoever asks, who takes no part by it', async () => {
+  const t = await tv();
+  const before = t.link.told.length;
+  t.say({ type: 'trail' }, 'the bench');
+  expect(t.link.reports).toEqual([{ lines: [], to: 'the bench' }]);
+  expect(t.link.told).toHaveLength(before);
+  expect(t.desk.get().status).toBe('silent');
+});
