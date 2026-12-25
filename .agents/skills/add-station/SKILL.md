@@ -129,7 +129,7 @@ cd web && npm run shots:tray -- --port=<port> "A" "B: WPRB=205/0.78"
 
 The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png` with your pick. A station that comes back in its old colour, or moves, needs no question unless its hue changed.
 
-**4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/`. When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that.
+**4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/` but for the story (the table below). When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that.
 
 **5. The words.**
 
@@ -137,6 +137,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 | :--- | :--- |
 | `README.md` | the count at the top ("Seventeen stations"). The line under it, "Most of them are paid for by the people who listen", stays as it is for as long as most are: look at a new station's own page and add it to "Who pays for the new stations" in `docs/station-research.md`; its two pictures in `docs/pictures/` (the dev server's `?sample=hosted`, 427 px wide at double size); the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
+| `docs/station-stories/`, `web/src/stories/` | the "about this station" story of a new station, made as `docs/station-stories/README.md` says (#321), or file an issue for it: without one its Last 10 simply has no line. A renamed station is renamed in `lines.ts`, `index.ts` and its story file, or its story is lost. One that leaves keeps its story |
 | `docs/who-picks-the-music.md` | a row for a new station (who picks and when, music or talk, sources and the day read), and the counts in its short answer; a station that leaves loses its row |
 | `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |
 | `changelog.d/<name>.md` | which stations came, went or moved, and that presets are behind until they are written |

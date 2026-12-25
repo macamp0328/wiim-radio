@@ -18,6 +18,14 @@ Jazz from a Black university's station, with gospel and reggae on Sunday.
 
 **Some people to meet.** All times are Durham time.
 
+- **Jasmyn Harper**, weekdays 7 to 11 in the morning: classic jazz with a touch of R&B.
+- **Dr. Tim Holley**, "The Midday Jazz Adjustment", weekdays 11 to 1: a member of the university's music faculty, a cellist, and a nephew of the bassist Major Holley.
+- **DL Underdue**, weekdays 3 to 7 in the afternoon: mainstream and contemporary jazz with a dash of R&B.
+- **DL**, "Reggae Scene", Sunday 2 to 6 in the afternoon: reggae and dancehall, old and new.
+- **Carolyn Pettiford Ryals**, "Hallelujah Praise", Sunday 6 to 11 in the morning.
+- **Jim Davis**, "8-Track Flashback", Saturday noon to 4: from the late 1940s to the 1960s.
+- **Howard Burchette**, "The Funk Show", Saturday 4 to 7.
+- **Al Dawson**, "All Blues Central", Saturday 9 to 11 at night.
 
 **Go further.** The station's own site is [wncu.org](https://www.wncu.org). If it becomes your station,
 [give to WNCU](https://www.wncu.org/ways-to-support/).
@@ -42,5 +50,13 @@ All read on 25 Dec 2026.
 | Shows, hosts, days, hours and descriptions | The station: <https://www.wncu.org/wp-json/onair/v1/schedule> and its show pages, as On Air's guide reads them |
 | Overnight hosts | The station: <https://www.wncu.org/onair/jazz-network-overnight/> |
 | Who chooses | `docs/who-picks-the-music.md` |
+| Jasmyn Harper: weekdays 7 to 11, "Morning Jazz", classic jazz with R&B | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| Dr. Tim Holley: weekdays 11 to 1, music faculty, cellist, nephew of Major Holley | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| DL Underdue: weekdays 3 to 7, "Afternoon Jazz", the mix | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| DL: "Reggae Scene", Sunday 2 to 6, reggae and dancehall | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| Carolyn Pettiford Ryals: "Hallelujah Praise", Sunday 6 to 11 | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| Jim Davis: "8-Track Flashback", Saturday noon to 4, late 1940s to 1960s | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| Howard Burchette: "The Funk Show", Saturday 4 to 7 | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
+| Al Dawson: "All Blues Central", Saturday 9 to 11 | <https://www.wncu.org/wp-json/onair/v1/schedule>; <https://www.wncu.org/wp-json/wp/v2/onair?per_page=100&_fields=title,content> |
 
 **Left out because it could not be confirmed:** the budget and how much the university pays, what the 2025 federal cuts did to WNCU, how long Freeman has been manager (two sources disagree: 13 and 16 years), and where the overnight programme is made (On Air's notes say it is a syndicated service; the station's page does not).

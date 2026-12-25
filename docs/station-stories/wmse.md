@@ -18,6 +18,11 @@ Volunteers with their own records: free jazz, big band, salsa, punk and more.
 
 **Some people to meet.** All times are Milwaukee time.
 
+- **Dr. Sushi**, "Dr. Sushi's Free Jazz BBQ", Tuesday 9 to noon: European and American jazz at its most adventurous.
+- **Paul Cebar**, "Way Back Home", Wednesday 9 to noon: a working musician's collection, deep soul and old R&B to Brazil, Cuba and Africa.
+- **Sid McCain and Matt Wild**, "Local/Live", Tuesday 6 to 7: a Milwaukee band live, every week since 2005.
+- **Tom Crawford**, "Radio Drill Time", Thursday 6 to 9 in the evening: a history lesson in one corner of music each week.
+- **Dewey**, "Dewey Gill's Big Band Program", Sunday 9 to noon.
 - **Harry O, Poporo, Miguel, José and Vanessa**, "Orgullo Latino", Sunday noon to 3.
 
 **Go further.** The station's own site is [wmse.org](https://wmse.org), with every show's page. If it becomes your station,
@@ -46,5 +51,11 @@ All read on 25 Dec 2026.
 | Radio Drill Time | <https://wmse.org/program/radio-drill-time/> |
 | Orgullo Latino | <https://wmse.org/program/orgullo-latino/> |
 | The giving page | <https://wmse.org/give> redirects to it (the redirect was seen, the form itself not opened) |
+| Dr. Sushi: Tuesday 9 to noon, European and American jazz | <https://wmse.org/program/dr-sushis-free-jazz-bbq/> |
+| Paul Cebar: "Way Back Home", Wednesday 9 to noon, a musician, the music played | <https://wmse.org/program/way-back-home/> |
+| Sid McCain and Matt Wild: "Local/Live", Tuesday 6 to 7, a band live, since 2005 | <https://wmse.org/program/local-live/> |
+| Tom Crawford: "Radio Drill Time", Thursday 6 to 9, historical themes | <https://wmse.org/program/radio-drill-time/> |
+| Dewey: "Dewey Gill's Big Band Program", Sunday 9 to noon | <https://wmse.org/the-shows/> |
+| Harry O, Poporo, Miguel, José and Vanessa: "Orgullo Latino", Sunday noon to 3 | <https://wmse.org/program/orgullo-latino/>; <https://wmse.org/the-shows/> |
 
 **Left out because it could not be confirmed:** the budget, the number of volunteers or members, and how often the pledge drives run now.

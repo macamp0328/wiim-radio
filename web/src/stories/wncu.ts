@@ -35,7 +35,8 @@ const story: Story = {
   people: [
     'Jasmyn Harper, weekdays 7 to 11 in the morning: classic jazz with a touch of R&B.',
     'Dr. Tim Holley, "The Midday Jazz Adjustment", weekdays 11 to 1: a member of the university\'s music faculty, a cellist, and a nephew of the bassist Major Holley.',
-    'DL Underdue, weekdays 3 to 7 on jazz, and Sunday 2 to 6 on "Reggae Scene".',
+    'DL Underdue, weekdays 3 to 7 in the afternoon: mainstream and contemporary jazz with a dash of R&B.',
+    'DL, "Reggae Scene", Sunday 2 to 6 in the afternoon: reggae and dancehall, old and new.',
     'Carolyn Pettiford Ryals, "Hallelujah Praise", Sunday 6 to 11 in the morning.',
     'Jim Davis, "8-Track Flashback", Saturday noon to 4: from the late 1940s to the 1960s.',
     'Howard Burchette, "The Funk Show", Saturday 4 to 7.',

@@ -18,6 +18,12 @@ Rock and songwriters by day; blues, bluegrass, dub and vinyl after.
 
 **Some people to meet.** All times are Pittsburgh time.
 
+- **Joey Spehar**, weekdays 6 to 10 in the morning, and the Pittsburgh Music Hour, Monday 9 to 10 at night.
+- **Rosemary Welsch**, weekdays 2 to 6: the drive home, from long-standing songwriters to new names.
+- **Clara Kent**, "More Bounce", Friday 6 to 8 in the evening: R&B, funk, Afrobeat, reggae and hip-hop, with a spot for rising artists.
+- **Brian Siewiorek**, "The Grooves", Wednesday 10 to midnight: all vinyl.
+- **Kerem Gokmen**, "Dubmission", Sunday midnight to 4 in the morning.
+- **Bruce Mountjoy**, "Bluegrass Jam Session", Sunday 8 to 11 at night.
 
 **Go further.** The station's own site, [wyep.org](https://www.wyep.org), has the schedule and each show's page. If it becomes your station,
 [give to WYEP](https://www.wyep.org/donate).
@@ -45,5 +51,12 @@ All read on 25 Dec 2026.
 | More Bounce | <https://www.wyep.org/show/more-bounce-with-clara-kent> |
 | Pittsburgh Music Hour | <https://www.wyep.org/show/pittsburgh-music-hour> |
 | The giving page | <https://www.wyep.org/donate> redirects to it (the redirect was seen, the form itself not opened) |
+| Joey Spehar: weekdays 6 to 10 | NPR Cadence, 11 to 17 Jan 2027: <https://cadence.nprstations.org/api/cadence/widget/d969d497-6e65-4dba-9da9-637bb8006c44/day?date=2027-01-11> (and the six days after); <https://pittsburghcommunitybroadcasting.org/team> |
+| Joey Spehar: Pittsburgh Music Hour, Monday 9 to 10 | <https://www.wyep.org/show/pittsburgh-music-hour> |
+| Rosemary Welsch: weekdays 2 to 6, the drive home, songwriters to new names | <https://www.wyep.org/show/rosemary-welsch> |
+| Clara Kent: "More Bounce", Friday 6 to 8, the styles, rising artists | <https://www.wyep.org/show/more-bounce-with-clara-kent> |
+| Brian Siewiorek: "The Grooves", Wednesday 10 to midnight, all vinyl | <https://www.wyep.org/show/the-grooves> |
+| Kerem Gokmen: "Dubmission", Sunday midnight to 4 | <https://www.wyep.org/show/dubmission> |
+| Bruce Mountjoy: "Bluegrass Jam Session", Sunday 8 to 11 | <https://wyep.org/schedule> (the host); NPR Cadence, 11 to 17 Jan 2027: <https://cadence.nprstations.org/api/cadence/widget/d969d497-6e65-4dba-9da9-637bb8006c44/day?date=2027-01-11> (and the six days after) (day and hours) |
 
 **Left out because it could not be confirmed:** who chooses the daytime music (see `docs/who-picks-the-music.md`), the number of members, who leads the station day to day now, and any news of the funding gap after July 2025.
