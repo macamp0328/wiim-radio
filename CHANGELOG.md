@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v173 (25 Dec 2026): WNXP's songs stay up through updates of the page
+
+- Fixed: every update of the public site replaced the program that asks the stations for their songs. WNXP plays an
+  advert to each new listener, so the new one had to wait up to half an hour for its songs. An update that changes
+  only the page now leaves that program running (#273).
+
 ## v172 (25 Dec 2026): Checks that say what went wrong
 
 - Fixed: the check of the public site no longer calls WXYC's schedule wrong when nobody is on air there (#418). A schedule that failed, or another station's empty one, still counts as wrong.
