@@ -440,6 +440,22 @@ def fetch_wncu(st: Station, now: float) -> List[Show]:
     return weekly(slots, _zone_or_own(zone, st), *span(now, GUIDE_SLOW_SECONDS))
 
 
+class NoShows(Exception):
+    """A station's page came, with no week in it: a new layout, or something else in its place."""
+
+
+def _week_on(url: str, parse: Callable[[str], Any]) -> Any:
+    """What `parse` finds on a station's page. When that is nothing, `NoShows` says what came instead, as the
+    page's size and title: a new layout and a "checking your browser" page look the same without it (#421)."""
+    page = nowplaying.http_get(url, PAGE_WAIT)
+    found = parse(page)
+    if not (found[0] if isinstance(found, tuple) else found):
+        title = re.search(r"(?is)<title[^>]*>(.{0,300}?)</title>", page)
+        named = f'titled "{_text(title.group(1)).replace("\u2014", "-")[:60]}"' if title else "with no title"
+        raise NoShows(f"no schedule on the page that came ({len(page)} characters, {named})")
+    return found
+
+
 def parse_wwoz(page: str) -> List[Slot]:
     """WWOZ's week is one table on its site: a row per half hour, a column per day, and a show's
     cell stretched down over the rows it lasts. Anything that does not add up to whole days is
@@ -478,7 +494,7 @@ def parse_wwoz(page: str) -> List[Slot]:
 
 
 def fetch_wwoz(st: Station, now: float) -> List[Show]:
-    return weekly(parse_wwoz(nowplaying.http_get("https://www.wwoz.org/schedule", PAGE_WAIT)), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
+    return weekly(_week_on("https://www.wwoz.org/schedule", parse_wwoz), st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS))
 
 
 def parse_wfmu(page: str) -> List[Slot]:
@@ -555,7 +571,7 @@ def _wfmu_cell(inner: str, begins: int, length: int) -> List[Tuple[int, int, str
 
 
 def fetch_wfmu(st: Station, now: float) -> List[Show]:
-    return weekly(parse_wfmu(nowplaying.http_get("https://wfmu.org/table", PAGE_WAIT)), st.trait("feed_zone"),
+    return weekly(_week_on("https://wfmu.org/table", parse_wfmu), st.trait("feed_zone"),
                   *span(now, GUIDE_SLOW_SECONDS))
 
 
@@ -581,7 +597,7 @@ def parse_kxlu(page: str) -> List[Slot]:
 
 
 def fetch_kxlu(st: Station, now: float) -> List[Show]:
-    return weekly(parse_kxlu(nowplaying.http_get("https://kxlu.com/schedule/", PAGE_WAIT)), st.trait("feed_zone"),
+    return weekly(_week_on("https://kxlu.com/schedule/", parse_kxlu), st.trait("feed_zone"),
                   *span(now, GUIDE_SLOW_SECONDS))
 
 
@@ -612,7 +628,7 @@ def parse_wmse(page: str) -> Tuple[List[Slot], str]:
 
 
 def fetch_wmse(st: Station, now: float) -> List[Show]:
-    slots, zone = parse_wmse(nowplaying.http_get("https://wmse.org/the-shows/", PAGE_WAIT))
+    slots, zone = _week_on("https://wmse.org/the-shows/", parse_wmse)
     return weekly(slots, _zone_or_own(zone, st), *span(now, GUIDE_SLOW_SECONDS))
 
 
@@ -638,7 +654,7 @@ def parse_wnxp(page: str) -> List[Slot]:
 
 
 def fetch_wnxp(st: Station, now: float) -> List[Show]:
-    return weekly(parse_wnxp(nowplaying.http_get("https://wnxp.org/schedule/", PAGE_WAIT)), st.trait("feed_zone"),
+    return weekly(_week_on("https://wnxp.org/schedule/", parse_wnxp), st.trait("feed_zone"),
                   *span(now, GUIDE_SLOW_SECONDS))
 
 
