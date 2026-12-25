@@ -4,7 +4,7 @@ This is the single standing guide for all AI coding agents (Antigravity, Claude 
 
 `wiim-radio` ("On Air") is a personal music and radio project:
 - A shared internet-radio core (`onair/`) for stations, now-playing feeds, programme schedules, song history, saved songs, and YouTube Music sync.
-- A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local` and `https://onair.local`).
+- A local home dashboard and WiiM multi-room audio controller (`house/`) running on Miles's Mac (`http://onair.local`).
 - A hosted internet radio website (GitHub Issue #33), built in `hosted/` and `web/`. It is live at `https://impressivelyadequate.com` since 22 Dec 2026, and open to everyone in the USA since 23 Dec 2026; `docs/going-live.md` is how it is run.
 
 **What On Air is for** (Miles, 22 Dec 2026): to get people excited to listen to radio stations and explore new music, and to show them that human DJs and listener-supported independent radio can play music just as well as a big tech company's algorithm "filled with AI slop". He feels strongly that listeners should hear real art made by people, not AI music, and about where the money goes: to listener-supported radio, rather than to streaming companies whose highest paid people invest and donate it in ways he objects to. It gets there through creative UI and UX: it should not feel like every other website, people should have to explore, and they may miss things. When two choices are otherwise equal, take the one that serves that.
@@ -26,7 +26,7 @@ These files hold rules as binding as the ones here. Read the ones your task touc
 
 - `onair/`, `house/`, `tools/`, root entrypoints, `tests/`, and `.github/scripts/` are **Python 3.14.3 standard library only** (pinned in `.python-version`), with no pip installs and no build step.
 - `onair/` must **never** import from `house/`. It is the reusable radio domain layer shared by both the local dashboard and the hosted site.
-- **The server's own pages:** `/youtube/setup`, `/oauth/callback`, `/https` and the "page is missing" screen are drawn by `house/dashboard.py`, plain HTML with no framework. Everything else a listener sees is `web/`.
+- **The server's own pages:** `/youtube/setup`, `/oauth/callback` and the "page is missing" screen are drawn by `house/dashboard.py`, plain HTML with no framework. Everything else a listener sees is `web/`.
 - **The page and the hosted site (epic #61, Issue #33):** `web/` is a Vite, React and TypeScript app with its own toolchain (`npm`, Node pinned in `.node-version`), not restricted to stdlib-only Python or single-file HTML. The hosted backend lives in `hosted/` and may use what the Lambda runtime brings (`boto3`, imported only where the real table is made, so tests run without it); keep it lean, with no framework. `dev.py` leaves `web/` and `hosted/` out of its stdlib-only check but keeps them in the secret scan.
 - **No session creates, changes or deletes anything on AWS or Cloudflare by itself.** Miles runs the commands in `docs/going-live.md` and answers their questions. The one exception is GitHub's own workflow, `Deploy Public Site`: once its set-up is done, a merge that changes the public site goes live by itself (`docs/agents/shipping.md`, "The hosted site").
 
@@ -71,7 +71,7 @@ Multiple agents (Antigravity and Claude Code) often run concurrently on this rep
 
 1. **Always isolate work in a git worktree on a branch.** Never edit in the main checkout: Hammerspoon runs the live dashboard directly from `main`, and auto-update refuses a dirty or non-`main` checkout. Before you change a file that many share (`house/dashboard.py`, `onair/stations.py`, a long doc), `python3 -m tools.overlaps <files>` names the open pull requests and worktrees that are changing it.
 2. **Never collide with the live dashboard.** Test UI or API changes with `python3 dashboard.py --trial` (ephemeral port, no Bonjour, no auto-join/auto-update, temp data dir cleaned on exit, non-secret device list only). Stop trial servers before finishing.
-3. **Runtime state is shared from the main checkout** via `onair.config.data_dir()`: `config.json`, `certs/`, `backups/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, and `deploy.lock`. A trial dashboard isolates everything except `backups/`, which always stays in the main checkout so real preset backups outlive worktrees.
+3. **Runtime state is shared from the main checkout** via `onair.config.data_dir()`: `config.json`, `backups/`, `history/`, `saved.jsonl`, `youtube_cache.json`, `deploy.json`, and `deploy.lock`. A trial dashboard isolates everything except `backups/`, which always stays in the main checkout so real preset backups outlive worktrees.
 4. **Run `python3 dev.py check`** before committing. Two run at a time on this Mac and a third waits for its turn (it says so), so run it with a 10 minute time limit (it waits up to 5, then checks) and never start a second one. Clean up periodically with `python3 dev.py worktrees --prune`: it leaves any worktree that is in use or was worked in during the last day.
 
 ## Secret and hardware safety

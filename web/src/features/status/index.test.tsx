@@ -92,14 +92,13 @@ function twoBehind(): SampleSet {
 }
 
 describe('the order of the screen', () => {
-  it('is streamers, station feeds, version, YouTube Music, then HTTPS', async () => {
+  it('is streamers, station feeds, version, then YouTube Music', async () => {
     await show();
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Streamers',
       'Station feeds',
       'Version',
       'YouTube Music',
-      'HTTPS and full screen',
     ]);
     expect(screen.getByText(/^As of .* every 30 s$/)).toBeInTheDocument();
   });
@@ -588,7 +587,7 @@ describe('on the public site', () => {
 });
 
 describe('the rest of the screen', () => {
-  it('shows the version, the updates, YouTube Music and HTTPS', async () => {
+  it('shows the version, the updates and YouTube Music', async () => {
     await show('no-youtube');
     expect(within(panel('Version')).getByText('v31')).toBeInTheDocument();
     expect(
@@ -605,11 +604,5 @@ describe('the rest of the screen', () => {
       '/youtube/setup',
     );
     expect(youtube.getByRole('link', { name: /Saved songs/ })).toHaveAttribute('href', '#/saved');
-    const https = within(panel('HTTPS and full screen'));
-    expect(https.getByText('Off')).toBeInTheDocument();
-    expect(https.getByRole('link', { name: /Full-screen app setup/ })).toHaveAttribute(
-      'href',
-      '/https',
-    );
   });
 });

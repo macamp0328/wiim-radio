@@ -28,7 +28,6 @@ house/                  Local Mac server and WiiM streamer control (Python 3.14.
   presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
   upkeep.py             Preset drift and firmware change monitor
   logos.py              The station logo notes in `dashboard.py --check`
-  tls.py                Local Root CA and leaf cert manager (`python3 -m house.tls`)
   service.py            Hammerspoon/launchd service, bare-copy preflight test gate, rollback
   webbuild.py           What the committed build of the page is made from, and the check that it is whole
   static/menubar/       The Mac menu bar's four pictures, drawn from web/icons/ (`npm run icons`); for helpers' onair.lua, not served
@@ -119,7 +118,6 @@ python3 -m tools.try_cast --app ABCD1234 # the Cast test pages for a TV, on the 
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs
-python3 -m house.tls status              # HTTPS certificate mode, expiry, SANs, and CA fingerprint
 python3 wiim_presets.py find             # sweep LAN for streamers (also lists remembered offline ones)
 python3 wiim_presets.py check all        # read-only: compare reachable streamers against onair/stations.py
 python3 wiim_presets.py apply all        # back up, then write presets to reachable streamers (ask Miles first)

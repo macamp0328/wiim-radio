@@ -247,7 +247,7 @@ p.status-either {
   margin: 0 0 8px;
 }
 
-/* ---- version, YouTube Music, HTTPS ---- */
+/* ---- version, YouTube Music ---- */
 .status-title {
   font: var(--type-key);
   line-height: var(--lh-name-wrap);

@@ -270,27 +270,3 @@ export function savedLine(y: StatusAnswer['youtube']): Line {
   const text = `${count(y.saved, 'saved song')}${waiting}.`;
   return y.waiting && !y.connected ? bad(text) : plain(text);
 }
-
-const HTTPS_MODES: Readonly<Record<string, string>> = {
-  local_ca: 'On (local certificate)',
-  custom: 'On (custom certificate)',
-  proxy: 'On (hosted proxy)',
-  off: 'Off',
-};
-
-export function httpsHead(h: StatusAnswer['https']): string {
-  return HTTPS_MODES[h.mode] ?? (h.enabled ? 'On' : 'Off');
-}
-
-/** The address to link, only when it really is an https one. */
-export function httpsAddress(url: string): string | null {
-  return /^https:\/\/[^\s]+$/i.test(url) ? url : null;
-}
-
-export function certificateDay(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleDateString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}

@@ -15,11 +15,9 @@ from house import dashboard                 # noqa: E402
 class UrlTests(unittest.TestCase):
     def test_web_port_is_left_out(self):
         self.assertEqual(dashboard.url("onair.local", 80), "http://onair.local")
-        self.assertEqual(dashboard.url("onair.local", 443, scheme="https"), "https://onair.local")
 
     def test_other_ports_are_shown(self):
         self.assertEqual(dashboard.url("192.168.86.61", 8377), "http://192.168.86.61:8377")
-        self.assertEqual(dashboard.url("onair.local", 8443, scheme="https"), "https://onair.local:8443")
 
 
 class StartupLinesTests(unittest.TestCase):
@@ -40,11 +38,7 @@ class StartupLinesTests(unittest.TestCase):
         self.assertIn("http://192.168.86.61:8377", lines[1])
 
     def test_no_em_dash_in_output(self):
-        self.assertNotIn("\u2014", "".join(dashboard.startup_lines("x", "192.168.86.61", 80, "onair.local", https_port=443)))
-
-    def test_https_line_shown_when_enabled(self):
-        lines = dashboard.startup_lines("BeatBaton", "192.168.86.61", 80, "onair.local", https_port=443)
-        self.assertTrue(any("https://onair.local" in line and "/https" in line for line in lines), lines)
+        self.assertNotIn("\u2014", "".join(dashboard.startup_lines("x", "192.168.86.61", 80, "onair.local")))
 
 
 class LocalNameTests(unittest.TestCase):
@@ -161,31 +155,23 @@ class ClosePortsTests(unittest.TestCase):
         loop.join(2)
         self.assertFalse(loop.is_alive())
 
-    def test_the_extra_ports_close_at_once(self):
+    def test_the_web_port_closes_at_once(self):
         # Python's own serving loop looks every half second for a request to stop, so a restart
-        # waited up to that long for each of the web and HTTPS ports (0.66 s seen, 21 Dec 2026).
+        # waited up to that long for the web port (0.66 s seen, 21 Dec 2026).
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-        main, web, https = (ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) for _ in range(3))
+        main, web = (ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) for _ in range(2))
         dashboard._serve(web)
-        dashboard._serve(https)
-        time.sleep(0.2)                       # both loops are in their wait
+        time.sleep(0.2)                       # its loop is in its wait
         began = time.monotonic()
-        dashboard._close_ports(main, web, True, https, True)
+        dashboard._close_ports(main, web, True)
         self.assertLess(time.monotonic() - began, 0.4)
         source = dashboard.Path(dashboard.__file__).read_text(encoding="utf-8")
-        self.assertIn("_serve(https)", source)
         self.assertIn("_serve(web)", source)
-        for plain in ("target=https.serve_forever", "target=web.serve_forever"):
-            self.assertNotIn(plain, source, "started without _serve, an extra port is slow to close again")
-
-    def test_https_and_web_ports_both_close_before_main(self):
-        did = []
-        dashboard._close_ports(self.Port("main", did), self.Port("web", did), True, self.Port("https", did), True)
-        self.assertEqual(did, ["https loop ended", "https closed", "web loop ended", "web closed", "main closed"])
+        self.assertNotIn("target=web.serve_forever", source, "started without _serve, it is slow to close again")
 
     def test_main_closes_them_before_anything_else_on_the_way_out(self):
         source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
-        self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving, https, https_serving\)\n\s+finally:")
+        self.assertRegex(source, r"finally:\n\s+try:\n\s+_close_ports\(server, web, web_serving\)\n\s+finally:")
 
 
 if __name__ == "__main__":

@@ -1,19 +1,10 @@
-// The last three blocks of the screen: what is running, YouTube Music, and HTTPS. All read only:
+// The last two blocks of the screen: what is running, and YouTube Music. Both read only:
 // the rows here are links to other screens. The public site has only the first.
 import { useId } from 'react';
 import { formatWhen, type StatusAnswer, useOnAir } from '../../api';
 import { ChevronIcon, KeyLink, Panel } from '../../theme';
 import { sentence } from '../../theme/sentence';
-import {
-  certificateDay,
-  httpsAddress,
-  httpsHead,
-  type Line,
-  savedLine,
-  span,
-  updateLines,
-  youtubeHead,
-} from './words';
+import { type Line, savedLine, span, updateLines, youtubeHead } from './words';
 
 function Words({ line }: { line: Line }) {
   return <p className={line.tone === 'plain' ? undefined : `status-${line.tone}`}>{line.text}</p>;
@@ -77,33 +68,6 @@ export function YouTubeMusic({ status }: { status: StatusAnswer }) {
           aside="Google"
         />
       )}
-    </Panel>
-  );
-}
-
-export function Https({ status }: { status: StatusAnswer }) {
-  const heading = useId();
-  const h = status.https;
-  const address = httpsAddress(h.url);
-  return (
-    <Panel className="status-panel" aria-labelledby={heading}>
-      <div className="status-head">
-        <h3 id={heading}>HTTPS and full screen</h3>
-        <span>{httpsHead(h)}</span>
-      </div>
-      {address ? (
-        <p className="status-address">
-          Address: <a href={address}>{address}</a>
-        </p>
-      ) : null}
-      {h.expires ? <p>Certificate valid through {certificateDay(h.expires)}.</p> : null}
-      {h.error ? <p className="status-bad">{sentence(h.error)}</p> : null}
-      {/* The server's own page (house/dashboard.py), as it is: the design's screen L is not built. */}
-      <Row
-        href="/https"
-        title={h.mode === 'local_ca' ? 'Phone setup for full screen' : 'Full-screen app setup'}
-        aside={h.mode === 'local_ca' ? 'Android' : undefined}
-      />
     </Panel>
   );
 }
