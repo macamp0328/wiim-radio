@@ -806,6 +806,22 @@ class WfmuTests(unittest.TestCase):
             self.assertEqual(schedule.parse_wfmu(page), [])
 
 
+class PageWithNoWeekTests(unittest.TestCase):
+    """#421: two stations' pages failed at once, and "no shows found" did not say what had come."""
+    WEEKS = {"wwoz": schedule.fetch_wwoz, "wfmu": schedule.fetch_wfmu, "kxlu": schedule.fetch_kxlu,
+             "wmse": schedule.fetch_wmse, "wnxp": schedule.fetch_wnxp}
+
+    def test_the_error_says_what_came_instead(self):
+        for page, said in (("<html><title>Just a\n moment...</title></html>", '(45 characters, titled "Just a moment...")'),
+                           ("", "(0 characters, with no title)")):
+            for guide, fetch in self.WEEKS.items():
+                with self.subTest(guide=guide, page=page), \
+                        mock.patch.object(schedule.nowplaying, "http_get", return_value=page), \
+                        self.assertRaises(schedule.NoShows) as caught:
+                    fetch(station(guide, "America/New_York"), NOW)
+                self.assertIn(said, str(caught.exception))
+
+
 class KxluTests(unittest.TestCase):
     def test_seven_columns_from_sunday(self):
         slots = schedule.parse_kxlu(kxlu_page())
