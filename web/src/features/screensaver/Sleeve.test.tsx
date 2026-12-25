@@ -4,7 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider, type SampleSet, sampleSet } from '../../api';
 import Screensaver from './index';
-import { FIRST_MS, SWAP_MS, TURN_EVERY_MS } from './Sleeve';
+import { FIRST_MS, TURN_EVERY_MS } from './Sleeve';
 
 const ART = 'https://covers.example/one.jpg';
 const BIG = 'https://covers.example/one-big.jpg';
@@ -96,13 +96,19 @@ it('goes back to the map when the station stops', async () => {
   expect(img()).toBeNull();
 });
 
-it('leaves the faces out of the way round while they are away', async () => {
-  show(withArt(ART));
-  await loads();
-  await wait(FIRST_MS + 100);
-  fireEvent.keyDown(document.body, { key: 'Tab' });
-  expect(document.activeElement).toHaveClass('saver-back');
-});
+it.each(['Tab', 'ArrowRight'])(
+  '%s brings the map back at once, with a face in focus',
+  async (key) => {
+    show(withArt(ART));
+    await loads();
+    await wait(FIRST_MS + 100);
+    fireEvent.keyDown(document.body, { key });
+    expect(up()).toBe(false);
+    expect(document.activeElement).toHaveAttribute('data-face');
+    await wait(FIRST_MS + 100);
+    expect(up()).toBe(false); // the map stays while somebody is among the faces
+  },
+);
 
 it('takes no press on a face that has only just come back', async () => {
   const { server } = show(withArt(ART));
@@ -118,7 +124,7 @@ it('takes no press on a face that has only just come back', async () => {
   const plays = () => server.calls.filter((c) => c.startsWith('POST')).length;
   press();
   expect(plays()).toBe(0);
-  await wait(SWAP_MS);
+  await wait(1_000);
   await act(async () => press());
   expect(plays()).toBe(1);
 });

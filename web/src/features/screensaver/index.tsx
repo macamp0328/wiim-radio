@@ -12,7 +12,7 @@
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
 // and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
 // them (and the back key) without leaving, and Enter or Space presses the one in focus.
-import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react';
+import { type MouseEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   dayLabel,
   deviceWord,
@@ -29,9 +29,10 @@ import Light from '../light';
 import { coverOf } from '../strip/cover';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
-import { SWAP_MS, useTurns } from './Sleeve';
+import { type Pace, type Turns, useTurns } from './Sleeve';
 import './screensaver.css';
 import { Stage } from './Stage';
+import { skyAt } from './sky';
 import { Ticker } from './Ticker';
 import { DRIFT, TV_DRIFT, useDeviceClock, useDrift, useWakeLock } from './timers';
 import { behind, ringStyle, tickerItems, titleSize } from './words';
@@ -54,8 +55,7 @@ const STOP = '.corner-stop .bk-stop';
 /** The next face, back key or Stop from the one in focus, going round. */
 function moveFocus(root: HTMLElement, step: number): void {
   const stops = [
-    // none of the faces while the cover is up
-    ...root.querySelectorAll<HTMLElement>(':not([inert]) > [data-face], .saver-back'),
+    ...root.querySelectorAll<HTMLElement>('[data-face], .saver-back'),
     ...document.querySelectorAll<HTMLElement>(STOP),
   ];
   const at = stops.indexOf(document.activeElement as HTMLElement);
@@ -79,8 +79,8 @@ export interface ScreensaverProps {
   preview?: boolean;
   /** Hold everything that moves. Default: follow "reduce motion". */
   still?: boolean;
-  /** The bench: the cover is up and stays up. */
-  coverUp?: boolean;
+  /** The bench: the cover up for good or in quick turns, under the sky of another moment. */
+  pace?: Pace & { at?: number };
 }
 
 /** Where the back key says it goes. */
@@ -112,7 +112,7 @@ function goBack(): void {
 }
 
 /** Takes over touches and keys for as long as the screensaver shows. */
-function useLeaving(preview: boolean, changed: { readonly current: number }) {
+function useLeaving(preview: boolean, turns: Turns) {
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number; at: number } | null>(null);
   const left = useRef(false);
@@ -122,9 +122,13 @@ function useLeaving(preview: boolean, changed: { readonly current: number }) {
   // A press meant for a face or for the cover, just as the two change places, would tune a station
   // nobody chose or close the screen on somebody choosing one. It does nothing.
   const tooSoon = (at: number, target: EventTarget) =>
-    at >= changed.current &&
-    at < changed.current + SWAP_MS &&
+    at >= turns.unsure.current.from &&
+    at < turns.unsure.current.until &&
     (target as Element).closest('.saver-back, .saver-ticker') === null;
+
+  // Read when a key comes, not a reason to take the focus again.
+  const mapAway = useRef(turns);
+  mapAway.current = turns;
 
   const leave = useCallback(() => {
     if (preview || left.current) return;
@@ -145,6 +149,7 @@ function useLeaving(preview: boolean, changed: { readonly current: number }) {
       if (!browsers && step !== undefined && root.current) {
         event.preventDefault();
         event.stopPropagation();
+        if (mapAway.current.up) mapAway.current.toMap();
         moveFocus(root.current, step);
         return;
       }
@@ -209,7 +214,7 @@ function Pill({ row }: { row: StationRow }) {
   );
 }
 
-export default function Screensaver({ preview = false, still, tv, coverUp }: ScreensaverProps) {
+export default function Screensaver({ preview = false, still, tv, pace }: ScreensaverProps) {
   const reduced = useReducedMotion();
   const held = still ?? reduced;
   /** Somebody may touch it or press a key. */
@@ -248,8 +253,10 @@ export default function Screensaver({ preview = false, still, tv, coverUp }: Scr
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const turns = useTurns(coverOf(onNow), coverUp);
-  const leaving = useLeaving(!inHand, turns.changed);
+  const turns = useTurns(coverOf(onNow), pace);
+  const skyTime = pace?.at ?? deviceNow;
+  const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
+  const leaving = useLeaving(!inHand, turns);
   const to = tv ? 'TV' : soundWord(place);
 
   const tune = (st: StationRow) => {
@@ -325,6 +332,7 @@ export default function Screensaver({ preview = false, still, tv, coverUp }: Scr
           still={held}
           busy={mode === 'house' && switching !== null}
           turns={turns}
+          sky={sky}
           onTune={tune}
         />
 

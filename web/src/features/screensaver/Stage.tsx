@@ -19,8 +19,10 @@ import {
   wordsRect,
 } from '../map/spread';
 import { tuneName } from '../map/words';
+import { Air } from './Air';
 import { StationFace } from './faces/StationFace';
-import { Sleeve, type Turns } from './Sleeve';
+import { RISE_MS, SET_MS, Sleeve, type Turns } from './Sleeve';
+import { type Sky, skyStyle } from './sky';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -37,6 +39,8 @@ export interface StageProps {
   busy: boolean;
   /** The song's cover, which takes turns with the map. */
   turns: Turns;
+  /** Over the listener now: it sets the scene when they change. */
+  sky: Sky;
   onTune: (station: StationRow) => void;
 }
 
@@ -51,6 +55,7 @@ export function Stage({
   still,
   busy,
   turns,
+  sky,
   onTune,
 }: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
@@ -109,7 +114,7 @@ export function Stage({
     <div
       ref={stage}
       className="saver-stage"
-      data-cover={turns.up ? 'up' : undefined}
+      data-cover={turns.up ? 'up' : turns.changes ? 'down' : undefined}
       inert={turns.up}
       style={
         {
@@ -117,6 +122,7 @@ export function Stage({
           // the room depends on the width, and the two would chase each other.
           '--saver-ratio': MAP_WIDTH / frameFor(listener).height,
           aspectRatio: MAP_WIDTH / height,
+          ...skyStyle(sky),
         } as CSSProperties
       }
     >
@@ -205,11 +211,15 @@ export function Stage({
             key={st.slot}
             type="button"
             className="saver-spot"
-            style={{
-              ...stationStyle(st.look),
-              left: percent(s.chip.x, MAP_WIDTH),
-              top: percent(s.chip.y - top, height),
-            }}
+            style={
+              {
+                ...stationStyle(st.look),
+                left: percent(s.chip.x, MAP_WIDTH),
+                top: percent(s.chip.y - top, height),
+                // 0 in the east, where night and day both come from, to 1 in the west
+                '--saver-west': Math.round(100 - (100 * s.chip.x) / MAP_WIDTH) / 100,
+              } as CSSProperties
+            }
             data-face={st.slot}
             data-state={state}
             aria-label={tuneName(st)}
@@ -251,7 +261,15 @@ export function Stage({
           ))
         : null}
 
-      <Sleeve {...turns} />
+      {turns.changes && !still ? (
+        <Air
+          key={turns.changes}
+          sky={sky}
+          change={turns.changes}
+          ms={turns.up ? RISE_MS : SET_MS}
+        />
+      ) : null}
+      <Sleeve {...turns} sky={sky} />
     </div>
   );
 }

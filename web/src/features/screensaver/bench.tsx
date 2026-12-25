@@ -12,19 +12,19 @@ import {
 } from '../map/samples';
 import madeUp from '../strip/bench-cover.svg?no-inline';
 import { FaceSheet } from './faces/FaceSheet';
-import Screensaver from './index';
+import Screensaver, { type ScreensaverProps } from './index';
 
 /** The screensaver fills its window, so here it fills a box the size of one. */
 function Room({
   width,
   height = 844,
   still,
-  coverUp,
+  pace,
 }: {
   width?: number;
   height?: number;
   still?: boolean;
-  coverUp?: boolean;
+  pace?: ScreensaverProps['pace'];
 }) {
   return (
     <div
@@ -38,7 +38,7 @@ function Room({
       }}
     >
       {/* preview: the bench keeps its own keys, taps and screen timeout */}
-      <Screensaver preview still={still} coverUp={coverUp} />
+      <Screensaver preview still={still} pace={pace} />
     </div>
   );
 }
@@ -48,18 +48,18 @@ function OnTv({
   title,
   hint,
   held,
-  coverUp,
+  pace,
 }: {
   title?: string;
   hint?: string;
   held?: boolean;
-  coverUp?: boolean;
+  pace?: ScreensaverProps['pace'];
 }) {
   const { stations, playing } = useOnAir();
   const station = held ? (stations[0] ?? null) : playing;
   return (
     <div style={{ height: 664, transform: 'translateZ(0)', margin: '-10px -12px -18px' }}>
-      <Screensaver preview tv={{ station, title, hint }} coverUp={coverUp} />
+      <Screensaver preview tv={{ station, title, hint }} pace={pace} />
     </div>
   );
 }
@@ -71,6 +71,14 @@ const covered = () => {
     if (st.slot === 7) st.art = new URL(madeUp, document.baseURI).href;
   return set;
 };
+
+/** Moments with another sky each, for the sample's listener. */
+const SKIES = [
+  ['on a spring morning', '2026-04-18T07:10:00-05:00'],
+  ['at noon in summer', '2026-06-21T13:00:00-05:00'],
+  ['on an autumn evening', '2026-10-20T18:35:00-05:00'],
+  ['on a winter night', '2026-12-20T21:00:00-06:00'],
+] as const;
 
 const phone: ReactNode = <Room />;
 
@@ -124,7 +132,7 @@ export default defineBench({
       name: 'The cover, in its turn',
       render: () => (
         <WithSet make={covered}>
-          <Room coverUp />
+          <Room pace={{ held: true }} />
         </WithSet>
       ),
     },
@@ -133,7 +141,7 @@ export default defineBench({
       width: 'wide',
       render: () => (
         <WithSet make={covered}>
-          <Room height={820} coverUp />
+          <Room height={820} pace={{ held: true }} />
         </WithSet>
       ),
     },
@@ -142,10 +150,19 @@ export default defineBench({
       width: 'wide',
       render: () => (
         <WithSet make={covered}>
-          <OnTv coverUp />
+          <OnTv pace={{ held: true }} />
         </WithSet>
       ),
     },
+    ...SKIES.map(([name, when]) => ({
+      name: `The change ${name}`,
+      width: 'wide' as const,
+      render: () => (
+        <WithSet make={covered}>
+          <Room height={820} pace={{ first: 1500, every: 5000, at: Date.parse(when) }} />
+        </WithSet>
+      ),
+    })),
     { name: 'On a TV', sample: 'phone', width: 'wide', render: () => <OnTv /> },
     {
       name: 'On a TV, silent',

@@ -337,57 +337,77 @@
 }
 
 /*
- * The song's cover, in the map's place while it is its turn (Sleeve.tsx). The map goes and comes in the
- * same moment; the sunburst stays behind both. What is away is not painted, so it costs a TV nothing.
+ * The song's cover takes turns with the map, and the sky over the listener makes the change (Sleeve.tsx,
+ * sky.ts). --sky-x and --sky-y are one step towards the sun or the moon, --sky-shade is where a shadow falls.
+ * Up: the faces go out from east to west, then the cover comes. Down: it sets, and they wake from the east.
+ * What is away is not painted, so it costs a TV nothing. RISE_MS and SET_MS in Sleeve.tsx hold the times.
  */
-.saver-stage {
-  --saver-swap: 0.7s; /* SWAP_MS in Sleeve.tsx */
+.saver-stage > :not(.saver-sun, .saver-orbit, .saver-air, .saver-spot) {
+  transition: opacity 0.7s ease-in-out 0.5s;
 }
 
-.saver-stage > :not(.saver-sun, .saver-sleeve) {
+/* In sight from the first moment, so that a key can reach a face at once. */
+.saver-spot {
+  --saver-late: calc(0.4s + 1.2s * var(--saver-west, 0));
+
   transition:
-    opacity var(--saver-swap) ease-in-out,
-    visibility var(--saver-swap);
+    opacity 0.25s var(--saver-late),
+    scale 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) var(--saver-late);
 }
 
-.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-sleeve) {
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-orbit, .saver-air) {
   visibility: hidden;
   opacity: 0;
-  animation: none;
+}
+
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-orbit, .saver-air, .saver-spot) {
+  transition:
+    opacity 0.6s ease-in-out 0.9s,
+    visibility 1.5s;
+}
+
+/* Their own motion would bring them back. */
+.saver-stage[data-cover="up"] > .saver-note {
+  display: none;
+}
+
+.saver-stage[data-cover="up"] > .saver-spot {
+  --saver-late: calc(1s * var(--saver-west, 0));
+
+  scale: 0;
+  transition:
+    opacity 0.35s var(--saver-late),
+    scale 0.35s ease-in var(--saver-late),
+    visibility 0.35s var(--saver-late);
+}
+
+.saver-orbit {
+  --saver-far: 70cqw;
+
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .saver-sleeve {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 4;
   box-sizing: border-box;
   height: 96%;
   aspect-ratio: 1;
   padding: max(3px, 0.8cqw);
+  overflow: hidden;
   border: var(--border) solid var(--ink);
   border-radius: 4px;
   background: var(--well-white);
-  box-shadow: 0 6px 14px var(--shade-4);
-  visibility: hidden;
+  /* long and to the side in the morning and the evening, short at noon */
+  box-shadow: calc(var(--sky-shade, 0) * 4cqw) 1.4cqw 2cqw var(--shade-4);
   opacity: 0;
   translate: -50% -50%;
-  rotate: -9deg;
-  scale: 0.7;
-  pointer-events: none;
-  transition:
-    opacity var(--saver-swap) ease-in-out,
-    visibility var(--saver-swap),
-    rotate var(--saver-swap) var(--ease-out),
-    scale var(--saver-swap) var(--ease-out);
-}
-
-/* A little askew, as it is when taped up on the deck. */
-.saver-stage[data-cover="up"] > .saver-sleeve {
-  visibility: visible;
-  opacity: 1;
-  rotate: -3deg;
-  scale: 1;
+  rotate: -3deg; /* a little askew, as when it is taped up on the deck */
 }
 
 .saver-sleeve > img {
@@ -395,6 +415,137 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.saver-stage[data-cover="up"] > .saver-orbit {
+  visibility: visible;
+  animation: saver-east-west 1.9s cubic-bezier(0.35, 0, 0.3, 1) 0.6s backwards;
+}
+
+.saver-stage[data-cover="up"] .saver-sleeve {
+  opacity: 1;
+  animation: saver-rise 2.4s linear 0.6s backwards;
+}
+
+.saver-stage[data-cover="down"] > .saver-orbit {
+  animation: saver-go-west 1.1s ease-in;
+}
+
+.saver-stage[data-cover="down"] .saver-sleeve {
+  animation: saver-set 1.1s linear;
+}
+
+/* Tonight's moon, until it lands and is a cover. */
+.saver-moon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  opacity: 0;
+}
+
+.saver-stage[data-cover="up"] .saver-moon {
+  animation: saver-wane 2.4s linear 0.6s backwards;
+}
+
+/* What is in the air for the one change (Air.tsx): there and gone. */
+.saver-air {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.saver-air > i {
+  position: absolute;
+}
+
+/* The light of the hour. The page has no colours of its own (tokens.md), so the sky is ink, cream and
+   the colours of the station. */
+.saver-glow {
+  --saver-air: var(--key-cream);
+  --saver-strong: 0.8;
+
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 150cqw;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    var(--saver-air) 35%,
+    color-mix(in srgb, var(--saver-air) 60%, transparent) 62%,
+    transparent
+  );
+  opacity: 0;
+  translate: -50% -50%;
+  animation: saver-glow 2.2s ease-in-out;
+}
+
+/* Noon is a flash, not a fog. */
+.saver-air[data-light="day"] .saver-glow {
+  --saver-strong: 0.5;
+}
+
+.saver-air[data-light="dawn"] .saver-glow {
+  --saver-air: var(--saver-c3, var(--key-cream));
+}
+
+.saver-air[data-light="dusk"] .saver-glow {
+  --saver-air: var(--saver-c2, var(--key-cream));
+}
+
+.saver-air[data-light="night"] .saver-glow {
+  --saver-air: var(--ink);
+}
+
+.saver-star {
+  top: calc(var(--air-y, 0) * 100%);
+  left: calc(var(--air-x, 0) * 116% - 8%);
+  width: calc(var(--air-size, 1) * max(7px, 2cqw));
+  aspect-ratio: 1;
+  background: var(--key-cream);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: saver-twinkle 1.5s ease-in-out calc(0.15s + var(--air-late, 0) * 0.5s);
+}
+
+.saver-bit {
+  top: calc(var(--air-y, 0) * 70% - 20%);
+  left: calc(var(--air-x, 0) * 116% - 8%);
+  box-sizing: border-box;
+  width: calc(var(--air-size, 1) * max(9px, 2.6cqw));
+  aspect-ratio: 1;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 50%;
+  background: var(--well-white);
+  opacity: 0;
+  animation: saver-fall 1.9s linear calc(var(--air-late, 0) * 0.4s);
+}
+
+.saver-bit[data-kind="petal"] {
+  border-radius: 100% 0;
+  background: var(--saver-c1, var(--well-white));
+}
+
+.saver-bit[data-kind="leaf"] {
+  width: calc(var(--air-size, 1) * max(12px, 3.6cqw));
+  border-radius: 0 100%;
+  background: var(--saver-c2, var(--key-cream));
+}
+
+.saver-bit[data-kind="mote"],
+.saver-bit[data-kind="firefly"] {
+  top: calc(var(--air-y, 0) * 100%);
+  width: calc(var(--air-size, 1) * max(6px, 1.5cqw));
+  border: 0;
+  animation-name: saver-wander;
+}
+
+.saver-bit[data-kind="firefly"] {
+  background: var(--key-cream);
+  box-shadow: 0 0 8px 3px var(--key-cream);
 }
 
 /* ---- the words -------------------------------------------------------------------------- */
@@ -1023,6 +1174,7 @@
 .saver[data-still="true"] .saver-sun,
 .saver[data-still="true"] .saver-face,
 .saver[data-still="true"] .saver-stage > *,
+.saver[data-still="true"] .saver-orbit *,
 .saver[data-still="true"] .face-body,
 .saver[data-still="true"] .face-body *,
 .saver[data-still="true"] .santa-bobble,
@@ -1099,5 +1251,143 @@
 @keyframes saver-crawl {
   to {
     translate: -50% 0;
+  }
+}
+
+/* Across in one box and up in the other: an arc. */
+@keyframes saver-east-west {
+  from {
+    visibility: visible;
+    translate: calc(var(--sky-x, 1) * var(--saver-far)) 0;
+  }
+}
+
+@keyframes saver-rise {
+  0% {
+    border-radius: 50%;
+    opacity: 0;
+    translate: -50% calc(-50% + var(--sky-y, -0.3) * var(--saver-far));
+    rotate: calc(var(--sky-x, 1) * 200deg);
+    scale: 0.16;
+    animation-timing-function: ease-out;
+  }
+  10% {
+    opacity: 1;
+  }
+  62% {
+    border-radius: 50%;
+    translate: -50% -50%;
+    rotate: 0deg;
+    scale: 0.86;
+    animation-timing-function: ease-in-out;
+  }
+  /* it lands, and is a sleeve */
+  80% {
+    border-radius: 4px;
+    rotate: -6deg;
+    scale: 1.07;
+    animation-timing-function: ease-in-out;
+  }
+  92% {
+    rotate: -2deg;
+    scale: 0.985;
+  }
+}
+
+@keyframes saver-wane {
+  0%,
+  55% {
+    opacity: 0.85;
+  }
+  76% {
+    opacity: 0;
+  }
+}
+
+@keyframes saver-go-west {
+  from {
+    visibility: visible;
+    translate: 0;
+  }
+  to {
+    visibility: visible;
+    translate: calc(-1 * var(--saver-far)) 0;
+  }
+}
+
+@keyframes saver-set {
+  0% {
+    border-radius: 4px;
+    opacity: 1;
+    translate: -50% -50%;
+    rotate: -3deg;
+    scale: 1;
+    animation-timing-function: ease-in-out;
+  }
+  30% {
+    border-radius: 50%;
+    translate: -50% -58%;
+    rotate: 0deg;
+    scale: 0.8;
+    animation-timing-function: ease-in;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    border-radius: 50%;
+    opacity: 0;
+    translate: -50% -5%;
+    rotate: -200deg;
+    scale: 0.16;
+  }
+}
+
+@keyframes saver-glow {
+  45%,
+  65% {
+    opacity: var(--saver-strong, 0.8);
+  }
+}
+
+@keyframes saver-twinkle {
+  0% {
+    scale: 0.2;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    scale: 0.2;
+  }
+}
+
+@keyframes saver-fall {
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    translate: -9cqw 34cqw;
+    rotate: -300deg;
+  }
+}
+
+@keyframes saver-wander {
+  25% {
+    opacity: 1;
+    translate: 3cqw -3cqw;
+  }
+  50% {
+    opacity: 0.3;
+    translate: -2cqw -6cqw;
+  }
+  75% {
+    opacity: 1;
+    translate: 2cqw -9cqw;
+  }
+  100% {
+    translate: -1cqw -12cqw;
   }
 }
