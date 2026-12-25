@@ -62,6 +62,20 @@ class Choosing(unittest.TestCase):
             self.assertEqual(self.look(fed(song), A), song["title"])
         self.assertEqual(self.look(fed(C), D), D["title"])
 
+    def test_a_stuck_title_does_not_come_back_when_the_feed_names_no_song(self):
+        note = {"note": np.NOTHING}
+        self.look(fed(A), A)
+        self.assertEqual(self.look(fed(B), A), B["title"])
+        self.assertEqual(self.look({"feed_error": "no"}, A), B["title"])        # a feed that fails: as it was
+        self.assertEqual([self.look(note, A), self.look(note, A)], [None, None])    # one that names nothing: nothing
+        self.assertEqual(self.look({"feed_error": "no"}, A), None)
+        self.assertEqual(self.look(fed(C), A), C["title"])
+        self.assertEqual(self.look(note, D), D["title"])                        # it moves: believed
+
+    def test_a_title_left_standing_does_not_come_back_when_the_feed_fails(self):
+        self.assertEqual(self.look(fed(A, started=NOON), B), A["title"])
+        self.assertEqual(self.look({"feed_error": "no"}, B, after=30), A["title"])
+
     def test_a_late_change_to_a_song_that_is_over_does_not_count(self):
         self.look(fed(A), A)
         self.look(fed(A), B)
@@ -69,7 +83,31 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(B), C), C["title"])
 
     def test_the_first_look_believes_the_stream(self):
-        self.assertEqual(self.look(fed(A), B), B["title"])
+        self.assertEqual(self.look(fed(A, started=NOON - 130), B), B["title"])      # ten seconds from its end
+        self.assertEqual(self.look(fed(A, started=NOON - 130), B), B["title"])
+
+    def test_the_first_look_does_not_believe_a_title_left_standing(self):
+        """WYEP, 24 Dec 2026: its stream had named one song for two hours when the Mac's dashboard started again."""
+        song = fed(A, started=NOON)
+        self.assertEqual(self.look(song, B), A["title"])
+        for _ in range(3):
+            self.assertEqual(self.look(song, B), A["title"])        # nor at its end
+        self.assertEqual(self.look(fed(C), B), C["title"])
+        self.assertEqual(self.look(fed(C), D), D["title"])          # it moves: believed again
+
+    def test_a_song_the_feed_has_only_just_named_does_not_beat_the_stream_yet(self):
+        song = fed(A, started=NOON + 100)       # the stream may be right to name the song before
+        self.assertEqual(self.look(song, B), B["title"])
+        self.assertEqual(self.look(song, B, after=80), A["title"])      # but not for this long
+
+    def test_a_title_left_standing_that_is_first_seen_a_look_later(self):
+        song = fed(A, started=NOON)
+        self.look(song)
+        self.assertEqual(self.look(song, B), A["title"])
+
+    def test_start_times_nobody_has_measured_prove_nothing(self):
+        self.st = named("WMSE")
+        self.assertEqual(self.look(fed(A, started=NOON), B), B["title"])
 
     def test_a_song_the_stream_has_gone_on_from_does_not_come_back(self):
         self.look(fed(A), A)

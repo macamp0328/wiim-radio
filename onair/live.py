@@ -41,6 +41,7 @@ WIDEST = 90              # seconds between two looks beyond which a change betwe
 NOT_YET = 8              # a song the stream has not come to is taken to be this far off (8 did best of 0 to 30 in 60 replays),
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
+UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
@@ -91,7 +92,8 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     Which of the two is first differs from station to station and through a day, so nothing here goes by
     a fixed rule. The one that changed last is right: a source that is stuck does not change. But
     a change to a song that the other has already gone on from is only a late one, and does not count. When both
-    are new to us, the stream is believed. The feed's answer has the album, the art and the times, so it is the one
+    are new to us, the stream is believed, but not over a song that is in its middle by the feed's own times: a
+    stream's title may have been left standing for hours, as WYEP's was on 24 Dec 2026. The feed's answer has the album, the art and the times, so it is the one
     used wherever both name the same song."""
     heard = dict(answer)
     song = heard.pop("stream", None)
@@ -115,12 +117,32 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
     if named and nowplaying.same_song(heard, told):
         return _worded_as(was, heard), sources
-    if named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]):
+    if named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
+                                                  or _left_standing(st, stream, heard, at)):
         return heard, sources
+    if not named and was and feed["songs"] and not nowplaying.same_song(feed["songs"][-1], told) and not _is_behind(feed, stream):
+        # The stream had been passed by, and a look without a song in the feed does not make its title any newer.
+        if feed["at"] > stream["at"] or _is_behind(stream, feed) or _left_standing(st, stream, was, at):
+            return (was if failed else heard), sources
     if _is_song(was) and nowplaying.same_song(was, told):
         return was, sources                     # the same song still, with all that was learnt about it
     show = _show_of(heard)
     return {**told, **({"show": show} if show else {})}, sources
+
+
+def _times_known(st: Station) -> bool:
+    """Are the station's start times measured against the sound? (nowplaying.ask_feed adds the `delay`.)"""
+    return isinstance(st.trait("delay"), (int, float)) and st.trait("starts_behind") != traits.UNKNOWN
+
+
+def _left_standing(st: Station, stream: dict, info: dict, at: float) -> bool:
+    """Is the stream's title an old one? So it is taken to be when nobody here has seen it change, and it named
+    another song while the feed's was in its middle by its own times. Earlier than that the stream may rightly name
+    the song before, so a stuck title is still believed then."""
+    began, length = info.get("started"), info.get("duration")
+    if stream.get("from") or len(stream["songs"]) > 1 or not (_times_known(st) and began and length):
+        return False
+    return at >= began + UNDER_WAY and stream["at"] <= began + length - UNDER_WAY
 
 
 def _show_of(info: dict) -> str:
@@ -225,7 +247,8 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     is later than the entry says, and `cover` the art that was looked up for the card before.
 
     That time is halfway between the look at the stream that did not have the song and the one that did, less the
-    `look_lag` of a look. Where it is not known the card changes at once. (To learn the gap from a feed's start times
+    `look_lag` of a look. Where the stream has stood still while the feed went on, it is worked out from the feed's
+    start time instead. Where neither says, the card changes at once. (To learn the gap from a feed's start times
     over the last ten songs was tried and left out: in replays it was no better, 24 Dec 2026.)"""
     was = previous or {}
     looked = looked if looked and looked < at else None
@@ -267,6 +290,10 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     elif (stream and lag != traits.UNKNOWN and stream["on"] and before and _is_song(before) and _is_song(info)
           and nowplaying.same_song(stream["songs"][-1], before) and at - (entry.get("since") or 0) < HELD):
         reached = at - lag + NOT_YET                    # the feed is early: the stream still has the song before
+    elif (stream and lag != traits.UNKNOWN and _times_known(st) and info.get("started") and _is_song(info)
+          and not (stream["songs"] and nowplaying.same_song(stream["songs"][-1], info))):
+        start = info["started"] - st.trait("starts_behind")     # `started` is when a new listener hears it
+        reached = start if abs(at - start) <= WIDEST else None
     line = {key: value for key, value in (("between", between), ("reached", reached), ("before", before)) if value}
     return {**entry, **({"line": line} if line else {})}
 

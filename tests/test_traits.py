@@ -37,7 +37,7 @@ KNOWN = {
     "WKCR 89.9": (89.9, "n/a", "none", "unknown", "title-by-artist", "performer", "no", "", "spinitron", "unknown"),
     "WUNC 91.5": (91.5, "n/a", "none", "sometimes", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
     "KXLU 88.9": (88.9, "unknown", "start_only", "unknown", "artist-title", "performer", "yes", "Spinitron", "kxlu", "unknown"),
-    "WYEP 91.3": (91.3, 75, "start_and_length", "not_seen", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
+    "WYEP 91.3": (91.3, 88, "start_and_length", "not_seen", "artist-title", "performer", "no", "NPR Cadence", "cadence", "unknown"),
     "WNCU 90.7": (90.7, "n/a", "length_only", "not_seen", "title-artist", "performer", "no", "", "wncu", "unknown"),
     "104.5 Dave FM": (104.5, "unknown", "start_only", "unknown", "artist-title", "performer", "no", "SecureNet Systems", "one_programme", "unknown"),
     "WMSE 91.7": (91.7, "unknown", "start_only", "unknown", "title-by-artist-alone", "performer", "yes", "Spinitron", "wmse", "unknown"),

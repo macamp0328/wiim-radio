@@ -573,7 +573,7 @@ by watching the song titles inside each audio stream and timing them against the
 | Station | Delay | Measured on |
 | --- | --- | --- |
 | The Current | 70 s | 12 songs, 64 to 74 s |
-| WYEP | 75 s | 13 songs, 70 to 86 s |
+| WYEP | 88 s | again on 24 Dec: 15 songs, 71 to 102 s; and about 95 to 102 s in the sound of 7 |
 | KUTX | 63 s | 5 songs, 60 to 82 s |
 | KEXP | 40 s | 6 songs, 37 to 46 s |
 | WXPN | 40 s | 3 programme segments, 37 to 38 s (no songs were on air) |

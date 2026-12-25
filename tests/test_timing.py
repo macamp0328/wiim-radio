@@ -66,6 +66,18 @@ class OnTheLine(unittest.TestCase):
             self.look(st, song(2), song(1))
         self.assertNotIn("live_at", self.look(st, song(2), song(1)))    # that stream is stuck
 
+    def test_a_stream_left_standing_leaves_it_to_the_feeds_start_time(self):
+        """WYEP, 24 Dec 2026: every card changed as soon as the feed named the next song, up to a minute early."""
+        st, stuck, behind = named("WYEP"), song(9), named("WYEP").trait("starts_behind")
+        for n in (0, 1):
+            self.look(st, song(n, started=self.at + 150, duration=200), stuck, after=200)
+        began = round(self.at) + 160 + 50              # when a new listener hears the next one
+        row = self.look(st, song(2, started=began, duration=200), stuck, after=160)
+        self.assertEqual((row["title"], row["live_at"], row["before"]["title"]), (song(2)["title"], began - behind, song(1)["title"]))
+        self.assertEqual(self.look(st, song(2, started=began, duration=200), stuck)["live_at"], began - behind)
+        row = self.look(st, song(3, started=began + 2000, duration=200), stuck, after=200)
+        self.assertNotIn("live_at", row)                # a time that cannot be right is not used
+
     def test_a_line_about_the_station_does_not_say_that_the_next_song_had_not_begun(self):
         st = named("WYEP")
         self.look(st, song(0), song(0))

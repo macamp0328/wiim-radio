@@ -212,7 +212,7 @@ STATIONS: List[Station] = [
     Station(11, "WYEP 91.3", "Pittsburgh", "AAA", "128k MP3",
             "https://ais-sa3.cdnstream1.com/2557_128.mp3", "cadence", "d969d497-6e65-4dba-9da9-637bb8006c44",
             "https://wyep.org/apple-touch-icon.png", bundles=("npr_cadence",),
-            traits={**_look(225, 0.7, "beat", 1.9, 40.44, -80.0, "America/New_York", 91.3, own_signal=YES), "starts_behind": _behind(32), "look_lag": _lag(28), "delay": _delay(75, "13 songs, 70 to 86 s"),
+            traits={**_look(225, 0.7, "beat", 1.9, 40.44, -80.0, "America/New_York", 91.3, own_signal=YES), "starts_behind": _behind(32), "look_lag": _lag(28), "delay": Seen(88, "2026-12-24", how="15 songs by the stream's titles, 71 to 102 s; about 95 to 102 s in the sound of 7 that afternoon"),
                     "stream_text": Seen("song", LOOKED), "titles_from": "stream", "opens_with_advert": _advert(0)}),
     Station(12, "WNCU 90.7", "Durham", "Jazz", "128k MP3",
             "https://wncu.streamguys1.com/live", "icy", "",
