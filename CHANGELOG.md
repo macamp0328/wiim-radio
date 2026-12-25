@@ -11,6 +11,28 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v181 (25 Dec 2026): A story for every station
+
+- New: on the Mac's page, all 18 stations have their line to choose by and their story on the back of Last 10. Still not on the public site: read them first, above all WFMT, WKCR, The Drop and Dave FM, which rest on the least (part of #321).
+
+## v180 (25 Dec 2026): Ready for listeners outside the USA
+
+- New: on the public site, someone outside the USA whose station never starts is told "Not reaching you": the page cannot tell why, so try another station. They no longer get the antenna joke (#307).
+- New: `docs/going-live.md` says how to open the site to the world in Cloudflare and shut it again, what to check, and when to shut it.
+- Changed: the public site notes whether a visitor's country is the USA or not, for that message alone. The country is not stored or logged. The site is not open abroad until Miles switches the rule off.
+
+## v179 (25 Dec 2026): Both maps drawn again
+
+- Changed: the signal map and the screensaver show a real map of the country, with its states, lakes, rivers and mountains,
+  made from official map data (#434).
+- Changed: on the signal map each station is a dot at its true city with a thin line to its face. The crowded East has its
+  faces in a column out at sea, so no line crosses a tangle.
+- New: on the screensaver each face stands on a tower like the one it broadcasts from (a wired mast, a skyscraper, a hill, a
+  roof), with its colour on the ground as far as its signal reaches. Three of the East are on pins at sea.
+- Changed: you are a glowing dot on both maps, in place of the house and "Your house". It takes the station's colour.
+- Changed: the strings on the signal map are gone, with the house they were tied to.
+- Fixed: on the screensaver a tap between two close faces goes to the nearer one.
+
 ## v178 (25 Dec 2026): A station's story, on the back of its Last 10
 
 - New: on the Mac's page, WFMU's and WWOZ's Last 10 start with one line to choose by. Touch it and the paper turns over to the station's story; Back to the songs turns it back. Not on the public site yet (part of #321).

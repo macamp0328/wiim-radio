@@ -2,8 +2,8 @@
 // and is asked of the AWS Lambda Function URL that hosted/api.py answers. So the page has one address for
 // everything, and its session cookie is its own.
 //
-// It adds what only it knows: a secret that api.py wants to see, the visitor's city and rounded place
-// (Cloudflare's guess from the address, for the map) and the visitor's address (for counting wrong
+// It adds what only it knows: a secret that api.py wants to see, the visitor's country, city and rounded place
+// (Cloudflare's guess from the address, for the map and for words abroad) and the visitor's address (for counting wrong
 // passwords, and how many listen from one address).
 // The request it sends is made afresh, so nothing a visitor writes in a header of that kind gets through.
 //
@@ -33,6 +33,7 @@ export interface Env {
 
 /** The part of Cloudflare's request that is used here: where it thinks the visitor is, all of it text. */
 interface Place {
+  country?: unknown;
   city?: unknown;
   latitude?: unknown;
   longitude?: unknown;
@@ -106,6 +107,10 @@ function outgoing(request: Context['request'], secret: string): Headers {
   // Cloudflare writes this one itself, over anything the visitor sent.
   const address = request.headers.get('cf-connecting-ip');
   if (address) headers.set('x-onair-address', address);
+  const country = request.cf?.country;
+  if (typeof country === 'string' && /^[A-Z]{2}$/.test(country)) {
+    headers.set('x-onair-country', country);
+  }
   const latitude = rounded(request.cf?.latitude);
   const longitude = rounded(request.cf?.longitude);
   if (latitude !== null && longitude !== null) {

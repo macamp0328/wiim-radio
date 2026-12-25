@@ -55,45 +55,6 @@
   height: auto;
 }
 
-.map-grid {
-  stroke: var(--shade-1);
-  stroke-width: 1;
-}
-
-.map-land {
-  /* The only thing of this colour: between the page's tan and the panel's cream. */
-  fill: color-mix(in srgb, var(--faceplate) 45%, var(--tray));
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-
-.map-lake {
-  fill: var(--panel);
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-/*
- * A finger going across brushes the strings (#194); one going up or down still scrolls the page,
- * and two still zoom it.
- */
-.map-stage {
-  touch-action: pan-y pinch-zoom;
-}
-
-/*
- * Every station's own way home: a string tied to the roof (useStrings.ts moves it). Decoration, so
- * it may be under 3 to 1: the pin, the chip and the line between them say where a station is, in ink.
- */
-.map-faint {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.8;
-}
-
 .map-route path {
   fill: none;
   stroke-linecap: round;
@@ -101,16 +62,16 @@
 
 .map-route-casing {
   stroke: var(--ink);
-  stroke-width: 8;
+  stroke-width: 5;
 }
 
 .map-route-signal {
   stroke: var(--st-neon); /* the route is the station's */
-  stroke-width: 4;
+  stroke-width: 2.5;
   stroke-dasharray: 10 8;
 }
 
-/* While tuning, the route draws itself from the city to the house. The signal comes on at lock. */
+/* While tuning, the route draws itself from the city to the listener. The signal comes on at lock. */
 .map-route[data-state="tuning"] .map-route-casing {
   stroke-dasharray: 100 100;
   animation: map-draw 1.8s ease-in-out backwards;
@@ -126,47 +87,34 @@
 }
 
 .map-leader {
+  fill: none;
   stroke: var(--ink);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
 }
 
 .map-pin {
-  fill: var(--ink);
+  fill: var(--st-neon);
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
 .map-rings circle {
   fill: none;
   stroke: var(--st-neon);
-  stroke-width: 2.5;
-  opacity: 0.75;
+  stroke-width: 3;
+  opacity: 0.4;
+  transform: scale(0.4);
   transform-box: fill-box;
   transform-origin: center;
-  animation: map-ping 1.6s ease-out infinite;
+  animation: map-ping 2.7s linear infinite;
 }
 
-.map-rings circle + circle {
-  animation-delay: -0.8s;
+.map-rings circle:nth-child(2) {
+  animation-delay: -0.9s;
 }
 
-.map-house {
-  fill: var(--ink);
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.map-door {
-  fill: var(--led-amber); /* a lit window */
-}
-
-.map-label {
-  fill: var(--ink);
-  stroke: var(--panel);
-  stroke-width: 3;
-  paint-order: stroke;
-  font: var(--type-readout);
-  line-height: normal;
-  text-anchor: middle;
+.map-rings circle:nth-child(3) {
+  animation-delay: -1.8s;
 }
 
 /*
@@ -377,11 +325,11 @@
 
 @keyframes map-ping {
   0% {
-    opacity: 0.9;
-    transform: scale(0.45);
+    opacity: 1;
+    transform: scale(0.05);
   }
   100% {
     opacity: 0;
-    transform: scale(2.6);
+    transform: scale(1);
   }
 }

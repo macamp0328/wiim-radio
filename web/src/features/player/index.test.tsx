@@ -374,3 +374,72 @@ describe('on a computer', () => {
     expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
   });
 });
+
+describe('a station that is silent abroad (#307)', () => {
+  /** The hosted page, told where its listener is, with a stream that never starts. */
+  async function silent(abroad: boolean, emit: 'error' | 'playing-first' = 'error') {
+    const h = setup('hosted', { start: 'hold' });
+    h.server.state.now.abroad = abroad;
+    const fresh = createStore({
+      client: createClient({ fetch: h.server.fetch }),
+      audio: h.audio,
+      storage: null,
+      poll: false,
+      clock: () => BASE_NOW,
+      seed: h.server.seed(),
+    });
+    made.push(fresh);
+    render(
+      <OnAirProvider store={fresh}>
+        <Player />
+      </OnAirProvider>,
+    );
+    const station = fresh.getSnapshot().stations.find((s) => s.name.startsWith('KEXP'));
+    await act(async () => {
+      await fresh.getSnapshot().actions.play(station?.slot ?? 0);
+    });
+    if (emit === 'playing-first') act(() => h.audio.emit('playing'));
+    act(() => h.audio.emit('error'));
+    return station;
+  }
+
+  it('says it may not play there, without claiming to know, and offers another try', async () => {
+    await silent(true);
+    expect(screen.getByText('Not reaching you')).toBeTruthy();
+    expect(
+      screen.getByText(/We cannot tell why. It may be kept to listeners in the US/),
+    ).toBeTruthy();
+    expect(screen.getByRole('button').textContent).toBe('Try again');
+    for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
+  });
+
+  it('keeps its words while it is tried again', async () => {
+    await silent(true);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText('Not reaching you')).toBeTruthy();
+    expect(screen.queryByText(/Signal lost/)).toBeNull();
+  });
+
+  it('says what it always said at home', async () => {
+    await silent(false);
+    expect(screen.getByText('Signal lost')).toBeTruthy();
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
+  });
+
+  it('blames no distance for a station that had been playing', async () => {
+    vi.useFakeTimers();
+    await silent(true, 'playing-first');
+    // It is tried again and again, and then given up.
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+    vi.useRealTimers();
+    expect(screen.getByText('Signal lost')).toBeTruthy();
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
+    for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
+  });
+
+  it('blames no distance when there is no network at all', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    await silent(true);
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
+  });
+});

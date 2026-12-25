@@ -72,7 +72,7 @@ describe('what it asks AWS', () => {
     await ask(
       '/api/now',
       { headers },
-      { city: 'São Paulo', latitude: '-23.5475', longitude: '-46.6361' },
+      { country: 'BR', city: 'São Paulo', latitude: '-23.5475', longitude: '-46.6361' },
     );
     expect(sent().url).toBe(`${API}/api/now`);
     expect(Object.fromEntries(sent().headers)).toEqual({
@@ -80,6 +80,7 @@ describe('what it asks AWS', () => {
       cookie: '__Host-onair=1.x; other=2',
       'x-onair-proxy-secret': SECRET,
       'x-onair-address': '203.0.113.9',
+      'x-onair-country': 'BR',
       'x-onair-latitude': '-23.5',
       'x-onair-longitude': '-46.6',
       'x-onair-city': 'S%C3%A3o%20Paulo',
@@ -91,6 +92,7 @@ describe('what it asks AWS', () => {
       'x-onair-proxy-secret': 'guess',
       'X-OnAir-Address': '198.51.100.1',
       'x-onair-city': 'Nowhere',
+      'x-onair-country': 'FR',
       'x-onair-latitude': '1',
       'x-onair-longitude': '2',
       'x-onair-later': 'something new',
@@ -111,6 +113,11 @@ describe('what it asks AWS', () => {
   ])('sends no place when Cloudflare has none: %j', async (cf) => {
     await ask('/api/now', {}, cf);
     expect([...sent().headers.keys()].filter((name) => /city|itude/.test(name))).toEqual([]);
+  });
+
+  it.each([undefined, null, '', 'gb', 'T1', 'GBR'])('sends no country for %j', async (country) => {
+    await ask('/api/now', {}, { country });
+    expect(sent().headers.has('x-onair-country')).toBe(false);
   });
 
   it('passes on what a playing page says, under its own name and only in that shape', async () => {

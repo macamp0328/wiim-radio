@@ -67,10 +67,10 @@ const tokens = css['theme/tokens.css'] ?? '';
  * may only be used for what it is, so that none of them turns up as the colour of a key.
  */
 const NOT_COUNTED: Record<string, (property: string, selector: string) => boolean> = {
-  // lamps, a lit window, and the words a lamp's amber writes in a dark readout
+  // lamps (the listener's glowing dot on the maps is one, `.you`), a lit window, and the words a lamp's amber writes in a dark readout
   'led-green': (_, selector) => /\.led\b|lamp/.test(selector),
   'led-amber': (_, selector) =>
-    /\.led\b|lamp|-door\b|tune-pip|stkey-note|stkey-song|saver-crawl/.test(selector),
+    /\.led\b|lamp|^\.you$|tune-pip|stkey-note|stkey-song|saver-crawl/.test(selector),
   'led-red': (_, selector) => /\.led\b|lamp|guide-now/.test(selector),
   // words on the dark readouts, and the lock's small screen that gleams
   'readout-green': (property, selector) => property === 'color' || /lock/.test(selector),

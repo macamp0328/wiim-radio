@@ -21,7 +21,6 @@ import {
   type StationRow,
   safeHref,
   sounds,
-  soundWord,
   UNREACHABLE,
   useServerClock,
 } from '../../api';
@@ -226,7 +225,6 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
     stations,
     playing: latched,
     mode,
-    place,
     switching,
     listener,
     ready,
@@ -259,7 +257,6 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
   const skyTime = pace?.at ?? deviceNow;
   const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
   const leaving = useLeaving(!inHand, turns);
-  const to = tv ? 'TV' : soundWord(place);
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -330,7 +327,6 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
           focus={focus}
           tuning={tuned !== null}
           listener={listener}
-          to={to}
           still={held}
           busy={mode === 'house' && switching !== null}
           turns={turns}
