@@ -105,6 +105,42 @@ class Choosing(unittest.TestCase):
         self.look(song)
         self.assertEqual(self.look(song, B), A["title"])
 
+    def test_a_feed_that_names_another_song_in_the_place_of_the_streams(self):
+        # WYEP, 25 Dec 2026: "Christmas Wrapping" was in the feed all through "Happy Holidays To You"
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        wrong = fed(C, started=self.at + 60)                        # by this B would have had about a minute
+        self.assertEqual([self.look(wrong, B) for _ in range(5)], [B["title"]] * 5)
+        self.assertEqual(self.look(wrong, {}), "show")              # nor when the stream has a line about the station
+        self.assertEqual(self.look(wrong, B), B["title"])
+        self.assertEqual(self.look({**SHOW}, B), B["title"])        # and a look without a song does not bring it in
+        self.assertEqual(self.look({"feed_error": "no"}, B), B["title"])
+        self.assertEqual(self.look(wrong, D), D["title"])
+        new = {"title": "Pink Moon", "artist": "Nick Drake"}
+        self.assertEqual(self.look(fed(new, started=self.at + 200), D), new["title"])   # time enough: believed
+
+    def test_a_wrong_song_first_named_while_the_stream_has_no_song(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.assertEqual(self.look(fed(C, started=self.at + 60), {}), "show")
+        self.assertEqual(self.look(fed(B, started=self.at - 60), {}), B["title"])      # the stream's own song is not doubted
+
+    def test_a_doubted_song_that_the_stream_comes_to_is_doubted_no_more(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        short = fed(C, started=self.at + 60)                        # B was a real song of under two minutes
+        self.assertEqual([self.look(short, song) for song in (B, C, {}, C)], [B["title"]] + [C["title"]] * 3)
+
+    def test_the_songs_place_is_taken_only_from_a_title_seen_to_change(self):
+        self.look(fed(A), B)                                        # nobody knows how long B has stood there
+        self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
+
+    def test_a_song_the_feed_has_named_and_gone_on_from_keeps_no_place(self):
+        self.look(fed(A), A)
+        self.look(fed(B), A)
+        self.look(fed(B), B)
+        self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
+
     def test_start_times_nobody_has_measured_prove_nothing(self):
         self.st = named("WMSE")
         self.assertEqual(self.look(fed(A, started=NOON), B), B["title"])

@@ -193,7 +193,7 @@ On 24 Dec 2026 the stream of WYEP named each song 30 s before a new listener hea
 The Current, WYEP and WMSE are now asked for both on each look (`titles_from`), and `live.choose` decides:
 
 - Both name the same song: the feed's answer is used, with its album, art and times.
-- They differ: the one that changed last is believed, so a source that is stuck loses its say until it moves again. A change to a song the other has already gone on from is a late one and does not count.
+- They differ: the one that changed last is believed, so a source that is stuck loses its say until it moves again. A change to a song the other has already gone on from is a late one and does not count, nor does a song from the feed that leaves the stream's new title under two minutes (below, "When the feed names a song that is not played").
 - The stream names no song (a break, a show, the station itself): the feed's answer stands, unless the stream has already gone on from that song.
 - A stream not read for three minutes is not used.
 
@@ -246,6 +246,14 @@ On 24 Dec 2026 WYEP's stream named one song from before 2:39 PM until after 4:47
 - **A wrong song after a restart.** With nothing remembered, the stream was believed. Now a title that nobody here has seen change loses to a feed's song that is in its middle by its own times. This does not cover every restart: until 30 s after a new listener hears the feed's song, the stream's title may well be the song before, and right, so it is still believed, and a stuck one gets on the card and in the log until a later look. The same goes for a stream first seen in the last 30 s of the feed's song, when it may rightly be a song ahead: a stuck one then stays until the feed names the next.
 
 WYEP's `delay` was measured again: 71 to 102 s for 15 songs in the morning by the stream's titles (middle 88), and about 95 to 102 s for 7 songs in the afternoon, by where Apple's previews lay in the sound. It is set to 88, so a card may still be some 15 s off either way.
+
+### When the feed names a song that is not played
+
+On 25 Dec 2026 WYEP was listened to from 7:16 to 8:19 AM, its sound matched against Apple's previews (#416). Until 7:59, under the station's automation, the stream's titles were right: 12 of the songs were found in the sound, 11 of them 26 to 56 s after their title came and one 104 s, which fits a preview taken from some way into a song. The feed was not. It gave start times that slid from about 20 to 56 s after the song began, where they usually come 88 s before, and twice it named another song in the place of the one on: "Christmas Wrapping", which was nowhere in the sound, during "Happy Holidays To You". The card believed it, as the source that had changed last. The song logs of that morning and the evening before show the same pattern.
+
+By the feed's own times such a song follows so soon that the stream's would have been over in under two minutes (`live.SHORTEST`). Then the stream is now believed, if its title was seen to change. In a replay of those 42 minutes the time with a wrong song on the card went from 18% to 9%; recordings of WYEP and The Current from the day before came out the same, and so did the cards after 8:00, when the titles stood still and the feed was right. Any limit from 120 to 150 s did as well.
+
+Not covered: the first song after a restart, when nobody has seen the title change, and a song of under two minutes just as the stream's titles stop, which leaves the card late or not at all. WMSE is left out, since its start times are not measured.
 
 ## The words themselves
 

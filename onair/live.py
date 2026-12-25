@@ -42,6 +42,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
+SHORTEST = 120           # seconds: where a feed's times leave the stream's song less than this, they name one song twice
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
@@ -93,8 +94,9 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     a fixed rule. The one that changed last is right: a source that is stuck does not change. But
     a change to a song that the other has already gone on from is only a late one, and does not count. When both
     are new to us, the stream is believed, but not over a song that is in its middle by the feed's own times: a
-    stream's title may have been left standing for hours, as WYEP's was on 24 Dec 2026. The feed's answer has the album, the art and the times, so it is the one
-    used wherever both name the same song."""
+    stream's title may have been left standing for hours, as WYEP's was on 24 Dec 2026. Nor is a feed believed whose
+    song leaves the stream's no time to have been played (`_in_its_place`). The feed's answer has the album, the art
+    and the times, so it is the one used wherever both name the same song."""
     heard = dict(answer)
     song = heard.pop("stream", None)
     heard.pop("feed_error", None)               # for `settle_health`
@@ -111,16 +113,20 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     sources = {"feed": feed, **({"stream": stream} if stream else {})}
     if not stream or at - stream["looked"] > STILL_NAMED:
         return _worded_as(was, heard), sources
+    if named and _in_its_place(st, stream, feed, heard):
+        feed["doubted"] = True                  # until it names another song (`_named`), or the stream this one
     if not stream["on"]:
-        late = named and _is_behind(feed, stream)
+        late = named and (feed.get("doubted") or _is_behind(feed, stream))
         return (_without_song(heard) if late else _worded_as(was, heard)), sources
     told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
     if named and nowplaying.same_song(heard, told):
+        feed.pop("doubted", None)
         return _worded_as(was, heard), sources
-    if named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
+    if named and not feed.get("doubted") and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
                                                   or _left_standing(st, stream, heard, at)):
         return heard, sources
-    if not named and was and feed["songs"] and not nowplaying.same_song(feed["songs"][-1], told) and not _is_behind(feed, stream):
+    if (not named and was and feed["songs"] and not feed.get("doubted")
+            and not nowplaying.same_song(feed["songs"][-1], told) and not _is_behind(feed, stream)):
         # The stream had been passed by, and a look without a song in the feed does not make its title any newer.
         if feed["at"] > stream["at"] or _is_behind(stream, feed) or _left_standing(st, stream, was, at):
             return (was if failed else heard), sources
@@ -143,6 +149,22 @@ def _left_standing(st: Station, stream: dict, info: dict, at: float) -> bool:
     if stream.get("from") or len(stream["songs"]) > 1 or not (_times_known(st) and began and length):
         return False
     return at >= began + UNDER_WAY and stream["at"] <= began + length - UNDER_WAY
+
+
+def _in_its_place(st: Station, stream: dict, feed: dict, info: dict) -> bool:
+    """Does the feed name another song for the very one that the stream has just come to? On 25 Dec 2026 WYEP's feed
+    did so more than once under its automation, and the sound had the stream's. By its own times the
+    feed's song follows so soon that the stream's would have been over in less than SHORTEST. Only a title that was
+    seen to change is taken for right in this: of any other nobody knows how old it is. A real song that short costs
+    nothing, since the stream names the next one too."""
+    began, since = info.get("started"), stream.get("from")
+    if not (_times_known(st) and began and since) or nowplaying.same_song(stream["songs"][-1], info):
+        return False
+    if stream["at"] - since > WIDEST or _is_behind(stream, feed):
+        return False
+    lag = st.trait("look_lag")
+    came = (since + stream["at"]) / 2 - (0 if lag == traits.UNKNOWN else lag)
+    return began - st.trait("starts_behind") < came + SHORTEST
 
 
 def _show_of(info: dict) -> str:
