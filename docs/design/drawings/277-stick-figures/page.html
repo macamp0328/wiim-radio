@@ -26,10 +26,11 @@
 .slip{position:absolute;box-sizing:border-box;margin:0;padding:5px 8px 7px;border:2px solid #2a1a2e;border-radius:0 0 10px 10px;background:#fbf4dc;color:#2a1a2e;text-align:left;font:600 18px/1.1 Caveat,"Caveat Fallback",cursive;box-shadow:0 6px 8px rgba(42,26,46,.35);pointer-events:auto;cursor:pointer;transform-origin:50% 0}
 .slip b{display:block;font:400 17px/1 VT323,monospace;margin-bottom:2px}
 .slip span{display:block}
-#pick{position:fixed;z-index:60;display:flex;gap:4px;transform:translateX(-50%)}
+#pick{position:fixed;z-index:60;display:flex;gap:3px;transform:translateX(-50%)}
 #pick[hidden]{display:none}
-#pick button{width:40px;height:40px;border:2px solid #2a1a2e;border-radius:10px;background:#fff8e6;color:#2a1a2e;font:400 20px/1 "Bagel Fat One",sans-serif;box-shadow:0 4px 0 #b9a77f;touch-action:manipulation}
+#pick button{width:40px;height:40px;padding:0;white-space:nowrap;border:2px solid #2a1a2e;border-radius:10px;background:#fff8e6;color:#2a1a2e;font:400 20px/1 "Bagel Fat One",sans-serif;box-shadow:0 4px 0 #b9a77f;touch-action:manipulation}
 #pick button[aria-pressed=true]{background:#fffdf6;transform:translateY(3px);box-shadow:0 1px 0 #b9a77f,inset 0 3px 0 rgba(42,26,46,.2)}
+#pick button:first-child{font-size:14px}
 </style>
 </head>
 <body>
@@ -56,19 +57,36 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
   pick.setAttribute('role', 'group');
   pick.setAttribute('aria-label', 'Which idea');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let idea = 'A';
+  let idea = 'B+C';
   let actors = [];
   let slip = null;
-  let timers = [];
+  let scopes = [];
   let heard = new AbortController(); // the listeners an idea puts on the page's keys
 
-  const later = (ms, f) => timers.push(setTimeout(f, ms));
+  // Each idea, and each loiterer, has its own timers, so that one stopping leaves the others going.
+  const scope = () => {
+    let ids = [];
+    const s = {
+      later: (ms, f) => ids.push(setTimeout(f, ms)),
+      every: (ms, f) => ids.push(setInterval(f, ms)),
+      stop: () => {
+        ids.forEach(clearTimeout);
+        ids = [];
+      },
+    };
+    scopes.push(s);
+    return s;
+  };
   const anim = (el, frames, opts) => (still.matches ? null : el.animate(frames, opts));
   const q = (s) => document.querySelector(s);
+  // Nothing moves at rest unless it is live: with nothing playing they all sit or stand still.
+  const live = () => !!q('.stkey[data-playing="true"], .stkey[data-tuning="true"]');
 
   // Poses in a 30 by 40 box, feet at 38. Every line is drawn twice: cream under ink.
   const HEAD = 'M15 3a6 6 0 1 0 .01 0Z';
   const POSES = {
+    walk1: ['M15 15V27', 'M15 18L9 24', 'M15 18L21 23', 'M15 27L8 37', 'M15 27L19 33L22 38'],
+    walk2: ['M15 15V27', 'M15 18L12 26', 'M15 18L19 26', 'M15 27L14 38', 'M15 27L19 32L16 37'],
     stand: ['M15 15V27', 'M15 18L8 25', 'M15 18L22 25', 'M15 27L10 38', 'M15 27L20 38'],
     up: ['M15 15V27', 'M15 18L6 9', 'M15 18L24 9', 'M15 27L8 32L11 38', 'M15 27L22 32L19 38'],
     crouch: ['M15 17V29', 'M15 20L5 23', 'M15 20L25 23', 'M15 29L7 31L10 38', 'M15 29L23 31L20 38'],
@@ -87,7 +105,8 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
   };
 
   class Actor {
-    constructor(at, onTap, size = 1) {
+    constructor(sc, at, onTap, size = 1) {
+      this.sc = sc;
       this.at = at;
       this.el = document.createElement('div');
       this.el.className = 'actor';
@@ -124,17 +143,17 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     jump(high, onLand) {
       if (still.matches) return;
       this.pose('crouch');
-      later(150, () => {
+      this.sc.later(150, () => {
         this.pose('up');
         this.move([{ transform: 'translateY(0)' }, { transform: `translateY(${-high}px)`, offset: 0.5, easing: 'ease-in' }, { transform: 'translateY(0)' }], 440, { easing: 'ease-out' });
         anim(this.shadow, [{ transform: 'scale(1)', opacity: 0.34 }, { transform: 'scale(.45)', opacity: 0.16, offset: 0.5 }, { transform: 'scale(1)', opacity: 0.34 }], { duration: 440 });
       });
-      later(590, () => {
+      this.sc.later(590, () => {
         this.pose('crouch');
         this.move([{ transform: 'scale(1.12,.8)' }, { transform: 'scale(1)' }], 160);
         onLand?.();
       });
-      later(760, () => this.pose('stand'));
+      this.sc.later(760, () => this.pose('stand'));
     }
     climbIn() {
       this.move([{ transform: 'translateY(40px)' }, { transform: 'translateY(28px)', offset: 0.35 }, { transform: 'translateY(28px)', offset: 0.65 }, { transform: 'translateY(0)' }], 900);
@@ -144,7 +163,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     leave() {
       this.hit.remove();
       this.pose('wave');
-      later(500, () => {
+      this.sc.later(500, () => {
         this.clip.removeAttribute('data-open');
         this.down(0);
         anim(this.shadow, [{ opacity: 0.34 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
@@ -188,6 +207,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
   function ideaA() {
     const key = stationKey();
     if (!key) return;
+    const sc = scope();
     let helped = false;
     let pip;
     const hop = () => {
@@ -195,56 +215,54 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
       pip.jump(20, () => {
         dip(key, 3);
         pip.down(3);
-        later(130, () => {
+        sc.later(130, () => {
           if (helped) return;
           dip(key, null);
           pip.down(0);
         });
       });
-      later(1150, hop);
+      sc.later(1150, hop);
     };
     const help = () => {
       if (helped) return;
       helped = true;
-      timers.forEach(clearTimeout);
-      timers = [];
+      sc.stop();
       buzz();
       dip(key, 12);
       pip.down(12);
       pip.pose('crouch');
       pip.move([{ transform: 'scale(1.3,.65)' }, { transform: 'scale(1)' }], 260);
-      later(300, () => {
+      sc.later(300, () => {
         pip.pose('up');
         showSlip(key);
       });
-      later(900, () => {
+      sc.later(900, () => {
         dip(key, null);
         pip.down(0);
         pip.jump(34);
       });
-      later(2000, () => pip.leave());
+      sc.later(2000, () => pip.leave());
     };
-    pip = new Actor(onKey(key, 0.7), help);
+    pip = new Actor(sc, onKey(key, 0.7), help);
     pip.clip.setAttribute('data-open', '');
     actors.push(pip);
     if (!still.matches) {
       pip.clip.removeAttribute('data-open');
       pip.climbIn();
-      later(950, () => pip.clip.setAttribute('data-open', ''));
-      later(1200, hop);
+      sc.later(950, () => pip.clip.setAttribute('data-open', ''));
+      sc.later(1200, hop);
     }
-    key.addEventListener('click', () => ride(pip, key, () => (helped = true)), { once: true, signal: heard.signal });
+    key.addEventListener('click', () => ride(sc, pip, key, () => (helped = true)), { once: true, signal: heard.signal });
   }
 
   // A real press of the key: it tunes, as always. Whoever stands on it rides it down and goes.
-  function ride(who, key, done) {
+  function ride(sc, who, key, done) {
     done();
-    timers.forEach(clearTimeout);
-    timers = [];
+    sc.stop();
     dip(key, null);
     who.down(12);
     who.pose('up');
-    later(900, () => who.leave());
+    sc.later(900, () => who.leave());
   }
 
   function showSlip(key) {
@@ -272,13 +290,14 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     layer.append(slip);
     anim(slip, [{ transform: 'scaleY(.1)', opacity: 0 }, { transform: 'scaleY(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scaleY(1)' }], { duration: 320, easing: 'ease-out' });
     const mine = slip;
-    later(7000, () => mine.remove());
+    scope().later(7000, () => mine.remove());
   }
 
   // ---- B: it asks, you decide ----
   function ideaB() {
     const key = stationKey();
     if (!key) return;
+    const sc = scope();
     let gone = false;
     let asker;
     const point = () => {
@@ -287,32 +306,32 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     };
     const loop = () => {
       if (gone) return;
+      if (!live()) return sc.later(600, loop);
       asker.jump(20, () => {
         dip(key, 3);
         asker.down(3);
-        later(130, () => {
+        sc.later(130, () => {
           if (gone) return;
           dip(key, null);
           asker.down(0);
         });
       });
-      later(1100, () => asker.jump(20));
-      later(2200, point);
-      later(3900, loop);
+      sc.later(1100, () => asker.jump(20));
+      sc.later(2200, point);
+      sc.later(3900, loop);
     };
-    asker = new Actor(onKey(key, 0.7), () => {
-      timers.forEach(clearTimeout);
-      timers = [];
+    asker = new Actor(sc, onKey(key, 0.7), () => {
+      sc.stop();
       dip(key, null);
       asker.down(0);
       point();
-      later(1600, loop);
+      sc.later(1600, loop);
     });
     asker.clip.setAttribute('data-open', '');
     actors.push(asker);
     if (still.matches) asker.pose('point');
-    else later(700, loop);
-    key.addEventListener('click', () => ride(asker, key, () => (gone = true)), { once: true, signal: heard.signal });
+    else sc.later(700, loop);
+    key.addEventListener('click', () => ride(sc, asker, key, () => (gone = true)), { once: true, signal: heard.signal });
   }
 
   // ---- C: a crew that lives behind the deck's parts, and never goes near a station ----
@@ -320,6 +339,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     const list = q('.bottom-keys .bk-last10');
     const strip = q('[data-slot="strip"]');
     if (!list || !strip) return;
+    const sc = scope();
     let pushed = false;
     const on = (el, share, dy = 3) => () => {
       const r = el.getBoundingClientRect();
@@ -328,25 +348,24 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     const open = () => {
       if (pushed) return;
       pushed = true;
-      timers.forEach(clearTimeout);
-      timers = [];
+      sc.stop();
       buzz();
       dip(list, 12);
       for (const j of jumpers) {
         j.down(12);
         j.pose('crouch');
       }
-      later(350, () => jumpers.forEach((j) => j.pose('up')));
-      later(800, () => {
+      sc.later(350, () => jumpers.forEach((j) => j.pose('up')));
+      sc.later(800, () => {
         dip(list, null);
         location.hash = '#/last10';
       });
     };
-    const jumpers = [new Actor(on(list, 0.27), open, 0.75), new Actor(on(list, 0.74), open, 0.75)];
-    const sitter = new Actor(on(strip, 0.73, 10), (s) => {
+    const jumpers = [new Actor(sc, on(list, 0.27), open, 0.75), new Actor(sc, on(list, 0.74), open, 0.75)];
+    const sitter = new Actor(sc, on(strip, strip.offsetHeight < 80 ? 0.6 : 0.73, 10) /* clear of the Screensaver key when the strip is folded */, (s) => {
       s.pose('wave');
       s.move([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], 700);
-      later(900, () => s.pose('sit'));
+      sc.later(900, () => s.pose('sit'));
     });
     sitter.pose('sit');
     sitter.shadow.style.display = 'none';
@@ -360,13 +379,15 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     }, { once: true, signal: heard.signal });
     if (still.matches) return;
     // It nods to the station's beat: live, so it may move.
-    sitter.move([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }], 1200, { iterations: Infinity, direction: 'alternate' });
+    const nod = sitter.move([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }], 1200, { iterations: Infinity, direction: 'alternate' });
+    sc.every(400, () => (live() ? nod.play() : nod.pause()));
     const loop = (j, wait) => {
-      later(wait, () => {
+      sc.later(wait, () => {
         if (pushed) return;
+        if (!live()) return loop(j, 600);
         j.jump(16, () => {
           dip(list, 3);
-          later(110, () => !pushed && dip(list, null));
+          sc.later(110, () => !pushed && dip(list, null));
         });
         loop(j, 1300);
       });
@@ -375,12 +396,146 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     loop(jumpers[1], 1050);
   }
 
+  // ---- the loiterers: a platformer on the tops of the keys and the strip ----
+  // They take no tap (no button), and no ledge of theirs is near Stop.
+  const WALK = 38; // px a second
+  function ledges() {
+    const tray = q('.keys-grid');
+    const strip = q('[data-slot="strip"]');
+    if (!tray || !strip) return [];
+    const box = tray.getBoundingClientRect();
+    const asked = stationKey();
+    const rows = [];
+    for (const key of tray.querySelectorAll('.key.stkey')) {
+      const at = onKey(key, 0)();
+      if (at.y < box.top + 8 || at.y > box.bottom - 8) continue;
+      let row = rows.find((r) => Math.abs(r.y - at.y) < 30);
+      if (!row) rows.push((row = { y: at.y, spots: [] }));
+      const w = key.getBoundingClientRect().width;
+      // The height is asked each time: a key that goes down or comes up takes its walker along.
+      if (key !== asked) row.spots.push({ x1: at.x + 12, x2: at.x + w - 12, get y() { return onKey(key, 0)().y; } });
+    }
+    const r = strip.getBoundingClientRect();
+    rows.push({ y: r.top + 3, spots: [{ x1: r.left + 16, x2: r.right - 16, y: r.top + 3 }] });
+    return rows.filter((row) => row.spots.length);
+  }
+  const any = (list) => list[Math.floor(Math.random() * list.length)];
+  const between = (spot) => spot.x1 + Math.random() * (spot.x2 - spot.x1);
+  const nearest = (spots, x) => spots.reduce((a, b) => (Math.abs((b.x1 + b.x2) / 2 - x) < Math.abs((a.x1 + a.x2) / 2 - x) ? b : a));
+
+  function loiterer(rows, start) {
+    const sc = scope();
+    let row = start % rows.length;
+    let spot = any(rows[row].spots);
+    let here = { x: between(spot), y: spot.y };
+    const size = 0.68;
+    const who = new Actor(sc, () => here, null, size);
+    who.hit.remove();
+    who.clip.setAttribute('data-open', '');
+    actors.push(who);
+    if (still.matches) {
+      if (start % 2) who.pose('sit');
+      if (start % 2) who.follow.style.transform = 'translateY(7px)';
+      return;
+    }
+    const face = (x) => (who.body.style.scale = `${x < here.x ? -size : size} ${size}`);
+    let step = 0;
+    let walking = false;
+    sc.every(170, () => walking && who.pose(++step % 2 ? 'walk1' : 'walk2'));
+    const go = (to, frames, ms, then) => {
+      const a = who.el.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
+      a.onfinish = () => {
+        here = to;
+        who.place();
+        a.cancel();
+        then();
+      };
+    };
+    const at = (p) => ({ transform: `translate(${p.x}px,${p.y}px)` });
+    const walk = (x, then) => {
+      const to = { x, y: spot.y };
+      face(x);
+      walking = true;
+      go(to, [at(here), at(to)], Math.max(200, (Math.abs(x - here.x) / WALK) * 1000), () => {
+        walking = false;
+        who.pose('stand');
+        then();
+      });
+    };
+    // A jump in an arc: over the gap to the next key, or up and down a row.
+    const leap = (next, x, then) => {
+      const to = { x, y: next.y };
+      const top = { x: (here.x + x) / 2, y: Math.min(here.y, to.y) - 16 };
+      face(x);
+      who.pose('crouch');
+      sc.later(160, () => {
+        who.pose('up');
+        go(to, [at(here), { ...at(top), easing: 'ease-in' }, at(to)], 420 + Math.abs(to.y - here.y), () => {
+          spot = next;
+          who.pose('crouch');
+          sc.later(130, () => {
+            who.pose('stand');
+            then();
+          });
+        });
+      });
+    };
+    const rest = () => {
+      const what = any(['stand', 'stand', 'wave', 'sit']);
+      who.pose(what);
+      if (what === 'sit') who.follow.style.transform = 'translateY(7px)';
+      sc.later(900 + Math.random() * 2600, () => {
+        who.follow.style.transform = '';
+        who.pose('stand');
+        next();
+      });
+    };
+    const next = () => {
+      if (!live()) {
+        who.pose('sit');
+        who.follow.style.transform = 'translateY(7px)';
+        return sc.later(600, () => {
+          if (live()) who.follow.style.transform = '';
+          next();
+        });
+      }
+      const dice = Math.random();
+      const side = rows[row].spots.filter((s) => s !== spot && Math.abs((s.x1 + s.x2) / 2 - here.x) < 200);
+      if (dice < 0.4) walk(between(spot), rest);
+      else if (dice < 0.75 && side.length) {
+        const s = nearest(side, here.x);
+        const right = s.x1 > spot.x1;
+        walk(right ? spot.x2 : spot.x1, () => leap(s, right ? s.x1 : s.x2, next));
+      } else {
+        const to = row === 0 ? 1 : row === rows.length - 1 ? row - 1 : row + any([-1, 1]);
+        if (!rows[to]) return rest();
+        const s = nearest(rows[to].spots, here.x);
+        const x = Math.min(s.x2, Math.max(s.x1, here.x));
+        walk(Math.min(spot.x2, Math.max(spot.x1, x)), () => {
+          row = to;
+          leap(s, x, next);
+        });
+      }
+    };
+    sc.later(300 + start * 500, next);
+  }
+  function loiterers() {
+    const rows = ledges();
+    if (!rows.length) return;
+    for (const start of [0, 1, 2, rows.length - 1]) loiterer(rows, start);
+  }
+  function mix() {
+    ideaB();
+    ideaC();
+    loiterers();
+  }
+
   // ---- which idea, and when to stand aside ----
   function clear() {
+    scopes.forEach((sc) => sc.stop());
+    scopes = [];
     heard.abort();
     heard = new AbortController();
-    timers.forEach(clearTimeout);
-    timers = [];
     for (const key of document.querySelectorAll('.key[data-pressed]')) dip(key, null);
     layer.replaceChildren();
     actors = [];
@@ -391,7 +546,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     clear();
     layer.hidden = pick.hidden = !atDeck();
     if (!atDeck() || document.hidden) return;
-    ({ A: ideaA, B: ideaB, C: ideaC })[idea]();
+    ({ 'B+C': mix, A: ideaA, B: ideaB, C: ideaC })[idea]();
   }
   function placePick() {
     const sign = q('.shell-light');
@@ -402,11 +557,11 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     pick.style.left = `${(a.right + b.left) / 2}px`;
     pick.style.top = `${b.top}px`;
   }
-  for (const name of ['A', 'B', 'C']) {
+  for (const name of ['B+C', 'A', 'B', 'C']) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
-    button.setAttribute('aria-label', `Idea ${name}`);
+    button.setAttribute('aria-label', name === 'B+C' ? 'The mix: B and C, with loiterers' : `Idea ${name}`);
     button.setAttribute('aria-pressed', String(name === idea));
     button.addEventListener('click', () => {
       idea = name;
@@ -443,6 +598,15 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     if (!q('.key.stkey') || !q('.shell-light')) return;
     clearInterval(ready);
     if (!q('#figs')) document.body.append(layer, pick);
+    // The strip folds after Stop and rises again: whoever stands on it is put back where it now is.
+    let tall = q('[data-slot="strip"]').offsetHeight;
+    new ResizeObserver(() => {
+      const now = q('[data-slot="strip"]')?.offsetHeight;
+      if (now === undefined || Math.abs(now - tall) < 3) return;
+      tall = now;
+      clear();
+      soon(600);
+    }).observe(q('[data-slot="strip"]'));
     soon(500);
   }, 100);
   window.__figs = { pick: (n) => [...pick.children].find((b) => b.textContent === n).click() };

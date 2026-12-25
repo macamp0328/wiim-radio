@@ -1,8 +1,23 @@
 # Little stick figures that live on the deck (#277)
 
-> **Where it stands:** **not picked.** Drawn on 25 Dec 2026: three ideas, and one page to touch. Nothing is on the site.
+> **Where it stands:** **the mix of B and C, with loiterers** (Miles, 25 Dec 2026: "I like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are loitering"). Drawn and on the page to touch; not built, and nothing is on the site.
 >
-> Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch the ideas, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. It is the real page on sample songs, with a small **A B C** switch at the top (the switch is only the sketch's). It plays nothing. Tap a letter again to start that idea over.
+> Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch it, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. It is the real page on sample songs and plays nothing. It opens on the mix (**B+C**); the small switch at the top (only the sketch's) still shows A, B and C by themselves.
+
+## The mix: B, C and the loiterers
+
+<img src="img/08-the-mix.webp" width="260" alt="Figures walking along the tops of the station keys and the strip, one asking on WKCR, three of the crew."> <img src="img/09-the-mix-after-stop.webp" width="260" alt="After Stop: the loiterers sit still.">
+
+*Something playing / after Stop, everyone holds still*
+
+- **The asker** of B on one station key: only a press on the key itself tunes.
+- **The crew** of C: one sitting on the strip, two jumping on Last 10. A tap on them opens Last 10.
+- **The loiterers**, four of them, a size smaller: they walk the top edges of the keys as ledges, jump the gaps between keys, jump down and up a row and onto the strip, and stop to stand, wave or sit. They have **no tap area at all**: a finger goes straight through to the key.
+- **Stop** is never covered: no ledge is near it.
+- **Nothing moves at rest:** with nothing playing they sit or stand still.
+- **Costs:** eight figures make a busy deck. A walker covers a few words of a key for a moment. A new height for the strip, or a scroll, starts them over. The crew still crowd the foot of the strip, and after Stop they stand on its "Last:" line. The numbers (four loiterers, how fast, how big) are each one line to change.
+
+The rest of this page is the round he chose from.
 
 Who they are in all three: plain stick figures in ink, with a cream head and two dots for eyes, about as tall as a station key's logo and name together. A cream edge round the lines keeps them readable on any station's colour. They have no colour of their own, because only the stations have colour. No names, no words, no sound of their own.
 
@@ -14,7 +29,7 @@ How they sit in the deck's depth, in all three: they stand on the top edge of a 
 
 The hard question is the issue's own: if helping a figure press a station key tunes it, playing about changes the music. Each idea answers it differently.
 
-## A. Featherweight (my pick)
+## A. Featherweight
 
 One figure, too light to press a station key. Now and then they climb up from behind one and jump on it. The key gives a hair and comes back. **Tap the figure** and your finger is the weight they lack: the key goes all the way down, they cheer, **and nothing tunes**. From under the key slides a paper slip with the song that station played before this one. Tap the slip for its Last 10. The key comes up and they duck behind it.
 
@@ -59,13 +74,13 @@ Three small ones who live on the deck's edges and never go near a station. One s
 ## The issue's other questions
 
 - **Stop** is never covered in any idea: the figures live on station keys, the strip's top edge or Last 10, and only their own small square takes a touch.
-- **Moving at rest:** they are there only while something is playing, so they are part of what is live. Stop sends them away. (The sketch does not do this: its sample radio starts playing and they stay.)
+- **Moving at rest:** they move only while something is playing, so they are part of what is live. After Stop they hold still.
 - **Reduce motion:** no climbing and no jumping. A figure simply stands (or sits) there, and a tap does the same thing without the movement. The sketch does this.
 - **Battery:** nothing runs per frame. Only transform and opacity move, a few elements at a time, and they stop when the page is hidden.
 - **Screen readers:** the figures are hidden from them and are not in the Tab order. Nothing is lost: Last 10 and every station have their own keys.
 - **Other screens:** they are on the deck only, and duck while the keys are being scrolled.
 - **Not drawn:** a phone on its side has one row of keys and no gap above it, so they would need another place there. I would leave them out there to begin with.
 
-## Why A
+## Why I had picked A
 
 It is the idea in your words, and the only one where helping is its own reward and still leaves your station alone. What it uncovers is a song somewhere else on the dial. If you would rather that helping **did** tune, take B: that is the one real choice between them, and it is yours.
