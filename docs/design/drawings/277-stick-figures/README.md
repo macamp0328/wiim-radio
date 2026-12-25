@@ -1,8 +1,79 @@
 # Little stick figures that live on the deck (#277)
 
-> **Where it stands:** **the mix of B and C, with loiterers** (Miles, 25 Dec 2026: "I like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are loitering"). Drawn and on the page to touch; not built, and nothing is on the site.
+> **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026), then asked for them to become
+> characters: one with a mind of their own, a map with layers, more actions, the screensaver too, and a gang "mix between
+> the little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are
+> doing anything or have a mind of their own". That is drawn in [`npc.html`](npc.html), **not picked yet**, and nothing
+> is on the site.
 >
-> Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch it, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. It is the real page on sample songs and plays nothing. It opens on the mix (**B+C**); the small switch at the top (only the sketch's) still shows A, B and C by themselves.
+> Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch a page, open it from a checkout in a
+> browser: GitHub shows only its code. Both are the real page on sample songs and play nothing. [`page.html`](page.html)
+> is the mix he picked (its switch also shows A, B and C by themselves).
+
+## The gang (`npc.html`)
+
+The switch at the top is only the sketch's: **Saver** and **TV** show the screensaver, **Map** draws the ledges, and
+**Next** makes them do the next thing so that nobody has to wait for it.
+
+<img src="img/10-the-creatures.webp" width="700" alt="Fourteen poses of a big-headed stick creature, one of them with headphones.">
+
+They are our own: the stick figure he picked, with a bigger head, bigger eyes and a sprig of hair that differs from one
+to the next. Nothing is copied from either film: no colour of their own, no goggles, no words, no sound.
+
+**One of them wears headphones** (the NPC). They choose what to do, remember where they have been, tire and stretch, and
+follow the music: press a key and they go to it. They took over idea B's job, so now and then they jump on a station and
+point at it. A tap on them makes them jump and wave, and never tunes.
+
+**Things they do:** walk, climb (jump for an edge, hang, pull up), drop, step behind the keys and peek over, dance,
+cartwheel, drum on an edge, stretch, run on the screensaver's ticker to stay where they are, nap after Stop, and now and
+then fall on their bottoms when they land.
+
+**Things the gang does together**, which is where the wondering comes from:
+
+<img src="img/11-ooooh.webp" width="260" alt="The deck with the creatures looking about."> <img src="img/12-the-tower.webp" width="260" alt="Three creatures standing on each other's heads on the now-playing strip."> <img src="img/13-it-did-not-last.webp" width="260" alt="The tower has fallen: two sit on their bottoms.">
+
+*A new station: every head turns at once / a tower / it did not last*
+
+- **Ooooh:** when the station changes, all of them turn to it in the same instant, wide-eyed, then hop together.
+- **The stare:** for no reason, all stop and look straight out at you. One of them breaks and waves.
+- **The count-in:** the one with headphones raises an arm and they move exactly on the beat, except one.
+- **The tower:** three stack up, sway and fall.
+
+The last three come unasked, about every half minute in the sketch. On the site I would make them much rarer.
+
+## The map
+
+Real `z-index` layers, not one sheet laid over the page:
+
+| Layer | Where | z |
+| --- | --- | --- |
+| Behind | a lane behind each row of keys: only heads show in the gaps | 1, under the keys (2) |
+| Ledges | the tops of the station keys, scrolling with them | 3 |
+| Front | the tray's rim, the strip, Last 10, Save, Share, Guide, and every jump between | over the deck |
+
+CSS 3D (`translateZ` with perspective) was not used: the keys scroll inside a box, and a scrolling box flattens 3D. A
+smaller size and the hiding give the depth.
+
+## On the screensaver and the TV
+
+<img src="img/14-screensaver.webp" width="260" alt="The screensaver: creatures on the stations' faces and one on the station's name."> <img src="img/15-tv.webp" width="620" alt="The screensaver on a TV, with creatures on the map and on the ticker.">
+
+The station faces are stepping stones across the country, and two lanes run **behind** the country, so they show only
+beyond its coast. They also stand on the station's name plate, the song's first line and the ticker. They sit inside the
+part that drifts against burn-in. A touch still leaves the screensaver: there they take no taps.
+
+The TV draws the same screensaver, so **a cast would show them**, larger, with nobody able to touch them. That is where
+they would be watched longest. It is not tried on a real TV, and a small TV stick may not keep them smooth.
+
+## What holds, and what it costs
+
+- Stop is never under them. Playing about never changes the music. After Stop everyone drops what they are doing, lies or
+  sits down, and nothing moves. Under reduce motion they sit and stand, and nothing animates.
+- Only transform, translate, scale and opacity are animated.
+- The one with headphones holds a 44 px square on the deck: a tap aimed just there is lost to the key under it.
+- They are small (about 40 px) and seven of them make a busy deck. Each number is one line.
+- **For the build:** the two layers inside the tray belong to the keys feature, and the screensaver's to its own, so it is
+  more than one feature folder's work.
 
 ## The mix: B, C and the loiterers
 
