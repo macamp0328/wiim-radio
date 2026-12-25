@@ -113,7 +113,7 @@ to the front page before Google is asked for anything. The Mac's build has no su
 | `together.test.ts` | A real phone store and a real TV desk over a line that loses, delays and reorders |
 
 The store is the ordinary one with a memory for nothing, so the TV never starts a station by itself. With no phone and
-no sound the page closes itself after 30 minutes. To see its looks: `#/bench/screensaver`, "On a TV".
+no sound the page closes itself after 30 minutes, or after 5 if no phone ever spoke to it. To see its looks: `#/bench/screensaver`, "On a TV".
 
 ## The slots: what the shell mounts, and from where
 
