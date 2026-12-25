@@ -1,9 +1,12 @@
 // The TV's speaker (#334). The same small interface as the phone's (`../api/audio.ts`), with one thing
-// more: a spare. On the first TV it was tried on, a station's stream ran dry every few minutes, with
-// about four seconds between the line going quiet (`stalled`) and the sound ending. So at the first
-// sign of trouble a second stream of the same station is started without a sound. When the first stays
-// quiet, the second takes over while there is still something to hear, so that there is no gap; at the
-// latest it does when the first runs dry. The store's own tries, with their growing waits, come after that.
+// more: a spare. On the first TV it was tried on, a station's stream ran dry every few minutes. At the
+// first sign of trouble a second stream of the same station is started without a sound. When the first
+// stays quiet, the second takes over while there is still something to hear, so that there is no gap; at
+// the latest it does when the first runs dry.
+//
+// There are two signs. The sure one is how much is ready to play: Chrome holds a steady 2.3 seconds of a
+// healthy stream, and that drains evenly once the line is gone. The other is the browser's own `stalled`,
+// which that TV said about four seconds before the end, and Chrome on a Mac did not say at all. The store's own tries, with their growing waits, come after that.
 import type { AudioEvent, PhoneAudio } from '../api';
 
 /** No sound this long after asking, and a second try is started beside the first. */
@@ -14,6 +17,14 @@ export const SPARE_MS = 15_000;
 export const REST_MS = 60_000;
 /** A line that is quiet for this long after `stalled` is gone. The sound ends about four seconds after it. */
 export const GONE_MS = 2000;
+/** How often what is ready to play is looked at. */
+export const LOOK_MS = 100;
+/** Nothing new for this long, and less ready than there was: the line may be gone. */
+export const QUIET_MS = 500;
+/** How much less, in seconds. */
+export const DRAINED_S = 0.4;
+/** With no more than this left to play, in seconds, the spare takes over. */
+export const LAST_S = 0.7;
 /** Changing over in good time, the old one is heard for this long under the new one. */
 export const FADE_MS = 300;
 /** How much of what happened is kept, for whoever asks. */
@@ -30,6 +41,15 @@ interface Voice {
   asked: number;
   /** It plays now. */
   sounds: boolean;
+  /** Where what it has ready ends, since when that is so, and the most it ever had ready. In seconds, ms, seconds. */
+  end: number;
+  since: number;
+  most: number;
+}
+
+/** Where what is ready to play ends, on the stream's own clock. */
+function endOf({ buffered }: HTMLAudioElement): number | null {
+  return buffered?.length ? buffered.end(buffered.length - 1) : null;
 }
 
 export function createTvAudio(): TvAudio {
@@ -58,12 +78,14 @@ export function createTvAudio(): TvAudio {
   /** The one that is fading out. */
   let fading: { voice: Voice; timer: ReturnType<typeof setInterval> } | null = null;
 
+  let lookTimer: ReturnType<typeof setInterval> | undefined;
+
   let made = 0;
   const trail: string[] = [];
   function note(voice: Voice, what: string): void {
     const { el, id } = voice;
-    const ends = el.buffered?.length ? el.buffered.end(el.buffered.length - 1) : null;
-    const ready = ends === null ? '' : ` +${(ends - el.currentTime).toFixed(1)}`;
+    const end = endOf(el);
+    const ready = end === null ? '' : ` +${(end - el.currentTime).toFixed(1)}`;
     const role = voice === main ? 'main' : voice === spare ? 'spare' : 'old';
     trail.push(
       `${new Date().toISOString().slice(11, 23)} ${id} ${role} ${what} @${el.currentTime.toFixed(1)}${ready}`,
@@ -167,6 +189,28 @@ export function createTvAudio(): TvAudio {
     voice.el.play().catch(() => {});
   }
 
+  /** Is the main one running out? */
+  function look(): void {
+    if (!main || held || dry || !heard) return;
+    const end = endOf(main.el);
+    if (end === null) return;
+    const now = performance.now();
+    const left = end - main.el.currentTime;
+    main.most = Math.max(main.most, left);
+    if (end !== main.end) {
+      main.end = end;
+      main.since = now;
+      return;
+    }
+    if (now - main.since < QUIET_MS || left > main.most - DRAINED_S) return;
+    if (spare?.sounds) {
+      if (left <= LAST_S) swap();
+    } else if (!spare && (now >= restUntil || left <= LAST_S)) {
+      note(main, 'drains');
+      help();
+    }
+  }
+
   function onMain(type: string): void {
     const { el } = main as Voice;
     if (held && type !== 'playing' && type !== 'pause') return;
@@ -233,7 +277,15 @@ export function createTvAudio(): TvAudio {
 
   function open(muted: boolean): Voice {
     const el = new Audio();
-    const voice: Voice = { id: ++made, el, asked: performance.now(), sounds: false };
+    const voice: Voice = {
+      id: ++made,
+      el,
+      asked: performance.now(),
+      sounds: false,
+      end: 0,
+      since: 0,
+      most: 0,
+    };
     el.preload = 'none';
     el.muted = muted;
     for (const type of ['playing', 'waiting', 'stalled', 'progress', 'pause', 'error', 'ended']) {
@@ -251,6 +303,7 @@ export function createTvAudio(): TvAudio {
   }
 
   function closeAll(): void {
+    clearInterval(lookTimer);
     clearTimeout(slowTimer);
     alive();
     endFade();
@@ -270,6 +323,7 @@ export function createTvAudio(): TvAudio {
       const voice = open(false);
       main = voice;
       slowTimer = setTimeout(help, SLOW_MS);
+      lookTimer = setInterval(look, LOOK_MS);
       try {
         await voice.el.play();
       } catch (e) {

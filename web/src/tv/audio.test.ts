@@ -12,6 +12,11 @@ class Speaker {
   paused = true;
   ended = false;
   currentTime = 0;
+  /** Where what is ready to play ends, or none told. */
+  end: number | null = null;
+  get buffered() {
+    return { length: this.end === null ? 0 : 1, end: () => this.end };
+  }
   src = '';
   private heard = new Map<string, () => void>();
   constructor() {
@@ -104,6 +109,41 @@ describe("the TV's speaker", () => {
     expect([open(), loud()]).toEqual([1, 1]);
     expect(events).toEqual(['playing']);
     expect(audio.trail().join()).toMatch(/1 main stalled.*2 main takes over in time/);
+  });
+
+  /** The stream plays on for so long, and its line brings more or does not. */
+  const goesOn = (n: number, ms: number, line: 'flows' | 'gone') => {
+    for (let t = 0; t < ms; t += 100) {
+      at(n).currentTime += 0.1;
+      if (line === 'flows') at(n).end = at(n).currentTime + 2.3;
+      vi.advanceTimersByTime(100);
+    }
+  };
+
+  it('sees the sound draining away, and changes over before it is gone, with no word from the browser', async () => {
+    const { audio, events } = await playing();
+    goesOn(0, 60_000, 'flows');
+    expect(open()).toBe(1);
+    goesOn(0, 700, 'gone');
+    expect(open()).toBe(2);
+    at(1).fire('playing');
+    goesOn(0, 500, 'gone');
+    expect(at(1).muted).toBe(true); // there is enough left
+    goesOn(0, 600, 'gone');
+    expect(at(1).muted).toBe(false);
+    vi.advanceTimersByTime(FADE_MS);
+    expect([open(), loud()]).toEqual([1, 1]);
+    expect(events).toEqual(['playing']);
+    expect(audio.trail().join()).toMatch(/main drains.*takes over in time/);
+  });
+
+  it('is not troubled by a line that brings its sound in lumps', async () => {
+    await playing();
+    for (let n = 0; n < 50; n++) {
+      goesOn(0, 100, 'flows');
+      goesOn(0, 400, 'gone');
+    }
+    expect(Speaker.made).toHaveLength(1);
   });
 
   it('or as soon as the second one plays, if that is later', async () => {
