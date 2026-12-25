@@ -247,6 +247,14 @@ On 24 Dec 2026 WYEP's stream named one song from before 2:39 PM until after 4:47
 
 WYEP's `delay` was measured again: 71 to 102 s for 15 songs in the morning by the stream's titles (middle 88), and about 95 to 102 s for 7 songs in the afternoon, by where Apple's previews lay in the sound. It is set to 88, so a card may still be some 15 s off either way.
 
+### When the feed names a song that is not played
+
+On 25 Dec 2026 WYEP was listened to from 7:16 to 8:19 AM, its sound matched against Apple's previews (#416). Until 7:59, under the station's automation, the stream's titles were right: 12 of the songs were found in the sound, 11 of them 26 to 56 s after their title came and one 104 s, which fits a preview taken from some way into a song. The feed was not. It gave start times that slid from about 20 to 56 s after the song began, where they usually come 88 s before, and twice it named another song in the place of the one on: "Christmas Wrapping", which was nowhere in the sound, during "Happy Holidays To You". The card believed it, as the source that had changed last. The song logs of that morning and the evening before show the same pattern.
+
+By the feed's own times such a song follows so soon that the stream's would have been over in under two minutes (`live.SHORTEST`). Then the stream is now believed, if its title was seen to change. In a replay of those 42 minutes the time with a wrong song on the card went from 18% to 9%; recordings of WYEP and The Current from the day before came out the same, and so did the cards after 8:00, when the titles stood still and the feed was right. Any limit from 120 to 150 s did as well.
+
+Not covered: the first song after a restart, when nobody has seen the title change, and a song of under two minutes just as the stream's titles stop, which leaves the card late or not at all. WMSE is left out, since its start times are not measured.
+
 ## The words themselves
 
 Faults seen in the names on 24 Dec 2026, and what is done about each. Everything else is shown as the station wrote it.

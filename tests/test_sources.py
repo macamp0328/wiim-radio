@@ -105,6 +105,28 @@ class Choosing(unittest.TestCase):
         self.look(song)
         self.assertEqual(self.look(song, B), A["title"])
 
+    def test_a_feed_that_names_another_song_in_the_place_of_the_streams(self):
+        # WYEP, 25 Dec 2026: "Christmas Wrapping" was in the feed all through "Happy Holidays To You"
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        wrong = fed(C, started=self.at + 60)                        # by this B would have had about a minute
+        self.assertEqual([self.look(wrong, B) for _ in range(5)], [B["title"]] * 5)
+        self.assertEqual(self.look({**SHOW}, B), B["title"])        # and a look without a song does not bring it in
+        self.assertEqual(self.look({"feed_error": "no"}, B), B["title"])
+        self.assertEqual(self.look(wrong, D), D["title"])
+        new = {"title": "Pink Moon", "artist": "Nick Drake"}
+        self.assertEqual(self.look(fed(new, started=self.at + 200), D), new["title"])   # time enough: believed
+
+    def test_the_songs_place_is_taken_only_from_a_title_seen_to_change(self):
+        self.look(fed(A), B)                                        # nobody knows how long B has stood there
+        self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
+
+    def test_a_song_the_feed_has_named_and_gone_on_from_keeps_no_place(self):
+        self.look(fed(A), A)
+        self.look(fed(B), A)
+        self.look(fed(B), B)
+        self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
+
     def test_start_times_nobody_has_measured_prove_nothing(self):
         self.st = named("WMSE")
         self.assertEqual(self.look(fed(A, started=NOON), B), B["title"])
