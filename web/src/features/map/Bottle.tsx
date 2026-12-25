@@ -2,8 +2,14 @@
 // it, and inside are two station stories. It plays nothing and changes nothing that is playing.
 // The Mac's page only, while Miles looks it over.
 import { useEffect, useRef, useState } from 'react';
+import { CHOOSE } from '../../stories/lines';
+import type { Story } from '../../stories/story';
+import wfmu from '../../stories/wfmu';
+import wwoz from '../../stories/wwoz';
 import './bottle.css';
-import { STORIES, type Story } from './stories';
+
+/** The two the bottle holds. The rest of the stories are on the Last 10 paper (features/last10). */
+const STORIES: readonly Story[] = [wfmu, wwoz];
 
 /**
  * Left open and untouched this long, the note goes back in its bottle: while it is up the page
@@ -77,7 +83,7 @@ export function Message({ onClose, first = 0 }: { onClose: () => void; first?: n
       <div className="map-message-paper" ref={paper} tabIndex={-1}>
         <h3>{story.name}</h3>
         <p className="map-message-city">{story.city}</p>
-        <p className="map-message-choose">{story.choose}</p>
+        <p className="map-message-choose">{CHOOSE[story.name]}</p>
         {story.parts.map((part) => (
           <section key={part.head}>
             <h4>{part.head}</h4>

@@ -345,6 +345,10 @@ are listening to, newest first, with the time each one started. For any other st
 key for half a second. Close it with the X, a tap outside, Escape or Android's Back button; beside
 the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
+On the Mac's page, a station with a story has one line above its list ("More about WFMU"). Touch it and
+the same paper turns over to who runs the station, what makes it sound like itself and where to give;
+**Back to the songs** turns it back. It never changes what is playing.
+
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).
 

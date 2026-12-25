@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v177 (25 Dec 2026): The leaves and the snow fall again
+
+- Fixed: on the real screensaver the leaves, snow and petals hung in a row at the top of the screen. Now they fall all the
+  way down, also after a phone is turned.
+
 ## v176 (25 Dec 2026): The album cover on the screensaver, and on the TV
 
 - New: a new song brings its cover up large on the screensaver, in the map's place, for a little over a minute. Then the map

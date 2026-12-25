@@ -217,6 +217,8 @@ describe('last10', () => {
       // while the slip is in its key there is no sheet yet, only the paper that says what it is
       const inKey = view.container.querySelector('.last10-film:not(:has(.sheet)) .slip-head');
       if (inKey) expect(inKey, state.name).toHaveTextContent('Last 10');
+      else if (view.container.querySelector('.last10-about'))
+        expect(view.container.textContent, state.name).toContain('Back to the songs');
       else expect(view.container.textContent, state.name).toContain(HINT);
       view.unmount();
     }

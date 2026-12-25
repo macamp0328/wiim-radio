@@ -168,6 +168,126 @@
 }
 
 /*
+ * The station's story (#321): a line to choose by above the songs, underlined by hand, and the
+ * other side of the paper.
+ */
+.last10-choose {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 9px 3px 7px 0;
+  border: 0;
+  border-bottom: var(--border-mid) solid var(--rule-blue);
+  background: none;
+  color: var(--ink);
+  font: var(--type-paper-song);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.last10-more,
+.last10-about-foot > * {
+  color: var(--hand-red);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.last10-more {
+  white-space: nowrap;
+}
+
+.last10-about p,
+.last10-about li {
+  margin: 0;
+  padding-top: 8px;
+  font: var(--type-talk);
+  line-height: var(--lh-easy);
+  overflow-wrap: anywhere;
+}
+
+.last10-about h3 {
+  margin: 0;
+  padding-top: 14px;
+  font: var(--type-name);
+  line-height: var(--lh-easy);
+}
+
+.last10-about .last10-about-line {
+  padding-right: 3px;
+  font: var(--type-paper-song);
+}
+
+.last10-about ul {
+  margin: 0;
+  padding: 0 0 0 18px;
+}
+
+/* The ways onward stay in reach however far the story has been read. */
+.last10-about-foot {
+  position: sticky;
+  bottom: -12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--space-2); /* all three on one line at 390 px */
+  margin: 10px 0 -12px;
+  padding: 2px 0 8px;
+  background: var(--paper);
+}
+
+.last10-about-foot > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: var(--type-paper-song);
+  text-decoration-line: underline;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* A short window (a phone on its side) has no room to hold them there: they end the story. */
+@media (max-height: 520px) {
+  .last10-about-foot {
+    position: static;
+  }
+}
+
+/* The turned paper's heading holds the focus only to say where the reader is, as the sheet does. */
+.last10-head:focus-visible {
+  outline: none;
+}
+
+/* The paper turns over. Two names for one turn, so that turning back plays it again. */
+.sheet:has([data-turned="story"]) {
+  animation: last10Turn 0.32s var(--ease-out);
+}
+
+.sheet:has([data-turned="songs"]) {
+  animation: last10TurnBack 0.32s var(--ease-out);
+}
+
+@keyframes last10Turn {
+  from {
+    transform: perspective(900px) rotateY(-70deg);
+  }
+}
+
+@keyframes last10TurnBack {
+  from {
+    transform: perspective(900px) rotateY(70deg);
+  }
+}
+
+/*
  * The paper on its way from a key to the sheet (#169). film.ts says where each part is; every one
  * of them starts at the layer's top left corner. Nothing here takes a tap. With the bigger keys the
  * slip keeps its size: all of it is on the roll before the larger sheet unrolls, so no text jumps.
