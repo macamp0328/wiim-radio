@@ -445,6 +445,8 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     const go = (to, frames, ms, then) => {
       const a = who.el.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
       a.onfinish = () => {
+        // Taken off the page in mid-walk: the walk ends with it, or it would go on for ever unseen.
+        if (!who.el.isConnected) return;
         here = to;
         who.place();
         a.cancel();
