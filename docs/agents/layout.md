@@ -23,7 +23,7 @@ onair/                  Shared internet-radio core (Python 3.14.3 stdlib only; Z
   youtube.py            YouTube Data API v3 search, OAuth 2.0 setup, and playlist sync (files by default, or any `Credentials` + `VideoCache`)
 
 house/                  Local Mac server and WiiM streamer control (Python 3.14.3 stdlib only)
-  dashboard.py          HTTP/HTTPS server, device switching, Bonjour, auto-updater
+  dashboard.py          HTTP server, device switching, Bonjour, auto-updater
   wiim.py               WiiM HTTPS API, UPnP PlayQueue/AVTransport client, grouping, discovery
   presets.py            WiiM preset management CLI (invoked via root `wiim_presets.py`)
   upkeep.py             Preset drift and firmware change monitor

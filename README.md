@@ -302,8 +302,7 @@ station's last 10 songs has both too, and **More**, then **Saved songs**, opens 
   Each song in the saved list says whether it is in the playlist yet.
 - **Share** sends a message naming the song, artist, station and direct YouTube video link.
   On the public site a phone opens its own Share sheet; elsewhere it copies the message to the
-  clipboard (or opens a pre-selected copy box, as on `http://onair.local`, where a browser gives no
-  clipboard). If no confident match is found it says so instead of sending a wrong song.
+  clipboard (or, if the browser will not, opens a pre-selected copy box). If no confident match is found it says so instead of sending a wrong song.
 - **One-time YouTube setup:** open **http://onair.local/youtube/setup** (the saved list and the
   status page link to it while YouTube is not connected, or run `python3 -m onair.youtube setup`)
   to connect your Google account once for both search and playlist writes. Credentials and tokens
