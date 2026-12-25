@@ -115,6 +115,18 @@ describe("the TV's speaker", () => {
     expect(at(1).muted).toBe(false);
   });
 
+  it('keeps a spare whose time is up while the line is in doubt', async () => {
+    await playing();
+    at(0).fire('stalled');
+    at(1).fire('playing');
+    at(0).fire('progress');
+    vi.advanceTimersByTime(SPARE_MS - 1000);
+    at(0).fire('stalled');
+    vi.advanceTimersByTime(GONE_MS);
+    expect(Speaker.made).toHaveLength(2);
+    expect(at(1).muted).toBe(false);
+  });
+
   it('has a spare for a line that is gone, also when one was let go just now', async () => {
     await playing();
     at(0).fire('stalled', 'progress');

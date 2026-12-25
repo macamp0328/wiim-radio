@@ -149,7 +149,7 @@ export function createTvAudio(): TvAudio {
   function watchSpare(): void {
     clearTimeout(spareTimer);
     spareTimer = setTimeout(() => {
-      if (dry || gone) {
+      if (dry || goneTimer !== undefined) {
         watchSpare();
         return;
       }
