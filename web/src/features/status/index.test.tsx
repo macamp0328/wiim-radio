@@ -446,7 +446,7 @@ describe('nothing else on the screen changes anything', () => {
   it.each(SAMPLE_SET_NAMES)('%s: every other key, row and link only reads', async (set) => {
     const { server, store, container } = await show(set);
     const actions = store.getSnapshot().actions;
-    const changing = ['play', 'stop', 'setMode', 'save', 'share', 'syncSaved'].map((name) =>
+    const changing = ['play', 'stop', 'save', 'share', 'syncSaved'].map((name) =>
       vi.spyOn(actions, name as 'stop'),
     );
     container.addEventListener('click', (e) => e.preventDefault());

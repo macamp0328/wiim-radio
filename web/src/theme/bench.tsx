@@ -248,7 +248,7 @@ const swatchRows = [
 const COLOURS = [
   ...['faceplate', 'tray', 'panel', 'paper', 'key-cream', 'groove', 'well-white', 'well-dark'],
   ...['well-faded', 'ink', 'ink-soft', 'ink-faded', 'amber-pale', 'red', 'red-deep', 'red-pale'],
-  ...['ok-green', 'switch-off', 'led-green', 'led-amber', 'led-red', 'led-off'],
+  ...['ok-green', 'led-green', 'led-amber', 'led-red', 'led-off'],
   ...['shade-1', 'shade-2', 'shade-3', 'shade-4', 'shade-dark'],
 ];
 

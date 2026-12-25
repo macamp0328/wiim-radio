@@ -89,10 +89,9 @@ const BENCHES = [
 const FIXED_PARTS = {
   '.shell-header': {},
   '[data-slot="light"]': {},
-  '[data-slot="more-key"]': { not: ['hosted', 'locked'] },
-  '[data-slot="player-switch"]': { not: ['hosted', 'locked'] },
+  '[data-slot="more-key"]': {},
   // The public site has no Save key, so its four keys are wider (#186).
-  '.bottom-keys > *': { not: ['hosted', 'locked'] },
+  '.bottom-keys > *': { not: ['phone', 'hosted', 'locked'] },
   // Folds to one line when nothing plays; says so when no speaker answers.
   '[data-slot="strip"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
   '[data-slot="keys"]': { not: ['stopped', 'phone', 'no-speakers', 'hosted', 'locked'] },
@@ -142,11 +141,7 @@ const BREAKS = [
   ['tap', '.more-key', '.more-key { height: 30px !important; min-height: 0 !important }'],
   ['contrast', '.strip-artist', '.strip-artist { color: #b9a77f !important }'],
   ['safe', '.bk-stop', '.shell-deck-col { padding-bottom: 0 !important }'],
-  [
-    'off',
-    '.player-key',
-    '.shell { overflow: visible !important } .shell-switch { translate: 60px }',
-  ],
+  ['off', '.more-key', '.shell { overflow: visible !important } .shell-more { translate: 60px }'],
   ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
   ['fold', '.keys-grid', '.keys-grid { flex: none !important; height: 130px }'],
@@ -174,7 +169,7 @@ for (const size of sizes) {
     if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set === 'locked' && page !== '#/') continue; // a locked site shows the deck, whatever the address
-      if (set === 'hosted' && page === '#/saved') continue; // the public site has none: it shows the deck
+      if (['hosted', 'phone'].includes(set) && page === '#/saved') continue; // the public site has none: it shows the deck
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
   }

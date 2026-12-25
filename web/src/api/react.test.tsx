@@ -38,9 +38,6 @@ function Phone() {
       <p>
         {stations.length} stations, {phone.status}
       </p>
-      <button type="button" onClick={() => actions.setMode('phone')}>
-        this phone
-      </button>
       <button type="button" onClick={() => void actions.play(11)}>
         play 11
       </button>
@@ -146,12 +143,11 @@ describe('<OnAirSample>', () => {
     const audio = createSampleAudio();
     render(
       <StrictMode>
-        <OnAirSample set="stopped" audio={audio}>
+        <OnAirSample set="hosted" audio={audio}>
           <Phone />
         </OnAirSample>
       </StrictMode>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'this phone' }));
     fireEvent.click(screen.getByRole('button', { name: 'play 11' }));
     await waitFor(() => expect(screen.getByText('17 stations, playing')).toBeInTheDocument());
     expect(audio.log[0]).toMatch(/^play /);
