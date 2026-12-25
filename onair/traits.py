@@ -90,6 +90,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           ("artist-title", "title-artist", "title-by-artist", "title-by-artist-alone", "title-hyphen-artist",
            "composer-work"), "artist-title",
           read_by="nowplaying: fetch_icy, stream_song, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
+    Trait("falls_back", "falls",
+          "Whether the stream's text at times goes back to an old line from another show while other music plays. Only "
+          "for a station whose line names its show and whose guide has the same names.",
+          (YES, NOT_SEEN), NOT_SEEN, observed=True, read_by="live.choose, which then goes by the guide"),
     Trait("titles_from", "titles",
           "Where the song is read: the feed alone, or the stream's titles beside it. With both, the newest change "
           "wins (live.choose), and the stream is believed only until there has been one.",

@@ -628,6 +628,17 @@ _MISSING = object()
 _FILLER = {"the", "a", "and"}
 
 
+# Characters that are never drawn: soft hyphens, zero-width spaces, marks of writing direction and Unicode's tags.
+# The two joiners stay, which some scripts and emoji are written with.
+_NEVER_DRAWN = re.compile("[\u00ad\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff\U000e0000-\U000e007f]")
+
+
+def visible(text: str) -> str:
+    """A name without the characters nobody can see. KEXP's feed gave "La\\U000e0031ufey", which looks right and is
+    two words to a search (25 Dec 2026, #423)."""
+    return _NEVER_DRAWN.sub("", text)
+
+
 def words(text: str) -> list:
     """Lower-case words with accents, bracketed extras and "feat. X" credits removed.
     Two spellings of one song come out the same, which is also how the song log spots a repeat."""
@@ -803,7 +814,7 @@ def same_song(a: Info, b: Info) -> bool:
 
 def parse_stream_song(st: Station, text: str) -> Info:
     """The song a stream's title names, or {}: a show, a break, a web address or the station naming itself."""
-    info = parse_icy(text, st.trait("stream_text_order"))
+    info = parse_icy(visible(text), st.trait("stream_text_order"))
     title, artist = info.get("title"), info.get("artist")
     if not title or not artist or "://" in text or set(words(artist)) <= set(words(st.name)):
         return {}
@@ -862,7 +873,9 @@ def now_playing(st: Station) -> Info:
 
 def ask_feed(st: Station) -> Info:
     """What the station's feed says, with its times as the house hears them."""
-    info = {k: v for k, v in (FEEDS[st.feed](st) or {}).items() if v}
+    info = {k: visible(v) if k in ("title", "artist", "album", "show") and isinstance(v, str) else v
+            for k, v in (FEEDS[st.feed](st) or {}).items()}
+    info = {k: v for k, v in info.items() if v}
     if info.get("show"):        # a feed's DJ may be no one's name, as a guide's host may (picking.py)
         info["show"] = picking.people_show(st.name, info["show"])
         if not info["show"]:

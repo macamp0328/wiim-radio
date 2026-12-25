@@ -194,6 +194,7 @@ STATIONS: List[Station] = [
             "https://cdn-profiles.tunein.com/s30119/images/logod.jpg",
             traits={**_look(297, 0.64, "swing", 2.5, 40.81, -73.96, "America/New_York", 89.9, own_signal=YES), "starts_behind": _behind(3), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "spinitron", "spinitron": "WKCR",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    "falls_back": Seen(YES, "2026-12-25", how="'Again by Fetty Wap on Offbeat', at least 6 times in 16 hours of BACHFEST"),
                     "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist"}),
     Station(9, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
             "https://wunc-ice.streamguys1.com/wunc-128-aac", "cadence", "2b05b6ee-036c-4249-ad97-a17145b59856",

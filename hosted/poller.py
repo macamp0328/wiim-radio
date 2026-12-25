@@ -171,7 +171,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     song, or None where there is nothing to look for; and the item as it was kept, for a second look."""
     result, error = answer
     said, at = result if error is None else ({}, now)
-    heard, sources = live.choose(st, previous.get("entry"), said, at) if error is None else ({}, None)
+    heard, sources = live.choose(st, previous.get("entry"), said, at, _guide_show(guide, st, at)) if error is None else ({}, None)
     info = heard
     on: dict = {}
     try:                                        # a fault in the guide costs the show and nothing else
@@ -234,7 +234,15 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     return logged, {"item": item, "song": song, "tries": tries, "busy": busy, "kept": kept} if wanting else None, kept
 
 
-def _is_news(st: Station, previous: dict, answer: Answer) -> bool:
+def _guide_show(guide: Optional[schedule.Guide], st: Station, at: float) -> Optional[dict]:
+    try:
+        return live.guide_show(guide, st, at)
+    except Exception as e:                      # it costs the check for an old line and nothing else
+        _fault(f"{st.name}: the programme guide went wrong", e)
+        return None
+
+
+def _is_news(st: Station, previous: dict, answer: Answer, guide: Optional[schedule.Guide] = None) -> bool:
     """Does a second look say anything that the first did not?"""
     result, error = answer
     entry = previous.get("entry")
@@ -243,7 +251,7 @@ def _is_news(st: Station, previous: dict, answer: Answer) -> bool:
     if entry.get("stale") or (previous.get("health") or {}).get("failing_since"):
         return True
     said, at = result
-    heard, sources = live.choose(st, entry, said, at)
+    heard, sources = live.choose(st, entry, said, at, _guide_show(guide, st, at))
     in_stream = lambda x: ((x or {}).get("stream") or {}).get("songs")
     if heard != entry.get("heard") or in_stream(sources) != in_stream(entry.get("sources")):
         return True
@@ -395,7 +403,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 wanting.clear()
                 another.join()
                 for st in twice:
-                    if _is_news(st, latest.get(st.name) or {}, seen_again[st.name]):
+                    if _is_news(st, latest.get(st.name) or {}, seen_again[st.name], guide):
                         settle(st, seen_again[st.name], clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, {st.slot: st.name for st in stations}, clock)

@@ -255,6 +255,12 @@ By the feed's own times such a song follows so soon that the stream's would have
 
 Not covered: the first song after a restart, when nobody has seen the title change, and a song of under two minutes just as the stream's titles stop, which leaves the card late or not at all. WMSE is left out, since its start times are not measured.
 
+### When a stream goes back to an old line
+
+WKCR's stream names the song and its show. Through BACHFEST, which runs for days, it kept going back to "Again by Fetty Wap on Offbeat": at least 6 times between 6:43 PM on 24 Dec 2026 and 9:47 AM the next day (#415). The sound was not checked, but one song of another show, again and again, is taken for a line its system falls back to. Such a line now leaves the programme on the card and nothing in the song log. It takes three things: the station's `falls_back` trait, the stream having named the guide's show before (so that the two are known to call it the same), and at least 15 minutes to go until that show ends by the guide.
+
+Not covered: the first look after a restart of the Mac's dashboard, and the start of a show before its first right line. If WKCR ever plays another show in the middle of one the guide has, its songs are missed.
+
 ## The words themselves
 
 Faults seen in the names on 24 Dec 2026, and what is done about each. Everything else is shown as the station wrote it.
@@ -266,5 +272,6 @@ Faults seen in the names on 24 Dec 2026, and what is done about each. Everything
 | "Festive Music", "Rotating DJ", "DJ Trainee", "KALX Overnights" as hosts in the programme guide (#405) | Left out, on the card and in both Guides; who picks is still judged on the show as the guide gave it | `picking.people_only`, in `live.on_and_next` and `live.guide_payload` |
 | WFMT, "In dulci jubilo - Netherlands Bach Society Cho & Orch/Jos van Veldhoven": the line had a part too many | "In dulci jubilo", the performers beside it | `nowplaying.parse_composer_work` |
 | "little sunflower" by "freddie Hubbard" | "Little Sunflower" by "Freddie Hubbard" | `nowplaying.parse_itunes_spelling` |
+| KEXP, "Laufey" with an invisible character inside, which made it two words to a search (#423) | Characters that are never drawn are taken out of titles, artists, albums and shows | `nowplaying.visible` |
 
-The last is only for a title all in small letters. A song with a start time and no length is looked up at Apple anyway. Any other, such as one of WWOZ's, which come with their own lengths (this was one), or WFMU's, which have no start time, is asked about only for such a title, and keeps whatever length it has.
+The spelling from Apple is only for a title all in small letters. A song with a start time and no length is looked up at Apple anyway. Any other, such as one of WWOZ's, which come with their own lengths (this was one), or WFMU's, which have no start time, is asked about only for such a title, and keeps whatever length it has.
