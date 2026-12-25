@@ -31,7 +31,7 @@ it('shows the screensaver with nothing to press, from loading to playing and bac
   await wait(5000);
   expect(document.querySelector('.saver-name')).toHaveTextContent('KEXP 90.3');
   expect(title()).toBe(tv.store.getSnapshot().playing?.title);
-  expect(screen.getByText('Your TV')).toBeInTheDocument();
+  expect(document.querySelector('.you')).toHaveAttribute('data-live', '3');
   await want(2, null);
   await wait(5000);
   expect(title()).toBe('Nothing on air');

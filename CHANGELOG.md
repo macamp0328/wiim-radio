@@ -11,6 +11,35 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v179 (25 Dec 2026): Both maps drawn again
+
+- Changed: the signal map and the screensaver show a real map of the country, with its states, lakes, rivers and mountains,
+  made from official map data (#434).
+- Changed: on the signal map each station is a dot at its true city with a thin line to its face. The crowded East has its
+  faces in a column out at sea, so no line crosses a tangle.
+- New: on the screensaver each face stands on a tower like the one it broadcasts from (a wired mast, a skyscraper, a hill, a
+  roof), with its colour on the ground as far as its signal reaches. Three of the East are on pins at sea.
+- Changed: you are a glowing dot on both maps, in place of the house and "Your house". It takes the station's colour.
+- Changed: the strings on the signal map are gone, with the house they were tied to.
+- Fixed: on the screensaver a tap between two close faces goes to the nearer one.
+
+## v178 (25 Dec 2026): A station's story, on the back of its Last 10
+
+- New: on the Mac's page, WFMU's and WWOZ's Last 10 start with one line to choose by. Touch it and the paper turns over to the station's story; Back to the songs turns it back. Not on the public site yet (part of #321).
+
+## v177 (25 Dec 2026): The leaves and the snow fall again
+
+- Fixed: on the real screensaver the leaves, snow and petals hung in a row at the top of the screen. Now they fall all the
+  way down, also after a phone is turned.
+
+## v176 (25 Dec 2026): The album cover on the screensaver, and on the TV
+
+- New: a new song brings its cover up large on the screensaver, in the map's place, for a little over a minute. Then the map
+  is back. A TV you cast to does the same. A song without a cover keeps the map, as before.
+- New: the cover comes in from where the sun really is in your sky, or at night the moon when it is out, in its real phase.
+- New: the season drifts by while a station plays: snow, petals, leaves or fireflies, never twice in the same way.
+- All of it is worked out on the page: your place is sent nowhere.
+
 ## v175 (25 Dec 2026): The certificate page and https://onair.local are gone
 
 - Changed: the page on the Mac answers at plain http://onair.local only. The `/https` page, the

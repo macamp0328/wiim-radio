@@ -129,7 +129,7 @@ cd web && npm run shots:tray -- --port=<port> "A" "B: WPRB=205/0.78"
 
 The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png` with your pick. A station that comes back in its old colour, or moves, needs no question unless its hue changed.
 
-**4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/` but for the story (the table below). When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that.
+**4. The screens.** The sample data in `web/src/api/fixtures/` is a recording, and need not follow the lineup: a swap changes no file in `web/` but for the story (the table below). When the **number** of stations changes, or a city comes in where the map is already full (the north-east, North Carolina), look at the deck, map, guide and screensaver on the trial at 390 px and on a wide window. On the screensaver a new station wears the radio creature until somebody draws its head (`web/src/features/screensaver/faces/heads.tsx`, found by call sign): file an issue for that. It also stands on a plain mast until it has a line in `web/src/features/screensaver/air.ts`: the kind of tower it really broadcasts from, and how far its signal reaches (the FCC's 60 dBu distance), looked up, not guessed.
 
 **5. The words.**
 

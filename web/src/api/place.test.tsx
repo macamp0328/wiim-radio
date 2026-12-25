@@ -110,9 +110,8 @@ describe('while the TV plays', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("the map's house is the TV", () => {
+  it("the map's words send the sound to the TV", () => {
     onTv('playing', <MapScreen />);
-    expect(document.querySelector('.map-label')).toHaveTextContent('Your TV');
     expect(document.querySelector('.map-words')).toHaveTextContent(
       'Seattle to your TV, over the internet.',
     );

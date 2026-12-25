@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
@@ -51,8 +51,21 @@ describe('the signal map, playing', () => {
     expect(route(container)).toHaveAttribute('data-to', '7');
     expect(route(container)).toHaveAttribute('data-state', 'playing');
     expect(chip('Tune The Current, Minneapolis')).toHaveAttribute('aria-pressed', 'true');
-    expect(words(container)).toBe('Minneapolis to your house, over the internet.');
-    expect(container.querySelector('.map-label')).toHaveTextContent('Your house');
+    expect(words(container)).toContain('Minneapolis to your house, over the internet.');
+    expect(container.querySelector('.you')).toHaveAttribute('data-live', '7');
+  });
+
+  it('draws a real country under them: coast, state lines, rivers and mountains', () => {
+    const { container } = show();
+    for (const part of ['top', 'lines', 'river', 'peaks']) {
+      expect(container.querySelector(`.land-${part}`), part).not.toBeNull();
+    }
+  });
+
+  it('has no house and no strings (#434)', () => {
+    const { container } = show();
+    expect(container.querySelector('.map-house, .map-faint')).toBeNull();
+    expect(container).not.toHaveTextContent('Your house');
   });
 
   it('says the same in words: every station and its city', () => {
@@ -94,9 +107,7 @@ describe('the signal map, stopped', () => {
     expect(rings(container)).toBeNull();
     expect(words(container)).toBe('Nothing is playing. Tap a station to bring it in.');
     expect(container.querySelectorAll('.map-chip[aria-pressed="true"]')).toHaveLength(0);
-    // The house and everyone's faint way there stay.
-    expect(container.querySelector('.map-house')).not.toBeNull();
-    expect(container.querySelectorAll('.map-faint')).toHaveLength(17);
+    expect(container.querySelector('.you')).not.toHaveAttribute('data-live');
   });
 });
 
@@ -140,7 +151,6 @@ describe('the signal map, tuning', () => {
     });
     expect(route(container)).toHaveAttribute('data-state', 'playing');
     expect(words(container)).toContain('Seattle to your phone, over the internet.');
-    expect(container.querySelector('.map-label')).toHaveTextContent('Your phone');
   });
 
   it('draws while this phone opens a new stream', async () => {
@@ -156,41 +166,52 @@ describe('the signal map, tuning', () => {
   });
 });
 
-describe('the signal map and where the listener is', () => {
-  it('draws a shorter stage when the house is on the country', () => {
-    const viewBox = (c: HTMLElement) => c.querySelector('.map-drawing')?.getAttribute('viewBox');
-    // The sample place is off the coast, so it has the room under the country.
-    expect(viewBox(show('house').container)).toBe('0 0 344 262');
-    cleanup();
-    expect(viewBox(show(listenerAt(ON_A_PIN)).container)).toBe('0 0 344 222');
-  });
+describe('the signal map in its room', () => {
+  afterEach(() => void vi.restoreAllMocks());
 
-  it('draws no house and no route, and claims none, when no place is known', () => {
+  // The room grows to hold the map. If the map asked for less in a taller room, they would chase each
+  // other for ever, as they did at 320 px.
+  it('asks for the same height whatever room it is given', () => {
+    const asked = [230, 240, 254, 278, 302, 326, 431].map((height) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(250);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
+      const { container, unmount } = show('padded');
+      const room = container.querySelector('.map-room') as HTMLElement;
+      const shape = room.style.getPropertyValue('--map-shape');
+      unmount();
+      return shape;
+    });
+    expect(asked[0]).not.toBe('');
+    expect(new Set(asked).size).toBe(1);
+  });
+});
+
+describe('the signal map and where the listener is', () => {
+  it('draws no dot and no route, and claims none, when no place is known', () => {
     const { container } = show('no-place');
-    expect(container.querySelector('.map-home')).toBeNull();
+    expect(container.querySelector('.you')).toBeNull();
     expect(route(container)).toBeNull();
-    expect(container.querySelector('.map-faint')).toBeNull();
     expect(rings(container)).not.toBeNull();
     expect(words(container)).toContain('The Current, from Minneapolis.');
     expect(words(container)).not.toMatch(/your house|internet/i);
     expect(container.querySelectorAll('.map-chip')).toHaveLength(17);
   });
 
-  it("keeps the house and the route to be seen on a station's own pin", () => {
+  it("keeps the dot and the route to be seen on a station's own pin", () => {
     const { container } = show(listenerAt(ON_A_PIN, 1));
-    expect(container.querySelector('.map-home')).not.toBeNull();
-    expect(container.querySelector('.map-home')).not.toHaveAttribute('data-off');
+    expect(container.querySelector('.you')).not.toBeNull();
+    expect(container.querySelector('.you')).not.toHaveAttribute('data-off');
     expect(route(container)).toHaveAttribute('data-to', '1');
     expect(words(container)).toContain('Austin to your house, over the internet.');
   });
 
-  it('puts a listener who is off the map at its edge, and says so', () => {
+  it('puts a listener who is off the map on an island, and says so', () => {
     const { container } = show(listenerAt(FAR_OFF));
-    expect(container.querySelector('.map-home')).toHaveAttribute('data-off', 'true');
-    expect(container.querySelector('.map-label')).toHaveTextContent('Farville');
+    expect(container.querySelector('.you')).toHaveAttribute('data-off', 'true');
+    expect(container.querySelector('.you-city')).toHaveTextContent('Farville');
     expect(words(container)).toContain('Your network puts you near Farville, off this map.');
     expect(route(container)).not.toBeNull();
-    expect(container.querySelector('.map-island')).not.toBeNull();
+    expect(container.querySelector('.you-island')).not.toBeNull();
   });
 });
 
@@ -198,89 +219,8 @@ describe('a far-off city with a long name', () => {
   it('cuts it to fit under the island, and says it whole under the map', () => {
     const city = 'San Fernando del Valle de Catamarca';
     const { container } = show(listenerAt({ lat: -28.5, lon: -65.8, city }));
-    expect(container.querySelector('.map-label')?.textContent).toBe('San Fernando…');
+    expect(container.querySelector('.you-city')?.textContent).toBe('San Fernando…');
     expect(words(container)).toContain(`near ${city}, off this map.`);
-  });
-});
-
-describe('the strings (#194)', () => {
-  const strings = (c: HTMLElement) => [...c.querySelectorAll('.map-faint')];
-  const paths = (c: HTMLElement) => strings(c).map((p) => p.getAttribute('d'));
-
-  /** A screen for the drawing, and the frames it asks for, run by hand. */
-  function stage(container: HTMLElement) {
-    const svg = container.querySelector('.map-drawing') as SVGSVGElement;
-    const [left, top, width, height] = (svg.getAttribute('viewBox') as string)
-      .split(' ')
-      .map(Number);
-    svg.getBoundingClientRect = () => ({ left, top, width, height }) as DOMRect;
-    return svg.parentElement as HTMLElement;
-  }
-  // jsdom has no PointerEvent: a mouse event of the same name carries the place.
-  const at = (el: Element, type: string, x: number, y: number) =>
-    fireEvent(el, new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
-
-  it('ties one straight string to the roof from every pin, and none with no place', () => {
-    const { container } = show();
-    expect(strings(container)).toHaveLength(container.querySelectorAll('.map-pin').length);
-    for (const d of paths(container)) expect(d).toMatch(/^M[\d. ]+L[\d. ]+$/);
-    cleanup();
-    expect(strings(show('no-place').container)).toHaveLength(0);
-  });
-
-  // The first measurement of the map's width lays it out again, after the strings were first drawn.
-  it.each([390, 320])('ties every string to the roof on a first open %i px wide', (screen) => {
-    const width = vi
-      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-      .mockReturnValue(screen - 62);
-    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
-    const set = sampleSet('stopped');
-    set.now.listener = { lat: 30.3, lon: -97.7, city: 'Austin' };
-    const { container } = show(set);
-    const house = container.querySelector('.map-house')?.getAttribute('transform') as string;
-    const [x = 0, y = 0] = (house.match(/-?[\d.]+/g) ?? []).map(Number);
-    const round = (v: number) => Math.round(v * 10) / 10;
-    // the house's drawing hangs 2 under its middle, and the roof's top 9 over that
-    const roof = `${round(x)} ${round(y - 9)}`;
-    for (const d of paths(container)) expect(d?.split('L')[1]).toBe(roof);
-    width.mockRestore();
-    height.mockRestore();
-  });
-
-  it('bends under a finger going across, and tunes nothing', () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
-    vi.stubGlobal('cancelAnimationFrame', () => {});
-    const { container, server } = show('stopped');
-    const before = paths(container);
-    const el = stage(container);
-    at(el, 'pointerdown', 0, 160);
-    at(el, 'pointermove', 344, 160);
-    at(el, 'pointerup', 344, 160);
-    act(() => {
-      for (const frame of frames.splice(0)) frame(0);
-    });
-    expect(paths(container)).not.toEqual(before);
-    expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
-    vi.unstubAllGlobals();
-  });
-
-  it('keeps still under reduce motion', () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    const { container } = show();
-    const before = paths(container);
-    const el = stage(container);
-    at(el, 'pointerdown', 0, 160);
-    at(el, 'pointermove', 344, 160);
-    expect(frames).toHaveLength(0);
-    expect(paths(container)).toEqual(before);
-    vi.unstubAllGlobals();
   });
 });
 
