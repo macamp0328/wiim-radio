@@ -1,7 +1,9 @@
 # The maps, drawn again (#434)
 
-> **Where it stands:** round four drawn 25 Dec 2026, waiting for Miles to pick A or B. Settled: **towers for the screensaver**,
-> **atlas pins for the signal map**, and **a glowing dot instead of the radio and "You"** on both. Nothing is built.
+> **Where it stands:** built 25 Dec 2026, in `web/src/features/map/` and `web/src/features/screensaver/`. Miles picked **A**
+> for the screensaver, atlas pins and **no strings** for the signal map, a glowing dot on both, and then "a few atlas map pins
+> to the east coast ... use sparinly": WFMU, WXPN and WNCU stand on pins at sea. What was settled is in
+> [`decisions.md`](../../decisions.md), sections 9 and 10. `source/to_app.py` makes the app's `country.ts`.
 >
 > Issue [#434](https://github.com/macamp0328/wiim-radio/issues/434). Earlier rounds: [`round-1/`](round-1),
 > [`round-2/`](round-2/README.md), [`round-3/`](round-3/README.md) (how the map was made and checked, and what is known and
@@ -34,4 +36,4 @@ What changed: the country moved left to leave a strip of sea, faces are about a 
 these two screens, and only the crowded towers rise. The dot is amber at rest (white was lost on the pale land) and takes the
 station's colour while it plays.
 
-Still open: 320 px phones, listeners abroad, listener counts, and whether the strings (#194) stay on the signal map.
+Left open by this round and settled in the building: 320 px phones, listeners abroad and listener counts.

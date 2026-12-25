@@ -47,8 +47,12 @@ const EXCEPTIONS: Record<string, string[]> = {
   'The A A of the size key shows the two sizes': [
     'features/keys/size.css | .size-letters | font: 400 var(--size-key-small) / 19px var(--font-name)',
   ],
+  'The letters of the states: context on the map, not words to be read': [
+    'features/map/land.css | .land-letters | font: 400 8.5px / 1 var(--font-label)',
+  ],
   'The screensaver grows with the window': [
     'features/screensaver/screensaver.css | .saver-clock time | font: 400 min(30px, 9.2cqw) / 1 var(--font-name)',
+    'features/screensaver/screensaver.css | .saver-stage .you-city | font-size: max(var(--size-readout), 1.9cqw)',
     'features/screensaver/screensaver.css | .saver-count | font: 400 max(var(--size-readout), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label)',
     'features/screensaver/screensaver.css | .saver-words .saver-title | font: 400 clamp(32px, 6.4cqh, 54px) / 1 var(--font-name)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="long"] | font-size: clamp(28px, 5cqh, 42px)',

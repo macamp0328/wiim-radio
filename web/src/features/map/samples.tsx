@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from 'react';
 import { createSampleStore, OnAirProvider, type Place, type SampleSet, sampleSet } from '../../api';
 
-/** The Austin station's own city, so the house falls on its pin. */
+/** The Austin station's own city, so the glowing dot falls on its pin. */
 export const ON_A_PIN: Place = { lat: 30.3, lon: -97.7, city: 'Austin' };
 /** A long way off the drawing to the east, as a VPN might put someone. */
 export const FAR_OFF: Place = { lat: 50.1, lon: 8.7, city: 'Farville' };

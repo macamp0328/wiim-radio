@@ -333,7 +333,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `padded` | Eighteen stations, so the tray scrolls |
 | `hosted` | The public site as it answers today: no streamers (it plays on this phone), no YouTube key, nothing saved |
 | `locked` | A hosted server that wants its password: any word opens it but `wrong` |
-| `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
+| `no-place` | Playing, with no place known for the listener: `listener` is `null` (the maps draw no glowing dot and no route) |
 
 **Where the listener is** (`useOnAir().listener`, a `Place | null`) is the city the Mac's public
 address resolves to, to one decimal place (#106), or `null` when it is not known or switched off.

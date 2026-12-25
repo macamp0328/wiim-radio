@@ -18,7 +18,6 @@ import {
   type StationRow,
   safeHref,
   sounds,
-  soundWord,
   UNREACHABLE,
   useServerClock,
 } from '../../api';
@@ -199,7 +198,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
     stations,
     playing: latched,
     mode,
-    place,
     switching,
     listener,
     ready,
@@ -229,7 +227,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const to = tv ? 'TV' : soundWord(place);
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -300,7 +297,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
           focus={focus}
           tuning={tuned !== null}
           listener={listener}
-          to={to}
           still={held}
           busy={mode === 'house' && switching !== null}
           onTune={tune}

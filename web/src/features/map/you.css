@@ -1,0 +1,85 @@
+/* The listener's glowing dot (You.tsx). It never takes a tap from a face near it. */
+.you {
+  --you: 13px;
+  --glow: var(--led-amber);
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.you[data-live] {
+  --glow: var(--st-neon);
+}
+
+.you-dot,
+.you-wave {
+  position: absolute;
+  top: calc(var(--you) / -2);
+  left: calc(var(--you) / -2);
+  box-sizing: border-box;
+  width: var(--you);
+  height: var(--you);
+  border-radius: 50%;
+}
+
+.you-dot {
+  border: 2.5px solid var(--ink);
+  background: var(--well-white);
+  box-shadow:
+    0 0 0 2.5px var(--glow),
+    0 0 calc(var(--you) * 0.7) calc(var(--you) * 0.35) var(--glow);
+}
+
+.you-wave {
+  border: 1.5px solid var(--ink);
+  background: var(--glow);
+  /* its look when nothing may move: a plain halo, as easy to find */
+  opacity: 0.35;
+  transform: scale(1.9);
+  animation: you-glow 2.6s ease-out infinite;
+}
+
+.you-wave + .you-wave {
+  animation-delay: -1.3s;
+}
+
+.you-island {
+  position: absolute;
+  top: calc(var(--you) * -0.62);
+  left: calc(var(--you) * -2);
+  width: calc(var(--you) * 4);
+  overflow: visible;
+}
+
+.you-island path {
+  fill: color-mix(in srgb, var(--faceplate) 45%, var(--tray));
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.you-city {
+  position: absolute;
+  top: calc(var(--you) * 0.85);
+  left: 0;
+  translate: -50% 0;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  font: var(--type-readout);
+  white-space: nowrap;
+}
+
+@keyframes you-glow {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}

@@ -1,25 +1,34 @@
-// The screensaver's map: the country with every station a small face at its city, the playing one
-// big and singing with rings and a sunburst pouring out of its city, and the listener's house with
-// the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
-import { type CSSProperties, useMemo } from 'react';
-import { type Place, type SoundWord, type StationRow, sounds, wearsTree } from '../../api';
+// The screensaver's map: the country lying back, with every station's face on the kind of tower it
+// really broadcasts from (#434), the playing one bigger and singing with rings going out from its city
+// and a sunburst behind, and the route to the glowing dot that is the listener. Where everything goes
+// is towers.ts, and what each stands on is air.ts.
+import { type CSSProperties, type MouseEvent, useCallback, useRef } from 'react';
+import { type Place, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
+import type { Home } from '../map/atlas';
 import { countSides } from '../map/counts';
-import { LAKE, MAP_WIDTH, OUTLINE, OUTLINE_PATH } from '../map/geo';
-import { useUnit } from '../map/measure';
-import {
-  faceSizes,
-  frameFor,
-  houseBody,
-  layOut,
-  routePath,
-  type Site,
-  WORDS_HALF,
-  wordsRect,
-} from '../map/spread';
+import { KM } from '../map/geo';
+import { kept } from '../map/kept';
+import { Land } from '../map/Land';
+import { useBox, wideFor } from '../map/measure';
 import { tuneName } from '../map/words';
+import { You } from '../map/You';
+import { airOf } from './air';
 import { StationFace } from './faces/StationFace';
+import { Tower } from './Tower';
+import { faceOn, layTowers, STAGE_SHAPE, type Standing, type Towers } from './towers';
+
+const drawn = kept<Towers>();
+/** The country alone, until the stage is measured. */
+const NOBODY = '[[],null]';
+
+/** The picture for these places (the stations' and the listener's, as one string) at this width. */
+const pictureFor = (places: string, wide: number): Towers =>
+  drawn(`${wide} ${places}`, () => {
+    const [stations, home] = JSON.parse(places) as [Standing[], Home];
+    return layTowers(stations, home, wide);
+  });
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -28,8 +37,6 @@ export interface StageProps {
   /** True while `focus` is being tuned: no rings and no singing yet. */
   tuning: boolean;
   listener: Place | null;
-  /** "house", "TV", "phone" or "device": where the sound comes out, for the words by the house. */
-  to: SoundWord;
   /** Nothing that moves ("reduce motion"). */
   still: boolean;
   /** The house is switching: a face that waits its turn looks as it did (as the map's chips do). */
@@ -39,58 +46,73 @@ export interface StageProps {
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-export function Stage({ stations, focus, tuning, listener, to, still, busy, onTune }: StageProps) {
+export function Stage({ stations, focus, tuning, listener, still, busy, onTune }: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
-    stations.flatMap((s): Site[] =>
-      s.look ? [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon }] : [],
-    ),
+    stations.flatMap((s): Standing[] => {
+      if (!s.look) return [];
+      const { kind, shares, pin } = airOf(s.name);
+      return [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon, kind, shares, pin }];
+    }),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);
-  const [stage, unit] = useUnit();
-  const { spots, house, top, height } = useMemo(() => {
-    const [sites, home] = JSON.parse(places) as [Site[], { lat: number; lon: number } | null];
-    return layOut(sites, home, faceSizes(unit));
-  }, [places, unit]);
+  const [measure, box] = useBox();
+  const root = useRef<HTMLDivElement | null>(null);
+  const stage = useCallback(
+    (element: HTMLDivElement | null) => {
+      root.current = element;
+      measure(element);
+    },
+    [measure],
+  );
+  const wide = wideFor(box?.width ?? 0);
+  const { masts, cities, you, land, height } = pictureFor(box ? places : NOBODY, wide);
+  const face = faceOn(wide);
 
+  const spots = new Map(masts.flatMap((m) => m.faces.map((f) => [f.id, f.at] as const)));
   const placed = stations.flatMap((st) => {
-    const spot = spots.get(String(st.slot));
-    return spot ? [{ st, spot }] : [];
+    const at = spots.get(String(st.slot));
+    return at ? [{ st, at }] : [];
   });
   const spot = focus ? spots.get(String(focus.slot)) : undefined;
+  const city = focus ? cities.get(String(focus.slot)) : undefined;
+  const named = new Map(stations.map((s) => [String(s.slot), s]));
   // In CSS pixels, for where each listener number goes: the faces' own sizes (screensaver.css).
-  const wide = MAP_WIDTH / unit;
   const sides = countSides(
-    placed.map(({ st, spot: s }) => {
-      const onAir = tuning ? Math.max(38, 0.12 * wide) : Math.max(32, 0.116 * wide);
-      const half = (st.slot === focus?.slot ? onAir : Math.max(27, 0.08 * wide)) / 2;
+    placed.map(({ st, at }) => {
+      const half = (st.slot === focus?.slot ? face * (tuning ? 1.36 : 1.28) : face) / 2;
       return {
         id: String(st.slot),
-        x: s.chip.x / unit,
-        y: (s.chip.y - top) / unit,
+        ...at,
         half,
         in: half * 0.76 - 3,
         hat: wearsTree(st),
         count: showsListeners(st) ? st.listeners : null,
       };
     }),
-    { left: -10, top: -10, right: wide + 10, bottom: height / unit + 10 },
-    // no number on the house or its words
-    house
-      ? [houseBody(house), wordsRect(house, WORDS_HALF)].map((r) => ({
-          left: r.left / unit,
-          top: (r.top - top) / unit,
-          right: r.right / unit,
-          bottom: (r.bottom - top) / unit,
-        }))
-      : [],
+    { left: -10, top: -10, right: wide + 10, bottom: height + 10 },
+    you ? [{ left: you.x - 9, top: you.y - 9, right: you.x + 9, bottom: you.y + 9 }] : [],
   );
+
+  // Faces stand closer than a finger is wide, and their 40 px tap boxes overlap: the nearest face is
+  // the one meant. A press from the keyboard has no place, and is the button's own.
+  const meant = (event: MouseEvent, own: StationRow): StationRow => {
+    const on = root.current?.getBoundingClientRect();
+    if (!on?.width || event.detail === 0) return own;
+    const x = ((event.clientX - on.left) / on.width) * wide;
+    const y = ((event.clientY - on.top) / on.height) * height;
+    const far = ({ at }: (typeof placed)[number]) => Math.hypot(at.x - x, at.y - y);
+    return placed.reduce((a, b) => (far(b) < far(a) ? b : a)).st;
+  };
+
   const live = Boolean(focus) && !tuning;
-  const outline = `polygon(${OUTLINE.map((p) => `${percent(p.x, MAP_WIDTH)} ${percent(p.y - top, height)}`).join(', ')})`;
-  const at = spot
-    ? { x: percent(spot.pin.x, MAP_WIDTH), y: percent(spot.pin.y - top, height) }
-    : { x: '50%', y: '40%' };
-  const box = `0 ${top} ${MAP_WIDTH} ${height}`;
+  const from = city
+    ? { left: percent(city.x, wide), top: percent(city.y, height) }
+    : { left: '50%', top: '55%' };
+  const bow =
+    spot && you
+      ? `M${spot.x} ${spot.y}Q${(spot.x + you.x) / 2} ${Math.min(spot.y, you.y) - Math.abs(spot.x - you.x) * 0.22 - 8} ${you.x} ${you.y}`
+      : '';
 
   return (
     <div
@@ -98,10 +120,8 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
       className="saver-stage"
       style={
         {
-          // Its width comes from the usual height, never from the extra room a crowd was given:
-          // the room depends on the width, and the two would chase each other.
-          '--saver-ratio': MAP_WIDTH / frameFor(listener).height,
-          aspectRatio: MAP_WIDTH / height,
+          '--saver-ratio': 1 / STAGE_SHAPE,
+          aspectRatio: wide / height,
         } as CSSProperties
       }
     >
@@ -109,28 +129,71 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
         className="saver-sun"
         aria-hidden="true"
         data-live={focus ? 'true' : undefined}
-        style={{ left: at.x, top: at.y }}
+        style={from}
       />
-      <svg className="saver-drawing" viewBox={box} aria-hidden="true">
-        <path className="saver-land" d={OUTLINE_PATH} />
-      </svg>
-      {spot && live && !still ? (
-        <i
-          className="saver-rings"
-          aria-hidden="true"
-          data-rings={focus?.slot}
-          style={{ clipPath: outline, '--saver-x': at.x, '--saver-y': at.y } as CSSProperties}
-        />
-      ) : null}
       <svg
         className="saver-drawing"
-        viewBox={box}
+        viewBox={`0 0 ${wide} ${height}`}
         role="img"
         aria-label="Map of the United States with a face at every station's city"
       >
-        <path className="saver-coast" d={OUTLINE_PATH} />
-        <ellipse className="saver-lake" {...LAKE} />
-        {house && spot && focus ? (
+        <Land land={land} thick={face * 0.17}>
+          {stations.map((st) => {
+            const at = cities.get(String(st.slot));
+            const { km } = airOf(st.name);
+            return at && km ? (
+              // How far its FM signal really reaches.
+              <ellipse
+                key={st.slot}
+                className="saver-reach"
+                style={stationStyle(st.look)}
+                cx={at.x}
+                cy={at.y}
+                rx={km * KM * land.kx}
+                ry={km * KM * land.ky}
+              />
+            ) : null;
+          })}
+          {city && live && !still ? (
+            <g
+              className="saver-rings"
+              data-rings={focus?.slot}
+              style={stationStyle(focus?.look ?? null)}
+            >
+              {[0, 1, 2].map((ring) => (
+                <ellipse
+                  key={ring}
+                  cx={city.x}
+                  cy={city.y}
+                  rx={wide * 0.3}
+                  ry={wide * 0.21}
+                  strokeWidth={Math.max(3, face * 0.08)}
+                />
+              ))}
+            </g>
+          ) : null}
+        </Land>
+        {[...masts]
+          .sort((a, b) => a.foot.y - b.foot.y)
+          .map((mast) => {
+            const id = mast.faces[0]?.id ?? '';
+            const st = named.get(id);
+            return (
+              <g key={id} data-tower={mast.pin ? 'pin' : mast.kind}>
+                <Tower mast={mast} air={airOf(st?.name ?? '')} face={face} />
+                {mast.pin ? (
+                  <circle
+                    className="saver-pin"
+                    style={stationStyle(st?.look ?? null)}
+                    cx={mast.foot.x}
+                    cy={mast.foot.y}
+                    r={Math.max(3.2, face * 0.1)}
+                  />
+                ) : null}
+              </g>
+            );
+          })}
+        {bow && focus ? (
           <g
             key={focus.slot}
             className="saver-route"
@@ -138,52 +201,22 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             data-state={tuning ? 'tuning' : 'playing'}
             data-to={focus.slot}
           >
-            <path className="saver-route-casing" pathLength={100} d={routePath(spot.pin, house)} />
-            <path className="saver-route-signal" d={routePath(spot.pin, house)} />
-          </g>
-        ) : null}
-        {placed.map(({ st, spot: s }) => (
-          <path
-            key={st.slot}
-            className="saver-leader"
-            d={`M${s.chip.x} ${s.chip.y}L${s.pin.x} ${s.pin.y}`}
-          />
-        ))}
-        {placed.map(({ st, spot: s }) => (
-          <circle
-            key={st.slot}
-            className="saver-pin"
-            data-pin={st.slot}
-            cx={s.pin.x}
-            cy={s.pin.y}
-            r={2.5}
-          />
-        ))}
-        {house ? (
-          <g className="saver-home" data-off={house.off ? 'true' : undefined}>
-            {house.from ? (
-              <>
-                <path
-                  className="saver-leader"
-                  d={`M${house.from.x} ${house.from.y}L${house.x} ${house.y}`}
-                />
-                <circle className="saver-pin" cx={house.from.x} cy={house.from.y} r={2.5} />
-              </>
-            ) : null}
-            <path
-              className="saver-house"
-              transform={`translate(${house.x} ${house.y})`}
-              d="M-10 2L0 -9L10 2V11H-10Z"
-            />
-            <rect className="saver-door" x={house.x - 3} y={house.y + 4} width={6} height={7} />
-            <text x={house.labelX} y={house.y + (house.beside ? 6 : house.above ? -14 : 26)}>
-              {house.off ? 'Far off' : `Your ${to}`}
-            </text>
+            <path className="saver-route-casing" pathLength={100} d={bow} />
+            <path className="saver-route-signal" d={bow} />
           </g>
         ) : null}
       </svg>
+      {you ? (
+        <You
+          you={you}
+          city={listener?.city}
+          wide={wide}
+          height={height}
+          live={live ? focus : null}
+        />
+      ) : null}
 
-      {placed.map(({ st, spot: s }) => {
+      {placed.map(({ st, at }) => {
         const state = st.slot !== focus?.slot ? 'idle' : tuning ? 'tuning' : 'playing';
         return (
           <button
@@ -192,15 +225,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             className="saver-spot"
             style={{
               ...stationStyle(st.look),
-              left: percent(s.chip.x, MAP_WIDTH),
-              top: percent(s.chip.y - top, height),
+              left: percent(at.x, wide),
+              top: percent(at.y, height),
             }}
             data-face={st.slot}
             data-state={state}
             aria-label={tuneName(st)}
             aria-pressed={sounds(st)}
             aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
-            onClick={() => onTune(st)}
+            onClick={(event) => onTune(meant(event, st))}
           >
             <StationFace station={st} singing={state === 'playing'} still={still} />
             {showsListeners(st) ? (
@@ -224,10 +257,10 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
               aria-hidden="true"
               style={
                 {
-                  left: percent(spot.chip.x, MAP_WIDTH),
-                  top: percent(spot.chip.y - top, height),
+                  left: percent(spot.x, wide),
+                  top: percent(spot.y, height),
                   // Always towards the middle of the map, so it never leaves the window.
-                  '--saver-way': spot.chip.x > MAP_WIDTH / 2 ? -1 : 1,
+                  '--saver-way': spot.x > wide / 2 ? -1 : 1,
                 } as CSSProperties
               }
             >

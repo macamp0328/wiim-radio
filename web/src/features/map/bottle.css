@@ -1,7 +1,7 @@
 /* A message in a bottle (#321). Under the chips: they are what the map is for. */
 .map-bottle {
   position: absolute;
-  right: 8px;
+  right: 52px; /* clear of the faces out at sea (BOTTLE in atlas.ts) */
   bottom: 12px;
   z-index: 1;
   display: grid;
@@ -15,6 +15,11 @@
   background: none;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* A listener far to the east has their island in its place. */
+.map-stage[data-off="east"] .map-bottle {
+  right: 136px;
 }
 
 /* It lies still until a hand comes near, then rides the water. */

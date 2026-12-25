@@ -1,0 +1,52 @@
+/* The country on both maps (Land.tsx). Lines keep their pixels while the country scales. */
+.land path {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.land-top {
+  /* between the page's tan and the panel's cream; the screensaver has its own */
+  fill: var(--land-fill, color-mix(in srgb, var(--faceplate) 45%, var(--tray)));
+  stroke: var(--ink);
+  stroke-width: var(--land-edge, 1.6px);
+}
+
+.land-side {
+  fill: color-mix(in srgb, var(--ink) 55%, var(--tray));
+  stroke: var(--ink);
+  stroke-width: var(--land-edge, 1.6px);
+}
+
+.land-lake {
+  fill: color-mix(in srgb, var(--ink) 9%, var(--panel));
+}
+
+.land-river {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 9%, var(--panel));
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+}
+
+.land-lines {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8px;
+  opacity: 0.32;
+}
+
+.land-peaks {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.9px;
+  stroke-linecap: round;
+  opacity: 0.38;
+}
+
+/* Context, not words to be read: the station's city is in its name and under the map. */
+.land-letters {
+  fill: var(--ink);
+  font: 400 8.5px / 1 var(--font-label);
+  text-anchor: middle;
+  opacity: 0.42;
+}

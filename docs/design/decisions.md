@@ -422,17 +422,23 @@ A row for the screensaver is there instead, and it comes first.
   number somewhere". A small plain number by each station on the map and on the screensaver, only
   where the keys would show one. Nothing livelier. He sees screenshots before it goes live.
 
-- **Both maps are to be redrawn** (#434, 25 Dec 2026; drawn, not built): "I like the towers for the screen saver, but
-  lets add some variety in them"; "atlas pins work for the map and backup if towers don't for whatever reason". The country
-  comes from official map data, not from memory: "lets triple check the map and details are accurate". The radio and "You" go: "Lets just
-  make ti a cool glowing dot that is easy to see?" Whether the strings below stay is not decided. [The drawings](drawings/434-maps-without-pins/README.md)
-- **The routes are strings** (#194, 23 Dec 2026): of three drawings
+- **Both maps redrawn** (#434, 25 Dec 2026; [the drawings](drawings/434-maps-without-pins/README.md), four rounds). "The
+  current pin and line attaching to icon is a bit clunky ... And then the house and our device often looks bad."
+  - **Atlas pins on the signal map**: a fine dot at the true city, a thin line, the face and its letters. The crowded East
+    stands in a column out at sea.
+  - **A real country**: coast, states, lakes, rivers and mountains from official map data, not from memory: "lets triple check
+    the map and details are accurate". `geo.test.ts` holds it to real distances.
+  - **You are a glowing dot**, on both maps: "Lets just make ti a cool glowing dot that is easy to see?" No house, no "Your
+    house". Amber at rest, the station's colour while it plays. It pulses at rest too, the one thing that does with nothing on.
+    Off the map it stands on a small island on its own side, under the city's name.
+  - **No strings.** This ends #194's strings and #289's rules for lines round the house, both below.
+- **The routes were strings** (#194, 23 Dec 2026; gone with #434): of three drawings
   ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,
   strings". Every station's line is a solid string tied to the roof. A finger brushed across bends
   it, it slips off and settles; the one on air never quite comes to rest. No sound, and a string
   never tunes. A listener off the map (abroad, Alaska, Hawaii) gets a small island in the sea on their side, under their
   city's name. Strings are on the map only, not the screensaver.
-- **Lines keep clear of "Your house"** (#289, 23 Dec 2026), the strings too: where one would cross
+- **Lines kept clear of "Your house"** (#289, 23 Dec 2026; no house since #434), the strings too: where one would cross
   the words, they take another side of the house, and if need be the chips and the house move a
   little. A string may touch the house, being tied to it. Where clearing them would put the house far
   off, one string is let across (a few inland places today).
@@ -447,7 +453,13 @@ A row for the screensaver is there instead, and it comes first.
   with an aerial, shaped by its place on the dial and the map, its eyes and mouth by its light.
   A face that cannot stand near its city goes out over the sea, not over another state ("New York
   out of Maine"), with no station moved by hand. The keys' own `FaceIcon` stays the plain face.
-- **"Fix New York first"** (#195, 23 Dec 2026, on seeing the faces): for a listener in the
+- **Towers** (#434, 25 Dec 2026): "I like the towers for the screen saver, but lets add some variety in them". Each face stands
+  on the kind of thing its station broadcasts from (`air.ts` says which are known and which are guesses), with its colour on
+  the ground as far as its signal reaches. He picked "A, room to stand": only WXYC and WUNC share a mast, as they really do.
+  "The towers are also a bit too tall": only crowded ones rise.
+- **A few pins at sea on the East Coast** (#434): "Perhaps we can add a few atlas map pins to the east coast, which will help.
+  use sparinly". Three: WFMU, WXPN and WNCU. With two, a face still hid behind a mast at some widths; with three, none does.
+- **"Fix New York first"** (#195, 23 Dec 2026, on seeing the faces; the towers and pins above replace how it was done): for a listener in the
   north-east, no New York face on New England and no station's line through the house or its words.
   Where the house placed first would be struck, the faces are placed first and the house after them,
   further out if need be, with a dot and a line at the listener's own place. Screensaver only, and
