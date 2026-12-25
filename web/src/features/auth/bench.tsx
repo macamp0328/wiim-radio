@@ -37,6 +37,15 @@ export default defineBench({
       render: () => <CastSample phase="on">{panel('nothing')()}</CastSample>,
     },
     {
+      name: 'Ran out while casting, a long name',
+      sample: 'hosted',
+      render: () => (
+        <CastSample phase="reconnecting" tv="The big television in the living room">
+          {panel('nothing')()}
+        </CastSample>
+      ),
+    },
+    {
       name: 'Server not answering',
       sample: 'hosted',
       render: () => (

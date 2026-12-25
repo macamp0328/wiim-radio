@@ -2,15 +2,8 @@
 // The lock: the deck asleep. The keys under this panel are the real ones, in
 // their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
 import { type FormEvent, useEffect, useRef } from 'react';
-import {
-  lineText,
-  SITE_NAME,
-  UNREACHABLE,
-  UNREACHABLE_HOUSE,
-  useOnAir,
-  whereLine,
-} from '../../api';
-import { Key, Led, Panel, useReducedMotion } from '../../theme';
+import { SITE_NAME, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir, whereLine } from '../../api';
+import { CastName, Key, Led, Panel, useReducedMotion } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
 import './auth.css';
 import { createStirrer, type Stirrer } from './stir';
@@ -83,7 +76,9 @@ function LockPanel({ lock }: { lock: Lock }) {
       {cast.phase !== 'off' && cast.phase !== 'opening' && !leaving ? (
         // And More, where the TV is let go of, is behind the lock.
         <div className="lock-on">
-          <span className="lock-station">{lineText(whereLine(cast))}</span>
+          <span className="lock-station">
+            <CastName line={whereLine(cast)} />
+          </span>
           <Key depth="low" onClick={actions.castTap}>
             Let go
           </Key>
