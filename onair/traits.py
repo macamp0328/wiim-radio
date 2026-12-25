@@ -80,7 +80,8 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("art_first", "cover",
           "Whose cover art goes on a card: the station's own, or the one looked up, with the station's as the "
           "fallback, for a station that has sent another record's sleeve.",
-          ("station", "lookup"), "station", read_by="art.subject and live.station_row"),
+          ("station", "lookup"), "station",
+          read_by="art.subject, live.station_row and nowplaying.fetch_icy, which reads a stream's picture only for \"lookup\""),
     Trait("stream_text", "text",
           "What the text inside the audio stream carries: the song, nothing, or something else.",
           ("song", "empty", "other", UNKNOWN), UNKNOWN, observed=True),
