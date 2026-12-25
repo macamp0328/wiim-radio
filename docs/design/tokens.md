@@ -179,14 +179,16 @@ takes no taps. Only the bobble on the station on air swings (1 s each way, 16 de
 ### The screensaver's faces
 
 One head for each station (`features/screensaver/faces/`), drawn in a 100 unit box: the station's
-own gradient (the key face's, at its hue), ink outline 2 px, no border or blob behind it. On the
+own gradient (the key face's, at its hue), ink outline 2 px, no border or blob behind it. The Drop's
+bear alone has colours of its own: it is blue, as Denver's sculpture is, and not the station's
+yellow-green (Miles, 25 Dec 2026). On the
 screensaver 27 px wide (8% of the map when larger, and the outline 0.6% of it), 32 on air (11.6%)
 and 38 tuning, and the one on air has a white and ink ring. On the signal map 32 px, 46 on air or
 tuning, over its letters in a tag; on air a white disc ringed in the station's neon, tuning a
 dashed ring that turns. The letters are in the small key style and are drawn over every face and
 hat; a tag steps along where it would lie on a neighbour's. Only the singing face moves, by its head's own dance (and the
-bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip and the
-clapperboard's stick). "Reduce motion" and `still`
+bat's wings, the sun's rays, the bell's clapper, the coffee's steam, the ice's drip, the
+clapperboard's stick and the bear's paws). "Reduce motion" and `still`
 hold it, and it keeps its open mouth.
 
 ### The listener number by a station
