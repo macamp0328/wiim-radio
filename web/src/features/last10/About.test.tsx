@@ -1,9 +1,17 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider, type SampleSetName } from '../../api';
 import { CHOOSE } from '../../stories/lines';
 import { shortName } from './About';
 import Last10 from './index';
+
+// Every station of the lineup has a story: one is taken away, to see the paper of a station without.
+vi.mock('../../stories/lines', async (original) => {
+  const real = await original<typeof import('../../stories/lines')>();
+  const CHOOSE = { ...real.CHOOSE };
+  delete CHOOSE['WYEP 91.3'];
+  return { CHOOSE };
+});
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 

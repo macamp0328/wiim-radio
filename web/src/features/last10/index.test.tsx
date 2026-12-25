@@ -138,7 +138,8 @@ describe('last10', () => {
     await settle();
     expect(rows()).toHaveLength(5);
     expect(rows()[1]).toHaveTextContent('Fresh Air');
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // (The station's line to choose by is a button of the paper, not of a song.)
+    for (const row of rows()) expect(within(row).queryAllByRole('button')).toHaveLength(0);
     expect(view.container.innerHTML.toLowerCase()).not.toMatch(/>[^<]*programme/);
   });
 
