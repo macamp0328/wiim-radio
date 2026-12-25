@@ -101,8 +101,8 @@ An address nobody declared shows the deck. `#/youtube`, the set-up screen that w
 ## Casting to a TV
 
 "Cast to a TV" is a key in More (#334, `src/features/more/CastRow.tsx`), on the public site only and in browsers that have
-Cast. Until the app is published with Google it shows only where somebody opened **`/?cast=test`** once: the browser
-remembers, and `/?cast=off` forgets. The app's id is `cast` in `site.json`; it is public.
+Cast. Until the app is published with Google, only the TVs registered in its Cast console can open it: anybody else's list has
+no TV of theirs in it. The app's id is `cast` in `site.json`; it is public.
 
 The key stays down from the tap until the TV is let go, and the line under it says how it is. The strip says "On (the TV's
 name)" while the TV has the sound, a toast tells of a change to whoever is on another screen, and the lock's panel has

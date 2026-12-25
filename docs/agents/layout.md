@@ -82,7 +82,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
   hosted/, wrangler.jsonc  what only the public site's build has (headers, routes, 404), and its Pages project
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
-  src/api/              types, client, store, sample data; `cast*.ts` is the phone's half of casting to a TV (#334); its key is in features/more/CastRow.tsx, for browsers that opened `?cast=test`
+  src/api/              types, client, store, sample data; `cast*.ts` is the phone's half of casting to a TV (#334); its key is in features/more/CastRow.tsx
   src/tv/               the TV's half (#334): the page at /tv of the public site (tv.html), opened by casting
   src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)
   icons/, public/       drawn sources of the app, tab, link-card and menu bar icons, and the pictures `npm run icons` makes from them
