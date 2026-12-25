@@ -342,7 +342,7 @@
  * cover comes. Down: it goes back into the sky, and they wake from the east. What is away is not painted, so it
  * costs a TV nothing. RISE_MS and SET_MS in Sleeve.tsx hold the times.
  */
-.saver-stage > :not(.saver-sun, .saver-sleeves, .saver-spot) {
+.saver-stage > :not(.saver-sun, .saver-weather, .saver-sleeves, .saver-spot) {
   transition: opacity 0.7s ease-in-out 0.5s;
 }
 
@@ -355,12 +355,12 @@
     scale 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) var(--saver-late);
 }
 
-.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-sleeves) {
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-weather, .saver-sleeves) {
   visibility: hidden;
   opacity: 0;
 }
 
-.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-sleeves, .saver-spot) {
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-weather, .saver-sleeves, .saver-spot) {
   transition:
     opacity 0.6s ease-in-out 0.9s,
     visibility 1.5s;
@@ -462,9 +462,9 @@
  * has spells of being there and not, each to a clock of its own, and its sheet leans in the wind to another.
  */
 .saver-weather {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  position: absolute; /* over the whole window: Weather.tsx lays it out */
+  z-index: -1;
+  container-type: size;
   overflow: hidden;
   pointer-events: none;
 }

@@ -479,7 +479,8 @@ A row for the screensaver is there instead, and it comes first.
     arrow brings the map back at once, and it stays while the keyboard is among the faces.
 - **Weather, as the old games had it** (25 Dec 2026): "I also like those older game animation styles, which its leaves or snow falling in such a way
   its not obvious its looping". Three sheets, near ones larger and faster, every bit with a time of its own in prime seconds, so they do not line up
-  again (`Weather.tsx`). Behind every word, only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
+  again (`Weather.tsx`). "In the background of most things": it lies on the sunburst, behind the map, the faces, the cover and
+  every word, and is there only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
   winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
 - All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
   cover and the map just swap.

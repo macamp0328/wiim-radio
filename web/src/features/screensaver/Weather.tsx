@@ -3,7 +3,7 @@
 // own. No two bits fall in the same time, and every time is a prime number of seconds, so they do not line up again
 // in any time that matters: the seven in the middle sheet alone need over a hundred years (Weather.test.ts does the sum). Nothing is thrown by chance and nothing runs in script; the
 // browser moves it all without drawing it again, which a TV can keep up for days.
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 import { driftOf, type Sky } from './sky';
 
 /** Seconds from the top to the bottom, far to near: no two alike, and all of them prime. */
@@ -34,10 +34,40 @@ export const BITS = FALLS.flatMap((falls, sheet) =>
   }),
 );
 
-/** In front of the map and the cover, behind every word. */
+/**
+ * The sunburst belongs to the map's own box, and this has to lie on it with everything else in front. So it
+ * is in that box too, and laid out over the whole window from there.
+ */
+function useWindowOf() {
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const mine = el.current;
+    const stage = mine?.parentElement;
+    const all = stage?.closest<HTMLElement>('.saver-drift');
+    if (!mine || !stage || !all) return;
+    const lay = () => {
+      Object.assign(mine.style, {
+        left: `${-stage.offsetLeft}px`,
+        top: `${-stage.offsetTop}px`,
+        width: `${all.clientWidth}px`,
+        height: `${all.clientHeight}px`,
+      });
+    };
+    lay();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(lay);
+    watcher.observe(stage);
+    watcher.observe(all);
+    return () => watcher.disconnect();
+  }, []);
+  return el;
+}
+
+/** In front of the sunburst, behind everything else. */
 export function Weather({ sky }: { sky: Sky }) {
+  const el = useWindowOf();
   return (
-    <div className="saver-weather" data-kind={driftOf(sky)} aria-hidden="true">
+    <div ref={el} className="saver-weather" data-kind={driftOf(sky)} aria-hidden="true">
       {FALLS.map((falls, sheet) => (
         <div className="saver-sheet" data-sheet={sheet} key={falls[0]}>
           {BITS.filter((bit) => bit.sheet === sheet).map((bit) => (

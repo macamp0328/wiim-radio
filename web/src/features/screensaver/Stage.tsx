@@ -1,7 +1,7 @@
 // The screensaver's map: the country with every station a small face at its city, the playing one
 // big and singing with rings and a sunburst pouring out of its city, and the listener's house with
 // the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
-import { type CSSProperties, useMemo } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { type Place, type SoundWord, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
@@ -40,6 +40,8 @@ export interface StageProps {
   turns: Turns;
   /** Over the listener now: the cover comes from it. */
   sky: Sky;
+  /** Lies on the sunburst, behind the map. */
+  weather: ReactNode;
   onTune: (station: StationRow) => void;
 }
 
@@ -55,6 +57,7 @@ export function Stage({
   busy,
   turns,
   sky,
+  weather,
   onTune,
 }: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
@@ -131,6 +134,7 @@ export function Stage({
         data-live={focus ? 'true' : undefined}
         style={{ left: at.x, top: at.y }}
       />
+      {weather}
       <svg className="saver-drawing" viewBox={box} aria-hidden="true">
         <path className="saver-land" d={OUTLINE_PATH} />
       </svg>

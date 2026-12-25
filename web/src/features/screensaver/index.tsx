@@ -7,7 +7,7 @@
 // there, so it takes no keys and has no way back.
 //
 // A new song brings its cover up in the map's place for a while (Sleeve.tsx). While a station plays, the season
-// goes by in front (Weather.tsx).
+// goes by behind it all (Weather.tsx).
 //
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
@@ -335,10 +335,9 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
           busy={mode === 'house' && switching !== null}
           turns={turns}
           sky={sky}
+          weather={onNow && !held ? <Weather sky={sky} /> : null}
           onTune={tune}
         />
-
-        {onNow && !held ? <Weather sky={sky} /> : null}
 
         <div className="saver-words">
           {shown ? <Pill row={shown} /> : null}
