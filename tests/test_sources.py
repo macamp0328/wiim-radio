@@ -111,6 +111,8 @@ class Choosing(unittest.TestCase):
         self.look(fed(A), B)
         wrong = fed(C, started=self.at + 60)                        # by this B would have had about a minute
         self.assertEqual([self.look(wrong, B) for _ in range(5)], [B["title"]] * 5)
+        self.assertEqual(self.look(wrong, {}), "show")              # nor when the stream has a line about the station
+        self.assertEqual(self.look(wrong, B), B["title"])
         self.assertEqual(self.look({**SHOW}, B), B["title"])        # and a look without a song does not bring it in
         self.assertEqual(self.look({"feed_error": "no"}, B), B["title"])
         self.assertEqual(self.look(wrong, D), D["title"])

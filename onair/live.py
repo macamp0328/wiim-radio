@@ -114,7 +114,7 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     if not stream or at - stream["looked"] > STILL_NAMED:
         return _worded_as(was, heard), sources
     if not stream["on"]:
-        late = named and _is_behind(feed, stream)
+        late = named and (feed.get("doubted") or _is_behind(feed, stream))
         return (_without_song(heard) if late else _worded_as(was, heard)), sources
     told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
     if named and nowplaying.same_song(heard, told):
