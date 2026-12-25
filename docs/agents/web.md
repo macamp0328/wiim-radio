@@ -22,6 +22,7 @@ Read this before changing `web/` or designing anything a listener sees. The core
 - **CI** runs the `web/` checks as steps of the one job, only when `web/` (or `.node-version`) changed.
 
 - **The public site's own files** (#94): `functions/` (the proxy), `hosted/` (Cloudflare's `_headers`, `_routes.json` and `404.html`) and `wrangler.jsonc`. Only `npm run build:hosted` uses them, so the Mac's build never has them. Every file in `functions/` is a route, so its tests live in `proxy.test.ts`. The page's content policy lets sound and pictures come from any https host and everything else only from the site itself: a new font, script or request to another host needs a change there, and shows only in a hosted build.
+- **The TV's page** (`/tv`, `web/tv.html`, `web/src/tv/`, #334) is a build of its own (`--mode tv`), so that it never changes what an ordinary visitor loads. It alone may run Google's script (its own rule in `web/hosted/_headers`); the front page asks Google for nothing before a tap on Cast. It draws `features/screensaver` with the `tv` prop: a change to the screensaver changes the TV, so look at its "On a TV" bench states too. A TV keeps its page open for days: a change to the messages in `castMessages.ts` has to work with the page and the phone of the version before.
 
 ## Design and UI
 

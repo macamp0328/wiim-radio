@@ -173,6 +173,24 @@ class Site(unittest.TestCase):
             self.assertEqual((code, asked, "it is OPEN" in said), (1, True, True))
             self.assertEqual("counts as shut" in said, aws is None)
 
+    def test_the_page_for_a_tv_is_looked_at_and_an_older_build_without_one_is_well(self):
+        google = "default-src 'none'; script-src 'self' https://www.gstatic.com/cast/sdk/libs/"
+        body = b'<video id="google-player" hidden></video>'
+        good = reply(body=body, Content_Security_Policy=google, X_Robots_Tag="noindex")
+
+        def wrong(answer):
+            self.lines.clear()
+            check_site.check_tv(self.report, SITE, self.get({"/tv": answer}))
+            return len(self.bad())
+        self.assertEqual(wrong(good), 0)
+        self.assertEqual(wrong(reply(404)), 0)
+        self.assertEqual(wrong(reply(500)), 1)
+        self.assertEqual(wrong(reply(body=b'<div id="root">')), 1)
+        # both policies at once, sent as one line or as two: the strict one would stop Google's script
+        self.assertEqual(wrong(reply(body=body, Content_Security_Policy=f"default-src 'none', {google}", X_Robots_Tag="noindex")), 1)
+        good.headers["Content-Security-Policy"] = "default-src 'none'"
+        self.assertEqual(wrong(good), 1)
+
     def test_only_the_apis_own_refusal_counts(self):
         def after(answer):
             self.report.wrong = 0

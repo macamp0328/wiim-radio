@@ -37,18 +37,21 @@ export const DRIFT: readonly (readonly [x: number, y: number])[] = [
   [-4, -6],
 ];
 
+/** On a TV, which may show it all day: the same way round, three times as far. The safe edge has the room. */
+export const TV_DRIFT: typeof DRIFT = DRIFT.map(([x, y]) => [x * 3, y * 3]);
+
 /**
  * The burn-in guard: every two minutes the whole picture (sign, clock, map, words, ticker and key)
- * moves one step round `DRIFT`, so nothing bright sits on the same pixels for hours. It is a guard,
+ * moves one step round `places`, so nothing bright sits on the same pixels for hours. It is a guard,
  * not decoration, so it stays under "reduce motion" (where it moves without gliding).
  */
-export function useDrift(): readonly [x: number, y: number] {
+export function useDrift(places = DRIFT): readonly [x: number, y: number] {
   const [step, setStep] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => setStep((s) => (s + 1) % DRIFT.length), DRIFT_MS);
+    const timer = setInterval(() => setStep((s) => (s + 1) % places.length), DRIFT_MS);
     return () => clearInterval(timer);
-  }, []);
-  return DRIFT[step] ?? [0, 0];
+  }, [places]);
+  return places[step] ?? [0, 0];
 }
 
 /**

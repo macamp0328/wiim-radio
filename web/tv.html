@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#efe2c4" />
+    <title>On Air on a TV</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Google's receiver wants a player of its own, and never gets anything to play (src/tv/link.ts). -->
+    <!-- biome-ignore lint/a11y/useMediaCaption: never shown and never plays; Google's script wants one to hold. -->
+    <video id="google-player" hidden></video>
+    <script type="module" src="/src/tv/main.tsx"></script>
+  </body>
+</html>

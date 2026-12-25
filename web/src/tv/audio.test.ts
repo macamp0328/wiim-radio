@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AudioEvent } from '../api';
+import { createTvAudio, REST_MS, SLOW_MS, SPARE_MS } from './audio';
+
+/** Enough of an audio element. */
+class Speaker {
+  static made: Speaker[] = [];
+  static refuses: DOMException | null = null;
+  preload = '';
+  muted = false;
+  paused = true;
+  ended = false;
+  currentTime = 0;
+  src = '';
+  private heard = new Map<string, () => void>();
+  constructor() {
+    Speaker.made.push(this);
+  }
+  addEventListener(type: string, fn: () => void) {
+    this.heard.set(type, fn);
+  }
+  fire(...types: string[]) {
+    for (const type of types) this.heard.get(type)?.();
+  }
+  getAttribute() {
+    return this.src || null;
+  }
+  removeAttribute() {
+    this.src = '';
+    this.fire('error'); // as a real one may
+  }
+  load() {}
+  play() {
+    this.paused = false;
+    return Speaker.refuses ? Promise.reject(Speaker.refuses) : Promise.resolve();
+  }
+  pause() {
+    this.paused = true;
+    this.fire('pause');
+  }
+}
+
+const URL_A = 'https://a.example/live';
+const at = (n: number) => Speaker.made[n] as Speaker;
+/** How many streams are open: what a station's server would count. */
+const open = () => Speaker.made.filter((s) => s.src).length;
+const loud = () => Speaker.made.filter((s) => s.src && !s.muted && !s.paused).length;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Speaker.made = [];
+  Speaker.refuses = null;
+  vi.stubGlobal('Audio', Speaker);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function playing() {
+  const audio = createTvAudio();
+  const events: AudioEvent[] = [];
+  audio.subscribe((e) => events.push(e));
+  await audio.play(URL_A);
+  at(0).fire('playing');
+  expect(events.splice(0)).toEqual(['playing']);
+  return { audio, events };
+}
+
+describe("the TV's speaker", () => {
+  it('plays one stream, and starts no spare while all is well', async () => {
+    await playing();
+    vi.advanceTimersByTime(SLOW_MS * 10);
+    expect(open()).toBe(1);
+    expect(at(0).muted).toBe(false);
+  });
+
+  it('has a spare going before the sound runs out, and nobody hears the change', async () => {
+    const { events } = await playing();
+    at(0).fire('stalled');
+    expect(open()).toBe(2);
+    expect(at(1)).toMatchObject({ src: URL_A, muted: true, paused: false });
+    at(1).fire('playing');
+    expect(at(1).muted).toBe(true); // the first still has something to play
+    expect(loud()).toBe(1);
+    at(0).fire('waiting');
+    expect(at(1).muted).toBe(false);
+    expect([open(), loud()]).toEqual([1, 1]);
+    expect(events).toEqual(['playing']); // never "waiting"
+  });
+
+  it('takes the spare as soon as it plays when the sound is gone already', async () => {
+    const { events } = await playing();
+    at(0).fire('waiting');
+    expect(events.splice(0)).toEqual(['waiting']);
+    at(1).fire('playing');
+    expect(events).toEqual(['playing']);
+    expect([open(), loud()]).toEqual([1, 1]);
+  });
+
+  it('does it again for the next drop, and the one after', async () => {
+    const { events } = await playing();
+    for (let n = 0; n < 5; n++) {
+      at(n).fire('stalled');
+      at(n + 1).fire('playing');
+      at(n).fire('waiting');
+    }
+    expect(Speaker.made).toHaveLength(6);
+    expect(events).toEqual(Array(5).fill('playing'));
+    expect([open(), loud()]).toEqual([1, 1]);
+  });
+
+  it('lets go of a spare nobody needed, and leaves the station in peace for a while', async () => {
+    await playing();
+    at(0).fire('stalled');
+    at(1).fire('playing');
+    vi.advanceTimersByTime(SPARE_MS);
+    expect(open()).toBe(1);
+    at(0).fire('stalled');
+    expect(open()).toBe(1);
+    vi.advanceTimersByTime(REST_MS);
+    at(0).fire('stalled');
+    expect(open()).toBe(2);
+  });
+
+  it('but a sound that ran out gets one at any time', async () => {
+    await playing();
+    at(0).fire('stalled');
+    vi.advanceTimersByTime(SPARE_MS);
+    at(0).fire('waiting');
+    expect(open()).toBe(2);
+  });
+
+  it.each(['error', 'ended'])(
+    'brings the sound back after %s, and says so only if it cannot',
+    async (how) => {
+      const { events } = await playing();
+      at(0).fire(how);
+      expect(events.splice(0)).toEqual(['waiting']);
+      at(1).fire('playing');
+      expect(events.splice(0)).toEqual(['playing']);
+      at(1).fire(how);
+      at(2).fire('error');
+      expect(events).toEqual(['waiting', 'error']);
+    },
+  );
+
+  it('a spare that fails is no news while the first one plays', async () => {
+    const { events } = await playing();
+    at(0).fire('stalled');
+    at(1).fire('error');
+    expect(events).toEqual([]);
+    expect([open(), loud()]).toEqual([1, 1]);
+  });
+
+  it('gives a station that is slow to start a second try, and the first to sound wins', async () => {
+    for (const winner of [0, 1]) {
+      Speaker.made = [];
+      const audio = createTvAudio();
+      await audio.play(URL_A);
+      vi.advanceTimersByTime(SLOW_MS - 1);
+      expect(open()).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(open()).toBe(2);
+      at(winner).fire('playing');
+      expect(at(winner)).toMatchObject({ src: URL_A, muted: false });
+      expect([open(), loud()]).toEqual([1, 1]);
+      audio.stop();
+    }
+  });
+
+  it('a new station silences the old one and its spare at once', async () => {
+    const { audio, events } = await playing();
+    at(0).fire('stalled');
+    await audio.play('https://b.example/live');
+    expect(Speaker.made.filter((s) => s.src).map((s) => s.src)).toEqual(['https://b.example/live']);
+    at(0).fire('playing', 'waiting', 'error', 'ended', 'pause');
+    at(1).fire('playing');
+    expect(events).toEqual([]);
+  });
+
+  it.each(['stop', 'pause'] as const)('%s ends every stream it does not need', async (how) => {
+    const { audio, events } = await playing();
+    at(0).fire('stalled');
+    at(1).fire('playing');
+    audio[how]();
+    vi.advanceTimersByTime(SLOW_MS * 10);
+    expect(loud()).toBe(0);
+    expect(open()).toBe(how === 'pause' ? 1 : 0);
+    expect(events).toEqual(how === 'pause' ? ['paused'] : []);
+  });
+
+  it('passes on a "no" from the browser, and lets the stream itself say any other', async () => {
+    const audio = createTvAudio();
+    Speaker.refuses = new DOMException('no', 'NotAllowedError');
+    await expect(audio.play(URL_A)).rejects.toThrow('no');
+    Speaker.refuses = new DOMException('no', 'NotSupportedError');
+    await expect(audio.play(URL_A)).resolves.toBeUndefined();
+  });
+
+  it('knows how much was lost of the stream that is heard now', async () => {
+    const { audio } = await playing();
+    vi.advanceTimersByTime(10_000);
+    at(0).currentTime = 8;
+    expect(audio.late()).toBeCloseTo(2);
+    at(0).fire('waiting');
+    vi.advanceTimersByTime(3000);
+    at(1).currentTime = 2;
+    at(1).fire('playing');
+    expect(audio.late()).toBeCloseTo(1);
+  });
+});

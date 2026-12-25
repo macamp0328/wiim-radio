@@ -3,6 +3,9 @@
 // anything but a phone, by itself when idle (`ScreensaverWatch`, which the shell mounts). It fills
 // whatever window it is in, phone or wide.
 //
+// It is also what a TV shows while a phone casts to it (`src/tv`, #334): there is nothing to press
+// there, so it takes no keys and has no way back.
+//
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
 // and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
@@ -26,7 +29,7 @@ import { returnAddress } from './idle';
 import './screensaver.css';
 import { Stage } from './Stage';
 import { Ticker } from './Ticker';
-import { useDeviceClock, useDrift, useWakeLock } from './timers';
+import { DRIFT, TV_DRIFT, useDeviceClock, useDrift, useWakeLock } from './timers';
 import { behind, ringStyle, tickerItems, titleSize } from './words';
 
 export { IDLE_MS, ScreensaverWatch } from './idle';
@@ -55,7 +58,18 @@ function moveFocus(root: HTMLElement, step: number): void {
   stops[(from + step + stops.length) % stops.length]?.focus();
 }
 
+/** What a TV's page knows better than this one: its remote is a phone, and it holds a failed station. */
+export interface TvLook {
+  /** The station on hand, also when it makes no sound. */
+  station: StationRow | null;
+  /** In place of this screen's own words. */
+  title?: string;
+  hint?: string;
+}
+
 export interface ScreensaverProps {
+  /** On a TV: nothing to press, the edge a TV may cut kept clear, and these words. */
+  tv?: TvLook;
   /** Only draw it (the bench): no keys or taps taken over, no wake lock, no way back. */
   preview?: boolean;
   /** Hold everything that moves. Default: follow "reduce motion". */
@@ -175,9 +189,11 @@ function Pill({ row }: { row: StationRow }) {
   );
 }
 
-export default function Screensaver({ preview = false, still }: ScreensaverProps) {
+export default function Screensaver({ preview = false, still, tv }: ScreensaverProps) {
   const reduced = useReducedMotion();
   const held = still ?? reduced;
+  /** Somebody may touch it or press a key. */
+  const inHand = !preview && !tv;
   const { onAir, tuning: motion } = useTunedOnAir();
   const {
     stations,
@@ -193,26 +209,27 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   } = onAir;
   const now = useServerClock(5000);
   const deviceNow = useDeviceClock();
-  const [x, y] = useDrift();
+  const [x, y] = useDrift(tv ? TV_DRIFT : DRIFT);
   // The corner Stop (#237) is outside this screen's box: it takes the same small steps from here,
   // held still or not (holding still stops the glide, not the steps).
   useEffect(() => {
-    if (preview) return;
+    if (!inHand) return;
     const root = document.documentElement.style;
     root.setProperty('--saver-drift', `${x}px ${y}px`);
     return () => {
       root.removeProperty('--saver-drift');
     };
-  }, [preview, x, y]);
-  useWakeLock(!preview);
-  const leaving = useLeaving(preview);
+  }, [inHand, x, y]);
+  useWakeLock(inHand);
+  const leaving = useLeaving(!inHand);
 
   // A station waiting for its first tap (#297) is not on this screen's stage.
-  const playing = latched && sounds(latched) ? latched : null;
+  // Nor, on a TV that has something else to say, is one that is held without a sound.
+  const playing = latched && sounds(latched) && !tv?.title ? latched : null;
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const to = soundWord(place);
+  const to = tv ? 'TV' : soundWord(place);
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -233,20 +250,24 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
   };
 
   const by = onNow ? behind(onNow, now) : null;
-  const title = tuned
-    ? 'Tuning in'
-    : onNow
-      ? (onNow.title ?? onNow.note ?? 'On air')
-      : stations.length
-        ? 'Nothing on air'
-        : ready && connection === 'down'
-          ? publicSite
-            ? UNREACHABLE
-            : 'Dashboard server not reachable'
-          : 'Loading';
+  const title =
+    tv?.title ??
+    (tuned
+      ? 'Tuning in'
+      : onNow
+        ? (onNow.title ?? onNow.note ?? 'On air')
+        : stations.length
+          ? 'Nothing on air'
+          : ready && connection === 'down'
+            ? publicSite
+              ? UNREACHABLE
+              : 'Dashboard server not reachable'
+            : 'Loading');
   // Under the title: the artist, in the pen since it is a person, or else how to begin.
   const artist = !tuned && onNow && isSong(onNow) ? (onNow.artist ?? '') : '';
-  const hint = !tuned && !onNow && stations.length ? 'Tap a face to bring a station in' : '';
+  const tap = !tuned && !onNow && stations.length ? 'Tap a face to bring a station in' : '';
+  const hint = tv ? (tv.hint ?? '') : tap;
+  const shown = tv ? tv.station : focus;
 
   const clock = new Date(deviceNow);
 
@@ -258,6 +279,8 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
       data-covering={preview ? undefined : 'true'}
       data-still={held ? 'true' : undefined}
       data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
+      data-tv={tv ? 'true' : undefined}
+      inert={Boolean(tv)}
       style={ringStyle(focus?.look?.hue ?? null)}
       {...leaving}
     >
@@ -284,7 +307,7 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
         />
 
         <div className="saver-words">
-          {focus ? <Pill row={focus} /> : null}
+          {shown ? <Pill row={shown} /> : null}
           <p className="saver-title" data-size={titleSize(title)}>
             <span>{title}</span>
           </p>
@@ -312,7 +335,9 @@ export default function Screensaver({ preview = false, still }: ScreensaverProps
           }}
         />
 
-        <Key className="saver-back">{backLabel(preview ? null : returnAddress())}</Key>
+        {tv ? null : (
+          <Key className="saver-back">{backLabel(preview ? null : returnAddress())}</Key>
+        )}
       </div>
     </div>
   );

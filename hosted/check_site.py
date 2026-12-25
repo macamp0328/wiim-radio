@@ -150,10 +150,25 @@ def check_page(report: Report, site: str, get: Fetch = fetch) -> None:
     missing = get(f"{site}/assets/missing.js")
     report.line(missing.status == 404 and "immutable" not in missing.headers.get("Cache-Control", ""),
                 "a file that is not there is a 404 that nobody keeps", f"status {missing.status}")
+    check_tv(report, site, get)
     if site.startswith("https://"):
         plain = get(f"http://{urlsplit(site).netloc}/")
         report.line(plain.status in (301, 307, 308) and plain.headers.get("Location", "").startswith("https://"),
                     "http leads to https", f"status {plain.status}; turn on Always Use HTTPS in Cloudflare")
+
+
+def check_tv(report: Report, site: str, get: Fetch = fetch) -> None:
+    """The page a TV opens when somebody casts to it (#334). A build from before it, put back, has none: that is well."""
+    page = get(f"{site}/tv")
+    if page.status == 404:
+        report.say("       (this build has no page for a TV)")
+        return
+    if not report.line(page.status == 200 and b'id="google-player"' in page.body, "the TV's page answers", f"status {page.status}"):
+        return
+    policy = page.headers.get_all("Content-Security-Policy") or []
+    report.line(len(policy) == 1 and policy[0].count("default-src") == 1 and "https://www.gstatic.com/cast/" in policy[0],
+                "it may run Google's Cast script, and has no second policy that forbids it", "; ".join(policy) or "no policy")
+    report.line("noindex" in page.headers.get("X-Robots-Tag", ""), "no search engine lists it")
 
 
 # what else a listener's page reads, and what a visitor could make up. A proxy that let the headers through would send a

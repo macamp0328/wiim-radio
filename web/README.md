@@ -33,7 +33,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
-| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. |
+| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. A second pass (`--mode tv`) adds the TV's page, `tv.html` (see "The TV's page"). |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
 `python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
@@ -49,6 +49,7 @@ src/api/         types, client, store, sample data (see "The data layer")       
 src/features/    one folder per piece (below)
 functions/       the public site's proxy, a Cloudflare Pages Function (hosted/README.md, "The proxy")
 hosted/          files only the public site's build has: _headers, _routes.json, 404.html
+src/tv/          the page a TV opens when somebody casts to it (see "The TV's page")     -> #334
 src/bench/       a page that shows one piece at a time, in each of its states
 ```
 
@@ -96,6 +97,23 @@ all of them now; a feature never edits `src/shell`.
 
 An address nobody declared shows the deck. `#/youtube`, the set-up screen that was taken out
 (#192), still opens Saved songs for an old bookmark. The list lives in `src/shell/routes.ts`.
+
+## The TV's page
+
+`/tv` on the public site (`tv.html`, `src/tv/`, #334) is what a TV opens when somebody casts On Air to it: the
+screensaver, with the phone as the remote. Nothing links to it yet, and any browser that is not a Cast device is sent
+to the front page before Google is asked for anything. The Mac's build has no such page.
+
+| File | What it does |
+| --- | --- |
+| `link.ts` | Google's receiver script behind a small interface, and a pretend one |
+| `desk.ts` | Takes in what the phones want, has the store play it, and tells them how it is. The rules of the messages are in `src/api/castMessages.ts`, which both ends import |
+| `audio.ts` | The TV's speaker: at the first sign of a stream running dry it starts a silent spare, which takes over |
+| `words.ts` | What the screen says when nothing sounds |
+| `together.test.ts` | A real phone store and a real TV desk over a line that loses, delays and reorders |
+
+The store is the ordinary one with a memory for nothing, so the TV never starts a station by itself. With no phone and
+no sound the page closes itself after 30 minutes. To see its looks: `#/bench/screensaver`, "On a TV".
 
 ## The slots: what the shell mounts, and from where
 
