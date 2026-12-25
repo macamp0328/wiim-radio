@@ -2,7 +2,7 @@
 
 ## To choose by
 
-New music with Nashville in it: indie, soul and hip-hop from the city's own artists among the rest.
+New indie, soul and hip-hop, with Nashville's own artists in the mix.
 
 ## The longer read
 

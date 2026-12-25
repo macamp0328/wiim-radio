@@ -164,6 +164,9 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
         <div ref={paper}>
           <ChooseLine station={name} line={line} onTurn={() => flip('story')} />
         </div>
+      ) : shows && !ready && !station ? (
+        // Its room, before the answer that says whose line it is: the paper should not grow.
+        <div className="last10-choose" aria-hidden="true" />
       ) : null}
       {/* Always in the page, so a screen reader hears it change. Not role="status": the shell's
           one toast owns that role. */}

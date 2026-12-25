@@ -14,12 +14,12 @@ const story: Story = {
     {
       head: 'How it got here',
       words:
-        'For years Austin\'s public station, KUT, carried music and news on one dial position. In 2012 the university\'s regents agreed to buy 98.9, and on 2 January 2013 KUTX started there, opening with Willie Nelson\'s "Bloody Mary Morning". KUT kept the news; the music moved next door.',
+        "For years Austin's public station, KUT, carried music and news on one dial position. In 2012 the university's regents agreed to buy 98.9, and on 2 January 2013 KUTX started there, opening with Willie Nelson's \"Bloody Mary Morning\". KUT kept the news; the music moved next door.",
     },
     {
       head: 'Who runs it and who pays',
       words:
-        "It is part of the university, sharing its membership with KUT. The two say they are entirely community supported: monthly members, single gifts and business sponsors. They lost about 1.2 million dollars between them when federal money for public broadcasting ended in 2025.",
+        'It is part of the university, sharing its membership with KUT. The two say they are entirely community supported: monthly members, single gifts and business sponsors. They lost about 1.2 million dollars between them when federal money for public broadcasting ended in 2025.',
     },
     {
       head: 'What makes it sound like itself',

@@ -14,7 +14,7 @@ const story: Story = {
     {
       head: 'How it got here',
       words:
-        'The frequency has had three lives. From 1971 it was WRVU, the student station of Vanderbilt University. Vanderbilt sold it over public protest, and Nashville Public Radio paid 3.35 million dollars for it and made it a classical station. In 2020 the classical music moved to an HD channel, and on 30 November that year 91.1 came back as WNXP, short for Nashville\'s music experience.',
+        "The frequency has had three lives. From 1971 it was WRVU, the student station of Vanderbilt University. Vanderbilt sold it over public protest, and Nashville Public Radio paid 3.35 million dollars for it and made it a classical station. In 2020 the classical music moved to an HD channel, and on 30 November that year 91.1 came back as WNXP, short for Nashville's music experience.",
     },
     {
       head: 'Who runs it and who pays',

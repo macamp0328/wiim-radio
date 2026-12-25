@@ -38,14 +38,11 @@ const story: Story = {
     },
     {
       head: 'A thing to know',
-      words:
-        'WXYC turns fifty in 2027 and plans to mark it from 15 to 17 October.',
+      words: 'WXYC turns fifty in 2027 and plans to mark it from 15 to 17 October.',
     },
   ],
   people: [],
-  links: [
-    { words: 'wxyc.org', href: 'https://wxyc.org' },
-  ],
+  links: [{ words: 'wxyc.org', href: 'https://wxyc.org' }],
 };
 
 export default story;

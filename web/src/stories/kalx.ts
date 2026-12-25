@@ -14,7 +14,7 @@ const story: Story = {
     {
       head: 'How it got here',
       words:
-        'It started in 1962 as Radio KAL, sent over wires to the university\'s dormitories by a group of students that included Marshall Reed and Jim Welsh, and at first played classical music four hours a day, Sunday to Thursday. It reached FM on 3 October 1967 with 10 watts. It spent some time off the air in the 1970s, and reached 500 watts in the early 1980s. When the campus went remote in March 2020, shows were recorded at home and sent in; by 2022 it was almost all live from the studio again, with bands playing there.',
+        "It started in 1962 as Radio KAL, sent over wires to the university's dormitories by a group of students that included Marshall Reed and Jim Welsh, and at first played classical music four hours a day, Sunday to Thursday. It reached FM on 3 October 1967 with 10 watts. It spent some time off the air in the 1970s, and reached 500 watts in the early 1980s. When the campus went remote in March 2020, shows were recorded at home and sent in; by 2022 it was almost all live from the studio again, with bands playing there.",
     },
     {
       head: 'Who runs it and who pays',

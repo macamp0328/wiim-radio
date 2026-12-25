@@ -28,9 +28,7 @@ const story: Story = {
     },
   ],
   people: [],
-  links: [
-    { words: '1045davefm.com', href: 'https://1045davefm.com/' },
-  ],
+  links: [{ words: '1045davefm.com', href: 'https://1045davefm.com/' }],
 };
 
 export default story;

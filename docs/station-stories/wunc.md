@@ -2,7 +2,7 @@
 
 ## To choose by
 
-North Carolina news and talk from NPR and its own newsroom, with folk music on weekend nights.
+NPR and North Carolina news and talk, with folk music on weekend nights.
 
 ## The longer read
 

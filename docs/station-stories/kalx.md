@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Freeform from Berkeley: students and neighbours, a different DJ every few hours, anything next to anything.
+Freeform from Berkeley: a new DJ every few hours, anything beside anything.
 
 ## The longer read
 

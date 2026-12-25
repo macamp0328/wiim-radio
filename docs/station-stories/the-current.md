@@ -2,7 +2,7 @@
 
 ## To choose by
 
-New and older indie with a lot of Minnesota in it, on hosted shows with a shared playlist.
+Indie with plenty of Minnesota, from hosts working with a shared playlist.
 
 ## The longer read
 

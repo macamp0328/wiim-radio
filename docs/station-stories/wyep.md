@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Rock and songwriters through the day, then blues, bluegrass, dub and records on vinyl.
+Rock and songwriters by day; blues, bluegrass, dub and vinyl after.
 
 ## The longer read
 

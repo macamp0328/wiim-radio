@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Chicago's classical station since 1951, with opera, folk on Saturdays and Studs Terkel's old talks.
+Chicago classical since 1951, with opera, Saturday folk and old Studs Terkel.
 
 ## The longer read
 

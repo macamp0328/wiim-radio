@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Songwriters, roots and rock old and new, long interviews, and the home of World Cafe.
+Songwriters, roots and rock, long interviews, and the home of World Cafe.
 
 ## The longer read
 

@@ -24,7 +24,7 @@ const story: Story = {
     {
       head: 'What makes it sound like itself',
       words:
-        'It is the one station on this dial that is mainly hip-hop and R&B, run the public radio way. From the start it set out to give independent local artists airtime they might not get elsewhere, and to take requests: in 2021 its general manager, Nikki Swarn, said a requested song does get played. Its hosts then included DJ Dif\'Rent, Amerykah Jones, Unique, DJ Bella Scratch and Maleman, with a Sunday morning gospel show from Kyle Speller, the Denver Nuggets\' arena announcer. That list is nearly six years old, so take it as history. Nobody we have read says who chooses the rest of the songs.',
+        "It is the one station on this dial that is mainly hip-hop and R&B, run the public radio way. From the start it set out to give independent local artists airtime they might not get elsewhere, and to take requests: in 2021 its general manager, Nikki Swarn, said a requested song does get played. Its hosts then included DJ Dif'Rent, Amerykah Jones, Unique, DJ Bella Scratch and Maleman, with a Sunday morning gospel show from Kyle Speller, the Denver Nuggets' arena announcer. That list is nearly six years old, so take it as history. Nobody we have read says who chooses the rest of the songs.",
     },
     {
       head: 'A thing to know',

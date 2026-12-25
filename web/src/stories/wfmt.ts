@@ -42,9 +42,7 @@ const story: Story = {
     'Candice Agree, lead host since summer 2026.',
     'Studs Terkel, in repeats on Friday nights: more than a thousand of the tapes are digitised.',
   ],
-  links: [
-    { words: 'wfmt.com', href: 'https://www.wfmt.com' },
-  ],
+  links: [{ words: 'wfmt.com', href: 'https://www.wfmt.com' }],
 };
 
 export default story;

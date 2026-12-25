@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Columbia's student station: jazz in great depth, whole days given to one musician, and much besides.
+Columbia's students: deep jazz, whole days for one musician, and more.
 
 ## The longer read
 

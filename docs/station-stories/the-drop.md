@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Hip-hop and R&B from Denver public media, commercial free, with room for local artists and your requests.
+Hip-hop and R&B from Denver public media, with no commercials.
 
 ## The longer read
 

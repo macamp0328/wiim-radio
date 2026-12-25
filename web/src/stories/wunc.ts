@@ -24,7 +24,7 @@ const story: Story = {
     {
       head: 'What makes it sound like itself',
       words:
-        "This is the talking station among these. Most of the week is news: Morning Edition, All Things Considered, Fresh Air, the BBC, and reporting from its own newsroom, which also leads a project on military life and veterans. Then on Friday, Saturday and Sunday nights the talk gives way to Back Porch Music, acoustic and folk music from old-time players of the 1920s and 1930s to songwriters working now, with Celtic and blues along the way.",
+        'This is the talking station among these. Most of the week is news: Morning Edition, All Things Considered, Fresh Air, the BBC, and reporting from its own newsroom, which also leads a project on military life and veterans. Then on Friday, Saturday and Sunday nights the talk gives way to Back Porch Music, acoustic and folk music from old-time players of the 1920s and 1930s to songwriters working now, with Celtic and blues along the way.',
     },
     {
       head: 'A thing to know',

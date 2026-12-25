@@ -2,7 +2,7 @@
 
 ## To choose by
 
-Freeform college radio from a Los Angeles bluff: punk, noise and indie, and whole weekends of salsa.
+Freeform college radio: punk, noise and indie, and weekends of salsa.
 
 ## The longer read
 
