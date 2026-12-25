@@ -54,7 +54,7 @@ class PreflightTests(unittest.TestCase):
             "        self.assertTrue(os.path.exists('runtests.py'))\n")
         git(self.repo, "add", "runtests.py", "tests/test_other.py")
         self.assertEqual(service.preflight(self.commit("self.assertTrue(True)")), (True, ""))
-        self.assertEqual(service.preflight(self.commit("self.fail('no')")), (False, "FAILED in tests/test_it.py (test_it)"))
+        self.assertEqual(service.preflight(self.commit("self.fail('no')")), (False, "FAILED in tests/test_it.py: test_it"))
 
     def test_the_parallel_runner_is_what_ran(self):
         seen = self.repo.parent / "seen"

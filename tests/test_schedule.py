@@ -813,6 +813,7 @@ class PageWithNoWeekTests(unittest.TestCase):
 
     def test_the_error_says_what_came_instead(self):
         for page, said in (("<html><title>Just a\n moment...</title></html>", '(45 characters, titled "Just a moment...")'),
+                           ("<title>KXLU \u2014 Home</title>", 'titled "KXLU - Home"'),      # the Status screen shows it
                            ("", "(0 characters, with no title)")):
             for guide, fetch in self.WEEKS.items():
                 with self.subTest(guide=guide, page=page), \

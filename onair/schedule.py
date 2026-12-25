@@ -451,7 +451,7 @@ def _week_on(url: str, parse: Callable[[str], Any]) -> Any:
     found = parse(page)
     if not (found[0] if isinstance(found, tuple) else found):
         title = re.search(r"(?is)<title[^>]*>(.{0,300}?)</title>", page)
-        named = f'titled "{_text(title.group(1))[:60]}"' if title else "with no title"
+        named = f'titled "{_text(title.group(1)).replace("\u2014", "-")[:60]}"' if title else "with no title"
         raise NoShows(f"no schedule on the page that came ({len(page)} characters, {named})")
     return found
 
