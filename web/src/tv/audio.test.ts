@@ -12,6 +12,11 @@ class Speaker {
   paused = true;
   ended = false;
   currentTime = 0;
+  /** Where what is ready to play ends, or none told. */
+  end: number | null = null;
+  get buffered() {
+    return { length: this.end === null ? 0 : 1, end: () => this.end };
+  }
   src = '';
   private heard = new Map<string, () => void>();
   constructor() {
@@ -106,12 +111,81 @@ describe("the TV's speaker", () => {
     expect(audio.trail().join()).toMatch(/1 main stalled.*2 main takes over in time/);
   });
 
+  /** The stream plays on for so long, and its line brings more or does not. */
+  const goesOn = (n: number, ms: number, line: 'flows' | 'gone') => {
+    for (let t = 0; t < ms; t += 100) {
+      at(n).currentTime += 0.1;
+      if (line === 'flows') at(n).end = at(n).currentTime + 2.3;
+      vi.advanceTimersByTime(100);
+    }
+  };
+
+  it('sees the sound draining away, and changes over before it is gone, with no word from the browser', async () => {
+    const { audio, events } = await playing();
+    goesOn(0, 60_000, 'flows');
+    expect(open()).toBe(1);
+    goesOn(0, 700, 'gone');
+    expect(open()).toBe(2);
+    at(1).fire('playing');
+    goesOn(0, 700, 'gone');
+    expect(at(1).muted).toBe(true); // there is enough left
+    goesOn(0, 600, 'gone');
+    expect(at(1).muted).toBe(false);
+    vi.advanceTimersByTime(FADE_MS);
+    expect([open(), loud()]).toEqual([1, 1]);
+    expect(events).toEqual(['playing']);
+    expect(audio.trail().join()).toMatch(/main drains.*takes over in time/);
+  });
+
+  it('asks once in a quiet spell when the station refuses a second stream', async () => {
+    const { events } = await playing();
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    at(1).fire('error');
+    goesOn(0, 1300, 'gone');
+    expect(Speaker.made).toHaveLength(2);
+    at(0).fire('waiting'); // and once more when the sound is gone
+    expect(Speaker.made).toHaveLength(3);
+    expect(events).toEqual(['waiting']);
+  });
+
+  it('asks again in the next quiet spell', async () => {
+    await playing();
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    at(1).fire('error');
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    expect(Speaker.made).toHaveLength(3);
+  });
+
+  it('is not troubled by a line that brings its sound in lumps', async () => {
+    await playing();
+    for (let n = 0; n < 50; n++) {
+      goesOn(0, 100, 'flows');
+      goesOn(0, 400, 'gone');
+    }
+    expect(Speaker.made).toHaveLength(1);
+  });
+
   it('or as soon as the second one plays, if that is later', async () => {
     await playing();
     at(0).fire('stalled');
     vi.advanceTimersByTime(GONE_MS);
     expect(loud()).toBe(1);
     at(1).fire('playing');
+    expect(at(1).muted).toBe(false);
+  });
+
+  it('keeps a spare whose time is up while the line is in doubt', async () => {
+    await playing();
+    at(0).fire('stalled');
+    at(1).fire('playing');
+    at(0).fire('progress');
+    vi.advanceTimersByTime(SPARE_MS - 1000);
+    at(0).fire('stalled');
+    vi.advanceTimersByTime(GONE_MS);
+    expect(Speaker.made).toHaveLength(2);
     expect(at(1).muted).toBe(false);
   });
 
