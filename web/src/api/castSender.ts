@@ -5,7 +5,8 @@
 // Nothing is asked of Google until `choose` (the listener's tap) or `rejoin` (this tab was casting a
 // moment ago): making a sender loads nothing.
 //
-// Not tried on a real TV yet, so taken from Google's documents alone: that a reloaded page may join
+// Choosing a TV and speaking to it work on a real one. Still from Google's documents and its script
+// alone, not seen on a phone: that a reloaded page may join
 // its session again by id, what a second phone finds, and `SessionStatus` telling a line that dropped
 // from a session that ended. The machine has a way out where any of them turns out otherwise.
 import type { SenderEvent } from './castMachine';
@@ -14,8 +15,11 @@ import { CAST_CHANNEL, type PhoneMessage, readTvState } from './castMessages';
 export interface CastSender {
   /** Load Google's script if it is not there, then open Chrome's list of TVs. */
   choose(attempt: number): void;
-  /** Find the TV again: the session in hand, or the one with this id. */
-  rejoin(attempt: number, session: string | null): void;
+  /**
+   * Find the TV again: the session in hand, or the one with this id. `again`: that did not do it, so
+   * a new line is asked for, beside the one in hand.
+   */
+  rejoin(attempt: number, session: string | null, again?: boolean): void;
   /** Say something to the TV. It may never arrive. */
   send(message: PhoneMessage): void;
   /** Let go of the TV, if that try has one. `close` ends the TV's page too. */
@@ -91,6 +95,8 @@ export function createGoogleSender(
   let context: GoogleContext | null = null;
   /** The session in hand, and the try it belongs to. */
   let held: { attempt: number; session: GoogleSession } | null = null;
+  /** The session in hand would not take a word: its line is gone, whatever it says itself. */
+  let dead = false;
 
   function scriptIs(there: boolean): void {
     const then = waiting;
@@ -142,6 +148,7 @@ export function createGoogleSender(
       });
     }
     held = { attempt, session };
+    dead = false;
     emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
   }
 
@@ -196,20 +203,31 @@ export function createGoogleSender(
         else void openList(attempt, context);
       });
     },
-    rejoin(attempt, session) {
+    rejoin(attempt, session, again = false) {
       asked = attempt;
-      if (held && context?.getCurrentSession() === held.session) {
+      // On Android the line can go while the browser is in the background, with no word of it: then
+      // the session is still in hand, and speaking to it is in vain. Google's framework does not
+      // always report a new one either, so it is looked for here too. A line may also come back by
+      // itself, so the one in hand is spoken to again as well.
+      const current = context?.getCurrentSession();
+      if (current) {
+        const doubtful = current === held?.session && (again || dead);
         take(attempt);
-        return;
+        if (!doubtful) return;
       }
-      if (!session) return;
+      // Not while the script is still on its way from the try before.
+      if (!session || (again && waiting.length)) return;
       load((there) => {
         if (there && attempt === asked) win.chrome?.cast?.requestSessionById?.(session);
       });
     },
     send(message) {
       // What does not arrive is said again until the TV answers.
-      held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+      try {
+        held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+      } catch {
+        dead = true; // a closed line throws at once
+      }
     },
     leave(attempt, close) {
       if (attempt === asked) {

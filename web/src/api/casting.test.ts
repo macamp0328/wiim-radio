@@ -137,7 +137,7 @@ function pretendTv(options: { line?: Line; tunes?: () => TvState['status'] } = {
 type PretendTv = ReturnType<typeof pretendTv>;
 
 /** A sender that reaches the pretend TV, choosing it at once. */
-function wire(tv: PretendTv): SampleSender {
+function wire(tv: PretendTv, finds: () => boolean = () => true): SampleSender {
   const sender = createSampleSender({
     onSend: (message) => {
       if (joined) tv.line(() => tv.take(message));
@@ -162,7 +162,7 @@ function wire(tv: PretendTv): SampleSender {
     },
     rejoin(attempt, session) {
       sender.rejoin(attempt, session);
-      setTimeout(() => tv.running && join(attempt), 100);
+      if (finds()) setTimeout(() => tv.running && join(attempt), 100);
     },
     leave(attempt, close) {
       sender.leave(attempt, close);
@@ -415,6 +415,25 @@ describe('casting, on a good line', () => {
     see(true);
     await wait(500);
     expect(p.view().cast).toMatchObject({ phase: 'on', status: 'playing' });
+  });
+
+  it('comes back from the background to a TV that takes a few tries to find', async () => {
+    const tv = pretendTv();
+    let tries = 0;
+    const sender = wire(tv, () => ++tries > 4);
+    const p = await casting('KEXP', { sender });
+    see(false);
+    sender.emit({ type: 'lost', attempt: 1 }); // Android took the line away
+    await wait(60_000);
+    expect(p.view().place).toBe('tv');
+    see(true);
+    await wait(2000);
+    expect(p.view().cast.phase).toBe('reconnecting');
+    await wait(15_000);
+    expect(p.view().cast).toMatchObject({ phase: 'on', status: 'playing' });
+    const found = tries;
+    await wait(60_000);
+    expect(tries).toBe(found); // and then it stops looking
   });
 
   it('a TV that is gone is given up, with the last tapped station held', async () => {

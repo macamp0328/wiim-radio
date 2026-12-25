@@ -22,6 +22,7 @@ const STATE = {
 /** A window before and after Google's script has run in it. */
 function setUp() {
   const active = { isActive: true };
+  const line = { closed: false };
   const win: CastWindow = { document, navigator: { userActivation: active } };
   const log: string[] = [];
   let changed: (event: { sessionState: string }) => void = () => {};
@@ -41,6 +42,7 @@ function setUp() {
         hear = listener;
       },
       sendMessage: (channel: string, message: object) => {
+        if (line.closed) throw new Error('InvalidStateError');
         log.push(`send ${channel === CAST_CHANNEL} ${JSON.stringify(message)}`);
         return Promise.reject('channel_error'); // never the page's trouble
       },
@@ -76,6 +78,12 @@ function setUp() {
     types: () => said.map((e) => `${e.type} ${e.attempt}`),
     log,
     active,
+    line,
+    /** Google's framework has a new session, and says nothing of it. */
+    quietly(id = 's1') {
+      session = makeSession(id);
+      return session;
+    },
     win,
     scripts: () => [...document.querySelectorAll('script')],
     /** The script has run. */
@@ -261,6 +269,41 @@ describe('a session', () => {
     g.sender.rejoin(1, 's1');
     expect(g.types().at(-1)).toBe('connected 1');
     expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
+  });
+
+  it('still there but not answering is asked for afresh', async () => {
+    const g = await connected();
+    g.sender.rejoin(1, 's1');
+    g.sender.rejoin(1, 's1', true);
+    expect(g.log.at(-1)).toBe('by id s1');
+    // The framework may not report the new one: the next look finds it, and it is heard.
+    const fresh = g.quietly();
+    g.sender.rejoin(1, 's1', true);
+    fresh.say(STATE);
+    expect(g.types().slice(-2)).toEqual(['connected 1', 'said 1']);
+  });
+
+  it('with a closed line throws nothing, and is asked for afresh at once', async () => {
+    const g = await connected();
+    g.line.closed = true;
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
+    g.sender.rejoin(1, 's1');
+    expect(g.log.at(-1)).toBe('by id s1');
+    // The very same one may come back to life: it is spoken to again, and heard.
+    g.line.closed = false;
+    g.sender.rejoin(1, 's1', true);
+    expect(g.types().at(-1)).toBe('connected 1');
+    g.session.say(STATE);
+    expect(g.types().at(-1)).toBe('said 1');
+  });
+
+  it('looked for before the script has come is asked for once', () => {
+    const g = setUp();
+    g.sender.rejoin(1, 's1');
+    g.sender.rejoin(1, 's1', true);
+    g.sender.rejoin(1, 's1', true);
+    g.arrive();
+    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
   });
 });
 

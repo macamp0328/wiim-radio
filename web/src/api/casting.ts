@@ -9,6 +9,7 @@ import {
   type CastStep,
   castOff,
   castStep,
+  FIND_AGAIN_MS,
   type Here,
   isAway,
   markOf,
@@ -124,6 +125,7 @@ export function createCasting(options: CastOptions, radio: Radio): Casting {
   let waiting: number | null = null;
   let sayTimer: ReturnType<typeof setInterval> | undefined;
   let saying = '';
+  let findTimer: ReturnType<typeof setInterval> | undefined;
   let markedAt = 0;
   let marked = '';
 
@@ -135,6 +137,16 @@ export function createCasting(options: CastOptions, radio: Radio): Casting {
     if (wait) {
       waitTimer = setTimeout(() => void tell({ type: 'timeout', id: wait.id }), wait.ms);
     }
+  }
+
+  /** One try to find the TV again can go astray without a word, so while it is looked for it is tried again. */
+  function find(): void {
+    const looking = state.phase === 'reconnecting' && !state.asleep;
+    if (looking === (findTimer !== undefined)) return;
+    clearInterval(findTimer);
+    findTimer = looking
+      ? setInterval(() => sender.rejoin(state.attempt, state.session, true), FIND_AGAIN_MS)
+      : undefined;
   }
 
   /** Say what is due: now if it is news, and again until it is answered. */
@@ -202,6 +214,7 @@ export function createCasting(options: CastOptions, radio: Radio): Casting {
         state = step.state;
         if (state !== before) {
           wait();
+          find();
           say();
           writeMark();
           if (isAway(state) !== isAway(before) || state.tv !== before.tv) {
@@ -236,11 +249,13 @@ export function createCasting(options: CastOptions, radio: Radio): Casting {
       document.addEventListener('visibilitychange', onVisible);
       if (!mark && kept() !== null) keep(null); // too old
       wait();
+      find();
       for (const effect of first.effects) void run(effect);
     },
     close() {
       clearTimeout(waitTimer);
       clearInterval(sayTimer);
+      clearInterval(findTimer);
       document.removeEventListener('visibilitychange', onVisible);
       unlisten();
     },
