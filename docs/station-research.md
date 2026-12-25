@@ -412,7 +412,12 @@ Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd
 *Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
 cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes,
 or, overnight, the show with a long blurb about it. Two shapes are known to be a show: "Show With Host-Host", and "Show-" with a blurb
-that says the show's name again, if that name has two words or more. A line of any other shape may yet be taken for a song. Its site's `robots.txt` turns AI programs away
+that says the show's name again, if that name has two words or more. A third has the very shape
+of a song ("Radiant Soul Express-DJ Bella Scratch", back five times in 45 minutes on 25 Dec 2026), so it is told by the host's name
+(`_SHOW_BY_HOST` in `onair/nowplaying.py`): a host not listed there is still taken for a song. *Pictures:* they do not tell a
+show from a song, since that show had one and a song ("Mashallah") had none. Beside 12 songs, set against Apple's covers on
+25 Dec 2026, 5 were the same sleeve; the others were another picture, some perhaps of the artist. So the cover looked up wins and theirs
+stands in where there is none. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
 Its stream also gives social media names between songs ("@THEDROP303-@SugaBearOnAir", 25 Dec 2026): a line with one on each side is not a song.
 

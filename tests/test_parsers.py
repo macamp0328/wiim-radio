@@ -137,6 +137,31 @@ class IcyTests(unittest.TestCase):
                 ("Dancing With Myself-Billy Idol", {"title": "Dancing With Myself", "artist": "Billy Idol"})):
             self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
 
+    def test_the_drop_s_shows_told_by_their_host(self):
+        """The first two are what it said on 25 Dec 2026; the rest are made up."""
+        for text, expected in (
+                ("Radiant Soul Express-DJ Bella Scratch", {"show": "Radiant Soul Express with DJ Bella Scratch"}),
+                ("Off The Rails-DJ Bella Scratch", {"show": "Off The Rails with DJ Bella Scratch"}),
+                ("Late Hours-Mang-Yee Reverie", {"show": "Late Hours with Mang-Yee Reverie"}),
+                ("Some Song-DJ Bella Scratch ft. Somebody", {"title": "Some Song", "artist": "DJ Bella Scratch ft. Somebody"}),
+                ("Some Song-Jones", {"title": "Some Song", "artist": "Jones"})):
+            self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
+
+    def test_a_stream_s_picture_goes_with_a_song_alone(self):
+        st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
+                     traits={"stream_text_order": "title-hyphen-artist"})
+        picture = "https://example.org/m/a.jpg"
+        for text, beside, art in (
+                ("Daylight-John Legend", f"picture={picture}", picture),
+                ("Daylight-John Legend", f"isrc=X&picture={picture}&label=Y", picture),
+                ("Daylight-John Legend", "", None),
+                ("Daylight-John Legend", "picture=", None),
+                ("Daylight-John Legend", "picture=http://example.org/m/a.jpg", None),
+                ("Radiant Soul Express-DJ Bella Scratch", f"picture={picture}", None),
+                ("THE DROP-", f"picture={picture}", None)):
+            with mock.patch.object(np, "read_icy", return_value=(text, beside)):
+                self.assertEqual(np.fetch_icy(st).get("art"), art, (text, beside))
+
     def test_the_drop_s_overnight_show(self):
         """The first is what it said at 07:37 on 25 Dec 2026; the rest are made up."""
         name = "Urban Alternative Overnights"
