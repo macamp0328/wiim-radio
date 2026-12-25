@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useOnAir } from '../../api';
+import { sampleSet, useOnAir } from '../../api';
 import { defineBench } from '../../bench/types';
 import {
   A_FEW,
@@ -10,6 +10,7 @@ import {
   ON_A_PIN,
   WithSet,
 } from '../map/samples';
+import madeUp from '../strip/bench-cover.svg?no-inline';
 import { FaceSheet } from './faces/FaceSheet';
 import Screensaver from './index';
 
@@ -18,10 +19,12 @@ function Room({
   width,
   height = 844,
   still,
+  coverUp,
 }: {
   width?: number;
   height?: number;
   still?: boolean;
+  coverUp?: boolean;
 }) {
   return (
     <div
@@ -35,21 +38,39 @@ function Room({
       }}
     >
       {/* preview: the bench keeps its own keys, taps and screen timeout */}
-      <Screensaver preview still={still} />
+      <Screensaver preview still={still} coverUp={coverUp} />
     </div>
   );
 }
 
 /** What a TV shows while a phone casts to it (#334). The words are src/tv/words.ts's. */
-function OnTv({ title, hint, held }: { title?: string; hint?: string; held?: boolean }) {
+function OnTv({
+  title,
+  hint,
+  held,
+  coverUp,
+}: {
+  title?: string;
+  hint?: string;
+  held?: boolean;
+  coverUp?: boolean;
+}) {
   const { stations, playing } = useOnAir();
   const station = held ? (stations[0] ?? null) : playing;
   return (
     <div style={{ height: 664, transform: 'translateZ(0)', margin: '-10px -12px -18px' }}>
-      <Screensaver preview tv={{ station, title, hint }} />
+      <Screensaver preview tv={{ station, title, hint }} coverUp={coverUp} />
     </div>
   );
 }
+
+/** A song with a cover: a made-up one, not a real record. */
+const covered = () => {
+  const set = sampleSet('house');
+  for (const st of set.now.stations)
+    if (st.slot === 7) st.art = new URL(madeUp, document.baseURI).href;
+  return set;
+};
 
 const phone: ReactNode = <Room />;
 
@@ -99,6 +120,32 @@ export default defineBench({
     { name: 'Reduce motion', sample: 'house', render: () => <Room still /> },
     { name: 'A short phone', sample: 'padded', render: () => <Room height={640} /> },
     { name: 'Wide', sample: 'padded', width: 'wide', render: () => <Room height={820} /> },
+    {
+      name: 'The cover, in its turn',
+      render: () => (
+        <WithSet make={covered}>
+          <Room coverUp />
+        </WithSet>
+      ),
+    },
+    {
+      name: 'The cover, wide',
+      width: 'wide',
+      render: () => (
+        <WithSet make={covered}>
+          <Room height={820} coverUp />
+        </WithSet>
+      ),
+    },
+    {
+      name: 'The cover on a TV',
+      width: 'wide',
+      render: () => (
+        <WithSet make={covered}>
+          <OnTv coverUp />
+        </WithSet>
+      ),
+    },
     { name: 'On a TV', sample: 'phone', width: 'wide', render: () => <OnTv /> },
     {
       name: 'On a TV, silent',

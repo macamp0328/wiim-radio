@@ -465,6 +465,11 @@ A row for the screensaver is there instead, and it comes first.
   route: the person on air choosing the music, the show and when it ends, and what comes next and
   when. Only what the page already has: a guessed schedule keeps "usually", and nobody is said to be
   choosing when no host is known.
+- **The song's cover takes turns with the map** (25 Dec 2026): Miles asked for "the cover album art to the screen saver
+  page, including the chromecast version". Built as option D of [the drawings](drawings/239-cover-home/README.md). Settled by the
+  session, his to overrule: the map has the first 6 seconds of a song, then each has 30; nothing else moves; no cover, or
+  one under 128 px, is the map. A tap on the cover closes the screensaver like any other. A press just as they
+  change does nothing, and the map stays while the keyboard is among the faces.
 - From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
   strip's short one.
 - From the sweep: under "reduce motion" the ticker stands still, and on an upright phone it puts the

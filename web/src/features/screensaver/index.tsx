@@ -6,6 +6,8 @@
 // It is also what a TV shows while a phone casts to it (`src/tv`, #334): there is nothing to press
 // there, so it takes no keys and has no way back.
 //
+// While the song has a cover, the cover and the map take turns (Sleeve.tsx).
+//
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
 // and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
@@ -24,8 +26,10 @@ import {
 } from '../../api';
 import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
+import { coverOf } from '../strip/cover';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
+import { SWAP_MS, useTurns } from './Sleeve';
 import './screensaver.css';
 import { Stage } from './Stage';
 import { Ticker } from './Ticker';
@@ -50,7 +54,8 @@ const STOP = '.corner-stop .bk-stop';
 /** The next face, back key or Stop from the one in focus, going round. */
 function moveFocus(root: HTMLElement, step: number): void {
   const stops = [
-    ...root.querySelectorAll<HTMLElement>('[data-face], .saver-back'),
+    // none of the faces while the cover is up
+    ...root.querySelectorAll<HTMLElement>(':not([inert]) > [data-face], .saver-back'),
     ...document.querySelectorAll<HTMLElement>(STOP),
   ];
   const at = stops.indexOf(document.activeElement as HTMLElement);
@@ -74,6 +79,8 @@ export interface ScreensaverProps {
   preview?: boolean;
   /** Hold everything that moves. Default: follow "reduce motion". */
   still?: boolean;
+  /** The bench: the cover is up and stays up. */
+  coverUp?: boolean;
 }
 
 /** Where the back key says it goes. */
@@ -105,10 +112,19 @@ function goBack(): void {
 }
 
 /** Takes over touches and keys for as long as the screensaver shows. */
-function useLeaving(preview: boolean) {
+function useLeaving(preview: boolean, changed: { readonly current: number }) {
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number; at: number } | null>(null);
   const left = useRef(false);
+  /** When the last press began: it is gone from `down` by the time of the click. */
+  const pressed = useRef(0);
+
+  // A press meant for a face or for the cover, just as the two change places, would tune a station
+  // nobody chose or close the screen on somebody choosing one. It does nothing.
+  const tooSoon = (at: number, target: EventTarget) =>
+    at >= changed.current &&
+    at < changed.current + SWAP_MS &&
+    (target as Element).closest('.saver-back, .saver-ticker') === null;
 
   const leave = useCallback(() => {
     if (preview || left.current) return;
@@ -152,6 +168,9 @@ function useLeaving(preview: boolean) {
 
   return {
     ref: root,
+    onClickCapture: (event: MouseEvent) => {
+      if (event.detail > 0 && tooSoon(pressed.current, event.target)) event.stopPropagation();
+    },
     // It goes on the click, not on the touch going down: then nothing is left of the tap to land
     // on whatever is underneath.
     onClick: (event: MouseEvent) => {
@@ -160,7 +179,8 @@ function useLeaving(preview: boolean) {
       leave();
     },
     onPointerDown: (event: PointerEvent) => {
-      down.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+      pressed.current = Date.now();
+      down.current = { x: event.clientX, y: event.clientY, at: pressed.current };
     },
     // A swipe or a long press makes no click.
     onPointerUp: (event: PointerEvent) => {
@@ -189,7 +209,7 @@ function Pill({ row }: { row: StationRow }) {
   );
 }
 
-export default function Screensaver({ preview = false, still, tv }: ScreensaverProps) {
+export default function Screensaver({ preview = false, still, tv, coverUp }: ScreensaverProps) {
   const reduced = useReducedMotion();
   const held = still ?? reduced;
   /** Somebody may touch it or press a key. */
@@ -221,7 +241,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
     };
   }, [inHand, x, y]);
   useWakeLock(inHand);
-  const leaving = useLeaving(!inHand);
 
   // A station waiting for its first tap (#297) is not on this screen's stage.
   // Nor, on a TV that has something else to say, is one that is held without a sound.
@@ -229,6 +248,8 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
+  const turns = useTurns(coverOf(onNow), coverUp);
+  const leaving = useLeaving(!inHand, turns.changed);
   const to = tv ? 'TV' : soundWord(place);
 
   const tune = (st: StationRow) => {
@@ -303,6 +324,7 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
           to={to}
           still={held}
           busy={mode === 'house' && switching !== null}
+          turns={turns}
           onTune={tune}
         />
 

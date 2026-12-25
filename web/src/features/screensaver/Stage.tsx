@@ -20,6 +20,7 @@ import {
 } from '../map/spread';
 import { tuneName } from '../map/words';
 import { StationFace } from './faces/StationFace';
+import { Sleeve, type Turns } from './Sleeve';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -34,12 +35,24 @@ export interface StageProps {
   still: boolean;
   /** The house is switching: a face that waits its turn looks as it did (as the map's chips do). */
   busy: boolean;
+  /** The song's cover, which takes turns with the map. */
+  turns: Turns;
   onTune: (station: StationRow) => void;
 }
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-export function Stage({ stations, focus, tuning, listener, to, still, busy, onTune }: StageProps) {
+export function Stage({
+  stations,
+  focus,
+  tuning,
+  listener,
+  to,
+  still,
+  busy,
+  turns,
+  onTune,
+}: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Site[] =>
@@ -96,6 +109,8 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
     <div
       ref={stage}
       className="saver-stage"
+      data-cover={turns.up ? 'up' : undefined}
+      inert={turns.up}
       style={
         {
           // Its width comes from the usual height, never from the extra room a crowd was given:
@@ -235,6 +250,8 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             </span>
           ))
         : null}
+
+      <Sleeve {...turns} />
     </div>
   );
 }

@@ -336,6 +336,67 @@
   animation-delay: -1.2s;
 }
 
+/*
+ * The song's cover, in the map's place while it is its turn (Sleeve.tsx). The map goes and comes in the
+ * same moment; the sunburst stays behind both. What is away is not painted, so it costs a TV nothing.
+ */
+.saver-stage {
+  --saver-swap: 0.7s; /* SWAP_MS in Sleeve.tsx */
+}
+
+.saver-stage > :not(.saver-sun, .saver-sleeve) {
+  transition:
+    opacity var(--saver-swap) ease-in-out,
+    visibility var(--saver-swap);
+}
+
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-sleeve) {
+  visibility: hidden;
+  opacity: 0;
+  animation: none;
+}
+
+.saver-sleeve {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  box-sizing: border-box;
+  height: 96%;
+  aspect-ratio: 1;
+  padding: max(3px, 0.8cqw);
+  border: var(--border) solid var(--ink);
+  border-radius: 4px;
+  background: var(--well-white);
+  box-shadow: 0 6px 14px var(--shade-4);
+  visibility: hidden;
+  opacity: 0;
+  translate: -50% -50%;
+  rotate: -9deg;
+  scale: 0.7;
+  pointer-events: none;
+  transition:
+    opacity var(--saver-swap) ease-in-out,
+    visibility var(--saver-swap),
+    rotate var(--saver-swap) var(--ease-out),
+    scale var(--saver-swap) var(--ease-out);
+}
+
+/* A little askew, as it is when taped up on the deck. */
+.saver-stage[data-cover="up"] > .saver-sleeve {
+  visibility: visible;
+  opacity: 1;
+  rotate: -3deg;
+  scale: 1;
+}
+
+.saver-sleeve > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* ---- the words -------------------------------------------------------------------------- */
 /*
  * A column that wraps: when a line does not fit, it goes whole into a second column, out of
@@ -961,6 +1022,7 @@
 .saver[data-still="true"] .saver-drift,
 .saver[data-still="true"] .saver-sun,
 .saver[data-still="true"] .saver-face,
+.saver[data-still="true"] .saver-stage > *,
 .saver[data-still="true"] .face-body,
 .saver[data-still="true"] .face-body *,
 .saver[data-still="true"] .santa-bobble,
