@@ -97,6 +97,13 @@ The key colours used to run through the rainbow in slot order. This order mixes 
 **Who picks the music, hour by hour,** for all 17, is in [`who-picks-the-music.md`](who-picks-the-music.md)
 (24 Dec 2026, #274).
 
+### Added on 24 Dec 2026: The Drop, slot 18 (#347)
+
+Miles asked for more hip-hop, R&B and rap, which none of the 17 mainly plays. **The Drop 104.7, Denver**, joins at the
+end, on the page only, so no preset changes. He wants to hear more about the others before choosing a second:
+see "Hip-hop, R&B and rap" below. **There is one free colour left after it** (hues 180 to 185): a second station fits, and a
+third needs others recoloured.
+
 ## The radio field in short
 
 ### "Independent" is not an official word
@@ -187,6 +194,24 @@ evidence in the notes below. The last column is what Miles decided.
 | WFMT 98.7 | Chicago | 256k AAC | -13.6 | Not confirmed | Add |
 | WUSC 90.5 | Columbia SC | 128k HE-AAC (1 minute only) | -10.7 | Not confirmed; student-run | Skip |
 
+### Hip-hop, R&B and rap (24 Dec 2026, #347)
+
+Measured on 24 Dec 2026 with `tools.try_station`: one short sample each, on Christmas Eve, so a song heard says little.
+All play over https in both browsers and none opened with a clip.
+
+| Station | City | Stream | Loudness | DJ picks | Decision |
+| --- | --- | --- | --- | --- | --- |
+| The Drop 104.7 | Denver | 128k AAC | -14.7 | Not confirmed; named hosts, plays requests | **Add** |
+| WNSB Hot 91.1 | Norfolk | 128k MP3 | -14.5, -16.5 | Not confirmed; a turntablist hosts mornings | Open |
+| WHPK 88.5 | Chicago | 256k MP3 | -12.7 | Everything, by its own account; rap is one of its seven formats | Open |
+| KPOO 89.5 | San Francisco | 128k MP3 | -20.0 | Not confirmed; all volunteers | Open; mostly soul, blues and gospel |
+| KNUM-LP 96.7, The Numberz | Portland | 128k MP3 | -15.9 | Not confirmed; "curated by Black Portland" | Open; its text says "Radiologik", an automation program |
+| KMOJ 89.9 | Minneapolis | 64k AAC, 32 kHz | -13.7 | Not confirmed | Open; low bitrate |
+| WARY 88.1 | Valhalla NY | 192k AAC | -8.3 | Not confirmed; student-run | Open; a pop song when heard, and very loud |
+| WJSU 88.5 | Jackson MS | 128k MP3 | -24.3 | Not confirmed | Open; what it plays was not settled |
+| KTSU 90.9 | Houston | 64k HE-AAC | -12.5 | Not confirmed | Smooth jazz when heard; its hip-hop is on HD2 and HD3 |
+| KCEP 88.1, Power 88 | Las Vegas | **32k** HE-AAC | -9.8 | Not confirmed; mix show DJs | The right music, but the poorest sound measured |
+
 ## A week of real songs
 
 Every song these stations logged from 16 to 22 November 2026, read from their own playlists. November, so no Christmas
@@ -253,7 +278,7 @@ counted as at most 48 advert plays a day that nobody hears.
 ## Who pays for the new stations
 
 Looked at on 23 Dec 2026, for the README's line "Most of them are paid for by the people who listen" (Miles's choice, so that it stays true when
-the lineup changes): fifteen of the 17 by this count.
+the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The Drop.
 
 | Station | Its own words |
 | --- | --- |
@@ -262,6 +287,7 @@ the lineup changes): fifteen of the 17 by this count.
 | WKCR | It ["depends on your contributions"](https://www.cc-seas.columbia.edu/wkcr/) |
 | WNXP | Public radio, and asks for gifts |
 | WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read |
+| The Drop (24 Dec) | Part of [Rocky Mountain Public Media](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/), member-supported and commercial free; it thanked its Colorado Gives Day donors |
 | WXYC | **Not counted:** ["the Student Activity Fee"](https://wxyc.org/about), with T-shirts and fundraising events beside it |
 
 Of those that stayed, only 104.5 Dave FM is not counted: it is commercial.
@@ -372,6 +398,42 @@ College and run with Oregon Public Broadcasting. *DJs:* an old
 programming music. *Stream:* `https://ais-sa3.cdnstream1.com/2442_128.aac`; the name says 128 but it is 256k, twice
 WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 
+## Notes: hip-hop, R&B and rap
+
+From press, Wikipedia and the stations' own pages on 24 Dec 2026, many seen as search results and not opened. "DJ picks" is
+the open question for nearly all of them.
+
+**The Drop 104.7, Denver.** Hip-hop and R&B, commercial free, from Rocky Mountain Public Media, which also runs KUVO Jazz.
+Calls itself one of six "urban alternative" public stations in the country. *Signal:* it is KUVO's HD2 channel, on 104.7
+through [a translator, K284CI, 250 watts](https://radioinsight.com/headlines/204851/104-7-to-drop-in-denver): the same
+arrangement as 104.5 Dave FM. *DJs:* named hosts through the day; it
+[plays the songs its listeners ask for](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/).
+Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd2-aac-128`; a new listener starts about 10 s behind.
+*Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
+cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes. Only the shape
+"Show With Host-Host" is known to be a show, so another show's line may yet be taken for a song. Its site's `robots.txt` turns AI programs away
+by name, so nothing is read there and the guide shows one programme around the clock.
+
+**WNSB Hot 91.1, Norfolk.** [Norfolk State University](https://en.wikipedia.org/wiki/WNSB), a historically Black university; urban
+alternative since 2019. *DJs:* the morning show is by
+[DJ Bee, a turntablist of 25 years](https://wnsbonline.org/2023/01/05/wnsb-launches-new-morning-show-with-dj-bee/).
+*Stream:* `https://playerservices.streamtheworld.com/api/livestream-redirect/WNSBFM.mp3`. *Songs:* none found: no text in the
+stream and nothing in Triton's feed, so its card would seldom name a song.
+
+**WHPK 88.5, Chicago.** University of Chicago, students and long-time community DJs, who have
+["complete artistic and editorial control"](https://whpk.org/about). It says it was the
+first station to play hip-hop in Chicago. Rap is a small part of [its week](https://whpk.org/schedule) now: The Essence, one evening, is the show
+known to be hip-hop, among jazz, blues, reggae, electronic and more, with empty slots between. *Stream:* `https://whpk-stream.uchicago.edu/stream`. *Songs:* no text in the stream, no Spinitron page.
+
+**KPOO 89.5, San Francisco.** Black-owned, listener-supported,
+[run by volunteers](https://sfstandard.com/2023/02/13/kpoo-oldest-black-owned-radio-station-west-coast-san-francisco/). Of the 83
+programmes on its Spinitron calendar for 14 to 20 Dec 2026, three were named hip-hop ("Hip Hop For The People"); the rest are mostly soul,
+oldies, blues, gospel, salsa and talk. *Stream:* `https://kpoo.streamguys1.com/xstream`. *Songs:* its Spinitron page.
+
+**Not measured:** WHUR 96.3 (Howard University; its stream did not answer), WDKX 103.9 in Rochester (family-owned since 1974,
+[among the last independent Black-owned stations](https://thegrio.com/2024/11/02/how-a-black-owned-radio-station-maintained-independence-for-50-years-when-other-media-went-corporate))
+and KJLH 102.3 in Los Angeles (Stevie Wonder's). All three are commercial. The sites of WDKX, KMOJ and KTSU refused the page reader.
+
 ## Notes: the rest
 
 | Station | What to know | Stream |
@@ -402,6 +464,8 @@ WBGO's. *Songs:* a playlist page; the source behind it is not worked out.
 | --- | --- |
 | WNCW, Spindale NC | Americana and eclectic, but about 48 to 56k |
 | KCSM, San Mateo | Its [hosts program their own shows](https://scotscoop.com/behind-a-radio-hosts-microphone/), but only 64k AAC and 96k MP3 streams were listed. Worth another look if a better one turns up |
+| HYFIN, Milwaukee | Black music from Radio Milwaukee, but on [88.9 HD2](https://radiomilwaukee.org/discover-music/music-news/how-to-listen-to-hyfin-anytime-anywhere), with the main signal only at night |
+| The Vibe, Houston | On [HD2 and HD3](https://radioinsight.com/headlines/289694/ktsu-houston-public-media-partnership-brings-the-vibe-to-kuhf-hd3/), with KTSU's main signal only late in the evening |
 | KBCO, Boulder | iHeart; [its DJs mostly do not choose the songs](https://en.wikipedia.org/wiki/KBCO) |
 | Radio Woodstock (WDST), WEQX | [Independent](https://radiowoodstock.com/) [commercial](https://en.wikipedia.org/wiki/WEQX) stations that fit; their streams were not tested |
 | Radio Paradise, SomaFM, NTS | Web-only |

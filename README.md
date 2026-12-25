@@ -3,7 +3,7 @@
 Streaming was a solution in search of a problem.\
 Radio was already on.
 
-Seventeen stations. Touch one.
+Eighteen stations. Touch one.
 
 https://impressivelyadequate.com
 
@@ -334,7 +334,7 @@ How close it can be depends on what the station says:
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
 - A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
-  WKCR, WNCU, WFMT and WNXP) is counted from when the dashboard first heard it, so a restart starts that count again.
+  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it, so a restart starts that count again.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 
 ### The last 10 songs
@@ -536,14 +536,14 @@ until its presets have been read by hand (`show`, `backup`) and
 | NPR Composer | KUTX | Older NPR service. |
 | Station API | KEXP, WWOZ, WXPN, WXYC | WXYC's is the feed behind its own playlist page. |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
-| Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first five and twice for the next three. Where there is a feed too, the one that changed last is believed. |
+| Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed. |
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
-time and the length. The five read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP) publish no start time, so
+time and the length. The six read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP, The Drop) publish no start time, so
 they never show one. WNCU's puts the length of most songs beside the title, which says when the song leaves the key.
 
 For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up by artist and title, and that is the
@@ -651,7 +651,7 @@ and where a station's now-playing feed names its show the two agreed.
 | KALX, WKCR | The station's calendar on Spinitron | It is read every six hours, so a late change of DJ may not show. |
 | WXYC | The station's own playlist feed | Nothing ahead, and a new DJ can take up to half an hour to show. |
 | The Current | Its schedule page, read from the web page | It publishes nothing ahead. Later hours are what it had on the same day a week before, marked "usually", and can have holes. |
-| WFMT, 104.5 Dave FM | Nothing to read (WFMT's schedule page turns programs away) | One programme around the clock. WFMT's stream names its programme when no piece is on. |
+| WFMT, 104.5 Dave FM, The Drop | Nothing to read (WFMT's schedule page turns programs away, and The Drop's site turns AI programs away) | One programme around the clock. WFMT's stream names its programme when no piece is on. |
 
 Where a station says something about a programme, the Guide shows it (at most 300
 characters, as plain text). WUNC, WYEP and KUTX send it with the schedule, only for the
