@@ -276,7 +276,6 @@ describe('a session', () => {
     g.sender.rejoin(1, 's1');
     g.sender.rejoin(1, 's1', true);
     expect(g.log.at(-1)).toBe('by id s1');
-    expect(g.types().filter((t) => t === 'connected 1')).toHaveLength(2);
     // The framework may not report the new one: the next look finds it, and it is heard.
     const fresh = g.quietly();
     g.sender.rejoin(1, 's1', true);
@@ -290,6 +289,12 @@ describe('a session', () => {
     g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1');
     expect(g.log.at(-1)).toBe('by id s1');
+    // The very same one may come back to life: it is spoken to again, and heard.
+    g.line.closed = false;
+    g.sender.rejoin(1, 's1', true);
+    expect(g.types().at(-1)).toBe('connected 1');
+    g.session.say(STATE);
+    expect(g.types().at(-1)).toBe('said 1');
   });
 
   it('looked for before the script has come is asked for once', () => {

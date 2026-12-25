@@ -17,7 +17,7 @@ export interface CastSender {
   choose(attempt: number): void;
   /**
    * Find the TV again: the session in hand, or the one with this id. `again`: that did not do it, so
-   * the one in hand has no line, and a new line is asked for.
+   * a new line is asked for, beside the one in hand.
    */
   rejoin(attempt: number, session: string | null, again?: boolean): void;
   /** Say something to the TV. It may never arrive. */
@@ -207,11 +207,13 @@ export function createGoogleSender(
       asked = attempt;
       // On Android the line can go while the browser is in the background, with no word of it: then
       // the session is still in hand, and speaking to it is in vain. Google's framework does not
-      // always report a new one either, so it is looked for here too.
+      // always report a new one either, so it is looked for here too. A line may also come back by
+      // itself, so the one in hand is spoken to again as well.
       const current = context?.getCurrentSession();
-      if (current && (current !== held?.session || !(again || dead))) {
+      if (current) {
+        const doubtful = current === held?.session && (again || dead);
         take(attempt);
-        return;
+        if (!doubtful) return;
       }
       // Not while the script is still on its way from the try before.
       if (!session || (again && waiting.length)) return;
