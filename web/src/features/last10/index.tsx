@@ -1,9 +1,12 @@
 // Last 10 (issue #74, screen D): what a station has played, on a handwritten sheet, with Save and
 // Share on every song. The shell draws the sheet and its close key; this draws what is on it.
 // `slot` is the station's slot from #/last10/<slot>; without it, the playing station's.
-import { useEffect, useRef, useState } from 'react';
+// A station with a story (#321) has its line to choose by above the songs, and the paper turns over.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type HistoryEntry, songKey, useOnAir } from '../../api';
+import { chooseLine, storiesShown } from '../../stories';
 import { Key } from '../../theme';
+import { About, ChooseLine, useStory } from './About';
 import './last10.css';
 import { lineOnNow } from './lines';
 import { Row } from './Row';
@@ -27,8 +30,11 @@ function keysFor(entries: HistoryEntry[]): string[] {
   return keys;
 }
 
+/** Which side of the paper was last turned to. Undefined: it has not been turned. */
+type Side = 'story' | 'songs';
+
 /** The heading, which stays at the top of the sheet once the list has been scrolled. */
-function Heading({ text }: { text: string }) {
+function Heading({ text, side }: { text: string; side?: Side }) {
   const head = useRef<HTMLHeadingElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -42,16 +48,51 @@ function Heading({ text }: { text: string }) {
     return () => body.removeEventListener('scroll', look);
   }, []);
   return (
-    <h2 className="last10-head" ref={head} data-stuck={stuck || undefined}>
+    <h2
+      className="last10-head"
+      ref={head}
+      tabIndex={-1}
+      data-stuck={stuck || undefined}
+      data-turned={side}
+    >
       {text}
     </h2>
   );
 }
 
-export default function Last10({ slot }: { slot?: string }) {
-  const { ready, connection, stations, playing, history, updated, serverNow, actions } = useOnAir();
-  const station = slot === undefined ? playing : stations.find((s) => String(s.slot) === slot);
+export default function Last10({ slot, about = false }: { slot?: string; about?: boolean }) {
+  const { ready, connection, stations, playing, history, updated, serverNow, actions, publicSite } =
+    useOnAir();
+  const asked = slot === undefined ? playing : stations.find((s) => String(s.slot) === slot);
+  // The paper's side, and the station whose story it is: it stays that one's while it is read, even
+  // if something else starts playing. `about` (the bench) starts turned over.
+  const [turn, setTurn] = useState<{ slot?: string; side?: Side; station?: string }>({
+    slot,
+    side: about ? 'story' : undefined,
+  });
+  // Another station's paper starts on its songs.
+  if (turn.slot !== slot) setTurn({ slot });
+  const shows = storiesShown(publicSite);
+  const read = turn.slot === slot && turn.side === 'story' && shows;
+  const name = (read ? turn.station : undefined) ?? asked?.name;
+  const station = read && turn.station ? stations.find((s) => s.name === turn.station) : asked;
   const number = station?.slot;
+  const line = shows && name ? chooseLine(name) : null;
+  const { story, failed } = useStory(line === null ? null : (name as string));
+  const turned = read && line !== null;
+
+  // Turned over, the paper is read from its top; the focus goes with what was touched.
+  const paper = useRef<HTMLDivElement>(null);
+  const was = useRef(turned);
+  useLayoutEffect(() => {
+    if (was.current === turned) return;
+    was.current = turned;
+    const body = paper.current?.closest('.sheet-body') ?? paper.current?.parentElement;
+    if (body) body.scrollTop = 0;
+    body
+      ?.querySelector<HTMLElement>(turned ? '.last10-head' : '.last10-choose')
+      ?.focus({ preventScroll: true });
+  }, [turned]);
 
   // Ask when the sheet opens, and again with each new answer from the server, so that a song that
   // has just started joins the list.
@@ -91,11 +132,36 @@ export default function Last10({ slot }: { slot?: string }) {
   const ruled = !station || !entries?.length;
   const used = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
 
+  const flip = (side: Side) => {
+    // Songs that were on the paper do not arrive again when it is turned back.
+    written.current = true;
+    setTurn({ slot, side, station: name });
+  };
+
   // The sheet leaves room for its close key beside the first thing here, so this returns no box
   // of its own: the first thing is the heading.
+  if (turned)
+    return (
+      <>
+        <Heading key="story" text={`About ${name}`} side="story" />
+        <div ref={paper}>
+          <About line={line} story={story} failed={failed} onBack={() => flip('songs')} />
+        </div>
+      </>
+    );
+
   return (
     <>
-      <Heading text={station ? `${station.name}: the last 10` : 'The last 10'} />
+      <Heading
+        key="songs"
+        text={station ? `${station.name}: the last 10` : 'The last 10'}
+        side={turn.side}
+      />
+      {line !== null && name ? (
+        <div ref={paper}>
+          <ChooseLine station={name} line={line} onTurn={() => flip('story')} />
+        </div>
+      ) : null}
       {/* Always in the page, so a screen reader hears it change. Not role="status": the shell's
           one toast owns that role. */}
       <p className="last10-said" data-ruled={ruled || undefined} aria-live="polite">

@@ -117,8 +117,10 @@ the shared parts" shows each one):
 | `person` | 21 | The artist on air |
 
 **Handwriting is only for people's names and the Last 10** (Miles, 24 Dec 2026), and Saved songs, the
-same kind of list. The note in the bottle and every notice on paper are in plain letters. The test
-lists every rule that may write in the pen.
+same kind of list. The note in the bottle and every notice on paper are in plain letters. On the Last
+10 paper a station's line to choose by and the links under its story are in the pen too, as in the
+drawing Miles picked (25 Dec 2026, #321); the story's own words are plain letters. The test lists every
+rule that may write in the pen.
 
 `web/src/theme/type.test.ts` fails on a size, a face, a line height or a letter spacing set any other way. Its list of exceptions,
 each with its reason: the letters that stand in for a logo, a station key's name, city and song (sized
