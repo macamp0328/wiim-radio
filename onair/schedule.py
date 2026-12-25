@@ -140,8 +140,8 @@ def about_text(markup) -> str:
 
 
 def _show(start, end, title, host=None, **extra) -> Show:
-    show: Show = {"start": start, "end": end, "title": " ".join(html.unescape(str(title or "")).split())}
-    host = " ".join(html.unescape(str(host or "")).split())
+    show: Show = {"start": start, "end": end, "title": " ".join(nowplaying.visible(html.unescape(str(title or ""))).split())}
+    host = " ".join(nowplaying.visible(html.unescape(str(host or ""))).split())
     if host:
         show["host"] = host
     show.update({k: v for k, v in extra.items() if v})

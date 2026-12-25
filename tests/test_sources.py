@@ -11,7 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import history, live, nowplaying as np       # noqa: E402
+from onair import history, live, nowplaying as np, schedule       # noqa: E402
 from onair.stations import STATIONS                     # noqa: E402
 from lineup import named                                # noqa: E402
 
@@ -193,6 +193,75 @@ class Choosing(unittest.TestCase):
                 self.look(*answer)
                 log.note(self.st, self.entry["heard"], self.at)
             self.assertEqual(len(log.recent(self.st.name)), 1)
+
+
+class FallingBack(unittest.TestCase):
+    """A stream that goes back to an old line from another show (WKCR, #415)."""
+    BACH = {"title": "Two-Part Invention No. 6", "artist": "Béla Fleck", "show": "BACHFEST"}
+    OLD = {"title": "Again", "artist": "Fetty Wap", "show": "Offbeat"}
+
+    def setUp(self):
+        self.entry, self.at, self.st = None, NOON, named("WKCR")
+        self.guide = mock.Mock(on_now=lambda st, at: self.on)
+        self.on = {"title": "Bachfest", "start": NOON - 9000, "end": NOON + 9000}
+
+    def look(self, line):
+        self.at += 60
+        heard, sources = live.choose(self.st, self.entry, line, self.at, live.guide_show(self.guide, self.st, self.at))
+        info = live.with_guide_show(self.guide, self.st, heard, self.at)
+        self.entry = json.loads(json.dumps(live.settle(self.entry, self.at, info, heard, None, sources)))
+        return info.get("title")
+
+    def test_an_old_line_from_another_show_is_left_out(self):
+        self.assertEqual([self.look(line) for line in (self.BACH, self.OLD, self.OLD, {"note": np.NOTHING}, self.OLD, self.BACH)],
+                         [self.BACH["title"], "Bachfest", "Bachfest", "Bachfest", "Bachfest", self.BACH["title"]])
+        self.assertEqual(self.entry["since"], NOON + 60)            # the piece did not start again
+
+    def test_it_is_believed_until_the_stream_and_the_guide_have_agreed(self):
+        self.assertEqual(self.look(self.OLD), "Again")
+        self.look(self.BACH)
+        self.assertEqual(self.look(self.OLD), "Bachfest")
+        self.on = {**self.on, "title": "Jazz Profiles"}             # the next show, which it has not named
+        self.assertEqual(self.look(self.OLD), "Again")
+
+    def test_the_next_show_may_come_early(self):
+        self.look(self.BACH)
+        self.on["end"] = self.at + 60 + live.SHOW_CHANGES
+        self.assertEqual(self.look(self.OLD), "Again")
+
+    def test_without_a_sure_guide_or_on_another_station_the_line_stands(self):
+        self.look(self.BACH)
+        sure = self.on
+        for on in (None, {**sure, "usual": True}, {**sure, "always": True}):
+            self.on = on
+            self.assertEqual(self.look(self.OLD), "Again")
+        self.on, self.st = sure, named("WFMU")
+        self.assertEqual(self.look(self.OLD), "Again")
+
+    def test_the_mac_asks_its_guide(self):
+        said = {"line": self.BACH}
+        cache = live.NowPlayingCache([self.st], guide=mock.Mock(
+            on_now=lambda st, at: {**self.on, "end": at + 9000}, now_and_next=lambda st, at: (None, None)))
+        with mock.patch.object(live, "ask", lambda st: dict(said["line"])):
+            cache._fetch(self.st)
+            said["line"] = self.OLD
+            cache._fetch(self.st)
+        self.assertEqual(cache._entries[self.st.slot]["info"]["title"], "Bachfest")
+
+
+class Unseen(unittest.TestCase):
+    def test_characters_nobody_can_see_are_taken_out(self):
+        self.assertEqual(np.visible("La\U000e0031ufey"), "Laufey")
+        self.assertEqual(np.visible("\ufeffBj\u00f6rk\u200b \u200eX\u00ad"), "Bj\u00f6rk X")
+        for kept in ("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "\U0001f469\u200d\U0001f3a4", "Beyonc\u00e9 - \u201cHalo\u201d"):
+            self.assertEqual(np.visible(kept), kept)
+
+    def test_in_a_feed_a_stream_and_a_guide(self):
+        st = named("KEXP")
+        with mock.patch.dict(np.FEEDS, {st.feed: lambda st: {"title": "Christmas\u200b Dreaming", "artist": "La\U000e0031ufey", "album": "\u200b"}}):
+            self.assertEqual(np.ask_feed(st), {"title": "Christmas Dreaming", "artist": "Laufey"})
+        self.assertEqual(np.parse_stream_song(named("WYEP"), "La\U000e0031ufey - Silver Bells")["artist"], "Laufey")
+        self.assertEqual(schedule._show(1, 2, "Early\u200b", "E\u200bva")["host"], "Eva")
 
 
 class Alike(unittest.TestCase):

@@ -9,7 +9,8 @@ store of its own (the hosted poller and API). For each station that state is two
 
     entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
              "song": the last song's title and artist, "since": when that song was first heard,
-             "sources": what the feed and the stream have named lately, where both are read (`choose`),
+             "sources": what the feed and the stream have named lately, where both are read (`choose`), or
+                        "guide", the guide's show that a stream which falls back has named too,
              "line": when the card's song reached the live end of the stream, and the card before it (`with_timing`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
@@ -42,6 +43,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
+SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
 SHORTEST = 120           # seconds: where a feed's times leave the stream's song less than this, they name one song twice
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
@@ -86,9 +88,34 @@ def _is_behind(source: dict, other: dict) -> bool:
         nowplaying.same_song(song, old) for old in other["songs"][:-1])
 
 
-def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tuple[dict, Optional[dict]]:
+def guide_show(guide: Optional["schedule.Guide"], st: Station, at: float) -> Optional[dict]:
+    """The show on air for `choose`, where the station needs it: none that is a guess from last week."""
+    if not guide or st.trait("falls_back") != traits.YES:
+        return None
+    on = guide.on_now(st, at)
+    return on if on and not on.get("always") and not on.get("usual") else None
+
+
+def _of_this_show(previous: Optional[dict], heard: dict, on: Optional[dict], at: float) -> Tuple[dict, Optional[dict]]:
+    """`heard` without its song, where that is an old line from another show. WKCR's stream went back to one song of
+    one show again and again through a festival of days (24 and 25 Dec 2026, #415). The guide's word is taken only
+    once the stream has named the guide's show too: until then the two may only call one show by two names."""
+    if not on or not heard.get("show"):
+        return heard, None
+    show = " ".join(nowplaying.words(on["title"]))
+    if " ".join(nowplaying.words(heard["show"])) == show:
+        return heard, {"guide": show}
+    agreed = ((previous or {}).get("sources") or {}).get("guide") == show
+    if agreed and _is_song(heard) and at < on["end"] - SHOW_CHANGES:
+        return {"note": nowplaying.NOTHING}, None       # and the guide's show goes on the card (`with_guide_show`)
+    return heard, None
+
+
+def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
+           on: Optional[dict] = None) -> Tuple[dict, Optional[dict]]:
     """Whom to believe, where a station's feed and its stream are both read. `answer` is what `ask` gave.
-    Returns the answer to go by, and the "sources" to keep in the entry (`settle`).
+    Returns the answer to go by, and the "sources" to keep in the entry (`settle`). `on` is the `guide_show`, for a
+    station with one source that falls back to old lines.
 
     Which of the two is first differs from station to station and through a day, so nothing here goes by
     a fixed rule. The one that changed last is right: a source that is stuck does not change. But
@@ -101,7 +128,7 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     song = heard.pop("stream", None)
     heard.pop("feed_error", None)               # for `settle_health`
     if not nowplaying.reads_both(st):
-        return heard, None
+        return _of_this_show(previous, heard, on, at)
     entry = previous or {}
     before = entry.get("sources") or {}
     was = entry.get("heard") or {}
@@ -486,7 +513,7 @@ class NowPlayingCache:
         error: Optional[Exception] = None
         try:
             answer, at = ask(st), time.time()
-            heard, sources = choose(st, self._entries.get(st.slot), answer, at)
+            heard, sources = choose(st, self._entries.get(st.slot), answer, at, self._guide_show(st, at))
             info = heard                            # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
             if self.history:
@@ -611,6 +638,13 @@ class NowPlayingCache:
         except Exception as e:
             self._guide_fault(e)
             return info
+
+    def _guide_show(self, st: Station, at: float) -> Optional[dict]:
+        try:
+            return guide_show(self.guide, st, at)
+        except Exception as e:
+            self._guide_fault(e)
+            return None
 
     def _guide_now(self, st: Station) -> dict:
         """`on_and_next`, or nothing at all when the guide itself goes wrong."""

@@ -1,6 +1,7 @@
 """The poller and the guide refresher, against stand-in stations and schedules: nothing here
 touches the network."""
 import contextlib
+import dataclasses
 import io
 import threading
 import time
@@ -489,6 +490,22 @@ class Rounds(unittest.TestCase):
         self.assertNotIn("show", held["entry"]["heard"])
         self.assertEqual(held["on"], {"on_now": show})
         self.assertEqual(self.store.recent_plays("One FM")[0]["show"], "Morning")
+
+    def test_an_old_line_from_another_show_is_left_out_on_both_looks(self):
+        self.one = dataclasses.replace(station("One FM", 1), traits={"guide": "stand-in", "falls_back": "yes"})
+        show = {"title": "Bachfest", "start": NOW, "end": NOW + 36000}
+        self.store.put_guide("One FM", {"shows": [show], "tried": NOW, "good": NOW, "error": ""})
+        bach, old = {**song("Fugue"), "show": "BACHFEST"}, {**song("Again"), "show": "Offbeat"}
+        self.says["One FM"] = bach
+        with mock.patch.dict(schedule.GUIDES, {"stand-in": schedule.Reader(lambda st, now: [], "A stand-in")}):
+            self.round()
+            self.says["One FM"] = old
+            written, put = [], self.store.put_station
+            with mock.patch.object(self.store, "put_station", lambda **k: written.append(k["name"]) or put(**k)):
+                self.again({"One FM": old})
+        self.assertEqual(written.count("One FM"), 1)            # the second look had no news
+        self.assertEqual(self.titles(), ["Fugue"])
+        self.assertEqual(self.entry()["info"]["title"], "Bachfest")
 
     def test_a_guide_that_cannot_be_read_costs_the_show_and_nothing_else(self):
         self.says["One FM"] = song("Puppet")
