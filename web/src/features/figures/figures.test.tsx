@@ -181,6 +181,27 @@ describe('the stage', () => {
     expect(at.children).toHaveLength(0);
   });
 
+  it('only points when tapped under reduce motion, and takes no tap while it leaves', () => {
+    const { keys, at } = deck();
+    for (const name of ['KUTX 98.9', 'KEXP 90.3']) notePlayed(name);
+    const stop = stage(at, { still: true, askAfterMs: 0 });
+    vi.advanceTimersByTime(1500);
+    at.querySelector('.fig-hit')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    const asker = who('asker')[0] as HTMLElement;
+    for (let i = 0; i < 40; i++) {
+      vi.advanceTimersByTime(100);
+      expect(asker.dataset.pose).toBe('point');
+    }
+    // Its station is tuned: it waves and goes.
+    (keys[2] as HTMLElement).dataset.playing = 'true';
+    vi.advanceTimersByTime(300);
+    expect(asker.dataset.pose).toBe('wave');
+    expect(at.querySelector('.fig-hit')).toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(who('asker')).toHaveLength(0);
+    stop();
+  });
+
   it('asks nobody about a station heard before, or a second time that day', () => {
     const { at } = deck();
     for (const name of ['KUTX 98.9', 'KEXP 90.3', 'WWOZ 90.7']) notePlayed(name);

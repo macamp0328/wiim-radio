@@ -170,7 +170,8 @@ export function asker(layer: HTMLElement, key: Element, still: boolean): Actor {
   hit.addEventListener('pointerdown', () => {
     who.halt();
     point();
-    who.later(1600, loop);
+    // Under "reduce motion" it only points: the loop changes its pose over and over.
+    if (!still) who.later(1600, loop);
   });
   if (still) who.pose('point');
   else {

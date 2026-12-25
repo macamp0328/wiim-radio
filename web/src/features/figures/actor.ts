@@ -152,6 +152,8 @@ export class Actor {
 
   /** Waves, and ducks behind what it stands on. */
   leave() {
+    // Nothing to tap on its way out: a tap would halt the leaving and keep it for good.
+    this.el.querySelector('.fig-hit')?.remove();
     this.pose('wave');
     this.later(500, () => {
       this.open(false);
