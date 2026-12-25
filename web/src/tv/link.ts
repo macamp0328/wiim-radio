@@ -12,6 +12,8 @@ export interface TvLink {
   subscribe(listener: (event: LinkEvent) => void): () => void;
   /** To one phone, or with no `to` to every one. It may never arrive. */
   tell(state: TvState, to?: string): void;
+  /** What was asked for with `trail`. */
+  report(lines: string[], to: string): void;
   /** The line under the TV's name in Google's own apps. */
   caption(text: string): void;
   /** End this page: the TV goes back to what it was. */
@@ -112,6 +114,8 @@ export function createReceiverLink(
       return () => listeners.delete(listener);
     },
     tell: (state, to) => quietly(() => context?.sendCustomMessage(CAST_CHANNEL, to, state)),
+    report: (lines, to) =>
+      quietly(() => context?.sendCustomMessage(CAST_CHANNEL, to, { type: 'trail', lines })),
     caption: (text) => quietly(() => context?.setApplicationState(text)),
     close: () => context?.stop(),
   };
@@ -123,6 +127,7 @@ export interface SampleLink extends TvLink {
   /** What was told, and to whom. */
   readonly told: { state: TvState; to: string | undefined }[];
   readonly captions: string[];
+  readonly reports: { lines: string[]; to: string }[];
   readonly closed: number;
   emit(event: LinkEvent): void;
 }
@@ -132,10 +137,12 @@ export function createSampleLink(onTell?: (state: TvState, to?: string) => void)
   const listeners = new Set<(event: LinkEvent) => void>();
   const told: SampleLink['told'] = [];
   const captions: string[] = [];
+  const reports: SampleLink['reports'] = [];
   let closed = 0;
   return {
     told,
     captions,
+    reports,
     get closed() {
       return closed;
     },
@@ -150,6 +157,7 @@ export function createSampleLink(onTell?: (state: TvState, to?: string) => void)
       told.push({ state, to });
       onTell?.(state, to);
     },
+    report: (lines, to) => void reports.push({ lines, to }),
     caption: (text) => void captions.push(text),
     close() {
       closed++;

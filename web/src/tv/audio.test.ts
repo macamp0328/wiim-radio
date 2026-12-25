@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEvent } from '../api';
-import { createTvAudio, REST_MS, SLOW_MS, SPARE_MS } from './audio';
+import { createTvAudio, FADE_MS, GONE_MS, REST_MS, SLOW_MS, SPARE_MS } from './audio';
 
 /** Enough of an audio element. */
 class Speaker {
@@ -8,6 +8,7 @@ class Speaker {
   static refuses: DOMException | null = null;
   preload = '';
   muted = false;
+  volume = 1;
   paused = true;
   ended = false;
   currentTime = 0;
@@ -89,6 +90,55 @@ describe("the TV's speaker", () => {
     expect(events).toEqual(['playing']); // never "waiting"
   });
 
+  it('changes over while the first still sounds, when its line stays quiet', async () => {
+    const { audio, events } = await playing();
+    at(0).fire('stalled');
+    at(1).fire('playing');
+    vi.advanceTimersByTime(GONE_MS - 1);
+    expect(at(1).muted).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(at(1).muted).toBe(false);
+    expect(loud()).toBe(2); // for a moment, so that there is no gap
+    vi.advanceTimersByTime(FADE_MS);
+    expect(at(0).volume).toBe(0);
+    expect([open(), loud()]).toEqual([1, 1]);
+    expect(events).toEqual(['playing']);
+    expect(audio.trail().join()).toMatch(/1 main stalled.*2 main takes over in time/);
+  });
+
+  it('or as soon as the second one plays, if that is later', async () => {
+    await playing();
+    at(0).fire('stalled');
+    vi.advanceTimersByTime(GONE_MS);
+    expect(loud()).toBe(1);
+    at(1).fire('playing');
+    expect(at(1).muted).toBe(false);
+  });
+
+  it('has a spare for a line that is gone, also when one was let go just now', async () => {
+    await playing();
+    at(0).fire('stalled', 'progress');
+    vi.advanceTimersByTime(SPARE_MS);
+    at(0).fire('stalled');
+    expect(open()).toBe(1);
+    vi.advanceTimersByTime(GONE_MS);
+    expect(open()).toBe(2);
+  });
+
+  it.each(['stop', 'pause'] as const)(
+    '%s in the middle of a change leaves nothing sounding',
+    async (how) => {
+      const { audio } = await playing();
+      at(0).fire('stalled');
+      at(1).fire('playing');
+      vi.advanceTimersByTime(GONE_MS);
+      audio[how]();
+      expect(loud()).toBe(0);
+      vi.advanceTimersByTime(SLOW_MS * 10);
+      expect(loud()).toBe(0);
+    },
+  );
+
   it('takes the spare as soon as it plays when the sound is gone already', async () => {
     const { events } = await playing();
     at(0).fire('waiting');
@@ -114,6 +164,7 @@ describe("the TV's speaker", () => {
     await playing();
     at(0).fire('stalled');
     at(1).fire('playing');
+    at(0).fire('progress'); // it was only a hiccup
     vi.advanceTimersByTime(SPARE_MS);
     expect(open()).toBe(1);
     at(0).fire('stalled');
@@ -125,7 +176,7 @@ describe("the TV's speaker", () => {
 
   it('but a sound that ran out gets one at any time', async () => {
     await playing();
-    at(0).fire('stalled');
+    at(0).fire('stalled', 'progress');
     vi.advanceTimersByTime(SPARE_MS);
     at(0).fire('waiting');
     expect(open()).toBe(2);

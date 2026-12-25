@@ -38,6 +38,12 @@ export interface Hello {
 export type PhoneMessage = Want | Hello;
 
 /**
+ * "What have your streams done?", for finding a fault on a real TV. No phone of ours says it, and
+ * whoever does takes no part: the answer, `{type: 'trail', lines}`, goes to them alone.
+ */
+export const asksForTrail = (message: unknown): boolean => open(message)?.type === 'trail';
+
+/**
  * `lost`: the stream dropped and it is being got back. `failed`: the tries are over. `paused`: from
  * the TV's own side. Only `silent` has no station.
  */

@@ -5,6 +5,7 @@
 // news and gets a dropped stream back by itself, so a phone that sleeps or leaves changes nothing.
 import type { OnAir, Store } from '../api';
 import {
+  asksForTrail,
   CAST_VERSION,
   type PhoneMessage,
   readPhoneMessage,
@@ -48,6 +49,8 @@ export interface DeskOptions {
   link: TvLink;
   /** When this page started, in ms. */
   boot?: number;
+  /** What the streams did lately. */
+  trail?: () => string[];
 }
 
 const nameAt = (at: OnAir, slot: number | null): string | null =>
@@ -71,7 +74,7 @@ function speaker(at: OnAir): { name: string | null; status: TvStatus } {
   }
 }
 
-export function createDesk({ store, link, boot = Date.now() }: DeskOptions): Desk {
+export function createDesk({ store, link, boot = Date.now(), trail }: DeskOptions): Desk {
   const listeners = new Set<() => void>();
   let acks: Record<string, number> = {};
   /** Every phone since the start, also those no longer in `acks`. */
@@ -241,6 +244,10 @@ export function createDesk({ store, link, boot = Date.now() }: DeskOptions): Des
     if (event.type === 'phones') {
       phones = event.count;
       rest();
+      return;
+    }
+    if (asksForTrail(event.message)) {
+      link.report(trail?.() ?? [], event.from);
       return;
     }
     const message = readPhoneMessage(event.message);

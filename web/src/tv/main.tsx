@@ -12,15 +12,16 @@ import { createReceiverLink, isCastDevice } from './link';
 import { Tv } from './Tv';
 
 function start(root: HTMLElement): void {
+  const audio = createTvAudio();
   const store = createStore({
     client: createClient(),
-    audio: createTvAudio(),
+    audio,
     // It remembers nothing and knows no other tab, so it can never start a station by itself.
     storage: null,
     tabs: null,
     reloaded: true,
   });
-  const desk = createDesk({ store, link: createReceiverLink() });
+  const desk = createDesk({ store, link: createReceiverLink(), trail: audio.trail });
   watchPixelRatio();
   warmHandwriting();
   void deckFonts().then(() =>

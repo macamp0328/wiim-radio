@@ -1,8 +1,9 @@
 // The TV's speaker (#334). The same small interface as the phone's (`../api/audio.ts`), with one thing
 // more: a spare. On the first TV it was tried on, a station's stream ran dry every few minutes, with
 // about four seconds between the line going quiet (`stalled`) and the sound ending. So at the first
-// sign of trouble a second stream of the same station is started without a sound, and takes over when
-// the first runs dry. The store's own tries, with their growing waits, come after that.
+// sign of trouble a second stream of the same station is started without a sound. When the first stays
+// quiet, the second takes over while there is still something to hear, so that there is no gap; at the
+// latest it does when the first runs dry. The store's own tries, with their growing waits, come after that.
 import type { AudioEvent, PhoneAudio } from '../api';
 
 /** No sound this long after asking, and a second try is started beside the first. */
@@ -11,15 +12,27 @@ export const SLOW_MS = 10_000;
 export const SPARE_MS = 15_000;
 /** And then a line that only goes quiet, and never dry, gets no other for this long. */
 export const REST_MS = 60_000;
+/** A line that is quiet for this long after `stalled` is gone. The sound ends about four seconds after it. */
+export const GONE_MS = 2000;
+/** Changing over in good time, the old one is heard for this long under the new one. */
+export const FADE_MS = 300;
+/** How much of what happened is kept, for whoever asks. */
+export const TRAIL_LENGTH = 120;
+
+export interface TvAudio extends PhoneAudio {
+  /** What the streams did lately, oldest first: when, which, what, and how much was ready to play. */
+  trail(): string[];
+}
 
 interface Voice {
+  id: number;
   el: HTMLAudioElement;
   asked: number;
   /** It plays now. */
   sounds: boolean;
 }
 
-export function createTvAudio(): PhoneAudio {
+export function createTvAudio(): TvAudio {
   const listeners = new Set<(event: AudioEvent) => void>();
   const emit = (event: AudioEvent) => {
     for (const l of [...listeners]) l(event);
@@ -39,6 +52,60 @@ export function createTvAudio(): PhoneAudio {
   let restUntil = 0;
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let spareTimer: ReturnType<typeof setTimeout> | undefined;
+  let goneTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The main one's line has stopped, though it may still sound. */
+  let gone = false;
+  /** The one that is fading out. */
+  let fading: { voice: Voice; timer: ReturnType<typeof setInterval> } | null = null;
+
+  let made = 0;
+  const trail: string[] = [];
+  function note(voice: Voice, what: string): void {
+    const { el, id } = voice;
+    const ends = el.buffered?.length ? el.buffered.end(el.buffered.length - 1) : null;
+    const ready = ends === null ? '' : ` +${(ends - el.currentTime).toFixed(1)}`;
+    const role = voice === main ? 'main' : voice === spare ? 'spare' : 'old';
+    trail.push(
+      `${new Date().toISOString().slice(11, 23)} ${id} ${role} ${what} @${el.currentTime.toFixed(1)}${ready}`,
+    );
+    if (trail.length > TRAIL_LENGTH) trail.shift();
+  }
+
+  function endFade(): void {
+    if (!fading) return;
+    const { voice, timer } = fading;
+    clearInterval(timer);
+    fading = null;
+    close(voice);
+  }
+
+  function fade(voice: Voice): void {
+    endFade();
+    const steps = 6;
+    let left = steps;
+    const timer = setInterval(() => {
+      left--;
+      voice.el.volume = left / steps;
+      if (!left) endFade();
+    }, FADE_MS / steps);
+    fading = { voice, timer };
+  }
+
+  /** The main one's line moves again, or another one is the main one. */
+  function alive(): void {
+    clearTimeout(goneTimer);
+    goneTimer = undefined;
+    gone = false;
+  }
+
+  function doubt(): void {
+    if (goneTimer !== undefined) return;
+    goneTimer = setTimeout(() => {
+      gone = true;
+      if (spare?.sounds) swap();
+      else help();
+    }, GONE_MS);
+  }
 
   function close(voice: Voice | null): void {
     if (!voice) return;
@@ -59,13 +126,17 @@ export function createTvAudio(): PhoneAudio {
     if (!spare) return;
     clearTimeout(spareTimer);
     clearTimeout(slowTimer);
+    alive();
     const was = main;
+    const early = !dry && !dead;
     main = spare;
     spare = null;
     main.el.muted = false;
     heard = true;
     dry = dead = false;
-    close(was);
+    note(main, early ? 'takes over in time' : 'takes over late');
+    if (was && early) fade(was);
+    else close(was);
     emit('playing');
   }
 
@@ -78,7 +149,7 @@ export function createTvAudio(): PhoneAudio {
   function watchSpare(): void {
     clearTimeout(spareTimer);
     spareTimer = setTimeout(() => {
-      if (dry) {
+      if (dry || gone) {
         watchSpare();
         return;
       }
@@ -111,8 +182,13 @@ export function createTvAudio(): PhoneAudio {
         dry = false;
         emit('playing');
         return;
+      case 'progress':
+        alive();
+        return;
       case 'stalled':
-        if (heard && performance.now() >= restUntil) help();
+        if (!heard) return;
+        doubt();
+        if (performance.now() >= restUntil) help();
         return;
       case 'waiting':
         dry = true;
@@ -128,6 +204,7 @@ export function createTvAudio(): PhoneAudio {
         if (!el.paused || el.ended) return;
         held = true;
         clearTimeout(slowTimer);
+        alive();
         dropSpare();
         emit('paused');
         return;
@@ -146,7 +223,7 @@ export function createTvAudio(): PhoneAudio {
   function onSpare(voice: Voice, type: string): void {
     if (type === 'playing') {
       voice.sounds = true;
-      if (dry) swap();
+      if (dry || gone) swap();
     } else if (type === 'waiting') voice.sounds = false;
     else if (type === 'error' || type === 'ended') {
       dropSpare();
@@ -156,13 +233,15 @@ export function createTvAudio(): PhoneAudio {
 
   function open(muted: boolean): Voice {
     const el = new Audio();
-    const voice: Voice = { el, asked: performance.now(), sounds: false };
+    const voice: Voice = { id: ++made, el, asked: performance.now(), sounds: false };
     el.preload = 'none';
     el.muted = muted;
-    for (const type of ['playing', 'waiting', 'stalled', 'pause', 'error', 'ended']) {
+    for (const type of ['playing', 'waiting', 'stalled', 'progress', 'pause', 'error', 'ended']) {
       el.addEventListener(type, () => {
         // One that was let go still has things to say: taking its stream away is an error to it.
         if (!el.getAttribute('src')) return;
+        // It comes three times a second: only the one that ends a doubt is worth a line.
+        if (type !== 'progress' || (voice === main && goneTimer !== undefined)) note(voice, type);
         if (voice === main) onMain(type);
         else if (voice === spare) onSpare(voice, type);
       });
@@ -173,6 +252,8 @@ export function createTvAudio(): PhoneAudio {
 
   function closeAll(): void {
     clearTimeout(slowTimer);
+    alive();
+    endFade();
     dropSpare();
     const was = main;
     main = null;
@@ -202,6 +283,8 @@ export function createTvAudio(): PhoneAudio {
     pause() {
       held = true;
       clearTimeout(slowTimer);
+      alive();
+      endFade();
       dropSpare();
       main?.el.pause();
     },
@@ -213,6 +296,7 @@ export function createTvAudio(): PhoneAudio {
       const played = main?.el.currentTime;
       return main && played ? Math.max(0, (performance.now() - main.asked) / 1000 - played) : null;
     },
+    trail: () => [...trail],
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
