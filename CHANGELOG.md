@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v165 (25 Dec 2026): Casting, after the phone was away
+
+- Fixed: when Chrome comes back from the background, the phone looks for the TV again every few seconds for up to half a minute. It used to ask once, and give up after ten seconds. (#334)
+- Fixed: a phone whose line to the TV has gone dead asks for a new one, instead of talking into the old one.
+
 ## v164 (25 Dec 2026): WKCR's old line and names with something hidden in them
 
 - Fixed: WKCR's stream keeps going back to an old song from another show. While the programme guide has a show that the stream has named too, such a song no longer goes on the card or in the song log: the programme shows instead (#415).
