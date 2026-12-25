@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v181 (25 Dec 2026): A story for every station
+
+- New: on the Mac's page, all 18 stations have their line to choose by and their story on the back of Last 10. Still not on the public site: read them first, above all WFMT, WKCR, The Drop and Dave FM, which rest on the least (part of #321).
+
 ## v180 (25 Dec 2026): Ready for listeners outside the USA
 
 - New: on the public site, someone outside the USA whose station never starts is told "Not reaching you": the page cannot tell why, so try another station. They no longer get the antenna joke (#307).
