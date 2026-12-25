@@ -10,8 +10,9 @@ export type { Story };
  * THE SWITCH. The stories are on the Mac's page only until Miles has read them. To put them on the
  * public site too, make this `true` for both.
  *
- * Before you do: docs/station-stories/wwoz.md still asks for two checks by hand against WWOZ's own
- * site, its history and its giving link.
+ * Before you do: read "Read these by hand before they go public" in docs/station-stories/README.md.
+ * And docs/station-stories/wwoz.md still asks for two checks against WWOZ's own site, its history and
+ * its giving link.
  */
 export const storiesShown = (publicSite: boolean): boolean => !publicSite;
 
