@@ -59,7 +59,7 @@ export function guidelessStore(how: 'loading' | 'failed', asked: () => void = ()
     audio: createSampleAudio(),
     storage: null,
     poll: false,
-    initial: { mode: server.state.mode, phone: server.state.phone },
+    phone: server.state.phone,
     seed: { ...server.seed(), guide: undefined } as unknown as StoreOptions['seed'],
   });
 }

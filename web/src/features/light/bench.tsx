@@ -13,16 +13,6 @@ function TunedTo({ slot, children }: { slot: number; children: ReactNode }) {
   return playing?.slot === slot ? children : null;
 }
 
-/** This phone pointed at nothing: the house plays, but the page is set to This phone. */
-function PhoneIdle({ children }: { children: ReactNode }) {
-  const { mode, actions } = useOnAir();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: choose This phone once, on the sample
-  useEffect(() => {
-    actions.setMode('phone');
-  }, []);
-  return mode === 'phone' ? children : null;
-}
-
 /** This phone with its stream paused: the station is kept, and the sign goes out. */
 function Paused({ children }: { children: ReactNode }) {
   const { phone, actions } = useOnAir();
@@ -86,15 +76,6 @@ export default defineBench({
     { name: 'Warming: switching to WYEP', sample: 'switching', render: () => <Light /> },
     { name: 'Warming: forced by the prop', sample: 'house', render: () => <Light warming /> },
     { name: 'Dark: nothing playing', sample: 'stopped', render: () => <Light /> },
-    {
-      name: 'Dark: house plays, page on This phone',
-      sample: 'house',
-      render: () => (
-        <PhoneIdle>
-          <Light />
-        </PhoneIdle>
-      ),
-    },
     {
       name: 'Dark: paused on this phone',
       sample: 'phone',

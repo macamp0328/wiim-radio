@@ -1,8 +1,7 @@
 // The one store every feature reads. It polls `/api/now` (just after the server says it has newer
 // cards, else every 30 seconds, and a quick second
 // look when the answer is old, so a card is soon right), pausing while the page is hidden unless
-// this phone or the house plays. It measures song progress by the server's clock, remembers House
-// or This phone on the device, owns every action, and gets a dropped stream back with a growing
+// this phone or the house plays. It measures song progress by the server's clock, owns every action, and gets a dropped stream back with a growing
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import { behindLive, createHearing, reachesAt } from './behind';
@@ -71,8 +70,6 @@ export const CATCH_UP_TRIES = 6;
 export const FIRST_RETRY_MS = [3000, 6000, 12_000];
 /** How long a toast stays. */
 export const TOAST_MS = 4000;
-/** The key the device remembers House or This phone under. Renaming it forgets every phone's choice. */
-export const MODE_KEY = 'mode';
 
 // ---- This phone: getting a dropped stream back ----
 
@@ -105,7 +102,7 @@ export interface Resource<T> {
 
 /** A station as the keys need it: the server's row plus what the page knows about it. */
 export interface StationRow extends Station {
-  /** Latched: playing in the current mode (a phone stream that is loading or paused counts). */
+  /** Latched: playing where this page plays (a phone stream that is loading or paused counts). */
   playing: boolean;
   /**
    * This phone holds it since the page was opened and it has not sounded: its key is down, and
@@ -133,13 +130,13 @@ export type Unlocked = 'in' | 'wrong' | 'later' | 'offline';
 export interface Actions {
   /** Hand the hosted site's password in. */
   unlock(password: string): Promise<Unlocked>;
-  /** Play a station in the current mode: the whole house, or this phone. */
+  /** Play a station: on the whole house from the Mac's page, on this phone from the public site. */
   play(slot: number): Promise<void>;
-  /** Stop whatever the current mode is playing. */
+  /** Stop it there. */
   stop(): Promise<void>;
-  /** This phone only, whatever the mode: fall silent and keep the station. */
+  /** This phone only: fall silent and keep the station. */
   pausePhone(): void;
-  /** This phone only: join the live stream of the station it holds, or of `slot`. */
+  /** This phone only: join the live stream of the station it holds, or of `slot`. Nothing on the Mac's page. */
   resumePhone(slot?: number): Promise<void>;
   /** This phone only: take the station off. */
   stopPhone(): void;
@@ -148,8 +145,6 @@ export interface Actions {
    * on the public site and never while it is locked; letting go is always possible.
    */
   castTap(): void;
-  /** Choose House or This phone. Ignored when the page is not in the house. It is remembered. */
-  setMode(mode: Mode): void;
   /** Ask `/api/now` again now. */
   refresh(): Promise<void>;
   loadSaved(): Promise<void>;
@@ -212,14 +207,14 @@ export interface OnAir {
    * Mac never asks for a password) and, before either, from a hosted build.
    */
   publicSite: boolean;
-  /** House or This phone. Always `phone` when the page is not in the house. */
+  /** What this page plays on, by which version it is (#388): the public site `phone`, the Mac's page `house`. */
   mode: Mode;
   /** Where the sound of the deck is: the mode, or the TV this phone casts to. */
   place: SoundPlace;
   cast: CastView;
   /** Every station in the lineup, in order, with what the page knows about each. */
   stations: StationRow[];
-  /** The station playing in the current mode, or null. */
+  /** The station playing there, or null. */
   playing: StationRow | null;
   playingSlot: number | null;
   /** A station switch underway (this page's own tap, or one the server reports). */
@@ -270,7 +265,7 @@ export interface OnAir {
 export interface StoreOptions extends ComeBackOptions {
   client: Client;
   audio: PhoneAudio;
-  /** Where the mode is remembered. `null` remembers nothing. Default: the device's local storage. */
+  /** Where the last station is remembered. `null` remembers nothing. Default: the device's local storage. */
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   /** Ask the server by itself every 30 seconds while visible. Default true. */
   poll?: boolean;
@@ -280,8 +275,8 @@ export interface StoreOptions extends ComeBackOptions {
   cast?: CastOptions;
   /** Start from these answers instead of waiting for the server (the sample provider does). */
   seed?: StoreSeed;
-  /** Where the page starts, when it should not be what the device remembers. */
-  initial?: { mode?: Mode; phone?: PhoneState };
+  /** What this phone holds when the page starts. Default: nothing. */
+  phone?: PhoneState;
 }
 
 export interface Store {
@@ -298,7 +293,6 @@ interface State {
   asleep: SleepingKey[];
   failures: number;
   skew: number;
-  mode: Mode;
   phone: PhoneState;
   cast: CastState;
   last: string | null;
@@ -354,9 +348,6 @@ export function createStore(options: StoreOptions): Store {
     return null;
   };
 
-  // This phone is stored as "device". Keep that: phones already hold it, and would forget the choice.
-  const rememberedMode = (): Mode => (remember(MODE_KEY) === 'device' ? 'phone' : 'house');
-
   const seed = options.seed;
   let state: State = {
     now: seed?.now ?? null,
@@ -365,8 +356,7 @@ export function createStore(options: StoreOptions): Store {
     asleep: [],
     failures: 0,
     skew: seed ? seed.now.now - clock() : 0,
-    mode: options.initial?.mode ?? rememberedMode(),
-    phone: options.initial?.phone ?? { slot: null, status: 'stopped' },
+    phone: options.phone ?? { slot: null, status: 'stopped' },
     cast: castOff(''),
     last: null,
     localSwitching: null,
@@ -439,7 +429,9 @@ export function createStore(options: StoreOptions): Store {
     const now = s.now;
     const devices = now?.devices ?? [];
     const inHouse = Boolean(now?.devices);
-    const mode: Mode = inHouse ? s.mode : 'phone';
+    // Only the public site has a lock. Locked, there may be no answer to read `devices` from yet.
+    const publicSite = s.locked || (now ? !inHouse : hostedBuild());
+    const mode: Mode = publicSite ? 'phone' : 'house';
     const leader = leaderOf(devices);
     const switching = s.localSwitching ?? now?.switching ?? null;
     const leaderOn = Boolean(leader?.ok);
@@ -492,8 +484,7 @@ export function createStore(options: StoreOptions): Store {
       connection: s.connection,
       locked: s.locked,
       inHouse,
-      // Only the public site has a lock. Locked, there may be no answer to read `devices` from yet.
-      publicSite: s.locked || (now ? !inHouse : hostedBuild()),
+      publicSite,
       mode,
       place,
       cast: { there: options.cast !== undefined, ...castView(s.cast) },
@@ -511,7 +502,7 @@ export function createStore(options: StoreOptions): Store {
       leader,
       savedCount: s.savedCount,
       youtube: now?.youtube ?? null,
-      last: mode === 'phone' ? s.last : null,
+      last: s.last,
       listener: now?.listener ?? null,
       updated: now?.updated || null,
       age,
@@ -967,8 +958,6 @@ export function createStore(options: StoreOptions): Store {
     settle();
     set({ phone: { slot, status: 'error', ...(lost ? { lost } : {}) } });
     audio.pause();
-    // In This phone the player says it, with a key to try again. Anywhere else a toast must.
-    if (derive(state).mode !== 'phone') toast('Could not play stream on this device');
   }
 
   /** The stream dropped, stalled or would not start. Try again after a wait, for a while. */
@@ -1322,6 +1311,7 @@ export function createStore(options: StoreOptions): Store {
     },
     pausePhone,
     resumePhone: async (slot) => {
+      if (derive(state).place === 'house') return;
       const tv = isRemote(state.cast) ? slotOf(pictureOf(state.cast).name) : undefined;
       const to = slot ?? tv ?? state.phone.slot;
       if (to !== null) await playAway(to);
@@ -1331,12 +1321,6 @@ export function createStore(options: StoreOptions): Store {
       if (!casting) return;
       if (state.cast.phase === 'off' && (state.locked || !derive(state).publicSite)) return;
       void casting.tell({ type: 'tap', at: Date.now() });
-    },
-    setMode(mode) {
-      if (!state.now?.devices) return; // a hosted page has only This phone
-      if (mode !== 'house' && mode !== 'phone') return;
-      remember(MODE_KEY, mode === 'phone' ? 'device' : 'house');
-      set({ mode });
     },
     refresh,
     loadSaved,

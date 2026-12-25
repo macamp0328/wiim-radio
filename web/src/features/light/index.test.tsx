@@ -60,18 +60,6 @@ describe('which state each sample set shows', () => {
     expect(sign().querySelector('.light-tube')).not.toHaveAttribute('data-pulse');
   });
 
-  it('is dark when the house plays but the page is pointed at This phone', async () => {
-    const s = createSampleStore({ set: 'house' });
-    s.store.getSnapshot().actions.setMode('phone');
-    render(
-      <OnAirProvider store={s.store}>
-        <Light />
-      </OnAirProvider>,
-    );
-    expect(sign()).toHaveAttribute('data-state', 'dark');
-    expect(heard()).toBe('Off air');
-  });
-
   it('a steady station is lit with no pulse', async () => {
     const s = createSampleStore({ set: 'house' });
     render(
@@ -185,7 +173,7 @@ describe('readLight and pulseOf, on hand-made answers', () => {
     const phone = { slot: 5, status: 'paused' } as const;
     const paused = readLight({ ...base, place: 'phone', phone, playing });
     expect(paused).toEqual({ state: 'dark', station: null, say: 'Paused: X' });
-    // the house is what counts in House mode, whatever this phone holds
+    // the house is what counts on the Mac's page, whatever this phone holds
     expect(readLight({ ...base, place: 'house', phone, playing }).say).toBe('On air: X');
     const resumed = { slot: 5, status: 'playing' } as const;
     expect(readLight({ ...base, place: 'phone', phone: resumed, playing }).state).toBe('lit');

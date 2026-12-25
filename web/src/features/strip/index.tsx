@@ -143,10 +143,6 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
           <div className="strip-quiet">
             <Led tone="off" size={13} />
             <span>No speakers are on</span>
-            {/* Only chooses where it plays. It does not start anything. */}
-            <Key className="strip-phone" depth="flat" onClick={() => actions.setMode('phone')}>
-              This {deviceWord()}
-            </Key>
           </div>
         ) : state === 'loading' ? null : (
           <div className="strip-idle">

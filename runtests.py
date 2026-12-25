@@ -37,6 +37,8 @@ FEWEST_JOBS = 4      # even on two processors, since a test file mostly waits
 
 _RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
 _SKIPPED = re.compile(r"skipped=(\d+)")
+_FAULT = re.compile(r"^(?:FAIL|ERROR): (\w+)", re.M)
+MOST_NAMED = 3       # failing tests named on the last line, which goes on the Status screen
 
 
 def default_jobs() -> int:
@@ -67,6 +69,15 @@ def counts(output: str) -> Tuple[int, int]:
     return (int(ran.group(1)) if ran else 0), (int(skipped.group(1)) if skipped else 0)
 
 
+def failing(outputs: List[str]) -> str:
+    """The tests that failed, for the last line: the rest scrolls away, and a test that fails once on a
+    busy Mac is found again only by its name (#393). They go after the files, since the gate keeps only
+    the start of that line (`service.preflight`)."""
+    tests = list(dict.fromkeys(name for output in outputs for name in _FAULT.findall(output)))
+    more = f" and {len(tests) - MOST_NAMED} more" if len(tests) > MOST_NAMED else ""
+    return f": {', '.join(tests[:MOST_NAMED])}{more}" if tests else ""
+
+
 def run(names: List[str], jobs: int, times: bool = False, root: Path = HERE) -> int:
     began = time.monotonic()
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
@@ -83,7 +94,7 @@ def run(names: List[str], jobs: int, times: bool = False, root: Path = HERE) -> 
     skipped = sum(counts(r[3])[1] for r in results)
     print(f"Ran {ran} tests in {took:.1f}s ({len(names)} files, {max(1, jobs)} at a time)")
     if failed:
-        print(f"FAILED in {', '.join(r[0] for r in failed)}")
+        print(f"FAILED in {', '.join(r[0] for r in failed)}{failing([r[3] for r in failed])}")
         return 1
     if not names or empty:
         # A file that ran nothing is a file that did not load, or a suite that was not found.

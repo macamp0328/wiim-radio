@@ -287,12 +287,12 @@ class DashboardTests(unittest.TestCase):
 class StartTests(unittest.TestCase):
     """main() with everything that would reach outside replaced: which lookup does it hand over?"""
 
-    def run_main(self, *extra: str) -> mock.Mock:
+    def run_main(self, *extra: str, config: dict | None = None) -> mock.Mock:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        Path(tmp.name, "config.json").write_text("{}", encoding="utf-8")     # so no real one is copied
+        Path(tmp.name, "config.json").write_text(json.dumps(config or {}), encoding="utf-8")     # so no real one is copied
         listener = mock.Mock()
-        kept = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "BACKUPS", "SAVED", "YOUTUBE", "TRUST_PROXY")
+        kept = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "BACKUPS", "SAVED", "YOUTUBE")
         patches = [mock.patch.object(dashboard, name, getattr(dashboard, name)) for name in kept]
         patches += [mock.patch.object(dashboard, name) for name in ("DEVICES", "CACHE", "GUIDE", "UPKEEP", "UPDATER")]
         patches += [mock.patch.object(dashboard, "LISTENER", listener),
@@ -306,7 +306,7 @@ class StartTests(unittest.TestCase):
         os.environ.pop(dashboard.service.HOSTED, None)
         dashboard.DEVICES.items = {}
         with contextlib.redirect_stdout(io.StringIO()):
-            code = dashboard.main(["--port", "0", "--host", "127.0.0.1", "--no-tls", "--no-bonjour",
+            code = dashboard.main(["--port", "0", "--host", "127.0.0.1", "--no-bonjour",
                                    "--data-dir", tmp.name, *extra])
         self.assertEqual(code, 0)
         return listener
@@ -316,6 +316,10 @@ class StartTests(unittest.TestCase):
 
     def test_the_real_dashboard_is_given_the_real_one(self):
         self.run_main().start.assert_called_once_with(place.fetch_place)
+
+    def test_settings_of_the_https_that_went_still_start_it(self):
+        old = {"https": True, "tls": {"cert": "/gone.crt", "key": "/gone.key"}, "trust_proxy": True}
+        self.run_main(config=old).start.assert_called_once_with(place.fetch_place)
 
 
 if __name__ == "__main__":

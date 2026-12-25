@@ -29,7 +29,6 @@ describe('the page cannot be widened by a slot', () => {
 
   it('gives the header slots room to shrink, not a fixed width', () => {
     expect(rule('.shell-light')).toMatch(/flex:\s*0 1 134px/);
-    expect(rule('.shell-switch')).toMatch(/flex:\s*0 1 auto/);
     expect(rule('.shell-light')).not.toMatch(/(?<!max-)min-width:\s*\d/);
   });
 

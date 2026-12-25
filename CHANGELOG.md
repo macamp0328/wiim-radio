@@ -11,6 +11,42 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v175 (25 Dec 2026): The certificate page and https://onair.local are gone
+
+- Changed: the page on the Mac answers at plain http://onair.local only. The `/https` page, the
+  certificate it handed out and https://onair.local are gone (#390).
+- Changed: an On Air icon that was added from https://onair.local no longer opens. Remove it, and add
+  one from https://impressivelyadequate.com instead: it opens full screen with nothing to set up.
+- Changed: if you used https://onair.local, two things now work only on the public site: the
+  screensaver keeping the screen awake, and the phone's own Share sheet. On the Mac's page the screen
+  sleeps as usual, and Share copies the message.
+- Changed: you can remove the On Air certificate from any phone or computer that has it, and delete the
+  `certs/` folder on the Mac. The README says where to find the certificate on a phone.
+- Changed: Status no longer has a part about HTTPS. Old `https`, `tls` and `trust_proxy` settings in
+  `config.json` are ignored. YouTube Music sign-in works as before.
+
+## v174 (25 Dec 2026): The House or Phone switch is gone
+
+- Changed: the two versions of On Air now each play in one place. The page on the Mac plays on the
+  speakers in the house, and the public site plays on the phone or computer you open it on. The
+  **House** / **Phone** switch at the top is gone from both, and nothing takes its place (#388).
+- Changed: to listen on your phone at home, open https://impressivelyadequate.com. The page on the Mac
+  never plays a station on the phone or computer it is open on, even if you chose Phone there before.
+- Changed: when every speaker is switched off, the strip only says "No speakers are on". The key that
+  switched to this phone is gone.
+
+## v173 (25 Dec 2026): WNXP's songs stay up through updates of the page
+
+- Fixed: every update of the public site replaced the program that asks the stations for their songs. WNXP plays an
+  advert to each new listener, so the new one had to wait up to half an hour for its songs. An update that changes
+  only the page now leaves that program running (#273).
+
+## v172 (25 Dec 2026): Checks that say what went wrong
+
+- Fixed: the check of the public site no longer calls WXYC's schedule wrong when nobody is on air there (#418). A schedule that failed, or another station's empty one, still counts as wrong.
+- Changed: when the schedule page of WWOZ, WFMU, KXLU, WMSE or WNXP comes without a schedule in it, the Status screen and the daily feed check say how long that page was and what it was titled, so a redesign can be told from a page that turns programs away (#421).
+- Changed: when a version's tests fail, the reason given names the tests, not only their file (#393).
+
 ## v171 (25 Dec 2026): The Drop's overnight show is no longer taken for a song
 
 - Fixed: between songs overnight, The Drop's stream gives its show's name and a few lines about it. On Air took that for

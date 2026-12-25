@@ -17,7 +17,6 @@
       "Bash(python3 service.py wait)",
       "Bash(python3 -m onair.traits)",
       "Bash(python3 -m onair.youtube status)",
-      "Bash(python3 -m house.tls status)",
       "Bash(python3 wiim_presets.py find)",
       "Bash(python3 wiim_presets.py check:*)",
       "Bash(python3 wiim_presets.py show:*)",

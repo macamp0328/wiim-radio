@@ -37,7 +37,7 @@ describe('strip: playing', () => {
     expect(r).toHaveTextContent('128k AAC');
   });
 
-  it('has no HOUSE or PHONE tag: the switch at the top says where it plays', () => {
+  it('has no HOUSE or PHONE tag: each version plays in one place', () => {
     strip('house');
     expect(region().querySelector('.strip-where')).toBeNull();
     expect(region()).not.toHaveTextContent(/house|phone/i);
@@ -159,7 +159,6 @@ describe('strip: progress by the server clock', () => {
       storage: null,
       poll: false,
       clock: phoneNow,
-      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
       seed,
     });
     render(
@@ -189,7 +188,6 @@ describe('strip: before the first answer', () => {
       audio: createSampleAudio(),
       storage: null,
       poll: false,
-      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
     });
     render(
       <OnAirProvider store={store}>
@@ -439,8 +437,6 @@ describe('strip: words', () => {
 });
 
 describe('strip: no speakers are on', () => {
-  const calls = (server: { calls: string[] }) => server.calls.filter((c) => c.startsWith('POST'));
-
   function mount(options: Parameters<typeof createSampleStore>[0]) {
     const sample = createSampleStore(options);
     render(
@@ -451,29 +447,14 @@ describe('strip: no speakers are on', () => {
     return sample;
   }
 
-  it('says so, calmly, in place of "Nothing playing", with a key for This phone', () => {
+  it('says so, calmly, in place of "Nothing playing", and offers no other place to play', () => {
     mount({ set: 'no-speakers' });
     const r = region();
     expect(r).toHaveAttribute('data-state', 'quiet');
     expect(r).toHaveTextContent('No speakers are on');
     expect(r).not.toHaveTextContent('Nothing playing');
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: 'This phone' })).toBeInTheDocument();
-  });
-
-  it('only chooses This phone: nothing is sent, nothing plays', async () => {
-    const { store, server, audio } = mount({ set: 'no-speakers' });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'This phone' }));
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(store.getSnapshot().mode).toBe('phone');
-    expect(calls(server)).toEqual([]);
-    expect(audio.log).toEqual([]);
-    expect(store.getSnapshot().phone).toEqual({ slot: null, status: 'stopped' });
-    // The house is no longer chosen, so the strip folds as an ordinary stopped one.
-    expect(region()).toHaveAttribute('data-state', 'stopped');
-    expect(region()).toHaveTextContent('Nothing playing');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('is announced once', () => {
@@ -494,7 +475,6 @@ describe('strip: no speakers are on', () => {
       audio: createSampleAudio(),
       storage: null,
       poll: false,
-      initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
       seed: server.seed(),
     });
     render(
@@ -513,10 +493,7 @@ describe('strip: no speakers are on', () => {
     store.destroy();
   });
 
-  it('is not said when This phone is chosen, on a hosted page, or while a speaker plays', () => {
-    const phone = createSampleStore({ set: 'no-speakers' });
-    phone.store.getSnapshot().actions.setMode('phone');
-    expect(noSpeakers(phone.store.getSnapshot())).toBe(false);
+  it('is not said on the public site, or while a speaker plays', () => {
     for (const set of ['hosted', 'stopped', 'house', 'switching', 'mini-off', 'phone'] as const) {
       const { store } = createSampleStore({ set });
       expect(noSpeakers(store.getSnapshot()), set).toBe(false);

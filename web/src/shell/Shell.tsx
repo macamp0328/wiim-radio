@@ -76,9 +76,6 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
         <div className="shell-slot shell-more" data-slot="more-key" inert={shut}>
           <slots.moreKey />
         </div>
-        <div className="shell-slot shell-switch" data-slot="player-switch" inert={shut}>
-          <slots.playerSwitch />
-        </div>
       </header>
       <main className="shell-deck" aria-label="Deck" tabIndex={lock.attr ? -1 : undefined}>
         <div className="shell-slot shell-tray" data-slot="keys" {...lock.tray}>
@@ -91,7 +88,7 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
           <features.bottomKeys />
         </div>
       </main>
-      {/* A layer over the whole deck, out of the way of taps: the This phone audio (player) and
+      {/* A layer over the whole deck, out of the way of taps: this phone's audio (player) and
           the tuning-in show (tuning) live here. Each draws only what it needs. */}
       <div className="shell-engine" data-slot="engine">
         <div className="shell-engine-slot" data-slot="player">
@@ -192,7 +189,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
 /**
  * The frame of the whole page. It owns every slot, so a feature never edits it:
  *
- *   header      light (left), More key, House or This phone switch (right)
+ *   header      light (left), More key (right)
  *   deck        the tray of station keys, the strip, the row of bottom keys
  *   engine      a layer over the deck for the player and the tuning-in show
  *   screens     stack over the deck with a back crumb (#/more, #/map ...), or fill the column of

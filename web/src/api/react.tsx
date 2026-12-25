@@ -62,7 +62,7 @@ function sharedStore(): Store {
       client: createClient({ fetch: server.fetch }),
       audio: createSampleAudio(),
       storage: null,
-      initial: { mode: server.state.mode, phone: server.state.phone },
+      phone: server.state.phone,
     });
   } else {
     const audio: PhoneAudio = createBrowserAudio();
@@ -83,7 +83,7 @@ function useStore(): Store {
   return useContext(StoreContext) ?? sharedStore();
 }
 
-/** Everything a feature needs: stations, what is playing, the mode, the actions. See `OnAir`. */
+/** Everything a feature needs: stations, what is playing, the actions. See `OnAir`. */
 export function useOnAir(): OnAir {
   const store = useStore();
   return useSyncExternalStore(store.subscribe, store.getSnapshot);

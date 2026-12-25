@@ -4,7 +4,6 @@ import type {
   Device,
   Feed,
   GuideAnswer,
-  Mode,
   NowAnswer,
   PhoneState,
   Place,
@@ -50,8 +49,7 @@ export interface SampleSet {
   saved: SavedAnswer;
   status: StatusAnswer;
   guide: GuideAnswer;
-  /** Where the page starts: the remembered mode and what this phone is playing. */
-  mode: Mode;
+  /** What this phone is playing when the page starts. */
   phone: PhoneState;
   /** Answers nothing until a password is given: any but "wrong". */
   locked?: boolean;
@@ -118,10 +116,8 @@ function publicSite(about: string): SampleSet {
     about,
     now: nowWith(undefined),
     youtube,
-    mode: 'phone',
     status: (s) => {
       delete s.updates;
-      s.https = { enabled: true, mode: 'proxy', port: null, url: '', expires: null, error: '' };
       s.youtube = {
         connected: false,
         auth_expired: false,
@@ -200,7 +196,6 @@ interface Parts {
   about: string;
   now: NowAnswer;
   youtube?: YouTubeStatus;
-  mode?: Mode;
   phone?: PhoneState;
   /** Change the status answer after it is built from the rest. */
   status?: (s: StatusAnswer) => void;
@@ -224,7 +219,6 @@ function build(parts: Parts): SampleSet {
     saved,
     status,
     guide,
-    mode: parts.mode ?? 'house',
     phone: parts.phone ?? { slot: null, status: 'stopped' },
   };
 }
@@ -305,13 +299,10 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       now: nowWith(house(PLAYING)),
     }),
 
-  phone: () =>
-    build({
-      about: 'Playing on this phone: KEXP, with the house stopped',
-      now: nowWith(house(null)),
-      mode: 'phone',
-      phone: { slot: 3, status: 'playing' },
-    }),
+  phone: () => ({
+    ...publicSite('The public site, playing KEXP on this phone'),
+    phone: { slot: 3, status: 'playing' },
+  }),
 
   stopped: () => build({ about: 'Nothing playing anywhere', now: nowWith(house(null)) }),
 
@@ -437,7 +428,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
 
   padded: paddedSet,
 
-  hosted: () => publicSite('A hosted server: no streamers, so only This phone'),
+  hosted: () => publicSite('A hosted server: no streamers, so it plays on this phone'),
 
   locked: () => ({
     ...publicSite('A hosted server that wants its password. Any opens it but the word "wrong"'),
