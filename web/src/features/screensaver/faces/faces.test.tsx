@@ -30,6 +30,20 @@ describe('the faces', () => {
     expect(new Set(ids).size).toBe(eight.length);
   });
 
+  it('drops the needle for The Drop, only while it sings', () => {
+    // it joined after the sample was recorded
+    const [first] = lineup() as [StationRow];
+    const drop = stranger(first, 'The Drop 104.7');
+    expect(headFor(drop).id).toBe('record');
+    const { container, rerender } = render(<StationFace station={drop} singing={false} still />);
+    const arm = container.querySelector('.face-arm');
+    expect(arm?.closest('[data-sing]')).toBeNull();
+    rerender(<StationFace station={drop} singing still={false} />);
+    // the same arm, not a new one, or it would not be seen to drop
+    expect(container.querySelector('.face-arm')).toBe(arm);
+    expect(arm?.closest('[data-sing]')).not.toBeNull();
+  });
+
   it('follows the station and not the slot', () => {
     const [first, second] = lineup() as [StationRow, StationRow];
     const moved: StationRow = { ...second, slot: first.slot };
