@@ -231,7 +231,8 @@ station that is silent abroad says so in words.
 - [ ] `python3 -m hosted.check_site` says `All well.` This is a check from the USA: it shows that nothing broke
       at home, and cannot show what someone abroad gets.
 - [ ] Someone in another country, on their own connection, opens `https://impressivelyadequate.com`: the deck
-      comes, a few stations make sound, and the Map puts them near their city. Ask which stations stay silent.
+      comes, a few stations make sound, and the Map shows their house under their city's name (on an island in the sea if they are off the map). Ask
+      which stations stay silent.
       If you know nobody to ask, Cloudflare's Analytics for the domain shows
       visits by country.
 - [ ] A day or two later: no email from AWS, and `python3 -m hosted.totals` looks like listeners and not like a

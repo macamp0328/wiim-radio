@@ -60,7 +60,7 @@ export default function Player() {
       trying={Boolean(trying)}
       lost={Boolean(phone.lost)}
       abroad={abroad}
-      silent={abroad && phone.status === 'error' && Boolean(phone.unheard)}
+      silent={abroad && Boolean(phone.unheard)}
       retry={() => void resumePhone()}
     />
   );

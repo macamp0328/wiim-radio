@@ -411,6 +411,13 @@ describe('a station that is silent abroad (#307)', () => {
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
   });
 
+  it('keeps its words while it is tried again', async () => {
+    const station = await silent(true);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByText(`No answer from ${station?.city}`)).toBeTruthy();
+    expect(screen.queryByText(/Signal lost/)).toBeNull();
+  });
+
   it('says what it always said at home', async () => {
     await silent(false);
     expect(screen.getByText('Signal lost')).toBeTruthy();

@@ -1041,7 +1041,15 @@ export function createStore(options: StoreOptions): Store {
     settle();
     swapping = !same && phone.slot !== null && live;
     heard = same && heard;
-    set({ phone: { slot, status: 'loading', ...(same && phone.lost ? { lost: true } : {}) } });
+    set({
+      phone: {
+        slot,
+        status: 'loading',
+        ...(same && phone.lost ? { lost: true } : {}),
+        // Still a station that has never sounded: its sheet must not turn into "Signal lost".
+        ...(same && phone.unheard ? { unheard: true } : {}),
+      },
+    });
     await connect();
   }
 
@@ -1121,7 +1129,7 @@ export function createStore(options: StoreOptions): Store {
   }
 
   const unlisten = audio.subscribe((event: AudioEvent) => {
-    const { slot, status, lost } = state.phone;
+    const { slot, status, lost, unheard } = state.phone;
     if (slot === null) return;
     if (event === 'playing') {
       // Also the browser taking the sound back by itself, after a call.
@@ -1144,7 +1152,14 @@ export function createStore(options: StoreOptions): Store {
     } else if (event === 'waiting') {
       // Not the end of a swap: the old stream's trailing `pause` can still come after this.
       clearTimeout(steadyTimer);
-      set({ phone: { slot, status: 'loading', ...(lost ? { lost } : {}) } });
+      set({
+        phone: {
+          slot,
+          status: 'loading',
+          ...(lost ? { lost } : {}),
+          ...(unheard ? { unheard } : {}),
+        },
+      });
       watchForSilence();
     } else lose(); // 'error', or 'ended': a live stream has no end of its own
   });
