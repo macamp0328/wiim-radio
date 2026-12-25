@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v164 (25 Dec 2026): WKCR's old line and names with something hidden in them
+
+- Fixed: WKCR's stream keeps going back to an old song from another show. While the programme guide has a show that the stream has named too, such a song no longer goes on the card or in the song log: the programme shows instead (#415).
+- Fixed: characters that nobody can see, such as one that KEXP's feed had inside "Laufey", are taken out of song, artist, album and show names, so that searches find them (#423).
+
 ## v163 (25 Dec 2026): WYEP's card keeps to the song that is on
 
 - Fixed: WYEP's own feed at times names a song that is not being played, and the card believed it for up to a few minutes. When the stream has just moved to a new title and the feed's song would leave that one less than two minutes, the card and the song log now keep to the stream's (#416).
