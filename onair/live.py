@@ -113,15 +113,15 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float) -> Tu
     sources = {"feed": feed, **({"stream": stream} if stream else {})}
     if not stream or at - stream["looked"] > STILL_NAMED:
         return _worded_as(was, heard), sources
+    if named and _in_its_place(st, stream, feed, heard):
+        feed["doubted"] = True                  # until it names another song (`_named`)
     if not stream["on"]:
         late = named and (feed.get("doubted") or _is_behind(feed, stream))
         return (_without_song(heard) if late else _worded_as(was, heard)), sources
     told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
     if named and nowplaying.same_song(heard, told):
         return _worded_as(was, heard), sources
-    if named and _in_its_place(st, stream, feed, heard):
-        feed["doubted"] = True                  # until it names another song (`_named`)
-    elif named and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
+    if named and not feed.get("doubted") and not _is_behind(feed, stream) and (_is_behind(stream, feed) or feed["at"] > stream["at"]
                                                   or _left_standing(st, stream, heard, at)):
         return heard, sources
     if (not named and was and feed["songs"] and not feed.get("doubted")
@@ -157,7 +157,9 @@ def _in_its_place(st: Station, stream: dict, feed: dict, info: dict) -> bool:
     seen to change is taken for right in this: of any other nobody knows how old it is. A real song that short costs
     nothing, since the stream names the next one too."""
     began, since = info.get("started"), stream.get("from")
-    if not (_times_known(st) and began and since) or stream["at"] - since > WIDEST or _is_behind(stream, feed):
+    if not (_times_known(st) and began and since) or nowplaying.same_song(stream["songs"][-1], info):
+        return False
+    if stream["at"] - since > WIDEST or _is_behind(stream, feed):
         return False
     lag = st.trait("look_lag")
     came = (since + stream["at"]) / 2 - (0 if lag == traits.UNKNOWN else lag)

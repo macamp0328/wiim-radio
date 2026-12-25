@@ -119,6 +119,12 @@ class Choosing(unittest.TestCase):
         new = {"title": "Pink Moon", "artist": "Nick Drake"}
         self.assertEqual(self.look(fed(new, started=self.at + 200), D), new["title"])   # time enough: believed
 
+    def test_a_wrong_song_first_named_while_the_stream_has_no_song(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.assertEqual(self.look(fed(C, started=self.at + 60), {}), "show")
+        self.assertEqual(self.look(fed(B, started=self.at - 60), {}), B["title"])      # the stream's own song is not doubted
+
     def test_the_songs_place_is_taken_only_from_a_title_seen_to_change(self):
         self.look(fed(A), B)                                        # nobody knows how long B has stood there
         self.assertEqual(self.look(fed(C, started=self.at + 60), B), C["title"])
