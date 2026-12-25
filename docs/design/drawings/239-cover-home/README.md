@@ -5,7 +5,7 @@
 > [`decisions.md`](../../decisions.md), section 4. Drawn 24 Dec 2026, after the sleeve behind the strip
 > ([the first drawings](../239-album-sleeves/README.md), B) went live. Miles, on a wide screen: "I like
 > the idea of the cover art, but it needs a better home. the space is too tight, and it breaks up the
-> lines".
+> lines". **D is built too** (25 Dec 2026), when he asked for the cover on the screensaver and the TV.
 
 Drawn over the real page at 1440x900, 390x844 and 897x295, on the sample stations. The songs are real;
 **the cover is a made-up stand-in**, and the letters "TC" stand where The Current's logo is on the live

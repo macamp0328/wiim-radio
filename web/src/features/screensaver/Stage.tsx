@@ -1,7 +1,7 @@
 // The screensaver's map: the country with every station a small face at its city, the playing one
 // big and singing with rings and a sunburst pouring out of its city, and the listener's house with
 // the route to it. Where everything goes is the signal map's own rule (`layOut`), used as it is.
-import { type CSSProperties, useMemo } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { type Place, type SoundWord, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
@@ -20,6 +20,8 @@ import {
 } from '../map/spread';
 import { tuneName } from '../map/words';
 import { StationFace } from './faces/StationFace';
+import { Sleeves, type Turns } from './Sleeve';
+import { type Sky, skyStyle } from './sky';
 
 export interface StageProps {
   stations: readonly StationRow[];
@@ -34,12 +36,30 @@ export interface StageProps {
   still: boolean;
   /** The house is switching: a face that waits its turn looks as it did (as the map's chips do). */
   busy: boolean;
+  /** The song's cover, which takes turns with the map. */
+  turns: Turns;
+  /** Over the listener now: the cover comes from it. */
+  sky: Sky;
+  /** Lies on the sunburst, behind the map. */
+  weather: ReactNode;
   onTune: (station: StationRow) => void;
 }
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-export function Stage({ stations, focus, tuning, listener, to, still, busy, onTune }: StageProps) {
+export function Stage({
+  stations,
+  focus,
+  tuning,
+  listener,
+  to,
+  still,
+  busy,
+  turns,
+  sky,
+  weather,
+  onTune,
+}: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Site[] =>
@@ -96,12 +116,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
     <div
       ref={stage}
       className="saver-stage"
+      data-cover={turns.up ? 'up' : undefined}
+      inert={turns.up}
       style={
         {
           // Its width comes from the usual height, never from the extra room a crowd was given:
           // the room depends on the width, and the two would chase each other.
           '--saver-ratio': MAP_WIDTH / frameFor(listener).height,
           aspectRatio: MAP_WIDTH / height,
+          ...skyStyle(sky),
         } as CSSProperties
       }
     >
@@ -111,6 +134,7 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
         data-live={focus ? 'true' : undefined}
         style={{ left: at.x, top: at.y }}
       />
+      {weather}
       <svg className="saver-drawing" viewBox={box} aria-hidden="true">
         <path className="saver-land" d={OUTLINE_PATH} />
       </svg>
@@ -190,11 +214,15 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             key={st.slot}
             type="button"
             className="saver-spot"
-            style={{
-              ...stationStyle(st.look),
-              left: percent(s.chip.x, MAP_WIDTH),
-              top: percent(s.chip.y - top, height),
-            }}
+            style={
+              {
+                ...stationStyle(st.look),
+                left: percent(s.chip.x, MAP_WIDTH),
+                top: percent(s.chip.y - top, height),
+                // 0 in the east, where night and day both come from, to 1 in the west
+                '--saver-west': Math.round(100 - (100 * s.chip.x) / MAP_WIDTH) / 100,
+              } as CSSProperties
+            }
             data-face={st.slot}
             data-state={state}
             aria-label={tuneName(st)}
@@ -235,6 +263,8 @@ export function Stage({ stations, focus, tuning, listener, to, still, busy, onTu
             </span>
           ))
         : null}
+
+      <Sleeves {...turns} sky={sky} />
     </div>
   );
 }
