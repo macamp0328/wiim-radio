@@ -65,7 +65,6 @@ describe('type can be read on what it sits on (WCAG AA)', () => {
     ['ink', 'tray'],
     ['ink', 'key-cream'],
     ['ink', 'well-white'],
-    ['ink', 'switch-off'],
     ['key-cream', 'red'],
     ['key-cream', 'red-deep'],
     ['ink', 'ok-green'],

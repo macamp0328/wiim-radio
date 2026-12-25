@@ -215,8 +215,10 @@ describe('which site the page is on', () => {
     }).getSnapshot();
 
   it('is the public one with no house or behind a lock, and the Mac in the house', () => {
-    expect(createSampleStore({ set: 'hosted' }).store.getSnapshot().publicSite).toBe(true);
-    for (const set of ['house', 'phone', 'no-speakers', 'no-youtube'] as const) {
+    for (const set of ['hosted', 'phone'] as const) {
+      expect(createSampleStore({ set }).store.getSnapshot().publicSite, set).toBe(true);
+    }
+    for (const set of ['house', 'no-speakers', 'no-youtube'] as const) {
       expect(createSampleStore({ set }).store.getSnapshot().publicSite, set).toBe(false);
     }
   });

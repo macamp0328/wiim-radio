@@ -6,10 +6,9 @@ import Bench, { Piece } from './Bench';
 import { benchId, benchPages, type FoundBench } from './discover';
 import { type BenchState, defineBench } from './types';
 
-// Drawing every piece in every state takes about 1.5 s on a quiet Mac and 6 s or more when it is
-// busy (#164), so that test gets a long limit of its own. The unknown-id check draws nothing big
-// and keeps the usual limit, so a slow machine cannot fail it.
-const EVERY_PIECE_MS = 30_000;
+// Drawing every piece in every state takes about 4 s on a quiet Mac, and has taken 30 s on a very busy
+// one (#393). So one test draws it, once, and has a longer limit than the usual one (vite.config.ts).
+const EVERY_PIECE_MS = 90_000;
 
 describe('bench discovery', () => {
   it('turns a file path into an id', () => {
@@ -26,12 +25,14 @@ describe('bench discovery', () => {
   });
 
   it(
-    'shows every piece on #/bench/all',
+    'shows every piece, and many states of them, on #/bench/all',
     () => {
-      render(<Bench id="all" />);
+      const { container } = render(<Bench id="all" />);
       for (const page of benchPages) {
         expect(screen.getByRole('region', { name: page.title })).toBeInTheDocument();
       }
+      const states = container.querySelectorAll('figure.bench-state');
+      expect(states.length).toBeGreaterThan(benchPages.length);
     },
     EVERY_PIECE_MS,
   );
@@ -113,16 +114,6 @@ describe('bench states', () => {
       [...container.querySelectorAll('figure')].map((f) => f.getAttribute('data-width')),
     ).toEqual(['phone', 'wide', 'fit']);
   });
-
-  it(
-    'shows many states of many pieces at once on #/bench/all',
-    () => {
-      const { container } = render(<Bench id="all" />);
-      const states = container.querySelectorAll('figure.bench-state');
-      expect(states.length).toBeGreaterThan(benchPages.length);
-    },
-    EVERY_PIECE_MS,
-  );
 });
 
 function Playing() {

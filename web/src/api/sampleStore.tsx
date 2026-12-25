@@ -39,14 +39,13 @@ export function createSampleStore(options: SampleStoreOptions = {}): SampleStore
     latencyMs: options.latencyMs,
   });
   const audio = options.audio ?? createSampleAudio();
-  const { mode, phone } = server.state;
   const store = createStore({
     client: createClient({ fetch: server.fetch }),
     audio,
     storage: null,
     poll: false,
     clock: options.clock,
-    initial: { mode, phone },
+    phone: server.state.phone,
     ...(options.cast ? { cast: options.cast } : {}),
     ...(options.ask || server.state.locked ? {} : { seed: server.seed() }),
   });

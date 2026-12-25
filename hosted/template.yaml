@@ -35,10 +35,13 @@ Parameters:
       does: a deploy keeps what it finds.
   BundleBucket:
     Type: String
-    Description: The bucket of first.yaml. deploy.py fills this in, and the next two.
+    Description: The bucket of first.yaml. deploy.py fills this in, and the next three.
   BundleKey:
     Type: String
     Description: The bundle to run (hosted/package.py), by its commit. An older one is a roll back.
+  PollerKey:
+    Type: String
+    Description: The bundle of the poller and the refresher, by what is in it (`package.poller_key`)
   Reserve:
     Type: String
     AllowedValues: ["yes", "no"]
@@ -84,6 +87,9 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: hosted.poller.handler
+      CodeUri:                 # their own bundle, so that a deploy which changes nothing of theirs leaves them running
+        Bucket: !Ref BundleBucket
+        Key: !Ref PollerKey
       Timeout: 40
       ReservedConcurrentExecutions: !If [Reserving, 2, !Ref "AWS::NoValue"]
       LoggingConfig:
@@ -108,6 +114,9 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: hosted.poller.refresh_guide
+      CodeUri:                 # as the poller
+        Bucket: !Ref BundleBucket
+        Key: !Ref PollerKey
       Timeout: 120
       ReservedConcurrentExecutions: !If [Reserving, 1, !Ref "AWS::NoValue"]
       LoggingConfig:

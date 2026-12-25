@@ -324,22 +324,12 @@ export interface Updates {
   back: string;
 }
 
-export interface HttpsStatus {
-  enabled: boolean;
-  mode: string;
-  port: number | null;
-  url: string;
-  expires: number | null;
-  error: string;
-}
-
 /** `GET /api/status`: everything the Status screen shows. */
 export interface StatusAnswer {
   now: number;
   version: Release;
   /** Left out by a hosted server, which does not update itself. */
   updates?: Updates;
-  https: HttpsStatus;
   feeds: Feed[];
   streamers: Device[];
   switching: Switching | null;

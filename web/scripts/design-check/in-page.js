@@ -654,9 +654,6 @@
     }
   };
 
-  // The page remembers House or This phone on the device, not on the server.
-  if (location.hostname.includes('--phone.')) localStorage.setItem('mode', 'device');
-
   const design = {};
   window.__design = design;
 

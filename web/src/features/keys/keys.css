@@ -215,7 +215,7 @@
   }
 
   .shell[data-wide="false"]:has(.strip[data-state="quiet"]) .keys-tray {
-    --extra: calc((var(--strip-open) - var(--strip-quiet)) * var(--up));
+    --extra: calc((var(--strip-open) - var(--strip-shut)) * var(--up));
   }
 
   .shell[data-wide="false"]:has(.strip[data-state="stopped"]) .keys-tray {

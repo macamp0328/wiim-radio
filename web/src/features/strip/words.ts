@@ -58,22 +58,18 @@ export function footLine(st: Station, now: number, locale?: string): string {
 }
 
 /**
- * "No speakers are on": the house is chosen and no streamer answers, so nothing can play there.
+ * "No speakers are on": the Mac's page, and no streamer answers, so nothing can play.
  * The same fact the station keys use to say "The speakers are off or not answering" (no key can
- * play), and never while the first answer is loading, when the server cannot be reached, when
- * This phone is chosen, or when the page has no house at all.
+ * play), and never while the first answer is loading, when the server cannot be reached, or on the
+ * public site, which has no house.
  */
 export function noSpeakers(
-  o: Pick<
-    OnAir,
-    'ready' | 'connection' | 'inHouse' | 'mode' | 'switching' | 'stations' | 'playing'
-  >,
+  o: Pick<OnAir, 'ready' | 'connection' | 'inHouse' | 'switching' | 'stations' | 'playing'>,
 ): boolean {
   return (
     o.ready &&
     o.connection === 'ok' &&
     o.inHouse &&
-    o.mode === 'house' &&
     !o.switching &&
     !o.playing &&
     o.stations.length > 0 &&

@@ -1,11 +1,11 @@
 // The Status screen (#78): the engine room, under More. Streamers first, then every station feed,
-// then the version, YouTube Music and HTTPS. It reads `GET /api/status` through the store, and
+// then the version and YouTube Music. It reads `GET /api/status` through the store, and
 // changes one thing only: Bring up to date (see useBringUpToDate.ts). The public site has no house,
 // so there it shows the station feeds and the version (#186).
 import { useEffect } from 'react';
 import { formatWhen, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir } from '../../api';
 import { ScreenAside } from '../../theme';
-import { Https, Version, YouTubeMusic } from './About';
+import { Version, YouTubeMusic } from './About';
 import { Feeds } from './Feeds';
 import { Streamers } from './Streamers';
 import './status.css';
@@ -56,7 +56,6 @@ export default function Status() {
       <Feeds status={d} />
       <Version status={d} />
       {publicSite ? null : <YouTubeMusic status={d} />}
-      {publicSite ? null : <Https status={d} />}
     </div>
   );
 }

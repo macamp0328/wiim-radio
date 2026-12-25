@@ -178,17 +178,17 @@ and `c-stopped.jpg` show the older strip.
 - **The song has room.** The artist gets a line of its own under the title, and the title has the
   strip's whole width. The artist is never left out when there is one. The strip keeps one height
   from song to song so the page does not jump (it grew from 108 to 132 px to fit the extra line).
-- **No HOUSE or PHONE tag in the strip.** The switch at the top already says where it plays.
+- **No HOUSE or PHONE tag in the strip.** Each version plays in one place (section 18).
 - **A shorter show line:** the show and when it ends ("El Sonido until midnight", "World Cafe until
   9 PM"). No host and no next show; those are in the Guide. A guessed schedule keeps "usually", and
   an end that is not known is never made up (just the show's name). No ":00", "noon" and
   "midnight", and the day is named only when the end is more than 24 hours away. Descenders are
   not cut: the show line and the station name get room for their commas and tails.
-- **"No speakers are on".** When House is chosen and no streamer answers, the strip says so in
-  place of "Nothing playing", calmly (switched-off streamers are normal in this house), with a key
-  that chooses This phone. That key only changes where it plays; it never starts sound. It is not
-  shown while the first answer is loading, when the page cannot reach the server, when This phone is
-  chosen, or on a hosted page with no house. It rests on the same fact as the station keys' "The
+- **"No speakers are on".** On the Mac's page, when no streamer answers, the strip says so in
+  place of "Nothing playing", calmly (switched-off streamers are normal in this house), and as low.
+  It had a key that chose This phone until #388; Miles on what goes there: "i guess nothing in its
+  place?". It is not shown while the first answer is loading, when the page cannot reach the server,
+  or on the public site. It rests on the same fact as the station keys' "The
   speakers are off or not answering".
 - **Listener numbers are hidden** in the strip and on the keys until they are real (#98): they are
   drawn only when the server sends a count. They are made up today, and beside real songs a made-up
@@ -515,8 +515,9 @@ A row for the screensaver is there instead, and it comes first.
 
 - Drawn as today's five Android steps, as a list to tick off.
 - **Not being built.** On 21 Dec 2026 Miles said of today's `/https` page: "this whole page is
-  likely not needed, since we are going to start working on" the hosted site (#33). Today's page
-  stays on the server, and since #192 More no longer links to it.
+  likely not needed, since we are going to start working on" the hosted site (#33).
+- **Gone** (#390, 25 Dec 2026): the `/https` page, `https://onair.local` and the certificate behind
+  them. Miles: "yes, that is fine. its not needed". The full screen app is the public site's.
 
 ## 14. Wide screens (M, N, O, #83, #193)
 
@@ -605,6 +606,10 @@ Asked on 22 Dec 2026, after the page was built, once it was clear that it had no
 
 The same page, where there is no house.
 
+- **No House or Phone switch, on either version** (#388). The public site plays on the phone or
+  computer it is open on, the Mac's page on the WiiMs only, and nothing takes the switch's room in
+  the header. The words about the switch elsewhere in this file are history.
+
 - **Share**, with no song link to give, sends the words and the site's own address. Miles, 22 Dec
   2026: "Yes, and the share text should also mention our app/website. Which is currently known as On
   Air". So the name may change, and is written once (`SITE_NAME`).
@@ -614,8 +619,7 @@ The same page, where there is no house.
   error there, and a closed share sheet says nothing.
 - **No Save key and no Saved songs** until there are accounts (#95), and nothing says they come later.
   The deck's four keys share the width as if there had always been four.
-- **A computer or a tablet is "this device"** (#212): the switch reads DEVICE there, in keys the
-  same size. Settled by the session that built it; a phone keeps every word as Miles settled it.
+- **A computer or a tablet is "this device"** (#212) in the page's words. Settled by the session that built it; a phone keeps every word as Miles settled it.
 - **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
   Music or HTTPS. More has a Status row where the Mac has the streamers.

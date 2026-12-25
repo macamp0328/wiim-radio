@@ -25,14 +25,6 @@ export const recordedStatus: StatusAnswer = {
     refused_why: '',
     back: 'v30 (b7899d1)',
   },
-  https: {
-    enabled: false,
-    mode: 'off',
-    port: null,
-    url: '',
-    expires: null,
-    error: '',
-  },
   feeds: [
     {
       slot: 1,

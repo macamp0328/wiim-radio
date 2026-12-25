@@ -248,7 +248,7 @@ class Reads(Base):
         self.assertEqual(status, 200)
         self.assertEqual((answer["streamers"], answer["switching"]), ([], None))
         self.assertNotIn("updates", answer)
-        self.assertEqual(answer["https"]["mode"], "proxy")
+        self.assertNotIn("https", answer)
         self.assertEqual([(f["name"], f["state"], f["said"]) for f in answer["feeds"]],
                          [("One FM", "ok", "SAULT / Puppet"), ("Two News", "waiting", "")])
         self.assertEqual(answer["feeds"][0]["guide"]["state"], "none")

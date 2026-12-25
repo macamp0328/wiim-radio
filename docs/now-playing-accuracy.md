@@ -132,6 +132,10 @@ Gains are expected, not measured. Each is a choice for Miles.
   before it connects. Expected: about what the Mac has on a day without deploys, and after a deploy nothing for
   up to half an hour. That evening's rounds, played again in a test, went from 8% to 60%. To measure:
   `watch --minutes 40 --stations WNXP`, begun more than half an hour after the last deploy.
+- **WNXP again, 25 Dec 2026.** The public site named no song of WNXP's from 13:26, when three deploys in a row began, while
+  its stream and the Mac did. Every deploy replaced the poller, because the commit was written in its code: also the
+  four between 10:48 and 11:12 that morning, which changed only the page. It now has a bundle of its own and is
+  replaced only when its own code changes. A change to `onair/` can still cost up to half an hour.
 - **WXPN is not settled: its sound does not run a fixed time behind its feed.** A song was heard 159 to 160 s after
   the feed's start time on 23 Dec (10 songs, 16:55 to 17:36 Eastern) and 32 to 33 s after on 24 Dec (6 songs, 09:26 to
   10:02). Nothing in the feed says which it is. With the 40 s in its `delay`, its card came about a minute early on

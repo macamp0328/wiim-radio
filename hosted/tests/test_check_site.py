@@ -11,7 +11,7 @@ from unittest import mock
 
 from hosted import api, auth, check_site, store
 from hosted.check_site import Reply
-from onair.stations import STATIONS
+from onair.stations import SHELF, STATIONS
 
 SITE = "https://radio.example"
 NOW = 1_800_000_000.0
@@ -206,7 +206,7 @@ class Site(unittest.TestCase):
             "/api/auth/logout": reply(200, {"ok": True}),
             "/api/now": reply(200, {"updated": updated, "stations": [{"name": s.name, "url": s.page_url} for s in STATIONS]}),
             "/api/status": reply(200, {"feeds": [{"name": s.name, "state": state,
-                                                  "guide": {"state": "ok", "shows": shows, "error": ""}} for s in STATIONS]})}
+                                                  "guide": {"state": "ok" if shows else "failing", "shows": shows, "error": ""}} for s in STATIONS]})}
 
     def radio(self, **how):
         return check_site.check_radio(self.report, SITE, "a password", self.get(self.answers(**how)), lambda: NOW)
@@ -223,6 +223,23 @@ class Site(unittest.TestCase):
         self.radio(state="failing", shows=0)
         self.assertEqual(len(self.bad()), 1 + 2 * len(STATIONS))
         self.assertTrue(self.calls[-1][1].endswith("/api/auth/logout"))
+
+    def guide_of(self, start, **guide):
+        """The wrong lines for one station, on the air or on the shelf, when its guide says this."""
+        st = next(s for s in STATIONS + SHELF if s.name.startswith(start))
+        status = reply(200, {"feeds": [{"name": st.name, "state": "ok", "guide": guide}]})
+        now = {"stations": [{"name": st.name, "url": st.page_url}]}
+        self.lines.clear()
+        with mock.patch.object(check_site, "STATIONS", [st]):
+            check_site.check_data(self.report, SITE, now, get=self.get({"/api/status": status}))
+        return len(self.bad())
+
+    def test_nobody_on_air_is_well_only_where_the_guide_lists_what_has_begun(self):
+        self.assertEqual(self.guide_of("WXYC", state="ok", shows=0, error=""), 0)
+        self.assertIn("nobody on air", "\n".join(self.lines))
+        self.assertEqual(self.guide_of("WXYC", state="failing", shows=0, error="no shows found"), 1)
+        self.assertEqual(self.guide_of("KEXP", state="ok", shows=0, error=""), 1)
+        self.assertEqual(self.guide_of("KEXP", state="ok", shows=5, error=""), 0)
 
     def test_a_wrong_password_ends_it(self):
         self.assertEqual(check_site.check_radio(self.report, SITE, "x", self.get({}), lambda: NOW), [])

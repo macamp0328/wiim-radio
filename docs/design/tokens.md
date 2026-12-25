@@ -18,7 +18,6 @@ departs from the sketch on purpose, this page gives the page's value and says wh
 | Panel | `#f7f0df`, with an inset shadow | The strip, sheets and screens |
 | Paper | `#fbf4dc` | The handwritten Last 10 sheet |
 | Cream key | `#fff8e6`, pressed side `#b9a77f` | Every plain page key |
-| Switch, not chosen | `#c9b88f` | The side of House or This phone that is not chosen; the chosen one is white and pressed in |
 | White well | `#fffdf6` | Logo squares |
 | Dark well | `#11150f` | Song boxes and readouts |
 | Readout green | `#b6ff4a` | Song titles in a dark well |

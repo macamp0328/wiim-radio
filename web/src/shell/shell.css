@@ -70,10 +70,6 @@
   margin-left: auto;
 }
 
-.shell-switch {
-  flex: 0 1 auto;
-}
-
 .shell-deck {
   display: flex;
   flex: 1;

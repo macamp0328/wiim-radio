@@ -3,7 +3,8 @@
     python3 -m hosted.package
 
 writes hosted/build/onair-hosted.zip (what deploy.py uploads) and the same files, to look at, in
-hosted/build/bundle/. boto3 is not in it: the Lambda runtime has it.
+hosted/build/bundle/. Beside it onair-poller.zip, for the poller and the refresher: only what they run, and no version,
+so that AWS leaves them running through a deploy that changes nothing of theirs (`poller_key`). boto3 is not in it: the Lambda runtime has it.
 """
 import hashlib
 import json
@@ -12,7 +13,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional
+from typing import Dict, List, Mapping, Optional, Tuple
 
 from tools import release
 
@@ -21,6 +22,8 @@ BUILD = ROOT / "hosted" / "build"
 PACKAGES = ("onair", "hosted")
 LEFT_OUT = ("hosted/tests/", "hosted/build/", "hosted/wrangler/", "hosted/package.py", "hosted/local.py", "hosted/deploy.py",
             "hosted/autodeploy.py", "hosted/check_site.py", "hosted/totals.py")
+NOT_POLLING = ("hosted/api.py", "hosted/auth.py")     # only the API runs these
+POLLER_ZIP, POLLER_KEY = "onair-poller.zip", "poller-"     # its name here, and how its names in the bucket begin
 VERSION = "hosted/version.json"        # written into the bundle: what /api/version says
 RECORD = "build.json"                  # written beside the page: which code is live, for anyone to read (no password)
 TEMPLATE = "hosted/template.yaml"
@@ -31,6 +34,11 @@ def sources(root: Path = ROOT) -> List[str]:
     """What goes in the bundle, as paths from `root`."""
     found = (path.relative_to(root).as_posix() for package in PACKAGES for path in (root / package).rglob("*.py"))
     return sorted(rel for rel in found if not rel.startswith(LEFT_OUT))
+
+
+def poller_sources(root: Path = ROOT) -> List[str]:
+    """What goes in the poller's own bundle."""
+    return [rel for rel in sources(root) if rel not in NOT_POLLING]
 
 
 def version(root: Path = ROOT) -> dict:
@@ -64,6 +72,13 @@ def api_id(root: Path = ROOT) -> str:
     return _name({rel: root / rel for rel in [*sources(root), TEMPLATE]})
 
 
+def poller_key(root: Path = ROOT) -> str:
+    """The name of the poller's bundle in the bucket, by what is in it: the same until a file of it changes, whatever
+    the commit. A new instance of the poller is a new listener to WNXP, and may have to wait half an hour to be told
+    its songs (README.md, "A stream that opens with an advert"). So one is not made for nothing."""
+    return f"{POLLER_KEY}{_name({rel: root / rel for rel in poller_sources(root)})}.zip"
+
+
 def page_id(page: Path, root: Path = ROOT) -> str:
     """Names all that the Cloudflare half is made of: the built page, and the proxy as it is written."""
     files = {f"page/{path.relative_to(page).as_posix()}": path for path in page.rglob("*")
@@ -84,21 +99,28 @@ def record(page: Path, root: Path = ROOT, api: Optional[str] = None) -> dict:
     return found
 
 
-def build(out: Path = BUILD, root: Path = ROOT, more: Optional[Mapping[str, str]] = None) -> Path:
-    """Write out/bundle/ and out/onair-hosted.zip afresh. Returns the zip. `more` goes in the version."""
-    bundle, packed = out / "bundle", out / "onair-hosted.zip"
-    shutil.rmtree(bundle, ignore_errors=True)
-    out.mkdir(parents=True, exist_ok=True)
+def _pack(packed: Path, files: List[Tuple[str, bytes]]) -> None:
     with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
-        files = [(rel, (root / rel).read_bytes()) for rel in sources(root)]
-        files.append((VERSION, json.dumps({**version(root), **(more or {})}, ensure_ascii=False).encode("utf-8")))
         for rel, data in files:
-            (bundle / rel).parent.mkdir(parents=True, exist_ok=True)
-            (bundle / rel).write_bytes(data)
             info = zipfile.ZipInfo(rel)                    # dated 1980, so the same code makes the same zip
             info.external_attr = 0o100644 << 16            # Lambda cannot read a file that is not readable by all
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, data)
+
+
+def build(out: Path = BUILD, root: Path = ROOT, more: Optional[Mapping[str, str]] = None) -> Path:
+    """Write out/bundle/, out/onair-hosted.zip and, beside it, the poller's POLLER_ZIP afresh. Returns the first zip.
+    `more` goes in the version."""
+    bundle, packed = out / "bundle", out / "onair-hosted.zip"
+    shutil.rmtree(bundle, ignore_errors=True)
+    out.mkdir(parents=True, exist_ok=True)
+    files = [(rel, (root / rel).read_bytes()) for rel in sources(root)]
+    _pack(out / POLLER_ZIP, [(rel, data) for rel, data in files if rel not in NOT_POLLING])
+    files.append((VERSION, json.dumps({**version(root), **(more or {})}, ensure_ascii=False).encode("utf-8")))
+    for rel, data in files:
+        (bundle / rel).parent.mkdir(parents=True, exist_ok=True)
+        (bundle / rel).write_bytes(data)
+    _pack(packed, files)
     return packed
 
 

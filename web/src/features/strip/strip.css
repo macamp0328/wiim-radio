@@ -25,7 +25,7 @@
 }
 
 .panel.strip[data-tone="strip"][data-state="quiet"] {
-  height: var(--strip-quiet);
+  height: var(--strip-shut);
   padding: 0 12px;
 }
 
@@ -322,7 +322,7 @@
   white-space: nowrap;
 }
 
-/* No speakers are on: one calm line and a key that chooses This phone. */
+/* No speakers are on: one calm line, folded as low as "Nothing playing". */
 .strip-quiet {
   display: flex;
   align-items: center;
@@ -337,12 +337,6 @@
   line-height: var(--lh-label-clip);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.strip-quiet > .strip-phone {
-  flex: none;
-  margin: 0 0 0 auto;
-  font-size: var(--size-key);
 }
 
 /* Folded away: one line, "Nothing playing" and what played last. */
@@ -411,7 +405,7 @@
  * Folded, the strip is lower than the key's 40 px, and stays so: a taller one moves the tray's clean
  * cut and, at some sizes, leaves a wide gap under it. What takes the tap reaches up past its edge.
  */
-.panel.strip[data-saver][data-state="stopped"] {
+.panel.strip[data-saver]:is([data-state="stopped"], [data-state="quiet"]) {
   overflow: visible;
 }
 
@@ -438,14 +432,10 @@
   --may-cut: ellipsis; /* the station's name is on its own key */
 }
 
-/* No speakers: the line on top, This phone under it, and the Screensaver key in its own place. */
+/* No speakers: its one line, beside the key. */
 .panel.strip[data-saver] .strip-quiet {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
-.panel.strip[data-saver] .strip-quiet > .strip-phone {
-  margin: 0 100% 8px 0;
+  padding-right: 96px;
+  font-size: var(--size-readout);
 }
 
 /* The slot the dial sweep (#81) draws into: over the strip's content, out of the way of taps. */
