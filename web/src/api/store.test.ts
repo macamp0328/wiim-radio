@@ -3,7 +3,7 @@ import { createSampleAudio } from './audio';
 import { type Client, createClient, type Result } from './client';
 import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
 import { needsLook } from './helpers';
-import { sampleListeners } from './sample';
+import { createSampleServer, sampleListeners } from './sample';
 import { createSampleStore, type SampleStoreOptions } from './sampleStore';
 import {
   CATCH_UP_MS,
@@ -11,7 +11,6 @@ import {
   createStore,
   FIRST_RETRY_MS,
   FIRST_STALL_MS,
-  MODE_KEY,
   NEXT_ASK_MS,
   type OnAir,
   REFRESH_MS,
@@ -42,19 +41,24 @@ afterEach(() => {
 
 const view = (s: { store: Store }): OnAir => s.store.getSnapshot();
 
+/** The sets of the public site: no streamers. */
+const PUBLIC: SampleSetName[] = ['hosted', 'phone'];
+
 // `locked` answers nothing: locked.test.ts
 describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
   'sample set %s',
   (name: SampleSetName) => {
+    const site = PUBLIC.includes(name);
+
     it('shows at once, already filled in', () => {
       const v = view(sample(name));
       expect(v.ready).toBe(true);
       expect(v.connection).toBe('ok');
       expect(v.stations.length).toBe(name === 'padded' ? 18 : 17);
-      expect(v.inHouse).toBe(name !== 'hosted');
+      expect(v.inHouse).toBe(!site);
       expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
       // A public site has no saved songs.
-      expect(v.saved.data?.items).toHaveLength(name === 'hosted' ? 0 : 3);
+      expect(v.saved.data?.items).toHaveLength(site ? 0 : 3);
       expect(v.guide.data?.stations).toHaveLength(v.stations.length);
       expect(v.status.data?.feeds).toHaveLength(v.stations.length);
       expect(Object.keys(v.history)).toHaveLength(v.stations.length);
@@ -78,15 +82,13 @@ describe.each(SAMPLE_SET_NAMES.filter((name) => name !== 'locked'))(
       const unsubscribe = s.store.subscribe(() => {});
       await vi.waitFor(() => expect(view(s).ready).toBe(true));
       // The public site saves nothing, so it never asks for the list (#212).
-      if (name === 'hosted') expect(s.server.calls).not.toContain('GET /api/saved');
+      if (site) expect(s.server.calls).not.toContain('GET /api/saved');
       else await vi.waitFor(() => expect(view(s).saved.data).not.toBeNull());
       const v = view(s);
       expect(v.stations).toHaveLength(name === 'padded' ? 18 : 17);
-      expect(v.inHouse).toBe(name !== 'hosted');
+      expect(v.inHouse).toBe(!site);
       expect(v.listener).toEqual(name === 'no-place' ? null : SAMPLE_PLACE);
-      expect(v.mode).toBe(
-        sample(name).server.state.mode === 'phone' || name === 'hosted' ? 'phone' : 'house',
-      );
+      expect(v.mode).toBe(site ? 'phone' : 'house');
       unsubscribe();
     });
   },
@@ -163,15 +165,12 @@ describe('what is playing, where', () => {
     expect(v.saved.data?.pending).toBe(3);
   });
 
-  it('hosted: no house, so only This phone', () => {
-    const s = sample('hosted');
-    const v = view(s);
+  it('hosted: no house, so it plays on this phone', () => {
+    const v = view(sample('hosted'));
     expect(v.inHouse).toBe(false);
     expect(v.mode).toBe('phone');
     expect(v.devices).toEqual([]);
     expect(v.leader).toBeNull();
-    s.store.getSnapshot().actions.setMode('house');
-    expect(view(s).mode).toBe('phone');
   });
 
   it('puts a real listener count ahead of the sample one', () => {
@@ -340,16 +339,6 @@ describe('playing on this phone', () => {
     expect(view(s).phone).toEqual({ slot: 5, status: 'error' });
     expect(view(s).playing).toBeNull();
     expect(view(s).toast).toBeNull(); // the player says it, with Try again
-  });
-
-  it('says it in a toast when the house is chosen and the phone stream cannot be had', async () => {
-    const audio = createSampleAudio({ start: 'hold' });
-    const s = sample('house', { audio });
-    view(s).actions.setMode('phone');
-    await view(s).actions.play(5);
-    view(s).actions.setMode('house');
-    audio.emit('error');
-    expect(view(s).toast?.message).toBe('Could not play stream on this device');
   });
 
   it('holds the station when the speaker is paused from outside, and does not try again', async () => {
@@ -597,7 +586,7 @@ describe('being counted as a listener (#98)', () => {
   });
 
   /** A store that polls, on a pretend server that notes what each ask of `/api/now` said. */
-  async function on(set: 'hosted' | 'phone', start: 'play' | 'hold' = 'play') {
+  async function on(set: 'hosted' | 'house', start: 'play' | 'hold' = 'play') {
     vi.useFakeTimers();
     const s = sample(set);
     const said: (string | undefined)[] = [];
@@ -691,58 +680,71 @@ describe('being counted as a listener (#98)', () => {
   });
 
   it("says nothing on the Mac's dashboard, which counts nobody", async () => {
-    const t = await on('phone');
-    t.view().actions.setMode('phone');
+    const t = await on('house');
     await t.view().actions.play(t.one);
     await vi.advanceTimersByTimeAsync(2 * REFRESH_MS);
-    expect(t.view().phone.status).toBe('playing');
     expect(t.told()).toEqual([]);
   });
 });
 
-describe('remembering the mode on the device', () => {
-  const storage = () => {
-    const kept = new Map<string, string>();
+describe('which version it is decides where it plays (#388)', () => {
+  /** A device that chose This phone, and played KEXP on it, before the switch went. */
+  const chosePhone = () => {
+    const kept = new Map([
+      ['mode', 'device'],
+      ['last', JSON.stringify({ name: 'KEXP 90.3', as: 'on' })],
+    ]);
     return {
-      kept,
       getItem: (k: string) => kept.get(k) ?? null,
       setItem: (k: string, v: string) => void kept.set(k, v),
     };
   };
 
-  it('keeps it under the key phones already hold', async () => {
-    const disk = storage();
-    const store = createStoreOn(fakeClient(), { storage: disk });
-    await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
-    store.getSnapshot().actions.setMode('phone');
-    expect(MODE_KEY).toBe('mode');
-    expect(disk.kept.get('mode')).toBe('device');
-    store.getSnapshot().actions.setMode('house');
-    expect(disk.kept.get('mode')).toBe('house');
+  async function open(set: SampleSetName) {
+    const server = createSampleServer({ set });
+    const audio = createSampleAudio();
+    const store = createStoreOn(createClient({ fetch: server.fetch }), {
+      audio,
+      storage: chosePhone(),
+      poll: false,
+    });
+    await store.getSnapshot().actions.refresh();
+    return { server, audio, now: () => store.getSnapshot() };
+  }
+
+  it("the Mac's page plays on the speakers only, whatever this device chose before", async () => {
+    const { server, audio, now } = await open('stopped');
+    expect(now()).toMatchObject({ mode: 'house', place: 'house', last: null });
+    await now().actions.play(3);
+    await now().actions.resumePhone(3); // what a lock screen would ask
+    await now().actions.stop();
+    expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([
+      expect.stringMatching('POST /api/play/3'),
+      'POST /api/stop',
+    ]);
+    expect(audio.log).toEqual([]);
+    expect(now().phone).toEqual({ slot: null, status: 'stopped' });
   });
 
-  it('starts in the remembered mode', async () => {
-    const disk = storage();
-    disk.kept.set('mode', 'device');
-    const store = createStoreOn(fakeClient(), { storage: disk });
-    await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
-    expect(store.getSnapshot().mode).toBe('phone');
+  it('the public site plays on this device only', async () => {
+    const { server, audio, now } = await open('hosted');
+    expect(now()).toMatchObject({ mode: 'phone', place: 'phone' });
+    await now().actions.play(5);
+    expect(audio.log.at(-1)).toMatch(/^play /);
+    expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
+  });
+
+  it("before the first answer the Mac's build is the house's", () => {
+    const store = createStoreOn(fakeClient(), { poll: false });
+    expect(store.getSnapshot()).toMatchObject({ ready: false, inHouse: false, mode: 'house' });
   });
 
   it('survives a device that will not store anything', async () => {
-    const store = createStoreOn(fakeClient(), {
-      storage: {
-        getItem: () => {
-          throw new Error('blocked');
-        },
-        setItem: () => {
-          throw new Error('blocked');
-        },
-      },
-    });
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    const store = createStoreOn(fakeClient(), { storage: { getItem: blocked, setItem: blocked } });
     await vi.waitFor(() => expect(store.getSnapshot().ready).toBe(true));
-    store.getSnapshot().actions.setMode('phone');
-    expect(store.getSnapshot().mode).toBe('phone'); // it just is not remembered
   });
 });
 
@@ -1379,12 +1381,17 @@ describe('a lineup that changes under an open page (#257)', () => {
   const OLD = ['KUTX 98.9', 'KEXP 90.3', 'The Current'];
   const NEW = ['KUTX 98.9', 'WXPN 88.5', 'KEXP 90.3'];
 
-  function open(over: Partial<Client> = {}) {
+  /** The Mac's page, or with `site` the public one. */
+  function open(over: Partial<Client> = {}, { site = false } = {}) {
     const audio = createSampleAudio();
     let names = OLD;
     const store = createStoreOn(
       fakeClient({
-        now: async () => ({ ok: true, data: lineup(...names) }),
+        now: async () => {
+          const data = lineup(...names);
+          if (site) delete data.devices;
+          return { ok: true, data };
+        },
         history: async (slot) => past(slot, names[slot - 1] ?? ''),
         ...over,
       }),
@@ -1394,9 +1401,8 @@ describe('a lineup that changes under an open page (#257)', () => {
   }
 
   it('keeps what this phone plays with its station, not with its key', async () => {
-    const { store, audio, change, actions } = open();
+    const { store, audio, change, actions } = open({}, { site: true });
     await actions.refresh();
-    actions.setMode('phone');
     await actions.play(2);
     audio.emit('playing');
     const played = audio.log.length;
@@ -1412,7 +1418,6 @@ describe('a lineup that changes under an open page (#257)', () => {
     const slow = later<Result<never>>();
     const { store, change, actions } = open({ play: () => slow.promise });
     await actions.refresh();
-    actions.setMode('house');
     const pressed = actions.play(2);
     expect(store.getSnapshot().stations.find((s) => s.tuning)?.name).toBe('KEXP 90.3');
     change();
@@ -1443,9 +1448,8 @@ describe('a lineup that changes under an open page (#257)', () => {
   });
 
   it('stops a station that has left, and says so', async () => {
-    const { store, audio, change, actions } = open();
+    const { store, audio, change, actions } = open({}, { site: true });
     await actions.refresh();
-    actions.setMode('phone');
     await actions.play(3);
     audio.emit('playing');
     change();

@@ -76,7 +76,6 @@ The front is a deck, like a portable radio:
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **House** / **Phone** (**Device** on a computer or tablet) at the top chooses where a station plays (see "House or phone" below).
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text** and **Button sounds**.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
@@ -260,23 +259,21 @@ rather than queued, and says which station it is switching to. Tapping the alrea
 station skips restarting the stream when rooms are already in sync, and Stop always gets through
 immediately to stop the whole group, also while a station is still starting.
 
-### House or phone
+### Where it plays
 
-Use the **House** / **Phone** switch at the top to choose where a station plays. Choosing does not
-start or stop anything, and the choice is remembered. On a computer or a tablet the switch and the
-page's words say **Device** instead of **Phone**. On **Phone** your phone or computer plays
-each station's best stream directly in the browser with no re-encoding, with lock-screen controls
-(station, song, artwork, play and stop). Playing on a phone leaves the house alone, and **Stop**
-acts on whichever is chosen.
+This page, on the Mac, plays on the speakers in the house and nowhere else. To hear a station on
+your phone or computer, use the public site, **https://impressivelyadequate.com**: it plays each
+station's best stream directly in the browser with no re-encoding, with lock-screen controls
+(station, song, artwork, play and stop). The two leave each other alone.
 
 The browser tab, and an installed app's window, say what is playing: song, artist and station, or
 the show and station between songs, so you can tell without switching to it. With nothing playing
 it says On Air. While the house plays, a tab in the background keeps up too (it may be a minute
 behind). Music started from elsewhere while the house was quiet shows when you next look at the tab.
 
-**Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
-is paused and has a **Play** key where the station's picture was (the station's key and **Phone**
-start it again too). A dropped stream is tried again by itself, and only if that fails does the
+On the public site, **Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
+is paused and has a **Play** key where the station's picture was (the station's key
+starts it again too). A dropped stream is tried again by itself, and only if that fails does the
 page say the signal is lost, with **Try again**.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
@@ -285,13 +282,13 @@ middle of something.
 
 ### Coming back
 
-Each phone or computer remembers the last station it played itself, on that device only, and
-takes it up again when the page is opened. A browser that will not start sound without a touch
+On the public site each phone or computer remembers the last station it played, on that device
+only, and takes it up again when the page is opened. A browser that will not start sound without a touch
 (most will not on a first visit) leaves it waiting: the key is down with its lamp dark, and
 **Play** in the strip, or the key, starts it. Beside that Play, **Stop** is faded; pressing it
 lets the station go. If you pressed **Stop**, it stays stopped and the
-strip says which station was last; if you paused it, it waits for Play. Choosing **House** means
-nothing is started, and opening the page never starts the speakers.
+strip says which station was last; if you paused it, it waits for Play. Opening the Mac's page never
+starts the speakers.
 
 ### Saving and sharing songs
 

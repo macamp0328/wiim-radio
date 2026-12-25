@@ -27,7 +27,6 @@
   --groove: #ece2c4; /* an empty bar, waiting to fill */
   --key-cream: #fff8e6;
   --key-cream-side: #b9a77f;
-  --switch-off: #c9b88f; /* the side of a switch that is not chosen */
   --well-white: #fffdf6;
   --well-dark: #11150f;
   --well-faded: #45443a; /* the readout of a faded key */
@@ -109,8 +108,7 @@
   --up-head: var(--up); /* the header, where it has the room */
   --under-head: calc(10px + 56px * var(--up-head)); /* where a sheet or a toast starts, under it */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
-  --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
-  --strip-shut: 38px; /* nothing playing: two lines of display letters */
+  --strip-shut: 38px; /* nothing playing: two lines of display letters. Or no speakers on */
 
   /* ---- The faceplate, painted on the page and on every screen over it ----------------------
      The speckle fades into the plain colour towards the top and the foot (#189). A phone draws

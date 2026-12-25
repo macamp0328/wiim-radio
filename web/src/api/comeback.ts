@@ -169,7 +169,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
     },
     /**
      * Once, on the first answer a visible page gets: take up the station this phone had. Never the
-     * house's. A page whose person chose House is left alone. While it casts, nothing is taken up; if
+     * house's page, which plays nothing here. While it casts, nothing is taken up; if
      * the cast ends with nothing held, a later answer takes the station up, and never with a sound.
      */
     async comeBack(): Promise<void> {

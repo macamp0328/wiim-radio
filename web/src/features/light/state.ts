@@ -27,8 +27,8 @@ export type LightInput = Pick<
 /**
  * Which state the sign shows, from the data layer.
  *
- * - **Lit** when something plays where the page is pointed: the house in House mode, this phone in
- *   This phone mode (the data layer's `playing` is already that).
+ * - **Lit** when something plays where the page is pointed: the house from the Mac's page,
+ *   this phone on the public site (the data layer's `playing` is already that).
  * - **Warming** while a switch or a start is underway: a station being tuned, a house switch the
  *   server reports, the leader loading a stream, or this phone's stream loading.
  * - **Dark** otherwise, a stream paused on this phone included: its station is kept (its key stays

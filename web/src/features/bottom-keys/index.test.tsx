@@ -210,7 +210,7 @@ describe('the row of keys on the public site', () => {
 describe('Stop', () => {
   const faded = () => button('Stop').getAttribute('aria-disabled') === 'true';
 
-  it('stops the house in House mode, then fades', async () => {
+  it("stops the house from the Mac's page, then fades", async () => {
     const { server, audio } = mount({ set: 'house' });
     expect(faded()).toBe(false);
     await tap(button('Stop'));
@@ -219,7 +219,7 @@ describe('Stop', () => {
     expect(faded()).toBe(true);
   });
 
-  it('stops only this phone in This phone mode, then fades', async () => {
+  it('stops only this phone on the public site, then fades', async () => {
     const { server, audio, store } = mount({ set: 'phone' });
     expect(faded()).toBe(false);
     await tap(button('Stop'));
@@ -268,13 +268,13 @@ describe('Stop', () => {
     });
 
     it('while this phone is connecting', async () => {
-      const server = createSampleServer({ set: 'stopped' });
+      const server = createSampleServer({ set: 'hosted' });
       const store = createStore({
         client: createClient({ fetch: server.fetch }),
         audio: createSampleAudio(),
         storage: null,
         poll: false,
-        initial: { mode: 'phone', phone: { slot: 3, status: 'loading' } },
+        phone: { slot: 3, status: 'loading' },
         seed: server.seed(),
       });
       render(
@@ -299,7 +299,6 @@ describe('Stop', () => {
         audio: createSampleAudio(),
         storage: null,
         poll: false,
-        initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
         seed: server.seed(),
       });
       render(
@@ -326,7 +325,6 @@ describe('Stop', () => {
         audio: createSampleAudio(),
         storage: null,
         poll: false,
-        initial: { mode: 'house', phone: { slot: null, status: 'stopped' } },
         seed,
       });
       render(

@@ -60,7 +60,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `light` | The ON AIR light | #69 |
 | `keys` | Station keys and the tray | #70 |
 | `strip` | The now-playing strip | #71 |
-| `player` | House or This phone | #72 |
+| `player` | The sound on this phone (the public site) | #72 |
 | `bottom-keys` | The keys along the bottom | #73 |
 | `last10` | Last 10, with Save and Share | #74 |
 | `guide` | The Guide | #75 |
@@ -134,7 +134,6 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | --- | --- | --- |
 | Light | header, left | `features/light` default |
 | More key | header, right | `features/more` **named `MoreKey`** (a `<KeyLink depth="low" href="#/more">`) |
-| House or This phone switch | header, right of More | `features/player` **named `PlayerSwitch`** |
 | Tray of station keys | deck, fills the height and scrolls inside | `features/keys` default (draws its own `<Panel tone="tray">`) |
 | Strip | deck, under the tray | `features/strip` default. The square at its start is a box (`CoverBox.tsx`, #239) that turns between the station's logo and the song's cover; `cover.ts` says when. A tap tapes the cover up over the page (`Tape.tsx`), clear of the bottom keys and, but on a very small phone on its side, of the strip |
 | Bottom keys | deck, last row | `features/bottom-keys` default |
@@ -247,9 +246,9 @@ const { stations, playing, mode, inHouse, actions } = useOnAir();
 ```
 
 `useOnAir()` needs nothing mounted above it. It returns the stations (each with `playing`,
-`tuning`, `canPlay`, `listeners`, `songSaved` and its `look`), what is playing, the mode (House or
-This phone, remembered on the device), a switch underway, the streamers, the saved count, a toast
-and the `actions` (`play`, `stop`, `setMode`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
+`tuning`, `canPlay`, `listeners`, `songSaved` and its `look`), what is playing, the mode (`house` on
+the Mac's page, `phone` on the public site: nobody chooses it), a switch underway, the streamers, the saved count, a toast
+and the `actions` (`play`, `stop`, `save`, `share`, `syncSaved`, `loadHistory(slot)`,
 `loadGuide`, `loadStatus`, `loadSaved`, `applyPresets`). The page is "in the
 house" when `/api/now` has a `devices` key: ask `inHouse`, never the address bar. To hide or
 reword something the public site does not have, ask `publicSite` instead (see "The public site"). Measure song
@@ -259,7 +258,7 @@ progress with `useServerClock()` and `songProgress(station, now)`, which use the
 **This phone** (`phone.slot`, `phone.status`) is `loading`, `playing`, `paused` or `error`. A paused
 station stays latched and on the lock screen, and Play (in the strip, in the square the station's
 picture leaves) joins the live stream again: that is what a lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
-`stopPhone` act on the phone whatever the mode). A stream that drops or goes quiet is tried again
+`stopPhone` act on the phone; on the Mac's page none of them makes a sound). A stream that drops or goes quiet is tried again
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
 says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
 Chrome takes the player off the lock screen and Android cuts the locked browser off the network, so
@@ -287,7 +286,7 @@ hidden tab's asking to once a minute.
 
 **Coming back** (#297, `api/comeback.ts`). The store keeps this phone's station in `localStorage` under `last`, by
 name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
-visible page gets, in This phone mode and past the lock, it takes the station up. It is held first,
+visible page gets, on the public site and past the lock, it takes the station up. It is held first,
 `phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
 with no error and no tuning-in. It is only held, never asked for, after a pause, after
 `useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
@@ -308,7 +307,7 @@ way to a TV, so `actions.castTap()` does nothing and no request goes to Google. 
 - `casting.ts`: the timers, the messages said again until answered, and the tab's own note for a reload.
 
 While the TV has the sound, `place` is `tv`, and `playing`, `tuning` and `canStop` are the TV's.
-**Ask `place` where the sound is**, not `mode`, which stays House or This phone. `phone` is always this
+**Ask `place` where the sound is**, not `mode`, which only says which version the page is. `phone` is always this
 device's own speaker. `heldQuiet(onAir)` says that the station is paused, here or on the TV, and
 `soundWord(place)` is the word after "your". The page never reloads itself in the middle of a cast,
 and one opened after a cast starts no sound.
@@ -322,7 +321,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `?sample=` | The house is |
 | --- | --- |
 | `house` (default) | Playing The Current on every streamer. Followers say "stop" and "Unknown" for themselves, as real ones do: ask `stateOf()` |
-| `phone` | Playing KEXP on this phone, the house stopped |
+| `phone` | The public site, playing KEXP on this phone |
 | `stopped` | Nothing playing |
 | `switching` | Changing to WYEP (the tuning-in state) |
 | `stale` | Two feeds failed lately and show their last good answer |
@@ -332,7 +331,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `needs-look` | One streamer with presets behind, one with a changed firmware |
 | `no-youtube` | YouTube Music not connected |
 | `padded` | Eighteen stations, so the tray scrolls |
-| `hosted` | The public site as it answers today: no streamers (only This phone), no YouTube key, nothing saved |
+| `hosted` | The public site as it answers today: no streamers (it plays on this phone), no YouTube key, nothing saved |
 | `locked` | A hosted server that wants its password: any word opens it but `wrong` |
 | `no-place` | Playing, with no place known for the listener: `listener` is `null` (the map draws no house and no route) |
 
@@ -391,7 +390,7 @@ offers them, or says they come later:
 ## Words for the device
 
 Never write "phone" for the thing the page is on: `deviceWord()` (`src/api/device.ts`) gives `phone`
-on a phone and `device` on a computer or a tablet, as in "this device" and "Device" on the switch.
+on a phone and `device` on a computer or a tablet, as in "this device".
 The mode is still called `phone` in the code. A test's browser reads as a phone unless it says
 otherwise with `stubMedia`.
 

@@ -14,7 +14,7 @@ import {
 import { BASE_NOW } from '../../api/fixtures/sets';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { ANTENNA_JOKES } from './antenna';
-import Player, { PlayerSwitch } from './index';
+import Player from './index';
 import { mediaFields } from './mediaSession';
 import { look } from './picture';
 
@@ -24,35 +24,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A store on a sample set with a pretend speaker and a pretend place to remember the mode. */
-function setup(
-  set: SampleSetName,
-  {
-    start = 'play',
-    kept = new Map<string, string>(),
-  }: { start?: 'play' | 'hold' | 'fail'; kept?: Map<string, string> } = {},
-) {
+/** A store on a sample set with a pretend speaker. */
+function setup(set: SampleSetName, { start = 'play' }: { start?: 'play' | 'hold' | 'fail' } = {}) {
   const server = createSampleServer({ set, clock: () => BASE_NOW });
   const audio: SampleAudio = createSampleAudio({ start });
   const store = createStore({
     client: createClient({ fetch: server.fetch }),
     audio,
-    storage: {
-      getItem: (k) => kept.get(k) ?? null,
-      setItem: (k, v) => void kept.set(k, v),
-    },
+    storage: null,
     poll: false,
     clock: () => BASE_NOW,
     seed: server.seed(),
-    // The sample set says where it starts, unless the device remembers a choice.
-    ...(kept.has('mode')
-      ? {}
-      : { initial: { mode: server.state.mode, phone: server.state.phone } }),
+    phone: server.state.phone,
   });
   made.push(store);
   const view = () => store.getSnapshot();
   const ui = (children: React.ReactNode) => <OnAirProvider store={store}>{children}</OnAirProvider>;
-  return { store, server, audio, kept, view, ui };
+  return { store, server, audio, view, ui };
 }
 
 const slotOf = (s: { view(): { stations: { slot: number; name: string }[] } }, name: string) => {
@@ -60,105 +48,6 @@ const slotOf = (s: { view(): { stations: { slot: number; name: string }[] } }, n
   if (!found) throw new Error(`no ${name}`);
   return found.slot;
 };
-
-describe('the switch', () => {
-  it('keeps its room before the first answer, out of reach', () => {
-    const store = createStore({
-      client: createClient({ fetch: () => new Promise(() => {}) }),
-      audio: createSampleAudio(),
-      storage: null,
-      poll: false,
-    });
-    made.push(store);
-    const { container } = render(
-      <OnAirProvider store={store}>
-        <PlayerSwitch />
-      </OnAirProvider>,
-    );
-    expect(container.querySelector('.player-switch')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: /House/ })).toBeNull();
-  });
-
-  it('shows House chosen in the house, and This phone when the page starts there', () => {
-    const h = setup('house');
-    const { unmount } = render(h.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /house/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    unmount();
-    const p = setup('phone');
-    render(p.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  });
-
-  it('switches on a tap and remembers the choice on the device', () => {
-    const kept = new Map<string, string>();
-    const h = setup('house', { kept });
-    render(h.ui(<PlayerSwitch />));
-    fireEvent.click(screen.getByRole('button', { name: /this phone/i }));
-    expect(h.view().mode).toBe('phone');
-    expect(kept.get('mode')).toBe('device'); // the value phones already hold
-    expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    fireEvent.click(screen.getByRole('button', { name: /house/i }));
-    expect(kept.get('mode')).toBe('house');
-  });
-
-  it('comes back on the remembered side when the page is opened again', () => {
-    const kept = new Map([['mode', 'device']]);
-    const h = setup('house', { kept });
-    render(h.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /this phone/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /^house/i })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  });
-
-  it('lights the lamp of the side that is playing', () => {
-    const h = setup('phone');
-    render(h.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /this phone, playing/i })).toHaveAttribute(
-      'data-live',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /^house$/i })).not.toHaveAttribute('data-live');
-    const house = setup('house');
-    render(house.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /^house, playing/i })).toHaveAttribute(
-      'data-live',
-      'true',
-    );
-  });
-
-  it('is not drawn away from the house, where only This phone exists', () => {
-    const h = setup('hosted');
-    const { container } = render(h.ui(<PlayerSwitch />));
-    expect(container).toBeEmptyDOMElement();
-    h.view().actions.setMode('house'); // ignored: there is no house
-    expect(h.view().mode).toBe('phone');
-  });
-
-  it('playing on the phone never touches the house, and the reverse', async () => {
-    const h = setup('house');
-    h.view().actions.setMode('phone');
-    await h.view().actions.play(slotOf(h, 'KEXP'));
-    expect(h.audio.log).toEqual([expect.stringMatching(/^play /)]);
-    expect(h.view().phoneLive).toBe(true);
-    // the house kept what it had
-    expect(h.view().houseLive).toBe(true);
-  });
-});
 
 describe('the phone audio states', () => {
   it('loads, then plays, then stops', async () => {
@@ -240,37 +129,11 @@ describe('the phone audio states', () => {
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
   });
 
-  it('leaves Play to the strip while paused, and the PHONE key plays too', async () => {
+  it('leaves Play to the strip while paused: the layer draws nothing', () => {
     const h = setup('phone');
-    const view = render(
-      h.ui(
-        <>
-          <PlayerSwitch />
-          <Player />
-        </>,
-      ),
-    );
+    const { container } = render(h.ui(<Player />));
     act(() => h.view().actions.pausePhone());
-    // Nothing floats over the station keys: the layer draws nothing at all.
-    expect(view.container.querySelectorAll('button')).toHaveLength(2); // HOUSE and PHONE
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /this phone, paused, tap to play/i }));
-    });
-    expect(h.view().phone.status).toBe('playing');
-  });
-
-  it('the PHONE key tries again too while the phone has failed', async () => {
-    const h = setup('phone', { start: 'hold' });
-    render(h.ui(<PlayerSwitch />));
-    const kexp = slotOf(h, 'KEXP');
-    await act(async () => {
-      h.audio.emit('error');
-    });
-    expect(h.view().phone).toEqual({ slot: kexp, status: 'error', lost: true });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-    });
-    expect(h.audio.log.filter((l) => l.startsWith('play '))).toHaveLength(1);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
@@ -425,32 +288,11 @@ describe('the Media Session', () => {
     },
   );
 
-  it('keeps the controls while House is chosen and this phone still plays', async () => {
-    const { handlers } = session();
-    const h = setup('phone');
-    render(h.ui(<Player />));
-    act(() => h.view().actions.setMode('house'));
-    await act(async () => {
-      handlers.get('pause')?.();
-    });
-    expect(h.view().phone.status).toBe('paused');
-    await act(async () => {
-      handlers.get('stop')?.();
-    });
-    expect(h.view().phone.status).toBe('stopped');
-    expect(h.view().houseLive).toBe(false); // the house was never touched
-    expect(handlers.get('play')).toBeNull();
-  });
-
-  it('does not take the lock screen controls while House is the target', () => {
+  it("does not take the lock screen controls on the Mac's page", () => {
     const { handlers } = session();
     const h = setup('house');
     render(h.ui(<Player />));
     expect(handlers.size).toBe(0);
-    act(() => h.view().actions.setMode('phone'));
-    expect(handlers.get('play')).toEqual(expect.any(Function));
-    act(() => h.view().actions.setMode('house'));
-    expect(handlers.get('play')).toBeNull();
   });
 
   it('copes with a browser that has no Media Session', () => {
@@ -521,11 +363,14 @@ describe('what it asks of the browser audio element', () => {
 describe('on a computer', () => {
   afterEach(unstubMedia);
 
-  it('calls it this device, never this phone', () => {
+  it('calls it this device, never this phone', async () => {
     stubMedia({ '(pointer: fine)': true });
-    const s = setup('house');
-    render(s.ui(<PlayerSwitch />));
-    expect(screen.getByRole('button', { name: /this device/i })).toHaveTextContent('Device');
+    const s = setup('hosted', { start: 'fail' });
+    render(s.ui(<Player />));
+    await act(async () => {
+      await s.view().actions.play(slotOf(s, 'KEXP'));
+    });
+    expect(screen.getByRole('button', { name: /on this device$/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
   });
 });

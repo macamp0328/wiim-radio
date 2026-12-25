@@ -13,7 +13,7 @@ import { sounds } from './helpers';
 import { takeReload } from './reload';
 import { createSampleServer } from './sample';
 import { SITE_NAME } from './site';
-import { createStore, MODE_KEY, type Store } from './store';
+import { createStore, type Store } from './store';
 
 const made: Store[] = [];
 let hidden = false;
@@ -210,20 +210,11 @@ describe('coming back', () => {
     expect(takeReload()).toBe(false);
   });
 
-  it('starts nothing for someone who chose House', async () => {
-    const storage = device({ ...last('KEXP 90.3'), [MODE_KEY]: 'house' });
-    const page = await open({ storage, set: 'stopped' });
+  it("starts nothing on the Mac's page, which plays on the speakers", async () => {
+    const page = await open({ storage: device(last('KEXP 90.3')), set: 'stopped' });
     expect(page.plays()).toEqual([]);
     expect(page.view().phone).toEqual({ slot: null, status: 'stopped' });
-    page.view().actions.setMode('phone');
-    await page.view().actions.refresh();
-    expect(page.plays()).toEqual([]);
-  });
-
-  it('plays for someone in the house who chose This phone', async () => {
-    const storage = device({ ...last('KEXP 90.3'), [MODE_KEY]: 'device' });
-    const page = await open({ storage, set: 'stopped' });
-    expect(page.plays()).toHaveLength(1);
+    expect(page.view().last).toBeNull();
   });
 
   it('starts nothing behind the password, and plays once they are in', async () => {
@@ -344,17 +335,6 @@ describe('Stop beside the Play of a silent station', () => {
     page.view().actions.pausePhone();
     expect(nothingToStop(page.view())).toBe(true);
     await page.view().actions.resumePhone();
-    expect(nothingToStop(page.view())).toBe(false);
-  });
-
-  it('is left as it was in the house', async () => {
-    const page = await open({ set: 'stopped', sound: 'hold' });
-    page.view().actions.setMode('phone');
-    await page.view().actions.play(page.view().stations[0]?.slot as number);
-    page.view().actions.pausePhone();
-    page.view().actions.setMode('house');
-    expect(page.view().canStop).toBe(false);
-    await page.view().actions.play(page.view().stations[1]?.slot as number);
     expect(nothingToStop(page.view())).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ function deck(
     audio,
     storage: null,
     poll: false,
-    initial: { mode: server.state.mode, phone: server.state.phone },
+    phone: server.state.phone,
     seed: server.seed(),
   });
   render(

@@ -170,7 +170,7 @@ it, "even more so when you compare it to the radio", which its listeners keep on
 
 And it has to work for someone who just wants the radio on:
 
-- **The basics are plain.** Tuning, Stop, Save and the choice of House or This phone are labelled, and
+- **The basics are plain.** Tuning, Stop and Save are labelled, and
   never only behind a found gesture. Everything else may be there to find, as the long press for a
   station's Last 10 already is ([decisions.md](decisions.md), section 3).
 - **Playing about must not change the music.** People are listening in other rooms. Idle poking may move,
