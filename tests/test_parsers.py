@@ -149,7 +149,7 @@ class IcyTests(unittest.TestCase):
 
     def test_a_stream_s_picture_goes_with_a_song_alone(self):
         st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
-                     traits={"stream_text_order": "title-hyphen-artist"})
+                     traits={"stream_text_order": "title-hyphen-artist", "art_first": "lookup"})
         picture = "https://example.org/m/a.jpg"
         for text, beside, art in (
                 ("Daylight-John Legend", f"picture={picture}", picture),
@@ -161,6 +161,9 @@ class IcyTests(unittest.TestCase):
                 ("THE DROP-", f"picture={picture}", None)):
             with mock.patch.object(np, "read_icy", return_value=(text, beside)):
                 self.assertEqual(np.fetch_icy(st).get("art"), art, (text, beside))
+        unchecked = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy")
+        with mock.patch.object(np, "read_icy", return_value=("John Legend - Daylight", f"picture={picture}")):
+            self.assertEqual(np.fetch_icy(unchecked), {"artist": "John Legend", "title": "Daylight"})
 
     def test_the_drop_s_overnight_show(self):
         """The first is what it said at 07:37 on 25 Dec 2026; the rest are made up."""

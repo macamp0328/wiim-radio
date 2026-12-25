@@ -275,7 +275,9 @@ def fetch_icy(st: Station) -> Info:
     if not info.get("artist"):      # a show or a break: what stands beside it is not a song's
         return info
     length = parse_icy_length(beside) if st.trait("timing") == "length_only" else {}
-    return {**info, **parse_icy_picture(beside), **length}
+    # A picture nobody has set beside the real sleeves must not beat our own lookup, so only where that comes first.
+    picture = parse_icy_picture(beside) if st.trait("art_first") == "lookup" else {}
+    return {**info, **picture, **length}
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
