@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v163 (25 Dec 2026): WYEP's card keeps to the song that is on
+
+- Fixed: WYEP's own feed at times names a song that is not being played, and the card believed it for up to a few minutes. When the stream has just moved to a new title and the feed's song would leave that one less than two minutes, the card and the song log now keep to the stream's (#416).
+
 ## v162 (25 Dec 2026): Cast to a TV
 
 - New: More has a "Cast to a TV" key on the public site, in Chrome and browsers like it. The TV shows the screensaver and plays the sound, and the phone is the remote. Until it is published with Google it works only on the TVs registered for trying it. Google is asked for nothing until the key is tapped. (#334)
