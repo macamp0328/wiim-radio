@@ -19,7 +19,7 @@ import { songLines } from './lines';
 import { type SheetParts, Slip } from './slip';
 
 /** The sheet as the shell draws it round the feature, with a close key that does nothing. */
-function OnPaper({ slot }: { slot?: string }) {
+function OnPaper({ slot, about }: { slot?: string; about?: boolean }) {
   return (
     <div className="sheet last10-bench">
       <span className="sheet-close" aria-hidden="true">
@@ -27,7 +27,7 @@ function OnPaper({ slot }: { slot?: string }) {
       </span>
       <div className="sheet-body">
         <div data-slot="last10">
-          <Last10 slot={slot} />
+          <Last10 slot={slot} about={about} />
         </div>
       </div>
     </div>
@@ -148,6 +148,8 @@ export default defineBench({
   states: [
     { name: 'The playing station', render: () => <OnPaper /> },
     { name: 'Another station (slot 11)', render: () => <OnPaper slot="11" /> },
+    { name: 'A station with a story', render: () => <OnPaper slot="2" /> },
+    { name: 'The paper turned over to the story', render: () => <OnPaper slot="4" about /> },
     { name: 'On the public site', sample: 'hosted', render: () => <OnPaper slot="7" /> },
     { name: 'Nothing playing, no slot', sample: 'stopped', render: () => <OnPaper /> },
     { name: 'A feed that is down (slot 12)', sample: 'down', render: () => <OnPaper slot="12" /> },

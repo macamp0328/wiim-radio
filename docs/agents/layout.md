@@ -73,7 +73,7 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 .agents/skills/         Shared agent runbooks (auto-discovered by Antigravity; wrapped in .claude/commands/)
 docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
-docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page only, with a copy in web/src/features/map/stories.ts)
+docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page only, with the page's copy in web/src/stories/)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
@@ -81,6 +81,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
   hosted/, wrangler.jsonc  what only the public site's build has (headers, routes, 404), and its Pages project
   src/shell/            the frame: header, screen stack, sheets, wide-layout slots; declares every hash route and mounts every feature
   src/theme/            tokens, fonts, shared parts (keys, panels, lights)
+  src/stories/          the station stories the Last 10 paper turns to (#321): `index.ts` has the public site's switch, one file a station, loaded when a paper with a story opens
   src/api/              types, client, store, sample data; `cast*.ts` is the phone's half of casting to a TV (#334); its key is in features/more/CastRow.tsx
   src/tv/               the TV's half (#334): the page at /tv of the public site (tv.html), opened by casting
   src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)

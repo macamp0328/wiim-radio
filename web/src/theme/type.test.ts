@@ -99,6 +99,9 @@ const EXCEPTIONS: Record<string, string[]> = {
 /** Every rule that may write in the pen: a person's name, or a line of a written list of songs. */
 const PEN: string[] = [
   'features/guide/guide.css | .guide-who, .guide-with',
+  'features/last10/last10.css | .last10-about .last10-about-line',
+  'features/last10/last10.css | .last10-about-foot > *',
+  'features/last10/last10.css | .last10-choose',
   'features/last10/last10.css | .last10-sub',
   'features/last10/last10.css | .last10-title',
   'features/last10/last10.css | .last10-when',
@@ -191,7 +194,8 @@ describe('lettering', () => {
   });
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved
-  // songs, the same kind of written list). Never for a notice, a hint or a story.
+  // songs, the same kind of written list). Never for a notice, a hint or a story. 25 Dec 2026 (#321): he
+  // picked a drawing with a station's line to choose by, and the links under its story, in the pen.
   it('keeps the pen to names and the written lists', () => {
     const pen = files('.css')
       .filter((f) => !/bench\.css$|fonts\.css$|tokens\.css$/.test(f))

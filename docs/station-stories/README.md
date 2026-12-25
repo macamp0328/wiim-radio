@@ -1,16 +1,20 @@
 # Station stories: the "about this station" pieces (#321)
 
 Written for two people: one working out which station to try, and one who already likes what they hear
-and wants to know who is behind it. **Both pieces are on the Mac's page only**,
-somewhere to be found, while Miles reads them. The page keeps its own copy in
-`web/src/features/map/stories.ts`: whoever refreshes a stale host or hour changes both.
+and wants to know who is behind it. **The pieces are on the Mac's page only**, while Miles reads them
+(`storiesShown` in `web/src/stories/index.ts` is the one switch). On the page a station with a story
+has its line to choose by above its Last 10, and touching it turns the paper over.
+
+The page keeps its own copy: the story in `web/src/stories/<station>.ts`, its line in
+`web/src/stories/lines.ts`. Whoever refreshes a stale host or hour changes both the page's copy and
+the file here.
 
 | Station | Piece | Checked |
 | --- | --- | --- |
 | WFMU 91.1, Jersey City | [wfmu.md](wfmu.md) | 24 Dec 2026 |
 | WWOZ 90.7, New Orleans | [wwoz.md](wwoz.md) | 24 Dec 2026 |
 
-Sketches of where they could appear: [`docs/design/drawings/321-station-stories/`](../design/drawings/321-station-stories/README.md).
+Where they appear was picked from these sketches (A): [`docs/design/drawings/321-station-stories/`](../design/drawings/321-station-stories/README.md).
 
 ## How a piece is made
 
