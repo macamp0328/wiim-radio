@@ -605,6 +605,13 @@ The same page, where there is no house.
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
   Music or HTTPS. More has a Status row where the Mac has the streamers.
 
+## 19. Stick figures on the deck (#277)
+
+- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), not built yet: "I
+  like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are
+  loitering". B is one who points at a station, and only a press on the key tunes; C is a small crew on the strip and the
+  Last 10 key.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
