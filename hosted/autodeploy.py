@@ -343,7 +343,7 @@ class Robot(Deploy):
 
     # ---- AWS ---------------------------------------------------------------------
     def forward(self) -> None:
-        """The AWS half, and one round of the new poller to see that it runs."""
+        """The AWS half, and one round of the poller, if that is new, to see that it runs."""
         self.sign_in()
         bucket = self.right_account()["Bucket"]
         mask(bucket)

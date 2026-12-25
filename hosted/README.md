@@ -398,7 +398,7 @@ has no cap of its own until AWS raises that.
   A site that was put back is older than the code that checks it, so there it is enough that it has stations at all.
 - **`wait`** says that a merge changes nothing only when the run says so itself. When a run put a page up that this computer does not get yet,
   it looks for another 90 seconds and then ends with 1 (#286).
-- **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of the new poller stands in for the first.
+- **What the check cannot see** without the password, while the door is shut: songs and schedules. The round of a new poller stands in for the first; an unchanged one gets no round and keeps running.
 
 ## What it costs
 
