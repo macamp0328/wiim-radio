@@ -264,7 +264,7 @@ STATIONS: List[Station] = [
             "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/69/02/1c/69021cc4-822c-afd1-82f5-4af26fc1fe44/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg",
             traits={**_look(109, 0.82, "beat", 1.7, 39.74, -104.99, "America/Denver", 104.7, own_signal=YES), "starts_behind": _behind(10), "look_lag": _lag(14), "timing": "none", "guide": "one_programme",
                     "delay": Seen(NOT_APPLICABLE, "2026-12-24", how="the text in its stream gives no start times"),
-                    "stream_text": Seen("song", "2026-12-24", how='between songs "THE DROP-", or the show with its host'), "stream_text_order": "title-hyphen-artist"}),
+                    "stream_text": Seen("song", "2026-12-25", how='between songs "THE DROP-", or the show with its host; overnight (25 Dec 2026) the show with a long blurb about it'), "stream_text_order": "title-hyphen-artist"}),
 ]
 
 # Stations that were on the air here and have left. Each keeps its whole entry, what was measured included, so

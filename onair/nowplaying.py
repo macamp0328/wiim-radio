@@ -415,16 +415,21 @@ _SOCIAL_NAMES = re.compile(r"@[\w.]+\s*-\s*@[\w.]+")
 # The Drop between songs: "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", a show and then its host again,
 # with a surname at most: "Being With You-You Me At Six" is a song.
 _SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2(?: \S+)?", re.IGNORECASE)
+# And overnight: "Urban Alternative Overnights-Get ready to dive into ... Urban Alternative Overnights. Stay up ...",
+# a show and then a blurb that says its name again. Long, and a name of two words or more: a list of artists can be
+# long too, and can hold a title of one word ("Future").
+_SHOW_WITH_BLURB = re.compile(r"(\S+ .+?)-(?=.{100})(?:.*\W)?\1(?:\W.*)?", re.IGNORECASE)
 
 
 def parse_current_stream(text: str) -> Info:
     """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
     hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
-    one side ("The Current-") it is the station naming itself, not a song. A show named with its host is a show."""
+    one side ("The Current-") it is the station naming itself, not a song. A show named with its host,
+    or with a blurb about it, is a show."""
     info = parse_icy(text)
     if not info or "note" in info:       # empty, an advert or a break; its song and artist cuts are not ours
         return info
-    show = _SHOW_WITH_HOST.fullmatch(text)
+    show = _SHOW_WITH_HOST.fullmatch(text) or _SHOW_WITH_BLURB.fullmatch(text)
     if show:
         return {"show": show.group(1).strip()}
     if _SOCIAL_NAMES.fullmatch(text.strip()):

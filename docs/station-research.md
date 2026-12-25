@@ -410,8 +410,9 @@ arrangement as 104.5 Dave FM. *DJs:* named hosts through the day; it
 [plays the songs its listeners ask for](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/).
 Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd2-aac-128`; a new listener starts about 10 s behind.
 *Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
-cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes. Only the shape
-"Show With Host-Host" is known to be a show, so another show's line may yet be taken for a song. Its site's `robots.txt` turns AI programs away
+cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes,
+or, overnight, the show with a long blurb about it. Two shapes are known to be a show: "Show With Host-Host", and "Show-" with a blurb
+that says the show's name again, if that name has two words or more. A line of any other shape may yet be taken for a song. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
 Its stream also gives social media names between songs ("@THEDROP303-@SugaBearOnAir", 25 Dec 2026): a line with one on each side is not a song.
 

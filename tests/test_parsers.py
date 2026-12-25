@@ -137,6 +137,23 @@ class IcyTests(unittest.TestCase):
                 ("Dancing With Myself-Billy Idol", {"title": "Dancing With Myself", "artist": "Billy Idol"})):
             self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
 
+    def test_the_drop_s_overnight_show(self):
+        """The first is what it said at 07:37 on 25 Dec 2026; the rest are made up."""
+        name = "Urban Alternative Overnights"
+        blurb = ("Get ready to dive into the urban alternative scene with our music block, Urban Alternative Overnights. "
+                 "Stay up all night with us and enjoy those chill midnight vibes until the sun comes up.")
+        many = ("Metro Boomin, Future, Don Toliver, Travis Scott, 21 Savage, Young Thug, Gunna, Swae Lee, "
+                "Lil Uzi Vert, NAV and The Weeknd")
+        for text, expected in (
+                (f"{name}-{blurb}", {"show": name}),
+                (f"{name}-{blurb.replace('midnight', 'late-night')}", {"show": name}),
+                (f"Hip-Hop Nights-{blurb.replace(name, 'Hip-Hop Nights')}", {"show": "Hip-Hop Nights"}),
+                (f"Too Many Nights-{many}", {"title": "Too Many Nights", "artist": many}),
+                (f"Future-{many}", {"title": "Future", "artist": many}),
+                (f"Don To-{many}", {"title": "Don To", "artist": many}),
+                ("Bad Company-Bad Company", {"title": "Bad Company", "artist": "Bad Company"})):
+            self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
+
     def test_empty_and_undelimited(self):
         self.assertEqual(np.parse_icy(""), {})
         self.assertEqual(np.parse_icy("Morning Jazz"), {"title": "Morning Jazz"})
