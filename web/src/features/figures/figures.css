@@ -1,0 +1,111 @@
+/* The figures (#277): over the deck, under every screen and sheet. Nothing here takes a tap but the
+   asker's own drawn body, which stands over the foot of the key above: a finger on the figure is for
+   the figure. They move by transform and opacity only. */
+.figures {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: var(--z-engine);
+  pointer-events: none;
+}
+
+.figures[data-away] {
+  visibility: hidden;
+}
+
+.fig {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.fig-follow {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Shut, it hides what has sunk below the figure's feet: behind the key. */
+.fig-clip {
+  position: absolute;
+  top: -80px;
+  left: -32px;
+  width: 64px;
+  height: 83px;
+  overflow: hidden;
+}
+
+.fig-clip[data-open] {
+  overflow: visible;
+}
+
+.fig-body {
+  position: absolute;
+  bottom: 0;
+  left: 17px;
+  width: 30px;
+  height: 40px;
+  transform-origin: 50% 100%;
+}
+
+.fig-body svg {
+  transform-origin: 50% 100%;
+}
+
+.fig-body svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-body g {
+  opacity: 0;
+}
+
+.fig-edge {
+  stroke: var(--key-cream);
+  stroke-width: 6px;
+}
+
+.fig-ink {
+  stroke: var(--ink);
+  stroke-width: 2.4px;
+}
+
+.fig-head {
+  fill: var(--key-cream);
+}
+
+.fig-eyes {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.fig-shadow {
+  position: absolute;
+  top: -1px;
+  left: -10px;
+  width: 20px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.3;
+}
+
+.fig-hit {
+  position: absolute;
+  top: -28px;
+  left: -11px;
+  width: 22px;
+  height: 28px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.figures[data-away] .fig-hit {
+  pointer-events: none;
+}

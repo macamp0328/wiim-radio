@@ -1,8 +1,14 @@
 # Little stick figures that live on the deck (#277)
 
-> **Where it stands:** **the mix of B and C, with loiterers** (Miles, 25 Dec 2026: "I like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are loitering"). Drawn and on the page to touch; not built, and nothing is on the site.
+> **Where it stands:** **built, smaller, on the Mac's page only** (Miles, 25 Dec 2026: "Go: fewer figures, Mac page first"): the asker, one sitting on the strip and two loiterers, with **Little figures** in More to turn them off. Not on the public site until he has tried it. Before that he had picked the mix below ("I like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are loitering").
 >
 > Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch it, open [`page.html`](page.html) from a checkout in a browser: GitHub shows only its code. It is the real page on sample songs and plays nothing. It opens on the mix (**B+C**); the small switch at the top (only the sketch's) still shows A, B and C by themselves.
+
+## What was built
+
+<img src="img/10-built-phone.webp" width="260" alt="The built page on a phone: two loiterers, one sitting on the strip and the asker jumping on a station key."> <img src="img/11-built-desktop.webp" width="520" alt="The built page on a desktop.">
+
+It differs from the drawing: two loiterers and not four; only the sitter of the crew; a tap on the sitter does nothing of its own (the strip behind takes it); the figures are gone with bigger keys and on a phone on its side.
 
 ## The mix: B, C and the loiterers
 

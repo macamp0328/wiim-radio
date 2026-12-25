@@ -643,10 +643,15 @@ The same page, where there is no house.
 
 ## 19. Stick figures on the deck (#277)
 
-- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), not built yet: "I
+- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), "I
   like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are
   loitering". B is one who points at a station, and only a press on the key tunes; C is a small crew on the strip and the
   Last 10 key.
+- Then, the same day, asked how many to build: "Go: fewer figures, Mac page first". So it is the asker, one of the crew
+  (the sitter) and two loiterers, on the Mac's page only, with a switch in More, for him to try on his phone at home
+  before it goes to the public site (`features/figures/shown.ts`). Built that way. The two who jumped on the Last 10
+  key were left out: the bottom keys are the busiest place on the deck, and the one on the strip still has something to
+  do (it waves when the song changes).
 
 ## How it is being built
 
