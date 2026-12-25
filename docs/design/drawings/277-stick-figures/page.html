@@ -60,6 +60,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
   let actors = [];
   let slip = null;
   let timers = [];
+  let heard = new AbortController(); // the listeners an idea puts on the page's keys
 
   const later = (ms, f) => timers.push(setTimeout(f, ms));
   const anim = (el, frames, opts) => (still.matches ? null : el.animate(frames, opts));
@@ -232,7 +233,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
       later(950, () => pip.clip.setAttribute('data-open', ''));
       later(1200, hop);
     }
-    key.addEventListener('click', () => ride(pip, key, () => (helped = true)), { once: true });
+    key.addEventListener('click', () => ride(pip, key, () => (helped = true)), { once: true, signal: heard.signal });
   }
 
   // A real press of the key: it tunes, as always. Whoever stands on it rides it down and goes.
@@ -311,7 +312,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     actors.push(asker);
     if (still.matches) asker.pose('point');
     else later(700, loop);
-    key.addEventListener('click', () => ride(asker, key, () => (gone = true)), { once: true });
+    key.addEventListener('click', () => ride(asker, key, () => (gone = true)), { once: true, signal: heard.signal });
   }
 
   // ---- C: a crew that lives behind the deck's parts, and never goes near a station ----
@@ -356,7 +357,7 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
     }
     list.addEventListener('click', () => {
       pushed = true;
-    }, { once: true });
+    }, { once: true, signal: heard.signal });
     if (still.matches) return;
     // It nods to the station's beat: live, so it may move.
     sitter.move([{ transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }], 1200, { iterations: Infinity, direction: 'alternate' });
@@ -376,6 +377,8 @@ Listen:`:l,d=n||t;return{payload:{title:c,text:u,url:d},text:`${u} ${d}`}}async 
 
   // ---- which idea, and when to stand aside ----
   function clear() {
+    heard.abort();
+    heard = new AbortController();
     timers.forEach(clearTimeout);
     timers = [];
     for (const key of document.querySelectorAll('.key[data-pressed]')) dip(key, null);
