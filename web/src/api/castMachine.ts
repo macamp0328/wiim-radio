@@ -35,7 +35,10 @@ export const ANSWER_MS = 5000;
 /** The same on waking, with the last picture still up. */
 export const WAKE_MS = 3000;
 /** For a TV that has gone quiet to be found again. */
-export const FIND_MS = 10_000;
+/** Android can take its time to give a page its line back after the browser was in the background. */
+export const FIND_MS = 30_000;
+/** While looking, it is asked for again this often. */
+export const FIND_AGAIN_MS = 3000;
 /** With nothing under way, ask how the TV is after this long: its last word may have been lost. */
 export const BEAT_MS = 15_000;
 /** Say a thing again this often until it is answered. */
