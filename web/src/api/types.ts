@@ -209,6 +209,8 @@ export interface NowAnswer {
   switching?: Switching | null;
   /** Where the listener is, or `null` when it is not known or switched off. */
   listener?: Place | null;
+  /** The listener is known to be outside the USA (the public site alone says so). */
+  abroad?: boolean;
   saved_count?: number;
   youtube?: YouTubeStatus;
 }
@@ -435,6 +437,8 @@ export interface PhoneState {
   status: PhoneStatus;
   /** The signal is gone: the stream dropped or would not start, and did not come back at once. */
   lost?: boolean;
+  /** And this station has not sounded here since it was picked: it may not reach this listener. */
+  unheard?: boolean;
   /** Paused because the page came back to it (#297): it has not sounded since the page opened. */
   ready?: boolean;
 }

@@ -490,7 +490,7 @@ describe('getting a dropped stream back on this phone', () => {
     const s = sample('hosted', { audio });
     await view(s).actions.play(5);
     audio.emit('error');
-    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true, unheard: true });
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(audio.log.filter((l) => l.startsWith('play '))).toHaveLength(1);
   });
@@ -503,7 +503,7 @@ describe('getting a dropped stream back on this phone', () => {
     await vi.advanceTimersByTimeAsync(FIRST_STALL_MS - 1);
     expect(view(s).phone).toEqual({ slot: 5, status: 'loading' });
     await vi.advanceTimersByTimeAsync(1);
-    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true, unheard: true });
   });
 
   it('does not sit out the wait when the network comes back', async () => {

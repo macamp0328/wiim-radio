@@ -62,7 +62,7 @@ describe('switching station on This phone', () => {
     audio.emit('playing');
     await view().actions.play(6);
     audio.emit('error');
-    expect(view().phone).toEqual({ slot: 6, status: 'error', lost: true });
+    expect(view().phone).toEqual({ slot: 6, status: 'error', lost: true, unheard: true });
     audio.emit('paused'); // nothing to hold: the failure stands
     expect(view().phone.status).toBe('error');
   });
