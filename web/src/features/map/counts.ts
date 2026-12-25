@@ -28,7 +28,7 @@ export interface Box {
 export type Side = 'left' | 'right';
 
 /** The bubble: how high, and how far inside the corner it starts. */
-const HIGH = 14;
+const HIGH = 16;
 const IN = 7;
 
 const overlap = (a: Box, b: Box) =>
@@ -51,7 +51,7 @@ const hat = ({ x, y, half }: Marker): Box => ({
 });
 
 function bubble({ x, y, half, in: at }: Marker, count: number, side: Side): Box {
-  const wide = Math.max(15, 8 + 5.5 * String(count).length);
+  const wide = Math.max(17, 9 + 6.8 * String(count).length);
   const dx = at ?? half - IN;
   const left = side === 'right' ? x + dx : x - dx - wide;
   const top = y + (at ?? half - IN - 1);

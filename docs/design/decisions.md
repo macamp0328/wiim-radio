@@ -630,8 +630,11 @@ listener's place on the map, the long-press hint); those answers are in sections
 ### Lettering, 24 Dec 2026 (#242)
 
 - **Miles picked "B, and the pen is for people."** Round letters are every word you press, display
-  letters are what the radio reports, in ordinary small letters and never under 15 px, and a person
+  letters are what the radio reports, in ordinary small letters and never under 17 px (15 at first, below), and a person
   who stands by name is handwritten. The styles and their jobs are in [`tokens.md`](tokens.md#type).
 - **Then, on the pictures: handwriting is only for people's names and the Last 10** (and Saved
   songs, the same kind of written list). The note in the bottle, the line about holding a station
   key, and every other notice on paper are in plain letters.
+- **Display letters are 17 px, not 15** (Miles, 24 Dec 2026, from his Pixel). He found them too small and picked 17 from 15,
+  17 and 18 on that phone. At 18 the city names on its keys are cut. The keys are 8 px taller for it: his phone shows as
+  many whole stations as before, some other heights a row less, and more long titles are shortened (Last 10 has them whole).

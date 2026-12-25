@@ -153,7 +153,7 @@
   padding: 0 2px 0 8px;
   border-right: var(--border-mid) solid var(--ink);
   font: var(--type-key-small);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   overflow-wrap: anywhere;
 }
 
@@ -251,7 +251,7 @@
 
 .guide-list-card .guide-list-card-head {
   font: var(--type-key-small);
-  line-height: 1.2;
+  line-height: var(--lh-easy);
 }
 
 /* A short column (a phone on its side): two stations must still show, so the hours share the head's
@@ -280,6 +280,7 @@
 
   .guide-list-hours .guide-hour {
     top: 6px;
+    padding-left: 3px; /* or the last "12 AM" of the narrowest column is cut */
   }
 
   .guide-list-hours .guide-now-dot {

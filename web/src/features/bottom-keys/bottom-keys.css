@@ -128,7 +128,7 @@
   background: var(--panel);
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.2;
+  line-height: var(--lh-easy);
 }
 
 .bk-copy::backdrop {
@@ -151,7 +151,7 @@
   background: var(--well-white);
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.15;
+  line-height: var(--lh-label-clip);
   resize: none;
 }
 

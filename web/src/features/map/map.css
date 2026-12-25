@@ -12,7 +12,7 @@
   min-width: 0;
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .panel.map-panel {
@@ -270,7 +270,8 @@
 
 /*
  * How many are listening (#278): the keys' listener bubble, made smaller. It stands by the face,
- * where dressing.ts finds it room.
+ * where dressing.ts finds it room. 15 px high and no more: a small map has no room for larger ones,
+ * and the letters (17 px, about 10 of them ink) fit.
  */
 .map-count {
   position: absolute;

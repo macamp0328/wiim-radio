@@ -14,7 +14,7 @@
   padding: 0;
   border-bottom: var(--border-mid) solid var(--ink);
   font: var(--type-paper-title);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   overflow-wrap: anywhere;
 }
 

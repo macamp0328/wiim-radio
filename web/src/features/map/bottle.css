@@ -104,13 +104,13 @@
 .map-message-paper h3 {
   margin: 0;
   font: var(--type-heading);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .map-message-paper h4 {
   margin: 14px 0 2px;
   font: var(--type-name);
-  line-height: 1.2;
+  line-height: var(--lh-easy);
 }
 
 .map-message-paper p,
@@ -164,7 +164,7 @@
   background: var(--key-cream);
   color: var(--ink);
   font: var(--type-key);
-  line-height: 1.15;
+  line-height: var(--lh-name-wrap);
   cursor: pointer;
   touch-action: manipulation;
 }

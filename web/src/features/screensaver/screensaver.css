@@ -12,7 +12,7 @@
   background: var(--faceplate-paint);
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   outline: none;
   touch-action: none;
   user-select: none;
@@ -289,7 +289,7 @@
 .saver-count {
   /* the face is round, so its corner is in from its box's */
   --saver-in: calc(var(--saver-size) * 0.38 - 3px);
-  --saver-high: max(15px, 2.8cqw);
+  --saver-high: max(17px, 2.8cqw);
 
   position: absolute;
   top: calc(50% + var(--saver-in));
@@ -759,7 +759,7 @@
   }
 
   .saver-clock span {
-    font-size: clamp(16px, 1.6cqw, 32px);
+    font-size: max(var(--size-readout), min(1.6cqw, 32px));
   }
 
   .saver-stage {
@@ -794,7 +794,7 @@
   }
 
   .saver-lines > p {
-    font-size: clamp(16px, 1.6cqw, 30px);
+    font-size: max(var(--size-readout), min(1.6cqw, 30px));
   }
 
   .saver-lines .saver-who {
@@ -819,7 +819,7 @@
 
   .saver-also {
     padding: 0 14px;
-    font-size: clamp(14px, 1.4cqw, 24px);
+    font-size: max(var(--size-readout), min(1.4cqw, 24px));
   }
 
   .key.saver-back {

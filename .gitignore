@@ -35,6 +35,7 @@ web/node_modules/
 web/dist/
 web/.shots/
 web/.wrangler/
+web/*.tsbuildinfo
 
 # The hosted site's Lambda bundle (python3 -m hosted.package) and page (npm run build:hosted)
 hosted/build/

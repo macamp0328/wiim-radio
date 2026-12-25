@@ -1,5 +1,5 @@
 // The page's lettering is a few named styles (tokens.css; docs/design/tokens.md, "Type"). This
-// reads the source and fails on a size or a face set any other way. A new one is either one of the
+// reads the source and fails on a size, a face, a line height or a letter spacing set any other way. A new one is either one of the
 // styles or a line in EXCEPTIONS with the reason it cannot be.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +17,8 @@ const ALLOWED: Record<string, RegExp> = {
   font: /^(var\(--type-[a-z-]+\)|inherit)$/,
   'font-size': /^(var\(--size-[a-z-]+\)|inherit)$/,
   'font-family': /^inherit$/,
+  'line-height': /^(var\(--lh-[a-z-]+\)|inherit|normal|1|0)$/,
+  'letter-spacing': /^(var\(--ls-[a-z-]+\)|inherit|normal)$/,
 };
 
 // "file | selector | declaration", by why it is not one of the styles.
@@ -30,6 +32,7 @@ const EXCEPTIONS: Record<string, string[]> = {
   ],
   'The three letters that stand in for a logo: a mark sized to its square, not a word': [
     'features/keys/keys.css | .stkey-mark | font: 400 9px / 1 var(--font-name)',
+    'features/keys/keys.css | .stkey-mark | letter-spacing: -0.4px',
     'features/keys/keys.css | .stkey-mark[data-len="3"] | font-size: 8px',
     'features/keys/keys.css | .key.stkey .stkey-mark[data-len="3"] | font-size: 6.5px',
     'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-mark | font-size: calc(var(--logo-most) * 0.38)',
@@ -52,25 +55,40 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longer"] | font-size: clamp(24px, 4cqh, 32px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longest"] | font-size: clamp(22px, 3.2cqh, 27px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 38px',
+    'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | line-height: 1.05',
     'features/screensaver/screensaver.css | .saver-words .saver-hand | font-family: var(--font-hand)',
     'features/screensaver/screensaver.css | .saver-words .saver-hint | font-family: var(--font-label)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 30px',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: clamp(30px, 5.2cqw, 112px)',
-    'features/screensaver/screensaver.css | .saver-clock span | font-size: clamp(16px, 1.6cqw, 32px)',
+    'features/screensaver/screensaver.css | .saver-clock span | font-size: max(var(--size-readout), min(1.6cqw, 32px))',
     'features/screensaver/screensaver.css | .saver-words .saver-title | font-size: clamp(32px, min(5.1cqw, 9cqh), 112px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="long"] | font-size: clamp(28px, min(3.9cqw, 7cqh), 86px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longer"] | font-size: clamp(24px, min(3cqw, 5.4cqh), 64px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="longest"] | font-size: clamp(22px, min(2.6cqw, 4.6cqh), 54px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: clamp(30px, 3.9cqw, 80px)',
-    'features/screensaver/screensaver.css | .saver-lines > p | font-size: clamp(16px, 1.6cqw, 30px)',
+    'features/screensaver/screensaver.css | .saver-lines > p | font-size: max(var(--size-readout), min(1.6cqw, 30px))',
     'features/screensaver/screensaver.css | .saver-lines .saver-who | font-size: clamp(24px, 2.4cqw, 44px)',
     'features/screensaver/screensaver.css | .saver-ticker | font-size: clamp(18px, 1.9cqw, 34px)',
-    'features/screensaver/screensaver.css | .saver-also | font-size: clamp(14px, 1.4cqw, 24px)',
+    'features/screensaver/screensaver.css | .saver-also | font-size: max(var(--size-readout), min(1.4cqw, 24px))',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: 40px',
     'features/screensaver/screensaver.css | .saver-clock time | font-size: 28px',
     'features/screensaver/screensaver.css | .saver-words .saver-title, .saver-words .saver-title[data-size="long"] | font-size: clamp(22px, 8cqh, 40px)',
     'features/screensaver/screensaver.css | .saver-words .saver-title:is([data-size="longer"], [data-size="longest"]) | font-size: clamp(20px, 6cqh, 30px)',
     'features/screensaver/screensaver.css | .saver-words .saver-hand, .saver-words .saver-hint | font-size: 24px',
+  ],
+  'A line as high as the box it centres a number or a picture in': [
+    'features/keys/keys.css | .stkey-count | line-height: 18px',
+    'features/keys/keys.css | .keys-tray[data-size="big"] .stkey-count | line-height: 28px',
+    'features/map/map.css | .map-chip-tag | line-height: 12px',
+    'features/map/map.css | .map-count | line-height: 12px',
+    'features/more/more.css | .sounds-note | line-height: 19px',
+  ],
+  'The paper slip is ruled: a line of writing is as high as a rule': [
+    'features/last10/last10.css | .slip-head | line-height: 22px',
+    'features/last10/last10.css | .slip-line | line-height: 20px',
+  ],
+  'A name in the pen inside a line of display letters, which must not make it taller': [
+    'features/guide/guide.css | .guide-who | line-height: 0.8',
   ],
   'The two music notes, in the device font': [
     'features/screensaver/screensaver.css | .saver-note | font: 700 28px / 1 system-ui',
@@ -110,7 +128,7 @@ function declarations(): Found[] {
   for (const file of files('.css').filter(radio)) {
     for (const [, selector, body] of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
       for (const [, property, value] of (body as string).matchAll(
-        /(?:^|[;\s])(font(?:-size|-family)?)\s*:\s*([^;]+)/g,
+        /(?:^|[;\s])(font(?:-size|-family)?|line-height|letter-spacing)\s*:\s*([^;]+)/g,
       )) {
         const said = (value as string).trim().replace(/\s+/g, ' ');
         if (ALLOWED[property as string]?.test(said)) continue;
@@ -126,7 +144,7 @@ describe('lettering', () => {
   const listed = Object.values(EXCEPTIONS).flat();
   const found = declarations().map((f) => f.line);
 
-  it('sets no size or face outside the named styles, but for the listed exceptions', () => {
+  it('sets no size, face, line height or letter spacing outside the named styles, but for the listed exceptions', () => {
     expect(found.filter((line) => !listed.includes(line))).toEqual([]);
   });
 
@@ -148,14 +166,28 @@ describe('lettering', () => {
     expect(named.sort()).toEqual(TEXT_STYLES.map(([style]) => style).sort());
   });
 
-  it('keeps display letters at 15 px or more, and everything at 13', () => {
+  it('keeps display letters at 17 px or more, and everything at 13', () => {
     for (const [style, size, face] of TEXT_STYLES) {
       expect(value(`type-${style}`), style).toContain(`var(--size-${size})`);
       expect(value(`type-${style}`), style).toContain(`var(--font-${face})`);
       expect(parseInt(value(`size-${size}`) ?? '', 10), style).toBeGreaterThanOrEqual(
-        face === 'label' ? 15 : 13,
+        face === 'label' ? 17 : 13,
       );
     }
+  });
+
+  // A size that grows with the window has a least size too, and that is what a phone gets.
+  it('lets no exception in display letters go under 17 px', () => {
+    // the rules listed above that are set in display letters, by the class that is only theirs
+    const display = /\.(saver-(clock span|count|hint|lines > p|ticker|also)|stkey-(where|song))/;
+    const small = listed
+      .filter((line) => display.test(line) && /\| font(-size)?: /.test(line))
+      .filter((line) => {
+        const said = line.slice(line.lastIndexOf(': ') + 2);
+        const least = said.match(/(?:clamp\()?([\d.]+)px/)?.[1];
+        return !said.includes('var(--size-readout)') && Number(least) < 17;
+      });
+    expect(small).toEqual([]);
   });
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved

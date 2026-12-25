@@ -110,7 +110,7 @@
   --under-head: calc(10px + 56px * var(--up-head)); /* where a sheet or a toast starts, under it */
   --strip-open: 132px; /* the strip while something plays, or before the first answer */
   --strip-quiet: 76px; /* no speakers are on: the line, then the This phone and Screensaver keys */
-  --strip-shut: 34px; /* nothing playing */
+  --strip-shut: 38px; /* nothing playing: two lines of display letters */
 
   /* ---- The faceplate, painted on the page and on every screen over it ----------------------
      The speckle fades into the plain colour towards the top and the foot (#189). A phone draws
@@ -150,15 +150,15 @@
   --size-talk: 17px; /* a sentence */
   --size-paper-note: 17px; /* an artist, a DJ, a time or a hint on paper */
   --size-key: 15px; /* a name on a key, a medium key */
-  --size-readout: 15px; /* song boxes, times, places, tags: the smallest display letters may be */
+  --size-readout: 17px; /* song boxes, times, places, tags: the smallest display letters may be */
   --size-key-small: 13px; /* a word on a small key, a show in the Guide */
 
   --type-sign: 400 var(--size-sign) / 1 var(--font-name);
   --type-heading: 400 var(--size-heading) / 1 var(--font-name);
-  --type-title: 400 var(--size-title) / 1.1 var(--font-name);
+  --type-title: 400 var(--size-title) / var(--lh-wrap) var(--font-name);
   --type-name: 400 var(--size-name) / var(--lh-name-clip) var(--font-name);
   --type-key: 400 var(--size-key) / 1 var(--font-name);
-  --type-key-small: 400 var(--size-key-small) / 1.15 var(--font-name);
+  --type-key-small: 400 var(--size-key-small) / var(--lh-name-wrap) var(--font-name);
   --type-talk: 400 var(--size-talk) / var(--lh-label-clip) var(--font-label);
   --type-readout: 400 var(--size-readout) / 1 var(--font-label);
   --type-paper-title: 700 var(--size-paper-title) / var(--lh-hand-clip) var(--font-hand);
@@ -178,6 +178,15 @@
   --lh-name-clip: 1.32;
   --lh-label-clip: 1.16;
   --lh-hand-clip: 1.2;
+  /* And by job, for text that is not cut (one line of it takes a plain 1). */
+  --lh-wrap: 1.1; /* a few words over two lines or more */
+  --lh-name-wrap: 1.15; /* the same in round letters, which hang lower */
+  --lh-easy: 1.2; /* whole sentences, to be read at ease */
+  --lh-roomy: 1.4; /* one line that lends its room to a taller neighbour on it */
+
+  /* Room between letters. Every other style has the font's own. */
+  --ls-name: 0.04em; /* the song on air: round letters run together there, on a desktop above all */
+  --ls-sign: 0.05em; /* ON AIR */
 
   /* ---- Layers ---------------------------------------------------------------------------- */
   --z-engine: 5; /* the player and the tuning-in show, over the deck */

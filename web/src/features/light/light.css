@@ -45,7 +45,7 @@
     inset 0 0 0 var(--border-mid) var(--sign-rim),
     inset 0 3px 8px var(--shade-dark);
   font: var(--type-sign);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--ls-sign);
 }
 
 /* The tube: the station's neon, with its glow and halo. Off until lit. */

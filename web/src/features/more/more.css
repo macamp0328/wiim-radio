@@ -15,7 +15,7 @@
 .more-streamers-title {
   padding-bottom: var(--space-1);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .more-streamer-list {
@@ -47,7 +47,7 @@
   border: var(--border-mid) solid transparent;
   border-radius: 9px;
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   white-space: nowrap;
 }
 

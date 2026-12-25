@@ -19,7 +19,7 @@
   gap: 6px;
   padding: 9px var(--space-3) 11px;
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .saved-status {
@@ -32,7 +32,7 @@
 .saved-status-name {
   min-width: 0;
   font: var(--type-key);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 /* Beside the words when it fits, else whole on a line of its own: a name can be any length. */
@@ -161,7 +161,7 @@
   flex: 1 1 auto;
   min-width: 0;
   font: var(--type-paper-note);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   overflow-wrap: anywhere;
 }
 
@@ -230,14 +230,14 @@
   gap: var(--space-2);
   color: var(--hand-red);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
 }
 
 .saved-foot {
   padding: var(--space-1) 0;
   color: var(--ink-soft);
   font: var(--type-talk);
-  line-height: 1.1;
+  line-height: var(--lh-wrap);
   text-align: center;
 }
 

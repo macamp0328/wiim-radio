@@ -161,7 +161,7 @@
 .lock-lost p {
   margin: 0;
   font: var(--type-talk);
-  line-height: 1.2;
+  line-height: var(--lh-easy);
 }
 
 .lock-form {
@@ -213,7 +213,7 @@
   padding-top: 2px;
   color: var(--ink);
   font: var(--type-talk);
-  line-height: 1.2;
+  line-height: var(--lh-easy);
 }
 
 .lock-on {
