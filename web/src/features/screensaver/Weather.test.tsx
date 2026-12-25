@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createSampleStore, OnAirProvider } from '../../api';
@@ -27,5 +28,13 @@ describe('the weather', () => {
       </OnAirProvider>,
     );
     expect(document.querySelectorAll('.saver-weather i')).toHaveLength(there ? BITS.length : 0);
+  });
+
+  it("falls by its own height: by the container's, Chrome kept the first answer, which was none", () => {
+    const css = readFileSync('src/features/screensaver/screensaver.css', 'utf8');
+    const fall = css.match(/@keyframes saver-fall \{[\s\S]*?\n\}/)?.[0];
+    expect(fall).toContain('105%');
+    expect(fall).not.toMatch(/cq/);
+    expect(css.match(/\n\.saver-sheet > i \{[\s\S]*?\n\}/)?.[0]).toContain('height: 100%');
   });
 });

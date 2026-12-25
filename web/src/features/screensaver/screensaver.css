@@ -464,7 +464,6 @@
 .saver-weather {
   position: absolute; /* over the whole window: Weather.tsx lays it out */
   z-index: -1;
-  container-type: size;
   overflow: hidden;
   pointer-events: none;
 }
@@ -496,6 +495,7 @@
   position: absolute;
   top: 0;
   left: calc(var(--bit-x, 0) * 100%);
+  height: 100%; /* what it falls by: a share of itself, which the browser keeps right when the window changes */
   opacity: 0;
   animation:
     saver-fall var(--bit-fall, 60s) linear calc(var(--bit-from, 0) * var(--bit-fall, 60s)) infinite,
@@ -1346,10 +1346,10 @@
 
 @keyframes saver-fall {
   from {
-    translate: 0 -5cqh;
+    translate: 0 -5%;
   }
   to {
-    translate: 0 105cqh;
+    translate: 0 105%;
   }
 }
 
