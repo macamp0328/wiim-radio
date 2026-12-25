@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useOnAir } from '../../api';
 import { defineBench } from '../../bench/types';
 import {
   A_FEW,
@@ -35,6 +36,17 @@ function Room({
     >
       {/* preview: the bench keeps its own keys, taps and screen timeout */}
       <Screensaver preview still={still} />
+    </div>
+  );
+}
+
+/** What a TV shows while a phone casts to it (#334). The words are src/tv/words.ts's. */
+function OnTv({ title, hint, held }: { title?: string; hint?: string; held?: boolean }) {
+  const { stations, playing } = useOnAir();
+  const station = held ? (stations[0] ?? null) : playing;
+  return (
+    <div style={{ height: 664, transform: 'translateZ(0)', margin: '-10px -12px -18px' }}>
+      <Screensaver preview tv={{ station, title, hint }} />
     </div>
   );
 }
@@ -87,5 +99,18 @@ export default defineBench({
     { name: 'Reduce motion', sample: 'house', render: () => <Room still /> },
     { name: 'A short phone', sample: 'padded', render: () => <Room height={640} /> },
     { name: 'Wide', sample: 'padded', width: 'wide', render: () => <Room height={820} /> },
+    { name: 'On a TV', sample: 'phone', width: 'wide', render: () => <OnTv /> },
+    {
+      name: 'On a TV, silent',
+      sample: 'stopped',
+      width: 'wide',
+      render: () => <OnTv title="Nothing on air" hint="Pick a station on your phone" />,
+    },
+    {
+      name: 'On a TV, a station that would not start',
+      sample: 'stopped',
+      width: 'wide',
+      render: () => <OnTv held title="KEXP would not start" hint="Pick another on your phone" />,
+    },
   ],
 });

@@ -76,6 +76,26 @@ describe("Cloudflare's files", () => {
     expect(policy).not.toContain('unsafe');
   });
 
+  it("let Google's receiver run on the TV's page, and nowhere else (#334)", () => {
+    const tv = under('/tv');
+    // The shared policy has to be taken off first, or both hold.
+    expect(Object.keys(tv).slice(0, 2)).toEqual([
+      '! Content-Security-Policy',
+      'Content-Security-Policy',
+    ]);
+    expect(headers.indexOf('\n/tv\n')).toBeGreaterThan(headers.indexOf('\n/*\n'));
+    const strict = (under('/*')['Content-Security-Policy'] ?? '').split('; ');
+    const own = (tv['Content-Security-Policy'] ?? '').split('; ');
+    expect(own.filter((part) => !strict.includes(part))).toEqual([
+      "script-src 'self' https://www.gstatic.com/cast/sdk/libs/",
+      "connect-src 'self' ws://localhost:*",
+      "form-action 'none'",
+    ]);
+    expect(headers.match(/gstatic/g)).toHaveLength(1);
+    expect(tv['Cache-Control']).toBe('no-cache, no-transform');
+    expect(tv['X-Robots-Tag']).toBe('noindex');
+  });
+
   it('send only /api to the proxy, so the page itself never counts against the daily limit', () => {
     const routes = JSON.parse(readFileSync(join(out, 'hosted', '_routes.json'), 'utf8'));
     expect(routes.include).toEqual(['/api/*']);

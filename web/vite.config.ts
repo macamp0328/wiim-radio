@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { hostedFiles } from './vite.hosted.ts';
-import { thirdPartyNotices } from './vite.notices.ts';
+import { TV_NOTICES, thirdPartyNotices } from './vite.notices.ts';
 import { trialTarget } from './vite.trial.ts';
 
 // The page never loads the sample data (#137): only the bench does, from its own chunk. That is easy to
@@ -30,20 +30,30 @@ function noSampleData(): Plugin {
 
 // `base: './'` makes every link in the build relative, so one build works at /next/ on the Mac,
 // at / on a hosted site, and anywhere else. Routes are hash routes, so no server needs route rules.
+//
+// `--mode tv` builds the page a TV opens when somebody casts to it (#334), beside the public site's
+// page and after it (`npm run build:hosted`). A build of its own, because two pages in one would share
+// their scripts and styles, and so change what everybody else loads and the order of its styles.
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), noSampleData(), thirdPartyNotices(), hostedFiles()],
+  publicDir: mode === 'tv' ? false : 'public',
+  plugins: [
+    react(),
+    noSampleData(),
+    ...(mode === 'tv' ? [thirdPartyNotices(TV_NOTICES)] : [thirdPartyNotices(), hostedFiles()]),
+  ],
   server: {
     // `npm run dev:trial` only: send /api to a trial dashboard. Plain `npm run dev` uses sample data.
     proxy: mode === 'trial' ? { '/api': { target: trialTarget(process.env) } } : undefined,
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true,
+    emptyOutDir: mode !== 'tv',
     sourcemap: false,
     // Nothing in src/api does anything just by being imported. Saying so lets the bundler put the
     // sample modules in the chunk that uses them, although `src/api/index.ts` passes them all on.
     rolldownOptions: {
+      ...(mode === 'tv' ? { input: `${import.meta.dirname}/tv.html` } : {}),
       treeshake: { moduleSideEffects: [{ test: /[\\/]src[\\/]api[\\/]/, sideEffects: false }] },
     },
   },

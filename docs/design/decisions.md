@@ -638,3 +638,10 @@ listener's place on the map, the long-press hint); those answers are in sections
 - **Display letters are 17 px, not 15** (Miles, 24 Dec 2026, from his Pixel). He found them too small and picked 17 from 15,
   17 and 18 on that phone. At 18 the city names on its keys are cut. The keys are 8 px taller for it: his phone shows as
   many whole stations as before, some other heights a row less, and more long titles are shortened (Last 10 has them whole).
+
+### On a TV, 24 Dec 2026 (#334)
+
+- **Miles: Stop silences the TV and the screen stays**, and tapping Cast again lets go of the TV. The control will live in More only.
+- **The TV shows the screensaver as it is**, less its way back, with the outer tenth of the screen left to the sunburst (a TV
+  may cut its edges off) and three times the drift. Where the screensaver says "Tap a face", a TV says what to do on the phone.
+  A station that is paused or would not start keeps its name plate, and its face does not sing.

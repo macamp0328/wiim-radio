@@ -7,6 +7,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 export const NOTICES = 'THIRD-PARTY-NOTICES.txt';
+/** The TV's page is a build of its own, in the same folder (vite.config.ts). */
+export const TV_NOTICES = 'THIRD-PARTY-NOTICES-TV.txt';
 
 const FONT = /\.(woff2?|ttf|otf)$/;
 const OFL = /-OFL\.txt$/;
@@ -70,7 +72,7 @@ export function notices(ids: Iterable<string>, root: string, fonts: string): str
   ].join('\n');
 }
 
-export function thirdPartyNotices(): Plugin {
+export function thirdPartyNotices(fileName = NOTICES): Plugin {
   let root = '';
   return {
     name: 'third-party-notices',
@@ -84,7 +86,7 @@ export function thirdPartyNotices(): Plugin {
       );
       this.emitFile({
         type: 'asset',
-        fileName: NOTICES,
+        fileName,
         source: notices(ids, root, `${root}/src/theme/fonts`),
       });
     },

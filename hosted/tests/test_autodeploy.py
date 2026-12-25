@@ -382,6 +382,9 @@ class Web:
             # Cloudflare's own script is in it, at the real address
             return reply(body=b'<div id="root"></div><script src="./assets/a.js"></script><script>cdn</script>',
                          Content_Security_Policy="default-src 'none'", Cache_Control="no-cache")
+        if path == "/tv":
+            return reply(body=b'<video id="google-player" hidden></video>', X_Robots_Tag="noindex",
+                         Content_Security_Policy="default-src 'none'; script-src https://www.gstatic.com/cast/sdk/libs/")
         if path == "/assets/a.js":
             return reply(body=b"js", Cache_Control="immutable")
         if path.startswith("/assets"):
