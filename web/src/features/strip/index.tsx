@@ -1,13 +1,15 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  type CastView,
   deviceWord,
   heldQuiet,
   isSong,
   type StationRow,
   songProgress,
   useServerClock,
+  whereLine,
 } from '../../api';
-import { Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
+import { CastName, Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
 import { TuningSweep, useTunedOnAir } from '../tuning';
 import { CoverBox } from './CoverBox';
 import { type Cover, coverOf, useBox } from './cover';
@@ -128,9 +130,14 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
                 }}
               />
             }
-            quality={(onAir.place !== 'house' && row.page_quality) || row.quality}
+            // On a TV the line that says so needs the room.
+            quality={
+              onAir.place === 'tv'
+                ? ''
+                : (onAir.place !== 'house' && row.page_quality) || row.quality
+            }
             play={paused ? () => void actions.resumePhone() : null}
-            tv={onAir.place === 'tv'}
+            tv={onAir.place === 'tv' ? onAir.cast : null}
           />
         ) : state === 'quiet' ? (
           <div className="strip-quiet">
@@ -144,8 +151,16 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
         ) : state === 'loading' ? null : (
           <div className="strip-idle">
             <Led tone="off" size={13} />
-            <span>Nothing playing</span>
-            {last ? <span>Last: {last}</span> : null}
+            <span>
+              {onAir.cast.status === 'failed'
+                ? `${onAir.cast.name} did not play`
+                : 'Nothing playing'}
+            </span>
+            {onAir.place === 'tv' ? (
+              <OnTv cast={onAir.cast} />
+            ) : last ? (
+              <span>Last: {last}</span>
+            ) : null}
           </div>
         )}
         {/* The way into the screensaver, by name, in every state and in one place (#196). */}
@@ -171,6 +186,17 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
   );
 }
 
+/** Where the sound is while a TV has it (#334), and the way to its key in More. */
+function OnTv({ cast }: { cast: CastView }) {
+  return (
+    <a className="strip-tv" href="#/more">
+      <span>
+        <CastName line={whereLine(cast)} />
+      </span>
+    </a>
+  );
+}
+
 function Filled({
   row,
   square,
@@ -192,7 +218,7 @@ function Filled({
   /** Given while This phone, or its TV, is paused: what Play does. */
   play: (() => void) | null;
   /** The sound is on the TV this phone casts to. */
-  tv: boolean;
+  tv: CastView | null;
 }) {
   const playing = state === 'playing';
   const song = isSong(row);
@@ -228,7 +254,7 @@ function Filled({
         <div className="strip-body">
           <div className="strip-id">
             <span className="strip-name">{row.name}</span>
-            <span className="strip-city">{row.city}</span>
+            {tv ? <OnTv cast={tv} /> : <span className="strip-city">{row.city}</span>}
             {quality ? <span className="strip-plate">{quality}</span> : null}
           </div>
           <div className="strip-title" title={first}>

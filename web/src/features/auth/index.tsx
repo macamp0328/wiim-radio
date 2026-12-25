@@ -2,8 +2,8 @@
 // The lock: the deck asleep. The keys under this panel are the real ones, in
 // their places; the panel lies over the tray and takes no room, so nothing moves when it lifts away.
 import { type FormEvent, useEffect, useRef } from 'react';
-import { SITE_NAME, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir } from '../../api';
-import { Key, Led, Panel, useReducedMotion } from '../../theme';
+import { SITE_NAME, UNREACHABLE, UNREACHABLE_HOUSE, useOnAir, whereLine } from '../../api';
+import { CastName, Key, Led, Panel, useReducedMotion } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
 import './auth.css';
 import { createStirrer, type Stirrer } from './stir';
@@ -35,7 +35,7 @@ function Lost() {
 
 function LockPanel({ lock }: { lock: Lock }) {
   const { phase, busy, says, submit } = lock;
-  const { playing, phoneLive, place, actions } = useOnAir();
+  const { playing, phoneLive, place, cast, actions } = useOnAir();
   const field = useRef<HTMLInputElement>(null);
   const leaving = phase === 'waking';
   const reduced = useReducedMotion();
@@ -73,6 +73,17 @@ function LockPanel({ lock }: { lock: Lock }) {
 
   return (
     <Panel tone="strip" className="lock" aria-label="Password" inert={leaving}>
+      {cast.phase !== 'off' && cast.phase !== 'opening' && !leaving ? (
+        // And More, where the TV is let go of, is behind the lock.
+        <div className="lock-on">
+          <span className="lock-station">
+            <CastName line={whereLine(cast)} />
+          </span>
+          <Key depth="low" onClick={actions.castTap}>
+            Let go
+          </Key>
+        </div>
+      ) : null}
       {playing && (phoneLive || place === 'tv') && !leaving ? (
         // The session ran out while this phone, or its TV, was playing. The sound goes on, so Stop has to be here.
         <div className="lock-on">

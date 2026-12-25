@@ -645,3 +645,6 @@ listener's place on the map, the long-press hint); those answers are in sections
 - **The TV shows the screensaver as it is**, less its way back, with the outer tenth of the screen left to the sunburst (a TV
   may cut its edges off) and three times the drift. Where the screensaver says "Tap a face", a TV says what to do on the phone.
   A station that is paused or would not start keeps its name plate, and its face does not sing.
+- **The key in More goes down at the tap and comes up when the TV is let go** (proposed, 25 Dec 2026): down is "casting, or trying to". Its
+  name never changes and the line under it does, so there is no second control and no dialog of ours. On the strip "On Den TV"
+  stands where the city does, and the quality plate makes room for it.

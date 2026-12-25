@@ -2,13 +2,49 @@
 // station at a time and steps to the next. A tap tunes to the station whose words are under the
 // finger. The words move, so the whole bar is the target: the words hold still while it is held
 // down, and a tap between them (or on the label) takes the nearest.
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { TickerItem } from './words';
 
 /** How long each station stays when the ticker steps. */
 export const STEP_MS = 6000;
 /** The crawl's pace: about 80 seconds for seventeen stations, as drawn. */
 const SECONDS_EACH = 4.7;
+/** About the crawl's pace on a TV, in CSS px a second, and how often a TV draws. */
+const TV_PACE = 75;
+const TV_FRAMES = 60;
+
+/**
+ * The pace for a TV: a whole number of the screen's own pixels at every frame. On a big screen a
+ * crawl of one and a quarter shows as a stutter: every fourth step is twice as long.
+ */
+export function evenPace(ratio: number): number {
+  return (Math.max(1, Math.round((TV_PACE * ratio) / TV_FRAMES)) * TV_FRAMES) / ratio;
+}
+
+/** Keeps the crawl at that pace, whatever its words are. A new rate leaves it where it is. */
+function useEvenPace(run: { current: HTMLElement | null }, on: boolean): void {
+  useLayoutEffect(() => {
+    const el = run.current;
+    if (!on || !el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => {
+      const crawl = el.getAnimations?.()[0];
+      const lasts = Number(crawl?.effect?.getComputedTiming().duration);
+      const goes = el.getBoundingClientRect().width / 2;
+      if (!crawl || !lasts || !goes) return;
+      crawl.playbackRate = (evenPace(window.devicePixelRatio || 1) * lasts) / 1000 / goes;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [run, on]);
+}
+
 /** The crawl fades its words out over this much at each end (screensaver.css). */
 const FADE = 14;
 
@@ -69,12 +105,16 @@ function Stepping({ items }: { items: readonly TickerItem[] }) {
 export interface TickerProps {
   items: readonly TickerItem[];
   still: boolean;
+  /** On a TV, at a pace that its frames can keep. */
+  tv?: boolean;
   onTune: (slot: number) => void;
 }
 
-export function Ticker({ items, still, onTune }: TickerProps) {
+export function Ticker({ items, still, tv = false, onTune }: TickerProps) {
   /** Whose words were under the finger as it went down: they may have moved on by the time it lifts. */
   const under = useRef<number | null>(null);
+  const run = useRef<HTMLDivElement>(null);
+  useEvenPace(run, tv && !still && items.length > 0);
   if (!items.length) return null;
 
   const list = (hidden: boolean) => (
@@ -109,6 +149,7 @@ export function Ticker({ items, still, onTune }: TickerProps) {
         ) : (
           // The list twice over, sliding by half its width, so the crawl has no seam.
           <div
+            ref={run}
             className="saver-run"
             style={{ animationDuration: `${items.length * SECONDS_EACH}s` }}
           >

@@ -18,8 +18,10 @@ import {
   pictureOf,
 } from './castMachine';
 import type { TvStatus } from './castMessages';
+import { castNews } from './castWords';
 import type { ApiError, Client, Result } from './client';
 import { type ComeBackOptions, createComeBack, type Last } from './comeback';
+import { deviceWord } from './device';
 import { isSong, leaderOf, songKey } from './helpers';
 import { sampleListeners } from './listeners';
 import type { StoreSeed } from './sample';
@@ -183,11 +185,15 @@ export type ShareDone =
 
 /** The cast to a TV, as the deck needs it. */
 export interface CastView {
+  /** This page has a way to a TV: the browser can, and casting is on here. */
+  there: boolean;
   phase: CastPhase;
   /** The TV's own name, once it is known. */
   tv: string | null;
   /** While the TV has the sound (`place` is `tv`): how its station is. Else null. */
   status: TvStatus | null;
+  /** And which station: also one the TV could not play, or that this page does not know. */
+  name: string | null;
   /** Why the last cast ended or never began, until the next tap. */
   note: CastNote | null;
 }
@@ -323,6 +329,13 @@ function defaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | null {
   } catch {
     return null; // some browsers refuse storage (private mode, blocked cookies)
   }
+}
+
+/** A cast as the page draws it. */
+function castView(cast: CastState): Omit<CastView, 'there'> {
+  const { phase, tv, note } = cast;
+  const { name, status } = isRemote(cast) ? pictureOf(cast) : { name: null, status: null };
+  return { phase, tv, status, name, note };
 }
 
 export function createStore(options: StoreOptions): Store {
@@ -483,7 +496,7 @@ export function createStore(options: StoreOptions): Store {
       publicSite: s.locked || (now ? !inHouse : hostedBuild()),
       mode,
       place,
-      cast: { phase: s.cast.phase, tv: s.cast.tv, status: tv?.status ?? null, note: s.cast.note },
+      cast: { there: options.cast !== undefined, ...castView(s.cast) },
       stations,
       playing,
       playingSlot: playing?.slot ?? null,
@@ -1042,9 +1055,11 @@ export function createStore(options: StoreOptions): Store {
     return { name, status: status === 'loading' ? 'tuning' : 'quiet' };
   }
 
-  /** The cast moved on: draw it, and keep what a page opened later needs to know. */
+  /** The cast moved on: draw it, say it, and keep what a page opened later needs to know. */
   function castMoved(cast: CastState, before: CastState): void {
     set({ cast });
+    const news = castNews(castView(cast), castView(before), deviceWord());
+    if (news) toast(news.text, news.kind);
     if (isAway(cast)) {
       const { name } = cast.phase === 'moving' ? cast.here : pictureOf(cast);
       const was = isRemote(before) ? pictureOf(before).name : before.here.name;

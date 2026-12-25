@@ -329,6 +329,7 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
         <Ticker
           items={tickerItems(stations, focus?.slot ?? null)}
           still={held}
+          tv={Boolean(tv)}
           onTune={(slot) => {
             const st = stations.find((s) => s.slot === slot);
             if (st) tune(st);

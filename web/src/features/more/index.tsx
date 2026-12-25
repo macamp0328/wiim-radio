@@ -13,6 +13,7 @@ import {
 } from '../../theme';
 import { SizeRow } from '../keys';
 import { FaceIcon } from '../screensaver/FaceIcon';
+import { CastRow } from './CastRow';
 import './more.css';
 import { SoundsRow } from './SoundsRow';
 import { savedLine, streamersLine } from './words';
@@ -74,6 +75,7 @@ export default function More() {
         sub="The song, a clock and faces, full screen"
         href="#/screensaver"
       />
+      <CastRow />
       <LinkRow
         icon={<MapIcon size={24} />}
         title="Signal map"

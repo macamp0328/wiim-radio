@@ -125,6 +125,19 @@ export function StatusIcon({ size }: IconProps) {
   );
 }
 
+/** Cast: a screen, and waves that come to it. Filled while the TV has the sound. */
+export function CastIcon({ on = false, size }: IconProps & { on?: boolean }) {
+  return (
+    <Icon size={size}>
+      <path d="M3 8V6.5a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14.5" />
+      {on ? <path d="M7.5 8.5h9v7h-3" fill="var(--icon, var(--ink))" /> : null}
+      <path d="M3 12.2a7.8 7.8 0 0 1 7.8 7.8" />
+      <path d="M3 16.3A3.7 3.7 0 0 1 6.7 20" />
+      <path d="M3 20h.01" />
+    </Icon>
+  );
+}
+
 /** YouTube Music: a note. Not their logo, which is not ours to draw. */
 export function NoteIcon({ size }: IconProps) {
   return (

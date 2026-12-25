@@ -75,3 +75,8 @@
   line-height: 19px;
   text-align: center;
 }
+
+/* Its line changes while you look at it, from one line to two and back: the row has the height for two. */
+.key.cast-row {
+  min-height: 66px;
+}

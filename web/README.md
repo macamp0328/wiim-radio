@@ -98,10 +98,20 @@ all of them now; a feature never edits `src/shell`.
 An address nobody declared shows the deck. `#/youtube`, the set-up screen that was taken out
 (#192), still opens Saved songs for an old bookmark. The list lives in `src/shell/routes.ts`.
 
+## Casting to a TV
+
+"Cast to a TV" is a key in More (#334, `src/features/more/CastRow.tsx`), on the public site only and in browsers that have
+Cast. Until the app is published with Google, only the TVs registered in its Cast console can open it: anybody else's list has
+no TV of theirs in it. The app's id is `cast` in `site.json`; it is public.
+
+The key stays down from the tap until the TV is let go, and the line under it says how it is. The strip says "On (the TV's
+name)" while the TV has the sound, a toast tells of a change to whoever is on another screen, and the lock's panel has
+"Let go". The states are `castMachine.ts`'s; `castWords.ts` has every sentence.
+
 ## The TV's page
 
 `/tv` on the public site (`tv.html`, `src/tv/`, #334) is what a TV opens when somebody casts On Air to it: the
-screensaver, with the phone as the remote. Nothing links to it yet, and any browser that is not a Cast device is sent
+screensaver, with the phone as the remote. Any browser that is not a Cast device is sent
 to the front page before Google is asked for anything. The Mac's build has no such page.
 
 | File | What it does |

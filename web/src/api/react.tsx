@@ -15,6 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createBrowserAudio, createSampleAudio, type PhoneAudio } from './audio';
+import { castOptions } from './castStart';
 import { createClient } from './client';
 import { isSampleSetName, type SampleSetName } from './fixtures/sets';
 import { createSampleServer } from './sample';
@@ -65,7 +66,7 @@ function sharedStore(): Store {
     });
   } else {
     const audio: PhoneAudio = createBrowserAudio();
-    shared = createStore({ client: createClient(), audio });
+    shared = createStore({ client: createClient(), audio, cast: castOptions() });
   }
   return shared;
 }
