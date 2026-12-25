@@ -326,12 +326,16 @@ class Deploy:
         self._secrets += parameters.values()
         packed = package.build()
         key = f"{commit}-{hashlib.sha256(packed.read_bytes()).hexdigest()[:12]}.zip"
-        parameters.update(BundleBucket=bucket, BundleKey=key, Reserve=self._reserve(held))
-        self.change(SITE, "template.yaml", parameters, before=lambda: self.aws(
-            "s3", "cp", str(packed), f"s3://{bucket}/{key}", "--only-show-errors"))
+        parameters.update(BundleBucket=bucket, BundleKey=key, PollerKey=package.poller_key(), Reserve=self._reserve(held))
+        self.change(SITE, "template.yaml", parameters, before=lambda: self.upload(packed, bucket, key))
         self.say("AWS is up to date.")
         if self._is_off(self.stack(SITE)):       # a deploy does not undo `off`: AWS sees no change there
             self.say("But it is switched off and answers nobody. To undo that: python3 -m hosted.deploy on")
+
+    def upload(self, packed: Path, bucket: str, key: str) -> None:
+        """Both bundles that `package.build` made."""
+        for path, name in ((packed, key), (packed.with_name(package.POLLER_ZIP), package.poller_key())):
+            self.aws("s3", "cp", str(path), f"s3://{bucket}/{name}", "--only-show-errors")
 
     def _is_off(self, site: Optional[dict]) -> bool:
         name = (site or {"outputs": {}})["outputs"].get("ApiName")
@@ -450,7 +454,7 @@ class Deploy:
             raise Stop("There is no site to take back.")
         running = held["parameters"]["BundleKey"]
         listed = self.aws("s3api", "list-objects-v2", "--bucket", bucket).get("Contents", [])
-        older = sorted((o for o in listed if o["Key"] != running), key=lambda o: o["LastModified"], reverse=True)[:9]
+        older = sorted((o for o in listed if o["Key"] != running and not o["Key"].startswith(package.POLLER_KEY)), key=lambda o: o["LastModified"], reverse=True)[:9]
         if not older:
             raise Stop("There is no other code to go back to.")
         self.say(f"Running now: {running}\nEarlier:")
@@ -459,7 +463,8 @@ class Deploy:
         choice = self.ask("Which one? ").strip()
         if not re.fullmatch(r"[1-9]", choice) or int(choice) > len(older):
             raise Stop("Stopped. Nothing was changed.")
-        self.change(SITE, None, {"BundleKey": older[int(choice) - 1]["Key"]})
+        chosen = older[int(choice) - 1]["Key"]      # it has the poller in it as well
+        self.change(SITE, None, {name: chosen for name in ("BundleKey", "PollerKey") if name in held["parameters"]})
         self.say("AWS runs that code now. The page has its own way back: Cloudflare, Workers & Pages, the project,\n"
                  "Deployments, the three dots, Rollback to this deployment.\nThe next merge that changes the site puts the newest "
                  "code up again. To hold that off:\n"

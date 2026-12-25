@@ -175,7 +175,7 @@ class Steps(unittest.TestCase):
         machine = Cloud()
         self.assertEqual(self.go(machine, "aws"), 0, self.said)
         self.assertRegex(machine.key, r"^[0-9a-f]{7,}-[0-9a-f]{12}\.zip$")
-        self.assertEqual({k for k, v in machine.pending.items() if v is not None}, {"BundleKey"})   # all else stays as AWS has it
+        self.assertEqual({k for k, v in machine.pending.items() if v is not None}, {"BundleKey", "PollerKey"})   # all else stays as AWS has it
         self.assertEqual(self.outputs(), {"changed": "yes", "door": "password"})
         order = [" ".join(c) for c, _ in machine.calls]
         at = lambda part: next(n for n, line in enumerate(order) if part in line)  # noqa: E731
@@ -186,6 +186,35 @@ class Steps(unittest.TestCase):
         self.assertIn("from before again", self.said)
         self.assertEqual(self.go(machine, "aws-back"), 0)
         self.assertIn("already", self.said)
+
+    def test_a_poller_that_did_not_change_is_left_running(self):
+        """A new one is a new listener to WNXP, and waits up to half an hour for its songs."""
+        template = (deploy.HERE / "template.yaml").read_text(encoding="utf-8")
+
+        def machine(poller, template=template):
+            made = Cloud(template=template)
+            made.stacks[deploy.SITE]["parameters"] = {**made.stacks[deploy.SITE]["parameters"], "PollerKey": poller}
+            return made
+        same = machine(package.poller_key())
+        self.assertEqual(self.go(same, "aws"), 0, self.said)
+        self.assertFalse(same.ran("invoke"))
+        self.assertIn("still running", self.said)
+        self.assertNotEqual(same.key, "now.zip")                # the API is new all the same: it says the version
+        self.assertEqual(same.stacks[deploy.SITE]["parameters"]["PollerKey"], package.poller_key())
+        for other in (machine("poller-old.zip"), machine(package.poller_key(), TEMPLATE)):
+            self.assertEqual(self.go(other, "aws"), 0, self.said)
+            self.assertTrue(other.ran("invoke"))
+
+    def test_the_way_back_takes_the_poller_along_where_there_was_one(self):
+        for before in ("poller-old.zip", None):
+            machine = Cloud()
+            if before:
+                machine.stacks[deploy.SITE]["parameters"] = {**machine.stacks[deploy.SITE]["parameters"], "PollerKey": before}
+            self.assertEqual(self.go(machine, "aws"), 0, self.said)
+            self.assertTrue(machine.ran("cp", f"s3://b/{package.poller_key()}"))
+            self.assertEqual(self.go(machine, "aws-back"), 0, self.said)
+            self.assertEqual(machine.key, "now.zip")
+            self.assertEqual(machine.pending.get("PollerKey"), before)      # an old template would refuse a setting it has not
 
     def test_the_door_stays_as_miles_left_it_and_is_handed_on(self):
         for door in ("open", "password"):

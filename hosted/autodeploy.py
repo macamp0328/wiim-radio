@@ -357,21 +357,27 @@ class Robot(Deploy):
         commit = git("rev-parse", "--short", "HEAD")
         key = f"{commit}-{hashlib.sha256(packed.read_bytes()).hexdigest()[:12]}.zip"
         old = self.aws("cloudformation", "get-template", "--stack-name", SITE, "--template-stage", "Original")["TemplateBody"]
-        BEFORE.write_text(json.dumps({"key": site["parameters"]["BundleKey"], "put": key, "template": old}), encoding="utf-8")
+        poller, polling = package.poller_key(), site["parameters"].get("PollerKey", "")
+        BEFORE.write_text(json.dumps({"key": site["parameters"]["BundleKey"], "poller": polling, "put": key, "template": old}),
+                          encoding="utf-8")
 
         def before() -> None:
-            self.aws("s3", "cp", str(packed), f"s3://{bucket}/{key}", "--only-show-errors")
+            self.upload(packed, bucket, key)
             give(changed="yes")             # from here on there is something to take back
 
         try:
-            self.change(SITE, "template.yaml", {"BundleKey": key}, before=before)
+            self.change(SITE, "template.yaml", {"BundleKey": key, "PollerKey": poller}, before=before)
         except Held:
             raise
         except Stop as e:
             raise Stop(f"{e}\nIf this is something GitHub may not do on AWS, or a new setting the template asks for: {HOW}") from None
-        self.poll_once()
+        # The same poller under the same template is still running. A round more could start another instance of it, and
+        # that is what a bundle of its own is there to avoid.
+        same = poller == polling and old == (HERE / "template.yaml").read_text(encoding="utf-8")
+        if not same:
+            self.poll_once()
         self.tell_door()
-        self.say("AWS runs the new code, and its poller did a round.")
+        self.say("AWS runs the new code, and its poller " + ("is the one from before, still running." if same else "did a round."))
 
     def tell_door(self) -> None:
         """For the check, which has no way into AWS: which way the door is meant to be, as AWS has it now."""
@@ -414,7 +420,8 @@ class Robot(Deploy):
                 with tempfile.TemporaryDirectory() as folder:
                     template = Path(folder) / "before.yaml"
                     template.write_text(was["template"], encoding="utf-8")
-                    self.change(SITE, str(template), {"BundleKey": was["key"]})
+                    # a template from before the poller had a bundle of its own does not know the second one
+                    self.change(SITE, str(template), {"BundleKey": was["key"], **({"PollerKey": was["poller"]} if was.get("poller") else {})})
                 return self.say("AWS runs the code from before again.")
         except Exception as e:      # whatever it is: it must not end without saying what AWS runs and what to do
             still = "still runs" if isinstance(e, Held) else "most likely still runs"
