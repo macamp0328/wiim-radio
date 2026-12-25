@@ -89,7 +89,7 @@ function SignalGone({
 }) {
   const [joke] = useState(() => ANTENNA_JOKES[turn++ % ANTENNA_JOKES.length]);
   const head = silent
-    ? `No answer from ${station.city}`
+    ? 'Not reaching you'
     : trying
       ? 'Signal lost. Trying again'
       : lost
@@ -99,7 +99,8 @@ function SignalGone({
     <Paper className="player-gone" title={head} aria-live="polite">
       {silent ? (
         <p className="player-joke">
-          It may not play outside the US, or it may just be off for now. Try another station.
+          We cannot tell why. It may be kept to listeners in the US, or just having a bad day. Try
+          another station.
         </p>
       ) : /* Only a station on the air itself can be caught; an older server does not say. */
       lost && !abroad && station.look?.signal === true ? (

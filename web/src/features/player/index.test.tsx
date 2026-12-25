@@ -404,24 +404,26 @@ describe('a station that is silent abroad (#307)', () => {
   }
 
   it('says it may not play there, without claiming to know, and offers another try', async () => {
-    const station = await silent(true);
-    expect(screen.getByText(`No answer from ${station?.city}`)).toBeTruthy();
-    expect(screen.getByText(/may not play outside the US, or it may just be off/)).toBeTruthy();
+    await silent(true);
+    expect(screen.getByText('Not reaching you')).toBeTruthy();
+    expect(
+      screen.getByText(/We cannot tell why. It may be kept to listeners in the US/),
+    ).toBeTruthy();
     expect(screen.getByRole('button').textContent).toBe('Try again');
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
   });
 
   it('keeps its words while it is tried again', async () => {
-    const station = await silent(true);
+    await silent(true);
     fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByText(`No answer from ${station?.city}`)).toBeTruthy();
+    expect(screen.getByText('Not reaching you')).toBeTruthy();
     expect(screen.queryByText(/Signal lost/)).toBeNull();
   });
 
   it('says what it always said at home', async () => {
     await silent(false);
     expect(screen.getByText('Signal lost')).toBeTruthy();
-    expect(screen.queryByText(/outside the US/)).toBeNull();
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
   });
 
   it('blames no distance for a station that had been playing', async () => {
@@ -431,13 +433,13 @@ describe('a station that is silent abroad (#307)', () => {
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
     vi.useRealTimers();
     expect(screen.getByText('Signal lost')).toBeTruthy();
-    expect(screen.queryByText(/outside the US/)).toBeNull();
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
   });
 
   it('blames no distance when there is no network at all', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     await silent(true);
-    expect(screen.queryByText(/outside the US/)).toBeNull();
+    expect(screen.queryByText(/listeners in the US/)).toBeNull();
   });
 });
