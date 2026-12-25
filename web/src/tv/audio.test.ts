@@ -190,6 +190,49 @@ describe("the TV's speaker", () => {
     expect(events).toEqual(how === 'pause' ? ['paused'] : []);
   });
 
+  it.each(['the TV', 'the store'])(
+    'paused by %s, it stays silent whatever the line does',
+    async (who) => {
+      const { audio, events } = await playing();
+      if (who === 'the store') audio.pause();
+      else at(0).pause();
+      expect(events.splice(0)).toEqual(['paused']);
+      // The first was on its way before the pause.
+      at(0).fire('playing', 'stalled', 'waiting', 'error', 'ended');
+      vi.advanceTimersByTime(REST_MS * 2);
+      expect(Speaker.made).toHaveLength(1);
+      expect(events).toEqual([]);
+      // Play is a new stream, with a spare when it needs one.
+      await audio.play(URL_A);
+      at(1).fire('playing', 'error');
+      at(2).fire('playing');
+      expect(events).toEqual(['playing', 'waiting', 'playing']);
+      expect([open(), loud()]).toEqual([1, 1]);
+    },
+  );
+
+  it('given up before a sound came, it stays silent too', async () => {
+    const audio = createTvAudio();
+    await audio.play(URL_A);
+    vi.advanceTimersByTime(SLOW_MS);
+    audio.pause();
+    at(1).fire('playing');
+    at(0).fire('error');
+    vi.advanceTimersByTime(REST_MS * 2);
+    expect(Speaker.made).toHaveLength(2);
+    expect(loud()).toBe(0);
+  });
+
+  it("a player started again from the TV's side has its spare again", async () => {
+    const { events } = await playing();
+    at(0).pause();
+    await at(0).play();
+    at(0).fire('playing', 'waiting');
+    at(1).fire('playing');
+    expect(events).toEqual(['paused', 'playing', 'waiting', 'playing']);
+    expect([open(), loud()]).toEqual([1, 1]);
+  });
+
   it('passes on a "no" from the browser, and lets the stream itself say any other', async () => {
     const audio = createTvAudio();
     Speaker.refuses = new DOMException('no', 'NotAllowedError');

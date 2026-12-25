@@ -34,6 +34,8 @@ export function createTvAudio(): PhoneAudio {
   let dry = false;
   /** The main one is over: only the spare can bring the sound back. */
   let dead = false;
+  /** Paused or given up. Whatever the line does then, no spare may bring the sound back: nobody asked for it. */
+  let held = false;
   let restUntil = 0;
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let spareTimer: ReturnType<typeof setTimeout> | undefined;
@@ -86,7 +88,7 @@ export function createTvAudio(): PhoneAudio {
   }
 
   function help(): void {
-    if (spare || !url) return;
+    if (spare || !url || held) return;
     const voice = open(true);
     spare = voice;
     watchSpare();
@@ -95,8 +97,13 @@ export function createTvAudio(): PhoneAudio {
   }
 
   function onMain(type: string): void {
+    const { el } = main as Voice;
+    if (held && type !== 'playing' && type !== 'pause') return;
     switch (type) {
       case 'playing':
+        // It was said before the pause, and is heard after it.
+        if (el.paused) return;
+        held = false;
         clearTimeout(slowTimer);
         // The first try came through after all. Later on, one that ran dry is not trusted at once.
         if (!heard) dropSpare();
@@ -116,15 +123,14 @@ export function createTvAudio(): PhoneAudio {
         if (heard) help();
         emit('waiting');
         return;
-      case 'pause': {
-        const { el } = main as Voice;
+      case 'pause':
         // A stream that drops raises `pause` just before `ended`: that is the line, not a pause.
         if (!el.paused || el.ended) return;
+        held = true;
         clearTimeout(slowTimer);
         dropSpare();
         emit('paused');
         return;
-      }
       default:
         // `error`, or `ended`: a live stream has no end of its own
         dead = dry = true;
@@ -177,7 +183,7 @@ export function createTvAudio(): PhoneAudio {
     async play(next) {
       closeAll();
       url = next;
-      heard = dead = false;
+      heard = dead = held = false;
       dry = true;
       restUntil = 0;
       const voice = open(false);
@@ -194,6 +200,7 @@ export function createTvAudio(): PhoneAudio {
     // A TV has no lock screen to keep a player on.
     bridge() {},
     pause() {
+      held = true;
       clearTimeout(slowTimer);
       dropSpare();
       main?.el.pause();
