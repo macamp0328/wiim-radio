@@ -127,7 +127,7 @@ describe("the TV's speaker", () => {
     goesOn(0, 700, 'gone');
     expect(open()).toBe(2);
     at(1).fire('playing');
-    goesOn(0, 500, 'gone');
+    goesOn(0, 700, 'gone');
     expect(at(1).muted).toBe(true); // there is enough left
     goesOn(0, 600, 'gone');
     expect(at(1).muted).toBe(false);
@@ -135,6 +135,28 @@ describe("the TV's speaker", () => {
     expect([open(), loud()]).toEqual([1, 1]);
     expect(events).toEqual(['playing']);
     expect(audio.trail().join()).toMatch(/main drains.*takes over in time/);
+  });
+
+  it('asks once in a quiet spell when the station refuses a second stream', async () => {
+    const { events } = await playing();
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    at(1).fire('error');
+    goesOn(0, 1300, 'gone');
+    expect(Speaker.made).toHaveLength(2);
+    at(0).fire('waiting'); // and once more when the sound is gone
+    expect(Speaker.made).toHaveLength(3);
+    expect(events).toEqual(['waiting']);
+  });
+
+  it('asks again in the next quiet spell', async () => {
+    await playing();
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    at(1).fire('error');
+    goesOn(0, 1000, 'flows');
+    goesOn(0, 700, 'gone');
+    expect(Speaker.made).toHaveLength(3);
   });
 
   it('is not troubled by a line that brings its sound in lumps', async () => {

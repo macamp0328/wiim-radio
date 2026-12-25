@@ -19,12 +19,13 @@ export const REST_MS = 60_000;
 export const GONE_MS = 2000;
 /** How often what is ready to play is looked at. */
 export const LOOK_MS = 100;
-/** Nothing new for this long, and less ready than there was: the line may be gone. */
+/** Nothing new for this long, while what is ready plays on: the line may be gone. */
 export const QUIET_MS = 500;
-/** How much less, in seconds. */
-export const DRAINED_S = 0.4;
-/** With no more than this left to play, in seconds, the spare takes over. */
-export const LAST_S = 0.7;
+/**
+ * With no more than this left to play, in seconds, the spare takes over. Long enough for the fade, and
+ * short enough for KXLU, which has one second ready and brings its sound in lumps of half a second.
+ */
+export const LAST_S = 0.4;
 /** Changing over in good time, the old one is heard for this long under the new one. */
 export const FADE_MS = 300;
 /** How much of what happened is kept, for whoever asks. */
@@ -41,10 +42,11 @@ interface Voice {
   asked: number;
   /** It plays now. */
   sounds: boolean;
-  /** Where what it has ready ends, since when that is so, and the most it ever had ready. In seconds, ms, seconds. */
+  /** Where what it has ready ends, in seconds, and since when that is so, in ms. */
   end: number;
   since: number;
-  most: number;
+  /** It had its spare for this quiet spell. One that is refused is not asked for ten times a second. */
+  helped: boolean;
 }
 
 /** Where what is ready to play ends, on the stream's own clock. */
@@ -196,16 +198,17 @@ export function createTvAudio(): TvAudio {
     if (end === null) return;
     const now = performance.now();
     const left = end - main.el.currentTime;
-    main.most = Math.max(main.most, left);
     if (end !== main.end) {
       main.end = end;
       main.since = now;
+      main.helped = false;
       return;
     }
-    if (now - main.since < QUIET_MS || left > main.most - DRAINED_S) return;
+    if (now - main.since < QUIET_MS) return;
     if (spare?.sounds) {
       if (left <= LAST_S) swap();
-    } else if (!spare && (now >= restUntil || left <= LAST_S)) {
+    } else if (!spare && !main.helped && (now >= restUntil || left <= LAST_S)) {
+      main.helped = true;
       note(main, 'drains');
       help();
     }
@@ -284,7 +287,7 @@ export function createTvAudio(): TvAudio {
       sounds: false,
       end: 0,
       since: 0,
-      most: 0,
+      helped: false,
     };
     el.preload = 'none';
     el.muted = muted;
