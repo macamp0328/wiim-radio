@@ -652,6 +652,8 @@ The same page, where there is no house.
   before it goes to the public site (`features/figures/shown.ts`). Built that way. The two who jumped on the Last 10
   key were left out: the bottom keys are the busiest place on the deck, and the one on the strip still has something to
   do (it waves when the song changes).
+- A chosen exception to the 40 px tap rule: the asker takes a tap in a box of 22 by 28 px, its drawn body. It is not a
+  control (a tap only makes it point again), and every pixel more would be a pixel of the key above, which it stands over.
 
 ## How it is being built
 

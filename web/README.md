@@ -72,6 +72,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `screensaver` | Screensaver | #82 |
 | `wide` | Wide screens | #83 |
 | `auth` | The lock of the hosted site | #93 |
+| `figures` | Little figures on the deck | #277 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a
