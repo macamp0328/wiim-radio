@@ -35,6 +35,13 @@ describe('the weather', () => {
     const fall = css.match(/@keyframes saver-fall \{[\s\S]*?\n\}/)?.[0];
     expect(fall).toContain('105%');
     expect(fall).not.toMatch(/cq/);
+    // and its sizes are the window's, not those of the map it is laid behind
+    const sheets = css
+      .match(/\n\.saver-sheet \{[\s\S]*?@keyframes/)?.[0]
+      .split('/* ---- the words')[0];
+    expect(sheets).toContain('vmin');
+    expect(sheets).not.toMatch(/\dcq/);
+    expect(css.match(/@keyframes saver-wind \{[\s\S]*?\n\}/)?.[0]).not.toMatch(/cq/);
     expect(css.match(/\n\.saver-sheet > i \{[\s\S]*?\n\}/)?.[0]).toContain('height: 100%');
   });
 });

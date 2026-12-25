@@ -460,6 +460,7 @@
 /*
  * The weather, as old games had it: three sheets one before the other (Weather.tsx). A bit falls, swings, and
  * has spells of being there and not, each to a clock of its own, and its sheet leans in the wind to another.
+ * Measured by the window: the layer covers it, but is in the map's box, whose units would be the map's.
  */
 .saver-weather {
   position: absolute; /* over the whole window: Weather.tsx lays it out */
@@ -469,24 +470,24 @@
 }
 
 .saver-sheet {
-  --bit-size: max(8px, 1.5cqmin);
-  --bit-sway: 1.5cqw;
+  --bit-size: max(8px, 1.5vmin);
+  --bit-sway: 1.5vw;
 
   position: absolute;
-  inset: 0 -6cqw;
+  inset: 0 -6vw;
   animation: saver-wind 127s ease-in-out infinite alternate;
 }
 
 .saver-sheet[data-sheet="1"] {
-  --bit-size: max(12px, 2.4cqmin);
-  --bit-sway: 2.6cqw;
+  --bit-size: max(12px, 2.4vmin);
+  --bit-sway: 2.6vw;
 
   animation-duration: 131s;
 }
 
 .saver-sheet[data-sheet="2"] {
-  --bit-size: max(17px, 3.8cqmin);
-  --bit-sway: 4cqw;
+  --bit-size: max(17px, 3.8vmin);
+  --bit-sway: 4vw;
 
   animation-duration: 137s;
 }
@@ -1337,10 +1338,10 @@
 
 @keyframes saver-wind {
   from {
-    translate: -5cqw 0;
+    translate: -5vw 0;
   }
   to {
-    translate: 5cqw 0;
+    translate: 5vw 0;
   }
 }
 
