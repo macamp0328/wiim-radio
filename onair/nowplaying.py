@@ -408,6 +408,10 @@ def parse_current(page: str) -> Info:
             **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
 
 
+# The Drop between songs: "@THEDROP303-@SugaBearOnAir", the station's and a DJ's social media names. Both sides,
+# each one word: a band or a song may have an @ of its own.
+_SOCIAL_NAMES = re.compile(r"@[\w.]+\s*-\s*@[\w.]+")
+
 # The Drop between songs: "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie", a show and then its host again,
 # with a surname at most: "Being With You-You Me At Six" is a song.
 _SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2(?: \S+)?", re.IGNORECASE)
@@ -423,6 +427,8 @@ def parse_current_stream(text: str) -> Info:
     show = _SHOW_WITH_HOST.fullmatch(text)
     if show:
         return {"show": show.group(1).strip()}
+    if _SOCIAL_NAMES.fullmatch(text.strip()):
+        return {}
     if text.count("-") != 1:
         return {"title": text}
     title, artist = (p.strip() for p in text.split("-"))

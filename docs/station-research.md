@@ -413,6 +413,7 @@ Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd
 cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes. Only the shape
 "Show With Host-Host" is known to be a show, so another show's line may yet be taken for a song. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
+Its stream also gives social media names between songs ("@THEDROP303-@SugaBearOnAir", 25 Dec 2026): a line with one on each side is not a song.
 
 **WNSB Hot 91.1, Norfolk.** [Norfolk State University](https://en.wikipedia.org/wiki/WNSB), a historically Black university; urban
 alternative since 2019. *DJs:* the morning show is by

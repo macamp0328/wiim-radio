@@ -113,6 +113,17 @@ class IcyTests(unittest.TestCase):
         self.assertEqual(np.parse_current_stream("Advert - Advert"), {})
         self.assertEqual(np.parse_current_stream(""), {})
 
+    def test_social_media_names_are_not_a_song(self):
+        """The first is what The Drop's stream said at 10:06 on 25 Dec 2026; the rest are made up."""
+        for text, expected in (
+                ("@THEDROP303-@SugaBearOnAir", {}),
+                ("@THEDROP303 - @SugaBearOnAir ", {}),
+                ("@-Autosmile", {"title": "@", "artist": "Autosmile"}),
+                ("@Me-Some Artist", {"title": "@Me", "artist": "Some Artist"}),
+                ("Some Song-@someband", {"title": "Some Song", "artist": "@someband"}),
+                ("@ Home-@ The Drive In", {"title": "@ Home", "artist": "@ The Drive In"})):
+            self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
+
     def test_the_drop_s_stream(self):
         """What it said between 16:52 and 17:52 on 24 Dec 2026, but for the last four, which are made up."""
         for text, expected in (
