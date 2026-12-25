@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v166 (25 Dec 2026): The Drop has a face of its own
+
+- New: on the signal map and the screensaver, The Drop 104.7 is now a record. Its arm hangs beside it,
+  and when you tune in the needle drops and the record turns. It was the last station still wearing
+  the little radio creature that new stations get.
+
 ## v165 (25 Dec 2026): Casting, after the phone was away
 
 - Fixed: when Chrome comes back from the background, the phone looks for the TV again every few seconds for up to half a minute. It used to ask once, and give up after ten seconds. (#334)
