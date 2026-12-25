@@ -90,3 +90,27 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798192208, "show": "Jazz Network Overnight", "seconds": 295, "right": 268, "counted": true, "stream": -4, "card": 25, "timed": 6}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798190112, "seconds": 4.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798190103, "seconds": 2389, "right": 2389}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201119, "show": "Taylor Wallace-Riegel", "seconds": 8, "right": 8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201145, "show": "Taylor Wallace-Riegel", "seconds": 152, "right": 116, "counted": true, "stream": -26, "source": -6, "gap": 26, "card": 34}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201374, "show": "Taylor Wallace-Riegel", "seconds": 152, "right": 136, "counted": true, "stream": -31, "source": 4, "gap": 27, "card": 14}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201543, "show": "Taylor Wallace-Riegel", "seconds": 142, "right": 114, "counted": true, "stream": -32, "source": 16, "gap": 22, "card": 26}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201685, "show": "Taylor Wallace-Riegel", "seconds": 157, "right": 120, "counted": true, "stream": -31, "source": -6, "gap": 21, "card": 4}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798201862, "show": "Taylor Wallace-Riegel", "seconds": 200, "right": 192, "counted": true, "stream": -32, "source": -4, "gap": 23, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798202063, "show": "Taylor Wallace-Riegel", "seconds": 190, "right": 181, "counted": true, "stream": -31, "source": -4, "gap": 21, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798202253, "show": "Taylor Wallace-Riegel", "seconds": 341, "right": 338, "counted": true, "stream": -32, "source": -14, "gap": 21, "card": -4}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798202786, "show": "Taylor Wallace-Riegel", "seconds": 84, "right": 40, "counted": true, "stream": -31, "source": -7, "gap": 29, "card": 43}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798202870, "show": "Taylor Wallace-Riegel", "seconds": 291, "right": 210, "counted": true, "stream": -32, "source": 29, "gap": 20, "card": 49}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798203180, "show": "Taylor Wallace-Riegel", "seconds": 91, "right": 80, "counted": true, "stream": -32, "source": -1, "gap": 44, "card": 9}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798203354, "show": "Taylor Wallace-Riegel", "seconds": 152, "right": 152, "counted": true, "stream": -32, "source": -35, "gap": 56, "card": -25}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798201127, "seconds": 31.8}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798201120, "show": "jing jong triple play with Dr.Fell", "seconds": 417, "right": 390}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798201538, "show": "Jing Jong Triple Play with DJ Ascot", "seconds": 324, "right": 280, "counted": true, "stream": -4, "source": 1, "gap": 34, "card": 41, "timed": 4}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798202095, "show": "Jing Jong Triple Play with DJ Ascot", "seconds": 255, "right": 210, "counted": true, "stream": -4, "source": 44, "gap": 51, "card": 24}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798202366, "show": "Jing Jong Triple Play with DJ Ascot", "seconds": 129, "right": 74, "counted": true, "stream": -4, "source": 13, "gap": 22, "card": 53, "timed": 16}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798202712, "show": "Jing Jong Triple Play with DJ Ascot", "seconds": 130, "right": 62, "counted": true, "stream": -4, "card": 67}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798202842, "show": "jing jong triple play with Dr.Fell", "seconds": 195, "right": 136, "counted": true, "stream": -4, "source": 17, "gap": 18, "card": 57, "timed": 20}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798203102, "show": "Jing Jong Triple Play with DJ Ascot", "seconds": 152, "right": 114, "counted": true, "stream": -4, "source": -3, "gap": 38, "card": 37}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798203254, "show": "jing jong triple play with Dr.Fell", "seconds": 180, "right": 172, "counted": true, "stream": -4, "source": 25, "gap": 10, "card": 6, "timed": 28}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798203434, "show": "jing jong triple play with Dr.Fell", "seconds": 84, "right": 76}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798201127, "seconds": 4.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798201119, "seconds": 2389, "right": 2389}
