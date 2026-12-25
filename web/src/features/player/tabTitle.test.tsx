@@ -19,7 +19,8 @@ const show = { start: 0, title: 'The Morning Show' };
 
 /** The house plays this row. */
 const house = (st: StationRow | null, extra: Partial<Heard> = {}): Heard => ({
-  mode: 'house',
+  place: 'house',
+  cast: { phase: 'off', tv: null, status: null, note: null },
   playing: st,
   stations: st ? [st] : [],
   phone: { slot: null, status: 'stopped' },
@@ -29,7 +30,8 @@ const house = (st: StationRow | null, extra: Partial<Heard> = {}): Heard => ({
 
 /** This phone holds the row's station. */
 const phone = (status: Heard['phone']['status'], st = row()): Heard => ({
-  mode: 'phone',
+  place: 'phone',
+  cast: { phase: 'off', tv: null, status: null, note: null },
   playing: status === 'error' ? null : st,
   stations: [st],
   phone: { slot: st.slot, status },
@@ -74,11 +76,11 @@ describe('the tab title', () => {
     expect(tabTitle(phone('error'))).toBe(SITE_NAME);
     expect(tabTitle({ ...phone('stopped'), playing: null })).toBe(SITE_NAME);
     // the house plays, but this phone is what is chosen
-    expect(tabTitle(house(row(), { mode: 'phone' }))).toBe(SITE_NAME);
+    expect(tabTitle(house(row(), { place: 'phone' }))).toBe(SITE_NAME);
   });
 
   it('follows this phone while the house is chosen and quiet', () => {
-    expect(tabTitle({ ...phone('playing'), mode: 'house', playing: null })).toBe(
+    expect(tabTitle({ ...phone('playing'), place: 'house', playing: null })).toBe(
       'Song · Artist · KEXP',
     );
   });

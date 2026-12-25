@@ -9,7 +9,7 @@
 //   idle -> tuning -> locking -> idle     the switch landed
 //             |  \-> idle                 it failed, was stopped, or the page changed mode
 //             \-> waiting                 still not done after TUNE_MAX_MS: hold the picture still
-import { type Mode, type OnAir, sounds } from '../../api';
+import { type OnAir, type SoundPlace, sounds } from '../../api';
 
 /** The shortest the tuning lasts before it locks on, so the needle can reach the station. */
 export const TUNE_MIN_MS = 1200;
@@ -28,7 +28,7 @@ export interface TuneView {
   slot: number | null;
   /** The station left behind (where the needle starts), or null when nothing was on. */
   from: number | null;
-  /** True for the house, false for this phone. */
+  /** True for the house, false for this phone or its TV. */
   house: boolean;
   /** Counts the switches, so that a second one can start its motion again. */
   run: number;
@@ -49,7 +49,7 @@ export function createTuneMachine(): TuneMachine {
   let view: TuneView = { phase: 'idle', slot: null, from: null, house: true, run: 0 };
   const listeners = new Set<() => void>();
   let seen: OnAir | null = null;
-  let mode: Mode | null = null;
+  let place: SoundPlace | null = null;
   /** The station that was on, last time nothing was being tuned. */
   let settled: number | null = null;
   let startedAt = 0;
@@ -110,10 +110,10 @@ export function createTuneMachine(): TuneMachine {
     }
     clearTimeout(lockTimer);
     lockTimer = undefined;
-    // This phone knows at once. The house says so with its next answer: the one in hand may
+    // This phone knows at once, and so does a TV that says it plays or not. The house says so with its next answer: the one in hand may
     // still be from before the switch.
     const loading = onAir.starting && onAir.leader?.slot === view.slot;
-    if (onAir.mode === 'phone' || (onAir.devices !== devices && !loading)) {
+    if (onAir.place !== 'house' || (onAir.devices !== devices && !loading)) {
       end();
       return;
     }
@@ -128,20 +128,20 @@ export function createTuneMachine(): TuneMachine {
   function see(onAir: OnAir): void {
     if (onAir === seen) return;
     seen = onAir;
-    if (mode !== onAir.mode) {
-      // House and This phone are two different radios: nothing carries over.
-      if (mode !== null) {
+    if (place !== onAir.place) {
+      // House, This phone and a TV are different radios: nothing carries over.
+      if (place !== null) {
         end();
         settled = null;
       }
-      mode = onAir.mode;
+      place = onAir.place;
     }
     const target = onAir.stations.find((s) => s.tuning) ?? null;
     const running = view.phase !== 'idle';
     // A station that is already on and is only buffering again is not being tuned in.
     const on = running ? view.slot : settled;
     if (target && target.slot !== on) {
-      start(target.slot, on, onAir.mode === 'house', onAir);
+      start(target.slot, on, onAir.place === 'house', onAir);
       return;
     }
     if (view.phase === 'idle') {

@@ -1,4 +1,4 @@
-import type { useOnAir } from '../../api';
+import { heldQuiet, type useOnAir } from '../../api';
 
 /**
  * Is there truly nothing to stop? Only then does Stop fade (like Save and Share with no song).
@@ -11,7 +11,7 @@ import type { useOnAir } from '../../api';
  * station go.
  */
 export function nothingToStop(o: ReturnType<typeof useOnAir>): boolean {
-  if (o.mode === 'phone' && o.phone.status === 'paused' && !o.stopping) return true;
+  if (heldQuiet(o) && !o.stopping) return true;
   const sure = o.ready && o.connection === 'ok' && !o.refreshing;
   const busy = o.stations.some((s) => s.playing || s.tuning);
   return (

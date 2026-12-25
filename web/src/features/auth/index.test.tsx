@@ -9,8 +9,10 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  type CastOptions,
   createClient,
   createSampleAudio,
+  createSampleSender,
   createSampleServer,
   createSampleStore,
   createStore,
@@ -21,8 +23,8 @@ import {
 import { Shell } from '../../shell/Shell';
 import { SLOW_MS, useLock } from './useLock';
 
-function open(set: SampleSetName = 'locked') {
-  const made = createSampleStore({ set });
+function open(set: SampleSetName = 'locked', cast?: CastOptions) {
+  const made = createSampleStore({ set, cast });
   const view = render(
     <OnAirProvider store={made.store}>
       <Shell />
@@ -162,6 +164,33 @@ describe('the deck asleep', () => {
     expect(keys().every((key, i) => key === before[i])).toBe(true);
     fireEvent.click(within(panel).getByRole('button', { name: 'Stop' }));
     expect(store.getSnapshot().phoneLive).toBe(false);
+  });
+
+  it('offers Stop for the TV too, when it runs out in the middle of a cast (#334)', async () => {
+    const sender = createSampleSender();
+    const { store, server } = open('hosted', { sender, tabStorage: null });
+    const { name } = store.getSnapshot().stations[0] ?? { name: '' };
+    await act(async () => {
+      store.getSnapshot().actions.castTap();
+      sender.emit({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
+      const state = {
+        type: 'state',
+        v: 1,
+        boot: 1,
+        rev: 1,
+        name,
+        acks: {},
+        others: false,
+      } as const;
+      sender.emit({ type: 'said', attempt: 1, state: { ...state, status: 'playing' } });
+    });
+    server.state.locked = true;
+    await act(() => store.getSnapshot().actions.refresh());
+    const panel = screen.getByRole('region', { name: 'Password' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Stop' }));
+    expect(sender.log.at(-1)).toBe('want null');
+    expect(store.getSnapshot()).toMatchObject({ place: 'tv', playing: null });
+    act(() => store.destroy());
   });
 
   it('says no station is playing when the one held is silent (#297)', async () => {

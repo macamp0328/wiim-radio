@@ -4,7 +4,7 @@
 // it draws nothing. It also remembers where the listener was, so that the screensaver knows where to
 // go back to.
 import { useEffect, useState } from 'react';
-import { isPhone, useOnAir } from '../../api';
+import { heldQuiet, isPhone, useOnAir } from '../../api';
 import { parseHash } from '../../shell/routes';
 
 export const IDLE_MS = 5 * 60_000;
@@ -44,7 +44,8 @@ function busy(): boolean {
 }
 
 export function ScreensaverWatch() {
-  const { playing, mode, phone, locked } = useOnAir();
+  const onAir = useOnAir();
+  const { playing, place, locked } = onAir;
   const [route, setRoute] = useState(() => parseHash(window.location.hash).name);
 
   useEffect(() => {
@@ -65,10 +66,11 @@ export function ScreensaverWatch() {
   }, []);
 
   // Paused, the station is kept and its key stays latched, but there is nothing to be idle beside.
-  // One already showing is not touched by this: it is never armed over itself.
-  const paused = mode === 'phone' && phone.status === 'paused';
+  // One already showing is not touched by this: it is never armed over itself. Nor does it come on
+  // while a TV shows it (#334): this device is the remote then.
+  const elsewhere = heldQuiet(onAir) || place === 'tv';
   // Behind the lock of a hosted site (#93) the address must not move: unlocking shows what it names.
-  const away = paused || locked || NEVER_OVER.has(route);
+  const away = elsewhere || locked || NEVER_OVER.has(route);
   const armed = playing !== null && !away && !isPhone();
   useEffect(() => {
     if (!armed) return;

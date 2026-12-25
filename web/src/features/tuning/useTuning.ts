@@ -59,7 +59,7 @@ export function useTunedOnAir(): { onAir: OnAir; tuning: Tuning } {
   // Before the screen is painted, so no piece ever shows the moment in between.
   useLayoutEffect(() => machine.see(onAir), [machine, onAir]);
   const view: TuneView = preview
-    ? { slot: null, from: null, house: onAir.mode === 'house', run: 0, ...preview }
+    ? { slot: null, from: null, house: onAir.place === 'house', run: 0, ...preview }
     : live;
   return {
     onAir: heldView(onAir, view),

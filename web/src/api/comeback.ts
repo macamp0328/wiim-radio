@@ -48,7 +48,14 @@ export interface Phone {
   /** The store's own guarded read and write of the device's storage. */
   remember(key: string, value?: string): string | null;
   audio: PhoneAudio;
-  now(): { now: NowAnswer | null; locked: boolean; mode: Mode; phone: PhoneState };
+  now(): {
+    now: NowAnswer | null;
+    locked: boolean;
+    mode: Mode;
+    phone: PhoneState;
+    /** This page casts to a TV, or looks for one it was casting to (#334). */
+    casting: boolean;
+  };
   setPhone(phone: PhoneState): void;
   /** Say which station a page came back to stopped. */
   setLast(name: string): void;
@@ -70,7 +77,7 @@ export interface ComeBackOptions {
 export function createComeBack(options: ComeBackOptions, phone: Phone) {
   /** Still to come back, until it is done or the person does something first. */
   let pending = true;
-  const reloaded = options.reloaded ?? takeReload();
+  let silent = options.reloaded ?? takeReload();
   let askingTimer: ReturnType<typeof setTimeout> | undefined;
   let tabs: Tabs | null | undefined = options.tabs;
   let live = false;
@@ -162,11 +169,16 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
     },
     /**
      * Once, on the first answer a visible page gets: take up the station this phone had. Never the
-     * house's. A page whose person chose House is left alone.
+     * house's. A page whose person chose House is left alone. While it casts, nothing is taken up; if
+     * the cast ends with nothing held, a later answer takes the station up, and never with a sound.
      */
     async comeBack(): Promise<void> {
       const at = phone.now();
       if (!pending || !at.now || at.locked || document.hidden) return;
+      if (at.casting) {
+        silent = true;
+        return;
+      }
       pending = false;
       if (at.mode !== 'phone' || at.phone.slot !== null) return;
       // Read now, not when the page opened: a tab opened behind others hears of a Stop since.
@@ -188,7 +200,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
       phone.setPhone({ slot: station.slot, status: 'paused', ready: true });
       // A link that names a station opens that station's list, and starts nothing.
       const named = /^#\/?last10\/./.test(globalThis.location?.hash ?? '');
-      if (kept.as !== 'on' || reloaded || named) return;
+      if (kept.as !== 'on' || silent || named) return;
       if (await soundingElsewhere()) return;
       if (mine !== phone.connection()) return; // the person got there first
       await tryOnReturn(station.url, mine);

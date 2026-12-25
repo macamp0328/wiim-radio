@@ -14,11 +14,10 @@ import {
 } from 'react';
 import {
   deviceWord,
-  type Mode,
-  type PhoneState,
+  type OnAir,
   type StationRow,
-  type Switching,
   sounds,
+  soundWord,
   UNREACHABLE,
   useOnAir,
 } from '../../api';
@@ -51,13 +50,16 @@ import { routeLine, tuneName } from './words';
  * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
  * A phone stream that stops to buffer is loading too, but nobody is tuning, so it does not count.
  */
-function useTuningSlot(mode: Mode, switching: Switching | null, phone: PhoneState): number | null {
+function useTuningSlot({ place, switching, phone, cast, stations }: OnAir): number | null {
   const settled = useRef(phone.status === 'playing' ? phone.slot : null);
   useEffect(() => {
     if (phone.status === 'playing') settled.current = phone.slot;
     else if (phone.status !== 'loading') settled.current = null;
   }, [phone.status, phone.slot]);
-  if (mode === 'house') return switching?.slot ?? null;
+  if (place === 'house') return switching?.slot ?? null;
+  if (place === 'tv') {
+    return cast.status === 'tuning' ? (stations.find((s) => s.tuning)?.slot ?? null) : null;
+  }
   return phone.status === 'loading' && phone.slot !== settled.current ? phone.slot : null;
 }
 
@@ -95,18 +97,19 @@ export interface MapScreenProps {
 }
 
 export default function MapScreen({ quiet = false }: MapScreenProps) {
+  const onAir = useOnAir();
   const {
     stations,
     playing: held,
     mode,
     switching,
-    phone,
+    place,
     listener,
     ready,
     connection,
     publicSite,
     actions,
-  } = useOnAir();
+  } = onAir;
   const clip = useId();
 
   const [reading, setReading] = useState(false);
@@ -117,7 +120,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     requestAnimationFrame(() => screen.current?.querySelector<HTMLElement>('.map-bottle')?.focus());
   }, []);
 
-  const tuningSlot = useTuningSlot(mode, switching, phone);
+  const tuningSlot = useTuningSlot(onAir);
   // A station waiting for its first tap (#297) has no route and no rings.
   const playing = held && sounds(held) ? held : null;
   const tuning = stations.find((s) => s.slot === tuningSlot) ?? null;
@@ -226,7 +229,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     );
   }
 
-  const to = mode === 'phone' ? deviceWord() : 'house';
+  const to = soundWord(place);
   // Far off, the house is on an island of its own, under its city's name, cut to fit (the line
   // under the map says it whole).
   const city = listener?.city || 'Far off';

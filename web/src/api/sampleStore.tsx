@@ -3,6 +3,7 @@
 // of what the page loads (#137). Nothing the page draws may use it.
 import { type ReactNode, useState } from 'react';
 import { createSampleAudio, type SampleAudio } from './audio';
+import type { CastOptions } from './casting';
 import { createClient } from './client';
 import type { SampleSet, SampleSetName } from './fixtures/sets';
 import { OnAirProvider } from './react';
@@ -19,6 +20,8 @@ export interface SampleStoreOptions
   extends Pick<SampleServerOptions, 'clock' | 'switchMs' | 'latencyMs'> {
   set?: SampleSetName | SampleSet;
   audio?: SampleAudio;
+  /** A way to a pretend TV (`createSampleSender`). Default: none. */
+  cast?: CastOptions;
   /** Start with no answers and ask the sample server, as a real page would. Default: start already showing. */
   ask?: boolean;
 }
@@ -44,6 +47,7 @@ export function createSampleStore(options: SampleStoreOptions = {}): SampleStore
     poll: false,
     clock: options.clock,
     initial: { mode, phone },
+    ...(options.cast ? { cast: options.cast } : {}),
     ...(options.ask || server.state.locked ? {} : { seed: server.seed() }),
   });
   return { store, server, audio };

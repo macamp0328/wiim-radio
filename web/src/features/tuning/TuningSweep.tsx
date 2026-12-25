@@ -130,7 +130,11 @@ export function TuningSweep() {
       <div className="tune-card">
         <div className="tune-head">
           <span className="tune-lead">
-            {tuning.house ? 'Tuning the house to' : `Tuning this ${deviceWord()} to`}
+            {tuning.house
+              ? 'Tuning the house to'
+              : onAir.place === 'tv'
+                ? 'Tuning your TV to'
+                : `Tuning this ${deviceWord()} to`}
           </span>
           <b className="tune-name">{station.name}</b>
           <span className="tune-city">{station.city}</span>

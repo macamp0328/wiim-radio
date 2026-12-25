@@ -6,6 +6,18 @@
 // wait and an end to it. It has no React in it: `react.tsx` puts it behind `useOnAir()`.
 import type { AudioEvent, PhoneAudio } from './audio';
 import { behindLive, createHearing, reachesAt } from './behind';
+import { type CastOptions, createCasting } from './casting';
+import {
+  type CastNote,
+  type CastPhase,
+  type CastState,
+  castOff,
+  type Here,
+  isAway,
+  isRemote,
+  pictureOf,
+} from './castMachine';
+import type { TvStatus } from './castMessages';
 import type { ApiError, Client, Result } from './client';
 import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { isSong, leaderOf, songKey } from './helpers';
@@ -26,6 +38,7 @@ import type {
   SaveResult,
   ShareResult,
   SleepingKey,
+  SoundPlace,
   Station,
   StatusAnswer,
   Switching,
@@ -128,6 +141,11 @@ export interface Actions {
   resumePhone(slot?: number): Promise<void>;
   /** This phone only: take the station off. */
   stopPhone(): void;
+  /**
+   * A tap on "Cast to a TV" (#334): choose one, give up a wait, or let go of it. Casting begins only
+   * on the public site and never while it is locked; letting go is always possible.
+   */
+  castTap(): void;
   /** Choose House or This phone. Ignored when the page is not in the house. It is remembered. */
   setMode(mode: Mode): void;
   /** Ask `/api/now` again now. */
@@ -163,6 +181,17 @@ export type ShareDone =
   | { kind: 'copy-dialog'; text: string }
   | { kind: 'failed'; message: string };
 
+/** The cast to a TV, as the deck needs it. */
+export interface CastView {
+  phase: CastPhase;
+  /** The TV's own name, once it is known. */
+  tv: string | null;
+  /** While the TV has the sound (`place` is `tv`): how its station is. Else null. */
+  status: TvStatus | null;
+  /** Why the last cast ended or never began, until the next tap. */
+  note: CastNote | null;
+}
+
 export interface OnAir {
   /** The first answer has arrived (or the server could not be reached). */
   ready: boolean;
@@ -179,6 +208,9 @@ export interface OnAir {
   publicSite: boolean;
   /** House or This phone. Always `phone` when the page is not in the house. */
   mode: Mode;
+  /** Where the sound of the deck is: the mode, or the TV this phone casts to. */
+  place: SoundPlace;
+  cast: CastView;
   /** Every station in the lineup, in order, with what the page knows about each. */
   stations: StationRow[];
   /** The station playing in the current mode, or null. */
@@ -238,6 +270,8 @@ export interface StoreOptions extends ComeBackOptions {
   poll?: boolean;
   /** Seconds by the local clock. Default the real one. */
   clock?: () => number;
+  /** The way to a TV (#334). Default: there is none, and nothing about casting happens. */
+  cast?: CastOptions;
   /** Start from these answers instead of waiting for the server (the sample provider does). */
   seed?: StoreSeed;
   /** Where the page starts, when it should not be what the device remembers. */
@@ -260,6 +294,7 @@ interface State {
   skew: number;
   mode: Mode;
   phone: PhoneState;
+  cast: CastState;
   last: string | null;
   localSwitching: Switching | null;
   stopping: boolean;
@@ -319,6 +354,7 @@ export function createStore(options: StoreOptions): Store {
     skew: seed ? seed.now.now - clock() : 0,
     mode: options.initial?.mode ?? rememberedMode(),
     phone: options.initial?.phone ?? { slot: null, status: 'stopped' },
+    cast: castOff(''),
     last: null,
     localSwitching: null,
     stopping: false,
@@ -398,24 +434,31 @@ export function createStore(options: StoreOptions): Store {
     const starting = leaderOn && (leader?.state === 'load' || leader?.state === 'loading');
     const phoneLive =
       s.phone.slot !== null && (s.phone.status === 'playing' || s.phone.status === 'loading');
+    const tv = isRemote(s.cast) ? pictureOf(s.cast) : null;
+    const place: SoundPlace = tv ? 'tv' : mode;
 
     const at = serverNow();
     const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((row) => {
       const st = hearing(row, behindHere(s, row, mode), at);
-      const switchingHere = mode === 'house' && switching?.slot === st.slot;
-      const phoneHere = mode === 'phone' && s.phone.slot === st.slot;
+      const switchingHere = place === 'house' && switching?.slot === st.slot;
+      const phoneHere = place === 'phone' && s.phone.slot === st.slot;
       const phoneLoading = phoneHere && s.phone.status === 'loading';
+      const tvHere = tv?.name === st.name;
+      // Getting a dropped stream back counts as loading, as it does on this phone.
+      const tvLoading = tvHere && (tv?.status === 'tuning' || tv?.status === 'lost');
       const playing =
-        mode === 'house'
+        place === 'house'
           ? !switchingHere && houseLive && leader?.slot === st.slot
-          : phoneHere && s.phone.status !== 'error';
+          : place === 'tv'
+            ? tvHere && tv?.status !== 'failed'
+            : phoneHere && s.phone.status !== 'error';
       const key = songKey(st.title, st.artist);
       const song = isSong(st);
       return {
         ...st,
         playing,
         ready: phoneHere && Boolean(s.phone.ready),
-        tuning: switchingHere || phoneLoading,
+        tuning: switchingHere || phoneLoading || tvLoading,
         canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
         listenersAreSample: st.listeners === undefined,
@@ -425,9 +468,11 @@ export function createStore(options: StoreOptions): Store {
     });
     const playing = stations.find((r) => r.playing) ?? null;
     const canStop =
-      mode === 'house'
+      place === 'house'
         ? leaderOn && (leader?.state === 'play' || starting || Boolean(switching))
-        : s.phone.slot !== null;
+        : tv
+          ? tv.status !== 'silent'
+          : s.phone.slot !== null;
     const age = now?.age ?? 0;
     return {
       ready: s.connection !== 'loading',
@@ -437,6 +482,8 @@ export function createStore(options: StoreOptions): Store {
       // Only the public site has a lock. Locked, there may be no answer to read `devices` from yet.
       publicSite: s.locked || (now ? !inHouse : hostedBuild()),
       mode,
+      place,
+      cast: { phase: s.cast.phase, tv: s.cast.tv, status: tv?.status ?? null, note: s.cast.note },
       stations,
       playing,
       playingSlot: playing?.slot ?? null,
@@ -474,9 +521,11 @@ export function createStore(options: StoreOptions): Store {
     snapshot = { ...derive(state), actions };
     for (const l of [...listeners]) l();
     hearNext();
-    back.sounding(snapshot.phoneLive);
+    // A phone that casts has the listener's ear too: no other tab joins in.
+    back.sounding(snapshot.phoneLive || isAway(state.cast));
     // Started, stopped or moved: say so now, not at the next round.
     if (countDue()) void refresh();
+    casting?.here(hereNow());
   }
 
   // ---- being counted as a listener (#98) ----
@@ -613,7 +662,9 @@ export function createStore(options: StoreOptions): Store {
       // must the tab's title while the house plays (#254).
       const { status } = state.phone;
       const house = snapshot.mode === 'house' && (snapshot.houseLive || snapshot.starting);
-      if (!document.hidden || status === 'playing' || status === 'loading' || house) void refresh();
+      const tv = snapshot.place === 'tv' && snapshot.playing !== null;
+      const live = status === 'playing' || status === 'loading' || house || tv;
+      if (!document.hidden || live) void refresh();
     }, ms);
   }
 
@@ -669,6 +720,7 @@ export function createStore(options: StoreOptions): Store {
       }
       if (moves.guide) void loadGuide();
     }
+    if (moves) stationsLeft(answer);
     catchUp(answer);
     void back.comeBack();
     // Know which songs are saved from the start, and again whenever the count moves.
@@ -846,8 +898,14 @@ export function createStore(options: StoreOptions): Store {
   }
 
   function keepPhone(as: Last['as']): void {
-    back.keep(state.now?.stations.find((s) => s.slot === state.phone.slot)?.name, as);
+    // On its way to the TV, a page opened again must start nothing here.
+    back.keep(nameAt(state.phone.slot), as === 'on' && isAway(state.cast) ? 'paused' : as);
   }
+
+  const nameAt = (slot: number | null): string | undefined =>
+    state.now?.stations.find((s) => s.slot === slot)?.name;
+  const slotOf = (name: string | null): number | undefined =>
+    state.now?.stations.find((s) => s.name === name)?.slot;
 
   // Coming back to the last station (#297) is in `comeback.ts`.
   const back = createComeBack(options, {
@@ -858,6 +916,7 @@ export function createStore(options: StoreOptions): Store {
       locked: state.locked,
       mode: derive(state).mode,
       phone: state.phone,
+      casting: state.cast.phase !== 'off',
     }),
     setPhone: (phone) => set({ phone }),
     setLast: (last) => set({ last }),
@@ -970,6 +1029,79 @@ export function createStore(options: StoreOptions): Store {
     heard = same && heard;
     set({ phone: { slot, status: 'loading', ...(same && phone.lost ? { lost: true } : {}) } });
     await connect();
+  }
+
+  // ---- casting to a TV (#334) ----
+
+  /** What this phone's own speaker does, for the machine. */
+  function hereNow(): Here {
+    const { slot, status } = state.phone;
+    const name = nameAt(slot) ?? null;
+    if (name === null) return { name, status: 'quiet' };
+    if (status === 'playing') return { name, status: 'sounding' };
+    return { name, status: status === 'loading' ? 'tuning' : 'quiet' };
+  }
+
+  /** The cast moved on: draw it, and keep what a page opened later needs to know. */
+  function castMoved(cast: CastState, before: CastState): void {
+    set({ cast });
+    if (isAway(cast)) {
+      const { name } = cast.phase === 'moving' ? cast.here : pictureOf(cast);
+      const was = isRemote(before) ? pictureOf(before).name : before.here.name;
+      if (name !== was || !isAway(before)) {
+        if (name !== null) back.keep(name, 'paused');
+        else if (was !== null) back.keep(was, 'stopped');
+      }
+      // The TV has a station this page does not know: its lineup is newer (#257).
+      if (name !== null && name !== was && state.now && slotOf(name) === undefined) void refresh();
+    } else if (before.phase === 'moving' && state.phone.status === 'playing') {
+      keepPhone('on'); // it stayed here after all
+    }
+  }
+
+  /** A station that is no longer in the lineup is taken off the TV as well. */
+  function stationsLeft(answer: NowAnswer): void {
+    if (!casting) return;
+    const name = isRemote(state.cast) ? pictureOf(state.cast).name : null;
+    if (name === null || answer.stations.some((s) => s.name === name)) return;
+    void casting.tell({ type: 'left', name });
+    back.forget(); // after, since telling it kept the name
+    toast(`${name} has left On Air`);
+  }
+
+  const casting = options.cast
+    ? createCasting(options.cast, {
+        remember,
+        moved: castMoved,
+        playHere(name) {
+          const slot = slotOf(name);
+          if (slot !== undefined) return playPhone(slot);
+        },
+        stopHere: stopPhone,
+        release: dropPhone,
+        hold(name) {
+          const slot = slotOf(name);
+          // Before the first answer, coming back finds it by what is kept.
+          if (slot === undefined) return;
+          back.drop();
+          settle();
+          audio.stop();
+          set({ phone: { slot, status: 'paused', ready: true } });
+        },
+      })
+    : null;
+  if (casting) state = { ...state, cast: casting.get() };
+
+  /** A station's key, away from the house: this phone's own, or the TV's. */
+  async function playAway(slot: number): Promise<void> {
+    const name = nameAt(slot);
+    if (casting && name !== undefined) await casting.tell({ type: 'play', name });
+    else await playPhone(slot);
+  }
+
+  function stopAway(): void {
+    if (casting) void casting.tell({ type: 'stop' });
+    else stopPhone();
   }
 
   const unlisten = audio.subscribe((event: AudioEvent) => {
@@ -1168,17 +1300,23 @@ export function createStore(options: StoreOptions): Store {
 
   const actions: Actions = {
     unlock,
-    play: (slot) => (derive(state).mode === 'house' ? playHouse(slot) : playPhone(slot)),
+    play: (slot) => (derive(state).place === 'house' ? playHouse(slot) : playAway(slot)),
     stop: async () => {
-      if (derive(state).mode === 'house') await stopHouse();
-      else stopPhone();
+      if (derive(state).place === 'house') await stopHouse();
+      else stopAway();
     },
     pausePhone,
     resumePhone: async (slot) => {
-      const to = slot ?? state.phone.slot;
-      if (to !== null) await playPhone(to);
+      const tv = isRemote(state.cast) ? slotOf(pictureOf(state.cast).name) : undefined;
+      const to = slot ?? tv ?? state.phone.slot;
+      if (to !== null) await playAway(to);
     },
-    stopPhone,
+    stopPhone: stopAway,
+    castTap() {
+      if (!casting) return;
+      if (state.cast.phase === 'off' && (state.locked || !derive(state).publicSite)) return;
+      void casting.tell({ type: 'tap', at: Date.now() });
+    },
     setMode(mode) {
       if (!state.now?.devices) return; // a hosted page has only This phone
       if (mode !== 'house' && mode !== 'phone') return;
@@ -1211,6 +1349,7 @@ export function createStore(options: StoreOptions): Store {
   };
 
   function start(): void {
+    casting?.open();
     if (!state.now) void refresh();
     hearNext();
     globalThis.addEventListener?.('online', onOnline);
@@ -1245,6 +1384,7 @@ export function createStore(options: StoreOptions): Store {
     destroy() {
       stopTimers();
       settle();
+      casting?.close();
       back.close();
       unlisten();
       listeners.clear();

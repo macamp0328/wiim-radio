@@ -429,6 +429,12 @@ export interface ApplyResult {
 /** Where sound comes out. `house` is the WiiM streamers; `phone` is this device's own speaker. */
 export type Mode = 'house' | 'phone';
 
+/**
+ * Where the sound of the deck is. The mode, but for a phone that casts (#334): then it is the TV's,
+ * and this device is only the remote. (`Place` is a spot on the map.)
+ */
+export type SoundPlace = Mode | 'tv';
+
 /** `paused` keeps the station: Play joins the live stream again. `error` is a try that is over. */
 export type PhoneStatus = 'stopped' | 'loading' | 'playing' | 'paused' | 'error';
 
