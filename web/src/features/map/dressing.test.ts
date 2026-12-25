@@ -4,11 +4,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { stationMark } from '../../theme';
+import { KEY_ROOM, layAtlas, type Site } from './atlas';
 import type { Box } from './counts';
 import { type Chip, dress, eyesBox, numberWide, tagBox } from './dressing';
-import { MAP_WIDTH } from './geo';
-import { unitFor } from './measure';
-import { chipSizes, KEY_ROOM, layOut, type Site } from './spread';
+import { wideFor } from './measure';
 
 const set = sampleSet('house');
 const HOME = set.now.listener ?? null;
@@ -21,13 +20,12 @@ const clash = (a: Box, b: Box) =>
 
 /** Everything that lies over a name, a number or a neighbour's eyes, for one picture. */
 function covered(wide: number, onAir: string, count: number | null): string[] {
-  const unit = unitFor(wide);
-  const { spots, top, height } = layOut(SITES, HOME, chipSizes(unit));
-  const px = wide / MAP_WIDTH;
-  const chips: Chip[] = [...spots].map(([id, { chip }]) => ({
+  const { pins, height } = layAtlas(SITES, HOME, wideFor(wide));
+  const px = wide / wideFor(wide);
+  const chips: Chip[] = [...pins].map(([id, { chip }]) => ({
     id,
     x: chip.x * px,
-    y: (chip.y - top) * px,
+    y: chip.y * px,
     big: id === onAir,
     mark: stationMark(id),
     count,

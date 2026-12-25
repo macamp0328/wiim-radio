@@ -87,7 +87,7 @@ export function tickerItems(stations: readonly StationRow[], skip: number | null
 }
 
 /**
- * The four colours of the rings and the tint of the sunburst, made from the station's hue. With no
+ * The tint of the sunburst and the title's two shadows, made from the station's hue. With no
  * station (stopped, or one with no look) there are only the sunburst's plain tan and a tan shadow.
  */
 export function ringStyle(hue: number | null): Record<`--saver-${string}`, string> {
@@ -98,9 +98,7 @@ export function ringStyle(hue: number | null): Record<`--saver-${string}`, strin
   return {
     '--saver-tint': `oklch(0.9 0.07 ${at(0)})`,
     '--saver-c0': `oklch(0.86 0.13 ${at(0)})`,
-    '--saver-c1': `oklch(0.94 0.06 ${at(40)})`,
     '--saver-c2': `oklch(0.8 0.14 ${at(150)})`,
-    '--saver-c3': `oklch(0.9 0.1 ${at(-40)})`,
   };
 }
 

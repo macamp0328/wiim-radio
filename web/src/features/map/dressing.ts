@@ -9,7 +9,7 @@
 import { ems } from '../keys/what';
 import type { Box } from './counts';
 
-/** The faces as map.css draws them, bigger than the room spread.ts gives each (chipSizes). */
+/** The faces as map.css draws them, a little bigger than the room atlas.ts gives each. */
 export const FACE = 32;
 export const PLAYING_FACE = 46;
 

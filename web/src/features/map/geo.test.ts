@@ -1,48 +1,90 @@
+// The country is real map data, so these hold it to real places: a map that is a little wrong is the
+// kind of mistake nobody sees until a listener from there does (#434).
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
-import { inOutline, MAP_WIDTH, onTheMap, project, toEdge } from './geo';
+import { STATES } from './country';
+import { cross, fromLine, KM, onLand, onTheMap, placeOn, project } from './geo';
+
+const NEW_YORK: [number, number] = [40.71, -74.01];
+const LA: [number, number] = [34.05, -118.24];
+const SEATTLE: [number, number] = [47.61, -122.33];
+const MIAMI: [number, number] = [25.76, -80.19];
+const CHICAGO: [number, number] = [41.88, -87.63];
+const AUSTIN: [number, number] = [30.27, -97.74];
 
 describe('the projection', () => {
-  it('puts cities where the sketch of screen G pins them', () => {
-    const seattle = project(47.61, -122.33);
-    expect(seattle.x).toBeCloseTo(23, 0);
-    expect(seattle.y).toBeCloseTo(21.7, 0);
-    const austin = project(30.27, -97.74);
-    expect(austin.x).toBeCloseTo(160.8, 0);
-    expect(austin.y).toBeCloseTo(146.8, 0);
-  });
+  it.each([
+    // Great circle distances in km.
+    ['New York to Los Angeles', NEW_YORK, LA, 3936],
+    ['Seattle to Miami', SEATTLE, MIAMI, 4397],
+    ['Chicago to Austin', CHICAGO, AUSTIN, 1573],
+  ])(
+    'keeps the distance from %s, within 2%%',
+    (_, a: [number, number], b: [number, number], km) => {
+      const p = project(...a);
+      const q = project(...b);
+      const drawn = Math.hypot(p.x - q.x, p.y - q.y) / KM;
+      expect(Math.abs(drawn - km) / km).toBeLessThan(0.02);
+    },
+  );
 
-  it('lands every station of the lineup, and the padding, inside the outline', () => {
-    const stations = sampleSet('padded').now.stations;
-    expect(stations).toHaveLength(18);
-    for (const st of stations) {
+  it('lands every station of the lineup on the drawing', () => {
+    for (const st of sampleSet('padded').now.stations) {
       const look = st.look as NonNullable<typeof st.look>;
-      expect(inOutline(project(look.lat, look.lon)), st.name).toBe(true);
+      expect(placeOn(look.lat, look.lon).off, st.name).toBeNull();
     }
   });
 
   it.each([
-    ['Chicago', 41.88, -87.63],
     ['Denver', 39.74, -104.99],
-    ['Houston', 29.76, -95.37],
     ['Atlanta', 33.75, -84.39],
-  ])('lands %s inside the outline', (_, lat, lon) => {
-    expect(inOutline(project(lat, lon))).toBe(true);
+    ['Kansas City', 39.1, -94.58],
+    ['Boise', 43.62, -116.2],
+  ])('has %s on land', (_, lat, lon) => {
+    expect(onLand(project(lat, lon))).toBe(true);
   });
 
-  it('knows what is off the drawing, the short way round', () => {
-    expect(onTheMap(project(51.5, -0.1))).toBe(false);
-    expect(project(51.5, -0.1).x).toBeGreaterThan(MAP_WIDTH);
-    // Tokyo is west, across the ocean, not the long way east.
-    expect(project(35.7, 139.7).x).toBeLessThan(0);
-    expect(inOutline(project(21.3, -157.9))).toBe(false);
+  it.each([
+    ['the Gulf', 27, -90],
+    ['the Atlantic off Carolina', 32, -75],
+    ['the Pacific off Oregon', 44, -127],
+  ])('has %s as water', (_, lat, lon) => {
+    expect(onLand(project(lat, lon))).toBe(false);
   });
 
-  it('brings a far point to the edge in its own direction', () => {
-    const box = { left: 10, top: 10, right: 110, bottom: 110 };
-    expect(toEdge({ x: 50, y: 50 }, box)).toEqual({ x: 50, y: 50 });
-    expect(toEdge({ x: 1000, y: 60 }, box)).toEqual({ x: 110, y: 60 });
-    expect(toEdge({ x: 60, y: -940 }, box)).toEqual({ x: 60, y: 10 });
-    expect(toEdge({ x: -40, y: -40 }, box)).toEqual({ x: 10, y: 10 });
+  it('writes the letters of the states on their own state', () => {
+    const at = new Map(STATES.split(' ').map((s) => [s.split(',')[0], s.split(',').map(Number)]));
+    for (const [letters, lat, lon] of [
+      ['CO', 39, -105.5],
+      ['TX', 31.5, -99.3],
+      ['WA', 47.4, -120.4],
+      ['GA', 32.6, -83.4],
+    ] as const) {
+      const [, x = 0, y = 0] = at.get(letters) ?? [];
+      const p = project(lat, lon);
+      expect(Math.hypot(x - p.x, y - p.y), letters).toBeLessThan(40);
+    }
+  });
+});
+
+describe('a listener off the map', () => {
+  it.each([
+    ['London', 51.5, -0.1, 'east'],
+    ['Tokyo', 35.7, 139.7, 'west'],
+    ['Honolulu', 21.3, -157.9, 'west'],
+    ['Mexico City', 19.4, -99.1, 'south'],
+  ])('%s is off to its own side', (_, lat, lon, side) => {
+    expect(onTheMap(project(lat, lon))).toBe(false);
+    expect(placeOn(lat, lon).off).toBe(side);
+  });
+});
+
+describe('lines', () => {
+  const p = (x: number, y: number) => ({ x, y });
+  it('knows two that cross, and how far a point is from one', () => {
+    expect(cross(p(0, 0), p(10, 10), p(0, 10), p(10, 0))).toBe(true);
+    expect(cross(p(0, 0), p(10, 0), p(0, 5), p(10, 5))).toBe(false);
+    expect(fromLine(p(5, 3), p(0, 0), p(10, 0))).toBeCloseTo(3);
+    expect(fromLine(p(13, 4), p(0, 0), p(10, 0))).toBeCloseTo(5);
   });
 });
