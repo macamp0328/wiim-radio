@@ -9,6 +9,9 @@
 > [`round-2/`](round-2/README.md), [`round-3/`](round-3/README.md) (how the map was made and checked, and what is known and
 > guessed about each tower). Driving the map is its own epic, [#437](https://github.com/macamp0328/wiim-radio/issues/437).
 
+<img src="img/built-phone.webp" width="700" alt="As built, on a phone: the signal map and the screensaver">
+<img src="img/built-wide.webp" width="700" alt="As built, in a wide window">
+
 His words on round three: "Fix the East first"; "perhaps we can drop the radio icon and "you". Lets just make ti a cool glowing
 dot that is easy to see?"; "the towers are also a bit too tall".
 

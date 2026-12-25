@@ -105,7 +105,8 @@ East has its faces out at sea. You are the glowing dot. From off the map
 (abroad, Alaska, Hawaii) it stands on a little island in the sea. The **screensaver** puts
 the song, a clock and the country over the whole screen, each station's face on the kind of tower it broadcasts
 from (a few of the East on pins at sea); tap a face to tune, and
-any other touch goes back. Under a song it says a host **is choosing the music** only where the record of
+any other touch goes back. When the song has a cover, the cover takes the map's place for
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that

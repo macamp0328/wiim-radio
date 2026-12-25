@@ -2,7 +2,7 @@
 // really broadcasts from (#434), the playing one bigger and singing with rings going out from its city
 // and a sunburst behind, and the route to the glowing dot that is the listener. Where everything goes
 // is towers.ts, and what each stands on is air.ts.
-import { type CSSProperties, type MouseEvent, useCallback, useRef } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useRef } from 'react';
 import { type Place, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
 import { showsListeners } from '../keys/what';
@@ -16,6 +16,8 @@ import { tuneName } from '../map/words';
 import { You } from '../map/You';
 import { airOf } from './air';
 import { StationFace } from './faces/StationFace';
+import { Sleeves, type Turns } from './Sleeve';
+import { type Sky, skyStyle } from './sky';
 import { Tower } from './Tower';
 import { faceOn, layTowers, STAGE_SHAPE, type Standing, type Towers } from './towers';
 
@@ -41,12 +43,29 @@ export interface StageProps {
   still: boolean;
   /** The house is switching: a face that waits its turn looks as it did (as the map's chips do). */
   busy: boolean;
+  /** The song's cover, which takes turns with the map. */
+  turns: Turns;
+  /** Over the listener now: the cover comes from it. */
+  sky: Sky;
+  /** Lies on the sunburst, behind the map. */
+  weather: ReactNode;
   onTune: (station: StationRow) => void;
 }
 
 const percent = (v: number, of: number) => `${Math.round((v / of) * 10_000) / 100}%`;
 
-export function Stage({ stations, focus, tuning, listener, still, busy, onTune }: StageProps) {
+export function Stage({
+  stations,
+  focus,
+  tuning,
+  listener,
+  still,
+  busy,
+  turns,
+  sky,
+  weather,
+  onTune,
+}: StageProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Standing[] => {
@@ -118,10 +137,13 @@ export function Stage({ stations, focus, tuning, listener, still, busy, onTune }
     <div
       ref={stage}
       className="saver-stage"
+      data-cover={turns.up ? 'up' : undefined}
+      inert={turns.up}
       style={
         {
           '--saver-ratio': 1 / STAGE_SHAPE,
           aspectRatio: wide / height,
+          ...skyStyle(sky),
         } as CSSProperties
       }
     >
@@ -131,6 +153,7 @@ export function Stage({ stations, focus, tuning, listener, still, busy, onTune }
         data-live={focus ? 'true' : undefined}
         style={from}
       />
+      {weather}
       <svg
         className="saver-drawing"
         viewBox={`0 0 ${wide} ${height}`}
@@ -223,11 +246,15 @@ export function Stage({ stations, focus, tuning, listener, still, busy, onTune }
             key={st.slot}
             type="button"
             className="saver-spot"
-            style={{
-              ...stationStyle(st.look),
-              left: percent(at.x, wide),
-              top: percent(at.y, height),
-            }}
+            style={
+              {
+                ...stationStyle(st.look),
+                left: percent(at.x, wide),
+                top: percent(at.y, height),
+                // 0 in the east, where night and day both come from, to 1 in the west
+                '--saver-west': Math.round(100 - (100 * at.x) / wide) / 100,
+              } as CSSProperties
+            }
             data-face={st.slot}
             data-state={state}
             aria-label={tuneName(st)}
@@ -268,6 +295,8 @@ export function Stage({ stations, focus, tuning, listener, still, busy, onTune }
             </span>
           ))
         : null}
+
+      <Sleeves {...turns} sky={sky} />
     </div>
   );
 }

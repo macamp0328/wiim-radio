@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
-import { type Home, layAtlas, naturalHeight, type Site } from './atlas';
+import { type Home, hides, layAtlas, naturalHeight, type Site } from './atlas';
 
 const SITES: Site[] = sampleSet('padded').now.stations.flatMap((s) =>
   s.look ? [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon }] : [],
@@ -22,6 +22,9 @@ describe('the atlas pins (#434)', () => {
       const { pins, clashes } = layAtlas(SITES, home, wide);
       expect(clashes, `${wide} px`).toBe(0);
       expect(pins.size).toBe(18);
+      const all = [...pins.values()];
+      const hidden = all.filter((p) => all.some((q) => q !== p && hides(q.chip, p.pin)));
+      expect(hidden, `dots under a face or letters, ${wide} px`).toEqual([]);
     }
   });
 

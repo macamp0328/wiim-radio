@@ -76,6 +76,11 @@ const known = (home: Home): home is { lat: number; lon: number } =>
 const inside = (p: Point, r: Rect, by: number) =>
   p.x > r.left - by && p.x < r.right + by && p.y > r.top - by && p.y < r.bottom + by;
 
+/** A face at `at`, or the letters that hang under it, lies over this dot. */
+export const hides = (at: Point, dot: Point) =>
+  Math.hypot(at.x - dot.x, at.y - dot.y) < 20 ||
+  (Math.abs(at.x - dot.x) < 21 && dot.y > at.y && dot.y < at.y + 30);
+
 /** Dots that lie on each other step apart, each to its own side, and off the listener's. */
 export function stepApart(at: Point[], you: Point | null, apart: number, off: number): void {
   for (let round = 0; round < 60; round++) {
@@ -213,7 +218,7 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
       if (over) cost += HARD;
       if (fromLine(you, pin, at) < DOT) cost += HARD / 2;
     }
-    for (const s of sea) if (Math.hypot(at.x - s.pin.x, at.y - s.pin.y) < 20) cost += HARD;
+    for (const s of sea) if (hides(at, s.pin)) cost += HARD;
     for (const [a, b] of lines) {
       if (fromLine(at, a, b) < 17) cost += 14;
       if (cross(pin, at, a, b)) cost += 20;
@@ -227,8 +232,8 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
     const x = Math.abs(at.x - other.x) / CHIP;
     const y = Math.abs(at.y - other.y) / DOWN;
     if (x < 1 && y < 1) cost += HARD + HARD * Math.min(1 - x, 1 - y);
-    if (Math.hypot(at.x - b.x, at.y - b.y) < 20) cost += HARD;
-    if (Math.hypot(other.x - a.x, other.y - a.y) < 20) cost += HARD;
+    if (hides(at, b)) cost += HARD;
+    if (hides(other, a)) cost += HARD;
     if (cross(a, at, b, other)) cost += HARD;
     if (fromLine(at, b, other) < 17) cost += 14;
     if (fromLine(other, a, at) < 17) cost += 14;

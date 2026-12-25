@@ -312,6 +312,207 @@
   animation-delay: -1.2s;
 }
 
+/*
+ * A new song brings its cover up in the map's place (Sleeve.tsx, sky.ts). --sky-x and --sky-y are one step
+ * towards the sun or the moon, --sky-shade is where a shadow falls. Up: the faces go out from east to west, then the
+ * cover comes. Down: it goes back into the sky, and they wake from the east. What is away is not painted, so it
+ * costs a TV nothing. RISE_MS and SET_MS in Sleeve.tsx hold the times.
+ */
+.saver-stage > :not(.saver-sun, .saver-weather, .saver-sleeves, .saver-spot) {
+  transition: opacity 0.7s ease-in-out 0.5s;
+}
+
+/* In sight from the first moment, so that a key can reach a face at once. */
+.saver-spot {
+  --saver-late: calc(0.4s + 1.2s * var(--saver-west, 0));
+
+  transition:
+    opacity 0.25s var(--saver-late),
+    scale 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) var(--saver-late);
+}
+
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-weather, .saver-sleeves) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.saver-stage[data-cover="up"] > :not(.saver-sun, .saver-weather, .saver-sleeves, .saver-spot) {
+  transition:
+    opacity 0.6s ease-in-out 0.9s,
+    visibility 1.5s;
+}
+
+/* Their own motion would bring them back. */
+.saver-stage[data-cover="up"] > .saver-note {
+  display: none;
+}
+
+.saver-stage[data-cover="up"] > .saver-spot {
+  --saver-late: calc(1s * var(--saver-west, 0));
+
+  scale: 0;
+  transition:
+    opacity 0.35s var(--saver-late),
+    scale 0.35s ease-in var(--saver-late),
+    visibility 0.35s var(--saver-late);
+}
+
+.saver-sleeves {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* As far as the sky goes, but never behind a word: up to the clock, down to the station. */
+.saver-orbit {
+  --saver-dx: calc(var(--sky-x, 1) * 70cqw);
+  --saver-dy: clamp(-40cqw, var(--sky-y, -0.3) * 70cqw, 28cqw);
+
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.saver-sleeve {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  height: 96%;
+  aspect-ratio: 1;
+  padding: max(3px, 0.8cqw);
+  overflow: hidden;
+  border: var(--border) solid var(--ink);
+  border-radius: 4px;
+  background: var(--well-white);
+  /* long and to the side in the morning and the evening, short at noon */
+  box-shadow: calc(var(--sky-shade, 0) * 4cqw) 1.4cqw 2cqw var(--shade-4);
+  opacity: 0;
+  translate: -50% -50%;
+  rotate: -3deg; /* a little askew, as when it is taped up on the deck */
+}
+
+.saver-sleeve > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.saver-orbit[data-way="up"] {
+  visibility: visible;
+  animation: saver-come 1.9s cubic-bezier(0.35, 0, 0.3, 1) 0.6s backwards;
+}
+
+.saver-orbit[data-way="up"] > .saver-sleeve {
+  opacity: 1;
+  animation: saver-rise 2.4s linear 0.6s backwards;
+}
+
+.saver-orbit[data-way="down"] {
+  animation: saver-go 1.1s ease-in;
+}
+
+.saver-orbit[data-way="down"] > .saver-sleeve {
+  animation: saver-set 1.1s linear;
+}
+
+/* Tonight's moon, until it lands and is a cover. */
+.saver-moon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  opacity: 0;
+}
+
+.saver-orbit[data-way="up"] .saver-moon {
+  animation: saver-wane 2.4s linear 0.6s backwards;
+}
+
+/*
+ * The weather, as old games had it: three sheets one before the other (Weather.tsx). A bit falls, swings, and
+ * has spells of being there and not, each to a clock of its own, and its sheet leans in the wind to another.
+ */
+.saver-weather {
+  position: absolute; /* over the whole window: Weather.tsx lays it out */
+  z-index: -1;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.saver-sheet {
+  --bit-size: max(8px, 1.5cqmin);
+  --bit-sway: 1.5cqw;
+
+  position: absolute;
+  inset: 0 -6cqw;
+  animation: saver-wind 127s ease-in-out infinite alternate;
+}
+
+.saver-sheet[data-sheet="1"] {
+  --bit-size: max(12px, 2.4cqmin);
+  --bit-sway: 2.6cqw;
+
+  animation-duration: 131s;
+}
+
+.saver-sheet[data-sheet="2"] {
+  --bit-size: max(17px, 3.8cqmin);
+  --bit-sway: 4cqw;
+
+  animation-duration: 137s;
+}
+
+.saver-sheet > i {
+  position: absolute;
+  top: 0;
+  left: calc(var(--bit-x, 0) * 100%);
+  opacity: 0;
+  animation:
+    saver-fall var(--bit-fall, 60s) linear calc(var(--bit-from, 0) * var(--bit-fall, 60s)) infinite,
+    saver-spell var(--bit-spell, 97s) ease-in-out calc(var(--bit-from, 0) * var(--bit-spell, 97s))
+    infinite;
+}
+
+.saver-sheet b {
+  display: block;
+  box-sizing: border-box;
+  width: var(--bit-size);
+  aspect-ratio: 1;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 50%;
+  background: var(--well-white);
+  animation: saver-swing var(--bit-swing, 11s) ease-in-out infinite alternate;
+}
+
+[data-kind="petal"] b {
+  border-radius: 100% 0;
+  background: var(--saver-c1, var(--well-white));
+}
+
+[data-kind="leaf"] b {
+  width: calc(var(--bit-size) * 1.4);
+  border-radius: 0 100%;
+  background: var(--saver-c2, var(--key-cream));
+}
+
+[data-kind="mote"] b,
+[data-kind="firefly"] b {
+  width: calc(var(--bit-size) * 0.7);
+  border: 0;
+  box-shadow: 0 0 6px 2px var(--key-cream);
+}
+
+/* These go up, and wander further. */
+.saver-weather:is([data-kind="mote"], [data-kind="firefly"]) i {
+  animation-direction: reverse, normal;
+}
+
 /* ---- the words -------------------------------------------------------------------------- */
 /*
  * A column that wraps: when a line does not fit, it goes whole into a second column, out of
@@ -706,6 +907,12 @@
 
 /* ---- wide (screen O): the map on the left, the sign, words and clock down the right ------ */
 @container saver (min-aspect-ratio: 5 / 4) {
+  /* the words are to the right of the map here, and the sky ends before them */
+  .saver-orbit {
+    --saver-dx: min(var(--sky-x, 1) * 70cqw, 40cqw);
+    --saver-dy: clamp(-60cqw, var(--sky-y, -0.3) * 70cqw, 40cqw);
+  }
+
   .saver-drift {
     padding: 24px 28px;
     gap: 14px 24px;
@@ -937,9 +1144,13 @@
 .saver[data-still="true"] .saver-drift,
 .saver[data-still="true"] .saver-sun,
 .saver[data-still="true"] .saver-face,
+.saver[data-still="true"] .saver-stage > *,
+.saver[data-still="true"] .saver-orbit,
+.saver[data-still="true"] .saver-orbit *,
 .saver[data-still="true"] .face-body,
 .saver[data-still="true"] .face-body *,
 .saver[data-still="true"] .santa-bobble,
+.saver[data-still="true"] .you-wave,
 .saver[data-still="true"] .saver-route path {
   animation: none;
   transition: none;
@@ -1012,5 +1223,132 @@
 @keyframes saver-crawl {
   to {
     translate: -50% 0;
+  }
+}
+
+/* Across in one box and up in the other: an arc. */
+@keyframes saver-come {
+  from {
+    visibility: visible;
+    translate: var(--saver-dx) 0;
+  }
+}
+
+@keyframes saver-rise {
+  0% {
+    border-radius: 50%;
+    opacity: 0;
+    translate: -50% calc(-50% + var(--saver-dy));
+    rotate: calc(var(--sky-x, 1) * 24deg);
+    scale: 0.16;
+    animation-timing-function: ease-out;
+  }
+  12% {
+    opacity: 1;
+  }
+  62% {
+    border-radius: 50%;
+    translate: -50% -50%;
+    rotate: 0deg;
+    scale: 0.88;
+    animation-timing-function: ease-in-out;
+  }
+  /* it lands, and is a sleeve */
+  82% {
+    border-radius: 4px;
+    rotate: -4deg;
+    scale: 1.04;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes saver-wane {
+  0%,
+  55% {
+    opacity: 0.85;
+  }
+  76% {
+    opacity: 0;
+  }
+}
+
+@keyframes saver-go {
+  from {
+    visibility: visible;
+    translate: 0;
+  }
+  to {
+    visibility: visible;
+    translate: var(--saver-dx) 0;
+  }
+}
+
+@keyframes saver-set {
+  0% {
+    border-radius: 4px;
+    opacity: 1;
+    translate: -50% -50%;
+    rotate: -3deg;
+    scale: 1;
+    animation-timing-function: ease-in-out;
+  }
+  35% {
+    border-radius: 50%;
+    translate: -50% -50%;
+    rotate: 0deg;
+    scale: 0.8;
+    animation-timing-function: ease-in;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    border-radius: 50%;
+    opacity: 0;
+    translate: -50% calc(-50% + var(--saver-dy));
+    rotate: calc(var(--sky-x, 1) * 24deg);
+    scale: 0.16;
+  }
+}
+
+@keyframes saver-wind {
+  from {
+    translate: -5cqw 0;
+  }
+  to {
+    translate: 5cqw 0;
+  }
+}
+
+@keyframes saver-fall {
+  from {
+    translate: 0 -5cqh;
+  }
+  to {
+    translate: 0 105cqh;
+  }
+}
+
+@keyframes saver-spell {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes saver-swing {
+  from {
+    translate: calc(-1 * var(--bit-sway)) 0;
+    rotate: -50deg;
+  }
+  to {
+    translate: var(--bit-sway) 0;
+    rotate: 70deg;
   }
 }
