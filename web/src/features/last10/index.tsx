@@ -84,14 +84,16 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   // Turned over, the paper is read from its top; the focus goes with what was touched.
   const paper = useRef<HTMLDivElement>(null);
   const was = useRef(turned);
+  /** What the paper lies in, noted when it is turned: the side turned to may have nothing of ours. */
+  const lying = useRef<Element | null>(null);
   useLayoutEffect(() => {
     if (was.current === turned) return;
     was.current = turned;
-    const body = paper.current?.closest('.sheet-body') ?? paper.current?.parentElement;
+    const body = lying.current;
     if (body) body.scrollTop = 0;
-    body
-      ?.querySelector<HTMLElement>(turned ? '.last10-head' : '.last10-choose')
-      ?.focus({ preventScroll: true });
+    // Another station, with no story, may be playing by now: then there is only the heading.
+    const to = turned ? null : body?.querySelector<HTMLElement>('.last10-choose');
+    (to ?? body?.querySelector<HTMLElement>('.last10-head'))?.focus({ preventScroll: true });
   }, [turned]);
 
   // Ask when the sheet opens, and again with each new answer from the server, so that a song that
@@ -135,6 +137,7 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   const flip = (side: Side) => {
     // Songs that were on the paper do not arrive again when it is turned back.
     written.current = true;
+    lying.current = paper.current?.closest('.sheet-body') ?? paper.current?.parentElement ?? null;
     setTurn({ slot, side, station: name });
   };
 

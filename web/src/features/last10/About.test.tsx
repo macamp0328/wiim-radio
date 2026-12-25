@@ -42,6 +42,24 @@ describe('the station story on the paper (#321)', () => {
     expect(s.server.calls.slice(before).filter((c) => c.startsWith('POST'))).toEqual([]);
   });
 
+  it('keeps the focus in the paper when what plays changed while the story was read', async () => {
+    const sample = createSampleStore();
+    render(
+      <OnAirProvider store={sample.store}>
+        <Last10 />
+      </OnAirProvider>,
+    );
+    await act(async () => sample.store.getSnapshot().actions.play(2));
+    await settle();
+    fireEvent.click(more() as HTMLElement);
+    await act(async () => sample.store.getSnapshot().actions.play(11));
+    await settle();
+    expect(heading()).toHaveTextContent('About WFMU 91.1');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the songs' }));
+    expect(heading()).toHaveTextContent('WYEP 91.3: the last 10');
+    expect(document.activeElement).toBe(heading());
+  });
+
   it('leaves a station with no story as it was', async () => {
     await open('11');
     expect(more()).toBeNull();
