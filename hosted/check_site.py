@@ -33,6 +33,7 @@ from typing import Any, Callable, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
 from hosted import api, auth, deploy
+from onair import schedule
 from onair.stations import STATIONS
 
 # Written once, in the page's own folder: its build reads it too (web/vite.hosted.ts).
@@ -265,7 +266,11 @@ def check_data(report: Report, site: str, now: Mapping[str, Any], headers: Optio
         report.line(st.name in rows and feed.get("state") in ("ok", "stale"), f"data: {st.name}",
                     f"its feed is {feed.get('state', 'missing')}")
         if plan and plan.get("state") != "none":     # reading one needs the time zones, so this shows AWS has them
-            report.line(bool(plan.get("shows")), f"schedule: {st.name}", plan.get("error") or "no shows yet")
+            reader = schedule.Guide.reader(st)
+            # As in `dashboard.py --check` (#353): a guide that lists only what has begun may rightly hold no show.
+            nobody_on = bool(reader and reader.past_only) and plan.get("state") == "ok" and not plan.get("shows")
+            report.line(nobody_on or bool(plan.get("shows")), f"schedule: {st.name}" + (", nobody on air" if nobody_on else ""),
+                        plan.get("error") or "no shows yet")
     report.say(f"       (listener's place: {'known' if now.get('listener') else 'not known'}; "
                f"code {status.get('version', {}).get('commit') or 'unknown'})")
     return [(name, row.get("url", "")) for name, row in rows.items()]
