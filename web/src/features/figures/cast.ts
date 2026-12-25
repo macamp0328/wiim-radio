@@ -1,5 +1,5 @@
 // Who does what: two loiterers who walk the ledges, one of the crew who sits on the strip, and the
-// asker. Each takes its own Actor; stage.ts says when they come and go.
+// asker. Each takes its own Actor; engine.ts says when they come and go.
 import { Actor, type Point, place } from './actor';
 import type { Row, Spot } from './ledges';
 

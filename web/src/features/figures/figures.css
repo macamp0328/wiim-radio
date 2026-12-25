@@ -52,9 +52,6 @@
 
 .fig-body svg {
   transform-origin: 50% 100%;
-}
-
-.fig-body svg {
   display: block;
   overflow: visible;
   fill: none;
