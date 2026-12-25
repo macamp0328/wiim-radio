@@ -143,3 +143,31 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798213843, "show": "WXPN Middays with Mike Vasilikos", "seconds": 126, "right": 78, "counted": true, "stream": -10, "source": 27, "gap": 23, "card": 47}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798211580, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798211570, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798222594, "show": "The Midday Show with Cheryl Waters", "seconds": 133, "right": 133}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798222728, "show": "The Midday Show with Cheryl Waters", "seconds": 231, "right": 216, "counted": true, "stream": -10, "source": 4, "gap": 19, "card": 14}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798222959, "show": "The Midday Show with Cheryl Waters", "seconds": 223, "right": 198, "counted": true, "stream": -10, "source": -8, "gap": 19, "card": 23}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798223183, "show": "The Midday Show with Cheryl Waters", "seconds": 102, "right": 90, "counted": true, "stream": -10, "source": 9, "gap": 19, "card": 9}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798223494, "show": "The Midday Show with Cheryl Waters", "seconds": 140, "right": 110, "counted": true, "stream": -10, "source": -2, "gap": 80, "card": 28}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798223634, "show": "The Midday Show with Cheryl Waters", "seconds": 212, "right": 202, "counted": true, "stream": -10, "source": -3, "gap": 19, "card": 7}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798223847, "show": "The Midday Show with Cheryl Waters", "seconds": 149, "right": 112, "counted": true, "stream": -9, "source": 4, "gap": 19, "card": 35}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798223997, "show": "The Midday Show with Cheryl Waters", "seconds": 175, "right": 168, "counted": true, "stream": -10, "source": -6, "gap": 19, "card": 5}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798224173, "show": "The Midday Show with Cheryl Waters", "seconds": 117, "right": 106, "counted": true, "stream": -10, "source": -1, "gap": 45, "card": 10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798224553, "show": "The Midday Show with Cheryl Waters", "seconds": 103, "right": 82, "counted": true, "stream": -10, "source": -1, "gap": 69, "card": 19}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798224657, "show": "The Midday Show with Cheryl Waters", "seconds": 158, "right": 150, "counted": true, "stream": -9, "source": -5, "gap": 39, "card": 5}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798224816, "show": "The Midday Show with Cheryl Waters", "seconds": 176, "right": 176, "counted": true, "stream": -10, "source": -4, "gap": 19, "card": -3}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798222602, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798222593, "show": "Jude Mason", "seconds": 128, "right": 128}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798222723, "show": "Jude Mason", "seconds": 119, "right": 98, "counted": true, "stream": -10, "card": 18}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798222842, "show": "Jude Mason", "seconds": 141, "right": 120, "counted": true, "stream": -10, "card": 20}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798222984, "show": "Jude Mason", "seconds": 167, "right": 106, "counted": true, "stream": -10, "card": 58}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798223151, "show": "Jude Mason", "seconds": 270, "right": 254, "counted": true, "stream": -10, "card": 13}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798223422, "show": "Jude Mason", "seconds": 253, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798223675, "show": "Jude Mason", "seconds": 166, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798223841, "show": "Jude Mason", "seconds": 215, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798224056, "show": "Jude Mason", "seconds": 223, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798224280, "show": "Jude Mason", "seconds": 211, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798224492, "show": "Jude Mason", "seconds": 142, "right": 0, "counted": true, "stream": -10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798224635, "show": "Jude Mason", "seconds": 196, "right": 166, "counted": true, "stream": -10, "card": 27}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798224831, "show": "Jude Mason", "seconds": 160, "right": 136, "counted": true, "stream": -10, "card": 21}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798222601, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798222592, "seconds": 2389, "right": 2389}
