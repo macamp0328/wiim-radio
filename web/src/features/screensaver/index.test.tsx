@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
@@ -101,30 +101,60 @@ describe('screensaver, what it shows', () => {
     expect(saver().querySelectorAll('.saver-note')).toHaveLength(2);
   });
 
-  it('draws the house and the route from the playing city to it', () => {
+  it("draws the route from the playing face to the listener's glowing dot", () => {
     show();
-    expect(one('.saver-house')).toBeInTheDocument();
+    expect(one('.you')).toHaveAttribute('data-live', '7');
     expect(one('.saver-route')).toHaveAttribute('data-to', '7');
-    expect(screen.getByText('Your house')).toBeInTheDocument();
+    expect(screen.queryByText('Your house')).toBeNull();
   });
 
-  it('has no house and no route with no place known for the listener', () => {
+  it('has no dot and no route with no place known for the listener', () => {
     show('no-place');
-    expect(one('.saver-house')).toBeNull();
+    expect(one('.you')).toBeNull();
     expect(one('.saver-route')).toBeNull();
     expect(one('.saver-rings')).toBeInTheDocument();
   });
 
+  it('stands the faces on what they broadcast from, and only a few on pins at sea', () => {
+    show();
+    const kinds = [...saver().querySelectorAll('[data-tower]')].map((t) =>
+      t.getAttribute('data-tower'),
+    );
+    // WXYC and WUNC share one mast.
+    expect(kinds).toHaveLength(16);
+    expect(kinds.filter((k) => k === 'pin')).toHaveLength(3);
+    expect(new Set(kinds).size).toBeGreaterThan(5);
+  });
+
+  it('tunes the nearest face where two tap boxes overlap, and its own from the keyboard', async () => {
+    const { server } = show('stopped');
+    const stage = one('.saver-stage') as HTMLElement;
+    stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 344, height: 227 }) as DOMRect;
+    const kcr = face(/Tune WKCR/).style;
+    const on = (v: string, size: number) => (Number.parseFloat(v) / 100) * size;
+    const at = { clientX: on(kcr.left, 344), clientY: on(kcr.top, 227) };
+    await act(async () => {
+      fireEvent.click(face(/Tune KEXP/), { ...at, detail: 1 });
+    });
+    expect(server.calls.filter((c) => c.startsWith('POST'))).toEqual(['POST /api/play/8']);
+    cleanup();
+    const again = show('stopped');
+    await act(async () => {
+      fireEvent.click(face(/Tune KEXP/), { detail: 0 });
+    });
+    expect(again.server.calls).toContain('POST /api/play/3');
+  });
+
   it("copes with a listener on a station's own pin", () => {
     show(listenerAt(ON_A_PIN, 1));
-    expect(one('.saver-house')).toBeInTheDocument();
+    expect(one('.you')).toBeInTheDocument();
     expect(one('.saver-route')).toHaveAttribute('data-to', '1');
   });
 
-  it('says where a listener off the map is put, and draws the house at the edge', () => {
+  it("puts a listener off the map on an island with their city's name", () => {
     show(listenerAt(FAR_OFF));
-    expect(one('.saver-home')).toHaveAttribute('data-off', 'true');
-    expect(screen.getByText('Far off')).toBeInTheDocument();
+    expect(one('.you')).toHaveAttribute('data-off', 'true');
+    expect(screen.getByText('Farville')).toBeInTheDocument();
   });
 
   it('rests when stopped: the clock stays and the words say nothing is on', () => {

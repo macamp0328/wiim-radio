@@ -138,7 +138,8 @@ describe('last10', () => {
     await settle();
     expect(rows()).toHaveLength(5);
     expect(rows()[1]).toHaveTextContent('Fresh Air');
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // (The station's line to choose by is a button of the paper, not of a song.)
+    for (const row of rows()) expect(within(row).queryAllByRole('button')).toHaveLength(0);
     expect(view.container.innerHTML.toLowerCase()).not.toMatch(/>[^<]*programme/);
   });
 
@@ -217,6 +218,8 @@ describe('last10', () => {
       // while the slip is in its key there is no sheet yet, only the paper that says what it is
       const inKey = view.container.querySelector('.last10-film:not(:has(.sheet)) .slip-head');
       if (inKey) expect(inKey, state.name).toHaveTextContent('Last 10');
+      else if (view.container.querySelector('.last10-about'))
+        expect(view.container.textContent, state.name).toContain('Back to the songs');
       else expect(view.container.textContent, state.name).toContain(HINT);
       view.unmount();
     }

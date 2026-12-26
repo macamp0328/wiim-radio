@@ -412,7 +412,12 @@ Who chooses the rest is not said. *Stream:* `https://kuvo.streamguys1.com/kuvohd
 *Songs:* in the stream, `Title-Artist`, with a picture beside it: 19 songs in an hour, all
 cut rightly. Between songs it names the station, or the show with its host, which can stand for two minutes,
 or, overnight, the show with a long blurb about it. Two shapes are known to be a show: "Show With Host-Host", and "Show-" with a blurb
-that says the show's name again, if that name has two words or more. A line of any other shape may yet be taken for a song. Its site's `robots.txt` turns AI programs away
+that says the show's name again, if that name has two words or more. A third has the very shape
+of a song ("Radiant Soul Express-DJ Bella Scratch", back five times in 45 minutes on 25 Dec 2026), so it is told by the host's name
+(`_SHOW_BY_HOST` in `onair/nowplaying.py`): a host not listed there is still taken for a song. *Pictures:* they do not tell a
+show from a song, since that show had one and a song ("Mashallah") had none. Beside 12 songs, set against Apple's covers on
+25 Dec 2026, 5 were the same sleeve; the others were another picture, some perhaps of the artist. So the cover looked up wins and theirs
+stands in where there is none. Its site's `robots.txt` turns AI programs away
 by name, so nothing is read there and the guide shows one programme around the clock.
 Its stream also gives social media names between songs ("@THEDROP303-@SugaBearOnAir", 25 Dec 2026): a line with one on each side is not a song.
 
@@ -496,6 +501,37 @@ and KJLH 102.3 in Los Angeles (Stevie Wonder's). All three are commercial. The s
 - **Song data is read as a guest.** The addresses above are ones we found, not ones the stations promised, so any of them can
   change or be closed. Miles decided on 23 Dec 2026 that nobody has to be written to first. A site that refuses us is
   left alone, never worked around: WFMT's own site turns programs away, and TuneGenie asks them to stay out.
+
+## Do they play outside the USA? (25 Dec 2026, #307)
+
+**No public statement was found that any of the 18 stations, or their stream hosts, blocks or limits listeners
+outside the USA. That is not proof that they all play abroad.** Nothing was tried from another country (no VPN,
+no proxy, no third party's machine), no stream was tested, and the stations' terms and privacy pages were not
+all read. This came from web searches by a session; not every page was opened, so check one before you quote it.
+
+| Station | What is said in public about listeners abroad |
+| --- | --- |
+| KUTX | [Says it streams worldwide](https://kutx.org/?p=258463) |
+| WWOZ | [A 2023 report: stream listeners in more than 195 countries](https://www.wwoz.org/sites/default/files/images/wwoz_2023_local_content_and_service_report.pdf) |
+| WXYC | [Has heard from listeners in many countries](https://wxyc.org/about/first) |
+| The Current | [Hears from listeners all over the world](https://www.thecurrent.org/feature/2015/01/20/current10-loving-the-current-from-afar) |
+| WMSE | [A release says its website serves listeners worldwide](https://urbanmilwaukee.com/?p=404354) |
+| WXPN | [A 2021 report: World Cafe reaches the world online](https://backend.xpn.org/app/uploads/2022/10/CPB-FY21-Local-Content-and-Services-Report.pdf) (the programme, not the stream) |
+| KEXP | An [international audience online](https://kexp.org/read/2014/9/30/fall-fundraising-drive-you-span-the-globe-with-kexp/) (from a search summary, page not opened) |
+| WFMU | [Older press reports listeners abroad](https://www.eweek.com/pt/it-management/making-waves/) |
+| WFMT, WKCR | Said to stream worldwide, from search summaries only: not confirmed |
+| The Drop (KUVO HD2) | [KUVO speaks of listeners worldwide](https://kuvo.org/about-kuvo); nothing about The Drop itself |
+| KALX, WNXP | Offer the stream [beyond FM range](https://kalx.berkeley.edu/faq/who-can-get-kalx/); [countries are not mentioned](https://wpln.org/post/wpln-sister-station-91-one-wnxp-hits-the-airwaves/) |
+| WUNC, KXLU, WYEP, WNCU, Dave FM | Nothing found either way |
+
+**The hosts can block, station by station.** StreamGuys (WFMT, KEXP, WWOZ and others)
+[offers geo-blocking](https://www.radioworld.com/industry/geofencing-geoblocking). Dave FM's host, SecureNet,
+[leaves geo-blocking to the station](https://cir.st/terms-of-service/) and keeps the right to shut out countries
+itself, sanctions among the reasons. Nothing found says that either is on by default.
+
+**On the page**, a station that never makes a sound for someone outside the USA says "Not reaching you": it may be
+kept to listeners in the US, or just having a bad day. A browser usually cannot tell why. To learn which stations
+are really silent somewhere, ask a listener there.
 
 ## How the streams were tested
 

@@ -53,8 +53,9 @@ function engine(set: SampleSetName, start: 'play' | 'hold' | 'fail', { play = tr
 }
 
 // What the phone shows when the stream is gone, set up as it stands rather than played out.
-function held(phone: PhoneState) {
-  const set = { ...sampleSet('phone'), phone };
+function held(phone: PhoneState, abroad = false) {
+  const sample = sampleSet('phone');
+  const set = { ...sample, phone, now: { ...sample.now, abroad } };
   return () => (
     <OnAirSample set={set}>
       <div style={{ position: 'relative', height: 420 }}>
@@ -88,6 +89,16 @@ export default defineBench({
       name: 'Signal lost, no dial number (no joke)',
       sample: 'phone',
       render: held({ slot: 10, status: 'error', lost: true }),
+    },
+    {
+      name: 'Abroad, a station that stays silent',
+      sample: 'phone',
+      render: held({ slot: 3, status: 'error', lost: true, unheard: true }, true),
+    },
+    {
+      name: 'Abroad, signal lost after it played (no joke)',
+      sample: 'phone',
+      render: held({ slot: 3, status: 'error', lost: true }, true),
     },
     {
       name: 'Player stopped',

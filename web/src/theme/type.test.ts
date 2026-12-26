@@ -47,8 +47,12 @@ const EXCEPTIONS: Record<string, string[]> = {
   'The A A of the size key shows the two sizes': [
     'features/keys/size.css | .size-letters | font: 400 var(--size-key-small) / 19px var(--font-name)',
   ],
+  'The letters of the states: context on the map, not words to be read': [
+    'features/map/land.css | .land-letters | font: 400 8.5px / 1 var(--font-label)',
+  ],
   'The screensaver grows with the window': [
     'features/screensaver/screensaver.css | .saver-clock time | font: 400 min(30px, 9.2cqw) / 1 var(--font-name)',
+    'features/screensaver/screensaver.css | .saver-stage .you-city | font-size: max(var(--size-readout), 1.9cqw)',
     'features/screensaver/screensaver.css | .saver-count | font: 400 max(var(--size-readout), 2.3cqw) / calc(var(--saver-high) - 4px) var(--font-label)',
     'features/screensaver/screensaver.css | .saver-words .saver-title | font: 400 clamp(32px, 6.4cqh, 54px) / 1 var(--font-name)',
     'features/screensaver/screensaver.css | .saver-words .saver-title[data-size="long"] | font-size: clamp(28px, 5cqh, 42px)',
@@ -99,6 +103,9 @@ const EXCEPTIONS: Record<string, string[]> = {
 /** Every rule that may write in the pen: a person's name, or a line of a written list of songs. */
 const PEN: string[] = [
   'features/guide/guide.css | .guide-who, .guide-with',
+  'features/last10/last10.css | .last10-about .last10-about-line',
+  'features/last10/last10.css | .last10-about-foot > *',
+  'features/last10/last10.css | .last10-choose',
   'features/last10/last10.css | .last10-sub',
   'features/last10/last10.css | .last10-title',
   'features/last10/last10.css | .last10-when',
@@ -191,7 +198,8 @@ describe('lettering', () => {
   });
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved
-  // songs, the same kind of written list). Never for a notice, a hint or a story.
+  // songs, the same kind of written list). Never for a notice, a hint or a story. 25 Dec 2026 (#321): he
+  // picked a drawing with a station's line to choose by, and the links under its story, in the pen.
   it('keeps the pen to names and the written lists', () => {
     const pen = files('.css')
       .filter((f) => !/bench\.css$|fonts\.css$|tokens\.css$/.test(f))

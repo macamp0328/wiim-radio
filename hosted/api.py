@@ -18,6 +18,8 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
     x-onair-city            the city, percent-encoded as encodeURIComponent writes it
     x-onair-latitude        numbers, rounded here to one decimal place
     x-onair-longitude
+    x-onair-country         the two letters of the visitor's country. /api/now says "abroad": true for one outside
+                            the USA, so that the page has words for a station that is silent there (#307)
     x-onair-address         the visitor's address, for counting wrong passwords, and how many listen from
                             one address
     x-onair-listening       what a page that is playing says, for the listener counts (listeners.py).
@@ -51,6 +53,9 @@ from onair.stations import STATIONS, Station
 PROXY_HEADER = "x-onair-proxy-secret"
 CITY_HEADER, LAT_HEADER, LON_HEADER = "x-onair-city", "x-onair-latitude", "x-onair-longitude"
 ADDRESS_HEADER = "x-onair-address"
+COUNTRY_HEADER = "x-onair-country"
+# The USA and its territories. "XX" is Cloudflare's word for "not known".
+HOME = frozenset({"US", "PR", "GU", "VI", "AS", "MP", "UM", "XX"})
 
 NOW_KEPT = 5             # seconds a warm instance reuses the stations it read
 GUIDE_KEPT = 60          # and the stored guide
@@ -156,7 +161,8 @@ class Api:
             print(f"The listener count went wrong: {type(e).__name__}", flush=True)
             return {}
 
-    def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None, address: str = "") -> dict:
+    def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None, address: str = "",
+            abroad: bool = False) -> dict:
         kept = self._kept_stations()
         try:
             guide: Optional[schedule.Guide] = self._guide()
@@ -185,7 +191,7 @@ class Api:
         coming = self._next_look(kept, now)
         return {"updated": updated, "age": round(age, 1), "now": now, "stations": rows,
                 **({"next_look": round(coming, 1)} if coming is not None else {}),
-                "listener": listener, "saved_count": 0, "youtube": self.yt.status()}
+                "listener": listener, **({"abroad": True} if abroad else {}), "saved_count": 0, "youtube": self.yt.status()}
 
     def station(self, slot: int) -> Station:
         for st in self.stations:
@@ -273,6 +279,12 @@ class Api:
             headers.get(PROXY_HEADER, "").encode("utf-8", "replace"), self._secret)
 
     @staticmethod
+    def _abroad(headers: Mapping[str, str]) -> bool:
+        """Is the listener known to be outside the USA? A country that is not known counts as home."""
+        country = headers.get(COUNTRY_HEADER, "")
+        return bool(re.fullmatch(r"[A-Z]{2}", country)) and country not in HOME
+
+    @staticmethod
     def _listener(headers: Mapping[str, str]) -> Optional[dict]:
         try:
             lat, lon = float(headers.get(LAT_HEADER, "")), float(headers.get(LON_HEADER, ""))
@@ -326,7 +338,7 @@ class Api:
             if path == "/api/now":
                 return 200, self.now(self._listener(headers),
                                      listeners.said(headers.get(listeners.HEADER, ""), self._slots),
-                                     headers.get(ADDRESS_HEADER, ""))
+                                     headers.get(ADDRESS_HEADER, ""), self._abroad(headers))
             answers = {"/api/guide": self.guide, "/api/status": self.status, "/api/version": self.version,
                        "/api/saved": self.saved}
             if path in answers:

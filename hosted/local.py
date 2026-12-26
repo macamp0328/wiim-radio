@@ -2,6 +2,7 @@
 
     python3 -m hosted.local                      on a free port of 127.0.0.1
     python3 -m hosted.local --port 8787 --place "41.9,-87.6,Chicago"
+    python3 -m hosted.local --place "51.5,-0.1,London" --country GB   a listener abroad
     python3 -m hosted.local --lock               ask for a password, made up at the start and printed
     python3 -m hosted.local --lock --open        the same gate with its door open, as `hosted.deploy open` leaves it
 
@@ -122,6 +123,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="The hosted API on this computer.")
     parser.add_argument("--port", type=int, default=0, help="default: a free one")
     parser.add_argument("--place", type=place_headers, help='the listener, as "lat,lon,City"')
+    parser.add_argument("--country", default="", help="the listener's two letters, as GB: abroad unless it is the USA")
     parser.add_argument("--lock", action="store_true", help="put the password gate up")
     parser.add_argument("--open", action="store_true", help="with --lock: the gate is there and its door is open")
     parser.add_argument("--no-proxy", action="store_true",
@@ -132,8 +134,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     store = storage.Store(storage.MemoryTable())
     secret = secrets.token_urlsafe(32)
     gate, password = throwaway_gate(store, auth.OPEN if args.open else "") if args.lock else (NoGate(), "")
+    added = {**(args.place or {}), **({api.COUNTRY_HEADER: args.country.upper()} if args.country else {})}
     server = make_server(api.Api(store, gate, secret=secret, api_key=os.environ.get("YOUTUBE_API_KEY", "")),
-                         secret, args.port, args.place, proxied=not args.no_proxy)
+                         secret, args.port, added, proxied=not args.no_proxy)
     print(f"http://127.0.0.1:{server.server_address[1]}", flush=True)
     if args.no_proxy:
         print(f"The proxy's secret, until this stops: {secret}", flush=True)

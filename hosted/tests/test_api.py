@@ -194,6 +194,15 @@ class Now(Base):
                           (api.CITY_HEADER, "")):
             self.assertIsNone(self.call("/api/now", headers={**headers, name: bad})[1]["listener"], (name, bad))
 
+    def test_abroad_is_said_only_of_a_country_known_to_be_outside_the_usa(self):
+        def answer(country):
+            return self.call("/api/now", headers={api.COUNTRY_HEADER: country})[1]
+
+        for country in ("GB", "JP", "CA"):
+            self.assertIs(answer(country).get("abroad"), True, country)
+        for country in ("US", "PR", "GU", "XX", "", "T1", "gb", "Britain"):
+            self.assertNotIn("abroad", answer(country), country)
+
     def test_a_warm_instance_reads_the_stations_again_only_after_a_few_seconds(self):
         self.on_air({"title": "Puppet"})
         self.call("/api/now")

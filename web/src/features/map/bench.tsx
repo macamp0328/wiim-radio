@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
 import { ScreenFrame } from '../../theme';
-import { Message } from './Bottle';
 import MapScreen from './index';
 import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN, WithSet } from './samples';
 
@@ -47,15 +46,6 @@ export default defineBench({
     {
       name: 'Santa hats on a few stations',
       render: () => <WithSet make={() => christmas(A_FEW)}>{map}</WithSet>,
-    },
-    {
-      name: 'The message from the bottle',
-      sample: 'house',
-      render: () => (
-        <div style={{ position: 'relative', height: 560, width: 358, maxWidth: '100%' }}>
-          <Message onClose={() => {}} />
-        </div>
-      ),
     },
     { name: 'A small phone', sample: 'padded', render: () => <Framed width={320} /> },
     { name: 'A wide side panel', sample: 'padded', width: 'fit', render: () => <Framed /> },

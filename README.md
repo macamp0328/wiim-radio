@@ -100,10 +100,13 @@ strip heads the column and the stations are one row you slide sideways. The **si
 text** makes only the station keys larger there.
 
 The **signal map** shows where the stations are, each as its screensaver face over its letters; tap
-one to tune to it, and the one playing sings. A string runs from each station to your house: brush a finger across them (up and down still scrolls the page). From off the map
-(abroad, Alaska, Hawaii) your house stands on a little island in the sea. The **screensaver** puts
-the song, a clock and a face for each station over the whole screen; tap a face to tune, and
-any other touch goes back. Under a song it says a host **is choosing the music** only where the record of
+one to tune to it, and the one playing sings. A dot marks each station's true city, and the crowded
+East has its faces out at sea. You are the glowing dot. From off the map
+(abroad, Alaska, Hawaii) it stands on a little island in the sea. The **screensaver** puts
+the song, a clock and the country over the whole screen, each station's face on the kind of tower it broadcasts
+from (a few of the East on pins at sea); tap a face to tune, and
+any other touch goes back. When the song has a cover, the cover takes the map's place for
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
@@ -274,6 +277,9 @@ is paused and has a **Play** key where the station's picture was (the station's 
 starts it again too). A dropped stream is tried again by itself, and only if that fails does the
 page say the signal is lost, with **Try again**.
 
+Outside the USA, a station that never starts says **Not reaching you**: it may be kept to
+listeners in the US, or just having a bad day. A browser cannot tell why, so try another station.
+
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
 middle of something.
@@ -342,6 +348,10 @@ are listening to, newest first, with the time each one started. For any other st
 key for half a second. Close it with the X, a tap outside, Escape or Android's Back button; beside
 the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
+On the Mac's page, each station has one line to choose by above its list ("More about WFMU"). Touch it and
+the same paper turns over to who runs the station, what makes it sound like itself and where to give;
+**Back to the songs** turns it back. It never changes what is playing.
+
 The times are when the house heard each song begin, as near as is known: the station's own start
 time, moved later by that station's measured delay (see the table further down).
 
@@ -397,9 +407,6 @@ city's name and its latitude and longitude, rounded to one decimal place (about 
 in memory: nothing is written to disk, and the address is never stored, logged or sent to the page.
 On a VPN the route ends wherever the VPN comes out. Anyone who can open the dashboard can see the
 city.
-
-The house may stand a little way off, with a line to the real place, so that no station's line or
-string crosses the words by it. In a few inland places one string still does.
 
 `"listener_place"` in `config.json` changes it, within half a minute:
 
@@ -528,7 +535,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. |
-| MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
+| MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
 time and the length. The six read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP, The Drop) publish no start time, so
@@ -587,7 +594,8 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
 A station's own cover art is used (KEXP, WXYC, The Current and WXPN send it; WWOZ and KUTX have
 a field for it that was empty on every play looked at). 104.5 Dave FM sends it too, but once sent a
 tribute album's sleeve, so there On Air's own lookup comes first and the station's picture stands in
-where that finds nothing. Its card goes without a picture while we look, for a minute from when the
+where that finds nothing. The Drop's stream sends a picture too, not always the song's own sleeve, and is
+treated the same way. Their cards go without a picture while we look, for a minute from when the
 song was first heard at most. For any other song
 On Air looks the sleeve up by artist and title, preferring the album the feed names, in
 MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is

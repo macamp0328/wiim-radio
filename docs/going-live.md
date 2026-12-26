@@ -135,7 +135,7 @@ the typing is yours. They run from a clean copy of `main`.
    - **Only the USA for now.** Security rules, custom rule "Only the USA for now": everything at `impressivelyadequate.com` is blocked when
      `ip.src.country ne "US" and ip.src.asnum ne 8075`. AS8075 is Microsoft's network, where GitHub's machines run:
      without it, a check after a deploy from a machine abroad would fail and take a good deploy back. *Undo:* disable
-     the rule (#307).
+     the rule: "Opening to the world, and shutting it again", below.
    - **Both this rule and the brake cover `impressivelyadequate.com` only,** not the Pages project's own addresses (the one
      ending in `.pages.dev`, and one for each deployment), which are Cloudflare's. There the site keeps strangers out
      itself, once you have done "The other door" below.
@@ -210,6 +210,53 @@ The first three are for while the site wants its password. Once it is open, the 
 - [ ] Add it to the home screen and open it from there.
 - [ ] Someone with an iPhone: play, lock for five minutes, then pause and play from the lock screen.
 - [ ] The next day: no email from AWS, and Billing in the AWS console says $0.00.
+
+## Opening to the world, and shutting it again
+
+Only you do this, in Cloudflare's website (#307). It costs nothing and takes a minute. No code and no deploy is
+involved, and the password door (`hosted.deploy open` and `shut`) is another thing: leave it alone.
+
+**Before the first time:** the newest version should be live (`python3 -m hosted.autodeploy wait`), so that a
+station that is silent abroad says so in words.
+
+**To open:**
+
+1. Sign in at <https://dash.cloudflare.com> and choose the domain `impressivelyadequate.com`.
+2. **Security**, then **Security rules**. Find the custom rule **Only the USA for now**.
+3. Switch it **off** (disable it). **Do not delete it**: off, it is kept for the way back.
+
+**Straight afterwards, check from outside:**
+
+- [ ] The rule shows as off, and the rate limiting rule ("One brake") still shows as on. It now covers the world.
+- [ ] `python3 -m hosted.check_site` says `All well.` This is a check from the USA: it shows that nothing broke
+      at home, and cannot show what someone abroad gets.
+- [ ] Someone in another country, on their own connection, opens `https://impressivelyadequate.com`: the deck
+      comes, a few stations make sound, and the Map shows their house under their city's name (on an island in the sea if they are off the map). Ask
+      which stations stay silent.
+      If you know nobody to ask, Cloudflare's Analytics for the domain shows
+      visits by country.
+- [ ] A day or two later: no email from AWS, and `python3 -m hosted.totals` looks like listeners and not like a
+      machine (a jump to many at once, all on one station).
+
+**Shut it again** if any of these happens:
+
+- A station, a stream host, a music rights company or a lawyer asks you to, or writes about listeners abroad.
+- Cloudflare says the day's 100,000 questions are nearly used up, or the songs stop changing in the evening.
+- AWS's cost alert arrives. (For a flood that is costing money, `python3 -m hosted.deploy off` is the harder stop.)
+- Cloudflare's Security events show a flood from somewhere, more than the brake holds back.
+
+One station that is silent in one country is not a reason: the page says so, and the others play.
+
+**To shut:** the same place, and switch **Only the USA for now** back **on**. A page
+already open abroad keeps playing the music it has, which comes straight from the station, but gets no new songs.
+Then check: the rule shows as on, and `python3 -m hosted.check_site` still says `All well.`
+
+*If the rule was deleted,* make it again: Security rules, custom rule, the name above, when
+`ip.src.country ne "US" and ip.src.asnum ne 8075`, action Block.
+
+**The deploy check is right either way.** It runs on GitHub's machines (AS8075, let in by the rule) or on your
+Mac. Run by hand from another country while the rule is on, `check_site` says `WRONG` for a page that answers
+403: that is the rule, not a fault.
 
 ## Once: let GitHub put merges live by itself
 

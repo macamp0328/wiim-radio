@@ -422,13 +422,23 @@ A row for the screensaver is there instead, and it comes first.
   number somewhere". A small plain number by each station on the map and on the screensaver, only
   where the keys would show one. Nothing livelier. He sees screenshots before it goes live.
 
-- **The routes are strings** (#194, 23 Dec 2026): of three drawings
+- **Both maps redrawn** (#434, 25 Dec 2026; [the drawings](drawings/434-maps-without-pins/README.md), four rounds). "The
+  current pin and line attaching to icon is a bit clunky ... And then the house and our device often looks bad."
+  - **Atlas pins on the signal map**: a fine dot at the true city, a thin line, the face and its letters. The crowded East
+    stands in a column out at sea.
+  - **A real country**: coast, states, lakes, rivers and mountains from official map data, not from memory: "lets triple check
+    the map and details are accurate". `geo.test.ts` holds it to real distances.
+  - **You are a glowing dot**, on both maps: "Lets just make ti a cool glowing dot that is easy to see?" No house, no "Your
+    house". Amber at rest, the station's colour while it plays. It pulses at rest too, the one thing that does with nothing on.
+    Off the map it stands on a small island on its own side, the city's name under it.
+  - **No strings.** This ends #194's strings and #289's rules for lines round the house, both below.
+- **The routes were strings** (#194, 23 Dec 2026; gone with #434): of three drawings
   ([`drawings/194-livelier-routes/`](drawings/194-livelier-routes/README.md)) he picked "A,
   strings". Every station's line is a solid string tied to the roof. A finger brushed across bends
   it, it slips off and settles; the one on air never quite comes to rest. No sound, and a string
   never tunes. A listener off the map (abroad, Alaska, Hawaii) gets a small island in the sea on their side, under their
   city's name. Strings are on the map only, not the screensaver.
-- **Lines keep clear of "Your house"** (#289, 23 Dec 2026), the strings too: where one would cross
+- **Lines kept clear of "Your house"** (#289, 23 Dec 2026; no house since #434), the strings too: where one would cross
   the words, they take another side of the house, and if need be the chips and the house move a
   little. A string may touch the house, being tied to it. Where clearing them would put the house far
   off, one string is let across (a few inland places today).
@@ -443,7 +453,13 @@ A row for the screensaver is there instead, and it comes first.
   with an aerial, shaped by its place on the dial and the map, its eyes and mouth by its light.
   A face that cannot stand near its city goes out over the sea, not over another state ("New York
   out of Maine"), with no station moved by hand. The keys' own `FaceIcon` stays the plain face.
-- **"Fix New York first"** (#195, 23 Dec 2026, on seeing the faces): for a listener in the
+- **Towers** (#434, 25 Dec 2026): "I like the towers for the screen saver, but lets add some variety in them". Each face stands
+  on the kind of thing its station broadcasts from (`air.ts` says which are known and which are guesses), with its colour on
+  the ground as far as its signal reaches. He picked "A, room to stand": only WXYC and WUNC share a mast, as they really do.
+  "The towers are also a bit too tall": only crowded ones rise.
+- **A few pins at sea on the East Coast** (#434): "Perhaps we can add a few atlas map pins to the east coast, which will help.
+  use sparinly". Three: WFMU, WXPN and WNCU. With two, a face still hid behind a mast at some widths; with three, none does.
+- **"Fix New York first"** (#195, 23 Dec 2026, on seeing the faces; the towers and pins above replace how it was done): for a listener in the
   north-east, no New York face on New England and no station's line through the house or its words.
   Where the house placed first would be struck, the faces are placed first and the house after them,
   further out if need be, with a dot and a line at the listener's own place. Screensaver only, and
@@ -465,6 +481,26 @@ A row for the screensaver is there instead, and it comes first.
   route: the person on air choosing the music, the show and when it ends, and what comes next and
   when. Only what the page already has: a guessed schedule keeps "usually", and nobody is said to be
   choosing when no host is known.
+- **The song brings its cover** (25 Dec 2026): Miles asked for "the cover album art to the screen saver page, including the
+  chromecast version". Shown it small beside the title with the map always up, he chose to let the cover take the map's place (option D of
+  [the drawings](drawings/239-cover-home/README.md)): "I like the roatation idea better actually", with "a very cool animation", "evironmentally
+  influence, time of day or something". Then: "its a screen designed to be on for long periods of time. I get nervous of things
+  getting boring when its exactly the same every time". A critic counted 137 changes an hour, all alike, so he agreed to let **the music make
+  the change, not a clock**, and to cut the show down. Settled by the session, his to overrule:
+  - A new song's cover comes up, stays 75 seconds and goes; the map has the rest, and in a long song the cover is back after almost four
+    minutes. When the screen opens, and after a change of station, the map has the first 10 seconds.
+  - The faces go out from east to west. The cover comes round from where the listener's real sun stands, or at night the moon if it is out, in
+    its phase; else from under the horizon. It lands as a sleeve, and goes back the same way. Its shadow falls away from the sun.
+  - No cover, or one under 128 px, is the map. A tap on the cover closes the screensaver. A press just as they change does nothing. Tab or an
+    arrow brings the map back at once, and it stays while the keyboard is among the faces.
+- **Weather, as the old games had it** (25 Dec 2026): "I also like those older game animation styles, which its leaves or snow falling in such a way
+  its not obvious its looping". Three sheets, near ones larger and faster, every bit with a time of its own in prime seconds, so they do not line up
+  again (`Weather.tsx`). "In the background of most things": it lies on the sunburst, behind the map, the faces, the cover and
+  every word, and is there only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
+  winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
+- All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
+  cover and the map just swap.
+- Not done, on purpose: real night crossing the map, with faces that doze. Another session was changing the map that day.
 - From the sweep: the faces keep their size in pixels, as the map's chips do, and the show line is the
   strip's short one.
 - From the sweep: under "reduce motion" the ticker stands still, and on an upright phone it puts the
@@ -604,6 +640,17 @@ The same page, where there is no house.
 - **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
   Music or HTTPS. More has a Status row where the Mac has the streamers.
+
+## 19. Stick figures on the deck (#277)
+
+- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), not built yet: "I
+  like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are
+  loitering". B is one who points at a station, and only a press on the key tunes; C is a small crew on the strip and the
+  Last 10 key.
+- Asked for on 25 Dec 2026, drawn and not picked ([`npc.html`](drawings/277-stick-figures/README.md)): one of them as a
+  character with a mind of their own, a map of `z-index` layers, figures on the screensaver, and a character "a mix between
+  the little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are
+  doing anything or have a mind of their own". They stay On Air's own: nothing is copied from either film.
 
 ## How it is being built
 

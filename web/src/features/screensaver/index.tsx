@@ -6,11 +6,14 @@
 // It is also what a TV shows while a phone casts to it (`src/tv`, #334): there is nothing to press
 // there, so it takes no keys and has no way back.
 //
+// A new song brings its cover up in the map's place for a while (Sleeve.tsx). While a station plays, the season
+// goes by behind it all (Weather.tsx).
+//
 // Any touch or key goes back to where the listener was, and that first touch does nothing else.
 // A tap on a station's face, or on the words in the ticker, is the exception: it tunes that station
 // and the screensaver stays. So a keyboard can reach the faces too, Tab and the arrows move between
 // them (and the back key) without leaving, and Enter or Space presses the one in focus.
-import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react';
+import { type MouseEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   dayLabel,
   deviceWord,
@@ -18,18 +21,21 @@ import {
   type StationRow,
   safeHref,
   sounds,
-  soundWord,
   UNREACHABLE,
   useServerClock,
 } from '../../api';
 import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
+import { coverOf } from '../strip/cover';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
+import { type Pace, type Turns, useTurns } from './Sleeve';
 import './screensaver.css';
 import { Stage } from './Stage';
+import { skyAt } from './sky';
 import { Ticker } from './Ticker';
 import { DRIFT, TV_DRIFT, useDeviceClock, useDrift, useWakeLock } from './timers';
+import { Weather } from './Weather';
 import { behind, ringStyle, tickerItems, titleSize } from './words';
 
 export { IDLE_MS, ScreensaverWatch } from './idle';
@@ -74,6 +80,8 @@ export interface ScreensaverProps {
   preview?: boolean;
   /** Hold everything that moves. Default: follow "reduce motion". */
   still?: boolean;
+  /** The bench: the cover up for good or in quick turns, under the sky of another moment. */
+  pace?: Pace & { at?: number };
 }
 
 /** Where the back key says it goes. */
@@ -105,10 +113,23 @@ function goBack(): void {
 }
 
 /** Takes over touches and keys for as long as the screensaver shows. */
-function useLeaving(preview: boolean) {
+function useLeaving(preview: boolean, turns: Turns) {
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number; at: number } | null>(null);
   const left = useRef(false);
+  /** When the last press began: it is gone from `down` by the time of the click. */
+  const pressed = useRef(0);
+
+  // A press meant for a face or for the cover, just as the two change places, would tune a station
+  // nobody chose or close the screen on somebody choosing one. It does nothing.
+  const tooSoon = (at: number, target: EventTarget) =>
+    at >= turns.unsure.current.from &&
+    at < turns.unsure.current.until &&
+    (target as Element).closest('.saver-back, .saver-ticker') === null;
+
+  // Read when a key comes, not a reason to take the focus again.
+  const mapAway = useRef(turns);
+  mapAway.current = turns;
 
   const leave = useCallback(() => {
     if (preview || left.current) return;
@@ -129,6 +150,7 @@ function useLeaving(preview: boolean) {
       if (!browsers && step !== undefined && root.current) {
         event.preventDefault();
         event.stopPropagation();
+        if (mapAway.current.up) mapAway.current.toMap();
         moveFocus(root.current, step);
         return;
       }
@@ -152,6 +174,9 @@ function useLeaving(preview: boolean) {
 
   return {
     ref: root,
+    onClickCapture: (event: MouseEvent) => {
+      if (event.detail > 0 && tooSoon(pressed.current, event.target)) event.stopPropagation();
+    },
     // It goes on the click, not on the touch going down: then nothing is left of the tap to land
     // on whatever is underneath.
     onClick: (event: MouseEvent) => {
@@ -160,7 +185,8 @@ function useLeaving(preview: boolean) {
       leave();
     },
     onPointerDown: (event: PointerEvent) => {
-      down.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+      pressed.current = Date.now();
+      down.current = { x: event.clientX, y: event.clientY, at: pressed.current };
     },
     // A swipe or a long press makes no click.
     onPointerUp: (event: PointerEvent) => {
@@ -189,7 +215,7 @@ function Pill({ row }: { row: StationRow }) {
   );
 }
 
-export default function Screensaver({ preview = false, still, tv }: ScreensaverProps) {
+export default function Screensaver({ preview = false, still, tv, pace }: ScreensaverProps) {
   const reduced = useReducedMotion();
   const held = still ?? reduced;
   /** Somebody may touch it or press a key. */
@@ -199,7 +225,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
     stations,
     playing: latched,
     mode,
-    place,
     switching,
     listener,
     ready,
@@ -221,7 +246,6 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
     };
   }, [inHand, x, y]);
   useWakeLock(inHand);
-  const leaving = useLeaving(!inHand);
 
   // A station waiting for its first tap (#297) is not on this screen's stage.
   // Nor, on a TV that has something else to say, is one that is held without a sound.
@@ -229,7 +253,10 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const to = tv ? 'TV' : soundWord(place);
+  const turns = useTurns(coverOf(onNow), onNow?.slot ?? null, pace);
+  const skyTime = pace?.at ?? deviceNow;
+  const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
+  const leaving = useLeaving(!inHand, turns);
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -300,9 +327,11 @@ export default function Screensaver({ preview = false, still, tv }: ScreensaverP
           focus={focus}
           tuning={tuned !== null}
           listener={listener}
-          to={to}
           still={held}
           busy={mode === 'house' && switching !== null}
+          turns={turns}
+          sky={sky}
+          weather={onNow && !held ? <Weather sky={sky} /> : null}
           onTune={tune}
         />
 

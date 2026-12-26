@@ -1,9 +1,15 @@
 # Station stories (#321)
 
-> **Where it stands:** drawn on 24 Dec 2026, **not picked**. None of these is built. The two texts are in
-> [`docs/station-stories/`](../../../station-stories/README.md), for Miles to read first.
+> **Where it stands:** drawn on 24 Dec 2026; **Miles picked A, the Last 10 paper** (25 Dec 2026), and it is
+> built (`web/src/features/last10/`), on the Mac's page only while he reads the texts in
+> [`docs/station-stories/`](../../../station-stories/README.md). The built page's own words are in plain
+> letters (the pen rule, #242), where the drawing shows a mock serif.
 >
 > Issue [#321](https://github.com/macamp0328/wiim-radio/issues/321).
+
+As built, at 427 px and on a desktop, with sample songs:
+
+<img src="img/built-427-songs.jpg" width="260" alt="The built Last 10 of WFMU with its line to choose by."> <img src="img/built-427-story.jpg" width="260" alt="The built paper turned over to WFMU's story."> <img src="img/built-desktop-story.jpg" width="520" alt="On a desktop: the story in the right column, the deck in use beside it.">
 
 Pictures only: there is no `page.html` to touch here.
 
