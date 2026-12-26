@@ -681,19 +681,22 @@ def visible(text: str) -> str:
     return _NEVER_DRAWN.sub("", text)
 
 
-def words(text: str) -> list:
+def words(text: str, every: bool = False) -> list:
     """Lower-case words with accents, bracketed extras and "feat. X" credits removed.
-    Two spellings of one song come out the same, which is also how the song log spots a repeat."""
+    Two spellings of one song come out the same, which is also how the song log spots a repeat.
+    `every` keeps "the", "a" and "and", and takes "&" for "and"."""
     text = unicodedata.normalize("NFKD", text or "").lower()
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"[(\[].*?[)\]]", " ", text)
     text = re.split(r"\b(?:feat|ft|featuring)\b", text)[0]
+    if every:
+        return re.findall(r"\w+", text.replace("&", " and "))
     return [w for w in re.findall(r"\w+", text) if w not in _FILLER]
 
 
-def _song(title: str) -> str:
+def _song(title: str, every: bool = False) -> str:
     """A title with its extras gone: brackets, credits and a " - Remastered 2011" tail."""
-    return "".join(words((title or "").split(" - ")[0]))
+    return "".join(words((title or "").split(" - ")[0], every))
 
 
 def _itunes_match(data: dict, artist: str, title: str) -> Optional[dict]:
@@ -751,11 +754,12 @@ _CUTS: Dict[str, Optional[Tuple[str, str]]] = {}      # each such line: its titl
 
 def names_song(data: dict, artist: str, title: str) -> bool:
     """Does a search result have this whole title, by an artist whose first word is in `artist`? The first
-    word, so that the end of a name cut in two ("Ne-Yo") does not pass for the artist."""
-    ours, wanted = set(words(artist)), _song(title)
+    word, so that the end of a name cut in two ("Ne-Yo") does not pass for the artist. Every word counts,
+    "a" and "the" too: a name may begin with one ("a-ha", "The-Dream"), and its cut must not pass."""
+    ours, wanted = set(words(artist, every=True)), _song(title, every=True)
     for r in data.get("results") or []:
-        theirs = words(r.get("artistName") or "")
-        if wanted and theirs and theirs[0] in ours and _song(r.get("trackName") or "") == wanted:
+        theirs = words(r.get("artistName") or "", every=True)
+        if wanted and theirs and theirs[0] in ours and _song(r.get("trackName") or "", every=True) == wanted:
             return True
     return False
 

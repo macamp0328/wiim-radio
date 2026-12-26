@@ -308,7 +308,7 @@ def words(text: Optional[str]) -> frozenset:
 def stream_song(st: Station, text: str, shows: List[set]) -> Optional[dict]:
     """The song a stream's title names, or None for talk, a break, a show's name or nothing. A title
     that says "Song by Artist" is read so whatever the station's order, and The Current's is cut as
-    On Air cuts it. A station naming itself or its web site ("Listen at kutx.org - https://...") is
+    On Air cuts it, but that a line with two hyphens or more stays whole here: nobody asks Apple. A station naming itself or its web site ("Listen at kutx.org - https://...") is
     not a song."""
     if "http" in text or "www." in text.lower():
         return None

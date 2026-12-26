@@ -231,7 +231,10 @@ class HyphenatedLineTests(unittest.TestCase):
                 ("Anti-Hero-Taylor Swift", ("Anti-Hero", "Taylor Swift"), "Anti-Hero", "Taylor Swift"),
                 ("So Sick-Ne-Yo", ("So Sick", "Ne-Yo"), "So Sick", "Ne-Yo"),
                 ("Big Pimpin'-Jay-Z", ("Big Pimpin' (feat. UGK)", "JAŸ-Z"), "Big Pimpin'", "Jay-Z"),
-                ("Song - Live-Ne-Yo", ("Song", "Ne-Yo"), "Song - Live", "Ne-Yo")):
+                ("Song - Live-Ne-Yo", ("Song", "Ne-Yo"), "Song - Live", "Ne-Yo"),
+                ("Take On Me-A-Ha", ("Take On Me", "a-ha"), "Take On Me", "A-Ha"),
+                ("Falsetto-The-Dream", ("Falsetto", "The-Dream"), "Falsetto", "The-Dream"),
+                ("Rock and Roll-Jay-Z", ("Rock & Roll", "Jay-Z"), "Rock and Roll", "Jay-Z")):
             with self.apple(result):
                 self.assertEqual(np.cut_where_known({"title": text}), {"title": title, "artist": artist}, text)
 
