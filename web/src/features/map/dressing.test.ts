@@ -11,13 +11,16 @@ import { wideFor } from './measure';
 
 const set = sampleSet('house');
 const HOME = set.now.listener ?? null;
-// The Drop joined after the sample was recorded (24 Dec 2026): its place as onair/stations.py has it.
-const SITES: Site[] = [
+// A station goes by its slot number, as on the page: `layAtlas` breaks ties by it, and two stations
+// stand in one place (WXYC and WUNC). The Drop joined after the sample was recorded (24 Dec 2026):
+// its slot and place as onair/stations.py has them.
+const LINEUP = [
   ...set.now.stations.flatMap((s) =>
-    s.look ? [{ id: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
+    s.look ? [{ id: String(s.slot), name: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
   ),
-  { id: 'The Drop 104.7', lat: 39.74, lon: -104.99 },
+  { id: '18', name: 'The Drop 104.7', lat: 39.74, lon: -104.99 },
 ];
+const SITES: Site[] = LINEUP.map(({ id, lat, lon }) => ({ id, lat, lon }));
 
 const clash = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -36,23 +39,23 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
   const { pins, height } = mapFor(wideFor(wide));
   const px = wide / wideFor(wide);
   // In the stations' own order, as the page hands them over: `dress` places one after another.
-  const chips: Chip[] = SITES.flatMap(({ id }) => {
+  const chips: (Chip & { name: string })[] = LINEUP.flatMap(({ id, name }) => {
     const chip = pins.get(id)?.chip;
     if (!chip) return [];
     const at = { x: chip.x * px, y: chip.y * px };
-    return [{ id, ...at, big: id === onAir, mark: stationMark(id), count }];
+    return [{ id, name, ...at, big: id === onAir, mark: stationMark(name), count }];
   });
   const dressed = dress(chips, { left: -3, top: -3, right: wide + 3, bottom: height * px + 3 }, [
     { left: 0, top: height * px - KEY_ROOM.height, right: KEY_ROOM.width, bottom: height * px },
   ]);
   const words = chips.flatMap((c) => {
     const d = dressed.get(c.id);
-    const tag = { of: c.id, what: 'name', box: tagBox(c, d?.shift ?? 0) };
+    const tag = { of: c.name, what: 'name', box: tagBox(c, d?.shift ?? 0) };
     if (!d?.number) return [tag];
     const { x, y } = d.number;
     const left = c.x + x;
     const box = { left, top: c.y + y, right: left + numberWide(count ?? 0), bottom: c.y + y + 15 };
-    return [tag, { of: c.id, what: 'number', box }];
+    return [tag, { of: c.name, what: 'number', box }];
   });
   const bad: string[] = [];
   // The Screensaver key lies over everything in its corner.
@@ -63,7 +66,7 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
       if (clash(a.box, b.box)) bad.push(`${a.of}'s ${a.what} on ${b.of}'s ${b.what}`);
     }
     for (const c of chips) {
-      if (c.id !== a.of && clash(a.box, eyesBox(c))) bad.push(`${a.of}'s ${a.what} on ${c.id}`);
+      if (c.name !== a.of && clash(a.box, eyesBox(c))) bad.push(`${a.of}'s ${a.what} on ${c.name}`);
     }
   });
   return bad;
@@ -79,7 +82,9 @@ describe('no name is covered (#365)', () => {
   });
 
   it.each(WIDTHS)('with the drawing %i px wide, whichever station is on air', (wide) => {
-    const all = SITES.flatMap(({ id }) => covered(wide, id, null).map((bad) => `${id} on: ${bad}`));
+    const all = LINEUP.flatMap(({ id, name }) =>
+      covered(wide, id, null).map((bad) => `${name} on: ${bad}`),
+    );
     expect(all).toEqual([]);
   });
 
