@@ -1,11 +1,20 @@
-// The creatures' stage: a layer over the page, and one behind the station keys. It looks at the deck
-// as it is drawn (the tray, the keys, the strip). Whenever the deck moves under them they duck, and
-// pop up near where they were when it is still, one after another (Miles, 26 Dec 2026).
+// The creatures' stage: a layer over the page, and two that lie among the station keys and scroll with
+// them, one in front and one behind. It looks at the deck as it is drawn (the tray, the keys, the strip).
+// They live on it (Miles, 26 Dec 2026): when the keys scroll they ride along. When the deck itself
+// changes under them they duck, and pop up near where they were, one after another.
 import { DUCK_MS } from './actor';
-import { CREW, gather, type Member, type Night } from './cast';
+import { CREW, gather, type Member, type Night, nearest } from './cast';
 import { GANG, type Together, UNASKED } from './gang';
 import { askedToday, noteAsked, played } from './memory';
-import { LIVE, type Platform, type Point, platforms, type World, wholeKeys } from './world';
+import {
+  type Layer,
+  LIVE,
+  type Platform,
+  type Point,
+  platforms,
+  type World,
+  wholeKeys,
+} from './world';
 
 /** The one with headphones asks about a station once the page has been up this long. */
 const ASK_AFTER_MS = 8000;
@@ -13,17 +22,30 @@ const ASK_AFTER_MS = 8000;
 const ASK_FOR_MS = 45_000;
 /** How long the deck must be still before they come back. */
 const SETTLE_MS = 700;
+/** The keys have come to rest when they have not scrolled for this long. */
+const ROLLED_MS = 160;
+/** Scrolled this far at once, up go their arms. */
+const WHEE = 24;
+/**
+ * A finger on a key for this long is slower than most taps, and the paper of its last songs is on its
+ * way out (last10/slip.ts), in front of whoever stands there.
+ */
+const PAPER_MS = 180;
+/** And for this long it is a hold for sure, not a tap or the start of a scroll. */
+const HELD_MS = 260;
+/** How long a tap goes on moving things: the key, and the sliver of paper it shows. */
+const TAPPED_MS = 700;
 /** They come up one after another, this far apart. */
 const APART_MS = 60;
 /** They do something unasked again and again, each time after a new wait somewhere between these. */
 const UNASKED_MIN_MS = 30_000;
 const UNASKED_MAX_MS = 120_000;
 
-/** The station asked about, if one is being asked: it outlasts a scroll, which takes them all off. */
+/** The station asked about, if one is being asked: it outlasts the deck changing, which takes them all off. */
 let asking: { name: string; until: number } | null = null;
 /** What played when they last looked, so that they turn to a change they were away for. */
 let heard: string | null | undefined;
-/** When the next unasked thing is due: it outlasts a scroll, which takes them all off. */
+/** When the next unasked thing is due: it outlasts that too. */
 let unaskedAt: number | null = null;
 
 /** As if the page had just opened (tests). */
@@ -33,8 +55,10 @@ export function forgetVisit(): void {
   unaskedAt = null;
 }
 
-/** A cover taped over the page, the paper of Last 10 out of its key or in flight, or "Try again". */
-const IN_THE_WAY = '.taped, .slip-layer, .player-gone';
+/** A cover taped over the page, or "Try again". */
+const IN_THE_WAY = '.taped, .player-gone';
+/** The paper of Last 10 out of its key, or in flight. */
+const PAPER = '.slip-layer:not([hidden])';
 
 export interface StageOptions {
   /** Reduce motion: they stand and sit, and nothing moves. */
@@ -45,9 +69,18 @@ export interface StageOptions {
 
 export function stage(front: HTMLElement, options: StageOptions): () => void {
   const { still, askAfterMs = ASK_AFTER_MS, count = CREW } = options;
-  const behind = document.createElement('div');
-  behind.className = 'figures figures-behind';
-  behind.setAttribute('aria-hidden', 'true');
+  // In the list of keys, so that the browser itself moves them with the keys.
+  const among = (className: string) => {
+    const el = document.createElement('li');
+    el.className = `figures figures-tray ${className}`;
+    el.setAttribute('aria-hidden', 'true');
+    return el;
+  };
+  const layers: Record<Layer, HTMLElement> = {
+    front,
+    tray: among('figures-on'),
+    behind: among('figures-behind'),
+  };
   const grid = () => document.querySelector<HTMLElement>('.keys-grid');
   const strip = () => document.querySelector('.shell-strip .strip');
   const born = Date.now();
@@ -58,6 +91,9 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   /** Where each was when it was taken off. */
   let before = new Map<string, { id: string; t: number; at: Point | null }>();
   let pressed = false;
+  /** Under a finger for longer than a tap: the paper comes. */
+  let held = false;
+  let lifted = 0;
   let sizes = '';
   let wasLive = false;
   /** Raised by each thing they do together, which drops the one before. */
@@ -66,7 +102,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
 
   const world: World = {
     platforms,
-    host: (depth) => (depth === 'front' ? front : behind),
+    host: (layer) => layers[layer],
     live: () => document.querySelector(LIVE) !== null,
     playing: () => {
       const key =
@@ -92,11 +128,19 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     gathered++;
     together = false;
     for (const { who } of members) {
-      who.halt();
       who.graceful = false;
-      who.getUp();
-      who.stick();
+      hold(who);
     }
+  };
+
+  /** It leaves off what it was at. In the middle of a jump it comes down on the nearest ledge. */
+  const hold = (who: Member['who']) => {
+    const { down } = who;
+    who.halt();
+    who.getUp();
+    who.stick();
+    // It was behind its ledge, on its way to another or making room: up again, and not from one frame to the next.
+    if (down && !hidden) who.popUp();
   };
 
   const popUp = () => {
@@ -141,12 +185,19 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   };
 
   let hidden = false;
+  /** The ones that made room for the paper of the key they stand on. */
+  const ducked = new Set<Member['who']>();
+  const inTheWay = () =>
+    held ||
+    document.querySelector(IN_THE_WAY) !== null ||
+    // The sliver that a tap brings out is no paper to run from.
+    (!pressed && Date.now() - lifted > TAPPED_MS && document.querySelector(PAPER) !== null);
   /**
    * Under a finger or a cover they duck and stop: a browser cannot run an animation by itself on
    * something that is not shown, and nobody would see it. Says whether anything changed.
    */
   const putAway = (away: boolean) => {
-    for (const layer of [front, behind]) layer.toggleAttribute('data-away', away);
+    for (const layer of Object.values(layers)) layer.toggleAttribute('data-away', away);
     if (away === hidden) return false;
     hidden = away;
     if (!still) {
@@ -183,9 +234,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       }
       // The others go back to their own; this one has its hop first.
       if (together) carryOn(who);
-      who.halt();
-      who.getUp();
-      who.stick();
+      hold(who);
       void (async () => {
         await who.wait(who.arrival);
         await who.hop(26);
@@ -265,9 +314,14 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     together = false;
     for (const { who } of members) who.remove();
     members = [];
+    ducked.clear();
+    clearTimeout(rolled);
+    rolling = false;
+    riding.clear();
     clearTimeout(leaving);
     leaving = undefined;
-    behind.remove();
+    layers.tray.remove();
+    layers.behind.remove();
   };
 
   const build = () => {
@@ -276,8 +330,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     if (!tray || document.hidden) return;
     sizes = shape();
     wasLive = world.live();
-    // Just before the list of keys, so that the keys are painted over it.
-    tray.before(behind);
+    tray.append(layers.behind, layers.tray);
     members = gather(world, night, count);
     // Built under a finger or a cover, they wait to be seen.
     hidden = front.hasAttribute('data-away');
@@ -293,6 +346,9 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   };
   /** The deck moves: they duck, are taken off, and come back when it is still. */
   const again = () => {
+    clearTimeout(rolled);
+    rolling = false;
+    riding.clear();
     if (still || !members.length) takeOff();
     else if (!leaving) {
       duck();
@@ -300,6 +356,72 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       leaving = setTimeout(takeOff, DUCK_MS);
     }
     soon();
+  };
+
+  // ---- the keys scroll ----
+
+  let rolling = false;
+  let rolled: ReturnType<typeof setTimeout> | undefined;
+  let rolledFrom = 0;
+  let frame = 0;
+  let followUntil = 0;
+
+  /** A key that is pressed, or comes in at the tray's foot, moves by itself too: they stay on it, frame by frame. */
+  const follow = (ms: number) => {
+    followUntil = Math.max(followUntil, performance.now() + ms);
+    if (frame) return;
+    const step = () => {
+      for (const { who } of members) if (who.rides && !who.moving) who.stick();
+      frame = performance.now() < followUntil ? requestAnimationFrame(step) : 0;
+    };
+    frame = requestAnimationFrame(step);
+  };
+
+  const riding = new Set<Member['who']>();
+  const roll = () => {
+    const tray = grid();
+    if (!tray || !members.length || leaving) return;
+    if (!rolling) {
+      rolling = true;
+      rolledFrom = tray.scrollTop;
+      // What they do together is off. Those on the strip and on Last 10 get on with their own.
+      if (together) {
+        drop();
+        for (const { who } of members) if (!who.rides) who.job?.();
+      }
+    }
+    const whee = Math.abs(tray.scrollTop - rolledFrom) > WHEE;
+    for (const { who } of members) {
+      if (still) continue;
+      if (!riding.has(who)) {
+        if (!who.rides && !who.crossing) continue;
+        hold(who);
+        riding.add(who);
+      }
+      if (whee && who.now !== 'up') who.pose('up');
+    }
+    follow(ROLLED_MS);
+    clearTimeout(rolled);
+    rolled = setTimeout(rest, ROLLED_MS);
+  };
+
+  /** It has come to rest: on with their own, which for one that was carried off is coming back first. */
+  const rest = () => {
+    rolling = false;
+    for (const { who } of members) {
+      if (still) {
+        if (who.rides && !who.plat.look()) {
+          const { depth } = who.plat;
+          const plat = nearest(who, (p) => p.depth === depth && p.kind !== 'bottom');
+          if (plat) void who.turnUp(plat, who.t);
+        }
+      } else if (riding.has(who)) {
+        who.getUp();
+        who.stick();
+        if (!hidden) who.job?.();
+      }
+    }
+    riding.clear();
   };
 
   /** A station on show that could be asked about now. */
@@ -367,8 +489,8 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
 
   // A few times a second: is something in the way, has the deck changed, has a thing's time come.
   const look = setInterval(() => {
-    if (leaving) return;
-    const away = pressed || document.querySelector(IN_THE_WAY) !== null;
+    if (leaving || rolling) return;
+    const away = inTheWay();
     // Just back, their jobs have only now started: anything new waits for the next look.
     if (putAway(away) || away || document.hidden) return;
     if (changed()) return again();
@@ -379,8 +501,8 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       // Stop: everyone drops what they are doing at once, and settles where they are.
       if (!live && !still) carryOn();
     }
-    // A key that goes down takes whoever stands on it along.
-    for (const { who } of members) if (!who.moving) who.ride();
+    // A key that goes down takes whoever stands on it along, for as long as it moves.
+    for (const { who } of members) if (!who.moving && who.ride()) follow(TAPPED_MS);
     const playing = world.playing();
     const switched = heard !== undefined && playing !== null && playing !== heard;
     heard = playing;
@@ -389,29 +511,74 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     else unbidden();
   }, 250);
 
-  // A finger on a station key: the paper of its last songs may come out right where they walk.
+  // A finger on a station key. A tap or a scroll sends nobody away: whoever stands there goes down
+  // with the key. When it stays, the paper of its last songs comes out: first the one on that key
+  // makes room, and then, since the paper will cover the deck, all of them.
   let lift: ReturnType<typeof setTimeout> | undefined;
+  let paper: ReturnType<typeof setTimeout> | undefined;
+  let heldFor: ReturnType<typeof setTimeout> | undefined;
   const down = (event: Event) => {
     const target = event.target as Element;
     // Eyes go to wherever a finger lands.
     if (!still && world.live() && !target.closest?.('.fig-hit')) {
       for (const { who } of members) who.look((event as PointerEvent).clientX);
     }
-    if (!target.closest?.('.stkey')) return;
+    const key = target.closest?.('.stkey');
+    if (!key) return;
     clearTimeout(lift);
+    letGo();
     pressed = true;
-    putAway(true);
+    follow(TAPPED_MS);
+    paper = setTimeout(() => {
+      for (const { who } of members) {
+        if (still || who.plat.key !== key) continue;
+        who.duck();
+        ducked.add(who);
+      }
+    }, PAPER_MS);
+    heldFor = setTimeout(() => {
+      held = true;
+      putAway(true);
+    }, HELD_MS);
+  };
+  const letGo = () => {
+    clearTimeout(paper);
+    clearTimeout(heldFor);
   };
   const up = () => {
     if (!pressed) return;
+    letGo();
+    pressed = false;
+    lifted = Date.now();
+    follow(TAPPED_MS);
     clearTimeout(lift);
-    lift = setTimeout(() => {
-      pressed = false;
-      putAway(document.querySelector(IN_THE_WAY) !== null);
-    }, SETTLE_MS);
+    lift = setTimeout(back, SETTLE_MS);
+  };
+  /** The finger is gone, and so is what it brought. */
+  const back = () => {
+    held = false;
+    const own = [...ducked];
+    ducked.clear();
+    if (putAway(inTheWay()) || hidden) return;
+    for (const who of own) {
+      if (!who.down) continue;
+      who.getUp();
+      who.stick();
+      who.popUp();
+      if (!riding.has(who)) who.job?.();
+    }
   };
   const scrolled = (event: Event) => {
-    if ((event.target as Element).classList?.contains('keys-grid')) again();
+    if (!(event.target as Element).classList?.contains('keys-grid')) return;
+    // It was no press: the finger came to scroll, and nobody needs to make room.
+    if (pressed || held || ducked.size) {
+      letGo();
+      clearTimeout(lift);
+      pressed = false;
+      lifted = Date.now();
+      back();
+    }
+    roll();
   };
   const seen = () => (document.hidden ? clear() : soon());
 
@@ -426,6 +593,9 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   return () => {
     clearInterval(look);
     clearTimeout(lift);
+    clearTimeout(rolled);
+    cancelAnimationFrame(frame);
+    letGo();
     clear();
     document.removeEventListener('pointerdown', down, true);
     document.removeEventListener('pointerup', up, true);

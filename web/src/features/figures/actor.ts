@@ -3,7 +3,7 @@
 // whatever it was in the middle of simply never goes on. It is never somewhere else on the next frame:
 // caught in the air it drops to the nearest ledge.
 import { frame, type Look, type Pose } from './draw';
-import { clearOfStop, near, type Platform, type Point, type World } from './world';
+import { clearOfStop, layerOf, near, type Platform, type Point, type World } from './world';
 
 const WALK = 40; // px a second, at size 1
 const RIDE_MS = 120;
@@ -94,6 +94,8 @@ export class Actor {
   graceful = false;
   /** Off its ledge, in the middle of a move: not to be put back on it until it settles. */
   moving = false;
+  /** On its way from one ledge to another. */
+  crossing = false;
   now: Pose = 'stand';
   private xy: Point = { x: 0, y: 0 };
   /** Coming down, or up again: neither is broken off by a `halt`. */
@@ -161,6 +163,7 @@ export class Actor {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];
     this.moving = false;
+    this.crossing = false;
     for (const animation of this.el.getAnimations?.({ subtree: true }) ?? [])
       if (!but.includes(animation) && animation !== this.riding) animation.cancel();
   }
@@ -303,6 +306,22 @@ export class Actor {
     return r ? { x: r.x1 + (r.x2 - r.x1) * t, y: r.y } : null;
   }
 
+  /** Behind its ledge, and waiting to come up. */
+  get down(): boolean {
+    return this.ducked;
+  }
+
+  /** On a ledge that scrolls. */
+  get rides(): boolean {
+    return layerOf(this.plat) !== 'front';
+  }
+
+  /** Where it stands, in sight or gone with its key, in window pixels. */
+  private stands(): Point | null {
+    const r = this.plat.lies();
+    return r ? { x: r.x1 + (r.x2 - r.x1) * this.t, y: r.y } : null;
+  }
+
   /** Where it is drawn now, in window pixels. */
   get here(): Point {
     const host = (this.el.parentElement ?? this.world.host('front')).getBoundingClientRect();
@@ -319,26 +338,54 @@ export class Actor {
 
   /** Onto its ledge, or out of sight when the ledge is. */
   stick() {
-    const at = this.spot();
+    const at = this.stands();
     this.el.style.opacity = at ? '' : '0';
     this.shadow.style.opacity = this.plat.depth === 'behind' ? '0' : '';
-    if (at) this.put(this.world.host(this.plat.depth), { x: at.x, y: at.y - this.lift });
-    else if (!this.el.parentNode) this.world.host(this.plat.depth).append(this.el);
+    const host = this.world.host(layerOf(this.plat));
+    if (at) this.put(host, { x: at.x, y: at.y - this.lift });
+    else if (!this.el.parentNode) host.append(this.el);
     this.tappable(at !== null && (this.plat.kind === 'key' || this.plat.kind === 'strip'));
   }
 
   /** Along with a ledge that moves. It is looked at a few times a second, so it glides from look to look. */
-  ride() {
+  ride(): boolean {
     const [was, host] = [this.xy, this.el.parentNode];
     this.stick();
     const far = Math.hypot(this.xy.x - was.x, this.xy.y - was.y);
     // Further than a key goes, it is another place, and not a ride there.
-    if (far < 1 || far > 20 || host !== this.el.parentNode || this.arriving.length) return;
-    if (this.world.still) return;
-    this.riding = this.el.animate?.([{ transform: place(was) }, { transform: place(this.xy) }], {
+    if (far < 1 || far > 20 || host !== this.el.parentNode || this.arriving.length) return false;
+    if (this.world.still) return false;
+    // What is left of the way, on top of where it stands: the ledge may still be moving.
+    const left = place({ x: was.x - this.xy.x, y: was.y - this.xy.y });
+    this.riding = this.el.animate?.([{ transform: left }, { transform: place({ x: 0, y: 0 }) }], {
       duration: RIDE_MS,
       easing: 'ease-out',
+      composite: 'add',
     });
+    return true;
+  }
+
+  /** Down where it is, if anybody sees it there, and up on another ledge. */
+  async turnUp(plat: Platform, t: number) {
+    if (!this.world.still && this.inSight()) {
+      this.duck();
+      await this.wait(DUCK_MS);
+    }
+    this.plat = plat;
+    this.t = t;
+    this.getUp();
+    this.stick();
+    if (this.world.still) return;
+    this.popUp();
+    await this.wait(this.arrival);
+  }
+
+  /** Some of it shows: it may stand on a key that is half out of the tray. */
+  private inSight(): boolean {
+    const { y } = this.here;
+    const tray = document.querySelector('.keys-grid')?.getBoundingClientRect();
+    if (layerOf(this.plat) === 'front' || !tray) return this.el.style.opacity !== '0';
+    return y > tray.top + 2 && y - 40 * this.size < tray.bottom;
   }
 
   private tappable(on: boolean) {
@@ -369,6 +416,7 @@ export class Actor {
   /** The move is over: on its ledge again. */
   settle() {
     this.moving = false;
+    this.crossing = false;
     this.stick();
   }
 
@@ -431,6 +479,7 @@ export class Actor {
     const from = this.spot();
     const to = this.spot(next, t);
     if (!from || !to || !clearOfStop(from, to)) return;
+    this.crossing = true;
     this.face(to.x - from.x || this.dir);
     const rise = from.y - to.y;
     const front = this.world.host('front');

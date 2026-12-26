@@ -9,6 +9,16 @@ export interface Point {
 /** In front of everything, or behind the station keys, where only a head shows in the gaps. */
 export type Depth = 'front' | 'behind';
 
+/** Where it is drawn: over the page, or among the keys, where it goes with them as they scroll. */
+export type Layer = Depth | 'tray';
+export const layerOf = (p: Platform): Layer => (p.kind === 'key' ? 'tray' : p.depth);
+
+export interface Ledge {
+  x1: number;
+  x2: number;
+  y: number;
+}
+
 export interface Platform {
   id: string;
   depth: Depth;
@@ -18,12 +28,14 @@ export interface Platform {
   /** A station key, which gives under a landing. */
   key?: HTMLElement;
   /** Where its top is now, in window pixels, or null when it is out of sight. Asked each time. */
-  look(): { x1: number; x2: number; y: number } | null;
+  look(): Ledge | null;
+  /** The same for one that has gone out of sight with its key, or half: what stands on it is still there. */
+  lies(): Ledge | null;
 }
 
 export interface World {
   platforms(): Platform[];
-  host(depth: Depth): HTMLElement;
+  host(layer: Layer): HTMLElement;
   /** Something is playing or tuning in. */
   live(): boolean;
   /** The platform of the station that plays. */
@@ -88,22 +100,27 @@ export function platforms(): Platform[] {
       key,
       look: () =>
         inTray(tray, key.getBoundingClientRect().top) ? edge(key, left, right, 2) : null,
+      lies: () => edge(key, left, right, 2),
     });
   }
   rows.forEach(({ keys }, row) => {
+    const lies = () => {
+      const first = keys[0]?.getBoundingClientRect();
+      const last = keys[keys.length - 1]?.getBoundingClientRect();
+      if (!first?.width || !last) return null;
+      // The feet are hidden by the keys, and the head stands in the gap over them.
+      return { x1: first.left + 14, x2: last.right - 14, y: Math.min(first.top, last.top) + 16 };
+    };
     all.push({
       id: `behind${row}`,
       depth: 'behind',
       kind: 'behind',
       row,
       look: () => {
-        const first = keys[0]?.getBoundingClientRect();
-        const last = keys[keys.length - 1]?.getBoundingClientRect();
-        if (!first || !last) return null;
-        // The feet are hidden by the keys, and the head stands in the gap over them.
-        const y = Math.min(first.top, last.top) + 16;
-        return inTray(tray, y - 16) ? { x1: first.left + 14, x2: last.right - 14, y } : null;
+        const at = lies();
+        return at && inTray(tray, at.y - 16) ? at : null;
       },
+      lies,
     });
   });
   const flat = (
@@ -114,12 +131,9 @@ export function platforms(): Platform[] {
     room = 0,
   ) => {
     if (!el) return;
-    all.push({
-      id,
-      depth: 'front',
-      kind,
-      look: () => (el.getBoundingClientRect().height > room ? edge(el, left, right, down) : null),
-    });
+    const look = () =>
+      el.getBoundingClientRect().height > room ? edge(el, left, right, down) : null;
+    all.push({ id, depth: 'front', kind, look, lies: look });
   };
   flat('rim', 'rim', document.querySelector('[data-slot="keys"]'), [160, 70, 4]);
   flat('strip', 'strip', document.querySelector('.shell-strip .strip'), [18, 18, 4], STRIP_ROOM);

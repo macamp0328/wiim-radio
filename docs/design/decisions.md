@@ -684,6 +684,11 @@ The same page, where there is no house.
 - How they get out of a finger's way, 26 Dec 2026: "Duck and pop up", over fading or staying. They sink behind the ledge
   they stand on, out of sight in 0.09 s (Last 10's paper starts to rise then), and come up near where they were once the
   deck is still, one after another. One that is called off in the air drops to the nearest ledge.
+- Then, the same day, about the scroll: "I don't like that we loose the little guys when scrolling. It makes that feel
+  less like little npc characters that live in the website". So they ride along on their keys, arms up, and those on the
+  strip and on Last 10 carry on with what they were doing. One carried out of sight pops up on the nearest ledge that
+  shows. A tap leaves them standing, too, and goes down with them. They still duck when a key is held, for its paper,
+  under a taped cover, and when the deck itself changes shape.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
 
 ## How it is being built
