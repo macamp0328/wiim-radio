@@ -195,6 +195,12 @@ def parse_icy_length(beside: str) -> Info:
     return _timing(None, clock_seconds(m.group(1)) if m else None)
 
 
+def parse_icy_picture(beside: str) -> Info:
+    """The picture out of a StreamUrl such as 'picture=https://example.org/m/29619a35.jpg' (The Drop)."""
+    m = re.search(r"(?:^|&)picture=(https://[^\s&]+)", beside)
+    return _cover(m.group(1)) if m else {}
+
+
 def _between_quotes(text: str) -> str:
     return text[1:-1].strip() if len(text) > 2 and text[0] == text[-1] == '"' else text
 
@@ -266,7 +272,12 @@ def fetch_icy(st: Station) -> Info:
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
         text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
     info = parse_icy(text, st.trait("stream_text_order"))
-    return {**info, **parse_icy_length(beside)} if info.get("artist") and st.trait("timing") == "length_only" else info
+    if not info.get("artist"):      # a show or a break: what stands beside it is not a song's
+        return info
+    length = parse_icy_length(beside) if st.trait("timing") == "length_only" else {}
+    # A picture nobody has set beside the real sleeves must not beat our own lookup, so only where that comes first.
+    picture = parse_icy_picture(beside) if st.trait("art_first") == "lookup" else {}
+    return {**info, **picture, **length}
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
@@ -420,6 +431,11 @@ _SHOW_WITH_HOST = re.compile(r"(.+ with (.+))-\2(?: \S+)?", re.IGNORECASE)
 # long too, and can hold a title of one word ("Future").
 _SHOW_WITH_BLURB = re.compile(r"(\S+ .+?)-(?=.{100})(?:.*\W)?\1(?:\W.*)?", re.IGNORECASE)
 
+# And by day: "Radiant Soul Express-DJ Bella Scratch", which has the very shape of a song and may come with a picture as
+# songs do. Only the host's name tells it, so each host The Drop's stream has named is listed: add one when a "song"
+# keeps coming back between others.
+_SHOW_BY_HOST = re.compile(r"(.+)-(DJ Bella Scratch|Indigo Jones|Mang-Yee Reverie)", re.IGNORECASE)
+
 
 def parse_current_stream(text: str) -> Info:
     """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
@@ -432,6 +448,9 @@ def parse_current_stream(text: str) -> Info:
     show = _SHOW_WITH_HOST.fullmatch(text) or _SHOW_WITH_BLURB.fullmatch(text)
     if show:
         return {"show": show.group(1).strip()}
+    by_host = _SHOW_BY_HOST.fullmatch(text.strip())
+    if by_host:
+        return {"show": f"{by_host[1].strip()} with {by_host[2]}"}
     if _SOCIAL_NAMES.fullmatch(text.strip()):
         return {}
     if text.count("-") != 1:

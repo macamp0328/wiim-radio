@@ -174,7 +174,7 @@
 .last10-choose {
   display: block;
   width: 100%;
-  min-height: var(--tap);
+  min-height: 66px; /* two lines of writing */
   margin: 0;
   padding: 9px 3px 7px 0;
   border: 0;
@@ -186,6 +186,11 @@
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* Before the answer: three lines, so that two or four move the songs by no more than one. */
+.last10-choose[aria-hidden] {
+  min-height: 90px;
 }
 
 .last10-more,

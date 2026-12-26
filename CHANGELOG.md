@@ -11,6 +11,19 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v183 (25 Dec 2026): The bottle is gone from the map
+
+- Changed: the message in a bottle off the Mac's map is gone. It held WFMU's and WWOZ's stories for now; they are on the back of their Last 10 with everyone else's (part of #321).
+
+## v182 (25 Dec 2026): The Drop's shows are no longer taken for songs
+
+- Fixed: "Radiant Soul Express" and "Off The Rails" show as The Drop's shows, with DJ Bella Scratch as the host, and stay out of its Last 10. The stream names them just as it names a song, so On Air goes by the host's name: a host it does not know yet is still taken for an artist. A line already in Last 10 stays until newer songs push it out (part of #410).
+- New: when On Air finds no cover of its own for a song on The Drop, the card has the picture the station sends, where there is one.
+
+## v181 (25 Dec 2026): A story for every station
+
+- New: on the Mac's page, all 18 stations have their line to choose by and their story on the back of Last 10. Still not on the public site: read them first, above all WFMT, WKCR, The Drop and Dave FM, which rest on the least (part of #321).
+
 ## v180 (25 Dec 2026): Ready for listeners outside the USA
 
 - New: on the public site, someone outside the USA whose station never starts is told "Not reaching you": the page cannot tell why, so try another station. They no longer get the antenna joke (#307).

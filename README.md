@@ -356,7 +356,7 @@ are listening to, newest first, with the time each one started. For any other st
 key for half a second. Close it with the X, a tap outside, Escape or Android's Back button; beside
 the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
-On the Mac's page, a station with a story has one line above its list ("More about WFMU"). Touch it and
+On the Mac's page, each station has one line to choose by above its list ("More about WFMU"). Touch it and
 the same paper turns over to who runs the station, what makes it sound like itself and where to give;
 **Back to the songs** turns it back. It never changes what is playing.
 
@@ -543,7 +543,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. |
-| MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none | See "Cover art" below. No sure match means no art. |
+| MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
 time and the length. The six read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP, The Drop) publish no start time, so
@@ -602,7 +602,8 @@ feeds give a song's length, and so on. An answer nobody has checked shows as "?"
 A station's own cover art is used (KEXP, WXYC, The Current and WXPN send it; WWOZ and KUTX have
 a field for it that was empty on every play looked at). 104.5 Dave FM sends it too, but once sent a
 tribute album's sleeve, so there On Air's own lookup comes first and the station's picture stands in
-where that finds nothing. Its card goes without a picture while we look, for a minute from when the
+where that finds nothing. The Drop's stream sends a picture too, not always the song's own sleeve, and is
+treated the same way. Their cards go without a picture while we look, for a minute from when the
 song was first heard at most. For any other song
 On Air looks the sleeve up by artist and title, preferring the album the feed names, in
 MusicBrainz and the Cover Art Archive, which are run by a non-profit. It happens after the song is
