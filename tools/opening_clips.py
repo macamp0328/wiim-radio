@@ -175,7 +175,8 @@ def repeated(a: bytes, b: bytes, least: int) -> int:
 
 
 def pair(one: bytes, two: bytes, one_elapsed: float, two_elapsed: float) -> Dict[str, object]:
-    """What two connections of one round say, in seconds of sound."""
+    """What two connections of one round say, in seconds of sound. The average bit rate stands for every
+    stretch, so for FLAC, whose rate moves with the music, the lengths are rough."""
     found = try_station.measure(one) or try_station.measure(two)
     if found is None:
         return {"unread": True}
@@ -208,7 +209,7 @@ def said(found: Dict[str, object]) -> str:
         out.append(f"extra ahead on the {'first' if extra > 0 else 'second'}, {abs(extra):.0f} s")
     if found["same"] < ENOUGH and not found["shared"]:
         out.append("no shared sound, so bursts and clips cannot be told apart")
-    return "; ".join(out) or f"clear ({found['shared']:.0f} s shared live, burst {found['lead_two']:.0f} s)"
+    return "; ".join(out) or f"clear ({found['shared']:.0f} s shared live, burst {max(0, found['lead_two']):.0f} s)"
 
 
 def compare(folder: Path, say: Callable[[str], None] = print) -> None:
