@@ -174,17 +174,19 @@ type Looks = Record<'translate' | 'rotate' | 'scale' | 'opacity' | 'borderRadius
  */
 function useTurnRound(orbit: RefObject<HTMLElement | null>, way: Way): void {
   const drawn = useRef(way);
-  const caught = useRef<{ arc: string; looks: Looks } | null>(null);
+  const caught = useRef<{ arc: string; looks: Looks; shade: string } | null>(null);
   const el = orbit.current;
   const sleeve = el?.firstElementChild;
   // Read as the change is drawn: once it is on the page, the way up is gone.
   if (drawn.current === 'up' && way === 'down' && el && sleeve) {
+    const moon = sleeve.querySelector('.saver-moon');
     const rises = sleeve.getAnimations?.().some((a) => a.playState === 'running');
     const { translate, rotate, scale, opacity, borderRadius } = getComputedStyle(sleeve);
     caught.current = rises
       ? {
           arc: getComputedStyle(el).translate,
           looks: { translate, rotate, scale, opacity, borderRadius },
+          shade: moon ? getComputedStyle(moon).opacity : '0',
         }
       : null;
   }
@@ -213,6 +215,9 @@ function useTurnRound(orbit: RefObject<HTMLElement | null>, way: Way): void {
         timing,
       ),
     ];
+    // It goes back to the moon it still was.
+    const moon = cover.querySelector('.saver-moon');
+    if (moon) flights.push(moon.animate({ opacity: [from.shade, from.shade] }, timing));
     box.dataset.turned = 'true'; // its own way down stays out of it
     return () => {
       for (const flight of flights) flight.cancel();

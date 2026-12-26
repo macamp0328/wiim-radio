@@ -199,6 +199,15 @@ const SOON = `(() => {
   const real = window.setTimeout;
   window.setTimeout = (run, ms, ...rest) => real(run, ms > 5000 && ms <= 10000 ? 1000 : ms, ...rest);
 })()`;
+/** It is nine on a winter night, with the moon out. */
+const NIGHT = `(() => {
+  const by = Date.parse('2026-12-20T21:00:00-05:00') - Date.now();
+  const Real = Date;
+  window.Date = class extends Real {
+    constructor(...of) { super(...(of.length ? of : [Real.now() + by])); }
+    static now() { return Real.now() + by; }
+  };
+})()`;
 /** The screensaver over the public site, with a station on. */
 async function saver(size, options = {}, from = onAir) {
   const tab = await from(size, options);
@@ -488,6 +497,25 @@ const SCENES = {
     same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
   },
 
+  'at night a cover sent back takes the shadow of the moon along': async (size) => {
+    const tab = await saver(size, { init: `${SPEAKER};${SOON};${NIGHT}` }, withCover);
+    await until(
+      tab,
+      'the cover to rise',
+      `Boolean(document.querySelector('.saver-orbit[data-way="up"]'))`,
+      15_000,
+    );
+    await wait(1200);
+    await watch(tab, '.saver-moon');
+    await tab.evaluate(
+      `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))`,
+    );
+    await wait(1500);
+    const seen = await frames(tab);
+    same(seen[0].parts['.saver-moon']?.shows > 0.5, 'no moon was out, so this says nothing');
+    clean(seen, 'the moon', '.saver-moon');
+  },
+
   "another station's new song leaves the ticker where it is": async (size) => {
     const tab = await saver(size, {
       init: `${SPEAKER};(() => {
@@ -582,6 +610,28 @@ const SCENES = {
     clean(seen, 'the sun', '.saver-sun');
     const least = await tab.evaluate('window.__least');
     same(least < 3, `the route had ${least.toFixed(0)}% to go when the station came`);
+  },
+
+  'when the station stops, the sun goes out where it had turned to': async (size) => {
+    const tab = await saver(size);
+    await tab.evaluate(`(() => {
+      const sun = document.querySelector('.saver-sun');
+      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 30_000; // a quarter round
+      window.__sun = [];
+      (function read() {
+        const { opacity, rotate } = getComputedStyle(sun);
+        window.__sun.push([Number(opacity), Number.parseFloat(rotate) || 0]);
+        requestAnimationFrame(read);
+      })();
+    })()`);
+    await wait(100);
+    await tab.evaluate(`document.querySelector('.corner-stop .bk-stop').click()`);
+    await until(tab, 'it to stop', `document.querySelector('.saver').dataset.state === 'stopped'`);
+    await wait(600);
+    const sun = await tab.evaluate('window.__sun');
+    same(Math.min(...sun.map(([o]) => o)) < 0.1, 'the sun did not go, so this says nothing');
+    const leap = sun.find(([o, r], i) => i && o > 0.08 && Math.abs(r - sun[i - 1][1]) > 5);
+    same(!leap, `it turned to ${leap?.[1]} degrees in one frame, and ${leap?.[0]} of it showed`);
   },
 
   // Miles, 26 Dec 2026: "Duck and pop up".
