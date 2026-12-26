@@ -1,15 +1,20 @@
 # Station stories (#321)
 
 > **Where it stands:** drawn on 24 Dec 2026; **Miles picked A, the Last 10 paper** (25 Dec 2026), and it is
-> built (`web/src/features/last10/`), on the Mac's page only while he reads the texts in
-> [`docs/station-stories/`](../../../station-stories/README.md). The built page's own words are in plain
-> letters (the pen rule, #242), where the drawing shows a mock serif.
+> built (`web/src/features/last10/`). He read the texts in
+> [`docs/station-stories/`](../../../station-stories/README.md), and since 26 Dec 2026 they are on the public
+> site as well as the Mac's page. The built page's own words are in plain letters (the pen rule, #242),
+> where the drawing shows a mock serif.
 >
 > Issue [#321](https://github.com/macamp0328/wiim-radio/issues/321).
 
 As built, at 427 px and on a desktop, with sample songs:
 
 <img src="img/built-427-songs.jpg" width="260" alt="The built Last 10 of WFMU with its line to choose by."> <img src="img/built-427-story.jpg" width="260" alt="The built paper turned over to WFMU's story."> <img src="img/built-desktop-story.jpg" width="520" alt="On a desktop: the story in the right column, the deck in use beside it.">
+
+The public site's own build, at 390 px, 427 px and wide, with sample songs:
+
+<img src="img/public-390-songs.jpg" width="260" alt="The public site at 390 px: the Last 10 of WWOZ with its line to choose by."> <img src="img/public-390-story.jpg" width="260" alt="The public site at 390 px: the paper turned over to WWOZ's story."> <img src="img/public-427-story.jpg" width="260" alt="The public site at 427 px: WWOZ's story."> <img src="img/public-wide-story.jpg" width="520" alt="The public site on a wide screen: the story in the right column.">
 
 Pictures only: there is no `page.html` to touch here.
 

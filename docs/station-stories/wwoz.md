@@ -55,8 +55,13 @@ schedule. If it becomes your station,
 
 All read on 24 Dec 2026. **wwoz.org refuses the tool that reads pages for us, so its history and about
 pages were not read and nothing was done to get round that.** The show table is read by On Air's own
-guide, as it is every day. Check the piece against the station's own history page by hand before it is
-published.
+guide, as it is every day.
+
+Read again on 26 Dec 2026, before the pieces went on the public site: wwoz.org refused again (403), so
+nothing here is checked against the station's own history page. Wikipedia, the Foundation's page,
+Country Roads and the LSU New Orleans piece, the last two opened for this check, bear out the history,
+the owner since 1986, the federal money and the hire in 2017, and contradict nothing. Wikipedia has the
+Brocks starting "in the mid-1970s". No source later than 2021 naming the general manager was found.
 
 | Fact | Source |
 | --- | --- |
@@ -65,7 +70,7 @@ published.
 | Federal money ending, WWOZ among those named | <https://countryroadsmagazine.com/art-and-culture/people-places/a-louisiana-holiday-lpb/> (24 Nov 2025) |
 | Beth Arroyo Utterback, hired 2017 | <https://www.lsuneworleans.edu/news/alumna-beth-arroyo-utterback-wwoz-general-manager-and-guardian-of-the-groove> (May 2021); still signing as general manager in <http://www.wwoz.org/blog/1283196> (seen as a search result, not opened) |
 | Shows, hosts, days and hours | The station: <https://www.wwoz.org/schedule>, as On Air's guide reads it |
-| The giving page | Linked from wwoz.org (#173). **Not opened:** open it by hand before it goes live |
+| The giving page | Linked from wwoz.org (#173). **Never opened** by the tool: open it by hand |
 
 **Left out because it could not be confirmed:** the budget, the number of members or volunteers today,
 how long any host has been on, and the schedule's description of what each show plays (it gives only

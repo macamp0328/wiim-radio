@@ -26,7 +26,7 @@ Hip-hop and R&B from Denver public media, with no commercials.
 
 ## Sources
 
-All read on 25 Dec 2026. **The Drop's own site turns AI programs away in its `robots.txt`, so it was not opened and nothing was done to get round that.** Its link above comes from the pages below. Check the piece against it by hand before it is published. Westword and 9News also refused (403), so their articles were not read.
+All read on 25 Dec 2026. **The Drop's own site turns AI programs away in its `robots.txt`, so it was not opened and nothing was done to get round that.** Its link above comes from the pages below. The piece went on the public site on 26 Dec 2026 and has still not been checked against it: open by hand. Westword and 9News also refused (403), so their articles were not read.
 
 | Fact | Source |
 | --- | --- |

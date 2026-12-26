@@ -11,6 +11,55 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v195 (26 Dec 2026): Screens fold away instead of vanishing
+
+- Changed: a screen (More, the map, the Guide, Status, the screensaver) folds back the way it opened, in a fifth of a second. The deck can be used at once.
+- Fixed: going from More to the map no longer shows the deck for a moment in between.
+- Changed: a message under the header leaves with a short motion, and takes new words in place when another one comes.
+- Changed: the "Signal lost" paper comes up out of a slot above the bottom keys, and goes back into it.
+
+## v194 (26 Dec 2026): WNXP's songs stay up when the public site is updated
+
+- Fixed: WNXP's card on the public site should no longer fall back to the show's name for up to half an hour after an update, or when Amazon moves the site's song reader to another machine. WNXP's stream plays an advert to every new listener, and each new copy of the reader counted as one. Now they all say they are the same listener (#273). That worked when tried from the Mac; from Amazon's changing addresses it shows only once it is live.
+- The limit stays: On Air sits through one of those adverts in half an hour at most.
+- The first update that brings this in can still cost WNXP's songs for up to half an hour, once.
+
+## v193 (26 Dec 2026): A hiccup in the sound no longer looks like tuning in
+
+- Changed: when a stream stops by itself for a moment, the song and its cover stay. After two seconds the ON AIR sign dims a little and the strip says "Catching up", until the sound is back. The TV holds its picture too.
+- Changed: pressing a second station while the first is tuning keeps the dial, and the needle turns round from where it is.
+- Fixed: a station that will not start, or Stop in the middle of tuning, no longer blinks the dial away. The needle falls, and the sign goes out from the brightness it had and in its own colour.
+- Fixed: at home, Stop stays down until the speakers have really stopped.
+- Fixed: a faded Stop key moves under a finger, and Share stays down while its link is on its way.
+
+## v192 (26 Dec 2026): Songs with a hyphen in a name
+
+- Fixed: on The Drop 104.7 and The Current, a song whose title or artist has a hyphen of its own, such as "You" by Lucy Pearl with Q-Tip, showed as one long title with no artist. On Air now asks Apple which way of splitting the line is a real song (#463).
+- Changed: sessions may go on reading Spinitron's pages for research, slowly, though its robots.txt turns AI programs away by name (Miles, 26 Dec 2026, #456).
+
+## v191 (26 Dec 2026): Small motion bugs
+
+- Fixed: on a phone, the Last 10 paper no longer grows by a line as it starts to close.
+- Fixed: the key of the station that plays no longer pops up when a little figure lands on it.
+- Fixed: the hearts on Save and the arrow on Share play for a tap, and not again when the same song comes back.
+- Fixed: "link copied" in Saved songs goes after three seconds, as it does on the Share key.
+- Fixed: on a wide window the password panel lifts all the way off the page before it goes.
+- Fixed: with bigger keys on a phone on its side, browsers that cannot tie a motion to scrolling no longer show every key turned away and dim.
+- New: `npm run check:motion` plays the unhappy paths in a browser and fails when anything jumps, blinks or stays behind.
+
+## v190 (26 Dec 2026): The station stories are on the public site
+
+- New: every station's line to choose by and its story, on the back of its Last 10 paper, are now on impressivelyadequate.com as well as on the Mac's page (#321).
+
+## v189 (26 Dec 2026): The little figures are on the public site
+
+- New: the gang of little figures now lives on the deck of the public site too, not only on the page at home. **Little
+  figures**, in More, turns them off (#277).
+
+## v188 (26 Dec 2026): The Drop's numbered shows are shows
+
+- Fixed: a recorded show on The Drop 104.7 that says its episode number, such as "Lake Knight Radio EPISODE 10" by Denver DJ School, now appears as the show on air and stays out of the station's last songs (#410). One already in the list stays until newer songs push it out.
+
 ## v187 (26 Dec 2026): The little figures do things together more often
 
 - Changed: instead of once a visit, the gang now does something together every 30 to 120 seconds, a different wait each

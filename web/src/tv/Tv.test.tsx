@@ -50,6 +50,28 @@ it('keeps the station on the screen when it has no sound', async () => {
   expect(document.querySelector('.saver-spot[data-state="playing"]')).toBeNull();
 });
 
+it('keeps the picture through a hiccup, and says "Tuning in" when the phone asks again', async () => {
+  tv.close();
+  tv = testTv({ sound: 'hold' }); // a stream sounds when it is told to
+  render(<Tv store={tv.store} desk={tv.desk} />);
+  await wait(100);
+  await want(1, 'KEXP 90.3');
+  expect(title()).toBe('Tuning in');
+  await act(async () => tv.audio.emit('playing'));
+  await wait(5000);
+  const song = tv.store.getSnapshot().playing?.title;
+  expect(title()).toBe(song);
+  // By itself: nobody chose anything.
+  await act(async () => tv.audio.emit('waiting'));
+  expect(title()).toBe(song);
+  await act(async () => tv.audio.emit('playing'));
+  await act(async () => tv.audio.emit('paused'));
+  expect(title()).toBe('Paused');
+  // The same station, picked again: that is an answer to a press.
+  await want(2, 'KEXP 90.3');
+  expect(title()).toBe('Tuning in');
+});
+
 it('a key on the TV remote goes nowhere', async () => {
   render(<Tv store={tv.store} desk={tv.desk} />);
   await wait(100);
