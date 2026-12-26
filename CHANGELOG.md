@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v190 (26 Dec 2026): The station stories are on the public site
+
+- New: every station's line to choose by and its story, on the back of its Last 10 paper, are now on impressivelyadequate.com as well as on the Mac's page (#321).
+
 ## v189 (26 Dec 2026): The little figures are on the public site
 
 - New: the gang of little figures now lives on the deck of the public site too, not only on the page at home. **Little
