@@ -16,6 +16,9 @@ KCFR, its city and its frequency are real, as NPR's finder gave them. None of th
 
 ## The three options
 
+**The pictures are from before the cut to one station a state.** They say "NPR near Denver" and put an "NPR near you" tag
+on WUNC; neither is planned now ("What was chosen", at the end).
+
 | | Where | Gains | Costs |
 |---|---|---|---|
 | **A. The foot key** (my pick) | One wide key after the last station, at the foot of the tray. No other key moves. | A station is a key, so it is tuned like the others. Found by anyone who scrolls, and missed by some. Wide shape says it is not one of the 18. | You have to scroll to it. The most to build. |
@@ -61,7 +64,7 @@ at teal (hues 180 to 185). So: **white** (no colour, because nobody picked it; m
 
 ### What the card can say
 
-In the first build: call letters, frequency, "NPR near Denver" and the station's own name ("CPR News"). **No songs and no
+In the first build: call letters, frequency, "NPR for Colorado", the station's own name ("CPR News") and its city. **No songs and no
 programme names**, so Save and Share are faded and its Last 10 is empty. NPR's finder gives no id for the song or
 programme readers On Air has (WUNC's stream id, tried, is refused by Composer and unknown to Cadence). Most of these
 stations are news and talk anyway.
@@ -106,7 +109,7 @@ which station it is. The cost is that the list goes stale, so a command run by h
 ### The visitor's state
 
 Enough, and **nobody has to be asked**. Cloudflare's proxy already sends the server the visitor's city
-(`web/functions/api/[[path]].ts`, `hosted/api.py`); it sends the state the same way (`request.cf.regionCode`, in the USA
+(`web/functions/api/[[path]].ts`, `hosted/api.py`); it will send the state the same way (`request.cf.regionCode`, in the USA
 only).
 
 - It is the state of the connection, not of the person, and on mobile data or a VPN it can be wrong. So the words are
@@ -148,7 +151,7 @@ bitrate measured from the audio. A station with none is left out.
 | Piece | What |
 |---|---|
 | 1 | The list, one row a state, and the state sent on from Cloudflare. |
-| 2 | The page: the foot key, and a station that is not in the lineup for Stop, the strip, the media controls, the screensaver, coming back and casting. With no point of its own it is on no map. |
+| 2 | The page: the foot key, and a station that is not in the lineup for Stop, the strip, the media controls, the screensaver, coming back and casting; and the listener count, under one name with no place. With no point of its own it is on no map. |
 | 3 | A command that says which streams on the list no longer answer, run by hand. |
 
 **Later, not now:** one station for each TV market (DMA), which Cloudflare also gives as `metroCode`, so that a big state
