@@ -289,6 +289,19 @@ describe('casting, on a good line', () => {
     expect(p.audio.log.at(-1)).toBe('stop');
   });
 
+  // Another phone, in another state, may have asked the TV for its own local station (#38).
+  it('gives the TV’s local station a key, though this phone has none, and keeps it', async () => {
+    const p = await casting();
+    p.tv.itself({ name: 'KCFR 90.1', status: 'playing' });
+    await wait(50);
+    expect(p.view().playing).toMatchObject({ name: 'KCFR 90.1', playing: true });
+    p.gone.add('WFMU 91.1'); // a new lineup, which must not take it off the TV
+    await p.view().actions.refresh();
+    await wait(50);
+    expect(p.view().playing?.name).toBe('KCFR 90.1');
+    expect(p.tv.state.name).toBe('KCFR 90.1');
+  });
+
   it('a key tunes the TV and Stop silences it, and the phone makes no sound', async () => {
     const p = await casting();
     const before = p.plays();

@@ -726,7 +726,11 @@ export function createStore(options: StoreOptions): Store {
       }
       return;
     }
-    const local = state.local ?? chooseLocal(result.data);
+    // A TV's local station (#38) may be another state's than this phone's: without its row here no key
+    // or strip could show it, and a new lineup would take it for one that has left.
+    const tvs = isRemote(state.cast) ? pictureOf(state.cast).name : null;
+    const local =
+      LOCAL_STATIONS.find((s) => localName(s) === tvs) ?? state.local ?? chooseLocal(result.data);
     const answer = withLocal(result.data, local);
     if (typeof answer.next_look === 'number' && Number.isFinite(answer.next_look)) {
       const [least, most] = AFTER_LOOK_MS;
@@ -1125,7 +1129,10 @@ export function createStore(options: StoreOptions): Store {
         else if (was !== null) back.keep(was, 'stopped');
       }
       // The TV has a station this page does not know: its lineup is newer (#257).
-      if (name !== null && name !== was && state.now && slotOf(name) === undefined) void refresh();
+      if (name !== null && name !== was && state.now && slotOf(name) === undefined) {
+        holdLocal(name); // the TV's local station may be another state's (#38)
+        if (slotOf(name) === undefined) void refresh();
+      }
     } else if (before.phase === 'moving' && state.phone.status === 'playing') {
       keepPhone('on'); // it stayed here after all
     }
