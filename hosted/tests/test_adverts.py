@@ -175,6 +175,15 @@ class Evening(unittest.TestCase):
         self.assertEqual(shares["on-air"], shares[""])      # from then on as if no name had been given
         self.assertIn("a new copy was not known by its name", self.out.getvalue())
 
+    def test_a_failed_first_look_does_not_hide_that_the_name_means_nothing(self):
+        self.stream.by_name = False
+        self.minutes(0, 20)
+        with mock.patch.object(np.urllib.request, "urlopen", side_effect=TimeoutError("slow")):
+            self.minutes(20, 21, deploys=(20,))
+        self.assertNotIn("not known by its name", self.out.getvalue())
+        self.minutes(21, 22)
+        self.assertIn("not known by its name", self.out.getvalue())
+
     def test_a_stream_that_forgets_us_does_not_put_the_name_in_doubt(self):
         self.minutes(0, 20)
         self.stream.last.clear()

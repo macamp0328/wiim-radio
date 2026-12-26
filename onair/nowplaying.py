@@ -192,6 +192,8 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
                     continue
                 if in_advert:
                     guest.now_known(job, ADVERT_EVERY)
+                if sit_through:
+                    guest.answered(job)
                 title, beside = (re.search(rf"{key}='(.*?)';", said) for key in ("StreamTitle", "StreamUrl"))
                 return title.group(1).strip() if title else "", beside.group(1).strip() if beside else ""
     return "", ""
