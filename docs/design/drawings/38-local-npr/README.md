@@ -1,6 +1,7 @@
 # Your local NPR station (#38)
 
-> **Where it stands:** drawn and planned on 26 Dec 2026, waiting for Miles to pick. Nothing is built.
+> **Where it stands:** Miles picked **A, the foot key**, on 26 Dec 2026, to be built. What was settled is in
+> [`decisions.md`](../../decisions.md), section 20. The stations come from **a list of our own**, not from NPR's finder.
 >
 > Issue [#38](https://github.com/macamp0328/wiim-radio/issues/38). Settled before this: **one** local NPR station, not a
 > list. Radio the listener chooses stays the point, so it never plays by itself.
@@ -19,6 +20,9 @@ KCFR, its city and its frequency are real, as NPR's finder gave them. None of th
 | **A. The foot key** (my pick) | One wide key after the last station, at the foot of the tray. No other key moves. | A station is a key, so it is tuned like the others. Found by anyone who scrolls, and missed by some. Wide shape says it is not one of the 18. | You have to scroll to it. The most to build. |
 | **B. By your dot** | One more face on the signal map, beside your glowing dot. | The most "explore": your own town's station is where you are. The deck does not change. | Two taps away (More, Signal map), so most will never see it. Once it plays, no key on the deck is down. The map is crowded. |
 | **C. One row in More** (the most reduced) | A row under Signal map. | The least to build and to get wrong. | In the engine room, where nobody looks for a station. Once it plays, no key on the deck is down. |
+
+Where the local station is already a key (Durham), C's picture still has its row, which would play the WUNC key: a row
+that says where to find it. "Change nothing" below would mean no row there.
 
 The first touch test ([`inspiration.md`](../../inspiration.md)):
 
@@ -87,10 +91,15 @@ stations are news and talk anyway.
 | Eureka, Nevada | 1 | KWPR (Nevada Public Radio) |
 | Jordan, Montana; Bettles, Alaska; San Juan; London | 0 | nothing |
 
-**Terms: not read, and there is a warning sign.** NPR's developer site, where the finder's terms are said to be
-(`dev.npr.org`), no longer has an address, and npr.org's terms page did not answer. `https://api.npr.org/robots.txt` says
-`Disallow: /` to every program. A search summary of NPR's general terms says API use is for people with a key; I have not
-seen that page myself. So the finder is an open door, not a permission. That is the last choice below.
+**Not used.** NPR's developer site, where the finder's terms are said to be (`dev.npr.org`), no longer has an address,
+npr.org's terms page did not answer, and `https://api.npr.org/robots.txt` says `Disallow: /` to every program. So On Air
+asks the finder nothing, neither from its server nor to make a list. The table above is what one look on 26 Dec 2026
+showed, and no more than that.
+
+**A list of our own** instead: a file in the repo with the main NPR station of each larger place (about 60 to 100 to begin
+with), made from the stations' own sites and other public sources whose `robots.txt` allows it. Each entry says where it
+came from and when it was checked. No visit asks anybody which station it is. The cost is that the list goes stale, so a
+command run by hand says which streams no longer answer.
 
 ### The visitor's place
 
@@ -99,10 +108,10 @@ decimal place (about 11 km), which is what the map's dot uses (`web/functions/ap
 
 - It is the place of the connection, not of the person. A phone on mobile data can land a city or two away, and a VPN
   anywhere. So the words are always "NPR near Denver", never "your station", and a wrong guess can be seen.
-- **What NPR would see:** our server's address and that rounded point. Nothing of the visitor's: not their address, not
-  their browser. The page never talks to NPR, and no NPR logo is loaded (it draws the call letters), since a picture
-  from NPR's host would show NPR who is looking. After a press, the station sees the listener, as every station does.
-- Outside the USA it is not asked at all.
+- **What anyone else sees:** nothing. The station is chosen from our own list by the point the page already has. No logo
+  or script of NPR's or the station's is loaded (the key draws the call letters). After a press, the station sees the
+  listener, as every station does.
+- Outside the USA there is no key.
 
 ### The streams
 
@@ -118,42 +127,39 @@ station's best. Best listed stream, measured from its audio:
   for this).
 - Many open with an advert, as some of the lineup do.
 
-The rule: from the streams listed for the station's main channel, drop `.pls` and `.m3u8`, keep those that stay on https
-for Chrome and Safari, and take the best measured one. The strip shows what was measured.
+The rule for the list: a station's best direct stream that plays in Chrome on Android and stays on https all the way, its
+bitrate measured from the audio. A station with none is left out.
 
 ### The other cases
 
 - **Already a station on the deck** (WUNC in Durham): no second key. Match by call sign, never by city: KUT is not KUTX.
   Then either nothing changes (my pick), or a small "NPR near you" tag sits on that key (in A's pictures).
-- **The finder does not answer, or has nothing:** nothing is shown and the page is today's. A good answer is kept, so
-  a short outage changes nothing for places already asked about.
+- **No station in reach:** nothing is shown and the page is today's.
 - **The Mac:** public site only. At home the answer is WUNC, which is on the deck, and the house speakers would need
   much more work for a station that is not in the lineup.
 - **Stop and coming back:** as any station. It waits one tap away and never starts by itself.
 
 ### The work
 
-| Piece | What | Size |
-|---|---|---|
-| 1 | `onair/localnpr.py`: read the finder, pick station and stream, match the lineup. Tests on saved answers. | small |
-| 2 | Hosted: `GET /api/local`, its answer kept in the existing table for a week for each rounded place, streams checked when first asked. | medium |
-| 3 | The page: the chosen option, and a station that is not in the lineup for the player, Stop, the strip, the screensaver and casting. | A medium, B and C smaller |
-| 4 | Docs, the privacy words, a changelog fragment. | small |
+| Piece | What |
+|---|---|
+| 1 | The list, and the rule that picks from it: the station whose area holds the visitor's point, the nearest if several do. |
+| 2 | The page: the foot key, and a station that is not in the lineup for Stop, the strip, the media controls, the screensaver, the map, coming back and casting. |
+| 3 | A command that says which streams on the list no longer answer, run by hand. |
 
-**No change to `hosted/template.yaml`:** the API function may already read and write the table, and can reach the
-internet. The proxy already passes any `/api/` path.
+**No change to `hosted/template.yaml`.**
 
-Instead of 2, a list could be shipped in the repo (asked of the finder once, or written by hand). Then no visit asks NPR
-anything, but the list goes stale, and the finder gives no coordinates, so finding the nearest would need a grid of
-places.
-
-The finder also gives each station's donation page. That is near [#173](https://github.com/macamp0328/wiim-radio/issues/173),
+NPR's finder also gives each station's donation page. That is near [#173](https://github.com/macamp0328/wiim-radio/issues/173),
 which is Miles's own to build, so none is drawn.
 
-## For Miles to choose
+## What was chosen
 
-1. **Where:** A, the foot key (my pick); B, by your dot; C, one row in More.
-2. **Colour:** white (my pick); teal.
-3. **Where it is already a key:** nothing (my pick); a "NPR near you" tag on that key.
-4. **NPR's finder:** use it from our server, gently and kept a week, and stop if NPR objects (my pick, as with stations'
-   song data); write to NPR first (NPROneEnterprise@npr.org) and wait; keep a list of our own.
+Miles, 26 Dec 2026: "I like the idea of just adding a new and special station key, that is dynamic to the listener's
+location. It would be the last station key added at the bottom of the list." That is **A**.
+
+He chose the place. The rest is what was recommended to him, and he may still change any of it:
+
+- **White**, not teal.
+- **Where it is already a key** (WUNC in Durham), nothing changes.
+- **The public site only**, not the Mac.
+- **A list of our own**, not NPR's finder.

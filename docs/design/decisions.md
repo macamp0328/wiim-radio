@@ -683,6 +683,16 @@ The same page, where there is no house.
   a bottom key. It is not a control (a tap only makes them jump and wave), and every pixel more would be a pixel of a key.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
 
+## 20. Your local NPR station (#38)
+
+- Of three drawings ([`drawings/38-local-npr/`](drawings/38-local-npr/README.md)) Miles picked **A, the foot key**
+  (26 Dec 2026): "I like the idea of just adding a new and special station key, that is dynamic to the listener's
+  location. It would be the last station key added at the bottom of the list."
+- Settled before (19 Dec 2026): one local NPR station, not a list to choose from.
+- Not his words, recommended to him and his to change: the key is **white** (no station colour, since nobody picked the
+  station); where the local station is already a key nothing changes; it is on the public site only; and the stations come
+  from a list of On Air's own, not from NPR's finder, whose server turns programs away.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
