@@ -439,6 +439,11 @@ export interface PhoneState {
   lost?: boolean;
   /** And this station has not sounded here since it was picked: it may not reach this listener. */
   unheard?: boolean;
+  /**
+   * While `loading`: the sound that was playing stopped by itself, and is being got back. Nobody
+   * tuned, so the deck keeps the station and its song. Not after Play, which somebody pressed.
+   */
+  catching?: boolean;
   /** Paused because the page came back to it (#297): it has not sounded since the page opened. */
   ready?: boolean;
 }

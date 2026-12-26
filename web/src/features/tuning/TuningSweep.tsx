@@ -5,7 +5,7 @@
 // The dial is an FM dial, 88 to 108 MHz: each pip and the needle sit at the station's own frequency
 // (`look.frequency`, a station trait; never read out of a name). A server that does not send it
 // gets the plain dial with the pips evenly spaced, and no numbers that would claim a place.
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { deviceWord, type StationRow } from '../../api';
 import { stationStyle } from '../../theme';
 import { useTunedOnAir } from './useTuning';
@@ -82,8 +82,27 @@ function timeAt(part: number): number {
   return 3 * (1 - s) * (1 - s) * s * 0.5 + 3 * (1 - s) * s * s * 0.3 + s * s * s;
 }
 
+/** Where the needle is at this moment, in percent of the dial, and how far it leans. */
+function needleNow(run: HTMLElement | null): { at: number; lean: string } | null {
+  const track = run?.parentElement?.querySelector('.tune-track')?.getBoundingClientRect();
+  const needle = run?.querySelector('.tune-needle');
+  if (!run || !needle || !track?.width) return null;
+  const at = ((run.getBoundingClientRect().left - track.left) / track.width) * 100;
+  const lean = getComputedStyle(needle).rotate;
+  return { at, lean: lean.endsWith('deg') ? lean : '0deg' };
+}
+
 export function TuningSweep() {
   const { onAir, tuning } = useTunedOnAir();
+  // A second switch while the needle is under way: it turns round from where it is, not from a
+  // station it never reached. Read as the new run is drawn, while the old needle is still there.
+  const needle = useRef<HTMLDivElement>(null);
+  const [began, setBegan] = useState<{
+    run: number;
+    from: ReturnType<typeof needleNow>;
+  }>({ run: tuning.run, from: null });
+  if (began.run !== tuning.run)
+    setBegan({ run: tuning.run, from: tuning.motion ? needleNow(needle.current) : null });
   const { stations } = onAir;
   const at = stations.findIndex((s) => s.slot === tuning.slot);
   const station = stations[at];
@@ -104,7 +123,7 @@ export function TuningSweep() {
 
   const before = stations.findIndex((s) => s.slot === tuning.from);
   // With nothing on, or a station that has no place on the dial, it starts off the left end.
-  const from = places[before] ?? -2;
+  const from = began.from?.at ?? places[before] ?? -2;
   const to = places[at] ?? 50;
   const over = overshoot(from, to);
   const lean = to >= from ? 1 : -1;
@@ -118,9 +137,8 @@ export function TuningSweep() {
   };
 
   return (
+    // A second switch keeps the card: only its words change, and what moves on the dial starts again.
     <div
-      // A second switch starts the whole picture again.
-      key={tuning.run}
       className="tune"
       aria-hidden="true"
       data-phase={tuning.phase}
@@ -148,7 +166,8 @@ export function TuningSweep() {
                   key={s.slot}
                   className="tune-pip"
                   data-target={s.slot === station.slot ? 'true' : undefined}
-                  data-hop={hop === null ? undefined : 'true'}
+                  // Two names for one hop: another name is what starts it again.
+                  data-hop={hop === null ? undefined : tuning.run % 2 ? 'odd' : 'even'}
                   data-row={stand[i] ?? 0}
                   style={
                     {
@@ -163,6 +182,8 @@ export function TuningSweep() {
             })}
           </div>
           <div
+            key={tuning.run}
+            ref={needle}
             className="tune-run"
             data-from={from}
             data-to={to}
@@ -172,6 +193,7 @@ export function TuningSweep() {
                 '--to': `${to}%`,
                 '--over': `${over}%`,
                 '--lean': lean,
+                ...(began.from ? { '--leaning': began.from.lean } : {}),
               } as CSSProperties
             }
           >

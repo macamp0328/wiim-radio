@@ -202,7 +202,8 @@
   --dur-toast: 0.3s;
   --dur-open: 0.3s; /* the strip rises */
   --dur-fold: 0.45s; /* the strip folds away */
-  --dur-fade: 0.35s; /* the light comes on or goes out */
+  --dur-fade: 0.35s; /* the light comes on */
+  --dur-out: 0.7s; /* and goes out, or dims while the sound is away */
   --ease-out: ease-out;
   --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
 }

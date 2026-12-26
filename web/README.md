@@ -263,7 +263,9 @@ station stays latched and on the lock screen, and Play (in the strip, in the squ
 picture leaves) joins the live stream again: that is what a lock-screen pause, a call or unplugged earphones do (`actions.pausePhone`, `resumePhone`,
 `stopPhone` act on the phone; on the Mac's page none of them makes a sound). A stream that drops or goes quiet is tried again
 with growing waits, about three minutes of them in all (`RETRY_MS` in `store.ts`), and `phone.lost`
-says the signal is gone. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
+says the signal is gone. Until the sound is back `phone.catching` is set, and the station's row stays `playing` with
+`catchingUp` (not `tuning`, which is for what somebody pressed); a TV's row does the same. `useCatchingUp()` (`features/tuning`)
+says when that has gone on long enough to show. Silence plays meanwhile (`bridge()` in `audio.ts`): with nothing playing,
 Chrome takes the player off the lock screen and Android cuts the locked browser off the network, so
 no try would get through. While the phone or the house plays, the store goes on asking for news
 with the page hidden. Chrome drops a paused player from the lock screen after about a minute; the

@@ -10,13 +10,20 @@ import {
   whereLine,
 } from '../../api';
 import { CastName, Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
-import { TuningSweep, useTunedOnAir } from '../tuning';
+import { TuningSweep, useCatchingUp, useTunedOnAir } from '../tuning';
 import { CoverBox } from './CoverBox';
 import { type Cover, coverOf, useBox } from './cover';
 import { Tape, type TapePhase } from './Tape';
 import './strip.css';
 import './cover.css';
-import { announcement, footLine, noSpeakers, type StripState, timeText } from './words';
+import {
+  announcement,
+  CATCHING_UP,
+  footLine,
+  noSpeakers,
+  type StripState,
+  timeText,
+} from './words';
 
 export interface StripProps {
   /**
@@ -87,7 +94,8 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
   }, [up, showsId]);
   const takeDown = () => setTaped((t) => t && { ...t, phase: 'coming-off' });
 
-  const says = announcement(state, row, paused);
+  const catching = useCatchingUp() && state === 'playing';
+  const says = announcement(state, row, paused, catching);
 
   return (
     <>
@@ -99,7 +107,11 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
         as="section"
         className="strip"
         data-state={state}
-        data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
+        data-tune={
+          motion.motion && motion.phase !== 'idle' && motion.phase !== 'failing'
+            ? motion.phase
+            : undefined
+        }
         data-saver={saverKey ? 'true' : undefined}
         aria-label="Now playing"
         style={stationStyle(row?.look)}
@@ -119,6 +131,7 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
             state={state}
             now={now}
             saverKey={saverKey}
+            catching={catching}
             square={
               <CoverBox
                 box={box}
@@ -166,7 +179,9 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
           </a>
         ) : null}
         <div className="strip-sweep" data-slot="strip-sweep">
-          {state === 'tuning' || motion.phase === 'locking' ? (sweep ?? <TuningSweep />) : null}
+          {state === 'tuning' || motion.phase === 'locking' || motion.phase === 'failing'
+            ? (sweep ?? <TuningSweep />)
+            : null}
         </div>
       </Panel>
       {taped ? (
@@ -199,6 +214,7 @@ function Filled({
   state,
   now,
   saverKey,
+  catching,
   quality,
   play,
   tv,
@@ -209,6 +225,8 @@ function Filled({
   state: StripState;
   now: number;
   saverKey: boolean;
+  /** The sound stopped by itself, a moment ago, and is being got back. */
+  catching: boolean;
   /** The house and a browser may play the same station in different formats (KALX: FLAC and AAC). */
   quality: string;
   /** Given while This phone, or its TV, is paused: what Play does. */
@@ -221,7 +239,7 @@ function Filled({
   // A stale feed shows its last good answer, whose song is long over: no bar for it.
   const p = playing && song && !row.stale && !play ? songProgress(row, now) : null;
   const bar = p && !p.hidden && row.duration ? { p, duration: row.duration } : null;
-  const foot = playing ? footLine(row, now) : '';
+  const foot = catching ? CATCHING_UP : playing ? footLine(row, now) : '';
   const href = state === 'tuning' ? `#/last10/${row.slot}` : '#/last10';
   // A made-up number is no number: it shows once the server really counts (#98).
   const listeners = playing && !row.listenersAreSample ? row.listeners : null;
@@ -293,7 +311,13 @@ function Filled({
         </div>
       </div>
       {/* With the key at its end, the foot keeps its line when there is no show to say. */}
-      {foot || saverKey ? <div className="strip-foot">{foot || '\u00a0'}</div> : null}
+      {foot || saverKey ? (
+        <div className="strip-foot">
+          <span key={catching ? 'catching' : 'show'} className="strip-foot-line">
+            {foot || '\u00a0'}
+          </span>
+        </div>
+      ) : null}
       <a className="strip-open" href={href}>
         <span className="visually-hidden">{row.name}. Open its last 10 songs</span>
       </a>

@@ -104,6 +104,11 @@ export interface CastState {
   rev: number;
   /** What it showed. */
   picture: Picture;
+  /**
+   * The station it shows was playing, and the TV is getting its sound back. The TV's own word is only
+   * "tuning" or "lost", so that a TV with an older page is understood too: this is what came before.
+   */
+  catching: boolean;
   /** Has another phone taken part? Null: not known. */
   others: boolean | null;
   /** The number of this phone's last wish, and of the last the TV took up. */
@@ -133,6 +138,7 @@ export function castOff(client: string, more: Partial<CastState> = {}): CastStat
     boot: 0,
     rev: -1,
     picture: { name: null, status: 'silent' },
+    catching: false,
     others: null,
     n: 0,
     acked: 0,
@@ -229,6 +235,9 @@ export function pictureOf(s: CastState): Picture {
     ? { name: null, status: 'silent' }
     : { name: s.wish.name, status: 'tuning' };
 }
+
+/** The TV is getting back a sound that stopped by itself. A tap since then is somebody tuning. */
+export const isCatching = (s: CastState): boolean => s.catching && !s.wish;
 
 /** What to say to the TV now, and to say again until something else is due. */
 export function outgoing(s: CastState): { message: PhoneMessage; every: number } | null {
@@ -347,6 +356,11 @@ function hear(s: CastState, said: TvState): CastState | null {
     boot: said.boot,
     rev: said.rev,
     picture: { name: said.name, status: said.status },
+    catching:
+      (said.status === 'tuning' || said.status === 'lost') &&
+      !s.wish &&
+      said.name === s.picture.name &&
+      (s.picture.status === 'playing' || s.catching),
     others: said.others || Object.keys(said.acks).some((client) => client !== s.client),
     acked,
     n: Math.max(s.n, acked),

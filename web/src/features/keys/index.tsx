@@ -63,7 +63,10 @@ export default function Keys({ size }: { size?: KeySize }) {
   const { onAir, tuning } = useTunedOnAir();
   const { stations, mode, switching, actions } = onAir;
   // The tuning-in show (#81) on the one key it is about. Nothing under "reduce motion".
-  const tune = tuning.motion && tuning.phase !== 'idle' ? tuning.phase : undefined;
+  const tune =
+    tuning.motion && tuning.phase !== 'idle' && tuning.phase !== 'failing'
+      ? tuning.phase
+      : undefined;
   const reduced = useReducedMotion();
   const hintId = useId();
   // The bench holds the size still; on the page it is the device's own choice.

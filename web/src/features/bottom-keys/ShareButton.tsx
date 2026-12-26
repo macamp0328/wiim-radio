@@ -74,6 +74,7 @@ export function ShareButton({
         name={picked.ok ? `Share ${picked.words}` : `Share: ${picked.why}`}
         word={picked.ok && copied === id ? 'Copied' : 'Share'}
         busy={picked.ok && sending === id}
+        held={picked.ok && sending === id}
         unavailable={!picked.ok}
         onClick={() => void onClick()}
         icon={

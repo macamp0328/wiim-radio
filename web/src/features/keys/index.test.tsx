@@ -578,6 +578,7 @@ describe('the logo', () => {
     artist: 'Waxahatchee',
     playing: false,
     tuning: false,
+    catchingUp: false,
     canPlay: true,
     listeners: 0,
     listenersAreSample: true,

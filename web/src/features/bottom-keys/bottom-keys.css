@@ -163,3 +163,9 @@
 .bk-copy-keys > .key {
   flex: 1;
 }
+
+/* Faded, Stop still sends (StopKey.tsx), so it answers a finger like any other key. */
+.key.bk-stop[aria-disabled="true"]:active {
+  --y: var(--press-y);
+  transform: translateY(var(--y));
+}

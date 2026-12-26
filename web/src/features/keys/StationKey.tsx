@@ -10,6 +10,7 @@ import { type StationRow, safeHref, sounds, wearsTree } from '../../api';
 import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
 import type { Slip } from '../last10/slip';
+import { useCarryOn } from '../tuning';
 import { Tree } from './Tree';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
@@ -23,6 +24,10 @@ export const TAP_MS = 300;
 const BUZZ_MS = 12;
 /** A click comes this soon after its finger lifts, or not at all. */
 const CLICK_AFTER_MS = 400;
+
+/** Its shiver, when the tuning is over: it settles upright from however far it leaned. */
+const UPRIGHT_MS = 150;
+const SHIVER = { '': ['rotate'] };
 
 export interface StationKeyProps {
   station: StationRow;
@@ -99,6 +104,9 @@ export function StationKey(props: StationKeyProps) {
   /** This press did something else than a tap, so the click that may follow does not tune. */
   const spent = useRef(false);
   const kind = useRef<string>('mouse');
+
+  const self = useRef<HTMLButtonElement>(null);
+  useCarryOn(self, tune, UPRIGHT_MS, SHIVER);
 
   /** The key is not being held any more. Says which press that was. */
   const letGo = () => {
@@ -206,6 +214,7 @@ export function StationKey(props: StationKeyProps) {
 
   return (
     <Key
+      ref={self}
       depth="deep"
       station={st.look}
       latched={st.playing || st.tuning}

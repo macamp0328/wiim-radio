@@ -13,6 +13,7 @@ import {
   castOff,
   type Here,
   isAway,
+  isCatching,
   isRemote,
   pictureOf,
 } from './castMachine';
@@ -111,6 +112,8 @@ export interface StationRow extends Station {
   ready?: boolean;
   /** Being tuned: the house is switching to it, or this phone's stream is loading. */
   tuning: boolean;
+  /** On, and its sound stopped by itself and is being got back. It still counts as `playing`. */
+  catchingUp: boolean;
   /** The key may be pressed: the leader is on and no switch is underway (house), or it has a stream (phone). */
   canPlay: boolean;
   /** Listeners now. The server's own number when it sends one, else a sample (see `listenersAreSample`). */
@@ -449,10 +452,12 @@ export function createStore(options: StoreOptions): Store {
       const st = hearing(row, behindHere(s, row, mode), at);
       const switchingHere = place === 'house' && switching?.slot === st.slot;
       const phoneHere = place === 'phone' && s.phone.slot === st.slot;
-      const phoneLoading = phoneHere && s.phone.status === 'loading';
       const tvHere = tv?.name === st.name;
-      // Getting a dropped stream back counts as loading, as it does on this phone.
+      const phoneLoading = phoneHere && s.phone.status === 'loading';
       const tvLoading = tvHere && (tv?.status === 'tuning' || tv?.status === 'lost');
+      // A hiccup is not somebody tuning (Miles, 26 Dec 2026: "Hold, then say so").
+      const catchingUp =
+        (phoneLoading && Boolean(s.phone.catching)) || (tvLoading && isCatching(s.cast));
       const playing =
         place === 'house'
           ? !switchingHere && houseLive && leader?.slot === st.slot
@@ -465,7 +470,8 @@ export function createStore(options: StoreOptions): Store {
         ...st,
         playing,
         ready: phoneHere && Boolean(s.phone.ready),
-        tuning: switchingHere || phoneLoading || tvLoading,
+        tuning: switchingHere || ((phoneLoading || tvLoading) && !catchingUp),
+        catchingUp,
         canPlay: s.locked ? false : mode === 'house' ? leaderOn && !switching : Boolean(st.url),
         listeners: st.listeners ?? sampleListeners(st.slot),
         listenersAreSample: st.listeners === undefined,
@@ -841,7 +847,7 @@ export function createStore(options: StoreOptions): Store {
     const station = state.now?.stations.find((s) => s.slot === slot);
     if (!station) return;
     const seq = ++switchSeq;
-    set({ localSwitching: { slot, name: station.name } });
+    set({ localSwitching: { slot, name: station.name }, stopping: false });
     const result = await client.play(slot, station.name);
     // Stop (or a newer press) cancelled this switch while it was in flight: say nothing and look
     // at nothing, because Stop does its own looking.
@@ -897,6 +903,10 @@ export function createStore(options: StoreOptions): Store {
       heard ? STALL_MS : FIRST_STALL_MS,
     );
   }
+
+  /** The mark of a sound that stopped by itself, where there was one. It lasts until the sound is back. */
+  const fellSilent = (): Pick<PhoneState, 'catching'> =>
+    state.phone.status === 'playing' || state.phone.catching ? { catching: true } : {};
 
   function dropPhone(): void {
     settle();
@@ -976,6 +986,7 @@ export function createStore(options: StoreOptions): Store {
   function lose(): void {
     const { slot, status, lost } = state.phone;
     if (slot === null || status === 'paused' || status === 'error') return;
+    const catching = fellSilent();
     if (retryTimer !== undefined) return; // the next try is already on its way
     clearTimeout(stallTimer);
     clearTimeout(steadyTimer);
@@ -989,7 +1000,7 @@ export function createStore(options: StoreOptions): Store {
     tries++;
     // One hiccup is not worth a word. A second failure, or no network at all, is the signal gone.
     const gone = lost || tries > 1 || globalThis.navigator?.onLine === false;
-    set({ phone: { slot, status: 'loading', ...(gone ? { lost: true } : {}) } });
+    set({ phone: { slot, status: 'loading', ...(gone ? { lost: true } : {}), ...catching } });
     audio.bridge(); // now, not at the next try: a dead stream takes its player with it
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
@@ -1158,6 +1169,7 @@ export function createStore(options: StoreOptions): Store {
           status: 'loading',
           ...(lost ? { lost } : {}),
           ...(unheard ? { unheard } : {}),
+          ...fellSilent(),
         },
       });
       watchForSilence();
@@ -1180,11 +1192,17 @@ export function createStore(options: StoreOptions): Store {
       stopping: true,
       now: s.now ? { ...s.now, switching: null } : s.now,
     }));
+    const mine = switchSeq;
     const result = await client.stop();
-    set({ stopping: false });
-    if (!result.ok) fail(result.error);
+    if (!result.ok) {
+      set({ stopping: false });
+      fail(result.error);
+    }
     later(2500, () => void refresh());
     await refresh();
+    // Not before the answer that says so: until then the deck still shows the station, and Stop
+    // would come up lit as if nothing had been pressed. A press since then has its own say.
+    if (switchSeq === mine) set({ stopping: false });
   }
 
   // ---- saving and sharing ----

@@ -13,6 +13,8 @@ export interface SongKeyProps {
   tone?: KeyTone;
   latched?: boolean;
   busy?: boolean;
+  /** Held down as if the finger were still on it: what it was pressed for is on its way. */
+  held?: boolean;
   /** Washed out and inert, but still reachable so that its name can say why. */
   unavailable?: boolean;
   onClick: () => void;
@@ -30,6 +32,7 @@ export function SongKey({
   tone,
   latched,
   busy,
+  held,
   unavailable,
   onClick,
   children,
@@ -44,6 +47,7 @@ export function SongKey({
       latched={latched}
       aria-label={name}
       aria-busy={busy || undefined}
+      data-pressed={held || undefined}
       aria-disabled={unavailable || undefined}
       onClick={onClick}
     >

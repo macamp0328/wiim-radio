@@ -492,6 +492,7 @@
   border: var(--border-mid) solid var(--ink);
   border-radius: 4px;
   background: var(--st-face);
+  transition: transform 0.15s;
 }
 
 .tune-dial[data-dial="fm"] .tune-pip {
@@ -575,19 +576,42 @@
   animation: tune-needle 1.2s linear both;
 }
 
+/* Still waiting: it hunts a little, because this is live. Once it has landed it goes on until the
+   card is gone, and after the longest it stops where it is: it never springs upright. */
 .tune[data-still="false"] .tune-needle {
-  animation: tune-lean 1.2s linear both;
-}
-
-/* Still waiting: it hunts a little, because this is live. */
-.tune[data-still="false"][data-phase="tuning"] .tune-needle {
   animation:
     tune-lean 1.2s linear both,
     tune-hunt 1.6s ease-in-out 1.2s infinite;
 }
 
-.tune[data-still="false"] .tune-pip[data-hop="true"] {
+.tune[data-still="false"][data-phase="waiting"] .tune-needle {
+  animation-play-state: paused;
+}
+
+.tune[data-still="false"] .tune-pip[data-hop] {
   animation: tune-hop 0.26s linear var(--hop-delay) both;
+}
+
+/* It starts again for a second switch: another name, the same hop. */
+.tune[data-still="false"] .tune-pip[data-hop="odd"] {
+  animation-name: tune-hop-again;
+}
+
+/* It did not land, or was stopped: the needle falls, and the dial with it (FAIL_MS in machine.ts). */
+.tune[data-phase="failing"] .tune-card {
+  animation: tune-out 0.1s linear 0.15s both;
+}
+
+/* Its words first, so that they are never read through the ones they give way to. */
+.tune[data-still="false"][data-phase="failing"] .tune-card > * {
+  animation: tune-out 0.15s ease-in both;
+}
+
+.tune[data-still="false"][data-phase="failing"] .tune-needle {
+  animation:
+    tune-lean 1.2s linear both,
+    tune-hunt 1.6s ease-in-out 1.2s infinite,
+    tune-fall 0.15s ease-in both;
 }
 
 /* Lock: the pip pops, stripes of the station's colour wipe across, and the card is gone. */
@@ -629,10 +653,15 @@
   animation-duration: 0.3s !important;
 }
 
-.strip .tune[data-still="true"][data-phase="locking"] .tune-card {
+.strip .tune[data-still="true"]:is([data-phase="locking"], [data-phase="failing"]) .tune-card {
   animation-name: tune-out;
   /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
   animation-duration: 0.6s !important;
+}
+
+.strip .tune[data-still="true"][data-phase="failing"] .tune-card {
+  /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
+  animation-duration: 0.25s !important;
 }
 
 @keyframes tune-in {
@@ -696,7 +725,9 @@
 }
 
 @keyframes tune-lean {
-  0%,
+  0% {
+    rotate: var(--leaning, 0deg); /* as the last switch left it */
+  }
   7% {
     rotate: 0deg;
     animation-timing-function: ease-in;
@@ -750,6 +781,22 @@
   }
   35% {
     transform: translateY(-8px) scale(1.35);
+  }
+}
+
+@keyframes tune-hop-again {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-8px) scale(1.35);
+  }
+}
+
+@keyframes tune-fall {
+  to {
+    translate: 0 70%;
   }
 }
 

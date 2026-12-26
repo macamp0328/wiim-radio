@@ -33,6 +33,6 @@ Read this before changing `web/` or designing anything a listener sees. The core
   2. *What comes in with a motion leaves with one*, about twice as fast, and nobody waits for it: focus, Back and the deck answer at once.
   3. *A finger is answered on the next frame.*
   4. *What loops moves only `transform` and `opacity`*, and rests when something covers it.
-  5. *The motion tells the truth.* It looks like tuning only when somebody tuned.
+  5. *The motion tells the truth.* It looks like tuning only when somebody tuned: a sound that stops by itself is `catchingUp`, never `tuning`.
 - **UI and HTTPS:** mobile-first (verify at 390px width, tap targets >= 40px). Never send HSTS on `onair.local` so LAN guests can keep using plain HTTP. Service worker (`/sw.js`) is network-first navigation fallback only (never cache `/api/*`, OAuth, or streams). The page asks for it only in the house and only where the browser allows one (`web/src/shell/useHouseWorker.ts`); the hosted site has none. The app's manifest and icons are the build's own (`web/public/`): keep `id`, `start_url` and `scope` at `/`, or a phone's installed app becomes a different app.
 - **Status screen:** `web/src/features/status/` (`#/status`) is read-only except for the Bring up to date button (`/api/presets/apply`, enforced by the test "asks the store for the status and the preset write, and nothing else" in its `index.test.tsx`). Do not add other mutating actions without asking Miles.
