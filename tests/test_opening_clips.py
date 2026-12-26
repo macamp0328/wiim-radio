@@ -1,4 +1,5 @@
 import random
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -67,6 +68,13 @@ class Plan(unittest.TestCase):
     def test_recordings_stay_out_of_the_repository(self):
         with self.assertRaises(SystemExit):
             opening_clips.record(Path(opening_clips.ROOT, "clips"), ["KALX 90.7"])
+
+    def test_a_folder_with_recordings_is_not_written_over(self):
+        for name in ("old--1--first.audio", "old--1--first.json"):
+            with tempfile.TemporaryDirectory() as folder:
+                Path(folder, name).write_bytes(b"")
+                with self.assertRaisesRegex(SystemExit, "use an empty folder"):
+                    opening_clips.record(Path(folder), ["KALX 90.7"])
 
 
 if __name__ == "__main__":

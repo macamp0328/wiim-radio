@@ -99,6 +99,8 @@ def record(folder: Path, names: List[str], say: Callable[[str], None] = print) -
     folder = folder.resolve()
     if folder == ROOT or ROOT in folder.parents:
         raise SystemExit("recordings stay outside the repository")
+    if any(folder.glob("*.audio")) or any(folder.glob("*.json")):     # compare would pair old with new
+        raise SystemExit(f"{folder} already holds recordings: use an empty folder")
     folder.mkdir(parents=True, exist_ok=True)
     wanted = [s for name in names for s in streams(name, len(HOURS))]
     refused: set = set()
