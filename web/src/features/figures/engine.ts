@@ -128,6 +128,18 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     }
   };
 
+  /** The deck is not as it was when they came: they have to be put on it anew. */
+  const changed = () => {
+    if (shape() !== sizes) {
+      sizes = shape();
+      return true;
+    }
+    if (count < 2 || !members.length) return false;
+    // The strip opened or folded without changing the sizes above, or the sound started or stopped.
+    const room = (strip()?.getBoundingClientRect().height ?? 0) > 60;
+    return members.some((m) => m.role === 'sitter') !== (world.live() && room);
+  };
+
   let hidden = false;
   /**
    * Under a finger or a cover they duck and stop: a browser cannot run an animation by itself on
@@ -140,7 +152,10 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     if (!still) {
       if (away) duck();
       // Not those about to be taken off: they come back with the others.
-      else if (!leaving) {
+      else if (leaving) return true;
+      // Up, only to go down again at the next look? They stay down, and come up on the deck as it is.
+      else if (changed()) again();
+      else {
         for (const { who } of members) {
           who.getUp();
           who.stick(); // the key it stands on may have gone down meanwhile, or come up
@@ -356,17 +371,9 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     const away = pressed || document.querySelector(IN_THE_WAY) !== null;
     // Just back, their jobs have only now started: anything new waits for the next look.
     if (putAway(away) || away || document.hidden) return;
-    if (shape() !== sizes) {
-      sizes = shape();
-      again();
-      return;
-    }
+    if (changed()) return again();
     if (members.length === 0) return;
     const live = world.live();
-    // The strip opened or folded without changing the sizes above, or the sound started or stopped.
-    const room = (strip()?.getBoundingClientRect().height ?? 0) > 60;
-    const seated = members.some((m) => m.role === 'sitter');
-    if (count > 1 && seated !== (live && room)) return again();
     if (live !== wasLive) {
       wasLive = live;
       // Stop: everyone drops what they are doing at once, and settles where they are.
@@ -375,10 +382,10 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     // A key that goes down takes whoever stands on it along.
     for (const { who } of members) if (!who.moving) who.ride();
     const playing = world.playing();
-    const changed = heard !== undefined && playing !== null && playing !== heard;
+    const switched = heard !== undefined && playing !== null && playing !== heard;
     heard = playing;
     ask();
-    if (changed) void all('awe');
+    if (switched) void all('awe');
     else unbidden();
   }, 250);
 

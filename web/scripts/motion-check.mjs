@@ -740,6 +740,32 @@ const SCENES = {
     same(stood, 'nobody stood on a key that moved, so this says nothing');
   }),
 
+  'a station pressed when nothing played brings the little figures up once': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      await click(tab, '.bk-stop');
+      await until(
+        tab,
+        'it to stop',
+        `document.querySelector('.strip').dataset.state === 'stopped'`,
+      );
+      await wait(2200);
+      const press = finger(tab);
+      const [key] = await others(tab);
+      const spotOf = await spot(tab, key);
+      await tab.evaluate('window.__gang = []');
+      await press.down(...spotOf);
+      await wait(60);
+      await press.up(...spotOf);
+      await wait(3000);
+      const seen = await tab.evaluate('window.__gang');
+      const there = seen.map((f) => f.filter((one) => one.shows > 0.5).length > 1);
+      const ups = there.filter((now, i) => i && now && !there[i - 1]).length;
+      same(ups === 1, `they came up ${ups} times`);
+    },
+  ),
+
   'the little figure with headphones, called off in the air, comes down and jumps nowhere': at(
     upright,
     async (size) => {
