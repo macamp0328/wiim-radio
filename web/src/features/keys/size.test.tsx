@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleStore, OnAirProvider } from '../../api';
-import { watchDial } from './dial';
+import { cellAt, watchDial } from './dial';
 import Keys, { SizeRow } from './index';
 import { forgetKeySize, keySize, SIZE_KEY, setKeySize } from './size';
 
@@ -102,6 +102,7 @@ describe('the dial', () => {
     const tapped = vi.fn();
     for (const place of [0, 230, 460]) {
       const cell = document.createElement('li');
+      cell.className = 'keys-cell';
       Object.defineProperty(cell, across ? 'offsetLeft' : 'offsetTop', { value: place });
       grid.append(cell);
     }
@@ -209,6 +210,16 @@ describe('the dial', () => {
     grid.scrollTop = 460;
     grid.dispatchEvent(new Event('scroll'));
     expect(buzz).not.toHaveBeenCalled();
+  });
+
+  it('counts its keys only, wherever the little figures have their layers', () => {
+    const { grid } = dial();
+    grid.scrollTop = 230;
+    expect(cellAt(grid)).toBe(1);
+    const layer = document.createElement('li');
+    layer.className = 'figures figures-tray';
+    grid.prepend(layer);
+    expect(cellAt(grid)).toBe(1);
   });
 
   it('turns a station a notch when a wheel rolls over the dial on its side', () => {
