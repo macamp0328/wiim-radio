@@ -69,6 +69,7 @@ GUIDE_BY = 110          # what it does after them ends by this many seconds into
 GUIDE_EARLY = 60        # a schedule due within this is read now: the next run is 5 minutes off, give or take
 LEASE_SECONDS = 40      # the poller's time limit (template.yaml): no run of it lives longer
 POLLER = "poller"
+LISTENER = "on-air-hosted-poller"       # who a stream with an opening advert is told is listening (onair/nowplaying.py, `read_icy`)
 TOO_SLOW = "no answer in time"
 ART_SECONDS = 8         # of looking for cover art, after the feeds' wait and before the function's 40
 ART_NEEDS = 3           # no new lookup is started with less than this of them left
@@ -364,7 +365,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 _find_art(store, sorted(found, key=lambda want: want["tries"] + want["busy"]), look, left)
 
         look_at = lambda st: (ask(st), clock())
-        with guest.kept_in(store):
+        with guest.kept_in(store, LISTENER):
             asked_at = lambda st: ((before.get(st.name) or {}).get("health") or {}).get("asked") or 0
             line = sorted((st for st in stations if nowplaying.spaced(st)), key=asked_at)
             turns = in_turn(line, look_at, began + TURNS_SECONDS)

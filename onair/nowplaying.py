@@ -154,11 +154,17 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
     once in ADVERT_EVERY seconds at most. An advert met sooner raises AdvertAgain at once, and the
     stream is left alone for ADVERT_EVERY seconds from then, since the next connection would only set
-    off another. So is it by a hosted function that has just started, whose address the stream has
-    never seen, until the last advert another one sat through is that long ago (`guest.resting`)."""
+    off another.
+
+    Such a stream knows a listener by address and User-Agent, or by a `listenerId` in the address it is asked at. The
+    hosted functions, which are given a new address again and again, all send the same one (`guest.listener`), so that a
+    new one of them is no new listener. One that finds no advert sat through under that name leaves the stream alone
+    until the last advert is ADVERT_EVERY seconds ago (`guest.resting`)."""
     job = f"advert at {urllib.parse.urlsplit(url).netloc}"
     if sit_through and guest.resting(job):
         raise AdvertAgain()
+    if sit_through and guest.listener():
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode({"listenerId": guest.listener()})
     req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
     end = time.monotonic() + ADVERT_PATIENCE
     with urllib.request.urlopen(req, timeout=timeout, context=_STREAM_TLS) as r:
@@ -184,6 +190,10 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
                         raise AdvertAgain()
                     in_advert = True
                     continue
+                if in_advert:
+                    guest.now_known(job, ADVERT_EVERY)
+                if sit_through:
+                    guest.answered(job)
                 title, beside = (re.search(rf"{key}='(.*?)';", said) for key in ("StreamTitle", "StreamUrl"))
                 return title.group(1).strip() if title else "", beside.group(1).strip() if beside else ""
     return "", ""
