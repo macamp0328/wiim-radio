@@ -187,11 +187,25 @@ async function onAir(size, options = {}) {
   return tab;
 }
 /** A station that sends covers is on, and its cover shows in the box. */
-async function withCover(size) {
-  const tab = await open(size, { set: 'house', init: SPEAKER });
+async function withCover(size, options = {}) {
+  const tab = await open(size, { set: 'house', init: SPEAKER, ...options });
   tab.pictures.resolve();
   await until(tab, 'a cover in the box', `Boolean(document.querySelector('button.strip-tap'))`);
   await wait(1200);
+  return tab;
+}
+/** What waits five to ten seconds comes after one: the screensaver's first cover. */
+const SOON = `(() => {
+  const real = window.setTimeout;
+  window.setTimeout = (run, ms, ...rest) => real(run, ms > 5000 && ms <= 10000 ? 1000 : ms, ...rest);
+})()`;
+/** The screensaver over the public site, with a station on. */
+async function saver(size, options = {}, from = onAir) {
+  const tab = await from(size, options);
+  tab.pictures.resolve();
+  await tab.evaluate(`location.hash = '#/screensaver'`);
+  await until(tab, 'the screensaver', `document.querySelectorAll('.saver [data-face]').length > 5`);
+  await wait(900);
   return tab;
 }
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
@@ -423,6 +437,130 @@ const SCENES = {
       );
     },
   ),
+
+  'a cover sent back while it rises turns round, and the notes wait for their face': async (
+    size,
+  ) => {
+    const tab = await saver(size, { init: `${SPEAKER};${SOON}` }, withCover);
+    await until(
+      tab,
+      'the cover to rise',
+      `Boolean(document.querySelector('.saver-orbit[data-way="up"]'))`,
+      15_000,
+    );
+    await wait(1500);
+    await watch(tab, '.saver-sleeve');
+    await tab.evaluate(`(() => {
+      window.__early = 0;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      (function read() {
+        const face = document.querySelector('.saver-spot[data-state="playing"]');
+        const scale = Number(getComputedStyle(face).scale === 'none' ? 1 : getComputedStyle(face).scale.split(' ')[0]);
+        for (const n of document.querySelectorAll('.saver-note'))
+          if (scale < 0.5) window.__early = Math.max(window.__early, Number(getComputedStyle(n).opacity));
+        requestAnimationFrame(read);
+      })();
+    })()`);
+    await wait(1500);
+    clean(await frames(tab), 'the cover', '.saver-sleeve');
+    same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
+  },
+
+  "another station's new song leaves the ticker where it is": async (size) => {
+    const tab = await saver(size, {
+      init: `${SPEAKER};(() => {
+        const real = window.fetch;
+        window.fetch = async (url, options) => {
+          const answer = await real(url, options);
+          if (!window.__longer || !/\\/api\\/now/.test(String(url))) return answer;
+          const said = await answer.json();
+          for (const st of said.stations) if (String(st.slot) === window.__longer) st.title = 'A very much longer name for a song than it had before';
+          return new Response(JSON.stringify(said), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        };
+      })()`,
+    });
+    // Half way round, with a station that has gone by to change.
+    await tab.evaluate(`(() => {
+      const crawl = document.querySelector('.saver-run').getAnimations()[0];
+      crawl.currentTime = crawl.effect.getComputedTiming().duration / 2;
+      const view = document.querySelector('.saver-crawl').getBoundingClientRect();
+      const seen = [...document.querySelectorAll('.saver-run [data-also]')].filter((el) => el.getBoundingClientRect().right > view.left + 20);
+      seen[0].dataset.probe = 'here';
+    })()`);
+    await watch(tab, '[data-probe]');
+    await tab.evaluate(`(() => {
+      window.__longer = document.querySelector('.saver-run [data-also]').dataset.also;
+      document.dispatchEvent(new Event('visibilitychange'));
+    })()`);
+    await until(
+      tab,
+      'the new song',
+      `document.querySelector('.saver-run').textContent.includes('very much longer')`,
+    );
+    await wait(200);
+    clean(await frames(tab), 'the words', '[data-probe]');
+  },
+
+  'turning the phone leaves the screensaver as it is': at(
+    ({ w }) => w === 427,
+    async (size) => {
+      const tab = await saver(size);
+      await tab.evaluate(`document.querySelector('.saver').dataset.same = 'yes'`);
+      await tab.send('Emulation.setDeviceMetricsOverride', {
+        width: 897,
+        height: 295,
+        deviceScaleFactor: 2.25,
+        mobile: true,
+      });
+      await until(
+        tab,
+        'the wide layout',
+        `document.querySelector('.shell').dataset.wide === 'true'`,
+      );
+      await wait(200);
+      same(
+        await tab.evaluate(`document.querySelector('.saver')?.dataset.same === 'yes'`),
+        'it was built anew',
+      );
+    },
+  ),
+
+  'another station on the screensaver: the sun goes before it moves, and the weather stays': async (
+    size,
+  ) => {
+    const tab = await saver(size);
+    await tab.evaluate(`document.querySelector('.saver-weather').dataset.same = 'yes'`);
+    await watch(tab, '.saver-sun');
+    await tab.evaluate(`window.__least = 100; (function read() {
+      const line = document.querySelector('.saver-route[data-state="tuning"] .saver-route-casing');
+      if (line) window.__least = Math.min(window.__least, Math.abs(parseFloat(getComputedStyle(line).strokeDashoffset)));
+      requestAnimationFrame(read);
+    })()`);
+    // The furthest one: its sun is plainly somewhere else.
+    await tab.evaluate(`(() => {
+      const x = (el) => el.getBoundingClientRect().x;
+      const on = document.querySelector('[data-face][data-state="playing"]');
+      const far = [...document.querySelectorAll('[data-face]:not([aria-disabled])')].sort((a, b) => Math.abs(x(b) - x(on)) - Math.abs(x(a) - x(on)))[0];
+      const r = far.getBoundingClientRect();
+      far.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+    })()`);
+    await until(tab, 'it to tune', `document.querySelector('.saver').dataset.state === 'tuning'`);
+    same(
+      await tab.evaluate(`document.querySelector('.saver-weather')?.dataset.same === 'yes'`),
+      'the weather went',
+    );
+    await until(tab, 'the station', `document.querySelector('.saver').dataset.state === 'playing'`);
+    await wait(300);
+    const seen = await frames(tab);
+    const [from, to] = [seen[0], seen.at(-1)].map((f) => f.parts['.saver-sun']);
+    same(
+      Math.hypot(from.x - to.x, from.y - to.y) > 20,
+      'the sun did not move, so this says nothing',
+    );
+    clean(seen, 'the sun', '.saver-sun');
+    const least = await tab.evaluate('window.__least');
+    same(least < 3, `the route had ${least.toFixed(0)}% to go when the station came`);
+  },
 
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {

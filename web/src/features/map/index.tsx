@@ -3,16 +3,8 @@
 // the one that plays, and its route runs to the glowing dot that is the listener. It lays out from
 // the room it is given: on a phone in the middle of what the screen has left, over the now-playing strip and the key
 // to Last 10.
-import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
-import {
-  deviceWord,
-  type OnAir,
-  type StationRow,
-  sounds,
-  soundWord,
-  UNREACHABLE,
-  useOnAir,
-} from '../../api';
+import { type CSSProperties, useMemo } from 'react';
+import { deviceWord, type StationRow, sounds, soundWord, UNREACHABLE } from '../../api';
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import { showsListeners } from '../keys/what';
@@ -20,6 +12,7 @@ import { FaceIcon } from '../screensaver/FaceIcon';
 // The faces are the screensaver's own, hats and all: one added there is on the map too (#365).
 import { StationFace } from '../screensaver/faces/StationFace';
 import Strip from '../strip';
+import { useTunedOnAir } from '../tuning';
 import { type Atlas, type Home, KEY_ROOM, layAtlas, type Site } from './atlas';
 import './map.css';
 import { dress, numberWide } from './dressing';
@@ -29,23 +22,6 @@ import { Land } from './Land';
 import { useBox, wideFor } from './measure';
 import { routeLine, tuneName } from './words';
 import { You } from './You';
-
-/**
- * The station a switch is underway to, if any: the house's switch, or this phone opening a stream.
- * A phone stream that stops to buffer is loading too, but nobody is tuning, so it does not count.
- */
-function useTuningSlot({ place, switching, phone, cast, stations }: OnAir): number | null {
-  const settled = useRef(phone.status === 'playing' ? phone.slot : null);
-  useEffect(() => {
-    if (phone.status === 'playing') settled.current = phone.slot;
-    else if (phone.status !== 'loading') settled.current = null;
-  }, [phone.status, phone.slot]);
-  if (place === 'house') return switching?.slot ?? null;
-  if (place === 'tv') {
-    return cast.status === 'tuning' ? (stations.find((s) => s.tuning)?.slot ?? null) : null;
-  }
-  return phone.status === 'loading' && phone.slot !== settled.current ? phone.slot : null;
-}
 
 // The last few pictures, so opening the screen again costs nothing on a slow phone.
 const drawn = kept<Atlas>();
@@ -74,7 +50,9 @@ export interface MapScreenProps {
 }
 
 export default function MapScreen({ quiet = false }: MapScreenProps) {
-  const onAir = useOnAir();
+  // The deck's own machine: the route is drawn for as long as the dial turns, and a stream that stops to
+  // buffer is not tuning.
+  const { onAir, tuning: motion } = useTunedOnAir();
   const {
     stations,
     playing: held,
@@ -88,10 +66,9 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     actions,
   } = onAir;
 
-  const tuningSlot = useTuningSlot(onAir);
   // A station waiting for its first tap (#297) has no route and no rings.
   const playing = held && sounds(held) ? held : null;
-  const tuning = stations.find((s) => s.slot === tuningSlot) ?? null;
+  const tuning = stations.find((s) => s.tuning) ?? null;
   const focus = tuning ?? playing;
 
   // The picture depends only on where things are, so it holds still while songs and states change.
@@ -119,7 +96,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       id: String(st.slot),
       x: spot.chip.x * px,
       y: spot.chip.y * px,
-      big: sounds(st) || st.slot === tuningSlot,
+      big: sounds(st) || st.tuning,
       mark: stationMark(st.name),
       count: showsListeners(st) ? st.listeners : null,
     })),
@@ -175,7 +152,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   const off = Boolean(you?.off);
 
   return (
-    <div className="map">
+    <div className="map" data-tune={motion.phase === 'idle' ? undefined : motion.phase}>
       <Panel tone="panel" className="map-panel">
         <div
           className="map-room"
@@ -270,7 +247,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
                     top: percent(spot.chip.y, height),
                   }}
                   data-chip={st.slot}
-                  data-state={st.slot === tuningSlot ? 'tuning' : sounds(st) ? 'playing' : 'idle'}
+                  data-state={st.tuning ? 'tuning' : sounds(st) ? 'playing' : 'idle'}
                   aria-label={tuneName(st)}
                   aria-pressed={sounds(st)}
                   // Washed out only when it truly cannot play. While another switch is underway a

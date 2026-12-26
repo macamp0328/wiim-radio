@@ -217,3 +217,38 @@ it('takes no press on a face that has only just come back', async () => {
   await act(async () => press());
   expect(plays()).toBe(1);
 });
+
+it('under "reduce motion" the cover is there at once, and takes a press as soon as it has been seen', async () => {
+  const { server } = show(withArt(ART), <Screensaver still />);
+  await loads();
+  await wait(FIRST_MS + 10);
+  await wait(UP_MS);
+  expect(up()).toBe(false);
+  await wait(450);
+  const face = document.querySelector('[data-face="1"]') as HTMLElement;
+  await act(async () => {
+    fireEvent.pointerDown(face);
+    fireEvent.pointerUp(face);
+    fireEvent.click(face, { detail: 1 });
+  });
+  expect(server.calls.filter((c) => c.startsWith('POST'))).toHaveLength(1);
+});
+
+it('lays no shadow of the moon on a cover that hung there before it rose', async () => {
+  const { store } = createSampleStore({ set: withArt(ART) });
+  const at = (when: string, held = true) => (
+    <OnAirProvider store={store}>
+      <Screensaver preview pace={{ held, at: Date.parse(when) }} />
+    </OnAirProvider>
+  );
+  const day = '2026-08-24T18:00:00-04:00';
+  const night = '2026-08-28T01:00:00-04:00';
+  const { rerender, unmount } = render(at(day));
+  await loads();
+  expect(up()).toBe(true);
+  rerender(at(night));
+  expect(document.querySelector('.saver-moon')).toBeNull();
+  unmount();
+  render(at(night)); // the same night, to a cover that has yet to come
+  expect(document.querySelector('.saver-moon')).not.toBeNull();
+});

@@ -338,9 +338,9 @@ the `look` of each row in `/api/now`. This table stays as the design record.
 | The playing key's lamp | `ping` | 1.6 s, `ease-out`, forever |
 | The map's route | `flow` | 4 s, linear, forever |
 | The screensaver's rings | `srings` | 3.2 s, linear, forever |
-| The screensaver's sunburst | `sspin` | 120 s a turn |
+| The screensaver's sunburst | `sspin` | 120 s a turn. Another station's: this one fades in 0.25 s, and comes back in that colour out of that city |
 | The playing face | The sketch's `sbob`, since #195 each head's own dance; notes rising on `snote` | 0.5 s to 2.8 s; 2.4 s |
-| The "Also on air" ticker | `stick` | 80 s a pass |
+| The "Also on air" ticker | `stick` | 80 s a pass. When a station changes song the words in sight stay where they are |
 
 ### Tuning in
 
@@ -353,7 +353,7 @@ real switch. Each piece has its keyframes in the source under the name given, wi
 | The light | `warm`, `ltr0` to `ltr4`, `pop0` to `pop4`, `spill`, `rays`, `jolt` | The old colour dies, the tubes warm letter by letter, each letter pops, the glow spills and rays burst at lock |
 | The strip | `dial`, `needle`, `nlean`, `pip`, `hop`, `shake`, `wash`, `cin`, `fill` | The dial appears, the needle leans, sweeps past, overshoots and locks on the station's pip; the strip washes in the station's colour and the song slides in |
 | The key | `lamp`, `aring`, `ring`, `kwob` | The lamp throws amber rings while tuning, the key shivers, then two red rings and a squash at lock |
-| The map | `draw`, `hotIn` | The route draws itself from the city to the house |
+| The map | `draw`, `hotIn` | The route draws itself from the city to the house, in 1.1 s: before the shortest tuning is over |
 
 A tuning can be cut short, and each cut starts from what is on the screen (26 Dec 2026):
 

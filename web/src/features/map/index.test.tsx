@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
@@ -96,7 +96,12 @@ describe('the signal map, playing', () => {
       fireEvent.click(chip('Tune KEXP 90.3, Seattle'));
     });
     expect(server.calls).toContain('POST /api/play/3');
-    expect(chip('Tune KEXP 90.3, Seattle')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Tune KEXP 90.3, Seattle')).toHaveAttribute('data-state', 'tuning');
+    // Tuning is shown for its shortest time, as on the deck, however quick the house was.
+    await waitFor(
+      () => expect(chip('Tune KEXP 90.3, Seattle')).toHaveAttribute('aria-pressed', 'true'),
+      { timeout: 3000 },
+    );
   });
 });
 
