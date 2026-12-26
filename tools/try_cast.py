@@ -164,8 +164,25 @@ def stops(tv: Sequence[Dict[str, Any]]) -> List[str]:
 
 
 def report(rows: Sequence[Dict[str, Any]]) -> List[str]:
-    """The run in plain lines: the TV, how long it was heard from, the sound station by station, the policy."""
-    tv = [r for r in rows if r["kind"] == "log" and r["said"].get("from") == "tv"]
+    """The run in plain lines: each TV by itself, and what the policy would have blocked on any of them."""
+    tvs: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        if r["kind"] == "log" and r["said"].get("from") == "tv":
+            tvs.setdefault(str(r["said"].get("tv") or "TV"), []).append(r)
+    out: List[str] = []
+    for name, tv in tvs.items():
+        out += [f"== {name}"] * (len(tvs) > 1) + one_tv(tv)
+    if not tvs:
+        out.append("The TV never reported")
+    blocked = {(v.get("effective-directive") or v.get("violated-directive"), v.get("blocked-uri"))
+               for r in rows if r["kind"] == "csp" and isinstance(v := r["said"].get("csp-report"), dict)}
+    for directive, uri in sorted(blocked, key=str):
+        out.append(f"The policy would block: {directive} {uri}")
+    return out
+
+
+def one_tv(tv: Sequence[Dict[str, Any]]) -> List[str]:
+    """One TV: what it is, how long it was heard from, and the sound station by station."""
     out: List[str] = []
     for r in tv:
         if r["said"].get("event") == "start":
@@ -194,12 +211,7 @@ def report(rows: Sequence[Dict[str, Any]]) -> List[str]:
             out.append(f"{'ok  ' if looks == moving else 'LOOK'} {name}: sound moved on in {moving} of {looks} looks")
     else:
         out.append("The TV never reported")
-    out += stops(tv)
-    blocked = {(v.get("effective-directive") or v.get("violated-directive"), v.get("blocked-uri"))
-               for r in rows if r["kind"] == "csp" and isinstance(v := r["said"].get("csp-report"), dict)}
-    for directive, uri in sorted(blocked, key=str):
-        out.append(f"The policy would block: {directive} {uri}")
-    return out
+    return out + stops(tv)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

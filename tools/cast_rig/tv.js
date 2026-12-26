@@ -9,11 +9,14 @@
   var dead; // the ordinary player ran dry, and is given a while to come back
   var now = { station: null, player: null };
   var frames = 0;
+  // Two TVs may be tried at once: which one this is, until its page is opened again.
+  var me = (/Android/.test(navigator.userAgent) ? 'android-' : /CrKey/.test(navigator.userAgent) ? 'chromecast-' : 'browser-') +
+    Math.random().toString(36).slice(2, 6);
   var context = null;
   var players = null;
 
   function log(event, more) {
-    var said = { from: 'tv', event: event };
+    var said = { from: 'tv', tv: me, event: event };
     for (var key in more || {}) said[key] = more[key];
     var ask = new XMLHttpRequest();
     ask.open('POST', '/log');

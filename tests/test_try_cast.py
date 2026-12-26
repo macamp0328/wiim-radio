@@ -87,6 +87,12 @@ class Reading(unittest.TestCase):
         self.assertIn("KEXP (joiner): line went quiet 1, joined 1", lines)
         self.assertIn("KEXP: the joiner never had less than 5.2 s in hand", lines)
 
+    def test_two_tvs_are_told_apart(self):
+        lines = try_cast.report([beat(0, 1.0, tv="a"), beat(1, 9.0, tv="b"), beat(30, 31.0, tv="a"), beat(31, 9.0, tv="b")])
+        self.assertEqual([line for line in lines if line.startswith(("==", "ok", "LOOK"))], [
+            "== a", "ok   KEXP (own): sound moved on in 1 of 1 looks",
+            "== b", "LOOK KEXP (own): sound moved on in 0 of 1 looks"])
+
     def test_what_the_policy_would_block_is_named_once(self):
         row = {"at": 1, "kind": "csp",
                "said": {"csp-report": {"effective-directive": "style-src-elem", "blocked-uri": "inline"}}}
