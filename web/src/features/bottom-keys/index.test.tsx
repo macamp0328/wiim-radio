@@ -619,6 +619,27 @@ describe('row size', () => {
     expect(button('Share Night Bus to Marfa by Dolores Vance')).toHaveTextContent('');
   });
 
+  it('plays the hearts and the arrow for a tap, and not again when the song comes back', async () => {
+    browser({ writeText: async () => {} });
+    const store = createSampleStore({ set: 'house' }).store;
+    const keys = (title: string) => (
+      <OnAirProvider store={store}>
+        <SaveButton song={{ station: 'KUTX 98.9', title }} />
+        <ShareButton song={{ station: 'KUTX 98.9', title }} />
+      </OnAirProvider>
+    );
+    const { container, rerender } = render(keys('So What'));
+    const moving = () => container.querySelectorAll('.bk-pop, .bk-puff, .bk-fly').length;
+    expect(moving()).toBe(0);
+    await tap(button('Save So What'));
+    await tap(button('Share So What'));
+    expect(moving()).toBe(5);
+    rerender(keys('Aquemini'));
+    expect(moving()).toBe(0);
+    rerender(keys('So What'));
+    expect(moving()).toBe(0);
+  });
+
   it('sends the station it was given, else the one the song carries', async () => {
     const { sent } = mountAnswering(
       '/api/save',

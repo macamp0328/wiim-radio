@@ -14,6 +14,7 @@ import {
   sampleSet,
 } from '../../api';
 import { Shell } from '../../shell/Shell';
+import { COPIED_MS } from '../bottom-keys/ShareButton';
 import Saved from './index';
 import { badgeFor, errorWords, savedDay, songLink, syncWords, waitingWords } from './words';
 
@@ -89,6 +90,7 @@ const syncKey = () => within(panel()).getByRole('button', { name: /Sync|synced/i
 afterEach(() => {
   for (const s of stores.splice(0)) s.destroy();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('saved: the rows', () => {
@@ -419,6 +421,29 @@ describe('saved: sharing', () => {
     await waitFor(() => expect(row('Hold the Light')).toHaveTextContent('link copied'));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hold the Light'));
     expect(server.calls).toContain('POST /api/share');
+  });
+
+  it('says it for a moment, and longer when it is copied again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('isSecureContext', true);
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText }, share: undefined });
+    open();
+    await settle();
+    const share = () =>
+      fireEvent.click(screen.getByRole('button', { name: /^Share Hold the Light/ }));
+    // In steps: what React does with an answer waits for the end of each `act`.
+    const pass = async (ms: number) => {
+      for (let t = 0; t < ms; t += 100)
+        await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+    };
+    share();
+    await pass(COPIED_MS - 500);
+    share();
+    await pass(COPIED_MS - 500);
+    expect(row('Hold the Light')).toHaveTextContent('link copied');
+    await pass(700);
+    expect(row('Hold the Light')).not.toHaveTextContent('link copied');
   });
 
   it('shows the message to copy by hand when nothing can share or copy', async () => {

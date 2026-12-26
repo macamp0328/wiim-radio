@@ -21,6 +21,8 @@ export function SaveButton({ song, station, size = 'deck', className }: SongButt
   const [tap, setTap] = useState({ id: '', n: 0 });
 
   const picked = pickSong(song, station);
+  // Another song: that tap is over, or its hearts would fly again when the song comes back.
+  if (tap.id && !(picked.ok && picked.id === tap.id)) setTap({ id: '', n: tap.n });
   const saved = picked.ok && isSaved(picked.song.title, picked.song.artist);
   const saving = picked.ok && isSaving(picked.song.title, picked.song.artist);
   // The key goes down with a filled heart the moment it is pressed, and reads SAVED once it is.

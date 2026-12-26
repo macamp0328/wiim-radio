@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type SyncResult, safeHref, useOnAir, type YouTubeStatus } from '../../api';
 import { Key, KeyLink, Led, type LedTone, Panel, Paper, PaperRow, ScreenAside } from '../../theme';
+import { COPIED_MS } from '../bottom-keys/ShareButton';
 import './saved.css';
 import { sentence } from '../../theme/sentence';
 import { SongRow } from './SongRow';
@@ -113,8 +114,13 @@ function YouTubePanel({
 
 export default function Saved() {
   const { saved, youtube, serverNow, actions } = useOnAir();
-  // The row whose link was last copied, to say so on the row.
-  const [copied, setCopied] = useState<string | null>(null);
+  // The row whose link was just copied, to say so on the row for as long as a Share key does.
+  const [copied, setCopied] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   useEffect(() => {
     void actions.loadSaved();
@@ -180,8 +186,8 @@ export default function Saved() {
                     item={item}
                     now={now}
                     connected={connected}
-                    copied={copied === item.id}
-                    onCopied={setCopied}
+                    copied={copied?.id === item.id}
+                    onCopied={(id) => setCopied({ id })}
                   />
                 </PaperRow>
               </li>
