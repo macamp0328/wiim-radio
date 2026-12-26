@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v184 (25 Dec 2026): Little figures on the deck, at home
+
+- New: small stick figures now hang about the deck on the Mac's page. Two wander along the tops of the station keys and one sits on the strip (#277).
+- New: now and then one of them jumps on a station you have never played and points at it. Only a press on the key tunes.
+- New: **Little figures** in More turns them off. They are not on the public site.
+
 ## v183 (25 Dec 2026): The bottle is gone from the map
 
 - Changed: the message in a bottle off the Mac's map is gone. It held WFMU's and WWOZ's stories for now; they are on the back of their Last 10 with everyone else's (part of #321).
