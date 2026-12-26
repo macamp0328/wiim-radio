@@ -1,26 +1,39 @@
 // Miles picked face and letters so that a station can be chosen by reading (#365): no name may be
-// covered, by a neighbour's face, hat or number, at any width, with all 17 stations.
+// covered, by a neighbour's face, hat or number, at any width, with all 18 stations.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { stationMark } from '../../theme';
-import { KEY_ROOM, layAtlas, type Site } from './atlas';
+import { type Atlas, KEY_ROOM, layAtlas, type Site } from './atlas';
 import type { Box } from './counts';
 import { type Chip, dress, eyesBox, numberWide, tagBox } from './dressing';
 import { wideFor } from './measure';
 
 const set = sampleSet('house');
 const HOME = set.now.listener ?? null;
-const SITES: Site[] = set.now.stations.flatMap((s) =>
-  s.look ? [{ id: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
-);
+// The Drop joined after the sample was recorded (24 Dec 2026): its place as onair/stations.py has it.
+const SITES: Site[] = [
+  ...set.now.stations.flatMap((s) =>
+    s.look ? [{ id: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
+  ),
+  { id: 'The Drop 104.7', lat: 39.74, lon: -104.99 },
+];
 
 const clash = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+// Where the faces go hangs on the width alone: not on what plays, nor on the numbers. It is by far
+// the slow part (#444), so each width is laid out once, as the page lays it out once.
+const maps = new Map<number, Atlas>();
+function mapFor(wide: number): Atlas {
+  const atlas = maps.get(wide) ?? layAtlas(SITES, HOME, wide);
+  maps.set(wide, atlas);
+  return atlas;
+}
+
 /** Everything that lies over a name, a number or a neighbour's eyes, for one picture. */
 function covered(wide: number, onAir: string, count: number | null): string[] {
-  const { pins, height } = layAtlas(SITES, HOME, wideFor(wide));
+  const { pins, height } = mapFor(wideFor(wide));
   const px = wide / wideFor(wide);
   const chips: Chip[] = [...pins].map(([id, { chip }]) => ({
     id,
@@ -63,7 +76,7 @@ const WIDTHS = [260, 274, 295, 322, 335, 365, 310, 388];
 
 describe('no name is covered (#365)', () => {
   it('is over the real lineup', () => {
-    expect(SITES).toHaveLength(17);
+    expect(SITES).toHaveLength(18);
   });
 
   it.each(WIDTHS)('with the drawing %i px wide, whichever station is on air', (wide) => {
@@ -72,7 +85,7 @@ describe('no name is covered (#365)', () => {
   });
 
   it.each(WIDTHS)('with a number by every station, %i px wide', (wide) => {
-    // All 17 with a three-figure number is more than a small map holds clear of every eye, so
+    // All 18 with a three-figure number is more than a small map holds clear of every eye, so
     // there only the words are held: no name and no number under another.
     const words = /('s name|'s number on .*'s number|under the key)/;
     const all = SITES.flatMap(({ id }) => [

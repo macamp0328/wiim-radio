@@ -118,7 +118,8 @@ export function dress(
         for (const [id, t] of tags) if (id !== c.id) sum += 10 * overlap(b, t.box);
         for (const e of eyes) if (e.id !== c.id) sum += 10 * overlap(b, e.box);
         for (const k of blocked) sum += 10 * overlap(b, k);
-        for (const [id, n] of numbers) if (id !== c.id) sum += 10 * overlap(b, n);
+        // Its own number too: where that has nowhere else to go, the tag makes way (#444).
+        for (const n of numbers.values()) sum += 10 * overlap(b, n);
         return sum;
       };
       let shift = 0;
