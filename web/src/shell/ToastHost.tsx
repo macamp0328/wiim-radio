@@ -1,5 +1,8 @@
 import { useOnAir } from '../api';
-import { Toast } from '../theme';
+import { Toast, usePresence } from '../theme';
+
+/** Out twice as fast as it came in (`toastOut` in motion.css). */
+const OUT_MS = 150;
 
 /**
  * The page's one toast: whatever the data layer holds in `toast` (raised with
@@ -8,10 +11,12 @@ import { Toast } from '../theme';
  * reader hears "Link copied" without the focus moving.
  */
 export function ToastHost() {
-  const { toast } = useOnAir();
+  const { shown, leaving } = usePresence(useOnAir().toast, OUT_MS);
   return (
     <div className="toast-host" role="status" aria-live="polite">
-      {toast ? <Toast key={toast.id} message={toast.message} tone={toast.kind} /> : null}
+      {shown ? (
+        <Toast id={shown.id} message={shown.message} tone={shown.kind} leaving={leaving} />
+      ) : null}
     </div>
   );
 }

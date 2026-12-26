@@ -214,6 +214,151 @@ const SCENES = {
     same(foot <= 0, `${foot.toFixed(0)} px of it were left at the top`);
   },
 
+  // Miles, 26 Dec 2026: "Fold back, fast".
+  'a screen folds back over a deck that is in use already': async (size) => {
+    const tab = await open(size);
+    const before = await strewn(tab);
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver']) {
+      await tab.evaluate(`location.hash = '#/${name}'`);
+      await until(tab, name, `Boolean(document.querySelector('.screen'))`);
+      await wait(700);
+      const part = name === 'screensaver' ? '.saver' : '.screen';
+      await watch(tab, part, '.light', '.keys-grid');
+      const quick = await tab.evaluate(`new Promise((done) => {
+        location.hash = '#/';
+        const from = performance.now();
+        const look = () => {
+          const deck = document.querySelector('.shell-deck-col');
+          const key = document.querySelector('.stkey').getBoundingClientRect();
+          const hit = document.elementFromPoint(key.x + key.width / 2, key.y + key.height / 2);
+          if (location.hash === '#/' && !deck.inert && hit?.closest('.stkey')) done(performance.now() - from);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      })`);
+      await wait(450);
+      const seen = await frames(tab);
+      clean(seen, `back from ${name}`, part, '.light', '.keys-grid');
+      const first = seen.findIndex((f) => !f.parts[part]);
+      same(first > 0, `${name} is still there`);
+      same(quick < 100, `the deck could be used only after ${quick.toFixed(0)} ms`);
+      await tidy(tab, before);
+    }
+  },
+
+  'back in the middle of opening turns it round, and so does opening it again': async (size) => {
+    const tab = await open(size);
+    const before = await strewn(tab);
+    await tab.evaluate(`window.__cut = []; (function read() {
+      const el = document.querySelector('.screen');
+      const at = el && getComputedStyle(el).clipPath.match(/inset\\(([\\d.]+)% [\\d.]+% ([\\d.]+)%/);
+      window.__cut.push([performance.now(), el ? (at ? Number(at[2]) : 0) : 100]);
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(150);
+    await tab.evaluate(`location.hash = '#/'`);
+    await wait(90);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(700);
+    const all = await tab.evaluate('window.__cut');
+    const cut = all.slice(all.findIndex(([, c]) => c < 100));
+    same(
+      cut.every(([, c]) => c < 100),
+      'the screen was gone in between',
+    );
+    const steps = cut
+      .slice(1)
+      .map(([t, c], i) => Math.abs(c - cut[i][1]) / Math.max(1, (t - cut[i][0]) / 16.7));
+    same(
+      Math.max(...steps) < 14,
+      `its foot went ${Math.max(...steps).toFixed(0)}% of its height in one frame`,
+    );
+    await wait(200);
+    await tab.evaluate(`location.hash = '#/'`);
+    await wait(500);
+    await tidy(tab, before);
+  },
+
+  'from More to the map the deck does not flash between': at(upright, async (size) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(700);
+    await tab.evaluate(`window.__bare = 0; (function read() {
+      const whole = [...document.querySelectorAll('.screen')].some((el) => {
+        const cut = getComputedStyle(el).clipPath;
+        return cut === 'none' || /^inset\\(0%?( 0%| 0px)* ?/.test(cut);
+      });
+      if (!whole) window.__bare++;
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(`location.hash = '#/map'`);
+    await wait(800);
+    const bare = await tab.evaluate('window.__bare');
+    same(!bare, `the deck was seen for ${bare} frames`);
+    same(
+      await tab.evaluate(`document.querySelectorAll('.screen').length === 1`),
+      'More is still there',
+    );
+  }),
+
+  'under "reduce motion" a screen is there or gone, and nothing is laid over the page': at(
+    ({ w }) => w === 390 || w === 1180,
+    async (size) => {
+      const tab = await open(size, { calm: true });
+      const before = await strewn(tab);
+      for (const to of ['#/more', '#/map', '#/more', '#/']) {
+        await tab.evaluate(`location.hash = '${to}'`);
+        await wait(60);
+        same(
+          !(await tab.evaluate(`document.querySelector('.shell-left')`)),
+          `a fold, going to ${to}`,
+        );
+      }
+      await tidy(tab, before);
+    },
+  ),
+
+  'a toast takes new words in place, and leaves': async (size) => {
+    const tab = await open(size, { prefix: 'slow' });
+    const keys = await others(tab);
+    await click(tab, keys[0]);
+    await wait(100);
+    await watch(tab, '.toast');
+    await click(tab, keys[1]);
+    await wait(500);
+    await click(tab, keys[2]);
+    await until(tab, 'it to go', `!document.querySelector('.toast')`);
+    const seen = await frames(tab);
+    clean(seen, 'the toast', '.toast');
+  },
+
+  'the signal paper comes out of its slot and goes back': async (size) => {
+    const tab = await onAir(size);
+    const before = await strewn(tab);
+    await tab.evaluate(`window.__paper = []; (function read() {
+      const el = document.querySelector('.player-gone');
+      window.__paper.push(el ? Number.parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0 : 100);
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(
+      `Object.defineProperty(navigator, 'onLine', { value: false }); window.__audio.say('error')`,
+    );
+    await until(tab, 'the paper', `Boolean(document.querySelector('.player-gone'))`);
+    await wait(500);
+    await tab.evaluate(`window.__audio.say('playing')`);
+    await wait(400);
+    const paper = await tab.evaluate('window.__paper');
+    const steps = paper.slice(1).map((p, i) => Math.abs(p - paper[i]));
+    same(Math.min(...paper) === 0, 'it never came all the way');
+    same(
+      Math.max(...steps) < 45,
+      `it went ${Math.max(...steps).toFixed(0)}% of its height in one frame`,
+    );
+    same(paper.at(-1) === 100, 'it is still there');
+    await tidy(tab, before);
+  },
+
   // Miles, 26 Dec 2026: "Hold, then say so".
   'a hiccup moves nothing, a long one dims the light and says so': async (size) => {
     const tab = await onAir(size);

@@ -27,6 +27,7 @@ export {
   REDUCED_MOTION_QUERY,
   useMediaQuery,
   useMotionAttribute,
+  usePresence,
   useReducedMotion,
 } from './motion';
 export {

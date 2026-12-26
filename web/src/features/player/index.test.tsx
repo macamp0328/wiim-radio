@@ -102,7 +102,7 @@ describe('the phone audio states', () => {
       await act(async () => {
         await h.view().actions.stop();
       });
-      expect(screen.queryByRole('button')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('button')).toBeNull()); // it sinks back first
       return joke;
     };
     const first = await lose();

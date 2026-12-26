@@ -12,6 +12,34 @@
   transform: translateX(-50%);
   pointer-events: auto;
   text-align: center;
+  animation: player-rise 0.3s ease-out backwards;
+}
+
+/* Out of a slot over the bottom keys, and back into it. The cut goes round the paper's shadow. */
+@keyframes player-rise {
+  from {
+    clip-path: inset(-24px -24px 100%);
+    translate: 0 100%;
+  }
+  to {
+    clip-path: inset(-24px);
+    translate: 0 0;
+  }
+}
+
+@keyframes player-sink {
+  from {
+    clip-path: inset(-24px);
+    translate: 0 0;
+  }
+  to {
+    clip-path: inset(-24px -24px 100%);
+    translate: 0 100%;
+  }
+}
+
+.player-gone[data-leaving] {
+  animation: player-sink 0.15s ease-in both;
 }
 
 /* A phone on its side: the layer is the whole window there, so the sheet keeps to the tray's half,

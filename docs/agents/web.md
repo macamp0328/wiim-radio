@@ -30,7 +30,7 @@ Read this before changing `web/` or designing anything a listener sees. The core
 - **Only the stations have colour** (Miles, #228): a page key is cream, Stop alone is red, and any other colour of the page's own is a neutral (OKLab chroma under 0.07) or at least 15 (OKLab distance times 100) from every station hue there could be. Lamps, words on the dark readouts and the focus ring do not count, and the screensaver's four-colour rainbow stays on purpose. The detail is in `docs/design/tokens.md`; `web/src/theme/colourRule.test.ts` holds it.
 - **Motion** (what each one is: `docs/design/tokens.md`, "Motion"). Five rules. `npm run check:motion` finds what breaks the first two in the scenes it has (a jump, a blink, something left behind); the other three are yours to look at:
   1. *Start from where it is.* Between two states, a CSS transition: it turns round by itself. A flourish that only ever goes one way: keyframes. What a finger can catch: the Web Animations API, reversed, never started again.
-  2. *What comes in with a motion leaves with one*, about twice as fast, and nobody waits for it: focus, Back and the deck answer at once.
+  2. *What comes in with a motion leaves with one*, about twice as fast, and nobody waits for it: focus, Back and the deck answer at once. A screen is really gone when it folds (`shell/fold.ts` lays its old elements over the page for 0.2 s); a small thing stays with `usePresence()` (`theme/motion.ts`).
   3. *A finger is answered on the next frame.*
   4. *What loops moves only `transform` and `opacity`*, and rests when something covers it.
   5. *The motion tells the truth.* It looks like tuning only when somebody tuned: a sound that stops by itself is `catchingUp`, never `tuning`.

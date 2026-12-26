@@ -1,9 +1,10 @@
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createContext, type ReactNode, type Ref, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BackIcon, ChevronIcon } from './icons';
 import { KeyLink } from './Key';
 
 export interface ScreenFrameProps {
+  ref?: Ref<HTMLElement>;
   /** The heading, and the name of the region for screen readers. */
   title: string;
   /** Small text at the right of the heading ("round the back"). A screen whose words change with
@@ -43,11 +44,13 @@ export function ScreenFrame({
   backLabel = 'Back to the deck',
   bare,
   children,
+  ref,
 }: ScreenFrameProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     // It takes focus when it opens (shell/useScreenNav), so a screen reader hears where it is.
     <section
+      ref={ref}
       className="screen"
       aria-label={title}
       data-bare={bare ? 'true' : undefined}

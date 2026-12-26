@@ -449,6 +449,18 @@
   animation: toastIn var(--dur-toast) var(--ease-out) both;
 }
 
+.toast[data-nudge="odd"] {
+  animation: toastNudge 0.2s ease-out;
+}
+
+.toast[data-nudge="even"] {
+  animation: toastNudgeAgain 0.2s ease-out;
+}
+
+.toast[data-leaving] {
+  animation: toastOut 0.15s ease-in both;
+}
+
 /* A warning is cream; a failure is ink, like any other word. The words say which. */
 .toast[data-tone="warn"] {
   background: var(--key-cream);
