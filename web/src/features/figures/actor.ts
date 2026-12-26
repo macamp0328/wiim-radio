@@ -1,19 +1,47 @@
 // One creature: where it is, its pose, and the moves it can make. It moves by transform and opacity
-// alone, and its timers are its own: `halt` forgets them, so whatever it was in the middle of simply
-// never goes on.
+// alone (and for the moment it ducks, a `clip-path`), and its timers are its own: `halt` forgets them, so
+// whatever it was in the middle of simply never goes on. It is never somewhere else on the next frame:
+// caught in the air it drops to the nearest ledge.
 import { frame, type Look, type Pose } from './draw';
 import { clearOfStop, near, type Platform, type Point, type World } from './world';
 
 const WALK = 40; // px a second, at size 1
+const RIDE_MS = 120;
 
 export const place = (p: Point) => `translate(${p.x}px,${p.y}px)`;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const span = (value: number, lo: number, hi: number) => (value - lo) / (hi - lo || 1);
+/** What is thrown up slows down by the square of the time, and falls by it: these two curves, exactly. */
+const RISING = 'cubic-bezier(0.33, 0.67, 0.67, 1)';
+const FALLING = 'cubic-bezier(0.33, 0, 0.67, 0.33)';
 const UP = (high: number): Keyframe[] => [
-  { transform: 'translateY(0)' },
-  { transform: `translateY(${-high}px)`, offset: 0.5, easing: 'ease-in' },
+  { transform: 'translateY(0)', easing: RISING },
+  { transform: `translateY(${-high}px)`, easing: FALLING },
   { transform: 'translateY(0)' },
 ];
+
+/** A jump from one point to another, with its top at the height `top`: one curve all the way. */
+export function arc(from: Point, to: Point, top: number, steps = 14): Point[] {
+  const [up, down] = [Math.max(0, from.y - top), Math.max(0, to.y - top)];
+  // The same weight on the way up and down says when it is at the top.
+  const half = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(down) || 1);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const y =
+      t < half
+        ? top + up * ((half - t) / half) ** 2
+        : top + down * ((t - half) / (1 - half || 1)) ** 2;
+    return { x: from.x + (to.x - from.x) * t, y };
+  });
+}
+
+/** Out of sight before the paper of Last 10 starts to rise (figures.css has the same time). */
+export const DUCK_MS = 90;
+const POP_MS = 220;
+const DROP_MS = 180;
+/** What of it shows: all, with the feet of one that sits, or only what is over its ledge (its line is 2 px). */
+const WHOLE = 'inset(-90px -60px -16px -60px)';
+const OVER = 'inset(-90px -60px -2px -60px)';
 
 export interface ActorOptions extends Look {
   size: number;
@@ -68,6 +96,13 @@ export class Actor {
   moving = false;
   now: Pose = 'stand';
   private xy: Point = { x: 0, y: 0 };
+  /** Coming down, or up again: neither is broken off by a `halt`. */
+  private arriving: Animation[] = [];
+  private arrivesAt = 0;
+  /** Gliding along with its ledge: not broken off either. */
+  private riding: Animation | undefined;
+  /** Behind its ledge. */
+  private ducked = false;
   /** What it gets on with when left alone. */
   job: (() => void) | undefined;
 
@@ -105,17 +140,129 @@ export class Actor {
     if (!this.gone) this.timers.push(setInterval(then, ms));
   }
 
-  /** Forget what was planned, and stand on the ledge it was last on. */
-  halt() {
+  /** Forget what was planned, and stand on a ledge: its own, or the nearest when it is in the air. */
+  halt(within = DROP_MS) {
+    const drawn = this.moving || this.lift ? this.drawnAt() : null;
+    // A hop, a sway, a stretch: the body goes on from there, too.
+    const swung = this.ducked ? 'none' : (getComputedStyle(this.body).transform ?? 'none');
+    const busy = this.arriving.length > 0;
+    this.stop(this.arriving);
+    this.lift = 0;
+    if (drawn) this.drop(drawn, within);
+    if (!busy && swung !== 'none' && swung !== '') {
+      this.body.animate?.([{ transform: swung }, { transform: 'none' }], {
+        duration: 120,
+        easing: 'ease-out',
+      });
+    }
+  }
+
+  private stop(but: readonly Animation[] = []) {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];
     this.moving = false;
-    this.lift = 0;
-    for (const animation of this.el.getAnimations?.({ subtree: true }) ?? []) animation.cancel();
+    for (const animation of this.el.getAnimations?.({ subtree: true }) ?? [])
+      if (!but.includes(animation) && animation !== this.riding) animation.cancel();
+  }
+
+  /** How long until it has landed, or is up again: what it does next waits for that. */
+  get arrival(): number {
+    return Math.max(0, this.arrivesAt - Date.now());
+  }
+
+  private arrives(ms: number, ...by: (Animation | undefined)[]) {
+    const mine = by.filter((a) => a !== undefined);
+    this.arriving = mine;
+    this.arrivesAt = Date.now() + ms;
+    // Kept only for as long as they run.
+    void Promise.all(mine.map((a) => a.finished)).then(
+      () => {
+        if (this.arriving === mine) this.arriving = [];
+      },
+      () => {},
+    );
+  }
+
+  /** Where the browser has it at this moment, in window pixels. */
+  private drawnAt(): Point | null {
+    if (!this.el.getAnimations || !this.el.isConnected) return null;
+    const r = this.el.getBoundingClientRect();
+    return { x: r.left, y: r.top };
+  }
+
+  /** From the air down to the nearest ledge of its own depth, and never across Stop. */
+  private drop(from: Point, within: number) {
+    const depth = this.el.parentElement === this.world.host('behind') ? 'behind' : 'front';
+    let best: { plat: Platform; t: number; to: Point; cost: number } | null = null;
+    for (const plat of this.world.platforms()) {
+      const r = plat.depth === depth ? plat.look() : null;
+      if (!r) continue;
+      const to = { x: clamp(from.x, r.x1, r.x2), y: r.y };
+      const down = to.y - from.y;
+      // It falls: a ledge over it is a last resort, unless its feet are all but on it.
+      const cost = Math.abs(to.x - from.x) + (down > -4 ? Math.abs(down) : -down * 4);
+      if ((best && cost >= best.cost) || !clearOfStop(from, to)) continue;
+      best = { plat, t: clamp(span(to.x, r.x1, r.x2), 0, 1), to, cost };
+    }
+    if (!best) return;
+    this.plat = best.plat;
+    this.t = best.t;
+    this.stick();
+    const far = Math.hypot(best.to.x - from.x, best.to.y - from.y);
+    if (far < 2) return;
+    const ms = Math.min(within, 60 + far);
+    const host = (this.el.parentElement as HTMLElement).getBoundingClientRect();
+    const there = { transform: place({ x: from.x - host.left, y: from.y - host.top }) };
+    this.arrives(
+      ms,
+      this.el.animate?.([there, { transform: place(this.xy) }], { duration: ms, easing: FALLING }),
+    );
+  }
+
+  /** Down behind its ledge, wherever it was, and there it stays until it pops up. */
+  duck() {
+    if (this.ducked) return;
+    const now = getComputedStyle(this.body).transform || 'none';
+    if (this.arriving.length) this.moving = true; // still coming down: from there
+    this.arriving = [];
+    this.halt(DUCK_MS);
+    this.ducked = true;
+    const timing = { duration: DUCK_MS, easing: 'ease-in', fill: 'forwards' as const };
+    this.body.animate?.([{ transform: now }, { transform: this.sunk }], timing);
+    const hangs = this.follow.style.transform !== '';
+    this.el.animate?.([{ clipPath: hangs ? WHOLE : OVER }, { clipPath: OVER }], timing);
+  }
+
+  /** Up again, over the edge, after `wait` ms. */
+  popUp(wait = 0) {
+    this.stop();
+    this.ducked = false;
+    // Its shadow would lie on the ledge without it until its turn comes.
+    const shown = this.el.style.opacity || '1';
+    const timing = { duration: POP_MS, delay: wait, fill: 'backwards' as const };
+    this.arrives(
+      wait + POP_MS,
+      this.body.animate?.([{ transform: this.sunk }, { transform: 'none' }], {
+        ...timing,
+        easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)',
+      }),
+      this.el.animate?.(
+        [
+          { clipPath: OVER, opacity: 0 },
+          { opacity: shown, offset: 0.1 },
+          { clipPath: OVER, opacity: shown },
+        ],
+        timing,
+      ),
+    );
+  }
+
+  private get sunk() {
+    return `translateY(${Math.ceil(46 * this.size)}px)`;
   }
 
   remove() {
-    this.halt();
+    this.stop();
     this.gone = true;
     this.el.remove();
   }
@@ -180,11 +327,25 @@ export class Actor {
     this.tappable(at !== null && (this.plat.kind === 'key' || this.plat.kind === 'strip'));
   }
 
+  /** Along with a ledge that moves. It is looked at a few times a second, so it glides from look to look. */
+  ride() {
+    const [was, host] = [this.xy, this.el.parentNode];
+    this.stick();
+    const far = Math.hypot(this.xy.x - was.x, this.xy.y - was.y);
+    // Further than a key goes, it is another place, and not a ride there.
+    if (far < 1 || far > 20 || host !== this.el.parentNode || this.arriving.length) return;
+    if (this.world.still) return;
+    this.riding = this.el.animate?.([{ transform: place(was) }, { transform: place(this.xy) }], {
+      duration: RIDE_MS,
+      easing: 'ease-out',
+    });
+  }
+
   private tappable(on: boolean) {
     this.el.toggleAttribute('data-tap', on);
   }
 
-  /** Travels to a window point, through `via`, in its own layer or the one given. */
+  /** Travels to a window point, in a jump as high as `via`, in its own layer or the one given. */
   async glide(
     to: Point,
     ms: number,
@@ -195,7 +356,8 @@ export class Actor {
     const box = into.getBoundingClientRect();
     const at = (p: Point) => ({ transform: place({ x: p.x - box.left, y: p.y - box.top }) });
     const from = { transform: place(this.xy) };
-    const frames = via ? [from, { ...at(via), easing: 'ease-in' }, at(to)] : [from, at(to)];
+    const start = { x: this.xy.x + box.left, y: this.xy.y + box.top };
+    const frames = via ? arc(start, to, via.y).map(at) : [from, at(to)];
     this.moving = true;
     this.tappable(false);
     const animation = this.el.animate?.(frames, { duration: ms, easing, fill: 'forwards' });
@@ -259,7 +421,7 @@ export class Actor {
     this.pose('crouch');
     await this.wait(140);
     this.pose('up');
-    this.wiggle(UP(high), 420, { easing: 'ease-out' });
+    this.wiggle(UP(high), 420, { easing: 'linear' });
     await this.wait(420);
     await this.land();
   }

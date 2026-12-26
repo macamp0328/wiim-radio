@@ -29,7 +29,7 @@ export function Sun({ of, at, tint, still }: SunProps) {
     <i
       className="saver-sun"
       aria-hidden="true"
-      data-live={of === null ? undefined : 'true'}
+      data-live={shown === null ? undefined : 'true'} // it turns until it is gone
       data-away={same ? undefined : 'true'}
       style={{ ...last.current.at, '--saver-tint': last.current.tint } as CSSProperties}
     />

@@ -11,6 +11,17 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v199 (26 Dec 2026): The little figures duck and pop up
+
+- Changed: when you press a station key or scroll, the little figures duck behind the ledge they stand on, and pop up near where they were, one after another. They used to be gone from one frame to the next, and to come back at the places they start from.
+- Fixed: a little figure that is called off in the middle of a jump drops to the nearest ledge. It used to be back where it had left from.
+- Changed: their jumps are one smooth curve, without the hitch at the top, and one that stands on a key glides along when the key moves.
+- Fixed: on the screensaver, the sunburst goes out where it had turned to when a station stops, and at night a cover sent back keeps the shadow of the moon on its way.
+
+## v198 (26 Dec 2026): An old song no longer comes back when the dashboard restarts
+
+- Fixed: after a restart, the Mac's dashboard took a title left standing in a station's stream for a new song and showed it for another five minutes (WNXP, "Idioteque", 26 Dec). It now looks in its song log for when that song was first heard. This is for the stations whose streams give no start times: WNXP, WFMU, WKCR, WNCU, WFMT and The Drop (#458).
+
 ## v197 (26 Dec 2026): The screensaver keeps its place
 
 - Fixed: when a station changes song, the words of "Also on air" stay where they are instead of all jumping along the bar.

@@ -1,7 +1,7 @@
 /* The creatures (#277): over the deck, under every screen and sheet, and a second layer inside the
    tray, behind the station keys. Nothing here takes a tap but the body of the one with headphones,
    while it stands on a station key or the strip: a finger on it is for it. They move by transform and
-   opacity only. */
+   opacity only, and are clipped at their ledge for the moment they duck behind it or pop up. */
 .figures {
   position: fixed;
   inset: 0;
@@ -16,8 +16,14 @@
   z-index: auto;
 }
 
+/* Once they have ducked behind their ledges (DUCK_MS in actor.ts). */
 .figures[data-away] {
   visibility: hidden;
+  transition: visibility 0s 0.09s;
+}
+
+:root[data-motion="reduce"] .figures[data-away] {
+  transition: none;
 }
 
 .fig {
