@@ -127,16 +127,31 @@ const LIKES: Record<Name, number> = {
   stretch: 0.7,
 };
 
+/** How far a ledge is from where a creature is now, wherever its key has gone. */
+const farFrom = (f: Actor) => {
+  const at = f.here;
+  return (p: Platform) => {
+    const r = p.look();
+    if (!r) return Number.POSITIVE_INFINITY;
+    return Math.hypot(Math.max(r.x1 - at.x, at.x - r.x2, 0), r.y - at.y);
+  };
+};
+
+/** The ledge that shows nearest to where its own went out of sight. */
+export function nearest(f: Actor, fits: (p: Platform) => boolean): Platform | undefined {
+  const far = farFrom(f);
+  return f.world
+    .platforms()
+    .filter(fits)
+    .sort((a, b) => far(a) - far(b))[0];
+}
+
 /** Turns up again on a ledge that shows, when its own has gone out of sight. */
 async function comeBack(f: Actor, fits: (p: Platform) => boolean): Promise<void> {
   if (f.spot()) return;
-  const p = any(f.world.platforms().filter(fits));
-  if (p) {
-    f.plat = p;
-    f.t = 0.5;
-    f.stick();
-  }
-  await f.wait(1200);
+  const p = nearest(f, fits);
+  if (p) await f.turnUp(p, 0.2 + Math.random() * 0.6);
+  await f.wait(p ? 300 : 1200);
 }
 
 /** After Stop, or with nothing on: down it lies, and nothing moves until something plays. */
@@ -200,8 +215,9 @@ async function lead(f: Actor, night: Night) {
   };
   for (;;) {
     f.getUp();
-    if (!f.world.live()) await sleep(f);
+    // First back to where it is seen, and only then to sleep.
     await comeBack(f, (p) => p.depth === 'front');
+    if (!f.world.live()) await sleep(f);
     if (night.asking()) await ask(f, night);
     else {
       // The music moved: it goes to it. It follows the music and never changes it.
@@ -223,21 +239,19 @@ async function loiter(f: Actor, behind: boolean, night: Night) {
   const depth = behind ? 'behind' : 'front';
   const fits = (p: Platform) =>
     p.depth === depth && p.kind !== 'rim' && p.id !== 'last10' && p.id !== night.asking();
-  await f.wait(300 + Math.random() * 1500);
+  // One that was carried out of sight does not dawdle.
+  await f.wait(f.spot() ? 300 + Math.random() * 1500 : Math.random() * 250);
   for (;;) {
+    if (!f.spot() || f.plat.depth !== depth || f.plat.id === night.asking()) {
+      const p = nearest(f, fits);
+      if (p) await f.turnUp(p, 0.2 + Math.random() * 0.6);
+      await f.wait(p ? 600 : 1200);
+      continue;
+    }
     if (!f.world.live()) {
       f.sit();
       while (!f.world.live()) await f.wait(600);
       f.getUp();
-    }
-    if (!f.spot() || f.plat.depth !== depth || f.plat.id === night.asking()) {
-      const p = any(f.world.platforms().filter(fits));
-      if (p) {
-        f.plat = p;
-        f.stick();
-      }
-      await f.wait(1200);
-      continue;
     }
     const next = behind ? [] : f.world.platforms().filter((p) => fits(p) && near(f.plat, p, 1));
     if (Math.random() < 0.55 || next.length === 0) await f.walk(Math.random(), behind ? 0.7 : 1);

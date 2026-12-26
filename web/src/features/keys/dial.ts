@@ -13,7 +13,10 @@ const TURN = 120;
 /** After this long without the wheel, the next move starts afresh, in ms. */
 const REST_MS = 250;
 
-const cellsOf = (grid: HTMLElement) => [...grid.children] as HTMLElement[];
+/** Its keys only: the little figures have layers of their own among them (figures/engine.ts). */
+const cellsOf = (grid: HTMLElement) => [
+  ...grid.querySelectorAll<HTMLElement>(':scope > .keys-cell'),
+];
 
 /**
  * The dial lies on its side on a phone on its side: all its keys stand in one row. (Not by how wide
@@ -99,7 +102,7 @@ function wheelTurns(grid: HTMLElement): (event: WheelEvent) => void {
     rolled += far;
     if (Math.abs(far) < NOTCH && Math.abs(rolled) < TURN) return;
     rolled = 0;
-    to = Math.min(grid.children.length - 1, Math.max(0, to + Math.sign(far)));
+    to = Math.min(cellsOf(grid).length - 1, Math.max(0, to + Math.sign(far)));
     rollTo(grid, to);
   };
 }
@@ -185,7 +188,7 @@ export function watchDial(grid: HTMLElement): () => void {
   const rest = () => {
     still();
     const now = cellAt(grid);
-    const cell = grid.children[now];
+    const cell = cellsOf(grid)[now];
     if (!cell) return;
     if (now !== at) {
       cell
@@ -421,7 +424,7 @@ export function watchDial(grid: HTMLElement): () => void {
       if (size() !== shape) return;
       const now = read();
       if (!mine()) {
-        if (places.length !== grid.children.length || across !== sideways(grid)) {
+        if (places.length !== cellsOf(grid).length || across !== sideways(grid)) {
           look();
           passing = stationsPassing(places, before);
         }
@@ -464,7 +467,7 @@ export function watchDial(grid: HTMLElement): () => void {
     typeof MutationObserver === 'undefined'
       ? undefined
       : new MutationObserver((changes) => {
-          const cell = grid.children[at];
+          const cell = cellsOf(grid)[at];
           if (changes.some(({ target }) => target === grid || cell?.contains(target))) again();
         });
   songs?.observe(grid, { characterData: true, childList: true, subtree: true });

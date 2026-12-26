@@ -152,6 +152,7 @@ const lead = () => who('phones')[0] as HTMLElement;
 const hit = () => document.querySelector('.fig-hit') as HTMLElement;
 const tap = () => hit().dispatchEvent(new Event('pointerdown', { bubbles: true }));
 const behind = () => document.querySelector('.figures-behind');
+const on = () => document.querySelector('.figures-on');
 const run = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 /** Every pose each of them strikes over a while. */
 async function watch(ms: number) {
@@ -176,7 +177,8 @@ describe('the stage', () => {
     expect(who('sitter')).toHaveLength(1);
     expect(who('walker')).toHaveLength(2);
     expect(behind()?.querySelectorAll('.fig[data-role="lurker"]')).toHaveLength(1);
-    expect(behind()?.nextElementSibling).toHaveClass('keys-grid');
+    // Among the keys, so that they scroll with them.
+    for (const layer of [on(), behind()]) expect(layer?.parentElement).toHaveClass('keys-grid');
     expect(document.querySelectorAll('.fig-hit')).toHaveLength(1);
     expect(lead().querySelector('.fig-hit')).not.toBeNull();
     stop();
@@ -244,7 +246,8 @@ describe('the stage', () => {
     await run(3000);
     (keys[0] as HTMLElement).dataset.playing = 'false';
     await run(4000);
-    const snapshot = () => at.innerHTML + behind()?.innerHTML;
+    const snapshot = () => at.innerHTML + on()?.innerHTML + behind()?.innerHTML;
+    await run(1000); // a hold, and the key has long been down
     const rest = snapshot();
     expect(lead().dataset.pose).toBe('nap');
     await run(20_000);
@@ -312,12 +315,15 @@ describe('the stage', () => {
     stop();
   });
 
-  it('is out of sight while a finger is on a key, a cover is taped up, or the paper is out', async () => {
+  it('is out of sight while a finger holds a key, a cover is taped up, or the paper is out', async () => {
     const { keys, at } = deck();
     const stop = stage(at, { still: true });
     await run(1500);
     keys[1]?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    for (const layer of [at, behind()]) expect(layer).toHaveAttribute('data-away');
+    await run(200);
+    for (const layer of [at, on(), behind()]) expect(layer).not.toHaveAttribute('data-away');
+    await run(100); // no tap, a hold
+    for (const layer of [at, on(), behind()]) expect(layer).toHaveAttribute('data-away');
     keys[1]?.dispatchEvent(new Event('pointerup', { bubbles: true }));
     await run(1000);
     expect(at).not.toHaveAttribute('data-away');
@@ -326,7 +332,7 @@ describe('the stage', () => {
       el.className = thing;
       document.body.append(el);
       await run(300);
-      for (const layer of [at, behind()]) expect(layer).toHaveAttribute('data-away');
+      for (const layer of [at, on(), behind()]) expect(layer).toHaveAttribute('data-away');
       el.remove();
       await run(300);
       expect(at).not.toHaveAttribute('data-away');
@@ -339,7 +345,8 @@ describe('the stage', () => {
     const stop = stage(at, { still: false, askAfterMs: 1e9 });
     await run(2000);
     keys[1]?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    const snapshot = () => at.innerHTML + behind()?.innerHTML;
+    const snapshot = () => at.innerHTML + on()?.innerHTML + behind()?.innerHTML;
+    await run(1000); // a hold, and the key has long been down
     const rest = snapshot();
     await run(5000);
     expect(snapshot()).toBe(rest);
@@ -349,16 +356,57 @@ describe('the stage', () => {
     stop();
   });
 
-  it('takes them off while the keys scroll, and while the page is hidden', async () => {
+  it('keeps them on their keys while these scroll', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(1500);
+    const many = document.querySelectorAll('.fig').length;
+    const there = () => [...document.querySelectorAll<HTMLElement>('.figures-on .fig')];
+    expect(there().length).toBeGreaterThan(0);
+    const grid = document.querySelector('.keys-grid') as HTMLElement;
+    for (let i = 1; i <= 20; i++) {
+      grid.scrollTop = i * 5;
+      keys.forEach((key, n) => {
+        box(key, 10 + n * 125, 60 - i, 115, 130);
+      });
+      grid.dispatchEvent(new Event('scroll'));
+      await run(16);
+      expect(document.querySelectorAll('.fig')).toHaveLength(many);
+      for (const layer of [at, on(), behind()]) expect(layer).not.toHaveAttribute('data-away');
+    }
+    expect(there().map((f) => f.dataset.pose)).toContain('up'); // whee
+    await run(1000);
+    expect(document.querySelectorAll('.fig')).toHaveLength(many);
+    stop();
+  });
+
+  it('comes back on the new list when the list of keys is another one of the same size', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(1500);
+    const old = document.querySelector('.keys-grid') as HTMLElement;
+    const next = old.cloneNode() as HTMLElement;
+    box(next, 0, 0, 390, 600);
+    next.append(...keys);
+    old.replaceWith(next);
+    await run(1500);
+    for (const layer of [on(), behind()]) expect(layer?.parentElement).toBe(next);
+    expect(document.querySelectorAll('.figures-tray .fig').length).toBeGreaterThan(0);
+    stop();
+  });
+
+  it('is gone from the list of keys with its stage', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false });
+    await run(1500);
+    stop();
+    expect([...(document.querySelector('.keys-grid')?.children ?? [])]).toEqual(keys);
+  });
+
+  it('takes them off while the page is hidden', async () => {
     const { at } = deck();
     const stop = stage(at, { still: false });
     await run(1500);
-    document.querySelector('.keys-grid')?.dispatchEvent(new Event('scroll'));
-    await run(100); // they duck first
-    expect(at.children).toHaveLength(0);
-    expect(behind()).toBeNull();
-    await run(1000);
-    expect(at.children.length).toBeGreaterThan(0);
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));
     await run(2000);

@@ -220,13 +220,23 @@ async function saver(size, options = {}, from = onAir) {
 /** Where each little figure is and how much of it shows over its ledge, on every frame. */
 const GANG = `(() => {
   window.__gang = [];
-  window.__where = () => [...document.querySelectorAll('.fig')].map((el) => {
+  // Always in the same order: one that jumps from the strip to a key goes to another place in the page.
+  let met = 0;
+  const each = () => {
+    const all = [...document.querySelectorAll('.fig')];
+    for (const el of all) el.nth ??= met++;
+    return all.sort((a, b) => a.nth - b.nth);
+  };
+  window.__where = () => each().map((el) => {
     const at = el.getBoundingClientRect();
     const body = el.querySelector('.fig-body').getBoundingClientRect();
     const there = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
     const cut = getComputedStyle(el).clipPath !== 'none' || !there;
     const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - body.top) / body.height)) : 1;
-    return { t: performance.now(), x: at.x, y: at.y, shows };
+    const under = [...document.querySelectorAll('.stkey')]
+      .map((key) => key.getBoundingClientRect())
+      .find((key) => at.x > key.left && at.x < key.right && Math.abs(at.y - key.top) < 20);
+    return { t: performance.now(), x: at.x, y: at.y, shows, floor: under?.top ?? null };
   });
   (function read() { if (document.querySelector('.fig')) window.__gang.push(window.__where()); requestAnimationFrame(read); })();
 })()`;
@@ -635,30 +645,29 @@ const SCENES = {
   },
 
   // Miles, 26 Dec 2026: "Duck and pop up".
-  'the little figures duck under a finger and come up where they were': at(
+  'the little figures duck for the paper of a held key and come up where they were': at(
     upright,
     async (size) => {
       const tab = await withGang(size);
-      const was = await gang(tab);
       const press = finger(tab);
       const [key] = await others(tab);
       const spotOf = await spot(tab, key);
       await tab.evaluate('window.__gang = []');
       await press.down(...spotOf);
-      await wait(250);
-      const down = await tab.evaluate('window.__gang');
-      const start = down.findIndex((f) => f.some((one) => one.shows < 0.9));
+      await wait(380); // held, and well short of what opens the list
+      await press.move(spotOf[0], spotOf[1] + 2);
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      const down = await tab.evaluate('window.__gang.splice(0)');
+      const was = down.at(-1); // until they ducked they went about their business
+      const start = down.findIndex((f) => f.filter((one) => one.shows < 0.9).length > 2);
       const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
-      same(start >= 0 && out >= 0, 'they were not out of sight in a quarter of a second');
+      same(start >= 0 && out >= 0, 'they were not out of sight when the paper was well out');
       const took = down[out][0].t - down[start][0].t;
       same(took <= 150, `it took ${Math.round(took)} ms`);
       same(
         down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
         'they were gone in one frame',
       );
-      await press.move(spotOf[0], spotOf[1] + 2);
-      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      await tab.evaluate('window.__gang = []');
       await wait(1500);
       const up = await tab.evaluate('window.__gang');
       const first = up.map((f) => f.map((one) => one.shows > 0.5));
@@ -668,47 +677,20 @@ const SCENES = {
       const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
       same(
         Math.max(...far) < 60,
-        `one came up ${Math.round(Math.max(...far))} px from where it was`,
+        `one came up ${Math.round(Math.max(...far))} px from where it ducked`,
       );
     },
   ),
 
-  'a flick that starts on a station key lets the little figures duck all the same': at(
+  'a tap on a key sends no little figure away, and they go down and up with it': at(
     upright,
     async (size) => {
       const tab = await withGang(size);
-      const [key] = await others(tab);
-      // The finger is down, and the first scroll comes in the middle of the ducking.
-      await tab.evaluate(`new Promise((done) => {
-        window.__gang = [window.__where()];
-        const press = (type) => document.querySelector(${JSON.stringify(key)}).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, pointerType: 'touch' }));
-        press('pointerdown');
-        setTimeout(() => document.querySelector('.keys-grid').dispatchEvent(new Event('scroll', { bubbles: true })), 25);
-        setTimeout(() => press('pointercancel'), 60);
-        setTimeout(done, 400);
-      })`);
-      const seen = await tab.evaluate('window.__gang');
-      const most = seen.map((f) => Math.max(0, ...f.map((one) => one.shows)));
-      const out = most.findIndex((shows) => shows < 0.05);
-      const last = out < 0 ? most.length : out;
-      same(
-        most.slice(1, last).some((shows) => shows < 0.9),
-        'they were gone in one frame',
-      );
-      same(
-        most.slice(last).every((shows) => shows < 0.05),
-        'they came up only to be taken off',
-      );
-    },
-  ),
-
-  'after a tap on a key the little figures come up where it lies now': at(upright, async (size) => {
-    const tab = await withGang(size);
-    const press = finger(tab);
-    let stood = 0;
-    for (let tap = 0; tap < 4; tap++) {
-      // A key with somebody on it goes down, or the one that played comes up.
-      const key = await tab.evaluate(`(() => {
+      const press = finger(tab);
+      let stood = 0;
+      for (let tap = 0; tap < 4; tap++) {
+        // A key with somebody on it goes down, or the one that played comes up.
+        const key = await tab.evaluate(`(() => {
         const figs = window.__where();
         const on = (k) => { const r = k.getBoundingClientRect(); return figs.some((f) => f.shows && f.x > r.left && f.x < r.right && Math.abs(f.y - r.top) < 8); };
         const all = [...document.querySelectorAll('.stkey')];
@@ -716,29 +698,42 @@ const SCENES = {
         window.__stood = all.some((k) => k.dataset.playing === 'true' && on(k)) || free.some(on);
         return '.stkey[data-station="' + (free.find(on) ?? free[0]).dataset.station + '"]';
       })()`);
-      if (await tab.evaluate('window.__stood')) stood++;
-      const spotOf = await spot(tab, key);
-      await tab.evaluate('window.__gang = []');
-      await press.down(...spotOf);
-      await wait(60);
-      await press.up(...spotOf);
-      await wait(1400);
-      const seen = await tab.evaluate('window.__gang');
-      const step = (i, n) => {
-        const [a, b] = [seen[i - 1]?.[n], seen[i]?.[n]];
-        return a && b && a.shows > 0.1 && b.shows > 0.1 ? Math.abs(a.y - b.y) : 0;
-      };
-      for (let n = 0; n < seen[0].length; n++)
-        for (let i = 2; i < seen.length - 1; i++) {
-          const far = step(i, n);
-          same(
-            far < 4 || far < 3 * Math.max(step(i - 1, n), step(i + 1, n)),
-            `one snapped ${far.toFixed(0)} px up or down, ${Math.round(seen[i][n].t - seen[0][n].t)} ms in`,
+        if (await tab.evaluate('window.__stood')) stood++;
+        const spotOf = await spot(tab, key);
+        await tab.evaluate('window.__gang = []');
+        await press.down(...spotOf);
+        await wait(tap % 2 ? 110 : 60); // a quick tap, and a slow one
+        await press.up(...spotOf);
+        await wait(1400);
+        const seen = await tab.evaluate('window.__gang');
+        const least = Math.min(...seen.map((f) => f.filter((one) => one.shows > 0.9).length));
+        same(least >= seen[0].length - 1, `only ${least} of ${seen[0].length} were left`);
+        const step = (i, n) => {
+          const [a, b] = [seen[i - 1]?.[n], seen[i]?.[n]];
+          return a && b && a.shows > 0.1 && b.shows > 0.1 ? Math.abs(a.y - b.y) : 0;
+        };
+        // The key itself drops 5 px in a frame, and takes whoever stands on it along.
+        const floor = (i, n) =>
+          Math.max(
+            ...[i - 1, i, i + 1].map((f) => {
+              const [a, b] = [seen[f - 1]?.[n]?.floor, seen[f]?.[n]?.floor];
+              return a != null && b != null ? Math.abs(a - b) : 0;
+            }),
           );
-        }
-    }
-    same(stood, 'nobody stood on a key that moved, so this says nothing');
-  }),
+        for (let n = 0; n < seen[0].length; n++)
+          for (let i = 2; i < seen.length - 1; i++) {
+            const far = step(i, n);
+            same(
+              far < 4 ||
+                far < 1 + floor(i, n) ||
+                far < 3 * Math.max(step(i - 1, n), step(i + 1, n)),
+              `one snapped ${far.toFixed(0)} px up or down, ${Math.round(seen[i][n].t - seen[0][n].t)} ms in`,
+            );
+          }
+      }
+      same(stood, 'nobody stood on a key that moved, so this says nothing');
+    },
+  ),
 
   'a station pressed when nothing played brings the little figures up once': at(
     upright,
@@ -763,6 +758,134 @@ const SCENES = {
       const there = seen.map((f) => f.filter((one) => one.shows > 0.5).length > 1);
       const ups = there.filter((now, i) => i && now && !there[i - 1]).length;
       same(ups === 1, `they came up ${ups} times`);
+    },
+  ),
+
+  // Miles, 26 Dec 2026: "npc characters that live in the website".
+  'the keys scroll under a finger, and the little figures ride along on them': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      const press = finger(tab);
+      const spotOf = await spot(tab, (await others(tab))[4]);
+      // Of each: how far over its key its feet are, on every frame, for as long as it is on that key.
+      await tab.evaluate(`(() => {
+        window.__ride = [];
+        const keys = [...document.querySelectorAll('.stkey')];
+        const tray = document.querySelector('.keys-grid').getBoundingClientRect();
+        (function read() {
+          const figs = [...document.querySelectorAll('.fig')].map((el) => {
+            const at = el.getBoundingClientRect();
+            const seen = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
+            const cut = getComputedStyle(el).clipPath !== 'none';
+            const key = keys.findIndex((k) => { const r = k.getBoundingClientRect(); return at.x > r.left && at.x < r.right && Math.abs(at.y - r.top - 2) < 20; });
+            const over = key < 0 ? 0 : at.y - keys[key].getBoundingClientRect().top;
+            // One caught in a jump comes down first, and those on the strip stay while keys go by under it.
+            const lands = el.getAnimations().length > 0 || !el.closest('.figures-tray');
+            return { role: el.dataset.role, pose: el.dataset.pose, y: at.y, seen: seen && !cut, inside: at.y > tray.top + 10 && at.y < tray.bottom, key, over, lands };
+          });
+          window.__ride.push({ top: document.querySelector('.keys-grid').scrollTop, figs });
+          requestAnimationFrame(read);
+        })();
+      })()`);
+      const before = (await tab.evaluate('window.__ride')).at(-1).figs.filter((f) => f.seen).length;
+      await press.down(...spotOf);
+      for (let i = 1; i <= 14; i++) {
+        await press.move(spotOf[0], spotOf[1] - i * 7);
+        await wait(16);
+      }
+      await press.up(...spotOf);
+      await wait(120);
+      const ride = await tab.evaluate('window.__ride');
+      const [from, to] = [ride[0].top, ride.at(-1).top];
+      same(to - from > 50, `the keys scrolled ${to - from} px, so this says nothing`);
+      const least = Math.min(...ride.map((f) => f.figs.filter((one) => one.seen).length));
+      same(least >= before - 1, `${before} were there, and only ${least} while the keys scrolled`);
+      const moving = ride.filter((f, i) => i && f.top !== ride[i - 1].top);
+      const on = moving.flatMap((f) =>
+        f.figs.filter((one) => one.key >= 0 && !one.lands && one.role !== 'lurker'),
+      );
+      same(on.length > 10, 'nobody stood on a key, so this says nothing');
+      const off = Math.max(...on.map((one) => Math.abs(one.over - 2)));
+      same(off < 3, `one was ${off.toFixed(1)} px off its key`);
+    },
+  ),
+
+  // At rest they do not move by themselves, but nobody is left behind out of sight either.
+  'with nothing playing, little figures carried out of sight come back too': at(
+    (size) => size.w === 360, // on a taller deck the keys hardly scroll once the strip has folded
+    async (size) => {
+      const tab = await withGang(size);
+      await click(tab, '.bk-stop');
+      await until(
+        tab,
+        'it to stop',
+        `document.querySelector('.strip').dataset.state === 'stopped'`,
+      );
+      await wait(3500); // down they sit
+      const out = `(() => {
+        const tray = document.querySelector('.keys-grid').getBoundingClientRect();
+        return [...document.querySelectorAll('.figures-tray .fig')].filter((el) => {
+          const { y } = el.getBoundingClientRect();
+          return y < tray.top + 10 || y > tray.bottom;
+        }).length;
+      })()`;
+      const grid = `document.querySelector('.keys-grid')`;
+      const far = await tab.evaluate(`${grid}.scrollHeight - ${grid}.clientHeight`);
+      let carried = 0;
+      for (const top of [far, 0, far]) {
+        await tab.evaluate(`${grid}.scrollTo({ top: ${top} })`);
+        await wait(60);
+        carried += await tab.evaluate(out);
+        await until(tab, 'all of them to be in sight', `${out} === 0`, 1500);
+        await wait(300);
+      }
+      same(carried, 'nobody was carried out of sight, so this says nothing');
+    },
+  ),
+
+  'carried out of sight, the little figures come up on keys that show': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      const many = (await gang(tab)).filter((one) => one.shows).length;
+      await tab.evaluate(
+        `document.querySelector('.keys-grid').scrollTo({ top: 9999, behavior: 'smooth' })`,
+      );
+      // From the moment the keys stand still.
+      await tab.evaluate(`(async () => {
+        const grid = document.querySelector('.keys-grid');
+        for (let was = -1, same = 0; same < 4; was = grid.scrollTop) {
+          await new Promise(requestAnimationFrame);
+          same = grid.scrollTop === was && was > 0 ? same + 1 : 0;
+        }
+        window.__gang = [];
+      })()`);
+      await until(
+        tab,
+        `all ${many} to be back`,
+        `(() => {
+        const tray = document.querySelector('.keys-grid').getBoundingClientRect();
+        return window.__where().filter((one) => one.shows > 0.9 && one.y > tray.top + 20).length >= ${many};
+      })()`,
+        2500,
+      );
+      await wait(300);
+      const all = await tab.evaluate('window.__gang');
+      const box = await tab.evaluate(
+        `(() => { const r = document.querySelector('.keys-grid').getBoundingClientRect(); return { top: r.top, foot: r.bottom }; })()`,
+      );
+      // Nobody is there from one frame to the next.
+      for (let n = 0; n < all[0].length; n++)
+        for (let i = 1; i < all.length; i++) {
+          const [a, b] = [all[i - 1][n], all[i][n]];
+          if (!a || !b || b.y < box.top || b.y > box.foot) continue;
+          const far = Math.hypot(a.x - b.x, a.y - b.y);
+          same(
+            !(far > 60 && b.shows > 0.6),
+            `one was there in one frame, ${Math.round(far)} px on`,
+          );
+        }
     },
   ),
 

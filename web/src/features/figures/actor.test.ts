@@ -23,6 +23,7 @@ describe('a creature in the middle of a move', () => {
       depth: 'front' as const,
       kind: 'key' as const,
       look: () => ({ x1: 10, x2: 90, y: 50 }),
+      lies: () => ({ x1: 10, x2: 90, y: 50 }),
     };
     const one = new Actor(world, ledge, { size: 1, at: 0 });
     const home = one.el.style.transform;
