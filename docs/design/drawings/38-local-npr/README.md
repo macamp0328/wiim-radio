@@ -1,7 +1,8 @@
 # Your local NPR station (#38)
 
 > **Where it stands:** Miles picked **A, the foot key**, on 26 Dec 2026, to be built. What was settled is in
-> [`decisions.md`](../../decisions.md), section 20. The stations come from **a list of our own**, not from NPR's finder.
+> [`decisions.md`](../../decisions.md), section 20. The stations come from **a list of our own**, not from NPR's finder,
+> and there is **one for each state**, not one for each city (cut down the same day; "What was chosen", at the end).
 >
 > Issue [#38](https://github.com/macamp0328/wiim-radio/issues/38). Settled before this: **one** local NPR station, not a
 > list. Radio the listener chooses stays the point, so it never plays by itself.
@@ -96,22 +97,25 @@ npr.org's terms page did not answer, and `https://api.npr.org/robots.txt` says `
 asks the finder nothing, neither from its server nor to make a list. The table above is what one look on 26 Dec 2026
 showed, and no more than that.
 
-**A list of our own** instead: a file in the repo with the main NPR station of each larger place (about 60 to 100 to begin
-with), made from the stations' own sites and other public sources whose `robots.txt` allows it. Each entry says where it
-came from and when it was checked. No visit asks anybody which station it is. The cost is that the list goes stale, so a
-command run by hand says which streams no longer answer.
+**A list of our own** instead: a file in the repo with **one station for each state and DC** (51 rows at most): the main
+news NPR station or statewide network; where a state has several, the one of its largest city, unless a statewide network
+covers more. Made from the stations' own sites and other public sources whose `robots.txt` allows it, and each entry says
+where it came from and when it was checked. A state whose stream does not pass has no key for now. No visit asks anybody
+which station it is. The cost is that the list goes stale, so a command run by hand says which streams no longer answer.
 
-### The visitor's place
+### The visitor's state
 
-Enough, and **nobody has to be asked**. Cloudflare's proxy already sends the server a city and a point rounded to one
-decimal place (about 11 km), which is what the map's dot uses (`web/functions/api/[[path]].ts`, `hosted/api.py`).
+Enough, and **nobody has to be asked**. Cloudflare's proxy already sends the server the visitor's city
+(`web/functions/api/[[path]].ts`, `hosted/api.py`); it sends the state the same way (`request.cf.regionCode`, in the USA
+only).
 
-- It is the place of the connection, not of the person. A phone on mobile data can land a city or two away, and a VPN
-  anywhere. So the words are always "NPR near Denver", never "your station", and a wrong guess can be seen.
-- **What anyone else sees:** nothing. The station is chosen from our own list by the point the page already has. No logo
-  or script of NPR's or the station's is loaded (the key draws the call letters). After a press, the station sees the
-  listener, as every station does.
-- Outside the USA there is no key.
+- It is the state of the connection, not of the person, and on mobile data or a VPN it can be wrong. So the words are
+  "NPR for Colorado", never "your station": the state, not the city, because the station may be far from the visitor.
+  Its own city stands on the card.
+- **What anyone else sees:** nothing. The state is kept nowhere and logged nowhere, and the station is chosen from our own
+  list. No logo or script of NPR's or the station's is loaded (the key draws the call letters). After a press, the station
+  sees the listener, as every station does.
+- Outside the USA, or with no state known, there is no key.
 
 ### The streams
 
@@ -132,9 +136,9 @@ bitrate measured from the audio. A station with none is left out.
 
 ### The other cases
 
-- **Already a station on the deck** (WUNC in Durham): no second key. Match by call sign, never by city: KUT is not KUTX.
-  Then either nothing changes (my pick), or a small "NPR near you" tag sits on that key (in A's pictures).
-- **No station in reach:** nothing is shown and the page is today's.
+- **Already a station on the deck** (WUNC, North Carolina): no second key. Match by call sign, never by city: KUT is not
+  KUTX.
+- **No station for the state:** nothing is shown and the page is today's.
 - **The Mac:** public site only. At home the answer is WUNC, which is on the deck, and the house speakers would need
   much more work for a station that is not in the lineup.
 - **Stop and coming back:** as any station. It waits one tap away and never starts by itself.
@@ -143,9 +147,12 @@ bitrate measured from the audio. A station with none is left out.
 
 | Piece | What |
 |---|---|
-| 1 | The list, and the rule that picks from it: the station whose area holds the visitor's point, the nearest if several do. |
-| 2 | The page: the foot key, and a station that is not in the lineup for Stop, the strip, the media controls, the screensaver, the map, coming back and casting. |
+| 1 | The list, one row a state, and the state sent on from Cloudflare. |
+| 2 | The page: the foot key, and a station that is not in the lineup for Stop, the strip, the media controls, the screensaver, coming back and casting. With no point of its own it is on no map. |
 | 3 | A command that says which streams on the list no longer answer, run by hand. |
+
+**Later, not now:** one station for each TV market (DMA), which Cloudflare also gives as `metroCode`, so that a big state
+could have rows of its own.
 
 **No change to `hosted/template.yaml`.**
 
@@ -157,10 +164,14 @@ which is Miles's own to build, so none is drawn.
 Miles, 26 Dec 2026: "I like the idea of just adding a new and special station key, that is dynamic to the listener's
 location. It would be the last station key added at the bottom of the list." That is **A**.
 
-He chose the place. The rest is what was recommended to him, and he may still change any of it:
+He chose the place. Then, the same day, on the size of it: "for now, perhaps we can do one local station per DMA? Or
+just by state? Trying to put some constraints on the idea so it doesn't creep the scope too much." We go **by state**.
+
+The rest is what was recommended to him, and he may still change any of it:
 
 - **White**, not teal.
-- **Where it is already a key** (WUNC in Durham), nothing changes.
+- **One station for each state and DC**, named for the state ("NPR for Colorado").
+- **Where it is already a key** (WUNC in North Carolina), nothing changes.
 - **The public site only**, not the Mac.
 - **A list of our own**, not NPR's finder.
 

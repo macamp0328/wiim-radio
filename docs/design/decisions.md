@@ -688,10 +688,13 @@ The same page, where there is no house.
 - Of three drawings ([`drawings/38-local-npr/`](drawings/38-local-npr/README.md)) Miles picked **A, the foot key**
   (26 Dec 2026): "I like the idea of just adding a new and special station key, that is dynamic to the listener's
   location. It would be the last station key added at the bottom of the list."
+- On its size, the same day: "for now, perhaps we can do one local station per DMA? Or just by state? Trying to put some
+  constraints on the idea so it doesn't creep the scope too much."
 - Settled before (19 Dec 2026): one local NPR station, not a list to choose from.
-- Not his words, recommended to him and his to change: the key is **white** (no station colour, since nobody picked the
-  station); where the local station is already a key nothing changes; it is on the public site only; and the stations come
-  from a list of On Air's own, not from NPR's finder, whose server turns programs away.
+- Not his words, recommended to him and his to change: **one station for each state and DC**, named for the state ("NPR
+  for Colorado") since it may be far from the listener, with its own city on the card; the key is **white** (no station
+  colour, since nobody picked the station); where the station is already a key nothing changes; it is on the public site
+  only; and the stations come from a list of On Air's own, not from NPR's finder, whose server turns programs away.
 
 ## How it is being built
 
