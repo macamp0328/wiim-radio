@@ -79,8 +79,7 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
-- **Little figures**: a gang of small stick creatures with big heads lives on the deck, on the page at
-  home only for now. One wears headphones: they go to whatever starts playing, and now and then (at
+- **Little figures**: a gang of small stick creatures with big heads lives on the deck. One wears headphones: they go to whatever starts playing, and now and then (at
   most once a day, a few seconds after you arrive) jump on a station this device has never played and
   point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip
   and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
@@ -359,7 +358,7 @@ are listening to, newest first, with the time each one started. For any other st
 key for half a second. Close it with the X, a tap outside, Escape or Android's Back button; beside
 the deck on a wide screen, with the X, the Last 10 key again, Escape or Back.
 
-On the Mac's page, each station has one line to choose by above its list ("More about WFMU"). Touch it and
+Each station has one line to choose by above its list ("More about WFMU"). Touch it and
 the same paper turns over to who runs the station, what makes it sound like itself and where to give;
 **Back to the songs** turns it back. It never changes what is playing.
 
@@ -545,7 +544,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed, except (on WYEP and The Current) a song from the feed that would leave the stream's new title under two minutes. |
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start

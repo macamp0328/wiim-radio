@@ -90,13 +90,13 @@ export default function Light({ warming, still }: LightProps) {
     >
       {tune ? (
         // With the sign: a second switch starts its spill again too.
-        <Fragment key={tuning.run}>
+        <Fragment key={`glow ${tuning.run}`}>
           <i className="tune-spill" aria-hidden="true" />
           <i className="tune-rays" aria-hidden="true" />
         </Fragment>
       ) : null}
       {/* A second switch warms the sign again from cold. */}
-      <div key={tuning.run} className="light-sign" aria-hidden="true">
+      <div key={`sign ${tuning.run}`} className="light-sign" aria-hidden="true">
         <i className="light-tube" data-pulse={pulse?.kind} />
         <span className="light-letters" ref={letters}>
           <span>O</span>

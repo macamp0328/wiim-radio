@@ -8,7 +8,6 @@ import { FiguresRow } from './FiguresRow';
 import Figures, { ON_ITS_SIDE } from './index';
 import { ASKED_KEY, askedToday, noteAsked, notePlayed, PLAYED_KEY, played } from './memory';
 import { FIGURES_KEY, forgetFigures } from './setting';
-import { figuresShown } from './shown';
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,14 +36,12 @@ const show = async (set: 'house' | 'hosted' | 'stopped' = 'house') => {
 };
 
 describe('when the figures are there', () => {
-  it("are on the Mac's page and not on the public site yet", async () => {
-    expect(figuresShown(false)).toBe(true);
-    expect(figuresShown(true)).toBe(false);
+  it("are on the Mac's page and on the public site", async () => {
     await show('house');
     expect(layer()).toHaveAttribute('aria-hidden', 'true');
     cleanup();
     await show('hosted');
-    expect(layer()).toBeNull();
+    expect(layer()).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('remember what this device has heard', async () => {
@@ -95,13 +92,13 @@ describe('the switch in More', () => {
     expect(localStorage.getItem(FIGURES_KEY)).toBe('off');
   });
 
-  it('is not on the public site', () => {
+  it('is on the public site too', () => {
     render(
       <OnAirSample set="hosted">
         <FiguresRow />
       </OnAirSample>,
     );
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Little figures/ })).toBeVisible();
   });
 });
 

@@ -80,11 +80,14 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
   after that, so a new song on those stations waits 40 seconds at most where it was 90, for the same number of requests.
-- **A stream that opens with an advert** (WNXP) plays it to every listener it does not know, and a new instance
-  of the poller is one: AWS gives it another address. After that it is asked once a minute without another. The
-  half hour between two adverts (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by, and a new one
-  looks at it before it connects at all. So a deploy that changes the poller costs that station's songs for up to half an hour, and no
-  more. One that does not leaves it running: it has a bundle of its own (`package.poller_key`), with no commit in it. Until
+- **A stream that opens with an advert** (WNXP) plays it to every listener it does not know. It goes by address, and AWS
+  gives each new instance another, at a deploy and by itself every few hours. So all instances give it one name (`poller.LISTENER`, sent as
+  `listenerId`), and are one listener: asked once a minute, it plays no other advert. The half hour between two adverts
+  (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by. A new one looks at it before it connects at all, and waits for its end
+  unless the advert was sat through under that name (`guest.now_known`). An advert met all the same is left at once, and then all wait half
+  an hour. **That the name also counts from another address has only been tried with another `User-Agent`** (26 Dec 2026). If it does not, the first
+  new instance finds out: the log says "a new copy was not known by its name", and for a day new ones wait as if they had none
+  (`guest.DOUBT`). If that line keeps coming, take the name out. A deploy that changes nothing of the poller's leaves it running: it has a bundle of its own (`package.poller_key`), with no commit in it. Until
   25 Dec 2026 every deploy replaced it. (Before #340 each new instance began the half hour again.) The log says "The advert at ...: left alone
   for N min" when that happens.
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that

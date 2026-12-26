@@ -55,7 +55,7 @@ Hours are the station's own time, from its regular weekly schedule as On Air's g
 | 104.5 Dave FM, Helena | | All hours. Nothing about hosts or automation anywhere | Music | 14 |
 | WMSE, Milwaukee | All hours | | Music | 1, 15 |
 | WXPN, Philadelphia | | All hours. Daytime has named hosts; "WXPN Overnight" is described only as a curated mix from its library | Music; some interview shows | 1, 16 |
-| KALX, Berkeley | DJ shows | "Overnights", about 2 or 3am to 7am | Music; short campus talk (Tue and Thu 9am) | 1, 17 |
+| KALX, Berkeley | DJ shows | "Overnights", from about 1 to 3am to 6 or 7am | Music; short campus talk (Tue and Thu 9am) | 1, 17 |
 | WNXP, Nashville | | All hours. Daytime has named hosts; "Music Mix" at night has none | Music | 1, 18 |
 | The Drop, Denver | | All hours. It has named hosts, some of them DJs; nobody says who chooses the songs | Music | 19 |
 
@@ -80,7 +80,10 @@ All read on 24 Dec 2026. "Station" means the station's own words; they are a cla
 15. [Most DJs programme as they wish](https://en.wikipedia.org/wiki/WMSE); station: [volunteer staff](https://wmse.org/about/).
 16. Station: [about](https://xpn.org/about), and the overnight description in its programme list.
 17. Station: [KALX broadcasts freeform radio 24 hours a day](https://www.kalx.berkeley.edu/about/philosophy/). The page
-    does not say in other words who chooses, and names nobody for the overnight hours.
+    does not say in other words who chooses, and names nobody for the overnight hours. Those hours are from the
+    station's calendar on Spinitron, not from a page of its own, whose schedule shows no listings to an automated
+    reader (26 Dec 2026). From 1am is from the reading of 25 Dec for the station's story; on 26 Dec On Air's own guide had
+    "Overnights" from 2am to 6am on Sunday 27 December, and none on Monday the 28th.
 18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/), and "handpicked music": general
     claims, so they do not count. Nothing else read says the hosts choose the songs (the Nashville Scene's
     article on the launch refused the request and was not read).

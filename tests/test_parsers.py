@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from onair import nowplaying as np          # noqa: E402
 from house import wiim                      # noqa: E402
 from onair.stations import PRESETS, STATIONS, Station   # noqa: E402
+from lineup import named                                # noqa: E402
 
 
 class WithShowTests(unittest.TestCase):
@@ -147,6 +148,17 @@ class IcyTests(unittest.TestCase):
                 ("Some Song-Jones", {"title": "Some Song", "artist": "Jones"})):
             self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
 
+    def test_a_show_told_by_its_episode_s_number(self):
+        """The first is what The Drop's stream said at 09:18 Eastern on 26 Dec 2026; the rest are made up."""
+        for text, expected in (
+                ("Lake Knight Radio EPISODE 10-Denver DJ School", {"show": "Lake Knight Radio EPISODE 10 with Denver DJ School"}),
+                ("The Late Show, Episode #3 - Somebody New", {"show": "The Late Show, Episode #3 with Somebody New"}),
+                ("Episode 1-Some Artist", {"title": "Episode 1", "artist": "Some Artist"}),
+                ("Radio Radio-Elvis Costello", {"title": "Radio Radio", "artist": "Elvis Costello"}),
+                ("Video Killed the Radio Star-The Buggles", {"title": "Video Killed the Radio Star", "artist": "The Buggles"}),
+                ("Radio Episode 2 (Reprise)-Some Artist", {"title": "Radio Episode 2 (Reprise)", "artist": "Some Artist"})):
+            self.assertEqual(np.parse_current_stream(text), expected, text)
+
     def test_a_stream_s_picture_goes_with_a_song_alone(self):
         st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
                      traits={"stream_text_order": "title-hyphen-artist", "art_first": "lookup"})
@@ -198,6 +210,68 @@ class IcyTests(unittest.TestCase):
 
         with mock.patch.object(np.urllib.request, "urlopen", return_value=ShortStream()):
             self.assertEqual(np.read_icy_title("https://example.org/stream"), "")
+
+
+class HyphenatedLineTests(unittest.TestCase):
+    """A title or artist with a hyphen of its own (#463)."""
+
+    def setUp(self):
+        np._CUTS.clear()
+
+    @staticmethod
+    def apple(*songs):
+        """A search that knows these (title, artist) pairs and answers any question with all of them."""
+        return mock.patch.object(np, "http_json", return_value={"results": [{"trackName": t, "artistName": a} for t, a in songs]})
+
+    def test_cut_where_apple_knows_the_song(self):
+        """The first is what The Drop's stream said at 09:34 Eastern on 26 Dec 2026, and Apple's answer to it."""
+        for text, result, title, artist in (
+                ("You-Lucy Pearl/Q-Tip/Snoop Dogg", ("You (feat. Snoop Dogg & Q-TIp)", "Lucy Pearl"),
+                 "You", "Lucy Pearl/Q-Tip/Snoop Dogg"),
+                ("Anti-Hero-Taylor Swift", ("Anti-Hero", "Taylor Swift"), "Anti-Hero", "Taylor Swift"),
+                ("So Sick-Ne-Yo", ("So Sick", "Ne-Yo"), "So Sick", "Ne-Yo"),
+                ("Big Pimpin'-Jay-Z", ("Big Pimpin' (feat. UGK)", "JAŸ-Z"), "Big Pimpin'", "Jay-Z"),
+                ("Song - Live-Ne-Yo", ("Song", "Ne-Yo"), "Song - Live", "Ne-Yo"),
+                ("Take On Me-A-Ha", ("Take On Me", "a-ha"), "Take On Me", "A-Ha"),
+                ("Falsetto-The-Dream", ("Falsetto", "The-Dream"), "Falsetto", "The-Dream"),
+                ("Rock and Roll-Jay-Z", ("Rock & Roll", "Jay-Z"), "Rock and Roll", "Jay-Z")):
+            with self.apple(result):
+                self.assertEqual(np.cut_where_known({"title": text}), {"title": title, "artist": artist}, text)
+
+    def test_the_line_stays_whole_where_apple_knows_neither(self):
+        with self.apple(("Another Song", "Somebody")):
+            self.assertEqual(np.cut_where_known({"title": "One-Two-Three"}), {"title": "One-Two-Three"})
+
+    def test_a_line_is_asked_about_once(self):
+        with self.apple(("Anti-Hero", "Taylor Swift")) as asked:
+            for _ in range(3):
+                np.cut_where_known({"title": "Anti-Hero-Taylor Swift"})
+            for _ in range(3):
+                np.cut_where_known({"title": "No-Such-Song"})
+        self.assertEqual(asked.call_count, 1 + 2)       # one answered at the first cut, one that both cuts miss
+
+    def test_an_unreachable_catalogue_is_asked_again(self):
+        with mock.patch.object(np, "http_json", side_effect=OSError("no")):
+            self.assertEqual(np.cut_where_known({"title": "So Sick-Ne-Yo"}), {"title": "So Sick-Ne-Yo"})
+        with self.apple(("So Sick", "Ne-Yo")):
+            self.assertEqual(np.cut_where_known({"title": "So Sick-Ne-Yo"}), {"title": "So Sick", "artist": "Ne-Yo"})
+
+    def test_nothing_else_is_looked_up(self):
+        with mock.patch.object(np, "http_json", side_effect=AssertionError("looked up")):
+            for info in ({"title": "Morning Jazz"}, {"title": "Hands Tied-"}, {"show": "Urban-Alternative-Overnights"},
+                         {"title": "Twenty-One", "artist": "Some-Body-Else"}, {"note": "Station break"}, {},
+                         {"title": "a-b-c-d-e-f"}, {"title": "https://a-b-c.example.org"}):
+                self.assertEqual(np.cut_where_known(info), info)
+            for text in ("Hands Tied-Emma Ogier", "THE DROP-", "Radiant Soul Express-DJ Bella Scratch",
+                         "The Afternoon Reverie With Mang-Yee-Mang-Yee Reverie"):
+                np._stream_line(named("The Drop 104.7"), text)
+
+    def test_both_streams_read_this_way_get_it(self):
+        with self.apple(("Anti-Hero", "Taylor Swift")):
+            song = {"title": "Anti-Hero", "artist": "Taylor Swift"}
+            self.assertEqual(np.parse_stream_song(named("The Current"), "Anti-Hero-Taylor Swift"), song)
+            with mock.patch.object(np, "read_icy", return_value=("Anti-Hero-Taylor Swift", "picture=https://example.org/a.jpg")):
+                self.assertEqual(np.fetch_icy(named("The Drop 104.7")), {**song, "art": "https://example.org/a.jpg"})
 
 
 class SongByArtistTests(unittest.TestCase):

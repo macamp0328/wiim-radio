@@ -7,13 +7,21 @@ const SLIDE_MS = 300;
 
 /** `lines` are their keys, in order. */
 export function useSlideDown(list: RefObject<HTMLElement | null>, lines: string[]): void {
-  const was = useRef(new Map<string, number>());
   const now = lines.join('\n');
+  const drawn = useRef(now);
+  const was = useRef(new Map<string, number>());
+  // Read as the change is drawn, not when they were laid out: the phone may have been turned since.
+  if (drawn.current !== now) {
+    const names = drawn.current.split('\n');
+    const rows = [...(list.current?.children ?? [])] as HTMLElement[];
+    was.current = new Map(rows.map((row, i) => [names[i] ?? '', row.offsetTop]));
+  }
   useLayoutEffect(() => {
+    drawn.current = now;
     const names = now.split('\n');
     const rows = [...(list.current?.children ?? [])] as HTMLElement[];
     const before = was.current;
-    was.current = new Map(rows.map((row, i) => [names[i] ?? '', row.offsetTop]));
+    was.current = new Map();
     const body = list.current?.closest('.sheet-body');
     // Further down the browser holds what is read where it is, and nothing is seen to move.
     if (!before.size || (body && body.scrollTop > 0) || !moves()) return;
