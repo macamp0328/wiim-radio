@@ -1,5 +1,5 @@
 {
-  "about": "The main NPR station of each larger place (#38). Made from the stations' own sites and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's address is the lineup's own); frequency, city and the city's point from Wikipedia. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. python3 -m tools.check_local says which have gone.",
+  "about": "The main NPR station of each larger place (#38). Made from the stations' own sites and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's address is the lineup's own); frequency, city and the city's point from Wikipedia. A few FM frequencies (where Wikipedia's first row is the AM side) and OPB's city were put in by hand, and reach_km is a round figure of our own, not a signal map. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. python3 -m tools.check_local says which have gone.",
   "stations": [
     {
       "call": "WNYC",
