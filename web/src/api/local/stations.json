@@ -151,7 +151,7 @@
       "reach_km": 150,
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/WMEAFM.mp3",
       "quality": "64k MP3",
-      "site": "",
+      "site": "https://www.mainepublic.org",
       "source": "https://www.publicradiofan.com/cgibin/stationlist.pl?initial=W",
       "checked": "2026-12-26"
     },
@@ -1439,7 +1439,7 @@
       "reach_km": 80,
       "url": "https://khpr-ice.streamguys1.com/khpr2.mp3",
       "quality": "64k MP3",
-      "site": "",
+      "site": "https://www.hawaiipublicradio.org",
       "source": "https://www.publicradiofan.com/cgibin/stationlist.pl?initial=K",
       "checked": "2026-12-26"
     },

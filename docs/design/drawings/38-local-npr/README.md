@@ -163,3 +163,10 @@ He chose the place. The rest is what was recommended to him, and he may still ch
 - **Where it is already a key** (WUNC in Durham), nothing changes.
 - **The public site only**, not the Mac.
 - **A list of our own**, not NPR's finder.
+
+## As built
+
+The built page, with sample songs and a visitor's place put in by a script (made up, as above):
+[427 px](built/built-427.webp), [390 px](built/built-390.webp), [a wide window](built/built-wide.webp),
+[a phone on its side](built/side.webp), and [the rest of the page](built/extra.webp) (320 px, bigger keys, the
+signal map, the screensaver, Last 10, the Guide).
