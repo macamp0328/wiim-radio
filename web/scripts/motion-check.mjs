@@ -459,6 +459,25 @@ const SCENES = {
     await tidy(tab, before);
   },
 
+  'a screen keeps the words of its heading while it folds': async (size) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/saved'`);
+    const words = `document.querySelector('.screen .screen-aside')?.textContent`;
+    await until(tab, 'the count', `Boolean(${words})`);
+    await wait(500);
+    const before = await tab.evaluate(words);
+    await tab.evaluate(`window.__words = []; (function read() {
+      const left = document.querySelector('.shell-left .screen-aside');
+      if (left) window.__words.push(left.textContent);
+      requestAnimationFrame(read);
+    })(); location.hash = '#/'`);
+    await wait(500);
+    const seen = await tab.evaluate('window.__words');
+    same(seen.length > 3, `only ${seen.length} frames of the fold were seen`);
+    const odd = seen.filter((w) => w !== before);
+    same(!odd.length, `"${before}" read "${odd[0]}" on ${odd.length} of ${seen.length} frames`);
+  },
+
   'from More to the map the deck does not flash between': at(upright, async (size) => {
     const tab = await open(size);
     await tab.evaluate(`location.hash = '#/more'`);
