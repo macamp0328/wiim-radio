@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v195 (26 Dec 2026): Screens fold away instead of vanishing
+
+- Changed: a screen (More, the map, the Guide, Status, the screensaver) folds back the way it opened, in a fifth of a second. The deck can be used at once.
+- Fixed: going from More to the map no longer shows the deck for a moment in between.
+- Changed: a message under the header leaves with a short motion, and takes new words in place when another one comes.
+- Changed: the "Signal lost" paper comes up out of a slot above the bottom keys, and goes back into it.
+
 ## v194 (26 Dec 2026): WNXP's songs stay up when the public site is updated
 
 - Fixed: WNXP's card on the public site should no longer fall back to the show's name for up to half an hour after an update, or when Amazon moves the site's song reader to another machine. WNXP's stream plays an advert to every new listener, and each new copy of the reader counted as one. Now they all say they are the same listener (#273). That worked when tried from the Mac; from Amazon's changing addresses it shows only once it is live.
