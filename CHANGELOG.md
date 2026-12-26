@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v192 (26 Dec 2026): Songs with a hyphen in a name
+
+- Fixed: on The Drop 104.7 and The Current, a song whose title or artist has a hyphen of its own, such as "You" by Lucy Pearl with Q-Tip, showed as one long title with no artist. On Air now asks Apple which way of splitting the line is a real song (#463).
+- Changed: sessions may go on reading Spinitron's pages for research, slowly, though its robots.txt turns AI programs away by name (Miles, 26 Dec 2026, #456).
+
 ## v191 (26 Dec 2026): Small motion bugs
 
 - Fixed: on a phone, the Last 10 paper no longer grows by a line as it starts to close.

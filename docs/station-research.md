@@ -267,8 +267,7 @@ What these stations sounded like. Times are Eastern.
 - **XRAY:** carefully made themed shows, but **talk shows between them**: only 37 of 82 time slots listed any songs.
 - **WXDU:** lovely when a person is on (Local Show, Sunday 4 pm), which is mostly the daytime.
 
-**Where past playlists are**, for anyone measuring again (Spinitron's `robots.txt` turns AI programs away by name, so
-an agent does not fetch its pages for research: #456): `https://api.wxyc.org/flowsheet?limit=200&page=N`;
+**Where past playlists are**, for anyone measuring again (Spinitron's pages slowly, 10 seconds apart: Miles, #456): `https://api.wxyc.org/flowsheet?limit=200&page=N`;
 `https://kfjc.org/api2/playlist/summary?date=YYYY-MM-DD`; `https://api.wxdu.art/api/playlists/recent?start=YYYY-MM-DD`;
 `https://spinitron.com/<CALL>/calendar-feed?start=...&end=...` (KXLU, WMSE, KALX, KDVS, WTUL, WKCR), which links to each
 playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Simulcast/date/YYYY/M/D?page=N`; and for WNXP
@@ -426,7 +425,8 @@ of a song ("Radiant Soul Express-DJ Bella Scratch", back five times in 45 minute
 its number ("Lake Knight Radio EPISODE 10-Denver DJ School", 26 Dec 2026, from before 9 until after 9:18 Eastern) needs
 no list: a word for a show and an episode's number make it one (`_SHOW_EPISODE`). No other rule without a list was
 found to be safe: this station plays its current songs again within hours, a recorded show may come only once, and
-its site, where a schedule would be, is not read. *Pictures:* they do not tell a
+its site, where a schedule would be, is not read. A song with a hyphen in a name ("You-Lucy Pearl/Q-Tip/Snoop Dogg", 26 Dec 2026) is cut where Apple knows the song (`cut_where_known`, #463).
+*Pictures:* they do not tell a
 show from a song, since that show had one and a song ("Mashallah") had none. Beside 12 songs, set against Apple's covers on
 25 Dec 2026, 5 were the same sleeve; the others were another picture, some perhaps of the artist. So the cover looked up wins and theirs
 stands in where there is none. Its site's `robots.txt` turns AI programs away
