@@ -261,6 +261,8 @@ STATIONS: List[Station] = [
             "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/27/27/5c/27275cdf-2886-cd42-659b-31b494e268a2/AppIcon-0-0-1x_U007emarketing-0-5-85-220.png/512x512bb.jpg",
             traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "starts_behind": _behind(2), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
                     "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way"),
+                    # 4 rounds, not 4 of each stream: the page's AAC was compared in 3 (rounds 1, 3 and 5), the
+                    # FLAC the speakers play in only 2 (rounds 1 and 4).
                     "opens_with_advert": _counted(4)},
             # The house gets the lossless stream (16-bit, 44.1 kHz, about 425k to 500k). A page gets the 320k AAC:
             # FLAC in Ogg does not play in every browser and uses more of a phone's data.
