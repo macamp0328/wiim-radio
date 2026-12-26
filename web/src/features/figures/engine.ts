@@ -139,8 +139,12 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     hidden = away;
     if (!still) {
       if (away) duck();
-      else {
-        for (const { who } of members) who.getUp();
+      // Not those about to be taken off: they come back with the others.
+      else if (!leaving) {
+        for (const { who } of members) {
+          who.getUp();
+          who.stick(); // the key it stands on may have gone down meanwhile, or come up
+        }
         popUp();
         begin();
       }
@@ -274,7 +278,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   };
   /** The deck moves: they duck, are taken off, and come back when it is still. */
   const again = () => {
-    if (still || hidden || !members.length) takeOff();
+    if (still || !members.length) takeOff();
     else if (!leaving) {
       duck();
       remember();
@@ -369,7 +373,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       if (!live && !still) carryOn();
     }
     // A key that goes down takes whoever stands on it along.
-    for (const { who } of members) if (!who.moving) who.stick();
+    for (const { who } of members) if (!who.moving) who.ride();
     const playing = world.playing();
     const changed = heard !== undefined && playing !== null && playing !== heard;
     heard = playing;

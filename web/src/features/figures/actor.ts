@@ -6,6 +6,7 @@ import { frame, type Look, type Pose } from './draw';
 import { clearOfStop, near, type Platform, type Point, type World } from './world';
 
 const WALK = 40; // px a second, at size 1
+const RIDE_MS = 120;
 
 export const place = (p: Point) => `translate(${p.x}px,${p.y}px)`;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -322,6 +323,20 @@ export class Actor {
     if (at) this.put(this.world.host(this.plat.depth), { x: at.x, y: at.y - this.lift });
     else if (!this.el.parentNode) this.world.host(this.plat.depth).append(this.el);
     this.tappable(at !== null && (this.plat.kind === 'key' || this.plat.kind === 'strip'));
+  }
+
+  /** Along with a ledge that moves. It is looked at a few times a second, so it glides from look to look. */
+  ride() {
+    const [was, host] = [this.xy, this.el.parentNode];
+    this.stick();
+    const far = Math.hypot(this.xy.x - was.x, this.xy.y - was.y);
+    // Further than a key goes, it is another place, and not a ride there.
+    if (far < 1 || far > 20 || host !== this.el.parentNode || this.arriving.length) return;
+    if (this.world.still) return;
+    this.el.animate?.([{ transform: place(was) }, { transform: place(this.xy) }], {
+      duration: RIDE_MS,
+      easing: 'ease-out',
+    });
   }
 
   private tappable(on: boolean) {
