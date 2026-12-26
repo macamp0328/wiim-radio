@@ -199,6 +199,15 @@ const SOON = `(() => {
   const real = window.setTimeout;
   window.setTimeout = (run, ms, ...rest) => real(run, ms > 5000 && ms <= 10000 ? 1000 : ms, ...rest);
 })()`;
+/** It is nine on a winter night, with the moon out. */
+const NIGHT = `(() => {
+  const by = Date.parse('2026-12-20T21:00:00-05:00') - Date.now();
+  const Real = Date;
+  window.Date = class extends Real {
+    constructor(...of) { super(...(of.length ? of : [Real.now() + by])); }
+    static now() { return Real.now() + by; }
+  };
+})()`;
 /** The screensaver over the public site, with a station on. */
 async function saver(size, options = {}, from = onAir) {
   const tab = await from(size, options);
@@ -206,6 +215,28 @@ async function saver(size, options = {}, from = onAir) {
   await tab.evaluate(`location.hash = '#/screensaver'`);
   await until(tab, 'the screensaver', `document.querySelectorAll('.saver [data-face]').length > 5`);
   await wait(900);
+  return tab;
+}
+/** Where each little figure is and how much of it shows over its ledge, on every frame. */
+const GANG = `(() => {
+  window.__gang = [];
+  window.__where = () => [...document.querySelectorAll('.fig')].map((el) => {
+    const at = el.getBoundingClientRect();
+    const body = el.querySelector('.fig-body').getBoundingClientRect();
+    const there = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
+    const cut = getComputedStyle(el).clipPath !== 'none' || !there;
+    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - body.top) / body.height)) : 1;
+    return { t: performance.now(), x: at.x, y: at.y, shows };
+  });
+  (function read() { if (document.querySelector('.fig')) window.__gang.push(window.__where()); requestAnimationFrame(read); })();
+})()`;
+const gang = (tab) => tab.evaluate('window.__where()');
+/** The deck with the little figures on it, out and about. */
+async function withGang(size) {
+  const tab = await open(size, { set: 'house', init: SPEAKER });
+  await until(tab, 'the figures', `document.querySelectorAll('.fig').length > 4`);
+  await tab.evaluate(GANG);
+  await wait(700);
   return tab;
 }
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
@@ -466,6 +497,25 @@ const SCENES = {
     same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
   },
 
+  'at night a cover sent back takes the shadow of the moon along': async (size) => {
+    const tab = await saver(size, { init: `${SPEAKER};${SOON};${NIGHT}` }, withCover);
+    await until(
+      tab,
+      'the cover to rise',
+      `Boolean(document.querySelector('.saver-orbit[data-way="up"]'))`,
+      15_000,
+    );
+    await wait(1200);
+    await watch(tab, '.saver-moon');
+    await tab.evaluate(
+      `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))`,
+    );
+    await wait(1500);
+    const seen = await frames(tab);
+    same(seen[0].parts['.saver-moon']?.shows > 0.5, 'no moon was out, so this says nothing');
+    clean(seen, 'the moon', '.saver-moon');
+  },
+
   "another station's new song leaves the ticker where it is": async (size) => {
     const tab = await saver(size, {
       init: `${SPEAKER};(() => {
@@ -561,6 +611,197 @@ const SCENES = {
     const least = await tab.evaluate('window.__least');
     same(least < 3, `the route had ${least.toFixed(0)}% to go when the station came`);
   },
+
+  'when the station stops, the sun goes out where it had turned to': async (size) => {
+    const tab = await saver(size);
+    await tab.evaluate(`(() => {
+      const sun = document.querySelector('.saver-sun');
+      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 30_000; // a quarter round
+      window.__sun = [];
+      (function read() {
+        const { opacity, rotate } = getComputedStyle(sun);
+        window.__sun.push([Number(opacity), Number.parseFloat(rotate) || 0]);
+        requestAnimationFrame(read);
+      })();
+    })()`);
+    await wait(100);
+    await tab.evaluate(`document.querySelector('.corner-stop .bk-stop').click()`);
+    await until(tab, 'it to stop', `document.querySelector('.saver').dataset.state === 'stopped'`);
+    await wait(600);
+    const sun = await tab.evaluate('window.__sun');
+    same(Math.min(...sun.map(([o]) => o)) < 0.1, 'the sun did not go, so this says nothing');
+    const leap = sun.find(([o, r], i) => i && o > 0.08 && Math.abs(r - sun[i - 1][1]) > 5);
+    same(!leap, `it turned to ${leap?.[1]} degrees in one frame, and ${leap?.[0]} of it showed`);
+  },
+
+  // Miles, 26 Dec 2026: "Duck and pop up".
+  'the little figures duck under a finger and come up where they were': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      const was = await gang(tab);
+      const press = finger(tab);
+      const [key] = await others(tab);
+      const spotOf = await spot(tab, key);
+      await tab.evaluate('window.__gang = []');
+      await press.down(...spotOf);
+      await wait(250);
+      const down = await tab.evaluate('window.__gang');
+      const start = down.findIndex((f) => f.some((one) => one.shows < 0.9));
+      const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
+      same(start >= 0 && out >= 0, 'they were not out of sight in a quarter of a second');
+      const took = down[out][0].t - down[start][0].t;
+      same(took <= 150, `it took ${Math.round(took)} ms`);
+      same(
+        down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
+        'they were gone in one frame',
+      );
+      await press.move(spotOf[0], spotOf[1] + 2);
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await tab.evaluate('window.__gang = []');
+      await wait(1500);
+      const up = await tab.evaluate('window.__gang');
+      const first = up.map((f) => f.map((one) => one.shows > 0.5));
+      const when = up[0].map((_, i) => first.findIndex((f) => f[i])).filter((n) => n >= 0);
+      same(new Set(when).size > 2, `they came up all at once, on frames ${when}`);
+      const back = up[Math.max(...when)];
+      const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
+      same(
+        Math.max(...far) < 60,
+        `one came up ${Math.round(Math.max(...far))} px from where it was`,
+      );
+    },
+  ),
+
+  'a flick that starts on a station key lets the little figures duck all the same': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      const [key] = await others(tab);
+      // The finger is down, and the first scroll comes in the middle of the ducking.
+      await tab.evaluate(`new Promise((done) => {
+        window.__gang = [window.__where()];
+        const press = (type) => document.querySelector(${JSON.stringify(key)}).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, pointerType: 'touch' }));
+        press('pointerdown');
+        setTimeout(() => document.querySelector('.keys-grid').dispatchEvent(new Event('scroll', { bubbles: true })), 25);
+        setTimeout(() => press('pointercancel'), 60);
+        setTimeout(done, 400);
+      })`);
+      const seen = await tab.evaluate('window.__gang');
+      const most = seen.map((f) => Math.max(0, ...f.map((one) => one.shows)));
+      const out = most.findIndex((shows) => shows < 0.05);
+      const last = out < 0 ? most.length : out;
+      same(
+        most.slice(1, last).some((shows) => shows < 0.9),
+        'they were gone in one frame',
+      );
+      same(
+        most.slice(last).every((shows) => shows < 0.05),
+        'they came up only to be taken off',
+      );
+    },
+  ),
+
+  'after a tap on a key the little figures come up where it lies now': at(upright, async (size) => {
+    const tab = await withGang(size);
+    const press = finger(tab);
+    let stood = 0;
+    for (let tap = 0; tap < 4; tap++) {
+      // A key with somebody on it goes down, or the one that played comes up.
+      const key = await tab.evaluate(`(() => {
+        const figs = window.__where();
+        const on = (k) => { const r = k.getBoundingClientRect(); return figs.some((f) => f.shows && f.x > r.left && f.x < r.right && Math.abs(f.y - r.top) < 8); };
+        const all = [...document.querySelectorAll('.stkey')];
+        const free = all.filter((k) => k.dataset.playing !== 'true');
+        window.__stood = all.some((k) => k.dataset.playing === 'true' && on(k)) || free.some(on);
+        return '.stkey[data-station="' + (free.find(on) ?? free[0]).dataset.station + '"]';
+      })()`);
+      if (await tab.evaluate('window.__stood')) stood++;
+      const spotOf = await spot(tab, key);
+      await tab.evaluate('window.__gang = []');
+      await press.down(...spotOf);
+      await wait(60);
+      await press.up(...spotOf);
+      await wait(1400);
+      const seen = await tab.evaluate('window.__gang');
+      const step = (i, n) => {
+        const [a, b] = [seen[i - 1]?.[n], seen[i]?.[n]];
+        return a && b && a.shows > 0.1 && b.shows > 0.1 ? Math.abs(a.y - b.y) : 0;
+      };
+      for (let n = 0; n < seen[0].length; n++)
+        for (let i = 2; i < seen.length - 1; i++) {
+          const far = step(i, n);
+          same(
+            far < 4 || far < 3 * Math.max(step(i - 1, n), step(i + 1, n)),
+            `one snapped ${far.toFixed(0)} px up or down, ${Math.round(seen[i][n].t - seen[0][n].t)} ms in`,
+          );
+        }
+    }
+    same(stood, 'nobody stood on a key that moved, so this says nothing');
+  }),
+
+  'a station pressed when nothing played brings the little figures up once': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      await click(tab, '.bk-stop');
+      await until(
+        tab,
+        'it to stop',
+        `document.querySelector('.strip').dataset.state === 'stopped'`,
+      );
+      await wait(2200);
+      const press = finger(tab);
+      const [key] = await others(tab);
+      const spotOf = await spot(tab, key);
+      await tab.evaluate('window.__gang = []');
+      await press.down(...spotOf);
+      await wait(60);
+      await press.up(...spotOf);
+      await wait(3000);
+      const seen = await tab.evaluate('window.__gang');
+      const there = seen.map((f) => f.filter((one) => one.shows > 0.5).length > 1);
+      const ups = there.filter((now, i) => i && now && !there[i - 1]).length;
+      same(ups === 1, `they came up ${ups} times`);
+    },
+  ),
+
+  'the little figure with headphones, called off in the air, comes down and jumps nowhere': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      // Always off to explore. Caught well away from where it left.
+      await tab.evaluate('Math.random = () => 0.01');
+      await tab.evaluate(`window.__caught = new Promise((done) => {
+      (function look() {
+        for (const el of document.querySelectorAll('.fig[data-role="phones"]')) {
+          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3 || a.effect.getTiming().duration === 380);
+          const part = jump?.effect.getComputedTiming().progress;
+          const home = new DOMMatrix(el.style.transform);
+          const now = new DOMMatrix(getComputedStyle(el).transform);
+          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 45) {
+            window.__gang = [window.__where()];
+            el.querySelector('.fig-hit').dispatchEvent(new Event('pointerdown'));
+            return done(true);
+          }
+        }
+        requestAnimationFrame(look);
+      })();
+      setTimeout(() => done(false), 25000);
+    })`);
+      same(await tab.evaluate('window.__caught'), 'it did not jump in 25 seconds');
+      await wait(450);
+      const seen = await tab.evaluate('window.__gang');
+      for (let n = 0; n < seen[0].length; n++) {
+        for (let i = 1; i < seen.length; i++) {
+          const [a, b] = [seen[i - 1][n], seen[i][n]];
+          if (!a || !b || a.shows < 0.1 || b.shows < 0.1) continue;
+          const far = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, (b.t - a.t) / 16.7);
+          same(far < 34, `one was ${Math.round(far)} px further on the next frame`);
+        }
+      }
+    },
+  ),
 
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {

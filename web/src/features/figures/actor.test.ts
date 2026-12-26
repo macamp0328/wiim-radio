@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, give } from './actor';
+import { Actor, arc, give } from './actor';
 import type { World } from './world';
 
 afterEach(() => {
@@ -37,6 +37,28 @@ describe('a creature in the middle of a move', () => {
     void one.glide({ x: 5, y: 5 }, 100);
     one.halt();
     expect(one.moving).toBe(false);
+  });
+});
+
+describe('a jump', () => {
+  it('is one curve, with the same pull on the way up and down', () => {
+    const path = arc({ x: 0, y: 100 }, { x: 140, y: 160 }, 40);
+    expect(path[0]).toEqual({ x: 0, y: 100 });
+    expect(path.at(-1)).toEqual({ x: 140, y: 160 });
+    expect(Math.min(...path.map((p) => p.y))).toBeGreaterThanOrEqual(40);
+    expect(Math.min(...path.map((p) => p.y))).toBeLessThan(42);
+    // Each step falls short of the one before by the same: that is what a throw looks like.
+    const steps = path.slice(1).map((p, i) => p.y - (path[i]?.y ?? 0));
+    const pull = steps.slice(1).map((s, i) => s - (steps[i] ?? 0));
+    for (const one of pull) expect(Math.abs(one - (pull[0] ?? 0))).toBeLessThan(0.5);
+  });
+
+  it('straight up and down, or level, is not a number gone wrong', () => {
+    for (const p of [
+      ...arc({ x: 5, y: 50 }, { x: 5, y: 50 }, 50),
+      ...arc({ x: 0, y: 50 }, { x: 9, y: 80 }, 50),
+    ])
+      expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
   });
 });
 

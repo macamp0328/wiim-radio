@@ -354,6 +354,7 @@ describe('the stage', () => {
     const stop = stage(at, { still: false });
     await run(1500);
     document.querySelector('.keys-grid')?.dispatchEvent(new Event('scroll'));
+    await run(100); // they duck first
     expect(at.children).toHaveLength(0);
     expect(behind()).toBeNull();
     await run(1000);

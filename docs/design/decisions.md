@@ -681,6 +681,9 @@ The same page, where there is no house.
 - A chosen exception to the 40 px tap rule: the one with headphones takes a tap in a box of 22 by 28 px, not the 44 px
   square of the drawing, and only while standing on a station key or the strip: never in mid-air, behind the keys or on
   a bottom key. It is not a control (a tap only makes them jump and wave), and every pixel more would be a pixel of a key.
+- How they get out of a finger's way, 26 Dec 2026: "Duck and pop up", over fading or staying. They sink behind the ledge
+  they stand on, out of sight in 0.09 s (Last 10's paper starts to rise then), and come up near where they were once the
+  deck is still, one after another. One that is called off in the air drops to the nearest ledge.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
 
 ## How it is being built
