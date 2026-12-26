@@ -99,6 +99,24 @@
   color: var(--sign-letter-on);
 }
 
+/* Out: the neon goes down slower than it came up, in its own colour. */
+.light[data-state="dark"] :is(.light-tube, .light-letters > span) {
+  transition-duration: var(--dur-out);
+}
+
+/* The sound stopped by itself and is being got back: it dims, and comes up with the sound. */
+.light[data-faint] .light-tube {
+  opacity: 0.5;
+}
+
+.light[data-faint] .light-letters > span {
+  color: var(--sign-letter-warm);
+}
+
+.light:is([data-faint], [data-state="lit"]) :is(.light-tube, .light-letters > span) {
+  transition-duration: var(--dur-out);
+}
+
 /* The pulse is the only thing on the deck that moves at rest. `steady` has none. */
 .light[data-state="lit"] .light-tube[data-pulse] {
   animation-duration: var(--light-period);

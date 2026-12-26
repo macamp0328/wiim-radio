@@ -322,6 +322,17 @@
   white-space: nowrap;
 }
 
+/* What it says turns into "Catching up" and back without a snap. */
+.strip-foot-line {
+  animation: strip-foot-in 0.3s linear both;
+}
+
+@keyframes strip-foot-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* No speakers are on: one calm line, folded as low as "Nothing playing". */
 .strip-quiet {
   display: flex;

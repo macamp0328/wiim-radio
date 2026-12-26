@@ -6,7 +6,7 @@ import MapScreen from '../features/map';
 import { heard, tabTitle } from '../features/player/tabTitle';
 import { IDLE_MS, ScreensaverWatch } from '../features/screensaver/idle';
 import Strip from '../features/strip';
-import { createTuneMachine } from '../features/tuning/machine';
+import { createTuneMachine, FAIL_MS } from '../features/tuning/machine';
 import { ASK_EVERY_MS, buildOf, type FreshPageOptions, useFreshPage } from '../shell/useFreshPage';
 import type { SenderEvent } from './castMachine';
 import type { TvState } from './castMessages';
@@ -143,6 +143,26 @@ describe('while the TV plays', () => {
     act(() => void view().actions.play(to?.slot ?? 0));
     expect(machine.get()).toMatchObject({ phase: 'tuning', slot: to?.slot, house: false });
     say('failed', to?.name);
+    expect(machine.get().phase).toBe('failing');
+    act(() => void vi.advanceTimersByTime(FAIL_MS));
     expect(machine.get().phase).toBe('idle');
+  });
+
+  it('holds the picture while the TV gets its sound back, and tunes when somebody does', () => {
+    const { view, say } = onTv('playing');
+    const row = () => view().stations.find((s) => s.name === KEXP);
+    for (const word of ['tuning', 'lost', 'tuning'] as const) {
+      say(word);
+      expect(row()).toMatchObject({ playing: true, tuning: false, catchingUp: true });
+    }
+    say('playing');
+    expect(row()?.catchingUp).toBe(false);
+    say('lost');
+    const other = view().stations.find((s) => s.name !== KEXP);
+    act(() => void view().actions.play(other?.slot ?? 0));
+    const now = () => view().stations.find((s) => s.name === other?.name);
+    expect(now()).toMatchObject({ tuning: true, catchingUp: false });
+    say('tuning', other?.name); // the first word of a new station is no hiccup
+    expect(now()).toMatchObject({ tuning: true, catchingUp: false });
   });
 });

@@ -7,7 +7,8 @@
 // a switch is held here until the store shows how it ended.
 //
 //   idle -> tuning -> locking -> idle     the switch landed
-//             |  \-> idle                 it failed, was stopped, or the page changed mode
+//             |  \-> failing -> idle      it failed or was stopped: the dial goes, and says no more
+//             |  \-> idle                 the page changed mode
 //             \-> waiting                 still not done after TUNE_MAX_MS: hold the picture still
 import { type OnAir, type SoundPlace, sounds } from '../../api';
 
@@ -17,10 +18,12 @@ export const TUNE_MIN_MS = 1200;
 export const TUNE_MAX_MS = 15_000;
 /** The flourish when the station locks in. */
 export const LOCK_MS = 600;
+/** The way out when it does not: the needle falls and the dial is gone. */
+export const FAIL_MS = 250;
 /** How long after a house switch to wait for the answer that says how it ended. */
 export const SETTLE_MS = 2500;
 
-export type TunePhase = 'idle' | 'tuning' | 'waiting' | 'locking';
+export type TunePhase = 'idle' | 'tuning' | 'waiting' | 'locking' | 'failing';
 
 export interface TuneView {
   phase: TunePhase;
@@ -77,6 +80,15 @@ export function createTuneMachine(): TuneMachine {
     show({ phase: 'idle', slot: null, from: null });
   }
 
+  /** It did not land. Only the picture still has a moment to go: every word is right at once. */
+  function fail(): void {
+    if (view.phase !== 'tuning' && view.phase !== 'waiting') return;
+    clearTimers();
+    settled = onSlot(seen);
+    endTimer = setTimeout(end, FAIL_MS);
+    show({ phase: 'failing' });
+  }
+
   function start(slot: number, from: number | null, house: boolean, onAir: OnAir): void {
     clearTimers();
     startedAt = Date.now();
@@ -97,7 +109,7 @@ export function createTuneMachine(): TuneMachine {
   /** The store no longer marks the station as being tuned: find out how it ended. */
   function judge(onAir: OnAir): void {
     if (onAir.stopping) {
-      end();
+      fail();
       return;
     }
     if (onSlot(onAir) === view.slot) {
@@ -114,14 +126,14 @@ export function createTuneMachine(): TuneMachine {
     // still be from before the switch.
     const loading = onAir.starting && onAir.leader?.slot === view.slot;
     if (onAir.place !== 'house' || (onAir.devices !== devices && !loading)) {
-      end();
+      fail();
       return;
     }
     if (loading) {
       clearTimeout(settleTimer);
       settleTimer = undefined;
     } else if (settleTimer === undefined) {
-      settleTimer = setTimeout(end, SETTLE_MS);
+      settleTimer = setTimeout(fail, SETTLE_MS);
     }
   }
 
@@ -137,14 +149,14 @@ export function createTuneMachine(): TuneMachine {
       place = onAir.place;
     }
     const target = onAir.stations.find((s) => s.tuning) ?? null;
-    const running = view.phase !== 'idle';
+    const running = view.phase !== 'idle' && view.phase !== 'failing';
     // A station that is already on and is only buffering again is not being tuned in.
     const on = running ? view.slot : settled;
     if (target && target.slot !== on) {
       start(target.slot, on, onAir.place === 'house', onAir);
       return;
     }
-    if (view.phase === 'idle') {
+    if (!running) {
       if (!target) settled = onSlot(onAir);
       return;
     }

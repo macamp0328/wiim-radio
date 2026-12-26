@@ -16,6 +16,8 @@ export function tvLook(
     case 'playing':
       return { station };
     case 'tuning':
+      // It was playing, and nobody chose anything: the picture stays, and the sign dims by itself.
+      if (view.sounded) return { station };
       // A station the lineup does not have yet is on no key, so the screensaver would not know.
       return { station, title: 'Tuning in' };
     case 'lost':

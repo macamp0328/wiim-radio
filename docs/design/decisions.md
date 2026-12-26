@@ -269,6 +269,14 @@ Settled by the session that built it, not his words:
   should be based on the station's actual broadcast signal: 88.9 should be towards the left, for
   example." So the dial is an 88 to 108 FM dial.
 
+### When the sound stops by itself, 26 Dec 2026
+
+Asked what the page should do when a stream hiccups (it used to play the whole tuning-in show, though
+nobody had tuned), Miles chose "Hold, then say so" over saying nothing and over tuning in again: the
+song and its cover stay; after two seconds, or at once when the signal is known to be lost, the ON AIR
+sign dims a little and the strip's small line says "Catching up"; both ease back with the sound. Play
+after a pause is somebody pressing a key, and still tunes. The TV holds its picture in the same way.
+
 ## 6. The keys along the bottom (A, D, #73, #74)
 
 - Last 10, Save, Share, Guide, Stop.

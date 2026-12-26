@@ -4,8 +4,10 @@
 // dial (TuningSweep.tsx) and every keyframe (tuning.css).
 import { useTunedOnAir } from './useTuning';
 
-export { LOCK_MS, SETTLE_MS, TUNE_MAX_MS, TUNE_MIN_MS } from './machine';
+export { FAIL_MS, LOCK_MS, SETTLE_MS, TUNE_MAX_MS, TUNE_MIN_MS } from './machine';
 export { TuningSweep } from './TuningSweep';
+export { useCarryOn } from './useCarryOn';
+export { HICCUP_MS, useCatchingUp } from './useCatchingUp';
 export { type Tuning, TuningPreview, useTunedOnAir } from './useTuning';
 
 /**

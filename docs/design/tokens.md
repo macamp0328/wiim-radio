@@ -355,6 +355,14 @@ real switch. Each piece has its keyframes in the source under the name given, wi
 | The key | `lamp`, `aring`, `ring`, `kwob` | The lamp throws amber rings while tuning, the key shivers, then two red rings and a squash at lock |
 | The map | `draw`, `hotIn` | The route draws itself from the city to the house |
 
+A tuning can be cut short, and each cut starts from what is on the screen (26 Dec 2026):
+
+| What | What happens | Timing |
+| --- | --- | --- |
+| Another key | The card stays, and the needle turns round from where it is, lean and all | at once |
+| It fails, or Stop | The needle falls and the words go, then the card. The sign goes out from the brightness it had, the key settles upright | 0.25 s; 0.7 s; 0.15 s |
+| The sound stops by itself | No tuning: after 2 s the sign dims to half and the strip's small line says "Catching up" | 0.7 s; 0.3 s |
+
 The frames in [`screens/b-tuning-in-frames.jpg`](screens/b-tuning-in-frames.jpg) are six moments
 about a third of a second apart.
 

@@ -12,7 +12,14 @@ import { stubMedia } from '../../theme/testMedia';
 import Keys from '../keys';
 import Light from '../light';
 import Strip from '../strip';
-import TuningWatch, { LOCK_MS, SETTLE_MS, TUNE_MAX_MS, TUNE_MIN_MS } from './index';
+import TuningWatch, {
+  FAIL_MS,
+  HICCUP_MS,
+  LOCK_MS,
+  SETTLE_MS,
+  TUNE_MAX_MS,
+  TUNE_MIN_MS,
+} from './index';
 import { dialAt, overshoot, PIP_ROOM, pipAt, rows } from './TuningSweep';
 
 /** How long the pretend house takes to switch. */
@@ -73,6 +80,12 @@ const key = (slot: number) =>
   document.querySelector(`.stkey[data-station="${slot}"]`) as HTMLElement;
 const dial = () => strip().querySelector('.tune') as HTMLElement | null;
 const run = () => dial()?.querySelector('.tune-run') as HTMLElement;
+/** Everything is right at once, and only the dial has a moment to go. */
+const goes = async () => {
+  expect(dial()).toHaveAttribute('data-phase', 'failing');
+  await pass(FAIL_MS);
+  expect(dial()).toBeNull();
+};
 const press = async (slot: number) => {
   fireEvent.click(key(slot));
   await pass(0);
@@ -158,7 +171,7 @@ describe('tuning: a house switch', () => {
     });
     expect(light()).not.toHaveAttribute('data-tune');
     expect(light()).toHaveAttribute('data-state', 'dark');
-    expect(dial()).toBeNull();
+    await goes();
     await pass(TUNE_MIN_MS + SWITCH_MS);
     expect(light()).not.toHaveAttribute('data-tune');
   });
@@ -175,8 +188,8 @@ describe('tuning: a failure', () => {
     expect(heard()).toBe('On air: The Current');
     expect(key(7)).toHaveAttribute('data-playing', 'true');
     expect(key(11)).toHaveAttribute('data-tuning', 'false');
-    expect(dial()).toBeNull();
     expect(strip()).toHaveAttribute('data-state', 'playing');
+    await goes();
   });
 
   it('does not wait for ever when no fresh answer comes', async () => {
@@ -188,7 +201,7 @@ describe('tuning: a failure', () => {
     expect(light()).toHaveAttribute('data-tune', 'tuning');
     await pass(10);
     expect(light()).not.toHaveAttribute('data-tune');
-    expect(dial()).toBeNull();
+    await goes();
   });
 });
 
@@ -215,7 +228,10 @@ describe('tuning: this phone', () => {
     await press(11);
     const first = light().querySelector('.light-sign');
     await pass(500);
+    const card = dial();
     await press(1);
+    expect(dial()).toBe(card); // the card stays, and says the new name
+    expect(card).toHaveTextContent('KUTX 98.9');
     expect(heard()).toBe(`Tuning in: ${key(1).getAttribute('aria-label')?.split(',')[0]}`);
     expect(key(1)).toHaveAttribute('data-tune', 'tuning');
     expect(key(11)).not.toHaveAttribute('data-tune');
@@ -237,7 +253,7 @@ describe('tuning: this phone', () => {
     await press(11);
     act(() => audio.emit('error'));
     expect(light()).not.toHaveAttribute('data-tune');
-    expect(dial()).toBeNull();
+    await goes();
     expect(key(11)).toHaveAttribute('data-playing', 'false');
   });
 
@@ -246,6 +262,45 @@ describe('tuning: this phone', () => {
     act(() => audio.emit('waiting'));
     expect(light()).not.toHaveAttribute('data-tune');
     expect(dial()).toBeNull();
+  });
+});
+
+describe('a sound that stops by itself', () => {
+  const says = () => strip().querySelector('.strip-foot')?.textContent;
+
+  it('keeps the song, then dims the light and says so, then goes on as it was', async () => {
+    const { audio } = deck('phone');
+    const [song, foot] = [strip().querySelector('.strip-title')?.textContent, says()];
+    const same = () => {
+      expect(strip()).toHaveAttribute('data-state', 'playing');
+      expect(strip().querySelector('.strip-title')).toHaveTextContent(song as string);
+      expect(light()).toHaveAttribute('data-state', 'lit');
+      expect(dial()).toBeNull();
+    };
+    act(() => audio.emit('waiting'));
+    await pass(HICCUP_MS - 1);
+    same();
+    expect(says()).toBe(foot);
+    expect(light()).not.toHaveAttribute('data-faint');
+    await pass(1);
+    same();
+    expect(says()).toBe('Catching up');
+    expect(light()).toHaveAttribute('data-faint');
+    act(() => audio.emit('playing'));
+    same();
+    expect(says()).toBe(foot);
+    expect(light()).not.toHaveAttribute('data-faint');
+  });
+
+  it('says so at once when the signal is known to be lost', async () => {
+    const { audio } = deck('phone');
+    act(() => audio.emit('playing')); // it has sounded here, so it is tried again
+    vi.stubGlobal('navigator', { ...navigator, onLine: false });
+    act(() => audio.emit('error'));
+    await pass(0);
+    expect(says()).toBe('Catching up');
+    expect(light()).toHaveAttribute('data-faint');
+    expect(strip()).toHaveAttribute('data-state', 'playing');
   });
 });
 
