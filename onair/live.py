@@ -286,6 +286,19 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
     return {"info": {"note": "Feed unavailable"}, "at": 0, "stale": False, **last}
 
 
+def picked_up(previous: Optional[dict], heard: dict, at: float, log: List[dict]) -> Optional[dict]:
+    """`previous` as `settle` wants it, for a server that knows of no song on this station yet: it has just started. If
+    its song log (`log`, newest first) ends with the song now named, that song was first heard then, and not now.
+    Otherwise a title left standing in a stream would be a new song after every start (#458). The last three
+    lines are looked at, as `history.is_new_play` does."""
+    if (previous or {}).get("song") or not heard.get("title") or heard.get("kind") == nowplaying.PROGRAMME:
+        return previous
+    now = history.entry_for("", heard, at)
+    seen = next((line["seen"] for line in log[:3]
+                 if now and history.kind_of(line) == history.SONG and history.same_play(line, now)), None)
+    return {**(previous or {}), "song": [heard["title"], heard.get("artist")], "since": seen} if seen else previous
+
+
 def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, looked: Optional[float] = None,
                 cover: Optional[str] = None) -> dict:
     """`entry`, fresh from `settle`, with its "line".
@@ -530,7 +543,8 @@ class NowPlayingCache:
             self._answered[st.slot] = time.monotonic()
             self._badges_now(st, at)                # kept up while nobody is looking, too
             before = self._entries.get(st.slot)
-            self._entries[st.slot] = with_timing(st, before, settle(before, at, info, heard, error, sources), at,
+            known = picked_up(before, heard, at, self._log_of(st)) if error is None else before
+            self._entries[st.slot] = with_timing(st, before, settle(known, at, info, heard, error, sources), at,
                                                  cover=self._cover(st))
             self._note_health(st.slot, at, info=heard, error=error, broken=answer.get("feed_error", ""))
             entry = self._entries[st.slot]
@@ -538,6 +552,13 @@ class NowPlayingCache:
             song = None if over else art.subject(st, entry["info"])
         if self.finder:
             self.finder.want(st.name, song)
+
+    def _log_of(self, st: Station) -> List[dict]:
+        """The end of the station's song log, newest first. A fault in it costs the card nothing."""
+        try:
+            return self.history.recent(st.name) if self.history else []
+        except Exception:
+            return []
 
     def _note_health(self, slot: int, at: float, info: Optional[dict] = None, error: Optional[Exception] = None,
                      broken: str = "") -> None:
@@ -616,7 +637,7 @@ class NowPlayingCache:
         """The station's badges as of `at`, going by its song log. Call it with the lock held.
         A badge is a nicety: whatever goes wrong, the card goes without it."""
         try:
-            entries = self.history.recent(st.name) if self.history else []
+            entries = self._log_of(st)
             self._badges[st.slot] = badges.station_badges(entries, at, self._badges.get(st.slot, ()))
         except Exception:
             self._badges[st.slot] = []

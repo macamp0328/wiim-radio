@@ -5,6 +5,7 @@ import contextlib
 import io
 import os
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -13,7 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from house import dashboard                 # noqa: E402
-from onair import live                  # noqa: E402
+from onair import history, live         # noqa: E402
 from onair.stations import STATIONS, Station    # noqa: E402
 from onair.traits import SOMETIMES, Seen     # noqa: E402
 
@@ -157,6 +158,95 @@ class QuietRoundTests(unittest.TestCase):
             gaps = [b - a for a, b in zip(asked[name], asked[name][1:])]
             self.assertGreater(len(gaps), 3, name)
             self.assertTrue(all(live.SELDOM_SECONDS <= gap < 2 * live.SELDOM_SECONDS for gap in gaps), (name, gaps))
+
+
+class RestartTests(unittest.TestCase):
+    """The dashboard starts again (each update is one) while a stream goes on naming an old song (#458). The log is a
+    made-up one, in a folder of its own."""
+    START = 1_800_000_000.0
+    STREAMS = [st for st in STATIONS if st.name.split()[0] in ("WNXP", "WFMU", "WKCR", "WNCU", "WFMT")]
+    WORDS = {"title": "Idioteque", "artist": "Radiohead"}
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder, self.now, self.said = folder.name, self.START, dict(self.WORDS)
+        clock = mock.Mock(time=lambda: self.now, monotonic=lambda: self.now, strftime=time.strftime)
+
+        def answer(st):
+            if isinstance(self.said, Exception):
+                raise self.said
+            return dict(self.said)
+        for patch in (mock.patch.object(live, "time", clock), mock.patch.object(dashboard.nowplaying, "now_playing", answer)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def start(self, st):
+        """A dashboard that has just started, with the log that is there."""
+        log = history.History(self.folder, [st], keep_days=100_000)
+        log.load()
+        self.log = log
+        self.dashboard = dashboard.NowPlayingCache([st], history=log)
+
+    def card(self, st, after=0.0, said=None):
+        """What the card says once the station has been asked, `after` seconds later."""
+        self.now += after
+        self.said = self.said if said is None else said
+        self.dashboard._fetch(st)
+        with self.dashboard._lock:
+            return live.station_row(st, self.dashboard._entries[st.slot], {}, self.now).get("title")
+
+    def test_these_are_the_five(self):
+        self.assertEqual(len(self.STREAMS), 5)
+
+    def test_an_old_title_is_no_new_song_after_a_start(self):
+        for st in self.STREAMS:
+            with self.subTest(st=st.name):
+                self.now, self.said = self.START + 86400 * st.slot, dict(self.WORDS)
+                self.start(st)
+                self.assertEqual(self.card(st), "Idioteque")
+                long = (st.trait("longest_piece") or 0) * 60        # WFMT's works stay up while they are named
+                self.now += long + 720
+                self.start(st)
+                self.assertIsNone(self.card(st))
+                self.assertIsNone(self.card(st, 60))
+                self.assertEqual(self.card(st, 60, {"title": "Fake Empire", "artist": "National"}), "Fake Empire")
+                self.assertEqual([line["title"] for line in self.log.recent(st.name)], ["Fake Empire", "Idioteque"])
+
+    def test_a_song_that_is_still_on_stays_for_what_is_left_of_it(self):
+        for st in self.STREAMS:
+            with self.subTest(st=st.name):
+                self.now = self.START + 86400 * st.slot
+                self.start(st)
+                self.card(st)
+                self.now += 180
+                self.start(st)
+                self.assertEqual(self.card(st), "Idioteque")
+                if not st.trait("longest_piece"):
+                    self.assertIsNone(self.card(st, 180))           # six minutes in all, and not five more
+
+    def test_a_first_look_that_names_nothing_does_not_make_it_new(self):
+        st = self.STREAMS[0]
+        self.start(st)
+        self.card(st)
+        for first in ({"note": "Nothing"}, OSError("down"), dashboard.nowplaying.AdvertAgain()):
+            with self.subTest(first=first):
+                self.now += 6000
+                self.start(st)
+                self.assertIsNone(self.card(st, said=first))
+                self.assertIsNone(self.card(st, 60, dict(self.WORDS)))
+
+    def test_a_song_the_log_does_not_have_is_new(self):
+        st = self.STREAMS[0]
+        self.start(st)
+        self.card(st)
+        self.now += 6000
+        self.start(st)
+        self.assertEqual(self.card(st, said={"title": "Happy Man", "artist": "Jungle"}), "Happy Man")
+        self.assertEqual(self.card(st, 200), "Happy Man")
+        self.dashboard.history = None                               # and without a log it goes as it always did
+        self.dashboard._entries.clear()
+        self.assertEqual(self.card(st, 6000), "Happy Man")
 
 
 class AdvertWaitTests(unittest.TestCase):
