@@ -266,3 +266,32 @@
 {"station": "WMSE 91.7", "kind": "song", "at": 1798300045, "show": "Saturday Morning Blues Jam with Good John", "seconds": 178, "right": 170, "counted": true, "stream": -4, "source": 29, "gap": 21, "card": 7, "timed": 29}
 {"station": "WMSE 91.7", "kind": "ahead", "at": 1798297922, "seconds": 3.9}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798297913, "seconds": 2389, "right": 2389}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798308869, "show": "Fool's Paradise", "seconds": 40, "right": 10}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798308910, "show": "Fool's Paradise with Rex", "seconds": 112, "right": 92, "counted": true, "stream": -2, "card": 17, "timed": 1}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309022, "show": "Fool's Paradise", "seconds": 134, "right": 106, "counted": true, "stream": -2, "card": 26, "timed": 10}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309157, "show": "Fool's Paradise", "seconds": 150, "right": 136, "counted": true, "stream": -2, "card": 11, "timed": -6}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309308, "show": "Fool's Paradise", "seconds": 122, "right": 100, "counted": true, "stream": -2, "card": 20, "timed": -6}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309430, "show": "Fool's Paradise", "seconds": 111, "right": 92, "counted": true, "stream": -2, "card": 18, "timed": -9}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309542, "show": "Fool's Paradise", "seconds": 224, "right": 196, "counted": true, "stream": -2, "card": 26, "timed": -3}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309766, "show": "Fool's Paradise", "seconds": 66, "right": 22, "counted": true, "stream": -2, "card": 42, "timed": 15}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309833, "show": "Fool's Paradise", "seconds": 127, "right": 90, "counted": true, "stream": -2, "card": 35, "timed": 9}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798309960, "show": "Fool's Paradise", "seconds": 557, "right": 330, "counted": true, "stream": -2, "card": 28, "timed": 1}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798310518, "show": "Fool's Paradise with Rex", "seconds": 129, "right": 118, "counted": true, "stream": -2, "card": 10, "timed": -17}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798310648, "show": "Fool's Paradise", "seconds": 233, "right": 210, "counted": true, "stream": -2, "card": 20, "timed": 4}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798310881, "show": "Fool's Paradise", "seconds": 64, "right": 34, "counted": true, "stream": -2, "card": 27, "timed": 10}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798310946, "show": "Fool's Paradise", "seconds": 210, "right": 186, "counted": true, "stream": -2, "card": 22, "timed": 7}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798311156, "show": "Fool's Paradise", "seconds": 112, "right": 78, "counted": true, "stream": -2, "card": 32, "timed": 6}
+{"station": "WFMU 91.1", "kind": "ahead", "at": 1798308876, "seconds": 2.1}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798308869, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 44, "right": 44}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798308915, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 220, "right": 206, "counted": true, "stream": -10, "source": 13, "gap": 47, "card": 13}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798309135, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 178, "right": 162, "counted": true, "stream": -10, "source": 12, "gap": 47, "card": 13}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798309313, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 199, "right": 182, "counted": true, "stream": -10, "source": 14, "gap": 48, "card": 15}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798309512, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 238, "right": 220, "counted": true, "stream": -10, "source": 15, "gap": 48, "card": 16}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798309797, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 186, "right": 172, "counted": true, "stream": -10, "source": 11, "gap": 48, "card": 12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798309983, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 355, "right": 328, "counted": true, "stream": -10, "source": 5, "gap": 48, "card": 25}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798310338, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 232, "right": 200, "counted": true, "stream": -10, "source": 10, "gap": 48, "card": 30}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798310570, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 229, "right": 210, "counted": true, "stream": -10, "source": 17, "gap": 48, "card": 18}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798310800, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 315, "right": 284, "counted": true, "stream": -10, "source": 8, "gap": 48, "card": 29}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798311115, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 153, "right": 118, "counted": true, "stream": -10, "source": 13, "gap": 48, "card": 33}
+{"station": "WXPN 88.5", "kind": "ahead", "at": 1798308877, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798308868, "seconds": 2389, "right": 2389}
