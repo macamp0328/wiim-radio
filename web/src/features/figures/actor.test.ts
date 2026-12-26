@@ -63,9 +63,9 @@ describe('a key that gives under a landing', () => {
     const el = key('true');
     give(el);
     give(el); // two at once
-    // Pressed would put it at 3 px, over the 12 px it is latched at.
+    // Pressed would put it at 3 px, over what it is latched at. By its own depth: Save is shallower.
     expect(el.dataset.pressed).toBeUndefined();
-    expect(Number.parseFloat(el.style.getPropertyValue('--latch-y'))).toBeGreaterThan(12);
+    expect(el.style.getPropertyValue('--latch-y')).toBe('calc(var(--d) - 2px)');
     vi.runAllTimers();
     expect(el.getAttribute('style')).toBeFalsy();
   });
