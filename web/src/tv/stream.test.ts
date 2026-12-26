@@ -3,16 +3,20 @@ import type { AudioEvent } from '../api';
 import { createTvSpeaker } from './speaker';
 import { AMPLE_QUIET_MS, GIVE_UP_MS, KEEP_S, NEXT_MS, QUIET_MS, START_S } from './stream';
 
+/** One frame of AAC at 7350 Hz. */
+const FRAME = 557;
 /** Bytes a second. */
-const RATE = 4000;
+const RATE = (FRAME * 7350) / 1024;
 const TICK = 200;
+/** How far away the bytes of the other encoder are. */
+const SHIFT = 777_000;
 
-/** What the station sends, at any place of its day. Two frames of AAC a second, with noise in them. */
+/** What the station sends, at any place of its day: frames of AAC with noise in them. */
 function air(from: number, to: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(to - from);
   for (let i = from; i < to; i++) {
-    const at = i % 2000;
-    const header = [0xff, 0xf1, 0x50, 0x80, 2000 >> 3, 0x1f, 0xfc][at];
+    const at = i % FRAME;
+    const header = [0xff, 0xf1, 0x70, 0x80, FRAME >> 3, ((FRAME & 7) << 5) | 0x1f, 0xfc][at];
     out[i - from] = header ?? (Math.imul(i ^ (i >>> 7), 2_654_435_761) >>> 24) % 255;
   }
   return out;
@@ -41,17 +45,17 @@ function connect(_: string, { signal }: { signal: AbortSignal }): Promise<Respon
   const call: Call = { quiet: false, end: () => {}, aborted: false };
   station.calls.push(call);
   if (station.refuses(n)) return Promise.reject(new TypeError('Failed to fetch'));
-  const shift = station.other && n ? 777_000 : 0;
+  const shift = station.other && n ? SHIFT : 0;
   const body = new ReadableStream<Uint8Array>({
     start(to) {
-      let at = byteNow() - station.ahead * RATE;
+      let at = byteNow() - Math.floor(station.ahead * RATE);
       const send = () => {
         if (call.quiet) return;
         const now = byteNow();
         if (now > at) to.enqueue(air(at + shift, now + shift));
         at = now;
       };
-      if (station.advert) to.enqueue(new Uint8Array(station.advert * RATE).fill(n + 1));
+      if (station.advert) to.enqueue(new Uint8Array(Math.floor(station.advert * RATE)).fill(n + 1));
       send();
       timer = setInterval(send, TICK);
       call.end = () => {
@@ -236,7 +240,7 @@ async function playing() {
   const audio = createTvSpeaker();
   const events: AudioEvent[] = [];
   audio.subscribe((e) => events.push(e));
-  began = byteNow() - station.ahead * RATE;
+  began = byteNow() - Math.floor(station.ahead * RATE);
   const asked = audio.play('https://a.example/live');
   asked.catch(() => {});
   await pass(6000);
@@ -314,7 +318,7 @@ describe("the TV's speaker, where it may read the stream", () => {
     const audio = createTvSpeaker();
     const events: AudioEvent[] = [];
     audio.subscribe((e) => events.push(e));
-    began = byteNow() - station.ahead * RATE;
+    began = byteNow() - Math.floor(station.ahead * RATE);
     void audio.play('https://a.example/live');
     await pass((START_S - 2) * 1000 - 300);
     expect(events).toEqual([]);
@@ -327,15 +331,36 @@ describe("the TV's speaker, where it may read the stream", () => {
     expect(unbroken()).toBe(true);
   });
 
-  it('goes on with a small hop when the bytes are not the same', async () => {
+  it.each([
+    ['8 s ahead', 8, 0],
+    ['30 s ahead', 30, 0],
+    ['an advert in front', 8, 15],
+    ['nothing ahead', 0.2, 0],
+  ])('goes on about where it was when the bytes are not the same: %s', async (_, ahead, advert) => {
     const { audio, events } = await playing();
-    station.other = true;
+    Object.assign(station, { other: true, ahead, advert });
+    const late = audio.late() as number;
+    const old = player();
     call(0).quiet = true;
+    const stopped = byteNow();
+    await pass(6000);
+    const pieces = old.got.length;
     await pass(20_000);
     expect(events).toEqual([]);
     expect(player().aborts).toBe(1);
     expect(open()).toBe(1);
     expect(audio.trail().join()).toContain('joined with a hop');
+    // Where on the air the first piece of the new line is from
+    const first = old.got[pieces] as Uint8Array;
+    const place = [...air(stopped - 40 * RATE, stopped + 20 * RATE).keys()].find((i) => {
+      const at = Math.floor(stopped - 40 * RATE) + SHIFT + i;
+      return first.subarray(0, 40).every((byte, n) => byte === air(at + n, at + n + 1)[0]);
+    }) as number;
+    const off = (Math.floor(stopped - 40 * RATE) + place - stopped) / RATE;
+    // Of a line that sends nothing ahead, what it did not bring is lost: about as long as it took to ask for it.
+    if (ahead > 1) expect(Math.abs(off)).toBeLessThan(0.5);
+    else expect(off).toBeGreaterThan(0.5);
+    expect(audio.late()).toBeCloseTo(ahead > 1 ? late : Math.max(0, late - off), 0);
   });
 
   it('asks a station that refuses again, but not ten times a second', async () => {

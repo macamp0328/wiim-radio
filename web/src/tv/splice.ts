@@ -76,15 +76,27 @@ export class Head {
     return null;
   }
 
-  /** From its first whole frame on, for when it cannot be joined at the byte. Null: there is none yet. */
-  fromFrame(): Uint8Array<ArrayBuffer> | null {
+  /**
+   * The last so many seconds of it, from the start of a frame, for when it cannot be joined at the byte: all before
+   * that was heard already, or is an advert. `seconds` is how much it is. Null: there is no whole frame in it yet.
+   */
+  latest(wanted: number): { bytes: Uint8Array<ArrayBuffer>; seconds: number } | null {
     const { bytes } = this;
-    for (let at = bytes.indexOf(0xff); at >= 0; at = bytes.indexOf(0xff, at + 1)) {
-      const size = frameSize(bytes, at);
-      // Two in a row: one alone may be sound that looks like a frame.
-      if (size && frameSize(bytes, at + size)) return bytes.slice(at);
+    const starts: { at: number; before: number }[] = [];
+    let total = 0;
+    let at = bytes.indexOf(0xff);
+    while (at >= 0) {
+      const frame = frameAt(bytes, at);
+      // Two in a row: one alone may be sound that looks like a frame. The last one needs no second.
+      const next = frame && at + frame.size;
+      if (frame && next && (frameAt(bytes, next) || (starts.length && next >= bytes.length - 7))) {
+        starts.push({ at, before: total });
+        total += frame.seconds;
+        at = next;
+      } else at = bytes.indexOf(0xff, at + 1);
     }
-    return null;
+    const from = starts.find(({ before }) => total - before <= wanted) ?? starts[starts.length - 1];
+    return from ? { bytes: bytes.slice(from.at), seconds: total - from.before } : null;
   }
 }
 
@@ -95,26 +107,27 @@ const RATES = [
 ];
 const HERTZ = [44_100, 48_000, 32_000];
 
-/** How long the frame of AAC (ADTS) or MP3 is that starts here, in bytes. 0: none does. */
-export function frameSize(bytes: Uint8Array, at: number): number {
-  if (at + 6 > bytes.length || bytes[at] !== 0xff) return 0;
-  const [b1, b2, b3, b4, b5] = bytes.subarray(at + 1, at + 6) as unknown as number[] as [
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-  if ((b1 & 0xf6) === 0xf0) {
-    const size = ((b3 & 0x03) << 11) | (b4 << 3) | (b5 >> 5);
-    return size > 7 ? size : 0;
+const AAC_HERTZ = [
+  96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8000,
+  7350,
+];
+
+/** The frame of AAC (ADTS) or MP3 that starts here: its bytes, and how long it sounds. Null: none does. */
+export function frameAt(bytes: Uint8Array, at: number): { size: number; seconds: number } | null {
+  if (at + 7 > bytes.length || bytes[at] !== 0xff) return null;
+  const byte = (n: number) => bytes[at + n] as number;
+  if ((byte(1) & 0xf6) === 0xf0) {
+    const size = ((byte(3) & 0x03) << 11) | (byte(4) << 3) | (byte(5) >> 5);
+    const hertz = AAC_HERTZ[(byte(2) >> 2) & 0x0f];
+    return size > 7 && hertz ? { size, seconds: (1024 * ((byte(6) & 0x03) + 1)) / hertz } : null;
   }
-  const version = (b1 >> 3) & 0x03; // 3: MPEG 1, 2: MPEG 2, 0: MPEG 2.5
-  if ((b1 & 0xe0) !== 0xe0 || version === 1 || ((b1 >> 1) & 0x03) !== 1) return 0;
-  const rate = RATES[version === 3 ? 0 : 1]?.[b2 >> 4];
-  const hertz = HERTZ[(b2 >> 2) & 0x03];
-  if (!rate || !hertz) return 0;
-  const slower = version === 3 ? 1 : version === 2 ? 2 : 4;
-  const perByte = version === 3 ? 144_000 : 72_000;
-  return Math.floor((perByte * rate) / (hertz / slower)) + ((b2 >> 1) & 0x01);
+  const version = (byte(1) >> 3) & 0x03; // 3: MPEG 1, 2: MPEG 2, 0: MPEG 2.5
+  if ((byte(1) & 0xe0) !== 0xe0 || version === 1 || ((byte(1) >> 1) & 0x03) !== 1) return null;
+  const rate = RATES[version === 3 ? 0 : 1]?.[byte(2) >> 4];
+  const fastest = HERTZ[(byte(2) >> 2) & 0x03];
+  if (!rate || !fastest) return null;
+  const hertz = fastest / (version === 3 ? 1 : version === 2 ? 2 : 4);
+  const samples = version === 3 ? 1152 : 576;
+  const padding = (byte(2) >> 1) & 0x01;
+  return { size: Math.floor((samples * 125 * rate) / hertz) + padding, seconds: samples / hertz };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameSize, Head, TAIL, Tail } from './splice';
+import { frameAt, Head, TAIL, Tail } from './splice';
 
 /** Bytes that do not repeat themselves. */
 function sound(size: number, seed = 7): Uint8Array<ArrayBuffer> {
@@ -91,21 +91,30 @@ describe('frames', () => {
   };
 
   it('are measured', () => {
-    expect(frameSize(aac(371), 0)).toBe(371);
-    expect(frameSize(mp3(), 0)).toBe(417);
+    expect(frameAt(aac(371), 0)).toEqual({ size: 371, seconds: 1024 / 44_100 });
+    expect(frameAt(mp3(), 0)).toEqual({ size: 417, seconds: 1152 / 44_100 });
     // 192 at 48 kHz, padded; and MPEG 2, 64 at 24 kHz
-    expect(frameSize(new Uint8Array([0xff, 0xfb, 0xb6, 0, 0, 0]), 0)).toBe(577);
-    expect(frameSize(new Uint8Array([0xff, 0xf3, 0x84, 0, 0, 0]), 0)).toBe(192);
-    expect(frameSize(new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), 0)).toBe(0);
-    expect(frameSize(new Uint8Array(6), 0)).toBe(0);
+    const of = (...bytes: number[]) => frameAt(new Uint8Array([...bytes, 0, 0, 0, 0]), 0);
+    expect(of(0xff, 0xfb, 0xb6)).toEqual({ size: 577, seconds: 0.024 });
+    expect(of(0xff, 0xf3, 0x84)).toEqual({ size: 192, seconds: 0.024 });
+    expect(of(0xff, 0xff, 0xff)).toBeNull();
+    expect(of(0, 0, 0)).toBeNull();
   });
 
-  it.each([aac(371), mp3()])('a line is taken from its first whole one', (frame) => {
+  it.each([aac(371), mp3()])('the latest seconds start with a whole one', (frame) => {
+    const each = frameAt(frame, 0)?.seconds as number;
     const head = new Head();
     head.add(new Uint8Array([1, 0xff, 0xf1, 3, 0xff]));
     head.add(frame);
-    expect(head.fromFrame()).toBeNull();
-    head.add(frame);
-    expect(head.fromFrame()?.length).toBe(frame.length * 2);
+    expect(head.latest(1)).toBeNull();
+    for (let n = 1; n < 100; n++) head.add(frame);
+    head.add(frame.slice(0, 5)); // the next has only begun
+    const some = head.latest(each * 10.5);
+    expect(some?.bytes.length).toBe(frame.length * 10 + 5);
+    expect(some?.seconds).toBeCloseTo(each * 10);
+    expect(some?.bytes.slice(0, frame.length)).toEqual(frame);
+    // All of it, when it has less than was asked for
+    expect(head.latest(60)?.bytes.length).toBe(frame.length * 100 + 5);
+    expect(head.latest(0)?.bytes.length).toBe(frame.length + 5);
   });
 });

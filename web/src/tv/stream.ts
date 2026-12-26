@@ -41,6 +41,8 @@ interface Line {
   asked: number;
   stop: AbortController;
   head: Head;
+  /** When it last brought something. */
+  came: number;
 }
 
 /** What the player takes this stream for, or null when it takes no such thing. */
@@ -86,8 +88,8 @@ export function createStreamAudio(): StreamAudio {
     /** When something new came last, and when a line was opened last. */
     let came = 0;
     let opened = 0;
-    /** The place in the player where the line that counts for `late` began, and when that was asked for. */
-    let from = { at: 0, asked: performance.now() };
+    /** For `late`: when the sound was asked for, less what was never heard. */
+    const from = { asked: performance.now() };
     let settle: (can: boolean) => void = () => {};
     let refuse: (why: unknown) => void = () => {};
     const outcome = new Promise<boolean>((yes, no) => {
@@ -200,6 +202,7 @@ export function createStreamAudio(): StreamAudio {
           else if (!tail.bytes.length) follow(line, value);
           else {
             line.head.add(value);
+            line.came = performance.now();
             const rest = line.head.after(tail);
             if (rest) {
               note(line, `joined after ${((performance.now() - line.asked) / 1000).toFixed(1)} s`);
@@ -222,26 +225,29 @@ export function createStreamAudio(): StreamAudio {
         asked: performance.now(),
         stop: new AbortController(),
         head: new Head(),
+        came: 0,
       };
       opened = line.asked;
       lines.push(line);
       void read(line);
     }
 
-    /** The sound is nearly out and no line fits: go on with the newest that has any, a little off. */
+    /**
+     * The sound is nearly out and no line fits: go on with the newest that has any, about where the old one ended.
+     * Both bring what is on the air now, so what is missing is what the new one brought since the old one's last.
+     */
     function hop(): boolean {
       for (const line of [...lines].reverse()) {
-        const bytes = line === main ? null : line.head.fromFrame();
-        if (!bytes || !buffer || buffer.updating || queue.length) continue;
+        const missing = (line.came - came) / 1000;
+        if (line === main || missing <= 0 || !buffer || buffer.updating || queue.length) continue;
+        const next = line.head.latest(missing);
+        if (!next) continue;
         note(line, 'joined with a hop');
         // Half a frame of the old line may be waiting for its other half.
         buffer.abort();
-        const { buffered } = el;
-        from = {
-          at: buffered.length ? buffered.end(buffered.length - 1) : el.currentTime,
-          asked: line.asked,
-        };
-        follow(line, bytes);
+        // What it does not have is never heard, so the sound is that much less behind.
+        from.asked += Math.max(0, missing - next.seconds) * 1000;
+        follow(line, next.bytes);
         return true;
       }
       return false;
@@ -350,9 +356,7 @@ export function createStreamAudio(): StreamAudio {
     };
     lateNow = () => {
       const played = el.currentTime;
-      return played
-        ? Math.max(0, (performance.now() - from.asked) / 1000 - (played - from.at))
-        : null;
+      return played ? Math.max(0, (performance.now() - from.asked) / 1000 - played) : null;
     };
     media.addEventListener('sourceopen', open, { once: true });
     el.src = address;
