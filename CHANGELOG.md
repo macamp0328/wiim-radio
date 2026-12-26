@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v204 (26 Dec 2026): Opening clips counted for The Drop
+
+- Changed: The Drop 104.7 is now recorded as showing no opening clip or advert to a new listener, counted on 26 December over five rounds (#451). Nothing plays differently.
+
 ## v203 (26 Dec 2026): Casting to a TV without the small dropouts
 
 - Fixed: the sound on a TV no longer skips for an instant every minute or three (#334). On Miles's SHIELD a
