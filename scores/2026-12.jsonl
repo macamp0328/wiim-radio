@@ -204,3 +204,18 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798247350, "show": "", "seconds": 146, "right": 118, "counted": true, "stream": -10, "card": 26, "timed": -1}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798245106, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798245096, "seconds": 2389, "right": 619}
+{"station": "The Current", "kind": "song", "at": 1798254917, "show": "", "seconds": 142, "right": 142}
+{"station": "The Current", "kind": "song", "at": 1798255063, "show": "The Current's Holiday Music Mixer", "seconds": 166, "right": 142, "counted": true, "stream": -10, "source": 12, "gap": 61, "card": 22, "timed": 0}
+{"station": "The Current", "kind": "song", "at": 1798255230, "show": "The Current's Holiday Music Mixer", "seconds": 217, "right": 180, "counted": true, "stream": -10, "source": 46, "gap": 62, "card": 36, "timed": 13}
+{"station": "The Current", "kind": "song", "at": 1798255447, "show": "The Current's Holiday Music Mixer", "seconds": 200, "right": 170, "counted": true, "stream": -10, "source": 29, "gap": 59, "card": 28, "timed": 6}
+{"station": "The Current", "kind": "song", "at": 1798255648, "show": "The Current's Holiday Music Mixer", "seconds": 143, "right": 104, "counted": true, "stream": -10, "source": 32, "gap": 58, "card": 37, "timed": 16}
+{"station": "The Current", "kind": "song", "at": 1798255791, "show": "The Current's Holiday Music Mixer", "seconds": 257, "right": 240, "counted": true, "stream": -10, "source": 27, "gap": 60, "card": 14, "timed": -8}
+{"station": "The Current", "kind": "song", "at": 1798256049, "show": "The Current's Holiday Music Mixer", "seconds": 151, "right": 122, "counted": true, "stream": -10, "source": 46, "gap": 59, "card": 26, "timed": 4}
+{"station": "The Current", "kind": "song", "at": 1798256200, "show": "The Current's Holiday Music Mixer", "seconds": 131, "right": 104, "counted": true, "stream": -10, "source": 35, "gap": 60, "card": 25, "timed": 4}
+{"station": "The Current", "kind": "song", "at": 1798256331, "show": "The Current's Holiday Music Mixer", "seconds": 178, "right": 162, "counted": true, "stream": -10, "source": 27, "gap": 59, "card": 14, "timed": -9}
+{"station": "The Current", "kind": "song", "at": 1798256510, "show": "The Current's Holiday Music Mixer", "seconds": 179, "right": 162, "counted": true, "stream": -10, "source": -12, "gap": 59, "card": 15, "timed": -6}
+{"station": "The Current", "kind": "song", "at": 1798256689, "show": "The Current's Holiday Music Mixer", "seconds": 233, "right": 214, "counted": true, "stream": -10, "source": 31, "gap": 60, "card": 16, "timed": -6}
+{"station": "The Current", "kind": "song", "at": 1798256922, "show": "The Current's Holiday Music Mixer", "seconds": 232, "right": 206, "counted": true, "stream": -10, "source": 13, "gap": 59, "card": 23, "timed": 1}
+{"station": "The Current", "kind": "song", "at": 1798257154, "show": "The Current's Holiday Music Mixer", "seconds": 161, "right": 158, "counted": true, "stream": -10, "source": 1, "gap": 59, "card": 2, "timed": 10}
+{"station": "The Current", "kind": "ahead", "at": 1798254926, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798254919, "seconds": 2386, "right": 2386}
