@@ -4,7 +4,7 @@
 // A station with a story (#321) has its line to choose by above the songs, and the paper turns over.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type HistoryEntry, songKey, useOnAir } from '../../api';
-import { chooseLine, storiesShown } from '../../stories';
+import { chooseLine } from '../../stories';
 import { Key } from '../../theme';
 import { About, ChooseLine, useStory } from './About';
 import './last10.css';
@@ -62,8 +62,7 @@ function Heading({ text, side }: { text: string; side?: Side }) {
 }
 
 export default function Last10({ slot, about = false }: { slot?: string; about?: boolean }) {
-  const { ready, connection, stations, playing, history, updated, serverNow, actions, publicSite } =
-    useOnAir();
+  const { ready, connection, stations, playing, history, updated, serverNow, actions } = useOnAir();
   const asked = slot === undefined ? playing : stations.find((s) => String(s.slot) === slot);
   // The paper's side, and the station whose story it is: it stays that one's while it is read, even
   // if something else starts playing. `about` (the bench) starts turned over.
@@ -73,12 +72,11 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   });
   // Another station's paper starts on its songs.
   if (turn.slot !== slot) setTurn({ slot });
-  const shows = storiesShown(publicSite);
-  const read = turn.slot === slot && turn.side === 'story' && shows;
+  const read = turn.slot === slot && turn.side === 'story';
   const name = (read ? turn.station : undefined) ?? asked?.name;
   const station = read && turn.station ? stations.find((s) => s.name === turn.station) : asked;
   const number = station?.slot;
-  const line = shows && name ? chooseLine(name) : null;
+  const line = name ? chooseLine(name) : null;
   const { story, failed } = useStory(line === null ? null : (name as string));
   const turned = read && line !== null;
 
@@ -172,7 +170,7 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
         <div ref={paper}>
           <ChooseLine station={name} line={line} onTurn={() => flip('story')} />
         </div>
-      ) : shows && !ready && !station ? (
+      ) : !ready && !station ? (
         // Its room, before the answer that says whose line it is: the paper should not grow.
         <div className="last10-choose" aria-hidden="true" />
       ) : null}

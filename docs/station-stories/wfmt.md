@@ -34,7 +34,7 @@ Chicago classical since 1951, with opera, Saturday folk and old Studs Terkel.
 
 ## Sources
 
-All read on 25 Dec 2026 unless marked. **wfmt.com refuses automated reading, so no page of the station's (or of its subdomains) was opened and nothing was done to get round that.** Everything here is from Wikipedia and the press. Check it against the station's own pages by hand, and add its giving page, before it is published.
+All read on 25 Dec 2026 unless marked. **wfmt.com refuses automated reading, so no page of the station's (or of its subdomains) was opened and nothing was done to get round that.** Everything here is from Wikipedia and the press. The piece went on the public site on 26 Dec 2026 without that check and without a giving link: check it against the station's own pages by hand, and add its giving page (#173).
 
 | Fact | Source |
 | --- | --- |

@@ -84,6 +84,23 @@ describe('the warming prop', () => {
   });
 });
 
+describe('one switch after another', () => {
+  it('has the glow of one tuning at a time, and none when it is over', async () => {
+    const { store } = createSampleStore({ set: 'house' });
+    const { container } = render(
+      <OnAirProvider store={store}>
+        <Light />
+      </OnAirProvider>,
+    );
+    const glows = () => container.querySelectorAll('.tune-spill, .tune-rays').length;
+    for (const slot of [3, 1, 3]) {
+      await act(async () => void store.getSnapshot().actions.play(slot));
+      expect(glows()).toBe(2);
+      await waitFor(() => expect(glows()).toBe(0), { timeout: TUNE_MIN_MS + 2500 });
+    }
+  }, 15_000);
+});
+
 describe('what a screen reader hears', () => {
   it('is one polite live region, and the picture itself is hidden from it', () => {
     lightOn('house');

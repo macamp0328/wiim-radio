@@ -662,7 +662,7 @@ The same page, where there is no house.
   Last 10 key.
 - Then, the same day, asked how many to build: "Go: fewer figures, Mac page first". So it is the asker, one of the crew
   (the sitter) and two loiterers, on the Mac's page only, with a switch in More, for him to try on his phone at home
-  before it goes to the public site (`features/figures/shown.ts`). Built that way. The two who jumped on the Last 10
+  before it goes to the public site. Built that way. The two who jumped on the Last 10
   key were left out: the bottom keys are the busiest place on the deck, and the one on the strip still has something to
   do (it waves when the song changes).
 - Asked for on 25 Dec 2026 and drawn in [`npc.html`](drawings/277-stick-figures/README.md): one of them as a character
@@ -677,6 +677,7 @@ The same page, where there is no house.
   unasked thing a visit, somewhere between 40 and 80 seconds in.
 - Asked how often the unasked things should happen, on 26 Dec 2026: "a shifting period between 30 and 120 seconds". That
   replaces once a visit: each comes after a new random wait in that range, for as long as the page is in front.
+- Miles, 26 Dec 2026: "put the gang on the public site too". The switch between the two pages (`shown.ts`) is gone.
 - A chosen exception to the 40 px tap rule: the one with headphones takes a tap in a box of 22 by 28 px, not the 44 px
   square of the drawing, and only while standing on a station key or the strip: never in mid-air, behind the keys or on
   a bottom key. It is not a control (a tap only makes them jump and wave), and every pixel more would be a pixel of a key.

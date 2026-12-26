@@ -1,20 +1,10 @@
-// The station stories (#321): which stations have one, and who may see them. The words are in a file
-// per station, loaded only when a paper with a story is opened; the longer text, with its sources,
-// is in docs/station-stories/. Read by the Last 10 paper (features/last10).
+// The station stories (#321): which stations have one, on the Mac's page and the public site. The
+// words are in a file per station, loaded only when a paper with a story is opened; the longer text,
+// with its sources, is in docs/station-stories/. Read by the Last 10 paper (features/last10).
 import { CHOOSE } from './lines';
 import type { Story } from './story';
 
 export type { Story };
-
-/**
- * THE SWITCH. The stories are on the Mac's page only until Miles has read them. To put them on the
- * public site too, make this `true` for both.
- *
- * Before you do: read "Read these by hand before they go public" in docs/station-stories/README.md.
- * And docs/station-stories/wwoz.md still asks for two checks against WWOZ's own site, its history and
- * its giving link.
- */
-export const storiesShown = (publicSite: boolean): boolean => !publicSite;
 
 const TEXTS: Readonly<Record<string, () => Promise<{ default: Story }>>> = {
   'KUTX 98.9': () => import('./kutx'),

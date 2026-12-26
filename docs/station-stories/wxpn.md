@@ -46,6 +46,6 @@ All read on 25 Dec 2026.
 | World Cafe's hosts and its conversation and performance | The station: <https://xpn.org/program/world-cafe/> |
 | Shows, hosts, days, hours, what each says it plays, no host on "WXPN Overnight" | The station's programme list, <https://xpn.org/wp-json/wp/v2/program?per_page=100&_fields=title,acf>, as On Air's guide reads it |
 | Folk Show and Sleepy Hollow hosts | <https://xpn.org/program/the-folk-show/>, <https://xpn.org/program/sleepy-hollow/> |
-| The giving address | <https://xpn.org/donate> redirects to <https://www.giving.xpn.org/>. **The page behind it showed nothing to our reader:** open it by hand before it goes live |
+| The giving address | <https://xpn.org/donate> redirects to <https://www.giving.xpn.org/>. **The page behind it showed nothing to our reader:** open it by hand (still the case on 26 Dec 2026, when the piece went public) |
 
 **Left out because it could not be confirmed:** a budget total, the number of members, who picks the songs in any hour, the name and dates of the annual festival (NPR's page about it did not answer), and the station's own history page (not found).
