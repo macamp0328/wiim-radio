@@ -99,6 +99,8 @@ export class Actor {
   /** Coming down, or up again: neither is broken off by a `halt`. */
   private arriving: Animation[] = [];
   private arrivesAt = 0;
+  /** Gliding along with its ledge: not broken off either. */
+  private riding: Animation | undefined;
   /** Behind its ledge. */
   private ducked = false;
   /** What it gets on with when left alone. */
@@ -160,7 +162,7 @@ export class Actor {
     this.timers = [];
     this.moving = false;
     for (const animation of this.el.getAnimations?.({ subtree: true }) ?? [])
-      if (!but.includes(animation)) animation.cancel();
+      if (!but.includes(animation) && animation !== this.riding) animation.cancel();
   }
 
   /** How long until it has landed, or is up again: what it does next waits for that. */
@@ -333,7 +335,7 @@ export class Actor {
     // Further than a key goes, it is another place, and not a ride there.
     if (far < 1 || far > 20 || host !== this.el.parentNode || this.arriving.length) return;
     if (this.world.still) return;
-    this.el.animate?.([{ transform: place(was) }, { transform: place(this.xy) }], {
+    this.riding = this.el.animate?.([{ transform: place(was) }, { transform: place(this.xy) }], {
       duration: RIDE_MS,
       easing: 'ease-out',
     });
