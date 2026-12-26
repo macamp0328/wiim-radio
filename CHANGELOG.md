@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v185 (26 Dec 2026): Opening clips counted for eight more stations
+
+- Changed: WFMU, WFMT, WXYC, WKCR, KXLU, WMSE, KALX and 104.5 Dave FM are now recorded as showing no opening clip or advert to a new listener, counted on 25 December over five rounds (part of #250). Nothing plays differently.
+- New: `python3 -m tools.opening_clips` counts opening clips for a station that is added later.
+
 ## v184 (25 Dec 2026): Little figures on the deck, at home
 
 - New: small stick figures now hang about the deck on the Mac's page. Two wander along the tops of the station keys and one sits on the strip (#277).
