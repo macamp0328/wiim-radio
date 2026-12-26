@@ -267,7 +267,8 @@ What these stations sounded like. Times are Eastern.
 - **XRAY:** carefully made themed shows, but **talk shows between them**: only 37 of 82 time slots listed any songs.
 - **WXDU:** lovely when a person is on (Local Show, Sunday 4 pm), which is mostly the daytime.
 
-**Where past playlists are**, for anyone measuring again: `https://api.wxyc.org/flowsheet?limit=200&page=N`;
+**Where past playlists are**, for anyone measuring again (Spinitron's `robots.txt` turns AI programs away by name, so
+an agent does not fetch its pages for research: #456): `https://api.wxyc.org/flowsheet?limit=200&page=N`;
 `https://kfjc.org/api2/playlist/summary?date=YYYY-MM-DD`; `https://api.wxdu.art/api/playlists/recent?start=YYYY-MM-DD`;
 `https://spinitron.com/<CALL>/calendar-feed?start=...&end=...` (KXLU, WMSE, KALX, KDVS, WTUL, WKCR), which links to each
 playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Simulcast/date/YYYY/M/D?page=N`; and for WNXP
@@ -280,7 +281,7 @@ counted as at most 48 advert plays a day that nobody hears.
 ## Who pays for the new stations
 
 Looked at on 23 Dec 2026, for the README's line "Most of them are paid for by the people who listen" (Miles's choice, so that it stays true when
-the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The Drop.
+the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The Drop, both counting WKCR, which is not confirmed (its row).
 
 | Station | Its own words |
 | --- | --- |
