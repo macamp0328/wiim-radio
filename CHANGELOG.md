@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v198 (26 Dec 2026): An old song no longer comes back when the dashboard restarts
+
+- Fixed: after a restart, the Mac's dashboard took a title left standing in a station's stream for a new song and showed it for another five minutes (WNXP, "Idioteque", 26 Dec). It now looks in its song log for when that song was first heard. This is for the stations whose streams give no start times: WNXP, WFMU, WKCR, WNCU, WFMT and The Drop (#458).
+
 ## v197 (26 Dec 2026): The screensaver keeps its place
 
 - Fixed: when a station changes song, the words of "Also on air" stay where they are instead of all jumping along the bar.
