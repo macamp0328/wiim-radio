@@ -347,7 +347,8 @@ How close it can be depends on what the station says:
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
 - A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
-  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it, so a restart starts that count again.
+  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
+  read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 
 ### The last 10 songs
