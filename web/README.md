@@ -120,7 +120,10 @@ to the front page before Google is asked for anything. The Mac's build has no su
 | --- | --- |
 | `link.ts` | Google's receiver script behind a small interface, and a pretend one |
 | `desk.ts` | Takes in what the phones want, has the store play it, and tells them how it is. The rules of the messages are in `src/api/castMessages.ts`, which both ends import |
-| `audio.ts` | The TV's speaker: at the first sign of a stream running dry it starts a silent spare, which takes over |
+| `speaker.ts` | The TV's speaker: `stream.ts` where a page may read the station's stream, `audio.ts` where not |
+| `stream.ts` | One player for good. The page reads the stream itself, and when a line goes quiet it joins a new one to it |
+| `splice.ts` | Finds the byte where the old line ended in what the new one brings. Nothing is encoded again |
+| `audio.ts` | For stations that forbid reading (WFMU, KALX): at the first sign of a stream running dry it starts a silent spare, which takes over, with a small hop |
 | `words.ts` | What the screen says when nothing sounds |
 | `together.test.ts` | A real phone store and a real TV desk over a line that loses, delays and reorders |
 

@@ -35,9 +35,10 @@
 
 # The page a TV opens when somebody casts to it (#334, web/tv.html). It alone runs a script that is not ours: Google's
 # receiver, which speaks to the TV itself over ws://localhost. Without the line that starts with "!" both policies would
-# hold, and the strict one would win. It has to stand after /*.
+# hold, and the strict one would win. It has to stand after /*. It alone may read from any https host, too: it reads the
+# stations' streams itself, to join a new line to one that stopped (src/tv/stream.ts).
 /tv
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://www.gstatic.com/cast/sdk/libs/; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self' ws://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://www.gstatic.com/cast/sdk/libs/; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self' https: ws://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Cache-Control: no-cache, no-transform
   X-Robots-Tag: noindex

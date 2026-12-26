@@ -13,6 +13,10 @@ wants https or localhost. The TV reports every half minute, and each event as it
 JSON lines. While it runs, anyone on the house's network can read the pages and add lines, up to a limit.
 Nothing else of this Mac is served.
 
+The player "both" runs a station twice, side by side: as an ordinary player, and through `reader.js`, which reads the
+stream itself and joins a new line to the old one at the very byte. The report counts how often each one stopped. With no
+TV, `/tv?try=KEXP&cut=15` in Chrome does it without a sound, and cuts the line every 15 seconds.
+
 Playing makes sound on the TV: start it only when Miles knows. Standard library only.
 """
 import argparse
@@ -24,7 +28,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
 from onair.stations import STATIONS
@@ -33,6 +37,7 @@ PORT = 8334
 RIG = Path(__file__).resolve().parent / "cast_rig"
 FILES = {"/": ("sender.html", "text/html"), "/sender.js": ("sender.js", "text/javascript"),
          "/tv": ("tv.html", "text/html"), "/tv.js": ("tv.js", "text/javascript"),
+         "/reader.js": ("reader.js", "text/javascript"),
          "/tv.css": ("tv.css", "text/css")}
 MAX_BODY = 8192
 MAX_LOG = 20_000_000        # bytes: days of reports
@@ -41,7 +46,7 @@ MISSING = 90.0              # seconds without a report that count as a gap; they
 # reports, so that the page runs whatever it says: what it reports is the list of what is still missing.
 POLICY = ("default-src 'none'; script-src 'self' https://www.gstatic.com/cast/sdk/libs/; style-src 'self'; "
           "font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; "
-          "connect-src 'self' ws://localhost:*; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; "
+          "connect-src 'self' https: ws://localhost:*; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; "
           "report-uri /csp")
 
 
@@ -132,9 +137,52 @@ def read(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
+# What each player says of its stream, in the order it is told. The rest of what happens is not about the line.
+TOLD = {"waiting": "ran dry", "started again": "started again", "quiet": "line went quiet", "came back": "came back by itself",
+        "joined": "joined", "line lost": "line lost", "refused": "refused", "error": "error"}
+
+
+def stops(tv: Sequence[Dict[str, Any]]) -> List[str]:
+    """How often each player's stream stopped, station by station, and the joiner's least sound in hand."""
+    tally: Dict[Tuple[str, str], Dict[str, int]] = {}
+    least: Dict[str, float] = {}
+    for r in tv:
+        said = r["said"]
+        event, station, player = said.get("event"), said.get("station"), said.get("player")
+        hand = said.get("hand")
+        if event == "beat" and station and isinstance(hand, dict) and isinstance(hand.get("least"), (int, float)):
+            least[station] = min(least.get(station, hand["least"]), hand["least"])
+        if event in TOLD and station and player:
+            # A player that has not sounded yet is only starting.
+            if event == "waiting" and not said.get("time"):
+                continue
+            count = tally.setdefault((station, player), {})
+            count[event] = count.get(event, 0) + 1
+    out = [f"{station} ({player}): " + ", ".join(f"{word} {count[event]}" for event, word in TOLD.items() if event in count)
+           for (station, player), count in sorted(tally.items())]
+    return out + [f"{station}: the joiner never had less than {n:.1f} s in hand" for station, n in sorted(least.items())]
+
+
 def report(rows: Sequence[Dict[str, Any]]) -> List[str]:
-    """The run in plain lines: the TV, how long it was heard from, the sound station by station, the policy."""
-    tv = [r for r in rows if r["kind"] == "log" and r["said"].get("from") == "tv"]
+    """The run in plain lines: each TV by itself, and what the policy would have blocked on any of them."""
+    tvs: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        if r["kind"] == "log" and r["said"].get("from") == "tv":
+            tvs.setdefault(str(r["said"].get("tv") or "TV"), []).append(r)
+    out: List[str] = []
+    for name, tv in tvs.items():
+        out += [f"== {name}"] * (len(tvs) > 1) + one_tv(tv)
+    if not tvs:
+        out.append("The TV never reported")
+    blocked = {(v.get("effective-directive") or v.get("violated-directive"), v.get("blocked-uri"))
+               for r in rows if r["kind"] == "csp" and isinstance(v := r["said"].get("csp-report"), dict)}
+    for directive, uri in sorted(blocked, key=str):
+        out.append(f"The policy would block: {directive} {uri}")
+    return out
+
+
+def one_tv(tv: Sequence[Dict[str, Any]]) -> List[str]:
+    """One TV: what it is, how long it was heard from, and the sound station by station."""
     out: List[str] = []
     for r in tv:
         if r["said"].get("event") == "start":
@@ -163,11 +211,7 @@ def report(rows: Sequence[Dict[str, Any]]) -> List[str]:
             out.append(f"{'ok  ' if looks == moving else 'LOOK'} {name}: sound moved on in {moving} of {looks} looks")
     else:
         out.append("The TV never reported")
-    blocked = {(v.get("effective-directive") or v.get("violated-directive"), v.get("blocked-uri"))
-               for r in rows if r["kind"] == "csp" and isinstance(v := r["said"].get("csp-report"), dict)}
-    for directive, uri in sorted(blocked, key=str):
-        out.append(f"The policy would block: {directive} {uri}")
-    return out
+    return out + stops(tv)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

@@ -6,13 +6,13 @@ import { createClient, createStore } from '../api';
 import { deckFonts, warmHandwriting } from '../theme/fonts';
 import { watchPixelRatio } from '../theme/pixel';
 import '../theme/theme.css';
-import { createTvAudio } from './audio';
 import { createDesk } from './desk';
 import { createReceiverLink, isCastDevice } from './link';
+import { createTvSpeaker } from './speaker';
 import { Tv } from './Tv';
 
 function start(root: HTMLElement): void {
-  const audio = createTvAudio();
+  const audio = createTvSpeaker();
   const store = createStore({
     client: createClient(),
     audio,

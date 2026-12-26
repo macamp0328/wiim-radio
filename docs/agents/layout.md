@@ -57,6 +57,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   try_cast.py           Try casting to a TV before it is built (#334): a bare Cast page and a sender from cast_rig/, for an app that is never published (`python3 -m tools.try_cast --app <id>`; makes sound on the TV)
+  cast_trail.py         Read the diary of the On Air page that is open on a TV: what its streams did lately (`python3 -m tools.cast_trail <address>`; it only asks)
   check_local.py        Which streams on the local NPR list (`web/src/api/local/stations.json`, #38) no longer answer: by hand (`python3 -m tools.check_local`)
   opening_clips.py      Count the clips a station plays to each new listener, over five rounds (`python3 -m tools.opening_clips record <folder> <names>`, then `compare <folder>`)
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
@@ -119,6 +120,7 @@ python3 -m tools.accuracy sheet          # the score of every station, from the 
 python3 -m tools.protect                 # Miles only: the next step of closing main, or that it is done
 python3 -m tools.overlaps                # which files are being changed in two places (or name files: who is changing them?)
 python3 -m tools.try_cast --app ABCD1234 # the Cast test pages for a TV, on the house's network (then `report <file>` reads a run)
+python3 -m tools.cast_trail 192.0.2.7   # what the streams of a cast did lately (with no address: which TVs answer)
 python3 release.py                       # changelog versions, pending fragments, and GitHub Release status
 python3 -m onair.traits                  # print station traits grid and observation notes
 python3 -m onair.youtube status          # YouTube Music connection and pending saved songs

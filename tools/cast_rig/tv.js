@@ -4,13 +4,19 @@
   var $ = function (id) { return document.getElementById(id); };
   var own = $('own');
   var google = $('google');
+  var joiner = $('joiner');
+  var reader = null;
+  var dead; // the ordinary player ran dry, and is given a while to come back
   var now = { station: null, player: null };
   var frames = 0;
+  // Two TVs may be tried at once: which one this is, until its page is opened again.
+  var me = (/Android/.test(navigator.userAgent) ? 'android-' : /CrKey/.test(navigator.userAgent) ? 'chromecast-' : 'browser-') +
+    Math.random().toString(36).slice(2, 6);
   var context = null;
   var players = null;
 
   function log(event, more) {
-    var said = { from: 'tv', event: event };
+    var said = { from: 'tv', tv: me, event: event };
     for (var key in more || {}) said[key] = more[key];
     var ask = new XMLHttpRequest();
     ask.open('POST', '/log');
@@ -39,11 +45,14 @@
   };
   $('about').textContent = about.agent + ' ' + about.width + 'x' + about.height + ' @' + about.ratio;
 
-  function sounding() { return now.player === 'google' ? google : own; }
+  function sounding() { return { google: google, joiner: joiner, both: joiner }[now.player] || own; }
   function say(words) { $('state').textContent = words; }
 
   function quiet() {
+    clearTimeout(dead);
     own.pause(); own.removeAttribute('src'); own.load();
+    if (reader) reader.stop();
+    reader = null;
     if (players && now.player === 'google') players.stop();
   }
 
@@ -63,17 +72,45 @@
       players.load(request).catch(function (e) { log('refused', { message: String(e && (e.reason || e.message || e)) }); });
       return;
     }
-    own.src = said.url;
-    var asked = own.play();
-    if (asked) asked.catch(function (e) { log('refused', { message: String(e) }); });
+    own.muted = joiner.muted = Boolean(said.quiet);
+    // "both": the same station twice, side by side. With sound, only the joiner is heard.
+    if (said.player === 'both') own.muted = true;
+    if (said.player !== 'joiner') start(own, said.url);
+    if (said.player !== 'own') {
+      reader = createReader(joiner, said.url, said.quality, function (event, more) {
+        log(event, Object.assign({ station: now.station, player: 'joiner' }, more));
+      });
+      start(joiner);
+    }
   }
 
-  [own, google].forEach(function (element) {
+  function start(element, url) {
+    if (url) element.src = url;
+    var asked = element.play();
+    if (asked) asked.catch(function (e) {
+      if (e.name !== 'AbortError') log('refused', { player: element.id, message: String(e) });
+    });
+  }
+
+  /** The ordinary player never comes back by itself: after five seconds it is started again, so that the run goes on. */
+  function watch(name) {
+    clearTimeout(dead);
+    if (name !== 'waiting' && name !== 'error' && name !== 'ended') return;
+    var url = own.src;
+    dead = setTimeout(function () { log('started again', { station: now.station, player: 'own' }); start(own, url); }, 5000);
+  }
+
+  [own, google, joiner].forEach(function (element) {
     ['playing', 'waiting', 'stalled', 'pause', 'ended', 'error'].forEach(function (name) {
       element.addEventListener(name, function () {
-        if (element !== sounding() || !now.station) return;
+        var on = element === sounding() || (now.player === 'both' && element !== google);
+        if (!on || !now.station || !element.getAttribute('src')) return;
         say(name);
-        log(name, { station: now.station, player: now.player, code: element.error && element.error.code });
+        log(name, {
+          station: now.station, player: element.id, time: Math.round(element.currentTime * 10) / 10,
+          code: element.error && element.error.code
+        });
+        if (element === own) watch(name);
       });
     });
   });
@@ -87,6 +124,7 @@
     var element = sounding();
     log('beat', {
       station: now.station, player: now.player, time: Math.round(element.currentTime * 10) / 10,
+      hand: reader && reader.hand(), other: now.player === 'both' ? Math.round(own.currentTime * 10) / 10 : null,
       paused: element.paused, ready: element.readyState, hidden: document.hidden,
       senders: context ? context.getSenders().length : null, fps: Math.round(frames * 1000 / ms)
     });
@@ -95,6 +133,16 @@
   setInterval(function () { $('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
 
   log('start', { about: about });
+  // In a browser with no TV: `/tv?try=KEXP&cut=15` plays it without a sound, and cuts its line every 15 seconds.
+  var wish = new URLSearchParams(location.search);
+  if (wish.has('try')) {
+    fetch('/stations').then(function (r) { return r.json(); }).then(function (all) {
+      var st = all.stations.filter(function (s) { return s.name.indexOf(wish.get('try')) === 0; })[0];
+      play({ name: st.name, url: st.url, quality: st.quality, player: wish.get('player') || 'both', quiet: true });
+      if (Number(wish.get('cut'))) setInterval(function () { if (reader) reader.cut(); }, wish.get('cut') * 1000);
+    });
+    return;
+  }
   if (!window.cast || !cast.framework) { say('no Cast here'); return; }
   context = cast.framework.CastReceiverContext.getInstance();
   players = context.getPlayerManager();
