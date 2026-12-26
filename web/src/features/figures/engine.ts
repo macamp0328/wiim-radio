@@ -1,27 +1,34 @@
-// The figures' stage: a layer over the page. It looks at the deck as it is drawn (the tray, the keys,
-// the strip) and changes nothing in it. Whenever the deck moves under them they go, and come back
-// when it is still.
-import type { Actor } from './actor';
-import { asker, LOITERERS, loiterer, sitter } from './cast';
-import { ledges, wholeKeys } from './ledges';
+// The creatures' stage: a layer over the page, and one behind the station keys. It looks at the deck
+// as it is drawn (the tray, the keys, the strip). Whenever the deck moves under them they go, and come
+// back when it is still.
+import { CREW, gather, type Member, type Night } from './cast';
+import { GANG, type Together, UNASKED } from './gang';
 import { askedToday, noteAsked, played } from './memory';
+import { LIVE, platforms, type World, wholeKeys } from './world';
 
-/** The asker comes once the page has been up this long. */
+/** The one with headphones asks about a station once the page has been up this long. */
 const ASK_AFTER_MS = 8000;
 /** And gives up after this long. */
 const ASK_FOR_MS = 45_000;
 /** How long the deck must be still before they come back. */
 const SETTLE_MS = 700;
+/** The one unasked thing of a visit comes this long after it began, give or take as much again. */
+const UNASKED_AFTER_MS = 40_000;
 
 /** The station asked about, if one is being asked: it outlasts a scroll, which takes them all off. */
 let asking: { name: string; until: number } | null = null;
+/** What played when they last looked, so that they turn to a change they were away for. */
+let heard: string | null | undefined;
+/** When the visit's one unasked thing is due, and whether it has been. */
+let unasked: { at: number; done: boolean } | null = null;
 
 /** As if the page had just opened (tests). */
-export function forgetAsking(): void {
+export function forgetVisit(): void {
   asking = null;
+  heard = undefined;
+  unasked = null;
 }
 
-const LIVE = '.stkey[data-playing="true"], .stkey[data-tuning="true"]';
 /** A cover taped over the page, the paper of Last 10 out of its key or in flight, or "Try again". */
 const IN_THE_WAY = '.taped, .slip-layer, .player-gone';
 
@@ -29,91 +36,150 @@ export interface StageOptions {
   /** Reduce motion: they stand and sit, and nothing moves. */
   still: boolean;
   askAfterMs?: number;
+  unaskedAfterMs?: number;
+  count?: number;
 }
 
-export function stage(layer: HTMLElement, options: StageOptions): () => void {
-  const { still, askAfterMs = ASK_AFTER_MS } = options;
-  const deck = () => document.querySelector('.shell-deck');
-  const tray = () => document.querySelector('.keys-grid');
+export function stage(front: HTMLElement, options: StageOptions): () => void {
+  const { still, askAfterMs = ASK_AFTER_MS, unaskedAfterMs, count = CREW } = options;
+  const behind = document.createElement('div');
+  behind.className = 'figures figures-behind';
+  behind.setAttribute('aria-hidden', 'true');
+  const grid = () => document.querySelector<HTMLElement>('.keys-grid');
   const strip = () => document.querySelector('.shell-strip .strip');
-  const live = () => document.querySelector(LIVE) !== null;
-  const song = () => document.querySelector('[data-slot="strip-announce"]')?.textContent ?? '';
   const born = Date.now();
-  let actors: Actor[] = [];
-  let asked: { who: Actor; key: HTMLElement } | null = null;
+  let members: Member[] = [];
   let comeBack: ReturnType<typeof setTimeout> | undefined;
   let pressed = false;
   let sizes = '';
+  let wasLive = false;
+  /** Raised by each thing they do together, which drops the one before. */
+  let gathered = 0;
+  let together = false;
+
+  const world: World = {
+    platforms,
+    host: (depth) => (depth === 'front' ? front : behind),
+    live: () => document.querySelector(LIVE) !== null,
+    playing: () => {
+      const key =
+        document.querySelector<HTMLElement>('.stkey[data-tuning="true"]') ??
+        document.querySelector<HTMLElement>('.stkey[data-playing="true"]');
+      return key ? `k${key.dataset.station}` : null;
+    },
+    still,
+  };
 
   const shape = () =>
-    [tray(), strip(), deck()].map((el) => el && `${el.clientWidth}x${el.clientHeight}`).join();
+    [grid(), strip(), document.querySelector('.shell-deck')]
+      .map((el) => el && `${el.clientWidth}x${el.clientHeight}`)
+      .join();
+
+  const keyFor = (name: string) => {
+    const tray = grid();
+    return tray ? (wholeKeys(tray).find((k) => nameOf(k) === name) ?? null) : null;
+  };
+
+  /** Everyone leaves off what they were at, and stands on their ledge. */
+  const drop = () => {
+    gathered++;
+    together = false;
+    for (const { who } of members) {
+      who.halt();
+      who.graceful = false;
+      who.getUp();
+      who.stick();
+    }
+  };
+
+  /**
+   * And gets on with their own. Never `drop` straight after it in the same turn: a job that has only
+   * just started would go on regardless.
+   */
+  const carryOn = (but?: Member['who']) => {
+    drop();
+    for (const { who, role } of members) {
+      if (who === but) continue;
+      if (who.job) who.job();
+      else if (role === 'sitter') who.sit();
+    }
+  };
+
+  let hidden = false;
+  /**
+   * Out of sight under a finger or a cover, they stop: a browser cannot run an animation by itself on
+   * something that is not shown, and nobody would see it. Says whether anything changed.
+   */
+  const putAway = (away: boolean) => {
+    for (const layer of [front, behind]) layer.toggleAttribute('data-away', away);
+    if (away === hidden) return false;
+    hidden = away;
+    if (!still) {
+      if (away) drop();
+      else carryOn();
+    }
+    return true;
+  };
+
+  const night: Night = {
+    asking: () => {
+      const key = asking && keyFor(asking.name);
+      return key ? `k${key.dataset.station}` : null;
+    },
+    poked: () => {
+      const who = members[0]?.who;
+      if (!who) return;
+      navigator.vibrate?.(12);
+      // Under "reduce motion" it only changes its pose.
+      if (still) {
+        who.pose(who.now === 'wave' ? (asking ? 'point' : 'sit') : 'wave');
+        return;
+      }
+      // The others go back to their own; this one has its hop first.
+      if (together) carryOn(who);
+      who.halt();
+      who.getUp();
+      who.stick();
+      void (async () => {
+        await who.hop(26);
+        who.pose('wave');
+        await who.wait(900);
+        who.job?.();
+      })();
+    },
+  };
+
+  const all = async (name: Together) => {
+    if (still || members.length === 0 || !world.live()) return;
+    drop();
+    const mine = gathered;
+    together = true;
+    for (const { who } of members) who.graceful = true;
+    await GANG[name](members.map((m) => m.who));
+    if (mine === gathered) carryOn();
+  };
 
   const clear = () => {
     clearTimeout(comeBack);
-    for (const who of actors) who.remove();
-    actors = [];
-    asked = null;
-  };
-
-  const keyFor = (name: string) => {
-    const grid = tray();
-    return grid
-      ? (wholeKeys(grid).find((k) => k.getAttribute('aria-label')?.startsWith(`${name},`)) ?? null)
-      : null;
-  };
-
-  /** A station on show that could be asked about now. */
-  const unheard = () => {
-    const grid = tray();
-    if (!grid) return null;
-    const heard = played();
-    const keys = wholeKeys(grid).filter((key) => {
-      const name = nameOf(key);
-      return (
-        key.dataset.playing !== 'true' &&
-        key.dataset.tuning !== 'true' &&
-        key.getAttribute('aria-disabled') !== 'true' &&
-        name !== null &&
-        !heard.has(name)
-      );
-    });
-    return keys[Math.floor(Math.random() * keys.length)] ?? null;
-  };
-
-  const ask = () => {
-    if (asked || Date.now() - born < askAfterMs || !live()) return;
-    if (asking && Date.now() > asking.until) asking = null;
-    let key = asking ? keyFor(asking.name) : null;
-    if (!asking) {
-      if (askedToday()) return;
-      key = unheard();
-      const name = key && nameOf(key);
-      if (!name) return;
-      noteAsked();
-      asking = { name, until: Date.now() + ASK_FOR_MS };
-    }
-    if (!key) return;
-    const who = asker(layer, key, still);
-    asked = { who, key };
-    actors.push(who);
+    gathered++;
+    together = false;
+    for (const { who } of members) who.remove();
+    members = [];
+    behind.remove();
   };
 
   const build = () => {
     clear();
-    const grid = tray();
-    if (!grid || document.hidden) return;
+    const tray = grid();
+    if (!tray || document.hidden) return;
     sizes = shape();
-    const bar = strip();
-    const rows = ledges(grid, bar, asking ? keyFor(asking.name) : null);
-    for (let i = 0; i < LOITERERS; i++) {
-      const who = loiterer(layer, rows, i, live, still);
-      if (who) actors.push(who);
-    }
-    // The strip is folded when nothing plays, and has no room to sit on.
-    if (bar && live() && bar.getBoundingClientRect().height > 60) {
-      actors.push(sitter(layer, bar, song, still));
-    }
-    ask();
+    wasLive = world.live();
+    // Just before the list of keys, so that the keys are painted over it.
+    tray.before(behind);
+    members = gather(world, night, count);
+    // Built under a finger or a cover, they wait to be seen.
+    hidden = front.hasAttribute('data-away');
+    if (!hidden) for (const { who } of members) who.job?.();
   };
 
   const soon = (ms = SETTLE_MS) => {
@@ -125,48 +191,118 @@ export function stage(layer: HTMLElement, options: StageOptions): () => void {
     soon();
   };
 
-  // A few times a second: is something in the way, has the deck changed shape, has the asker's time come.
+  /** A station on show that could be asked about now. */
+  const unheard = () => {
+    const tray = grid();
+    if (!tray) return null;
+    const known = played();
+    const keys = wholeKeys(tray).filter((key) => {
+      const name = nameOf(key);
+      return (
+        key.dataset.playing !== 'true' &&
+        key.dataset.tuning !== 'true' &&
+        key.getAttribute('aria-disabled') !== 'true' &&
+        name !== null &&
+        !known.has(name)
+      );
+    });
+    return keys[Math.floor(Math.random() * keys.length)] ?? null;
+  };
+
+  const ask = () => {
+    const lead = members[0]?.who;
+    if (!lead) return;
+    if (asking) {
+      const key = keyFor(asking.name);
+      const taken = key?.dataset.playing === 'true' || key?.dataset.tuning === 'true';
+      if (taken || Date.now() > asking.until) {
+        asking = null;
+        if (still) again();
+        else carryOn();
+      } else if (still && key) pointAt(lead, key);
+      return;
+    }
+    if (together || Date.now() - born < askAfterMs || !world.live() || askedToday()) return;
+    const key = unheard();
+    const name = key && nameOf(key);
+    if (!name) return;
+    noteAsked();
+    asking = { name, until: Date.now() + ASK_FOR_MS };
+    if (!still) carryOn();
+  };
+
+  /** Under "reduce motion" it does not travel or jump: it is simply there, pointing. */
+  const pointAt = (lead: Member['who'], key: HTMLElement) => {
+    const goal = `k${key.dataset.station}`;
+    if (lead.plat.id === goal) return;
+    const plat = platforms().find((p) => p.id === goal);
+    if (!plat) return;
+    lead.plat = plat;
+    lead.t = 0.7;
+    lead.getUp();
+    lead.stick();
+    lead.pose('point');
+  };
+
+  const unbidden = () => {
+    if (still || !world.live()) return;
+    const after = unaskedAfterMs ?? UNASKED_AFTER_MS * (1 + Math.random());
+    unasked ??= { at: Date.now() + after, done: false };
+    if (unasked.done || together || asking || Date.now() < unasked.at) return;
+    unasked.done = true;
+    void all(UNASKED[Math.floor(Math.random() * UNASKED.length)] as Together);
+  };
+
+  // A few times a second: is something in the way, has the deck changed, has a thing's time come.
   const look = setInterval(() => {
     const away = pressed || document.querySelector(IN_THE_WAY) !== null;
-    layer.toggleAttribute('data-away', away);
-    if (away || document.hidden) return;
+    // Just back, their jobs have only now started: anything new waits for the next look.
+    if (putAway(away) || away || document.hidden) return;
     if (shape() !== sizes) {
       sizes = shape();
       again();
       return;
     }
-    if (actors.length === 0) return;
+    if (members.length === 0) return;
+    const live = world.live();
     // The strip opened or folded without changing the sizes above, or the sound started or stopped.
-    const seated = actors.some((a) => a.el.dataset.role === 'sitter');
     const room = (strip()?.getBoundingClientRect().height ?? 0) > 60;
-    if (seated !== (live() && room)) return again();
-    if (!asked) return ask();
-    const { who, key } = asked;
-    const taken = key.dataset.playing === 'true' || key.dataset.tuning === 'true';
-    if (taken || (asking && Date.now() > asking.until)) {
-      asking = null;
-      asked = null;
-      // Its key is down now: it goes from where the top of the key has come to.
-      who.put({ x: who.at.x, y: key.getBoundingClientRect().top + 2 });
-      who.halt();
-      who.leave();
+    const seated = members.some((m) => m.role === 'sitter');
+    if (count > 1 && seated !== (live && room)) return again();
+    if (live !== wasLive) {
+      wasLive = live;
+      // Stop: everyone drops what they are doing at once, and settles where they are.
+      if (!live && !still) carryOn();
     }
+    // A key that goes down takes whoever stands on it along.
+    for (const { who } of members) if (!who.moving) who.stick();
+    const playing = world.playing();
+    const changed = heard !== undefined && playing !== null && playing !== heard;
+    heard = playing;
+    ask();
+    if (changed) void all('awe');
+    else unbidden();
   }, 250);
 
   // A finger on a station key: the paper of its last songs may come out right where they walk.
   let lift: ReturnType<typeof setTimeout> | undefined;
   const down = (event: Event) => {
-    if (!(event.target as Element).closest?.('.stkey')) return;
+    const target = event.target as Element;
+    // Eyes go to wherever a finger lands.
+    if (!still && world.live() && !target.closest?.('.fig-hit')) {
+      for (const { who } of members) who.look((event as PointerEvent).clientX);
+    }
+    if (!target.closest?.('.stkey')) return;
     clearTimeout(lift);
     pressed = true;
-    layer.toggleAttribute('data-away', true);
+    putAway(true);
   };
   const up = () => {
     if (!pressed) return;
     clearTimeout(lift);
     lift = setTimeout(() => {
       pressed = false;
-      layer.toggleAttribute('data-away', false);
+      putAway(document.querySelector(IN_THE_WAY) !== null);
     }, SETTLE_MS);
   };
   const scrolled = (event: Event) => {

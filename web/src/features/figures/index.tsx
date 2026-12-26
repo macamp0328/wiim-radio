@@ -1,5 +1,5 @@
-// Little figures that live on the deck (#277): the asker, one of the crew and two loiterers. This file
-// only says whether they are there; their code is a chunk of its own, fetched when they are.
+// Little figures that live on the deck (#277): a gang of creatures, one of them with headphones. This
+// file only says whether they are there; their code is a chunk of its own, fetched when they are.
 import { lazy, Suspense, useEffect } from 'react';
 import { useOnAir } from '../../api';
 import { useHashRoute } from '../../shell/useHashRoute';
@@ -24,7 +24,7 @@ export default function Figures() {
   // The bigger keys turn on a dial, one across: there is no row to walk along.
   const big = useKeySize() === 'big';
 
-  // What this device has heard, for the asker, whether or not the figures are on.
+  // What this device has heard, for when one of them asks, whether or not the figures are on.
   const sounding = stations.find((s) => s.playing || s.tuning)?.name;
   useEffect(() => {
     if (sounding) notePlayed(sounding);

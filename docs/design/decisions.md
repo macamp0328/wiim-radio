@@ -652,8 +652,6 @@ The same page, where there is no house.
   before it goes to the public site (`features/figures/shown.ts`). Built that way. The two who jumped on the Last 10
   key were left out: the bottom keys are the busiest place on the deck, and the one on the strip still has something to
   do (it waves when the song changes).
-- A chosen exception to the 40 px tap rule: the asker takes a tap in a box of 22 by 28 px, its drawn body. It is not a
-  control (a tap only makes it point again), and every pixel more would be a pixel of the key above, which it stands over.
 - Asked for on 25 Dec 2026 and drawn in [`npc.html`](drawings/277-stick-figures/README.md): one of them as a character
   with a mind of their own, a map of `z-index` layers, figures on the screensaver, and a character "a mix between the
   little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are doing
@@ -661,6 +659,13 @@ The same page, where there is no house.
 - Picked the same day: "build the gang on the deck", to be built next, on top of the calm version and on the Mac's page
   first. The things they do together unasked (the stare, the count-in, the tower) come about once a visit; turning to look
   when the station changes always happens. The screensaver and the TV wait for a later round.
+- The gang was built as drawn (25 Dec 2026), in place of the calm version and behind the same switch: seven of them
+  (`CREW` in `features/figures/cast.ts`), one with headphones who takes over the asking, still at most once a day. One
+  unasked thing a visit, somewhere between 40 and 80 seconds in.
+- A chosen exception to the 40 px tap rule: the one with headphones takes a tap in a box of 22 by 28 px, not the 44 px
+  square of the drawing, and only while standing on a station key or the strip: never in mid-air, behind the keys or on
+  a bottom key. It is not a control (a tap only makes them jump and wave), and every pixel more would be a pixel of a key.
+- Stop is never under one of them: no ledge is on it and no move crosses it.
 
 ## How it is being built
 

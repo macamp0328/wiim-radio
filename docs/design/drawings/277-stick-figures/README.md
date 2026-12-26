@@ -1,12 +1,11 @@
 # Little stick figures that live on the deck (#277)
 
-> **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026). A calm version of it ("Go:
-> fewer figures, Mac page first") is **built and on the Mac's page**, not on the public site until he has tried it. He also
-> asked for them to become characters: one with a mind of their own, a map with layers, more actions, the screensaver
-> too, and a gang "mix between the little aliens from toy story and minions", "silly little things that bring joy, and
-> make folks wonder if they are doing anything or have a mind of their own". That gang is drawn in
-> [`npc.html`](npc.html) and is **picked for the deck**, to be built next on top of the calm version, with the unasked
-> things together about once a visit. The screensaver and the TV wait for a later round.
+> **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026), and a calm version of it was
+> built first. He then asked for them to become characters: one with a mind of their own, a map with layers, more
+> actions, the screensaver too, and a gang "mix between the little aliens from toy story and minions", "silly little things
+> that bring joy, and make folks wonder if they are doing anything or have a mind of their own", drawn in
+> [`npc.html`](npc.html). **The gang is built on the deck, on the Mac's page**, not on the public site until he has tried
+> it. The screensaver and the TV wait for a later round.
 >
 > Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch a page, open it from a checkout in a
 > browser: GitHub shows only its code. Both are the real page on sample songs and play nothing. [`page.html`](page.html)
@@ -14,11 +13,12 @@
 
 ## What was built
 
-<img src="img/10-built-phone.webp" width="260" alt="The built page on a phone: two loiterers, one sitting on the strip and the asker jumping on a station key."> <img src="img/11-built-desktop.webp" width="520" alt="The built page on a desktop.">
+<img src="img/16-gang-phone.webp" width="260" alt="The built page on a phone: the gang on the station keys, the strip and by Last 10."> <img src="img/17-gang-desktop.webp" width="520" alt="The built page on a desktop.">
 
-It differs from `page.html`: two loiterers and not four; only the sitter of the crew; a tap on the sitter does nothing of its
-own (the strip behind takes it); the figures are gone with bigger keys and on a phone on its side. **Little figures** in
-More turns them off.
+The gang as drawn below, seven of them, with these differences: the screensaver and the TV have none yet; the tap box of
+the one with headphones is 22 by 28 px and not 44, and works only while they stand on a station key or the strip; the
+one on the strip also waves when the song changes; one unasked thing comes per visit; no move crosses Stop. **Little
+figures** in More turns them off. The first, calmer build is in `img/10-built-phone.webp` and `img/11-built-desktop.webp`.
 
 ## The gang (`npc.html`)
 

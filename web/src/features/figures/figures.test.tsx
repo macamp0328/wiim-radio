@@ -1,10 +1,9 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnAirSample } from '../../api';
-import { REDUCED_MOTION_QUERY } from '../../theme';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { forgetKeySize, SIZE_KEY } from '../keys/size';
-import { forgetAsking, stage } from './engine';
+import { forgetVisit, stage } from './engine';
 import { FiguresRow } from './FiguresRow';
 import Figures, { ON_ITS_SIDE } from './index';
 import { ASKED_KEY, askedToday, noteAsked, notePlayed, PLAYED_KEY, played } from './memory';
@@ -15,7 +14,7 @@ beforeEach(() => {
   localStorage.clear();
   forgetFigures();
   forgetKeySize();
-  forgetAsking();
+  forgetVisit();
   window.location.hash = '';
 });
 
@@ -141,6 +140,7 @@ function deck(playing = true) {
   const keys = ['KUTX 98.9', 'KEXP 90.3', 'WWOZ 90.7'].map((name, i) => {
     const key = document.createElement('button');
     key.className = 'stkey';
+    key.dataset.station = String(i);
     key.setAttribute('aria-label', `${name}, Somewhere. Playing.`);
     key.dataset.playing = String(playing && i === 0);
     box(key, 10 + i * 125, 60, 115, 130);
@@ -151,118 +151,212 @@ function deck(playing = true) {
 }
 
 const who = (role: string) => document.querySelectorAll(`.fig[data-role="${role}"]`);
+const lead = () => who('phones')[0] as HTMLElement;
+const hit = () => document.querySelector('.fig-hit') as HTMLElement;
+const tap = () => hit().dispatchEvent(new Event('pointerdown', { bubbles: true }));
+const behind = () => document.querySelector('.figures-behind');
+const run = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+/** Every pose each of them strikes over a while. */
+async function watch(ms: number) {
+  const seen = new Set<string>();
+  for (let t = 0; t < ms; t += 50) {
+    await run(50);
+    for (const f of document.querySelectorAll<HTMLElement>('.fig')) seen.add(f.dataset.pose ?? '');
+  }
+  return seen;
+}
 
 describe('the stage', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    stubMedia({ [REDUCED_MOTION_QUERY]: true });
   });
 
-  it('brings two loiterers with no tap area, one of the crew, and in time the asker', () => {
-    const { keys, at } = deck();
-    for (const name of ['KUTX 98.9', 'KEXP 90.3']) notePlayed(name);
-    const stop = stage(at, { still: true, askAfterMs: 2000 });
-    vi.advanceTimersByTime(1500);
-    expect(who('loiterer')).toHaveLength(2);
+  it('brings the gang, one of them behind the keys, with one tap area', async () => {
+    const { at } = deck();
+    const stop = stage(at, { still: false });
+    await run(1000);
+    expect(who('phones')).toHaveLength(1);
     expect(who('sitter')).toHaveLength(1);
-    expect(who('asker')).toHaveLength(0);
-    expect(at.querySelectorAll('.fig-hit, button')).toHaveLength(0);
-    vi.advanceTimersByTime(1000);
-    // Only the station this device has not heard is asked about.
-    expect(who('asker')).toHaveLength(1);
-    expect(at.querySelectorAll('.fig-hit')).toHaveLength(1);
-    expect(askedToday()).toBe(true);
-    // A tap on the asker presses no key.
-    const pressed = vi.fn();
-    for (const key of keys) key.addEventListener('click', pressed);
-    at.querySelector('.fig-hit')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    expect(pressed).not.toHaveBeenCalled();
+    expect(who('walker')).toHaveLength(2);
+    expect(behind()?.querySelectorAll('.fig[data-role="lurker"]')).toHaveLength(1);
+    expect(behind()?.nextElementSibling).toHaveClass('keys-grid');
+    expect(document.querySelectorAll('.fig-hit')).toHaveLength(1);
+    expect(lead().querySelector('.fig-hit')).not.toBeNull();
     stop();
     expect(at.children).toHaveLength(0);
+    expect(behind()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('only points when tapped under reduce motion, and takes no tap while it leaves', () => {
+  it('has as many as it is told', async () => {
+    const { at } = deck();
+    const stop = stage(at, { still: false, count: 3 });
+    await run(1000);
+    expect(document.querySelectorAll('.fig')).toHaveLength(3);
+    stop();
+  });
+
+  it('presses no key and starts no music when the one with headphones is tapped', async () => {
+    const { keys, at } = deck();
+    const pressed = vi.fn();
+    for (const key of keys) key.addEventListener('click', pressed);
+    const stop = stage(at, { still: false });
+    await run(1000);
+    tap();
+    expect((await watch(2000)).has('wave')).toBe(true);
+    expect(pressed).not.toHaveBeenCalled();
+    expect(keys.map((k) => k.dataset.playing)).toEqual(['true', 'false', 'false']);
+    stop();
+  });
+
+  it('turns every head when the station changes', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(1500);
+    (keys[0] as HTMLElement).dataset.playing = 'false';
+    (keys[2] as HTMLElement).dataset.playing = 'true';
+    await run(600);
+    const poses = [...document.querySelectorAll<HTMLElement>('.fig')].map((f) => f.dataset.pose);
+    expect(new Set(poses)).toEqual(new Set(['awe']));
+    stop();
+  });
+
+  it('does one unasked thing together in a visit, not one of each', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0); // the stare
+    const { at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9, unaskedAfterMs: 2000 });
+    await run(3300);
+    const standing = () =>
+      [...document.querySelectorAll<HTMLElement>('.fig')].every((f) => f.dataset.pose === 'stand');
+    expect(standing()).toBe(true);
+    stop();
+    // Another build, as after a scroll: the visit has had its one.
+    const again = stage(at, { still: false, askAfterMs: 1e9, unaskedAfterMs: 0 });
+    await run(2300);
+    expect(standing()).toBe(false);
+    again();
+    vi.restoreAllMocks();
+  });
+
+  it('lies down at Stop, and nothing moves after', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(3000);
+    (keys[0] as HTMLElement).dataset.playing = 'false';
+    await run(4000);
+    const snapshot = () => at.innerHTML + behind()?.innerHTML;
+    const rest = snapshot();
+    expect(lead().dataset.pose).toBe('nap');
+    await run(20_000);
+    expect(snapshot()).toBe(rest);
+    stop();
+  });
+
+  it('asks about a station this device has not heard, once a day, until its key is pressed', async () => {
     const { keys, at } = deck();
     for (const name of ['KUTX 98.9', 'KEXP 90.3']) notePlayed(name);
-    const stop = stage(at, { still: true, askAfterMs: 0 });
-    vi.advanceTimersByTime(1500);
-    at.querySelector('.fig-hit')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    const asker = who('asker')[0] as HTMLElement;
-    for (let i = 0; i < 40; i++) {
-      vi.advanceTimersByTime(100);
-      expect(asker.dataset.pose).toBe('point');
-    }
-    // Its station is tuned: it waves and goes.
+    const stop = stage(at, { still: false, askAfterMs: 1000 });
+    expect((await watch(12_000)).has('point')).toBe(true);
+    expect(askedToday()).toBe(true);
     (keys[2] as HTMLElement).dataset.playing = 'true';
-    vi.advanceTimersByTime(300);
-    expect(asker.dataset.pose).toBe('wave');
-    expect(at.querySelector('.fig-hit')).toBeNull();
-    vi.advanceTimersByTime(1000);
-    expect(who('asker')).toHaveLength(0);
+    await run(500);
+    await run(5000);
+    expect((await watch(3000)).has('point')).toBe(false);
     stop();
   });
 
-  it('asks nobody about a station heard before, or a second time that day', () => {
+  it('asks nobody about a station heard before, or a second time that day', async () => {
+    for (const before of [
+      () => ['KUTX 98.9', 'KEXP 90.3', 'WWOZ 90.7'].forEach(notePlayed),
+      () => noteAsked(),
+    ]) {
+      localStorage.clear();
+      forgetVisit();
+      before();
+      const { at } = deck();
+      const stop = stage(at, { still: true, askAfterMs: 0 });
+      await run(3000);
+      expect(lead().dataset.pose).toBe('sit');
+      stop();
+    }
+  });
+
+  it('only sits and points under reduce motion', async () => {
     const { at } = deck();
-    for (const name of ['KUTX 98.9', 'KEXP 90.3', 'WWOZ 90.7']) notePlayed(name);
-    const stop = stage(at, { still: true, askAfterMs: 0 });
-    vi.advanceTimersByTime(3000);
-    expect(who('asker')).toHaveLength(0);
+    for (const name of ['KUTX 98.9', 'KEXP 90.3']) notePlayed(name);
+    const stop = stage(at, { still: true, askAfterMs: 1000 });
+    await run(2000);
+    expect(lead().dataset.pose).toBe('point');
+    const rest = at.innerHTML + behind()?.innerHTML;
+    await run(20_000);
+    expect(at.innerHTML + behind()?.innerHTML).toBe(rest);
+    tap();
+    expect(lead().dataset.pose).toBe('wave');
+    tap();
+    expect(lead().dataset.pose).toBe('point');
     stop();
-    localStorage.clear();
-    noteAsked();
-    const again = stage(at, { still: true, askAfterMs: 0 });
-    vi.advanceTimersByTime(3000);
-    expect(who('asker')).toHaveLength(0);
-    again();
   });
 
-  it('has nobody on the strip and nobody asking when nothing plays', () => {
+  it('has nobody on the strip when nothing plays', async () => {
     const { at } = deck(false);
-    const stop = stage(at, { still: true, askAfterMs: 0 });
-    vi.advanceTimersByTime(3000);
-    expect(who('loiterer')).toHaveLength(2);
+    const stop = stage(at, { still: false, askAfterMs: 0 });
+    await run(3000);
+    expect(who('walker')).toHaveLength(2);
     expect(who('sitter')).toHaveLength(0);
-    expect(who('asker')).toHaveLength(0);
     stop();
   });
 
-  it('is out of sight while a finger is on a key, a cover is taped up, or the paper is out', () => {
+  it('is out of sight while a finger is on a key, a cover is taped up, or the paper is out', async () => {
     const { keys, at } = deck();
     const stop = stage(at, { still: true });
-    vi.advanceTimersByTime(1500);
+    await run(1500);
     keys[1]?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    expect(at).toHaveAttribute('data-away');
+    for (const layer of [at, behind()]) expect(layer).toHaveAttribute('data-away');
     keys[1]?.dispatchEvent(new Event('pointerup', { bubbles: true }));
-    vi.advanceTimersByTime(1000);
+    await run(1000);
     expect(at).not.toHaveAttribute('data-away');
     for (const thing of ['taped', 'slip-layer']) {
       const el = document.createElement('div');
       el.className = thing;
       document.body.append(el);
-      vi.advanceTimersByTime(300);
-      expect(at).toHaveAttribute('data-away');
+      await run(300);
+      for (const layer of [at, behind()]) expect(layer).toHaveAttribute('data-away');
       el.remove();
-      vi.advanceTimersByTime(300);
+      await run(300);
       expect(at).not.toHaveAttribute('data-away');
     }
     stop();
   });
 
-  it('takes them off while the keys scroll, and while the page is hidden', () => {
+  it('stops them while they are out of sight', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(2000);
+    keys[1]?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    const snapshot = () => at.innerHTML + behind()?.innerHTML;
+    const rest = snapshot();
+    await run(5000);
+    expect(snapshot()).toBe(rest);
+    keys[1]?.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await run(6000);
+    expect(snapshot()).not.toBe(rest);
+    stop();
+  });
+
+  it('takes them off while the keys scroll, and while the page is hidden', async () => {
     const { at } = deck();
-    const stop = stage(at, { still: true });
-    vi.advanceTimersByTime(1500);
+    const stop = stage(at, { still: false });
+    await run(1500);
     document.querySelector('.keys-grid')?.dispatchEvent(new Event('scroll'));
     expect(at.children).toHaveLength(0);
-    vi.advanceTimersByTime(1000);
+    expect(behind()).toBeNull();
+    await run(1000);
     expect(at.children.length).toBeGreaterThan(0);
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(2000);
+    await run(2000);
     expect(at.children).toHaveLength(0);
     hidden.mockRestore();
     stop();
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
