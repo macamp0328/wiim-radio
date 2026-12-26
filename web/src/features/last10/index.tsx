@@ -3,7 +3,7 @@
 // `slot` is the station's slot from #/last10/<slot>; without it, the playing station's.
 // A station with a story (#321) has its line to choose by above the songs, and the paper turns over.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type HistoryEntry, songKey, useOnAir } from '../../api';
+import { type HistoryEntry, LOCAL_SLOT, songKey, useOnAir } from '../../api';
 import { chooseLine } from '../../stories';
 import { Key } from '../../theme';
 import { About, ChooseLine, useStory } from './About';
@@ -133,7 +133,10 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   } else if (past?.error) {
     said = 'Could not refresh, so this list may be old.';
   } else if (!entries.length) {
-    said = 'Nothing logged yet.';
+    said =
+      station.slot === LOCAL_SLOT
+        ? 'No songs or shows are kept for this one.'
+        : 'Nothing logged yet.';
   }
 
   const retry = Boolean(station && past?.error);

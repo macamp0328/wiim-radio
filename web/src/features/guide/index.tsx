@@ -17,7 +17,15 @@ import {
   useState,
 } from 'react';
 import type { GuideStation, Show, StationRow } from '../../api';
-import { dayLabel, deviceWord, hourLabel, sounds, useOnAir, useServerClock } from '../../api';
+import {
+  dayLabel,
+  deviceWord,
+  hourLabel,
+  LOCAL_SLOT,
+  sounds,
+  useOnAir,
+  useServerClock,
+} from '../../api';
 import { Key, PlayIcon, stationStyle } from '../../theme';
 import './guide.css';
 import { shortName } from '../keys/what';
@@ -81,13 +89,16 @@ export default function Guide({
   // Before the first answer the lineup gives the rows, so the grid is never empty and silent.
   const rows: GuideStation[] =
     guide.data?.stations ??
-    stations.map((s) => ({
-      slot: s.slot,
-      name: s.name,
-      state: guide.error ? 'failing' : 'waiting',
-      scraped: false,
-      shows: [],
-    }));
+    // (The local station has no schedule, so no row, #38.)
+    stations
+      .filter((s) => s.slot !== LOCAL_SLOT)
+      .map((s) => ({
+        slot: s.slot,
+        name: s.name,
+        state: guide.error ? 'failing' : 'waiting',
+        scraped: false,
+        shows: [],
+      }));
   const drawn = rows.map((row) => row.shows.filter((show) => placeShow(show, from, to)));
   /** The station of a row. None while the guide and the page have different lineups (#257). */
   const stationOf = (row: GuideStation): StationRow | undefined =>

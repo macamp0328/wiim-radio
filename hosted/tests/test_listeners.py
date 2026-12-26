@@ -183,6 +183,11 @@ class Totals(Pages):
         self.plays(A, 4 * 3600)
         self.assertEqual(self.totals(), {"plays#One FM": 1, "long#180": 1, "long#1800": 1, "long#7200": 1})
 
+    def test_the_local_npr_station_counts_under_one_name_that_says_no_place(self):
+        self.says(A, listeners.LOCAL)                  # no card is its own, so no row shows a count
+        self.assertEqual(self.counts(), {})
+        self.assertEqual(self.totals(), {"plays#Local NPR": 1})
+
     def test_a_change_of_station_is_the_same_play(self):
         self.says(A, 1)
         self.plays(A, 120)

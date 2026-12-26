@@ -3,7 +3,7 @@ import { sampleSet } from '../../api';
 import { type Home, hides, KEY_ROOM, layAtlas, naturalHeight, type Site } from './atlas';
 
 const SITES: Site[] = sampleSet('padded').now.stations.flatMap((s) =>
-  s.look ? [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon }] : [],
+  s.look ? [{ id: String(s.slot), lat: s.look.lat as number, lon: s.look.lon as number }] : [],
 );
 const HOMES: [string, Home][] = [
   ['nowhere known', null],

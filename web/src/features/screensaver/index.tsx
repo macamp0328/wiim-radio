@@ -257,7 +257,7 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
   const skyTime = pace?.at ?? deviceNow;
   const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
   const leaving = useLeaving(!inHand, turns);
-  const ring = ringStyle(focus?.look?.hue ?? null);
+  const ring = ringStyle(focus?.look?.white ? null : (focus?.look?.hue ?? null));
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.

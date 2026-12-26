@@ -11,19 +11,27 @@ import type { StationRow } from '../../api';
 const INK = '#2a1a2e';
 const CREAM = { face: '#fff8e6', side: '#b9a77f' };
 const LAMP = { lit: '#ff3b1f', dark: '#6a5560' };
+const WHITE = { face: '#ffffff', side: '#a9a29d' };
 
 /** As many pixels as a 16 px tab has on a sharp screen. */
 const SIZE = 32;
 
-/** The hue of the station that is heard; null for one with no look, undefined for silence. */
-export type Heard = number | null | undefined;
+/** The hue of the station that is heard, or `white` for the local one (#38), which has none; null
+ *  for one with no look, undefined for silence. */
+export type Heard = number | 'white' | null | undefined;
 
-export const heardHue = (st: StationRow | null): Heard => (st ? (st.look?.hue ?? null) : undefined);
+export const heardHue = (st: StationRow | null): Heard => {
+  if (!st) return undefined;
+  return st.look?.white ? 'white' : (st.look?.hue ?? null);
+};
 
 export function keyColours(hue: Heard): { face: string; side: string; lamp: string } {
-  const own = Number.isFinite(hue)
-    ? { face: `oklch(0.83 0.14 ${hue})`, side: `oklch(0.56 0.15 ${hue})` }
-    : CREAM;
+  const own =
+    hue === 'white'
+      ? WHITE
+      : Number.isFinite(hue)
+        ? { face: `oklch(0.83 0.14 ${hue})`, side: `oklch(0.56 0.15 ${hue})` }
+        : CREAM;
   return { ...own, lamp: hue === undefined ? LAMP.dark : LAMP.lit };
 }
 
