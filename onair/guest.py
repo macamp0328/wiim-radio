@@ -39,7 +39,7 @@ _refused: Dict[str, dict] = {}              # site -> {"until", "times", "code"}
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
-_on_trust: Set[str] = set()                 # jobs this function's first look goes on with because of our name
+_on_trust: Set[str] = set()                 # jobs this function goes on with because of our name, until one is answered (`answered`)
 _listener = ""                              # the name they all listen to a stream under (`listener`)
 
 
@@ -156,6 +156,12 @@ def _doubted(job: str) -> str:
     return f"{job}, not as {_listener}"
 
 
+def answered(job: str) -> None:
+    """A look at `job` came to its end. An advert after this one is the stream's own doing, and not our name's."""
+    with _lock:
+        _on_trust.discard(job)
+
+
 def now_known(job: str, seconds: float) -> None:
     """Our go at `job` is done, and the stream knows our name by it. For `seconds`, as long as that go counts, a hosted
     function that has just started need not leave the job alone (`resting`). Not while the name is in doubt (`rest`)."""
@@ -177,6 +183,7 @@ def rest(job: str, seconds: float, everyone: bool = False) -> None:
             if job in _on_trust:
                 _share(f"The {job}", lambda: store.put_off(_doubted(job), DOUBT))
                 print(f"The {job}: a new copy was not known by its name, so for a day new ones wait.", flush=True)
+                answered(job)
         slack = TABLE_SLACK
     with _lock:
         _resting[job] = time.monotonic() + seconds + slack
@@ -190,7 +197,6 @@ def resting(job: str) -> bool:
     another's go at it (`once`) still counts, unless that one had the station know us by name (`now_known`)."""
     with _lock:
         until = _resting.get(job)
-        _on_trust.discard(job)
     if until is None and _store:
         wait = _store.claimed_for(job)
         trust = bool(wait and _listener and _store.claimed_for(_known(job)))
