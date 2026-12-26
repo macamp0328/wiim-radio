@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v189 (26 Dec 2026): The little figures are on the public site
+
+- New: the gang of little figures now lives on the deck of the public site too, not only on the page at home. **Little
+  figures**, in More, turns them off (#277).
+
 ## v188 (26 Dec 2026): The Drop's numbered shows are shows
 
 - Fixed: a recorded show on The Drop 104.7 that says its episode number, such as "Lake Knight Radio EPISODE 10" by Denver DJ School, now appears as the show on air and stays out of the station's last songs (#410). One already in the list stays until newer songs push it out.
