@@ -224,10 +224,14 @@ describe('the stage', () => {
   it('does something unasked again and again, after a new wait each time', async () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0); // the stare, after the shortest wait
     const { at } = deck();
-    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    let stop = stage(at, { still: false, askAfterMs: 1e9 });
     const standing = () =>
       [...document.querySelectorAll<HTMLElement>('.fig')].every((f) => f.dataset.pose === 'stand');
-    await run(29_000);
+    await run(20_000);
+    // Built again, as after a scroll: the wait carries on and does not start over.
+    stop();
+    stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(9000);
     expect(standing()).toBe(false);
     await run(3000);
     expect(standing()).toBe(true);

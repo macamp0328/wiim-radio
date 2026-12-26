@@ -37,12 +37,11 @@ export interface StageOptions {
   /** Reduce motion: they stand and sit, and nothing moves. */
   still: boolean;
   askAfterMs?: number;
-  unaskedAfterMs?: number;
   count?: number;
 }
 
 export function stage(front: HTMLElement, options: StageOptions): () => void {
-  const { still, askAfterMs = ASK_AFTER_MS, unaskedAfterMs, count = CREW } = options;
+  const { still, askAfterMs = ASK_AFTER_MS, count = CREW } = options;
   const behind = document.createElement('div');
   behind.className = 'figures figures-behind';
   behind.setAttribute('aria-hidden', 'true');
@@ -245,8 +244,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   const unbidden = () => {
     if (still || !world.live()) return;
     const next = () =>
-      Date.now() +
-      (unaskedAfterMs ?? UNASKED_MIN_MS + Math.random() * (UNASKED_MAX_MS - UNASKED_MIN_MS));
+      Date.now() + UNASKED_MIN_MS + Math.random() * (UNASKED_MAX_MS - UNASKED_MIN_MS);
     unaskedAt ??= next();
     if (together || asking || Date.now() < unaskedAt) return;
     unaskedAt = next();
