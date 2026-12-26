@@ -647,6 +647,10 @@ The same page, where there is no house.
   like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are
   loitering". B is one who points at a station, and only a press on the key tunes; C is a small crew on the strip and the
   Last 10 key.
+- Asked for on 25 Dec 2026, drawn and not picked ([`npc.html`](drawings/277-stick-figures/README.md)): one of them as a
+  character with a mind of their own, a map of `z-index` layers, figures on the screensaver, and a character "a mix between
+  the little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are
+  doing anything or have a mind of their own". They stay On Air's own: nothing is copied from either film.
 
 ## How it is being built
 
