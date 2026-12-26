@@ -73,10 +73,12 @@ describe('the station story on the paper (#321)', () => {
     expect(more()).toBeNull();
   });
 
-  it('is not on the public site', async () => {
+  it('turns over on the public site too', async () => {
     await open('2', 'hosted');
-    expect(heading()).toHaveTextContent('WFMU 91.1: the last 10');
-    expect(more()).toBeNull();
+    fireEvent.click(more() as HTMLElement);
+    await settle();
+    expect(heading()).toHaveTextContent('About WFMU 91.1');
+    expect(screen.getByRole('link', { name: 'Give to WFMU' })).toBeInTheDocument();
   });
 
   it('names a station without its place on the dial', () => {
