@@ -189,3 +189,18 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798235507, "show": "", "seconds": 48, "right": 28}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798233165, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798233156, "seconds": 2389, "right": 2389}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798245097, "show": "", "seconds": 1626, "right": 1626}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798245106, "seconds": 9.9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798245098, "show": "", "seconds": 101, "right": 101}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798245200, "show": "", "seconds": 169, "right": 160, "counted": true, "stream": -10, "card": 7, "timed": -11}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798245484, "show": "The Afternoon Reverie With Mang-Yee", "seconds": 267, "right": 242, "counted": true, "stream": -10, "card": 22, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798245754, "show": "", "seconds": 228, "right": 194, "counted": true, "stream": -10, "card": 32, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798245987, "show": "The Afternoon Reverie With Mang-Yee", "seconds": 255, "right": 214, "counted": true, "stream": -10, "card": 39, "timed": 12}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798246242, "show": "", "seconds": 220, "right": 194, "counted": true, "stream": -10, "card": 24, "timed": -3}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798246462, "show": "", "seconds": 252, "right": 236, "counted": true, "stream": -10, "card": 14, "timed": -14}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798246716, "show": "", "seconds": 224, "right": 192, "counted": true, "stream": -10, "card": 30, "timed": 3}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798246954, "show": "The Afternoon Reverie With Mang-Yee", "seconds": 190, "right": 156, "counted": true, "stream": -10, "card": 32, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798247172, "show": "The Afternoon Reverie With Mang-Yee", "seconds": 171, "right": 156, "counted": true, "stream": -10, "card": 14, "timed": -4}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798247350, "show": "", "seconds": 146, "right": 118, "counted": true, "stream": -10, "card": 26, "timed": -1}
+{"station": "The Drop 104.7", "kind": "ahead", "at": 1798245106, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798245096, "seconds": 2389, "right": 619}
