@@ -998,9 +998,10 @@
     grid-area: top;
   }
 
+  /* The lamp stands at the column's end, as on every key, and clear of the words when its glow is on */
   .keys-tray[data-size="small"] .keys-local .stkey-where {
     grid-area: where;
-    justify-content: flex-start;
+    gap: 8px;
   }
 
   .keys-tray[data-size="small"] .keys-local .stkey-show {
