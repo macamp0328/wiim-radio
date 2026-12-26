@@ -41,13 +41,13 @@ best found there.
 
 - **Show names and hours**, from the calendar for December 2026. Festivals and birthdays replace them.
 - **The jazz share**, a 2022 figure.
-- **Open wkcr.org by hand** before publishing, and add its giving page.
+- **Open wkcr.org by hand:** still not done, and the piece has no giving link (#173). It has been on the public site since 26 Dec 2026.
 
 ## Sources
 
 All read on 25 Dec 2026. **WKCR's own sites refuse automated readers and were not opened, and Columbia
-College's site answered 403**, so nothing was done to get round either. Check the piece against the
-station's own history by hand.
+College's site answered 403**, so nothing was done to get round either. The piece is still unchecked against the
+station's own history: by hand.
 
 | Fact | Source |
 | --- | --- |
