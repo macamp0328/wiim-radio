@@ -433,6 +433,10 @@ try {
       await tab.send('Page.addScriptToEvaluateOnNewDocument', {
         source: `window.__clockOffset = ${CLOCK_OFFSET_MS};
           if (location.hostname.startsWith('bigkeys')) localStorage.setItem('key-size', 'big');
+          // The little figures (#277) walk about, so a page with them on never comes to rest. They are
+          // off everywhere but More, where their row's words are measured; no figure is on that screen.
+          if (location.hash === '#/more') localStorage.removeItem('figures');
+          else localStorage.setItem('figures', 'off');
           ${inPage}`,
       });
       if (phone) {

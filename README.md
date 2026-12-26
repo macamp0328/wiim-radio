@@ -77,7 +77,15 @@ The front is a deck, like a portable radio:
   stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
-  **Open the status page**, **Saved songs**, **Bigger keys and text** and **Button sounds**.
+  **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
+  **Little figures**.
+- **Little figures**: a few small stick figures live on the deck, on the page at home only for now.
+  Two wander along the tops of the station keys, one sits on the strip and waves when the song
+  changes, and now and then (at most once a day, a few seconds after you arrive, while something
+  plays) one jumps on a station this device has never played and points at it. Tapping them only
+  makes them point again; a press on the key is what tunes. The rest let your finger straight
+  through. With nothing playing they sit still, with "reduce motion" on they never move, and they are
+  not there with bigger keys or on a phone on its side. **Little figures**, in More, turns them off.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the

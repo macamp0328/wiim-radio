@@ -1,14 +1,24 @@
 # Little stick figures that live on the deck (#277)
 
-> **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026), then asked for them to become
-> characters: one with a mind of their own, a map with layers, more actions, the screensaver too, and a gang "mix between
-> the little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are
-> doing anything or have a mind of their own". That is drawn in [`npc.html`](npc.html), **not picked yet**, and nothing
-> is on the site.
+> **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026). A calm version of it ("Go:
+> fewer figures, Mac page first") is **built and on the Mac's page**, not on the public site until he has tried it. He also
+> asked for them to become characters: one with a mind of their own, a map with layers, more actions, the screensaver
+> too, and a gang "mix between the little aliens from toy story and minions", "silly little things that bring joy, and
+> make folks wonder if they are doing anything or have a mind of their own". That gang is drawn in
+> [`npc.html`](npc.html) and is **picked for the deck**, to be built next on top of the calm version, with the unasked
+> things together about once a visit. The screensaver and the TV wait for a later round.
 >
 > Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch a page, open it from a checkout in a
 > browser: GitHub shows only its code. Both are the real page on sample songs and play nothing. [`page.html`](page.html)
 > is the mix he picked (its switch also shows A, B and C by themselves).
+
+## What was built
+
+<img src="img/10-built-phone.webp" width="260" alt="The built page on a phone: two loiterers, one sitting on the strip and the asker jumping on a station key."> <img src="img/11-built-desktop.webp" width="520" alt="The built page on a desktop.">
+
+It differs from `page.html`: two loiterers and not four; only the sitter of the crew; a tap on the sitter does nothing of its
+own (the strip behind takes it); the figures are gone with bigger keys and on a phone on its side. **Little figures** in
+More turns them off.
 
 ## The gang (`npc.html`)
 

@@ -145,6 +145,8 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
       data-stop={covered ? keys : undefined}
     >
       <Deck lock={lock} covered={covered} />
+      {/* The little figures (#277): a layer of their own, which decides by itself whether to be there. */}
+      <features.figures />
       <features.auth lock={lock} />
       {wide ? (
         <aside

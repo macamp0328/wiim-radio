@@ -72,6 +72,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `screensaver` | Screensaver | #82 |
 | `wide` | Wide screens | #83 |
 | `auth` | The lock of the hosted site | #93 |
+| `figures` | Little figures on the deck | #277 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a
@@ -143,6 +144,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Sheet | `#/last10`, `#/last10/<slot>` lie over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Column | wide layout only (900 px and up, or a phone on its side from 560 px): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is three hours of the Guide (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead (as does `#/map` under 700 px wide), and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
+| Little figures | a layer over the deck, only the asker takes a tap | `features/figures` default (#277). It decides by itself whether to be there; its drawing code is a chunk of its own (`Stage.tsx`). `shown.ts` is the switch for the public site, `FiguresRow` the row in More. It reads the deck as drawn and changes nothing in it |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 Whatever covers the deck gets the same Stop key over it (`CornerStop`, `features/bottom-keys`,

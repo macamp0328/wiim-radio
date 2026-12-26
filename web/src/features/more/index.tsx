@@ -11,6 +11,7 @@ import {
   Panel,
   StatusIcon,
 } from '../../theme';
+import { FiguresRow } from '../figures';
 import { SizeRow } from '../keys';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import { CastRow } from './CastRow';
@@ -84,6 +85,7 @@ export default function More() {
       />
       <SizeRow />
       <SoundsRow />
+      <FiguresRow />
       {publicSite ? (
         <LinkRow
           icon={<StatusIcon size={24} />}
