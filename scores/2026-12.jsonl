@@ -222,3 +222,16 @@
 {"station": "WKCR 89.9", "kind": "song", "at": 1798266000, "show": "", "seconds": 2394, "right": 0}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798266007, "seconds": 3.3}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798266001, "seconds": 2387, "right": 2387}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798276399, "show": "", "seconds": 64, "right": 64}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798276466, "show": "Poonam Furmah", "seconds": 286, "right": 282, "counted": true, "stream": -32, "source": 51, "gap": -22, "card": 1, "timed": -9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798276753, "show": "Poonam Furmah", "seconds": 354, "right": 338, "counted": true, "stream": -32, "source": 124, "gap": -15, "card": 14, "timed": 4}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798277107, "show": "Poonam Furmah", "seconds": 184, "right": 162, "counted": true, "stream": -32, "source": 70, "gap": -20, "card": 20, "timed": 10}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798277291, "show": "Poonam Furmah", "seconds": 199, "right": 180, "counted": true, "stream": -32, "source": 126, "gap": -80, "card": 16, "timed": 6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798277491, "show": "Poonam Furmah", "seconds": 362, "right": 362, "counted": true, "stream": -32, "source": 106, "gap": -79, "card": -4, "timed": -14}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798277853, "show": "Poonam Furmah", "seconds": 195, "right": 160, "counted": true, "stream": -32, "source": 164, "gap": -88, "card": 34, "timed": 14}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798278048, "show": "Poonam Furmah", "seconds": 184, "right": 164, "counted": true, "stream": -32, "source": 209, "gap": -148, "card": 19, "timed": -1}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798278233, "show": "Poonam Furmah", "seconds": 231, "right": 216, "counted": true, "stream": -32, "source": 204, "gap": -147, "card": 14, "timed": -6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798278465, "show": "Poonam Furmah", "seconds": 192, "right": 168, "counted": true, "stream": -32, "source": 212, "gap": -155, "card": 22, "timed": 2}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798278658, "show": "Poonam Furmah", "seconds": 138, "right": 128, "counted": true, "stream": -32, "card": 9, "timed": -11}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798276406, "seconds": 32.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798276399, "seconds": 2387, "right": 2387}
