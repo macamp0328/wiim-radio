@@ -147,6 +147,17 @@ class IcyTests(unittest.TestCase):
                 ("Some Song-Jones", {"title": "Some Song", "artist": "Jones"})):
             self.assertEqual(np.parse_icy(text, "title-hyphen-artist"), expected, text)
 
+    def test_a_show_told_by_its_episode_s_number(self):
+        """The first is what The Drop's stream said at 09:18 Eastern on 26 Dec 2026; the rest are made up."""
+        for text, expected in (
+                ("Lake Knight Radio EPISODE 10-Denver DJ School", {"show": "Lake Knight Radio EPISODE 10 with Denver DJ School"}),
+                ("The Late Show, Episode #3 - Somebody New", {"show": "The Late Show, Episode #3 with Somebody New"}),
+                ("Episode 1-Some Artist", {"title": "Episode 1", "artist": "Some Artist"}),
+                ("Radio Radio-Elvis Costello", {"title": "Radio Radio", "artist": "Elvis Costello"}),
+                ("Video Killed the Radio Star-The Buggles", {"title": "Video Killed the Radio Star", "artist": "The Buggles"}),
+                ("Radio Episode 2 (Reprise)-Some Artist", {"title": "Radio Episode 2 (Reprise)", "artist": "Some Artist"})):
+            self.assertEqual(np.parse_current_stream(text), expected, text)
+
     def test_a_stream_s_picture_goes_with_a_song_alone(self):
         st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
                      traits={"stream_text_order": "title-hyphen-artist", "art_first": "lookup"})
