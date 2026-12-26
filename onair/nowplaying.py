@@ -268,10 +268,18 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
     return {"artist": parts[0], "title": " - ".join(parts[1:])}
 
 
+def _stream_line(st: Station, text: str) -> Info:
+    """What a stream's title says, as `parse_icy` reads it. A line with more than one hyphen and none to tell
+    title from artist is cut where Apple knows the song."""
+    order = st.trait("stream_text_order")
+    info = parse_icy(text, order)
+    return cut_where_known(info) if order == "title-hyphen-artist" else info
+
+
 def fetch_icy(st: Station) -> Info:
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
         text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
-    info = parse_icy(text, st.trait("stream_text_order"))
+    info = _stream_line(st, text)
     if not info.get("artist"):      # a show or a break: what stands beside it is not a song's
         return info
     length = parse_icy_length(beside) if st.trait("timing") == "length_only" else {}
@@ -442,7 +450,8 @@ _SHOW_EPISODE = re.compile(r"(.*\b(?:radio|show|podcast)\b.*\bepisode\s*#?\s*\d+
 
 def parse_current_stream(text: str) -> Info:
     """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
-    hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
+    hyphen ("Anti-Hero-Taylor Swift") nothing in the text says where to cut, so it stays whole here
+    (`cut_where_known` asks Apple). With nothing on
     one side ("The Current-") it is the station naming itself, not a song. A show named with its host,
     with a blurb about it or with its episode's number, is a show."""
     info = parse_icy(text)
@@ -734,6 +743,54 @@ def _letters(text: str) -> list:
     return re.findall(r"\w+", "".join(c for c in text if not unicodedata.combining(c)))
 
 
+# A line such as "Anti-Hero-Taylor Swift" or "You-Lucy Pearl/Q-Tip/Snoop Dogg" (The Drop, 26 Dec 2026) has a hyphen
+# in a name, so each way of cutting it is put to Apple (#463).
+MOST_HYPHENS = 4        # one lookup each, of 4 s at most: a line with more stays whole, and a round keeps its time
+_CUTS: Dict[str, Optional[Tuple[str, str]]] = {}      # each such line: its title and artist, None where Apple knows neither
+
+
+def names_song(data: dict, artist: str, title: str) -> bool:
+    """Does a search result have this whole title, by an artist whose first word is in `artist`? The first
+    word, so that the end of a name cut in two ("Ne-Yo") does not pass for the artist."""
+    ours, wanted = set(words(artist)), _song(title)
+    for r in data.get("results") or []:
+        theirs = words(r.get("artistName") or "")
+        if wanted and theirs and theirs[0] in ours and _song(r.get("trackName") or "") == wanted:
+            return True
+    return False
+
+
+def cut_where_known(info: Info) -> Info:
+    """A title with two hyphens or more, cut into title and artist where one way of cutting it is a song Apple
+    knows, the longest title first ("Anti-Hero" before "Anti"). It stays whole where Apple knows neither, or
+    cannot be asked just now. A line is asked about once: the answer is remembered."""
+    line = str(info.get("title") or "")
+    if info.get("artist") or not 2 <= line.count("-") <= MOST_HYPHENS or "://" in line:
+        return info
+    with _LENGTHS_LOCK:
+        cut = _CUTS.get(line, _MISSING)
+    if cut is _MISSING:
+        cut = None
+        for at in [i for i, c in enumerate(line) if c == "-"][::-1]:
+            title, artist = line[:at].strip(), line[at + 1:].strip()
+            if not title or not artist:
+                continue
+            query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 5})
+            try:
+                data = http_json("https://itunes.apple.com/search?" + query, timeout=4)
+                known = names_song(data, artist, title)
+            except Exception:
+                return info     # not an answer, so nothing is remembered: the next look asks again
+            if known:
+                cut = title, artist
+                break
+        with _LENGTHS_LOCK:
+            if len(_CUTS) > 500:
+                _CUTS.clear()
+            _CUTS[line] = cut
+    return {**info, "title": cut[0], "artist": cut[1]} if cut else info
+
+
 def song_genre(artist: str, title: str) -> str:
     """The genre seen when this song's length was looked up. It never asks Apple by itself."""
     with _LENGTHS_LOCK:
@@ -847,7 +904,7 @@ def same_song(a: Info, b: Info) -> bool:
 
 def parse_stream_song(st: Station, text: str) -> Info:
     """The song a stream's title names, or {}: a show, a break, a web address or the station naming itself."""
-    info = parse_icy(visible(text), st.trait("stream_text_order"))
+    info = _stream_line(st, visible(text))
     title, artist = info.get("title"), info.get("artist")
     if not title or not artist or "://" in text or set(words(artist)) <= set(words(st.name)):
         return {}
