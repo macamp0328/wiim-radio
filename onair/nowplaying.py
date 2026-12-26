@@ -278,6 +278,17 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
     return {"artist": parts[0], "title": " - ".join(parts[1:])}
 
 
+def show_by_host(st: Station, text: str) -> str:
+    """The show, where a "Title-Artist" line is by one of the station's `show_hosts`; else ""."""
+    if st.trait("stream_text_order") != "title-hyphen-artist":
+        return ""
+    line, _, by = text.rpartition("-")
+    for host, show in st.trait("show_hosts"):
+        if line.strip() and by.strip().casefold() == host.casefold():
+            return f"{show} with {host}"
+    return ""
+
+
 def _stream_line(st: Station, text: str) -> Info:
     """What a stream's title says, as `parse_icy` reads it. A line by one of the station's `show_hosts` is
     that host's show. A line with more than one hyphen and none to tell title from artist is cut where Apple
@@ -286,12 +297,8 @@ def _stream_line(st: Station, text: str) -> Info:
     info = parse_icy(text, order)
     if order != "title-hyphen-artist":
         return info
-    if "title" in info:
-        line, _, by = text.rpartition("-")
-        for host, show in st.trait("show_hosts"):
-            if line.strip() and by.strip().casefold() == host.casefold():
-                return {"show": f"{show} with {host}"}
-    return cut_where_known(info)
+    show = show_by_host(st, text) if "title" in info else ""
+    return {"show": show} if show else cut_where_known(info)
 
 
 def fetch_icy(st: Station) -> Info:

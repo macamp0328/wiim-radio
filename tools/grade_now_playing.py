@@ -310,7 +310,7 @@ def stream_song(st: Station, text: str, shows: List[set]) -> Optional[dict]:
     that says "Song by Artist" is read so whatever the station's order, and The Current's is cut as
     On Air cuts it, but that a line with two hyphens or more stays whole here: nobody asks Apple. A station naming itself or its web site ("Listen at kutx.org - https://...") is
     not a song."""
-    if "http" in text or "www." in text.lower():
+    if "http" in text or "www." in text.lower() or nowplaying.show_by_host(st, text):
         return None
     if st.feed == "current":
         info = nowplaying.parse_current_stream(text)

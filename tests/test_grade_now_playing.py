@@ -91,6 +91,7 @@ class Reading(unittest.TestCase):
         self.assertIsNone(g.stream_song(named("KUTX"), "You are Listening to", []))
         self.assertIsNone(g.stream_song(named("KEXP"), "Mike Ramos - The Afternoon Show",
                                         [g.words("The Afternoon Show with Larry")]))
+        self.assertIsNone(g.stream_song(named("The Drop 104.7"), "Super Soni*Dos-La Molly", []))     # #481
 
     def test_each_way_of_writing_a_song_is_read(self):
         self.assertEqual(g.stream_song(named("The Current"), "Sad World-Mavis Staples", []),
