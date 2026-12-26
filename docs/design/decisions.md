@@ -686,6 +686,20 @@ The same page, where there is no house.
   deck is still, one after another. One that is called off in the air drops to the nearest ledge.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
 
+## 20. Your local NPR station (#38)
+
+- Of three drawings ([`drawings/38-local-npr/`](drawings/38-local-npr/README.md)) Miles picked **A, the foot key**
+  (26 Dec 2026): "I like the idea of just adding a new and special station key, that is dynamic to the listener's
+  location. It would be the last station key added at the bottom of the list."
+- On its size, the same day: "for now, perhaps we can do one local station per DMA? Or just by state? Trying to put some
+  constraints on the idea so it doesn't creep the scope too much."
+- Settled before (19 Dec 2026): one local NPR station, not a list to choose from.
+- Not his words, recommended to him and his to change: **one station for each state and DC**, named for the state ("NPR
+  for Colorado") since it may be far from the listener, with its own city on the card; the key is **white** (no station
+  colour, since nobody picked the station); where the station is already a key nothing changes; it is on the public site
+  only; and the stations come from a list of On Air's own, not from NPR's finder: the finder still answers, but `api.npr.org/robots.txt` says `Disallow: /` to every program,
+  and we choose to honour it.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
