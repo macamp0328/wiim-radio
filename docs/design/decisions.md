@@ -643,14 +643,24 @@ The same page, where there is no house.
 
 ## 19. Stick figures on the deck (#277)
 
-- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), not built yet: "I
+- Picked on 25 Dec 2026 from three drawn ideas ([the drawings](drawings/277-stick-figures/README.md)), "I
   like the mix of B and C. But I also want others just walking around randomly, as if its a platformer and they are
   loitering". B is one who points at a station, and only a press on the key tunes; C is a small crew on the strip and the
   Last 10 key.
-- Asked for on 25 Dec 2026, drawn and not picked ([`npc.html`](drawings/277-stick-figures/README.md)): one of them as a
-  character with a mind of their own, a map of `z-index` layers, figures on the screensaver, and a character "a mix between
-  the little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are
-  doing anything or have a mind of their own". They stay On Air's own: nothing is copied from either film.
+- Then, the same day, asked how many to build: "Go: fewer figures, Mac page first". So it is the asker, one of the crew
+  (the sitter) and two loiterers, on the Mac's page only, with a switch in More, for him to try on his phone at home
+  before it goes to the public site (`features/figures/shown.ts`). Built that way. The two who jumped on the Last 10
+  key were left out: the bottom keys are the busiest place on the deck, and the one on the strip still has something to
+  do (it waves when the song changes).
+- A chosen exception to the 40 px tap rule: the asker takes a tap in a box of 22 by 28 px, its drawn body. It is not a
+  control (a tap only makes it point again), and every pixel more would be a pixel of the key above, which it stands over.
+- Asked for on 25 Dec 2026 and drawn in [`npc.html`](drawings/277-stick-figures/README.md): one of them as a character
+  with a mind of their own, a map of `z-index` layers, figures on the screensaver, and a character "a mix between the
+  little aliens from toy story and minions", "silly little things that bring joy, and make folks wonder if they are doing
+  anything or have a mind of their own". They stay On Air's own: nothing is copied from either film.
+- Picked the same day: "build the gang on the deck", to be built next, on top of the calm version and on the Mac's page
+  first. The things they do together unasked (the stare, the count-in, the tower) come about once a visit; turning to look
+  when the station changes always happens. The screensaver and the TV wait for a later round.
 
 ## How it is being built
 
