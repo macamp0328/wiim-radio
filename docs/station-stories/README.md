@@ -1,9 +1,9 @@
 # Station stories: the "about this station" pieces (#321)
 
 Written for two people: one working out which station to try, and one who already likes what they hear
-and wants to know who is behind it. **The pieces are on the Mac's page only**, while Miles reads them
-(`storiesShown` in `web/src/stories/index.ts` is the one switch). On the page a station with a story
-has its line to choose by above its Last 10, and touching it turns the paper over.
+and wants to know who is behind it. **The pieces are on the Mac's page and the public site** (Miles
+read all 18 and said to publish them, 26 Dec 2026). On the page a station with a story has its line to
+choose by above its Last 10, and touching it turns the paper over.
 
 The page keeps its own copy: the story in `web/src/stories/<station>.ts`, its line in
 `web/src/stories/lines.ts`. Whoever refreshes a stale host or hour changes both the page's copy and
@@ -32,9 +32,28 @@ the file here.
 
 Where they appear was picked from these sketches (A): [`docs/design/drawings/321-station-stories/`](../design/drawings/321-station-stories/README.md).
 
-**Read these by hand before they go public.** The thinnest, or the ones resting on least that is the
-station's own: WFMT and WKCR (their sites refuse automated readers), The Drop (its site turns AI
-programs away) and Dave FM (little is written about it). Each file says what was left out.
+**The thinnest pieces,** or the ones resting on least that is the station's own: WFMT and WKCR (their
+sites refuse automated readers), The Drop (its site turns AI programs away) and Dave FM (little is
+written about it). Each file says what was left out.
+
+## The links, last opened 26 Dec 2026
+
+Each link in the 18 stories was opened once by the tool that reads pages for us, and a redirect
+followed once. None was missing (no 404 and no unknown address). These could not be seen to lead where
+they say, so open them by hand:
+
+| Link | What happened |
+| --- | --- |
+| WWOZ, <https://www.wwoz.org> and <https://www.wwoz.org/donate/> | wwoz.org refuses the tool (403 on its about page), so neither was seen |
+| WFMT, <https://www.wfmt.com> | Refused (403) |
+| WKCR, <https://www.wkcr.org> | Sends on to `cc-seas.columbia.edu/wkcr/`, which refused (403) |
+| WMSE giving, <https://wmse.org/give> | Sends on to a form at `wmse.secureallegiance.com`, which refused (403) |
+| WYEP giving, <https://www.wyep.org/donate> | Sends on to a form at `wyep.secureallegiance.com`, which refused (403) |
+| WXPN giving, <https://xpn.org/donate> | Sends on to `giving.xpn.org`, which showed the tool only "Welcome to LWC Communities!" |
+| WFMU giving, <https://pledge.wfmu.org/donate> | The address WFMU's own buttons use, but the tool saw only a "Thanks!" screen and no form |
+
+KXLU's <https://kxlu.com/donate/> is its own page, a shop in which the gift is one item ("Monetary
+Donations", on a Loyola Marymount University store).
 
 ## How a piece is made
 

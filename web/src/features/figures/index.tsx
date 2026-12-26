@@ -7,7 +7,6 @@ import { useMediaQuery } from '../../theme';
 import { useKeySize } from '../keys/size';
 import { notePlayed } from './memory';
 import { useFigures } from './setting';
-import { figuresShown } from './shown';
 
 export { FiguresRow } from './FiguresRow';
 
@@ -17,7 +16,7 @@ const Stage = lazy(() => import('./Stage'));
 export const ON_ITS_SIDE = '(min-width: 560px) and (max-height: 480px)';
 
 export default function Figures() {
-  const { publicSite, ready, locked, stations } = useOnAir();
+  const { ready, locked, stations } = useOnAir();
   const on = useFigures();
   const route = useHashRoute();
   const side = useMediaQuery(ON_ITS_SIDE);
@@ -30,8 +29,7 @@ export default function Figures() {
     if (sounding) notePlayed(sounding);
   }, [sounding]);
 
-  const there =
-    figuresShown(publicSite) && on && ready && !locked && !side && !big && route.name === 'deck';
+  const there = on && ready && !locked && !side && !big && route.name === 'deck';
   return there ? (
     <Suspense fallback={null}>
       <Stage />
