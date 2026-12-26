@@ -116,6 +116,37 @@ const clean = (seen, where, ...parts) => {
   same(!found.length, `${where}: ${found.join('; ')}`);
 };
 
+/**
+ * What a motion can leave behind: an animation from script that still runs or holds, a copy laid on
+ * the page, an inline style that moves or hides. The little figures are never done, so not theirs.
+ */
+const strewn = (tab) =>
+  tab.evaluate(`(() => {
+    const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((c) => '.' + c).join('');
+    const theirs = (el) => el.closest('[class^="fig"], [class*=" fig"]');
+    const left = document.getAnimations()
+      .filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition))
+      .map((a) => a.effect?.target).filter((el) => el && !theirs(el)).map((el) => 'an animation on ' + name(el));
+    for (const el of document.body.children) left.push('a copy, ' + name(el));
+    for (const el of document.querySelectorAll('[style]')) {
+      if (theirs(el)) continue;
+      const own = ['transform', 'translate', 'rotate', 'scale', 'opacity', 'visibility', 'will-change'].filter((p) => el.style.getPropertyValue(p));
+      if (own.length) left.push('a style (' + own.join(', ') + ') on ' + name(el));
+    }
+    return left;
+  })()`);
+
+/** Nothing is on the page now that was not there `before`, which is what `strewn` said then. */
+async function tidy(tab, before) {
+  const was = [...before];
+  const left = (await strewn(tab)).filter((one) => {
+    const known = was.indexOf(one);
+    if (known >= 0) was.splice(known, 1);
+    return known < 0;
+  });
+  same(!left.length, `left behind: ${left.join('; ')}`);
+}
+
 const settled = (tab) =>
   until(
     tab,
@@ -152,6 +183,7 @@ const SCENES = {
   'Last 10 keeps its height all the way home': at(upright, async (size) => {
     const tab = await open(size);
     const press = finger(tab);
+    const before = await strewn(tab);
     const key = await spot(tab, '.bk-last10');
     await press.down(...key);
     await press.up(...key);
@@ -165,6 +197,8 @@ const SCENES = {
     const tall = [...new Set(seen.flatMap((f) => f.parts['.sheet']?.tall ?? []))];
     same(tall.length === 1, `it was ${tall.join(', then ')} px tall`);
     clean(seen, 'the deck under it', '.strip', '.shell-light', '.keys-grid');
+    await wait(300);
+    await tidy(tab, before);
   }),
 
   'the unlocked panel is off the page before it goes': async (size) => {
@@ -183,6 +217,7 @@ const SCENES = {
   // Miles, 26 Dec 2026: "Hold, then say so".
   'a hiccup moves nothing, a long one dims the light and says so': async (size) => {
     const tab = await onAir(size);
+    const before = await strewn(tab);
     await watch(tab, ...DECK, '.tune');
     await tab.evaluate(`window.__audio.say('waiting')`);
     await wait(1500);
@@ -212,6 +247,7 @@ const SCENES = {
       back.every((f) => f.strip === 'playing'),
       'it tuned when the sound came back',
     );
+    await tidy(tab, before);
   },
 
   'Stop in the middle of tuning: the dial goes, and nothing blinks': async (size) => {
@@ -233,6 +269,7 @@ const SCENES = {
     await tab.evaluate('window.__startMs = 60000');
     const [key] = await others(tab);
     await click(tab, key);
+    const before = await strewn(tab);
     await wait(2300); // the sign is nearly up, and the key has shivered all along
     await tab.evaluate(`(() => {
       const [tube, key] = ['.light-tube', ${JSON.stringify(key)}].map((s) => document.querySelector(s));
@@ -250,6 +287,7 @@ const SCENES = {
     same(going[0][0] > 0.3, 'the light had not come on, so this says nothing');
     same(step(0) < 0.3, `the light went by ${step(0).toFixed(2)} in one frame`);
     same(step(1) < 0.6, `the key turned ${step(1).toFixed(2)} degrees in one frame`);
+    await tidy(tab, before);
   },
 
   'a second and a third key: the card stays and the needle turns round': async (size) => {
@@ -284,7 +322,7 @@ const SCENES = {
     same(seen[up]?.strip === 'stopped', 'Stop came up while the station was still on');
   },
 
-  'the check finds a jump, a blink and nothing else': at(
+  'the check finds a jump, a blink, what is left behind, and nothing else': at(
     ({ w }) => w === 390,
     async (size) => {
       const tab = await open(size);
@@ -294,6 +332,8 @@ const SCENES = {
         box.style.cssText = 'position:fixed;left:0;top:0;width:40px;height:40px;background:#000;z-index:99';
         document.body.append(box);
       })()`);
+      const before = await strewn(tab);
+      await tidy(tab, before);
       const run = async (script) => {
         await watch(tab, '#probe');
         await tab.evaluate(`(() => { const el = document.getElementById('probe'); ${script} })()`);
@@ -304,9 +344,22 @@ const SCENES = {
         `el.animate({ translate: ['0 0', '0 300px'], opacity: [1, 0.3] }, { duration: 200, easing: 'ease-out', fill: 'forwards' })`,
       );
       same(!quiet.length, `it calls a fast move a fault: ${quiet}`);
-      const jump = await run(
-        `el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = 1; el.style.translate = '0 40px'`,
+      const missed = async (script) => {
+        await tab.evaluate(`(() => { const el = document.getElementById('probe'); ${script} })()`);
+        return tidy(tab, before).then(
+          () => true,
+          () => false,
+        );
+      };
+      const cancel = 'el.getAnimations().forEach((a) => a.cancel());';
+      same(!(await missed('')), 'it did not find an animation that still holds');
+      same(await missed(cancel), 'it finds something where nothing is');
+      same(!(await missed(`el.style.scale = '1.1'`)), 'it did not find a style left behind');
+      same(
+        !(await missed(`el.style.scale = ''; document.body.append(document.createElement('b'))`)),
+        'it did not find a copy left behind',
       );
+      const jump = await run(`${cancel} el.style.opacity = 1; el.style.translate = '0 40px'`);
       same(/jumped/.test(jump), 'it did not find a jump');
       const blink = await run('el.remove()');
       same(/gone in one frame/.test(blink), 'it did not find a blink');
