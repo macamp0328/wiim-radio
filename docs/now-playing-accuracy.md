@@ -136,6 +136,22 @@ Gains are expected, not measured. Each is a choice for Miles.
   its stream and the Mac did. Every deploy replaced the poller, because the commit was written in its code: also the
   four between 10:48 and 11:12 that morning, which changed only the page. It now has a bundle of its own and is
   replaced only when its own code changes. A change to `onair/` can still cost up to half an hour.
+- **WNXP, the whole cause, 26 Dec 2026.** It is a replaced poller each time, whoever replaces it. The stream knows a listener by
+  its address and `User-Agent`, and a new copy of the poller has a new address. If the last advert was under half an hour
+  ago, the new copy waits for the rest of that half hour before it connects.
+  - *Both runs in the running score fit.* AWS had a new poller at 10:19, 10:30, 10:38 and 10:50 on 24 Dec: no songs until
+    10:44, songs until the 10:50 one, none after. On 25 Dec it had one at 13:26, 13:28 and 13:30: none from 13:30 (the last
+    song's five minutes) to 13:51. Played again in `hosted/tests/test_adverts.py`, those times give the same zeros. Both
+    runs were before 13:57 that day, when the poller got its own bundle, so the 29% says nothing about the time since.
+  - *AWS replaces it by itself too.* Songs came back at 13:51, so the half hour had begun at about 13:20: an advert was sat through
+    then, two hours after the last deploy. AWS says it ends every copy
+    [after a few hours](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html), however busy. Alone that
+    costs one advert and no song. With a deploy in the half hour after it, it costs the rest of that half hour. That an advert
+    was met is worked out from the times: the hosted logs were not read.
+  - *26 Dec, 09:09 to 09:13, was not this.* The public site was right and the Mac wrong. The stream still named "Idioteque", first
+    seen at 08:57, all through the NPR Music Hour, which names no songs. The Mac's dashboard restarted at 09:09:01 and took it for a
+    new song ([#458](https://github.com/macamp0328/wiim-radio/issues/458)). That release left the poller running, as its deploy log says.
+@@RESULT@@
 - **WXPN is not settled: its sound does not run a fixed time behind its feed.** A song was heard 159 to 160 s after
   the feed's start time on 23 Dec (10 songs, 16:55 to 17:36 Eastern) and 32 to 33 s after on 24 Dec (6 songs, 09:26 to
   10:02). Nothing in the feed says which it is. With the 40 s in its `delay`, its card came about a minute early on

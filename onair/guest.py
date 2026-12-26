@@ -38,6 +38,7 @@ _refused: Dict[str, dict] = {}              # site -> {"until", "times", "code"}
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
+_listener = ""                              # the name they all listen to a stream under (`listener`)
 
 
 def _share(what: str, write: Callable[[], Any]) -> None:
@@ -139,13 +140,33 @@ def once(job: str, every: float) -> bool:
     return False
 
 
+def listener() -> str:
+    """The name to give a stream that asks who is listening. All instances of the hosted poller are one listener,
+    whatever address AWS gives them. "" on the Mac, whose address stays the same."""
+    return _listener
+
+
+def _known(job: str) -> str:
+    return f"{job}, as {_listener}"
+
+
+def now_known(job: str, seconds: float) -> None:
+    """Our go at `job` is done, and the stream knows our name by it. For `seconds`, as long as that go counts, a hosted
+    function that has just started need not leave the job alone (`resting`)."""
+    store = _store
+    if store and _listener:
+        _share(f"The {job}", lambda: store.put_off(_known(job), seconds))
+
+
 def rest(job: str, seconds: float, everyone: bool = False) -> None:
     """Leave `job` alone for a while. `everyone` has the hosted functions that start in that time leave
-    it alone too, and then ours ends a little after theirs: the table counts in whole seconds, and
+    it alone too, our name or not, and then ours ends a little after theirs: the table counts in whole seconds, and
     whoever comes back while it still says no is refused (`once`)."""
     store, slack = _store, 0
     if everyone and store:
         _share(f"The {job}", lambda: store.put_off(job, seconds))
+        if _listener:
+            _share(f"The {job}", lambda: store.put_off(_known(job), -TABLE_SLACK))      # it did not know us after all
         slack = TABLE_SLACK
     with _lock:
         _resting[job] = time.monotonic() + seconds + slack
@@ -154,13 +175,14 @@ def rest(job: str, seconds: float, everyone: bool = False) -> None:
 
 
 def resting(job: str) -> bool:
-    """Is `job` being left alone? A hosted function that has just started knows nothing, and to the
-    station it is somebody new. So it asks the table first, and leaves the job alone for as long as
-    another's go at it (`once`) still counts."""
+    """Is `job` being left alone? A hosted function that has just started knows nothing, and by its address it is
+    somebody new to the station. So it asks the table first, and leaves the job alone for as long as
+    another's go at it (`once`) still counts, unless that one had the station know us by name (`now_known`)."""
     with _lock:
         until = _resting.get(job)
     if until is None and _store:
-        rest(job, _store.claimed_for(job))
+        wait = _store.claimed_for(job)
+        rest(job, 0 if wait and _listener and _store.claimed_for(_known(job)) else wait)
         with _lock:
             until = _resting[job]
     return until is not None and time.monotonic() < until
@@ -192,16 +214,16 @@ def visit(site: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def kept_in(store: Optional[Any]) -> Iterator[None]:
+def kept_in(store: Optional[Any], listener: str = "") -> Iterator[None]:
     """For the hosted functions: go by the refusals in `store` and add to them, and take turns at a
-    site with any other function that is running."""
-    global _store
+    site with any other function that is running. `listener` is the name to listen to streams under."""
+    global _store, _listener
     kept = store.refusals()
     with _lock:
         _refused.clear()
         _refused.update(kept)
-    _store = store
+    _store, _listener = store, listener
     try:
         yield
     finally:
-        _store = None
+        _store, _listener = None, ""
