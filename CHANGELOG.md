@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v202 (26 Dec 2026): A show on The Drop stays out of the songs
+
+The Drop 104.7: a promo for La Molly's show, Super Sonido, is no longer listed as a song.
+
 ## v201 (26 Dec 2026): The little figures ride along when you scroll
 
 - Changed: when you scroll the stations, the little figures stay on their keys and ride along with their arms up. They used to duck away until the scroll was over. Those on the strip and on Last 10 carry on with what they were doing.
