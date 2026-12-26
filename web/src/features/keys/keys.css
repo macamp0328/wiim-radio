@@ -126,7 +126,7 @@
     --c: calc(var(--room) - var(--cut-3, calc(37.2px + 2 * var(--s))));
     --d: calc(var(--room) - var(--cut-4, calc(37.2px + 3 * var(--s))));
     --e: calc(var(--room) - var(--cut-5, calc(37.2px + 3 * var(--s))));
-    --rows: round(up, var(--keys-count) / var(--keys-across, 3), 1);
+    --rows: calc(round(up, var(--keys-count) / var(--keys-across, 3), 1) + var(--keys-foot, 0));
     /* more than nothing when the last row goes past the foot */
     --over: calc(var(--rows) * var(--row) - var(--room));
     --row-spare: clamp(
@@ -968,5 +968,56 @@
   to {
     opacity: 0.78;
     transform: perspective(700px) rotateY(-40deg) scale(0.86);
+  }
+}
+
+/*
+ * The local NPR station (#38): one wide key on a row of its own at the foot, white (station.ts). It is
+ * lower than the others, its name and city beside its box. With bigger keys, where every key is as
+ * wide as the deck, and on a phone on its side, where they stand in one row, it is a key like any
+ * other.
+ */
+@media (height > 480px) {
+  .keys-tray[data-size="small"] .keys-local {
+    grid-column: 1 / -1;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .key.stkey {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      "top song"
+      "where song";
+    align-content: center;
+    column-gap: 10px;
+    height: calc(30px + 3 * var(--s));
+  }
+
+  .keys-tray[data-size="small"] .keys-local .stkey-top {
+    grid-area: top;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .stkey-where {
+    grid-area: where;
+    justify-content: flex-start;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .stkey-show {
+    display: none;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .well.stkey-song {
+    grid-area: song;
+    align-self: center;
+    justify-content: center;
+    height: calc(12px + 2 * var(--s));
+    margin: 0;
+  }
+
+  @media (width < 360px) {
+    /* The narrowest phones: the city needs the room more than the box does. */
+    .keys-tray[data-size="small"] .keys-local .key.stkey {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
   }
 }

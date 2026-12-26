@@ -308,7 +308,7 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
       data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
       data-tv={tv ? 'true' : undefined}
       inert={Boolean(tv)}
-      style={ringStyle(focus?.look?.hue ?? null)}
+      style={ringStyle(focus?.look?.white ? null : (focus?.look?.hue ?? null))}
       {...leaving}
     >
       <div className="saver-drift" style={{ translate: `${x}px ${y}px` }}>

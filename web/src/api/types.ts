@@ -27,6 +27,8 @@ export interface Look {
    * null or missing where nothing says (an older server).
    */
   signal?: boolean | null;
+  /** No station colour: the local station's key (#38), which nobody picked. Set by the page. */
+  white?: boolean;
 }
 
 /** A programme from the station's schedule, as it appears in `on_now`, `up_next` and the Guide. */

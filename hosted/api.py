@@ -115,7 +115,7 @@ class Api:
                                         may_search=self._may_search)
         self.started = clock()
         self.built = _built()
-        self._slots = {st.slot: st.name for st in self.stations}
+        self._slots = listeners.names(self.stations)
         self.ears = listeners.Listeners(store, clock, self._slots, gate.name)
         self._kept: Dict[str, Tuple[float, Any]] = {}
 
