@@ -50,6 +50,15 @@ WINDOW = 15 * 60    # seconds until an address has another name; more than KEPT
 REUSE = 10          # seconds a warm instance uses the rows it read
 GONE = 10 * 60      # a page silent for longer than this starts its time again, and is still not a new play
 MARKS = (3 * 60, 30 * 60, 2 * 3600)     # seconds of one play
+# The key for a visitor's local NPR station (#38; `LOCAL_SLOT` in web/src/api/local/pick.ts). Every place
+# counts under one name, so that no total says where anybody was.
+LOCAL, LOCAL_NAME = 99, "Local NPR"
+
+
+def names(stations: Collection) -> Dict[int, str]:
+    """Each number a page may say it plays, and the name its totals are kept under."""
+    return {**{st.slot: st.name for st in stations}, LOCAL: LOCAL_NAME}
+
 
 Row = dict      # {"slot", "at", "heard", "marks", "from"}; one from before #270 has only the first two
 

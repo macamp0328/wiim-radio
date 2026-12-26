@@ -1,6 +1,6 @@
 // The words and colours of the screensaver: who is behind the song, what the ticker says, and the
 // colours a station's hue gives its rings and sunburst (screen H, docs/design/source/phone.dc.html).
-import { isSong, type Show, type StationRow } from '../../api';
+import { isSong, LOCAL_SLOT, type Show, type StationRow } from '../../api';
 import { shortName } from '../keys/what';
 import { endLabel } from '../strip/words';
 
@@ -70,11 +70,11 @@ export interface TickerItem {
 
 /**
  * What every other station has on. A station with no song to say (a feed that is down, or late and
- * so perhaps old) is left out.
+ * so perhaps old) is left out, as is the local station (#38), of which nothing is known.
  */
 export function tickerItems(stations: readonly StationRow[], skip: number | null): TickerItem[] {
   return stations.flatMap((st) => {
-    if (st.slot === skip || !st.title || st.note || st.stale) return [];
+    if (st.slot === skip || st.slot === LOCAL_SLOT || !st.title || st.note || st.stale) return [];
     const artist = st.kind === 'programme' ? '' : st.artist;
     return [
       {

@@ -126,7 +126,7 @@
     --c: calc(var(--room) - var(--cut-3, calc(37.2px + 2 * var(--s))));
     --d: calc(var(--room) - var(--cut-4, calc(37.2px + 3 * var(--s))));
     --e: calc(var(--room) - var(--cut-5, calc(37.2px + 3 * var(--s))));
-    --rows: round(up, var(--keys-count) / var(--keys-across, 3), 1);
+    --rows: calc(round(up, var(--keys-count) / var(--keys-across, 3), 1) + var(--keys-foot, 0));
     /* more than nothing when the last row goes past the foot */
     --over: calc(var(--rows) * var(--row) - var(--room));
     --row-spare: clamp(
@@ -968,5 +968,66 @@
   to {
     opacity: 0.78;
     transform: perspective(700px) rotateY(-40deg) scale(0.86);
+  }
+}
+
+/*
+ * The local NPR station (#38): one wide key on a row of its own at the foot, white (station.ts). It is
+ * lower than the others, its name and city beside its box. With bigger keys, where every key is as
+ * wide as the deck, and on a phone on its side, where they stand in one row, it is a key like any
+ * other.
+ */
+@media (height > 480px) {
+  .keys-tray[data-size="small"] .keys-local {
+    grid-column: 1 / -1;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .key.stkey {
+    display: grid;
+    /* "NPR for South Carolina" is whole: its column is as wide as it, and the box has the rest */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      "top song"
+      "where song";
+    align-content: center;
+    column-gap: 10px;
+    height: calc(30px + 3 * var(--s));
+  }
+
+  .keys-tray[data-size="small"] .keys-local .stkey-top {
+    grid-area: top;
+  }
+
+  /* The lamp stands at the column's end, as on every key, and clear of the words when its glow is on */
+  .keys-tray[data-size="small"] .keys-local .stkey-where {
+    grid-area: where;
+    gap: 8px;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .stkey-show {
+    display: none;
+  }
+
+  .keys-tray[data-size="small"] .keys-local .well.stkey-song {
+    grid-area: song;
+    align-self: center;
+    justify-content: center;
+    /* a long name and the city under it are three lines: the box grows to them */
+    height: auto;
+    min-height: calc(12px + 2 * var(--s));
+    padding-block: 4px;
+    margin: 0;
+  }
+
+  @media (width < 360px) {
+    /* The narrowest phones have no room for both side by side: the box goes under the words. */
+    .keys-tray[data-size="small"] .keys-local .key.stkey {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "top"
+        "where"
+        "song";
+      height: auto;
+    }
   }
 }

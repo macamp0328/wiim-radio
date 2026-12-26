@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useId, useLayoutEffect, useRef } from 'react';
-import { deviceWord, type StationRow } from '../../api';
+import { deviceWord, LOCAL_SLOT, type StationRow } from '../../api';
 import { goTo } from '../../shell/useScreenNav';
 import { Panel, useReducedMotion } from '../../theme';
 import { songLines } from '../last10/lines';
@@ -94,6 +94,8 @@ export default function Keys({ size }: { size?: KeySize }) {
   }, []);
 
   const any = stations.length > 0;
+  // The local station's key (#38) has a row of its own at the foot, so the rows count it apart.
+  const foot = stations.some((st) => st.slot === LOCAL_SLOT) ? 1 : 0;
   const live = stations.findIndex((st) => st.playing || st.tuning);
   const liveNow = useRef(live);
   liveNow.current = live;
@@ -145,7 +147,7 @@ export default function Keys({ size }: { size?: KeySize }) {
       data-size={big ? 'big' : 'small'}
       data-dial={dial ? 'true' : undefined}
       aria-label="Stations"
-      style={{ '--keys-count': stations.length } as CSSProperties}
+      style={{ '--keys-count': stations.length - foot, '--keys-foot': foot } as CSSProperties}
     >
       <span id={hintId} className="visually-hidden">
         Press and hold, or press Shift and Enter, to see its last 10 songs.
@@ -157,7 +159,10 @@ export default function Keys({ size }: { size?: KeySize }) {
         data-busy={mode === 'house' && switching ? 'true' : undefined}
       >
         {stations.map((st) => (
-          <li key={st.slot} className="keys-cell">
+          <li
+            key={st.slot}
+            className={st.slot === LOCAL_SLOT ? 'keys-cell keys-local' : 'keys-cell'}
+          >
             <StationKey
               station={st}
               onTune={tuneTo}

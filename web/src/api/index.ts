@@ -50,6 +50,7 @@ export {
   thenLine,
   wearsTree,
 } from './helpers';
+export { LOCAL_SLOT } from './local/pick';
 export type { OnAirProviderProps } from './react';
 export { OnAirProvider, sampleFromAddress, useOnAir, useServerClock } from './react';
 export type { SampleServer, SampleServerOptions } from './sample';

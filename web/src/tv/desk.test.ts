@@ -292,6 +292,21 @@ describe('while it plays', () => {
   });
 });
 
+// Two phones may be in two states, and every local station has the same number (#38).
+describe('a local station', () => {
+  it('gives way to another state’s while it plays', async () => {
+    const t = await tv();
+    t.say(want(1, 'KCFR 90.1'));
+    await wait(10);
+    expect(t.said()).toMatchObject({ name: 'KCFR 90.1', status: 'playing' });
+    t.say(want(2, 'KUHF 88.7'));
+    await wait(10);
+    expect(t.said()).toMatchObject({ name: 'KUHF 88.7', status: 'playing' });
+    expect(plays(t)).toHaveLength(2);
+    expect(plays(t).at(-1)).toContain('houstonpublicmedia');
+  });
+});
+
 describe('closing by itself', () => {
   it('goes soon when nobody ever spoke to it', async () => {
     const t = await tv();

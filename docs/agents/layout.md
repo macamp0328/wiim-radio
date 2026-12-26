@@ -57,6 +57,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   try_cast.py           Try casting to a TV before it is built (#334): a bare Cast page and a sender from cast_rig/, for an app that is never published (`python3 -m tools.try_cast --app <id>`; makes sound on the TV)
+  check_local.py        Which streams on the local NPR list (`web/src/api/local/stations.json`, #38) no longer answer: by hand (`python3 -m tools.check_local`)
   opening_clips.py      Count the clips a station plays to each new listener, over five rounds (`python3 -m tools.opening_clips record <folder> <names>`, then `compare <folder>`)
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
   accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
@@ -104,6 +105,7 @@ python3 -m hosted.package                # the hosted site's Lambda bundle, in h
 python3 -m hosted.local                  # the hosted API here, for trying web/ against it (needs internet)
 python3 -m hosted.autodeploy wait        # after a merge: wait until the public site has it (0 live, 1 held/undone/untested/not seen, 2 not set up)
 python3 -m hosted.totals                 # listener totals of the last days (Miles: needs his AWS sign-in; reads only)
+python3 -m tools.check_local             # which local NPR stations' streams no longer answer (#38): now and then, and when a visitor's key will not play (needs internet, not in CI)
 python3 -m hosted.check_site --streams   # is every stream the page plays https all the way, asked as Chrome and as Safari? (needs internet, no site)
 python3 dashboard.py --check             # live check of every station feed and programme schedule (needs internet)
 python3 dashboard.py --trial             # isolated trial dashboard on 127.0.0.1 with an ephemeral port (safe in parallel)
