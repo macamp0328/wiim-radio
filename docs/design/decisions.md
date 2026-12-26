@@ -662,6 +662,8 @@ The same page, where there is no house.
 - The gang was built as drawn (25 Dec 2026), in place of the calm version and behind the same switch: seven of them
   (`CREW` in `features/figures/cast.ts`), one with headphones who takes over the asking, still at most once a day. One
   unasked thing a visit, somewhere between 40 and 80 seconds in.
+- Asked how often the unasked things should happen, on 26 Dec 2026: "a shifting period between 30 and 120 seconds". That
+  replaces once a visit: each comes after a new random wait in that range, for as long as the page is in front.
 - A chosen exception to the 40 px tap rule: the one with headphones takes a tap in a box of 22 by 28 px, not the 44 px
   square of the drawing, and only while standing on a station key or the strip: never in mid-air, behind the keys or on
   a bottom key. It is not a control (a tap only makes them jump and wave), and every pixel more would be a pixel of a key.

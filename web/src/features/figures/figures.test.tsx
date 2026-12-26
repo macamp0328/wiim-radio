@@ -221,21 +221,20 @@ describe('the stage', () => {
     stop();
   });
 
-  it('does one unasked thing together in a visit, not one of each', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0); // the stare
+  it('does something unasked again and again, after a new wait each time', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0); // the stare, after the shortest wait
     const { at } = deck();
-    const stop = stage(at, { still: false, askAfterMs: 1e9, unaskedAfterMs: 2000 });
-    await run(3300);
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
     const standing = () =>
       [...document.querySelectorAll<HTMLElement>('.fig')].every((f) => f.dataset.pose === 'stand');
+    await run(29_000);
+    expect(standing()).toBe(false);
+    await run(3000);
+    expect(standing()).toBe(true);
+    await run(30_000);
     expect(standing()).toBe(true);
     stop();
-    // Another build, as after a scroll: the visit has had its one.
-    const again = stage(at, { still: false, askAfterMs: 1e9, unaskedAfterMs: 0 });
-    await run(2300);
-    expect(standing()).toBe(false);
-    again();
-    vi.restoreAllMocks();
+    random.mockRestore();
   });
 
   it('lies down at Stop, and nothing moves after', async () => {
