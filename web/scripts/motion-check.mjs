@@ -73,6 +73,18 @@ const SPEAKER = `(() => {
 const live = await startLive({ web, prefix: 'motion', look: LOOK });
 const { open, until, finger, spot, frames } = live;
 
+/** The server has one song more in every list, once `__new` is set. */
+const NEWEST = `(() => {
+        const real = window.fetch;
+        window.fetch = async (url, options) => {
+          const answer = await real(url, options);
+          if (!window.__new || !/\\/api\\/history\\//.test(String(url))) return answer;
+          const said = await answer.json();
+          said.entries.unshift({ ...said.entries[0], title: 'The very newest', artist: 'Somebody', started: said.entries[0].started + 200, seen: said.entries[0].seen + 200 });
+          return new Response(JSON.stringify(said), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        };
+      })()`;
+
 /** Watch these from now on. */
 async function watch(tab, ...parts) {
   await tab.evaluate(`window.__watched = ${JSON.stringify(parts)}`);
@@ -174,6 +186,14 @@ async function onAir(size, options = {}) {
   await wait(900); // the box has turned to its cover, if there is one
   return tab;
 }
+/** A station that sends covers is on, and its cover shows in the box. */
+async function withCover(size) {
+  const tab = await open(size, { set: 'house', init: SPEAKER });
+  tab.pictures.resolve();
+  await until(tab, 'a cover in the box', `Boolean(document.querySelector('button.strip-tap'))`);
+  await wait(1200);
+  return tab;
+}
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
 
 const at = (sizes, scene) => Object.assign(scene, { at: sizes });
@@ -213,6 +233,196 @@ const SCENES = {
     const foot = last.y + last.h / 2;
     same(foot <= 0, `${foot.toFixed(0)} px of it were left at the top`);
   },
+
+  'a cover tapped again before it has left the box stays in it': async (size) => {
+    const tab = await withCover(size);
+    await tab.evaluate(`(() => {
+      window.__up = 0;
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function () { return new Promise((r) => setTimeout(r, 150)).then(() => decode.call(this)); };
+      (function read() { if (document.querySelector('.taped[data-lifted]')) window.__up++; requestAnimationFrame(read); })();
+    })()`);
+    await click(tab, 'button.strip-tap');
+    await wait(50);
+    await click(tab, 'button.strip-tap');
+    await wait(700);
+    same(!(await tab.evaluate(`document.querySelector('.taped')`)), 'it is still up');
+    same(!(await tab.evaluate('window.__up')), 'it flew up all the same');
+  },
+
+  'a cover caught on its way up goes home with no tape on it': async (size) => {
+    const tab = await withCover(size);
+    await tab.evaluate(`(() => {
+      window.__tape = 0;
+      (function read() {
+        const card = document.querySelector('.taped[data-phase="coming-off"]');
+        for (const t of card?.querySelectorAll('.tape') ?? []) {
+          const s = getComputedStyle(t);
+          if (s.visibility === 'visible') window.__tape = Math.max(window.__tape, Number(s.opacity));
+        }
+        requestAnimationFrame(read);
+      })();
+    })()`);
+    await click(tab, 'button.strip-tap');
+    await until(tab, 'it to leave', `Boolean(document.querySelector('.taped[data-lifted]'))`);
+    await wait(120);
+    await watch(tab, '.taped');
+    await click(tab, '.taped');
+    await until(tab, 'it to be home', `!document.querySelector('.taped')`);
+    const seen = await frames(tab);
+    same(!faults(seen.slice(0, -3), '.taped').length, `${faults(seen.slice(0, -3), '.taped')}`);
+    same((await tab.evaluate('window.__tape')) < 0.05, 'tape was seen on it');
+  },
+
+  'another station while the cover is up: it falls, and does not land on the dial': async (
+    size,
+  ) => {
+    const tab = await withCover(size);
+    await click(tab, 'button.strip-tap');
+    await until(
+      tab,
+      'it to hang',
+      `document.querySelector('.taped[data-lifted]')?.getAnimations().length === 0`,
+    );
+    await wait(500);
+    await watch(tab, '.taped');
+    await click(tab, (await others(tab))[0]);
+    await until(tab, 'it to be down', `!document.querySelector('.taped')`);
+    const seen = (await frames(tab)).map((f) => f.parts['.taped']).filter(Boolean);
+    const least = Math.min(...seen.map((p) => p.w)) / seen[0].w;
+    same(least > 0.95, `it shrank to ${(least * 100).toFixed(0)}%, on its way to the box`);
+    same(seen.at(-1).shows < 0.3, 'it was gone before it had faded');
+  },
+
+  'the dial keeps its station when the phone is turned, and lets go after a hold': at(
+    ({ w }) => w === 427,
+    async (size) => {
+      const tab = await open(size, { init: `localStorage.setItem('key-size', 'big')` });
+      const middle = `(() => {
+        const box = document.querySelector('.keys-grid').getBoundingClientRect();
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        const far = (k) => { const r = k.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); };
+        return [...document.querySelectorAll('.stkey')].sort((a, b) => far(a) - far(b))[0].dataset.station;
+      })()`;
+      await tab.evaluate(
+        `document.querySelectorAll('.keys-cell')[8].scrollIntoView({ block: 'center', behavior: 'instant' })`,
+      );
+      await wait(700);
+      const was = await tab.evaluate(middle);
+      const turn = (w, h) =>
+        tab.send('Emulation.setDeviceMetricsOverride', {
+          width: w,
+          height: h,
+          deviceScaleFactor: 2.25,
+          mobile: true,
+        });
+      await turn(897, 295);
+      await wait(700);
+      const now = await tab.evaluate(middle);
+      same(now === was, `it stood at ${was}, and on its side at ${now}`);
+      await turn(size.w, size.h);
+      await wait(700);
+      same((await tab.evaluate(middle)) === was, 'it lost its place on the way back');
+
+      const f = finger(tab);
+      const key = await spot(tab, `.stkey[data-station="${was}"]`);
+      await f.down(...key);
+      await until(tab, 'the list', `location.hash.startsWith('#/last10')`);
+      for (let i = 1; i < 12; i++) await f.move(key[0], key[1] - i * 20);
+      await f.up(key[0], key[1] - 240);
+      await wait(500);
+      same((await tab.evaluate(middle)) === was, 'the finger that held the key turned the dial');
+    },
+  ),
+
+  'a new song slides the list down': async (size) => {
+    const tab = await open(size, { init: NEWEST });
+    await click(tab, '.bk-last10');
+    await settled(tab);
+    await until(tab, 'the songs', `document.querySelectorAll('.last10-list > li').length > 5`);
+    await wait(700);
+    await tab.evaluate(`document.querySelectorAll('.last10-row')[1].dataset.probe = 'second'`);
+    await watch(tab, '[data-probe]');
+    await tab.evaluate(
+      `window.__new = true; document.dispatchEvent(new Event('visibilitychange'))`,
+    );
+    await until(
+      tab,
+      'the new song',
+      `document.querySelector('.last10-list').textContent.includes('The very newest')`,
+    );
+    await wait(500);
+    const seen = await frames(tab);
+    const went = seen.at(-1).parts['[data-probe]'].y - seen[0].parts['[data-probe]'].y;
+    same(went > 40, `the list went down by ${went} px, so this says nothing`);
+    clean(seen, 'the second song', '[data-probe]');
+  },
+
+  'turned with the list open, the next song still slides it from where it lies': at(
+    upright,
+    async (size) => {
+      const tab = await open(size, { init: NEWEST });
+      await click(tab, '.bk-last10');
+      await settled(tab);
+      await until(tab, 'the songs', `document.querySelectorAll('.last10-list > li').length > 5`);
+      const at = `[...document.querySelectorAll('.last10-list > li')].at(-1).offsetTop`;
+      const narrow = await tab.evaluate(at);
+      // Larger letters stand for any reason that the lines lie elsewhere than when they were drawn.
+      await tab.evaluate(`document.querySelector('.last10-list').style.fontSize = '2em';
+        for (const el of document.querySelectorAll('.last10-row')) el.style.paddingBlock = '20px'`);
+      await wait(700);
+      const wide = await tab.evaluate(at);
+      same(Math.abs(wide - narrow) > 60, 'the lines did not move, so this says nothing');
+      await tab.evaluate(`document.querySelectorAll('.last10-row')[4].dataset.probe = 'fifth'`);
+      await watch(tab, '[data-probe]');
+      await tab.evaluate(
+        `window.__new = true; document.dispatchEvent(new Event('visibilitychange'))`,
+      );
+      await until(
+        tab,
+        'the new song',
+        `document.querySelector('.last10-list').textContent.includes('The very newest')`,
+      );
+      await wait(500);
+      clean(await frames(tab), 'the fifth song', '[data-probe]');
+    },
+  ),
+
+  'on a wide window two papers keep to the column, and the open list lets go of its key': at(
+    ({ desktop }) => desktop,
+    async (size) => {
+      const tab = await open(size);
+      const [a, b] = await others(tab);
+      const f = finger(tab);
+      const hold = async (key) => {
+        await f.down(...(await spot(tab, key)));
+        await wait(620);
+        await f.up(...(await spot(tab, key)));
+      };
+      await hold(a);
+      await settled(tab);
+      await hold(a);
+      await wait(600);
+      const out = `[...document.querySelectorAll('.slip-layer')].filter((el) => !el.hidden).length`;
+      same(!(await tab.evaluate(out)), 'a second slip hung in the key of the open list');
+      const column = await tab.evaluate(
+        `document.querySelector('.sheet-window').getBoundingClientRect().left`,
+      );
+      await tab.evaluate(`window.__lefts = []; (function read() {
+        for (const el of document.querySelectorAll('.sheet-window')) window.__lefts.push(el.getBoundingClientRect().left);
+        requestAnimationFrame(read);
+      })()`);
+      await click(tab, '.sheet-close');
+      await wait(60);
+      await hold(b);
+      await settled(tab);
+      const lefts = await tab.evaluate('[...new Set(window.__lefts.map(Math.round))]');
+      same(
+        lefts.length === 1 && Math.abs(lefts[0] - column) < 2,
+        `papers lay at ${lefts}, and the column is at ${column}`,
+      );
+    },
+  ),
 
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
@@ -278,6 +488,25 @@ const SCENES = {
     await tab.evaluate(`location.hash = '#/'`);
     await wait(500);
     await tidy(tab, before);
+  },
+
+  'a screen keeps the words of its heading while it folds': async (size) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/saved'`);
+    const words = `document.querySelector('.screen .screen-aside')?.textContent`;
+    await until(tab, 'the count', `Boolean(${words})`);
+    await wait(500);
+    const before = await tab.evaluate(words);
+    await tab.evaluate(`window.__words = []; (function read() {
+      const left = document.querySelector('.shell-left .screen-aside');
+      if (left) window.__words.push(left.textContent);
+      requestAnimationFrame(read);
+    })(); location.hash = '#/'`);
+    await wait(500);
+    const seen = await tab.evaluate('window.__words');
+    same(seen.length > 3, `only ${seen.length} frames of the fold were seen`);
+    const odd = seen.filter((w) => w !== before);
+    same(!odd.length, `"${before}" read "${odd[0]}" on ${odd.length} of ${seen.length} frames`);
   },
 
   'from More to the map the deck does not flash between': at(upright, async (size) => {

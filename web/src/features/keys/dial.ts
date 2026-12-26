@@ -159,10 +159,12 @@ export function watchDial(grid: HTMLElement): () => void {
   const pass = (at: number, way: number, byHand: boolean) => {
     if (passing(at) < 0) return;
     if (byHand) navigator.vibrate?.(TICK_MS);
+    // From wherever the last flick had it: at speed they come closer together than one takes.
+    const from = flick?.playState === 'running' && needle ? getComputedStyle(needle).transform : '';
     flick?.cancel();
     flick = needle?.animate?.(
       [
-        { transform: 'rotate(0)' },
+        { transform: from || 'rotate(0)' },
         { transform: `rotate(${way > 0 ? -15 : 15}deg)`, offset: 0.25 },
         { transform: `rotate(${way > 0 ? 6 : -6}deg)`, offset: 0.6 },
         { transform: 'rotate(0)' },
@@ -172,7 +174,13 @@ export function watchDial(grid: HTMLElement): () => void {
   };
 
   let at = cellAt(grid);
-  let still = () => {};
+  let stop = () => {};
+  /** The long title at the needle stands still, until the next `rest`. */
+  let stilled = true;
+  const still = () => {
+    stop();
+    stilled = true;
+  };
   /** It has come to rest. */
   const rest = () => {
     still();
@@ -188,7 +196,8 @@ export function watchDial(grid: HTMLElement): () => void {
         });
     }
     at = now;
-    still = rollSong(cell);
+    stop = rollSong(cell);
+    stilled = false;
   };
 
   // ---- a finger ---------------------------------------------------------------------------
@@ -226,10 +235,10 @@ export function watchDial(grid: HTMLElement): () => void {
     take();
     goal = to;
     const { length, at: where } = glide(from, to, speed);
-    let start: number | null = null;
+    // Counted from now, not from the first frame: that one would stand where the finger left it.
+    const start = performance.now();
     const step = (now: number) => {
-      start ??= now;
-      const ms = now - start;
+      const ms = Math.max(0, now - start);
       write(where(ms));
       pass(where(ms + AHEAD_MS), to - from, true);
       if (ms < length) {
@@ -245,10 +254,15 @@ export function watchDial(grid: HTMLElement): () => void {
 
   /** Follow a finger on the scale, a little behind it, so that the stations are seen to fly by. */
   let wanted = 0;
+  let followed = 0;
   const follow = () => {
+    const now = performance.now();
+    // Three tenths of the way for each 60th of a second, however many frames there are in one.
+    const share = 1 - 0.7 ** (Math.min(50, now - followed) / (1000 / 60));
+    followed = now;
     const from = read();
     const far = wanted - from;
-    const to = Math.abs(far) < 1.5 ? wanted : from + far * 0.3;
+    const to = Math.abs(far) < 1.5 ? wanted : from + far * share;
     write(to);
     pass(to, far, true);
     frame = requestAnimationFrame(follow);
@@ -297,6 +311,7 @@ export function watchDial(grid: HTMLElement): () => void {
       if (needle) needle.dataset.held = 'true';
       take();
       onScale(event);
+      followed = performance.now() - 1000 / 60;
       follow();
     },
     options,
@@ -323,6 +338,18 @@ export function watchDial(grid: HTMLElement): () => void {
       const to = Math.min(places.at(-1) ?? 0, Math.max(0, hand.from + hand.down - y));
       write(to);
       pass(to, hand.down - y, true);
+    },
+    options,
+  );
+
+  // The hold is done and its paper is out: what this finger does next is not the dial's.
+  grid.addEventListener(
+    'held',
+    () => {
+      if (!hand || hand.scale) return;
+      hand = null;
+      caught = false;
+      grid.style.scrollSnapType = '';
     },
     options,
   );
@@ -385,9 +412,13 @@ export function watchDial(grid: HTMLElement): () => void {
     options,
   );
   let before = read();
+  const size = () => `${grid.clientWidth} ${grid.clientHeight}`;
+  let shape = size();
   grid.addEventListener(
     'scroll',
     () => {
+      // The browser has cut the scroll to fit a tray of another size: no hand did that (`turned`).
+      if (size() !== shape) return;
       const now = read();
       if (!mine()) {
         if (places.length !== grid.children.length || across !== sideways(grid)) {
@@ -403,12 +434,27 @@ export function watchDial(grid: HTMLElement): () => void {
   grid.addEventListener(
     'scrollend',
     () => {
-      if (mine()) return;
+      if (mine() || size() !== shape) return;
       grid.style.scrollSnapType = '';
-      if (cellAt(grid) !== at) rest();
+      if (cellAt(grid) !== at || stilled) rest();
     },
     options,
   );
+
+  // The phone was turned, or the window made another size: the same station stays at the needle.
+  const turned =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => {
+          if (size() === shape) return;
+          shape = size();
+          if (mine()) return;
+          look();
+          turnTo(grid, at);
+          passing = stationsPassing(places, read());
+          before = read();
+        });
+  turned?.observe(grid);
 
   // Another song on the station at the needle, or other fonts: does it fit?
   const again = () => {
@@ -428,6 +474,7 @@ export function watchDial(grid: HTMLElement): () => void {
   return () => {
     over.abort();
     songs?.disconnect();
+    turned?.disconnect();
     letGo();
     still();
     flick?.cancel();

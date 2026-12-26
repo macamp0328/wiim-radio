@@ -144,6 +144,7 @@ export function StationKey(props: StationKeyProps) {
         setTimeout(() => {
           letGo(); // and the paper is the sheet's now
           spent.current = true;
+          key.dispatchEvent(new Event('held', { bubbles: true })); // the dial lets go (dial.ts)
           if (kind.current !== 'mouse') navigator.vibrate?.(BUZZ_MS);
           // Where focus goes back to. A touch has not put it there.
           key.focus({ preventScroll: true });

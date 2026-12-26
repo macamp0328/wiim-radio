@@ -232,7 +232,7 @@ the tray is too narrow for much of that: under 340 px high the key is 106 px wit
 the 176 px key. "Reduce motion": a plain list, its peeking row cut as above.
 
 A finger turns it by `turn.ts`: a flick coasts for 320 ms of its speed, eases out (power 2.6, 1.1 s at most) and ends on a
-station. Each station that comes to the needle flicks it by 15 degrees and gives a 10 ms buzz; the one it stops at grows by 3% and
+station. It stays at its station when the phone is turned, and lets go of a finger whose hold has brought out Last 10. Each station that comes to the needle flicks it by 15 degrees and gives a 10 ms buzz; the one it stops at grows by 3% and
 back in 260 ms. A long title is held 2.4 s a line and rolls on in 360 ms.
 While the page is zoomed in with two fingers the dial leaves a finger alone, and it moves the page.
 
@@ -334,7 +334,7 @@ the `look` of each row in `/api/now`. This table stays as the design record.
 
 | What | Keyframes | Timing |
 | --- | --- | --- |
-| The light's pulse | `breathe`, `swell`, `beat`, `swing`, `shimmer` (lines 24 to 28) | The station's period, `ease-in-out` (`ease-out` for `beat` and `swing`), forever |
+| The light's pulse | `breathe`, `swell`, `beat`, `swing`, `shimmer` (lines 24 to 28) | The station's period, `ease-in-out` (`ease-out` for `beat` and `swing`), forever. The glow of the top of the pulse is drawn once and fades in and out; the tube only brightens. Still while a screen covers it |
 | The playing key's lamp | `ping` | 1.6 s, `ease-out`, forever |
 | The map's route | `flow` | 4 s, linear, forever |
 | The screensaver's rings | `srings` | 3.2 s, linear, forever |
@@ -384,10 +384,12 @@ What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 
 
 | What | In | Out |
 | --- | --- | --- |
-| A screen, the screensaver too | `grow`, 0.45 s | The same slit backwards, 0.2 s, faded over its last 0.08 s. The deck is in use from the first frame |
+| A screen, the screensaver too | `grow`, 0.45 s | The same slit backwards, 0.2 s, fading evenly over its last 0.13 s. The deck is in use from the first frame |
 | A screen opened from another | `grow` over the old one, which lies still under it until then | |
 | A toast | `toastIn`, 0.3 s. New words on one that is up: the plate stays and dips 3 px | `toastOut`, 0.15 s |
 | "Signal lost" | `player-rise`, 0.3 s, out of a slot over the bottom keys | `player-sink`, 0.15 s, back into it |
+
+A new song joins Last 10 at its top: the lines slide down to make room, 0.3 s.
 
 Back in the middle of an opening folds from there, and opening it again in the middle of a fold opens from there.
 
@@ -400,7 +402,7 @@ Back in the middle of an opening folds from there, and opening it again in the m
 | Play from stopped: the strip rises | `rise` | 0.3 s |
 | The box in the strip turns (#239) | `box-turn`, `box-back` | 0.62 s, a hair too far, and settles; smaller by up to 18% on the way |
 | The cover goes up (#239) | script (`Tape.tsx`), then `tape-on` per strip | 0.46 s, then three strips 0.12 s apart |
-| The cover comes down (#239) | `tape-off`, then script | 0.13 s, then 0.34 s back into the box |
+| The cover comes down (#239) | `tape-off`, then script | 0.13 s, then 0.34 s back into the box. Caught on its way up: straight home, with no tape on. While another station is tuned: it falls and fades, since the dial is where the box was |
 | The next song's cover, while one is up (#239) | `taped-next` | 0.5 s, fading in under the same tape |
 | Save: the heart | `heart`, `puff` | 0.5 s |
 | Share: the arrow flies | `fly` | 0.55 s |

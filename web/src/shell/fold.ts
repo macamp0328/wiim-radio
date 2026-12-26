@@ -95,6 +95,8 @@ export function closing(screen: HTMLElement, name: StackedScreen, to: () => stri
   const part = partOf(screen);
   const from = getComputedStyle(part).clipPath;
   const again = remember(screen);
+  const aside = screen.querySelector('.screen-aside');
+  const words = aside?.textContent ?? '';
   const { layer, box } = boxesOf(screen, shell);
   const column = Boolean(screen.closest('.shell-side')) && part === screen;
   const stop = shell.querySelector('.corner-stop:not([data-saver])')?.cloneNode(true);
@@ -114,6 +116,8 @@ export function closing(screen: HTMLElement, name: StackedScreen, to: () => stri
     layer.inert = true;
     layer.setAttribute('aria-hidden', 'true');
     part.style.animation = 'none';
+    // A `ScreenAside` is a portal, and React takes its words out by itself.
+    if (aside && !aside.hasChildNodes()) aside.textContent = words;
     box.append(screen);
     // Stop is on the page all the while: over the deck's own, which the screen would cover.
     if (stop && !shell.querySelector('.corner-stop')) layer.append(stop);
@@ -125,14 +129,17 @@ export function closing(screen: HTMLElement, name: StackedScreen, to: () => stri
       if (left === mine) clear();
     };
     if (folds) {
-      part.animate(
-        [
-          { clipPath: from === 'none' ? OPEN : from, opacity: 1 },
-          { opacity: 1, offset: 0.6 },
-          { clipPath: SLIT, opacity: 0 },
-        ],
-        { duration: FOLD_MS, easing: 'ease-in', fill: 'forwards' },
-      ).onfinish = over;
+      // A fade of its own, even and over most of the way: crowded into the last three frames, as the
+      // easing of the fold would have it, one frame missed is a screen cut off.
+      part.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], {
+        duration: FOLD_MS,
+        fill: 'forwards',
+      });
+      part.animate([{ clipPath: from === 'none' ? OPEN : from }, { clipPath: SLIT }], {
+        duration: FOLD_MS,
+        easing: 'ease-in',
+        fill: 'forwards',
+      }).onfinish = over;
     }
     setTimeout(over, folds ? FOLD_MS * 2 : GROW_MS + 50); // a hidden tab finishes nothing
   });
