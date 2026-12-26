@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v200 (26 Dec 2026): Your local NPR station
+
+- New: on the public site, one white key after the last station plays your state's NPR station, "NPR for Colorado" (#38). It is picked from a list of our own by the state your connection comes from, and it never plays by itself. No key where that station is already on the deck, where we have no stream for the state, or outside the USA.
+- New: `python3 -m tools.check_local` says which stations on that list no longer answer.
+
 ## v199 (26 Dec 2026): The little figures duck and pop up
 
 - Changed: when you press a station key or scroll, the little figures duck behind the ledge they stand on, and pop up near where they were, one after another. They used to be gone from one frame to the next, and to come back at the places they start from.
