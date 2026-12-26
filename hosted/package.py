@@ -74,8 +74,8 @@ def api_id(root: Path = ROOT) -> str:
 
 def poller_key(root: Path = ROOT) -> str:
     """The name of the poller's bundle in the bucket, by what is in it: the same until a file of it changes, whatever
-    the commit. A new instance of the poller is a new listener to WNXP, and may have to wait half an hour to be told
-    its songs (README.md, "A stream that opens with an advert"). So one is not made for nothing."""
+    the commit. A new instance of the poller has another address, and WNXP may take it for a new listener (README.md, "A stream
+    that opens with an advert"). So one is not made for nothing."""
     return f"{POLLER_KEY}{_name({rel: root / rel for rel in poller_sources(root)})}.zip"
 
 
