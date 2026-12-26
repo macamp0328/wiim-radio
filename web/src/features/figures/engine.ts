@@ -1,10 +1,11 @@
 // The creatures' stage: a layer over the page, and one behind the station keys. It looks at the deck
-// as it is drawn (the tray, the keys, the strip). Whenever the deck moves under them they go, and come
-// back when it is still.
+// as it is drawn (the tray, the keys, the strip). Whenever the deck moves under them they duck, and
+// pop up near where they were when it is still, one after another (Miles, 26 Dec 2026).
+import { DUCK_MS } from './actor';
 import { CREW, gather, type Member, type Night } from './cast';
 import { GANG, type Together, UNASKED } from './gang';
 import { askedToday, noteAsked, played } from './memory';
-import { LIVE, platforms, type World, wholeKeys } from './world';
+import { LIVE, type Platform, type Point, platforms, type World, wholeKeys } from './world';
 
 /** The one with headphones asks about a station once the page has been up this long. */
 const ASK_AFTER_MS = 8000;
@@ -12,6 +13,8 @@ const ASK_AFTER_MS = 8000;
 const ASK_FOR_MS = 45_000;
 /** How long the deck must be still before they come back. */
 const SETTLE_MS = 700;
+/** They come up one after another, this far apart. */
+const APART_MS = 60;
 /** They do something unasked again and again, each time after a new wait somewhere between these. */
 const UNASKED_MIN_MS = 30_000;
 const UNASKED_MAX_MS = 120_000;
@@ -50,6 +53,10 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
   const born = Date.now();
   let members: Member[] = [];
   let comeBack: ReturnType<typeof setTimeout> | undefined;
+  /** Ducking before they are taken off. */
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  /** Where each was when it was taken off. */
+  let before = new Map<string, { id: string; t: number; at: Point | null }>();
   let pressed = false;
   let sizes = '';
   let wasLive = false;
@@ -92,9 +99,19 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     }
   };
 
+  const popUp = () => {
+    members.forEach(({ who }, i) => {
+      who.popUp(i * APART_MS);
+    });
+  };
+
   /** And gets on with their own. */
   const carryOn = (but?: Member['who']) => {
     drop();
+    begin(but);
+  };
+
+  const begin = (but?: Member['who']) => {
     for (const { who, role } of members) {
       if (who === but) continue;
       if (who.job) who.job();
@@ -102,9 +119,18 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     }
   };
 
+  const duck = () => {
+    gathered++;
+    together = false;
+    for (const { who } of members) {
+      who.graceful = false;
+      who.duck();
+    }
+  };
+
   let hidden = false;
   /**
-   * Out of sight under a finger or a cover, they stop: a browser cannot run an animation by itself on
+   * Under a finger or a cover they duck and stop: a browser cannot run an animation by itself on
    * something that is not shown, and nobody would see it. Says whether anything changed.
    */
   const putAway = (away: boolean) => {
@@ -112,8 +138,12 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     if (away === hidden) return false;
     hidden = away;
     if (!still) {
-      if (away) drop();
-      else carryOn();
+      if (away) duck();
+      else {
+        for (const { who } of members) who.getUp();
+        popUp();
+        begin();
+      }
     }
     return true;
   };
@@ -138,6 +168,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       who.getUp();
       who.stick();
       void (async () => {
+        await who.wait(who.arrival);
         await who.hop(26);
         who.pose('wave');
         await who.wait(900);
@@ -152,16 +183,71 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     const mine = gathered;
     together = true;
     for (const { who } of members) who.graceful = true;
+    // One that was caught in the air lands first.
+    const landing = Math.max(...members.map(({ who }) => who.arrival));
+    if (landing) await members[0]?.who.wait(landing);
+    if (mine !== gathered) return;
     await GANG[name](members.map((m) => m.who));
     if (mine === gathered) carryOn();
   };
 
+  /** Each by its part, the second walker as the second. */
+  const byPart = () => {
+    const seen = new Map<string, number>();
+    return members.map((member) => {
+      const nth = seen.get(member.role) ?? 0;
+      seen.set(member.role, nth + 1);
+      return [`${member.role}${nth}`, member.who] as const;
+    });
+  };
+
+  /** Back on the ledge it was on, or the nearest one to it that is there now. */
+  const putBack = () => {
+    const all = platforms();
+    for (const [part, who] of byPart()) {
+      const was = before.get(part);
+      if (!was || who.plat.id === 'last10' || who.plat.id === night.asking()) continue;
+      const { depth } = who.plat;
+      const far = (p: Platform) => {
+        const r = p.look();
+        if (!r || !was.at) return Number.POSITIVE_INFINITY;
+        const aside = Math.max(r.x1 - was.at.x, was.at.x - r.x2, 0);
+        return Math.hypot(aside, r.y - was.at.y);
+      };
+      const fits = all.filter(
+        (p) => p.depth === depth && p.kind !== 'bottom' && p.id !== night.asking(),
+      );
+      const own = all.find((p) => p.id === was.id);
+      if (!own && !was.at) continue;
+      const plat = own ?? fits.sort((a, b) => far(a) - far(b))[0];
+      if (!plat) continue;
+      who.plat = plat;
+      who.t = was.t;
+      who.stick();
+    }
+  };
+
   const clear = () => {
     clearTimeout(comeBack);
+    takeOff();
+  };
+
+  const remember = () => {
+    // Said already as they ducked: since then the keys have moved on under them.
+    if (!members.length || leaving) return;
+    before = new Map(
+      byPart().map(([part, who]) => [part, { id: who.plat.id, t: who.t, at: who.spot() }]),
+    );
+  };
+
+  const takeOff = () => {
+    remember();
     gathered++;
     together = false;
     for (const { who } of members) who.remove();
     members = [];
+    clearTimeout(leaving);
+    leaving = undefined;
     behind.remove();
   };
 
@@ -176,15 +262,24 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     members = gather(world, night, count);
     // Built under a finger or a cover, they wait to be seen.
     hidden = front.hasAttribute('data-away');
-    if (!hidden) for (const { who } of members) who.job?.();
+    if (!still) putBack();
+    if (hidden || still) return;
+    popUp();
+    begin();
   };
 
   const soon = (ms = SETTLE_MS) => {
     clearTimeout(comeBack);
     comeBack = setTimeout(build, ms);
   };
+  /** The deck moves: they duck, are taken off, and come back when it is still. */
   const again = () => {
-    clear();
+    if (still || hidden || !members.length) takeOff();
+    else if (!leaving) {
+      duck();
+      remember();
+      leaving = setTimeout(takeOff, DUCK_MS);
+    }
     soon();
   };
 
@@ -253,6 +348,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
 
   // A few times a second: is something in the way, has the deck changed, has a thing's time come.
   const look = setInterval(() => {
+    if (leaving) return;
     const away = pressed || document.querySelector(IN_THE_WAY) !== null;
     // Just back, their jobs have only now started: anything new waits for the next look.
     if (putAway(away) || away || document.hidden) return;

@@ -196,6 +196,28 @@ async function saver(size, options = {}, from = onAir) {
   await wait(900);
   return tab;
 }
+/** Where each little figure is and how much of it shows over its ledge, on every frame. */
+const GANG = `(() => {
+  window.__gang = [];
+  window.__where = () => [...document.querySelectorAll('.fig')].map((el) => {
+    const at = el.getBoundingClientRect();
+    const body = el.querySelector('.fig-body').getBoundingClientRect();
+    const there = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
+    const cut = getComputedStyle(el).clipPath !== 'none' || !there;
+    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - body.top) / body.height)) : 1;
+    return { t: performance.now(), x: at.x, y: at.y, shows };
+  });
+  (function read() { if (document.querySelector('.fig')) window.__gang.push(window.__where()); requestAnimationFrame(read); })();
+})()`;
+const gang = (tab) => tab.evaluate('window.__where()');
+/** The deck with the little figures on it, out and about. */
+async function withGang(size) {
+  const tab = await open(size, { set: 'house', init: SPEAKER });
+  await until(tab, 'the figures', `document.querySelectorAll('.fig').length > 4`);
+  await tab.evaluate(GANG);
+  await wait(700);
+  return tab;
+}
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
 
 const at = (sizes, scene) => Object.assign(scene, { at: sizes });
@@ -530,6 +552,82 @@ const SCENES = {
     const least = await tab.evaluate('window.__least');
     same(least < 3, `the route had ${least.toFixed(0)}% to go when the station came`);
   },
+
+  // Miles, 26 Dec 2026: "Duck and pop up".
+  'the little figures duck under a finger and come up where they were': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      const was = await gang(tab);
+      const press = finger(tab);
+      const [key] = await others(tab);
+      const spotOf = await spot(tab, key);
+      await tab.evaluate('window.__gang = []');
+      await press.down(...spotOf);
+      await wait(250);
+      const down = await tab.evaluate('window.__gang');
+      const start = down.findIndex((f) => f.some((one) => one.shows < 0.9));
+      const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
+      same(start >= 0 && out >= 0, 'they were not out of sight in a quarter of a second');
+      const took = down[out][0].t - down[start][0].t;
+      same(took <= 150, `it took ${Math.round(took)} ms`);
+      same(
+        down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
+        'they were gone in one frame',
+      );
+      await press.move(spotOf[0], spotOf[1] + 2);
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await tab.evaluate('window.__gang = []');
+      await wait(1500);
+      const up = await tab.evaluate('window.__gang');
+      const first = up.map((f) => f.map((one) => one.shows > 0.5));
+      const when = up[0].map((_, i) => first.findIndex((f) => f[i])).filter((n) => n >= 0);
+      same(new Set(when).size > 2, `they came up all at once, on frames ${when}`);
+      const back = up[Math.max(...when)];
+      const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
+      same(
+        Math.max(...far) < 60,
+        `one came up ${Math.round(Math.max(...far))} px from where it was`,
+      );
+    },
+  ),
+
+  'the little figure with headphones, called off in the air, comes down and jumps nowhere': at(
+    upright,
+    async (size) => {
+      const tab = await withGang(size);
+      // Always off to explore. Caught well away from where it left.
+      await tab.evaluate('Math.random = () => 0.01');
+      await tab.evaluate(`window.__caught = new Promise((done) => {
+      (function look() {
+        for (const el of document.querySelectorAll('.fig[data-role="phones"]')) {
+          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3 || a.effect.getTiming().duration === 380);
+          const part = jump?.effect.getComputedTiming().progress;
+          const home = new DOMMatrix(el.style.transform);
+          const now = new DOMMatrix(getComputedStyle(el).transform);
+          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 45) {
+            window.__gang = [window.__where()];
+            el.querySelector('.fig-hit').dispatchEvent(new Event('pointerdown'));
+            return done(true);
+          }
+        }
+        requestAnimationFrame(look);
+      })();
+      setTimeout(() => done(false), 25000);
+    })`);
+      same(await tab.evaluate('window.__caught'), 'it did not jump in 25 seconds');
+      await wait(450);
+      const seen = await tab.evaluate('window.__gang');
+      for (let n = 0; n < seen[0].length; n++) {
+        for (let i = 1; i < seen.length; i++) {
+          const [a, b] = [seen[i - 1][n], seen[i][n]];
+          if (!a || !b || a.shows < 0.1 || b.shows < 0.1) continue;
+          const far = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, (b.t - a.t) / 16.7);
+          same(far < 34, `one was ${Math.round(far)} px further on the next frame`);
+        }
+      }
+    },
+  ),
 
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {

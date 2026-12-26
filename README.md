@@ -86,7 +86,8 @@ The front is a deck, like a portable radio:
   and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
   minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
   and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
-  or lie down and nothing moves, with "reduce motion" on they never move, and they are not there with bigger
+  or lie down and nothing moves. When you press a station key or scroll they duck behind their ledges, and pop up again
+  near where they were. With "reduce motion" on they never move, and they are not there with bigger
   keys or on a phone on its side. **Little figures**, in More, turns them off.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
