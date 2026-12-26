@@ -219,3 +219,6 @@
 {"station": "The Current", "kind": "song", "at": 1798257154, "show": "The Current's Holiday Music Mixer", "seconds": 161, "right": 158, "counted": true, "stream": -10, "source": 1, "gap": 59, "card": 2, "timed": 10}
 {"station": "The Current", "kind": "ahead", "at": 1798254926, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798254919, "seconds": 2386, "right": 2386}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798266000, "show": "", "seconds": 2394, "right": 0}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798266007, "seconds": 3.3}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798266001, "seconds": 2387, "right": 2387}
