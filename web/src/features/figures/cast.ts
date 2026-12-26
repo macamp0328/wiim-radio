@@ -230,7 +230,7 @@ async function loiter(f: Actor, behind: boolean, night: Night) {
       while (!f.world.live()) await f.wait(600);
       f.getUp();
     }
-    if (!f.spot() || f.plat.id === night.asking()) {
+    if (!f.spot() || f.plat.depth !== depth || f.plat.id === night.asking()) {
       const p = any(f.world.platforms().filter(fits));
       if (p) {
         f.plat = p;
@@ -250,11 +250,21 @@ async function loiter(f: Actor, behind: boolean, night: Night) {
   }
 }
 
-/** Jumps on the Last 10 key, never quite getting it down. */
-async function bounce(f: Actor, after: number) {
+/** Jumps on the Last 10 key, never quite getting it down. `home` is its own end of the key. */
+async function bounce(f: Actor, after: number, home: number) {
   await f.wait(after);
   for (;;) {
     await comeBack(f, (p) => p.id === 'last10');
+    // Off it, as after a tower on the strip: back it goes, by jumps if there is a way.
+    if (f.plat.id !== 'last10') {
+      const key = f.world.platforms().find((p) => p.id === 'last10');
+      if (key && !(await f.travel('last10'))) {
+        f.plat = key;
+        f.t = home;
+        f.stick();
+      }
+      if (f.plat.id === 'last10') await f.walk(home);
+    }
     if (f.world.live()) {
       f.getUp();
       await f.hop(16);
@@ -309,7 +319,9 @@ export function gather(world: World, night: Night, count = CREW): Member[] {
     const tuft = members.length;
     const who = new Actor(world, plat, { size: SIZE.small, tuft, ...options });
     who.el.dataset.role = role;
-    if (job && !world.still) who.job = () => void job(who);
+    // A tick later, by a timer of its own: whatever halts it in this same turn takes the job with it.
+    // A job halted only once it is under way could go on, past a step it did not have to wait for.
+    if (job && !world.still) who.job = () => void who.wait(0).then(() => job(who));
     members.push({ who, role });
   };
   add('phones', by('strip') ?? keys[0], { size: SIZE.phones, phones: true, at: 0.35 }, (f) =>
@@ -322,8 +334,8 @@ export function gather(world: World, night: Night, count = CREW): Member[] {
   add('walker', keys[keys.length - 2], {}, (f) => loiter(f, false, night));
   add('walker', keys[4] ?? keys[0], {}, (f) => loiter(f, false, night));
   add('lurker', behind[behind.length - 1], { size: 0.8 }, (f) => loiter(f, true, night));
-  add('jumper', by('last10'), { at: 0.12, size: 0.74 }, (f) => bounce(f, 500));
-  add('jumper', by('last10'), { at: 0.88, size: 0.74 }, (f) => bounce(f, 1150));
+  add('jumper', by('last10'), { at: 0.12, size: 0.74 }, (f) => bounce(f, 500, 0.12));
+  add('jumper', by('last10'), { at: 0.88, size: 0.74 }, (f) => bounce(f, 1150, 0.88));
   if (world.still) {
     members.forEach(({ who, role }, i) => {
       if (role === 'sitter' || role === 'phones' || (role !== 'lurker' && i % 2 === 0)) who.sit();

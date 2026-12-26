@@ -258,8 +258,14 @@ describe('the stage', () => {
     const stop = stage(at, { still: false, askAfterMs: 1000 });
     expect((await watch(12_000)).has('point')).toBe(true);
     expect(askedToday()).toBe(true);
+    (keys[0] as HTMLElement).dataset.playing = 'false';
     (keys[2] as HTMLElement).dataset.playing = 'true';
+    // Every head turns, the one who was asking among them, and holds it.
     await run(500);
+    for (let i = 0; i < 10; i++) {
+      await run(100);
+      expect(lead().dataset.pose).toBe('awe');
+    }
     await run(5000);
     expect((await watch(3000)).has('point')).toBe(false);
     stop();

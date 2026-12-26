@@ -92,10 +92,7 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
     }
   };
 
-  /**
-   * And gets on with their own. Never `drop` straight after it in the same turn: a job that has only
-   * just started would go on regardless.
-   */
+  /** And gets on with their own. */
   const carryOn = (but?: Member['who']) => {
     drop();
     for (const { who, role } of members) {
