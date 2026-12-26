@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v186 (26 Dec 2026): The little figures are now a gang
+
+On the page at home, the stick figures on the deck now have big heads and minds of their own. One wears headphones and
+goes to the music; they walk, climb, dance, peek from behind the keys and nap after Stop, and every head turns when the
+station changes. Now and then they do something together. **Little figures**, in More, still turns them off.
+
 ## v185 (26 Dec 2026): Opening clips counted for eight more stations
 
 - Changed: WFMU, WFMT, WXYC, WKCR, KXLU, WMSE, KALX and 104.5 Dave FM are now recorded as showing no opening clip or advert to a new listener, counted on 25 December over five rounds (part of #250). Nothing plays differently.
