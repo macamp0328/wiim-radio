@@ -1,7 +1,7 @@
-import { type CSSProperties, useRef } from 'react';
-import { stationStyle, useReducedMotion } from '../../theme';
+import { type CSSProperties, Fragment, useRef } from 'react';
+import { type StationLook, stationStyle, useReducedMotion } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
-import { useTunedOnAir } from '../tuning';
+import { useCarryOn, useCatchingUp, useTunedOnAir } from '../tuning';
 import './light.css';
 import { moves } from './moves';
 import { pulseOf, readLight } from './state';
@@ -18,6 +18,13 @@ export interface LightProps {
   /** Hold the sign still (lit, half-warm or dark, nothing moving). Default: follow "reduce motion". */
   still?: boolean;
 }
+
+/** `--dur-out`, and what the tuning-in keyframes move. */
+const OUT_MS = 700;
+const WARMING = {
+  '.light-tube': ['opacity'],
+  '.light-letters > span': ['color', 'transform'],
+};
 
 /** What a station with no look of its own glows: a plain on-air orange. */
 const FALLBACK_LOOK = { hue: 40, lightness: 0.74 };
@@ -38,9 +45,14 @@ export default function Light({ warming, still }: LightProps) {
   const { onAir, tuning } = useTunedOnAir();
   const { state, station, say } = readLight(onAir, warming);
   // The tuning-in show (#81): its keyframes are in features/tuning.
-  const tune = tuning.phase === 'idle' ? undefined : tuning.phase;
+  // One that did not land just goes dark, or back.
+  const tune = tuning.phase === 'idle' || tuning.phase === 'failing' ? undefined : tuning.phase;
   const pulse = state === 'lit' ? pulseOf(station) : null;
-  const look = station?.look ?? (state === 'dark' ? null : FALLBACK_LOOK);
+  const faint = useCatchingUp() && state === 'lit';
+  // Going dark it keeps the colour it had: a light dims in its own colour, it does not turn grey first.
+  const shone = useRef<StationLook | null>(null);
+  if (state !== 'dark') shone.current = station?.look ?? FALLBACK_LOOK;
+  const look = shone.current;
   const style = {
     ...stationStyle(look),
     ...(pulse ? { '--light-period': `${pulse.period}s` } : {}),
@@ -48,6 +60,8 @@ export default function Light({ warming, still }: LightProps) {
   const held = still ?? reduced;
   const box = useRef<HTMLDivElement>(null);
   const letters = useRef<HTMLSpanElement>(null);
+  // Stopped half warm, it goes out from there. (The lock is a jolt, and is meant to be.)
+  useCarryOn(box, held ? undefined : tune, tune ? 0 : OUT_MS, WARMING);
   const answer = () => {
     // The tap goes on up to the screensaver, which leaves; its first touch does nothing else.
     if (box.current?.closest('.saver[data-covering]')) return;
@@ -71,16 +85,18 @@ export default function Light({ warming, still }: LightProps) {
       data-state={state}
       data-still={held ? 'true' : 'false'}
       data-tune={tune}
+      data-faint={faint || undefined}
       style={style}
     >
       {tune ? (
-        <>
+        // With the sign: a second switch starts its spill again too.
+        <Fragment key={`glow ${tuning.run}`}>
           <i className="tune-spill" aria-hidden="true" />
           <i className="tune-rays" aria-hidden="true" />
-        </>
+        </Fragment>
       ) : null}
       {/* A second switch warms the sign again from cold. */}
-      <div key={tuning.run} className="light-sign" aria-hidden="true">
+      <div key={`sign ${tuning.run}`} className="light-sign" aria-hidden="true">
         <i className="light-tube" data-pulse={pulse?.kind} />
         <span className="light-letters" ref={letters}>
           <span>O</span>

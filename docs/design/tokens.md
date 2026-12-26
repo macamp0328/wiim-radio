@@ -355,6 +355,14 @@ real switch. Each piece has its keyframes in the source under the name given, wi
 | The key | `lamp`, `aring`, `ring`, `kwob` | The lamp throws amber rings while tuning, the key shivers, then two red rings and a squash at lock |
 | The map | `draw`, `hotIn` | The route draws itself from the city to the house |
 
+A tuning can be cut short, and each cut starts from what is on the screen (26 Dec 2026):
+
+| What | What happens | Timing |
+| --- | --- | --- |
+| Another key | The card stays, and the needle turns round from where it is, lean and all | at once |
+| It fails, or Stop | The needle falls and the words go, then the card. The sign goes out from the brightness it had, the key settles upright | 0.25 s; 0.7 s; 0.15 s |
+| The sound stops by itself | No tuning: after 2 s the sign dims to half and the strip's small line says "Catching up" | 0.7 s; 0.3 s |
+
 The frames in [`screens/b-tuning-in-frames.jpg`](screens/b-tuning-in-frames.jpg) are six moments
 about a third of a second apart.
 
@@ -369,6 +377,19 @@ little different each time; the sign jolts on each). The same take never twice r
 a press: a hold, a slide or a scroll past a key is silent. They play beside the radio and never touch
 it. More has one switch, "Button sounds", kept on the device and on to begin with. Under reduced
 motion they sound and the sign holds still.
+
+### Leaving
+
+What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 2026: "Fold back, fast").
+
+| What | In | Out |
+| --- | --- | --- |
+| A screen, the screensaver too | `grow`, 0.45 s | The same slit backwards, 0.2 s, faded over its last 0.08 s. The deck is in use from the first frame |
+| A screen opened from another | `grow` over the old one, which lies still under it until then | |
+| A toast | `toastIn`, 0.3 s. New words on one that is up: the plate stays and dips 3 px | `toastOut`, 0.15 s |
+| "Signal lost" | `player-rise`, 0.3 s, out of a slot over the bottom keys | `player-sink`, 0.15 s, back into it |
+
+Back in the middle of an opening folds from there, and opening it again in the middle of a fold opens from there.
 
 ### On a tap
 

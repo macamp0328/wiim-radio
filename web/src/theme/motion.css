@@ -79,3 +79,23 @@
     transform: none;
   }
 }
+
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Two names for one nudge: another name is what starts it again. */
+@keyframes toastNudge {
+  40% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes toastNudgeAgain {
+  40% {
+    transform: translateY(3px);
+  }
+}

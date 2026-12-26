@@ -422,7 +422,7 @@ describe('getting a dropped stream back on this phone', () => {
 
   it.each(['error', 'ended'] as const)('tries again after a stream raises %s', async (event) => {
     const { s, audio, plays } = await dropped(event);
-    expect(view(s).phone).toEqual({ slot: 5, status: 'loading' }); // one hiccup says nothing
+    expect(view(s).phone).toEqual({ slot: 5, status: 'loading', catching: true }); // one hiccup says nothing
     expect(plays()).toBe(1);
     // Silence starts at once: the browser must still have a player when the next try replaces this one.
     expect(audio.log.at(-1)).toBe('bridge');
@@ -441,7 +441,7 @@ describe('getting a dropped stream back on this phone', () => {
       expect(plays(), `try ${i}`).toBe(i + 2);
       audio.emit('error');
       if (i + 1 < RETRY_MS.length) {
-        expect(view(s).phone).toEqual({ slot: 5, status: 'loading', lost: true });
+        expect(view(s).phone).toEqual({ slot: 5, status: 'loading', lost: true, catching: true });
       }
     }
     expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
@@ -460,6 +460,36 @@ describe('getting a dropped stream back on this phone', () => {
     await vi.advanceTimersByTimeAsync(1 + (RETRY_MS[1] ?? 0));
     expect(plays()).toBe(3);
     expect(view(s).phone.lost).toBe(true);
+  });
+
+  // Miles, 26 Dec 2026: "Hold, then say so".
+  it('keeps the station on through it, as nobody tuned', async () => {
+    const { s, audio } = await dropped();
+    const row = () => view(s).stations.find((r) => r.slot === 5);
+    expect(row()).toMatchObject({ playing: true, tuning: false, catchingUp: true });
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0); // it joins again
+    audio.emit('waiting');
+    expect(row()).toMatchObject({ playing: true, tuning: false, catchingUp: true });
+    audio.emit('playing');
+    expect(row()).toMatchObject({ playing: true, tuning: false, catchingUp: false });
+    audio.emit('waiting');
+    expect(row()).toMatchObject({ tuning: false, catchingUp: true });
+  });
+
+  it('is somebody tuning when somebody pressed: another key, Play after a pause, a try by hand', async () => {
+    const { s, audio } = await dropped();
+    const row = (slot: number) => view(s).stations.find((r) => r.slot === slot);
+    await view(s).actions.play(5); // while it is being got back
+    expect(row(5)).toMatchObject({ tuning: true, catchingUp: false });
+    audio.emit('playing');
+    view(s).actions.pausePhone();
+    await view(s).actions.resumePhone();
+    expect(row(5)).toMatchObject({ tuning: true, catchingUp: false });
+    audio.emit('playing');
+    audio.emit('waiting');
+    await view(s).actions.play(7);
+    expect(row(7)).toMatchObject({ tuning: true, catchingUp: false });
+    expect(row(5)).toMatchObject({ playing: false, catchingUp: false });
   });
 
   it('leaves a short buffering alone', async () => {

@@ -1,4 +1,10 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  CSSProperties,
+  ReactNode,
+  Ref,
+} from 'react';
 import { type StationLook, stationStyle } from './station';
 
 /**
@@ -64,7 +70,8 @@ function keyProps({
   } as const;
 }
 
-export type KeyProps = KeyLook & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>;
+export type KeyProps = KeyLook &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { ref?: Ref<HTMLButtonElement> };
 
 /**
  * The 3D key: a real `<button>`. Raised at rest, pressed in while a finger is on it, latched

@@ -226,6 +226,7 @@ describe('while it plays', () => {
     t.audio.emit('error');
     t.audio.emit('waiting');
     expect(t.said().status).toBe('tuning'); // one hiccup is not worth a word
+    expect(words(t).title).toBeUndefined(); // nor is it on the TV's own screen
     await wait(1500);
     expect(t.said().status).toBe('playing');
 

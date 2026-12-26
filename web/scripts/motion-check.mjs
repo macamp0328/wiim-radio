@@ -37,8 +37,38 @@ const LOOK = `() => {
     for (let up = el; up && shows; up = up.parentElement) shows *= Number(getComputedStyle(up).opacity);
     parts[what] = { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, tall: el.offsetHeight, shows };
   }
-  return { parts };
+  return { parts, strip: document.querySelector('.strip')?.dataset.state };
 }`;
+
+/**
+ * The phone's speaker, as a check tells it: `__audio.say('waiting')`. A stream starts by itself after
+ * `__startMs`. (No stream is ever really asked for: nothing leaves this machine.)
+ */
+const SPEAKER = `(() => {
+  window.__startMs = 40;
+  window.Audio = function (quiet) {
+    const el = new EventTarget();
+    const has = {};
+    const say = (event) => el.dispatchEvent(new Event(event));
+    let asked = 0;
+    Object.assign(el, {
+      paused: true, ended: false, preload: '', loop: false, currentTime: 0, said: '',
+      getAttribute: (name) => has[name] ?? null,
+      removeAttribute: (name) => { delete has[name]; },
+      load() {},
+      async play() {
+        el.paused = false;
+        const mine = ++asked;
+        if (!quiet) setTimeout(() => { if (mine === asked) el.say('playing'); }, window.__startMs);
+      },
+      pause() { asked++; if (!el.paused) { el.paused = true; setTimeout(() => say('pause')); } },
+      say(event) { el.said = event; say(event); },
+    });
+    Object.defineProperty(el, 'src', { set: (url) => { has.src = url; }, get: () => has.src ?? '' });
+    if (!quiet) window.__audio = el;
+    return el;
+  };
+})()`;
 
 const live = await startLive({ web, prefix: 'motion', look: LOOK });
 const { open, until, finger, spot, frames } = live;
@@ -124,6 +154,28 @@ const settled = (tab) =>
     `document.querySelector('.sheet') && !document.querySelector('.sheet-window[data-moving]')`,
   );
 
+const click = (tab, selector) =>
+  tab.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+/** The keys of stations that do not play, in the tray's order. */
+const others = (tab) =>
+  tab.evaluate(
+    `[...document.querySelectorAll('.stkey')].filter((k) => k.dataset.playing !== 'true' && k.dataset.tuning !== 'true').map((k) => '.stkey[data-station="' + k.dataset.station + '"]')`,
+  );
+/** The public site, where this phone plays, with a station on and everything about it at rest. */
+async function onAir(size, options = {}) {
+  const tab = await open(size, { set: 'hosted', init: SPEAKER, ...options });
+  const [key] = await others(tab);
+  await click(tab, key);
+  await until(
+    tab,
+    'the station',
+    `document.querySelector('.strip').dataset.state === 'playing' && !document.querySelector('.tune')`,
+  );
+  await wait(900); // the box has turned to its cover, if there is one
+  return tab;
+}
+const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
+
 const at = (sizes, scene) => Object.assign(scene, { at: sizes });
 
 const SCENES = {
@@ -160,6 +212,259 @@ const SCENES = {
     const last = (await frames(tab)).findLast((f) => f.parts['.panel.lock'])?.parts['.panel.lock'];
     const foot = last.y + last.h / 2;
     same(foot <= 0, `${foot.toFixed(0)} px of it were left at the top`);
+  },
+
+  // Miles, 26 Dec 2026: "Fold back, fast".
+  'a screen folds back over a deck that is in use already': async (size) => {
+    const tab = await open(size);
+    const before = await strewn(tab);
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver']) {
+      await tab.evaluate(`location.hash = '#/${name}'`);
+      await until(tab, name, `Boolean(document.querySelector('.screen'))`);
+      await wait(700);
+      const part = name === 'screensaver' ? '.saver' : '.screen';
+      await watch(tab, part, '.light', '.keys-grid');
+      const quick = await tab.evaluate(`new Promise((done) => {
+        location.hash = '#/';
+        const from = performance.now();
+        const look = () => {
+          const deck = document.querySelector('.shell-deck-col');
+          const key = document.querySelector('.stkey').getBoundingClientRect();
+          const hit = document.elementFromPoint(key.x + key.width / 2, key.y + key.height / 2);
+          if (location.hash === '#/' && !deck.inert && hit?.closest('.stkey')) done(performance.now() - from);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      })`);
+      await wait(450);
+      const seen = await frames(tab);
+      clean(seen, `back from ${name}`, part, '.light', '.keys-grid');
+      const first = seen.findIndex((f) => !f.parts[part]);
+      same(first > 0, `${name} is still there`);
+      same(quick < 100, `the deck could be used only after ${quick.toFixed(0)} ms`);
+      await tidy(tab, before);
+    }
+  },
+
+  'back in the middle of opening turns it round, and so does opening it again': async (size) => {
+    const tab = await open(size);
+    const before = await strewn(tab);
+    await tab.evaluate(`window.__cut = []; (function read() {
+      const el = document.querySelector('.screen');
+      const at = el && getComputedStyle(el).clipPath.match(/inset\\(([\\d.]+)% [\\d.]+% ([\\d.]+)%/);
+      window.__cut.push([performance.now(), el ? (at ? Number(at[2]) : 0) : 100]);
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(150);
+    await tab.evaluate(`location.hash = '#/'`);
+    await wait(90);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(700);
+    const all = await tab.evaluate('window.__cut');
+    const cut = all.slice(all.findIndex(([, c]) => c < 100));
+    same(
+      cut.every(([, c]) => c < 100),
+      'the screen was gone in between',
+    );
+    const steps = cut
+      .slice(1)
+      .map(([t, c], i) => Math.abs(c - cut[i][1]) / Math.max(1, (t - cut[i][0]) / 16.7));
+    same(
+      Math.max(...steps) < 14,
+      `its foot went ${Math.max(...steps).toFixed(0)}% of its height in one frame`,
+    );
+    await wait(200);
+    await tab.evaluate(`location.hash = '#/'`);
+    await wait(500);
+    await tidy(tab, before);
+  },
+
+  'from More to the map the deck does not flash between': at(upright, async (size) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/more'`);
+    await wait(700);
+    await tab.evaluate(`window.__bare = 0; (function read() {
+      const whole = [...document.querySelectorAll('.screen')].some((el) => {
+        const cut = getComputedStyle(el).clipPath;
+        return cut === 'none' || /^inset\\(0%?( 0%| 0px)* ?/.test(cut);
+      });
+      if (!whole) window.__bare++;
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(`location.hash = '#/map'`);
+    await wait(800);
+    const bare = await tab.evaluate('window.__bare');
+    same(!bare, `the deck was seen for ${bare} frames`);
+    same(
+      await tab.evaluate(`document.querySelectorAll('.screen').length === 1`),
+      'More is still there',
+    );
+  }),
+
+  'under "reduce motion" a screen is there or gone, and nothing is laid over the page': at(
+    ({ w }) => w === 390 || w === 1180,
+    async (size) => {
+      const tab = await open(size, { calm: true });
+      const before = await strewn(tab);
+      for (const to of ['#/more', '#/map', '#/more', '#/']) {
+        await tab.evaluate(`location.hash = '${to}'`);
+        await wait(60);
+        same(
+          !(await tab.evaluate(`document.querySelector('.shell-left')`)),
+          `a fold, going to ${to}`,
+        );
+      }
+      await tidy(tab, before);
+    },
+  ),
+
+  'a toast takes new words in place, and leaves': async (size) => {
+    const tab = await open(size, { prefix: 'slow' });
+    const keys = await others(tab);
+    await click(tab, keys[0]);
+    await wait(100);
+    await watch(tab, '.toast');
+    await click(tab, keys[1]);
+    await wait(500);
+    await click(tab, keys[2]);
+    await until(tab, 'it to go', `!document.querySelector('.toast')`);
+    const seen = await frames(tab);
+    clean(seen, 'the toast', '.toast');
+  },
+
+  'the signal paper comes out of its slot and goes back': async (size) => {
+    const tab = await onAir(size);
+    const before = await strewn(tab);
+    await tab.evaluate(`window.__paper = []; (function read() {
+      const el = document.querySelector('.player-gone');
+      window.__paper.push(el ? Number.parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0 : 100);
+      requestAnimationFrame(read);
+    })()`);
+    await tab.evaluate(
+      `Object.defineProperty(navigator, 'onLine', { value: false }); window.__audio.say('error')`,
+    );
+    await until(tab, 'the paper', `Boolean(document.querySelector('.player-gone'))`);
+    await wait(500);
+    await tab.evaluate(`window.__audio.say('playing')`);
+    await wait(400);
+    const paper = await tab.evaluate('window.__paper');
+    const steps = paper.slice(1).map((p, i) => Math.abs(p - paper[i]));
+    same(Math.min(...paper) === 0, 'it never came all the way');
+    same(
+      Math.max(...steps) < 45,
+      `it went ${Math.max(...steps).toFixed(0)}% of its height in one frame`,
+    );
+    same(paper.at(-1) === 100, 'it is still there');
+    await tidy(tab, before);
+  },
+
+  // Miles, 26 Dec 2026: "Hold, then say so".
+  'a hiccup moves nothing, a long one dims the light and says so': async (size) => {
+    const tab = await onAir(size);
+    const before = await strewn(tab);
+    await watch(tab, ...DECK, '.tune');
+    await tab.evaluate(`window.__audio.say('waiting')`);
+    await wait(1500);
+    const held = await frames(tab);
+    clean(held, 'the hiccup', ...DECK);
+    same(
+      held.every((f) => f.strip === 'playing' && !f.parts['.tune']),
+      'the strip tuned, and nobody had',
+    );
+    const lit = held.map((f) => f.parts['.light-tube'].shows);
+    same(Math.min(...lit) > 0.95, 'the light dimmed for a hiccup');
+    await until(
+      tab,
+      'the words',
+      `document.querySelector('.strip-foot').textContent === 'Catching up'`,
+    );
+    await wait(800);
+    const dim = await frames(tab);
+    clean(dim, 'saying so', ...DECK);
+    same(dim.at(-1).parts['.light-tube'].shows < 0.6, 'the light did not dim');
+    await tab.evaluate(`window.__audio.say('playing')`);
+    await wait(900);
+    const back = await frames(tab);
+    clean(back, 'the sound is back', ...DECK);
+    same(back.at(-1).parts['.light-tube'].shows > 0.95, 'the light did not come back');
+    same(
+      back.every((f) => f.strip === 'playing'),
+      'it tuned when the sound came back',
+    );
+    await tidy(tab, before);
+  },
+
+  'Stop in the middle of tuning: the dial goes, and nothing blinks': async (size) => {
+    const tab = await onAir(size);
+    await tab.evaluate('window.__startMs = 60000');
+    const [key] = await others(tab);
+    await click(tab, key);
+    await wait(500);
+    await watch(tab, '.tune-card', '.light-tube');
+    await click(tab, '.bk-stop');
+    await wait(900);
+    const seen = await frames(tab);
+    clean(seen, 'stopped', '.tune-card');
+    same(!seen.at(-1).parts['.tune-card'], 'the dial is still there');
+  },
+
+  'Stop half warm: the light goes out from there, and the key settles': async (size) => {
+    const tab = await onAir(size);
+    await tab.evaluate('window.__startMs = 60000');
+    const [key] = await others(tab);
+    await click(tab, key);
+    const before = await strewn(tab);
+    await wait(2300); // the sign is nearly up, and the key has shivered all along
+    await tab.evaluate(`(() => {
+      const [tube, key] = ['.light-tube', ${JSON.stringify(key)}].map((s) => document.querySelector(s));
+      window.__going = [];
+      const read = () => {
+        window.__going.push([Number(getComputedStyle(tube).opacity), Number.parseFloat(getComputedStyle(key).rotate) || 0]);
+        if (window.__going.length < 40) requestAnimationFrame(read);
+      };
+      read();
+      document.querySelector('.bk-stop').click();
+    })()`);
+    await wait(900);
+    const going = await tab.evaluate('window.__going');
+    const step = (i) => Math.max(...going.slice(1).map((now, n) => Math.abs(now[i] - going[n][i])));
+    same(going[0][0] > 0.3, 'the light had not come on, so this says nothing');
+    same(step(0) < 0.3, `the light went by ${step(0).toFixed(2)} in one frame`);
+    same(step(1) < 0.6, `the key turned ${step(1).toFixed(2)} degrees in one frame`);
+    await tidy(tab, before);
+  },
+
+  'a second and a third key: the card stays and the needle turns round': async (size) => {
+    const tab = await onAir(size);
+    await tab.evaluate('window.__startMs = 60000');
+    const keys = await others(tab);
+    await click(tab, keys[0]);
+    await wait(420);
+    await watch(tab, '.tune-card', '.tune-run', '.tune-needle');
+    await click(tab, keys.at(-1));
+    await wait(450);
+    await click(tab, keys[1]);
+    await wait(1500);
+    const seen = await frames(tab);
+    clean(seen, 'turned', '.tune-card', '.tune-run', '.tune-needle');
+    same(Math.min(...seen.map((f) => f.parts['.tune-card'].shows)) > 0.99, 'the card faded');
+  },
+
+  'Stop in the house stays down until the house has stopped': async (size) => {
+    const tab = await open(size, { prefix: 'slow' });
+    await until(tab, 'the station', `document.querySelector('.strip').dataset.state === 'playing'`);
+    await wait(700);
+    await watch(tab, '.bk-stop', '.strip');
+    await click(tab, '.bk-stop');
+    await until(tab, 'it to stop', `document.querySelector('.strip').dataset.state === 'stopped'`);
+    await wait(500);
+    const seen = await frames(tab);
+    const rest = seen[0].parts['.bk-stop'].y;
+    const pressed = seen.findIndex((f) => f.parts['.bk-stop'].y > rest + 3);
+    same(pressed > 0, 'Stop did not go down');
+    const up = seen.findIndex((f, i) => i > pressed && f.parts['.bk-stop'].y < rest + 1);
+    same(seen[up]?.strip === 'stopped', 'Stop came up while the station was still on');
   },
 
   'the check finds a jump, a blink, what is left behind, and nothing else': at(

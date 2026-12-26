@@ -81,9 +81,8 @@ All read on 24 Dec 2026. "Station" means the station's own words; they are a cla
 16. Station: [about](https://xpn.org/about), and the overnight description in its programme list.
 17. Station: [KALX broadcasts freeform radio 24 hours a day](https://www.kalx.berkeley.edu/about/philosophy/). The page
     does not say in other words who chooses, and names nobody for the overnight hours. Those hours are from the
-    station's calendar, not from a page of its own: its schedule page shows no listings to an automated reader, and
-    Spinitron, which holds the calendar, turns AI programs away in its `robots.txt` (both 26 Dec 2026), so it was
-    not opened again. From 1am is from the reading of 25 Dec for the station's story; on 26 Dec On Air's own guide had
+    station's calendar on Spinitron, not from a page of its own, whose schedule shows no listings to an automated
+    reader (26 Dec 2026). From 1am is from the reading of 25 Dec for the station's story; on 26 Dec On Air's own guide had
     "Overnights" from 2am to 6am on Sunday 27 December, and none on Monday the 28th.
 18. Station: [local hosts "curate a music experience"](https://wnxp.org/about/), and "handpicked music": general
     claims, so they do not count. Nothing else read says the hosts choose the songs (the Nashville Scene's
