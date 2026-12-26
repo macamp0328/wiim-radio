@@ -110,7 +110,13 @@
     var(--saver-tint, var(--tray)) 10deg 20deg
   );
   translate: -50% -50%;
+  transition: opacity 0.25s;
   pointer-events: none;
+}
+
+/* On its way to another station (Sun.tsx). */
+.saver-sun[data-away="true"] {
+  opacity: 0;
 }
 
 .saver-sun[data-live="true"] {
@@ -157,6 +163,10 @@
   stroke-width: 1.5;
 }
 
+.saver-route {
+  will-change: transform; /* a layer of its own: its dashes are drawn again on every frame, the map is not */
+}
+
 .saver-route path {
   fill: none;
   stroke-linecap: round;
@@ -180,7 +190,7 @@
 /* While tuning the route draws itself from the face to the listener; the signal comes on at lock. */
 .saver-route[data-state="tuning"] .saver-route-casing {
   stroke-dasharray: 100 100;
-  animation: saver-draw 1.8s ease-in-out backwards;
+  animation: saver-draw 1.1s ease-in-out backwards; /* there before the station is (TUNE_MIN_MS) */
 }
 
 .saver-route[data-state="tuning"] .saver-route-signal {
@@ -242,6 +252,11 @@
   animation: saver-hunt 0.8s ease-out infinite;
 }
 
+/* It takes too long: the picture holds still, as it does on the deck. */
+.saver[data-tune="waiting"] .saver-spot[data-state="tuning"] .saver-face {
+  animation-play-state: paused;
+}
+
 .saver-spot[aria-disabled="true"] .saver-face {
   opacity: 0.6;
 }
@@ -294,6 +309,7 @@
  */
 .saver-note {
   --saver-from: calc(var(--saver-way, 1) * (max(16px, 3.7cqw) + 8px));
+  --saver-late: calc(0.5s + 1.2s * var(--saver-west, 0));
 
   position: absolute;
   width: 28px;
@@ -304,12 +320,12 @@
   font: 700 28px / 1 system-ui;
   opacity: 0;
   pointer-events: none;
-  animation: saver-note 2.4s ease-out infinite;
+  animation: saver-note 2.4s ease-out var(--saver-late) infinite;
 }
 
 .saver-note + .saver-note {
   font-size: 22px;
-  animation-delay: -1.2s;
+  animation-delay: calc(var(--saver-late) + 1.2s);
 }
 
 /*
@@ -408,15 +424,30 @@
 
 .saver-orbit[data-way="up"] > .saver-sleeve {
   opacity: 1;
-  animation: saver-rise 2.4s linear 0.6s backwards;
+  animation:
+    saver-rise 2.4s linear 0.6s backwards,
+    saver-square 0.5s ease-in-out 2.05s backwards;
 }
 
 .saver-orbit[data-way="down"] {
-  animation: saver-go 1.1s ease-in;
+  animation:
+    saver-go 1.1s ease-in,
+    saver-seen 1.1s;
 }
 
 .saver-orbit[data-way="down"] > .saver-sleeve {
-  animation: saver-set 1.1s linear;
+  animation:
+    saver-set 1.1s linear,
+    saver-round 1.1s linear;
+}
+
+/* Sent back while it rose: Sleeve.tsx takes it from where it was. */
+.saver-orbit[data-turned="true"] {
+  animation: saver-seen 1.1s;
+}
+
+.saver-orbit[data-turned="true"] > .saver-sleeve {
+  animation: none;
 }
 
 /* Tonight's moon, until it lands and is a cover. */
@@ -443,6 +474,7 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  animation: saver-clear 1.5s ease-in-out backwards; /* its bits are half way down already */
 }
 
 .saver-sheet {
@@ -493,7 +525,6 @@
 
 [data-kind="petal"] b {
   border-radius: 100% 0;
-  background: var(--saver-c1, var(--well-white));
 }
 
 [data-kind="leaf"] b {
@@ -1230,14 +1261,39 @@
 /* Across in one box and up in the other: an arc. */
 @keyframes saver-come {
   from {
-    visibility: visible;
     translate: var(--saver-dx) 0;
+  }
+}
+
+/*
+ * What the browser has to draw again (corners) or cannot give to another thread (visibility) is in films of its
+ * own, so that the flight itself keeps its pace on a TV and while the page is busy.
+ */
+@keyframes saver-seen {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes saver-square {
+  from {
+    border-radius: 50%;
+  }
+}
+
+@keyframes saver-round {
+  0% {
+    border-radius: 4px;
+  }
+  35%,
+  100% {
+    border-radius: 50%;
   }
 }
 
 @keyframes saver-rise {
   0% {
-    border-radius: 50%;
     opacity: 0;
     translate: -50% calc(-50% + var(--saver-dy));
     rotate: calc(var(--sky-x, 1) * 24deg);
@@ -1248,7 +1304,6 @@
     opacity: 1;
   }
   62% {
-    border-radius: 50%;
     translate: -50% -50%;
     rotate: 0deg;
     scale: 0.88;
@@ -1256,7 +1311,6 @@
   }
   /* it lands, and is a sleeve */
   82% {
-    border-radius: 4px;
     rotate: -4deg;
     scale: 1.04;
     animation-timing-function: ease-in-out;
@@ -1275,18 +1329,15 @@
 
 @keyframes saver-go {
   from {
-    visibility: visible;
     translate: 0;
   }
   to {
-    visibility: visible;
     translate: var(--saver-dx) 0;
   }
 }
 
 @keyframes saver-set {
   0% {
-    border-radius: 4px;
     opacity: 1;
     translate: -50% -50%;
     rotate: -3deg;
@@ -1294,7 +1345,6 @@
     animation-timing-function: ease-in-out;
   }
   35% {
-    border-radius: 50%;
     translate: -50% -50%;
     rotate: 0deg;
     scale: 0.8;
@@ -1304,7 +1354,6 @@
     opacity: 1;
   }
   100% {
-    border-radius: 50%;
     opacity: 0;
     translate: -50% calc(-50% + var(--saver-dy));
     rotate: calc(var(--sky-x, 1) * 24deg);
@@ -1321,9 +1370,15 @@
   }
 }
 
+@keyframes saver-clear {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes saver-fall {
   from {
-    translate: 0 -5%;
+    translate: 0 calc(-2.2 * var(--bit-size));
   }
   to {
     translate: 0 105%;

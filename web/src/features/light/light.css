@@ -182,8 +182,8 @@
 }
 
 /* A screen lies over the deck: nobody sees it, for hours under the screensaver. (Not the screensaver's own.) */
-.shell:has(> .shell-overlay, .wide-cover) .shell-deck-col .light-tube[data-pulse],
-.shell:has(> .shell-overlay, .wide-cover) .shell-deck-col .light-tube[data-pulse]::after {
+.shell:has(> .shell-overlay) .shell-deck-col .light-tube[data-pulse],
+.shell:has(> .shell-overlay) .shell-deck-col .light-tube[data-pulse]::after {
   animation-play-state: paused;
 }
 
