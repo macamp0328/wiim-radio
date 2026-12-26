@@ -44,6 +44,13 @@ About 46 seconds. A good answer: both browsers ok, codec and bitrate counted fro
 - **Python cannot connect, browsers can:** `hosted.check_site --streams` offers the older ciphers that browsers do, so run that before you call it broken. Never switch the certificate check off.
 - `--wiim` plays it on the streamer, muted. Do that only for a brief that allows it, and not while Miles is using the system.
 
+**Opening clips.** Step 1 looks once. For what the station does to new listeners, count over five rounds (nine hours, about 10 short connections; run it in the background), then record `opens_with_advert` from what it says and delete the recordings, which are never committed. A `yes` or `sometimes` on a station read from its stream (`icy`) holds its looks until the advert is over, so ask Miles first.
+
+```bash
+caffeinate -i python3 -m tools.opening_clips record <scratch>/clips "<name>"
+python3 -m tools.opening_clips compare <scratch>/clips
+```
+
 **2. The songs.** Use a reader that exists, in this order:
 
 | Look for | Feed | `feed_arg` |

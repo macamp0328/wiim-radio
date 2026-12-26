@@ -112,11 +112,18 @@ class Station:
 
 LOOKED = "2026-12-18"       # the day of the three looks at every stream, and of the delay timings
 ADDED = "2026-12-23"        # the day the eight stations that came in with #257 were looked at
+COUNTED = "2026-12-25"      # the day opening clips were counted for those nobody had looked at for them (#250)
 
 
 def _advert(seen: int, seconds: int = 0) -> Seen:
     """Whether a fresh connection opened with a flagged advert, out of that day's three looks."""
     return Seen(SOMETIMES if seen else NOT_SEEN, LOOKED, seen, 3, f"an advert of {seconds} s" if seconds else "")
+
+
+def _counted(looks: int = 5) -> Seen:
+    """No opening clip in any of the rounds of tools/opening_clips.py that day, each two connections 10 s apart,
+    the rounds spread over nine hours (#250). Nobody listened by ear."""
+    return Seen(NOT_SEEN, COUNTED, 0, looks, "none in rounds of two connections, from one Mac")
 
 
 def _delay(seconds: int, how: str) -> Seen:
@@ -157,7 +164,8 @@ STATIONS: List[Station] = [
             "https://cdn-profiles.tunein.com/s28808/images/logod.jpg",
             traits={**_look(147, 0.8, "shimmer", 3.6, 40.73, -74.08, "America/New_York", 91.1, own_signal=YES), "starts_behind": _behind(2), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "wfmu",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
-                    "stream_text": Seen("song", ADDED, how='also "Your DJ speaks over ..." while the DJ talks'), "stream_text_order": "title-by-artist"}),
+                    "stream_text": Seen("song", ADDED, how='also "Your DJ speaks over ..." while the DJ talks'), "stream_text_order": "title-by-artist",
+                    "opens_with_advert": _counted()}),
     Station(3, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",
             "https://kexp.streamguys1.com/kexp160.aac", "kexp", "",
             "https://www.kexp.org/apple-touch-icon.png",
@@ -176,12 +184,14 @@ STATIONS: List[Station] = [
             traits={**_look(350, 0.68, "swell", 7, 41.88, -87.63, "America/Chicago", 98.7, own_signal=YES), "starts_behind": _behind(10), "look_lag": _lag(10), "feed_zone": "America/Chicago", "timing": "none", "guide": "one_programme", "artist_is": "composer",
                     "longest_piece": 90,     # a long symphony; a title left standing goes after that
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
-                    "stream_text": Seen("song", ADDED, how="a piece with its performers, or a programme's name alone"), "stream_text_order": "composer-work"}),
+                    "stream_text": Seen("song", ADDED, how="a piece with its performers, or a programme's name alone"), "stream_text_order": "composer-work",
+                    "opens_with_advert": _counted()}),
     Station(6, "WXYC 89.3", "Chapel Hill", "Freeform", "128k MP3",
             "https://audio-mp3.ibiblio.org/wxyc.mp3", "wxyc", "",
             "https://wxyc.org/apple-touch-icon.png",
             traits={**_look(243, 0.7, "shimmer", 4.6, 35.91, -79.06, "America/New_York", 89.3, own_signal=YES), "starts_behind": _behind(4), "feed_zone": "America/New_York", "timing": "start_only", "guide": "wxyc",
-                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way")}),
+                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way"),
+                    "opens_with_advert": _counted()}),
     Station(7, "The Current", "Minneapolis", "Indie / AAA", "128k AAC",
             "https://current.stream.publicradio.org/current.aac", "current", "",
             "https://www.thecurrent.org/images/the-current-default-social-image.png",
@@ -195,7 +205,8 @@ STATIONS: List[Station] = [
             traits={**_look(297, 0.64, "swing", 2.5, 40.81, -73.96, "America/New_York", 89.9, own_signal=YES), "starts_behind": _behind(3), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "spinitron", "spinitron": "WKCR",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "falls_back": Seen(YES, "2026-12-25", how="'Again by Fetty Wap on Offbeat', at least 6 times in 16 hours of BACHFEST"),
-                    "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist"}),
+                    "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist",
+                    "opens_with_advert": _counted()}),
     Station(9, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
             "https://wunc-ice.streamguys1.com/wunc-128-aac", "cadence", "2b05b6ee-036c-4249-ad97-a17145b59856",
             "https://www.wunc.org/apple-touch-icon.png", bundles=("npr_cadence",),
@@ -209,7 +220,8 @@ STATIONS: List[Station] = [
             "https://kxlu.streamguys1.com/kxlu-hi", "spinitron", "KXLU",
             "https://kxlu.com/content/uploads/2019/02/kxlusplatblack.png",
             traits={**_look(90, 0.85, "beat", 1.5, 34.05, -118.24, "America/Los_Angeles", 88.9, own_signal=YES), "starts_behind": _behind(2), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "kxlu", "scraped": YES,
-                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way")}),
+                    "stream_text": Seen("empty", ADDED, how="no titles, so its delay cannot be timed this way"),
+                    "opens_with_advert": _counted()}),
     Station(11, "WYEP 91.3", "Pittsburgh", "AAA", "128k MP3",
             "https://ais-sa3.cdnstream1.com/2557_128.mp3", "cadence", "d969d497-6e65-4dba-9da9-637bb8006c44",
             "https://wyep.org/apple-touch-icon.png", bundles=("npr_cadence",),
@@ -228,13 +240,15 @@ STATIONS: List[Station] = [
             "https://ice6.securenetsystems.net/KIMOHD2", "securenetsystems", "streamdb4web/KIMOHD2",
             "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
             traits={**_look(43, 0.78, "beat", 1.6, 46.59, -112.04, "America/Denver", 104.5, own_signal=YES), "platform": "SecureNet Systems", "timing": "start_only", "guide": "one_programme", "art_first": "lookup",
-                    "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML")}),
+                    "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML"),
+                    "opens_with_advert": _counted()}),
     Station(14, "WMSE 91.7", "Milwaukee", "Eclectic", "128k MP3",
             "https://wmse.streamguys1.com/wmselivemp3", "spinitron", "WMSE",
             "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6a/a8/3e/6aa83e66-0c42-e78e-0f04-1871c67a3555/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
             traits={**_look(280, 0.68, "beat", 1.8, 43.04, -87.91, "America/Chicago", 91.7, own_signal=YES), "starts_behind": _behind(4), "look_lag": _lag(2), "platform": "Spinitron", "feed_zone": "America/Chicago", "timing": "start_only", "guide": "wmse", "scraped": YES,
                     "stream_text": Seen("song", "2026-12-24", how='"song by artist", and the show\'s name between songs'),
-                    "stream_text_order": "title-by-artist-alone", "titles_from": "stream"}),
+                    "stream_text_order": "title-by-artist-alone", "titles_from": "stream",
+                    "opens_with_advert": _counted()}),
     Station(15, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3",
             "https://wxpnhi.xpn.org/xpnhi", "wxpn", "",
             "https://xpn.org/wp-content/themes/astra-child/assets/images/wxpnSq150.jpg",
@@ -246,7 +260,10 @@ STATIONS: List[Station] = [
             "https://stream.kalx.berkeley.edu:8443/kalx.flac", "spinitron", "KALX",
             "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/27/27/5c/27275cdf-2886-cd42-659b-31b494e268a2/AppIcon-0-0-1x_U007emarketing-0-5-85-220.png/512x512bb.jpg",
             traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "starts_behind": _behind(2), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
-                    "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way")},
+                    "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way"),
+                    # 4 rounds, not 4 of each stream: the page's AAC was compared in 3 (rounds 1, 3 and 5), the
+                    # FLAC the speakers play in only 2 (rounds 1 and 4).
+                    "opens_with_advert": _counted(4)},
             # The house gets the lossless stream (16-bit, 44.1 kHz, about 425k to 500k). A page gets the 320k AAC:
             # FLAC in Ogg does not play in every browser and uses more of a phone's data.
             web_url="https://stream.kalx.berkeley.edu:8443/kalx-320.aac", web_quality="320k AAC"),

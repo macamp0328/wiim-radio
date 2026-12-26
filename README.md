@@ -594,7 +594,8 @@ be timed by ear.
 
 The delay is one of the station traits. `python3 -m onair.traits` prints all of them as a grid, with
 what each observation rests on: which streams were seen to open with an advert on 18 Dec 2026
-(KEXP on one of three looks, WXPN and WUNC on two), which carry song titles, which
+(KEXP on one of three looks, WXPN and WUNC on two), and which showed none when counted
+over five rounds on 25 Dec 2026, which carry song titles, which
 feeds give a song's length, and so on. An answer nobody has checked shows as "?".
 
 ### Cover art
