@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v187 (26 Dec 2026): The little figures do things together more often
+
+- Changed: instead of once a visit, the gang now does something together every 30 to 120 seconds, a different wait each
+  time (#277).
+
 ## v186 (26 Dec 2026): The little figures are now a gang
 
 On the page at home, the stick figures on the deck now have big heads and minds of their own. One wears headphones and
