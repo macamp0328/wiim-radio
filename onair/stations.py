@@ -120,10 +120,10 @@ def _advert(seen: int, seconds: int = 0) -> Seen:
     return Seen(SOMETIMES if seen else NOT_SEEN, LOOKED, seen, 3, f"an advert of {seconds} s" if seconds else "")
 
 
-def _counted(looks: int = 5) -> Seen:
-    """No opening clip in any of the rounds of tools/opening_clips.py that day, each two connections 10 s apart,
-    the rounds spread over nine hours (#250). Nobody listened by ear."""
-    return Seen(NOT_SEEN, COUNTED, 0, looks, "none in rounds of two connections, from one Mac")
+def _counted(looks: int = 5, on: str = COUNTED) -> Seen:
+    """No opening clip in any of the rounds of tools/opening_clips.py on the day `on`, each two connections 10 s
+    apart, the rounds spread over nine hours (#250, #451). Nobody listened by ear."""
+    return Seen(NOT_SEEN, on, 0, looks, "none in rounds of two connections, from one Mac")
 
 
 def _delay(seconds: int, how: str) -> Seen:
@@ -284,6 +284,7 @@ STATIONS: List[Station] = [
                     "stream_text": Seen("song", "2026-12-25", how='between songs "THE DROP-", or the show with its host; overnight (25 Dec 2026) the show with a long blurb about it'), "stream_text_order": "title-hyphen-artist",
                     # "Super Soni*Dos-La Molly" comes between songs (26 Dec 2026, #481): her show's promo
                     "show_hosts": (("La Molly", "Super Sonido"),),
+                    "opens_with_advert": _counted(on="2026-12-26"),
                     "art_first": "lookup"}),    # its pictures: 5 of 12 the song's sleeve, the rest another or maybe a photo, 25 Dec 2026
 ]
 
