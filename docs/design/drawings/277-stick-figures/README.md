@@ -17,7 +17,7 @@
 
 The gang as drawn below, seven of them, with these differences: the screensaver and the TV have none yet; the tap box of
 the one with headphones is 22 by 28 px and not 44, and works only while they stand on a station key or the strip; the
-one on the strip also waves when the song changes; one unasked thing comes per visit; no move crosses Stop. **Little
+one on the strip also waves when the song changes; unasked things come every 30 to 120 seconds (his answer, 26 Dec 2026); no move crosses Stop. **Little
 figures** in More turns them off. The first, calmer build is in `img/10-built-phone.webp` and `img/11-built-desktop.webp`.
 
 ## The gang (`npc.html`)
@@ -49,7 +49,7 @@ then fall on their bottoms when they land.
 - **The count-in:** the one with headphones raises an arm and they move exactly on the beat, except one.
 - **The tower:** three stack up, sway and fall.
 
-The last three come unasked, about every half minute in the sketch. On the site I would make them much rarer.
+The last three come unasked, about every half minute in the sketch, and every 30 to 120 seconds as built.
 
 ## The map
 

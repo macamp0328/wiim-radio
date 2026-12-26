@@ -12,21 +12,22 @@ const ASK_AFTER_MS = 8000;
 const ASK_FOR_MS = 45_000;
 /** How long the deck must be still before they come back. */
 const SETTLE_MS = 700;
-/** The one unasked thing of a visit comes this long after it began, give or take as much again. */
-const UNASKED_AFTER_MS = 40_000;
+/** They do something unasked again and again, each time after a new wait somewhere between these. */
+const UNASKED_MIN_MS = 30_000;
+const UNASKED_MAX_MS = 120_000;
 
 /** The station asked about, if one is being asked: it outlasts a scroll, which takes them all off. */
 let asking: { name: string; until: number } | null = null;
 /** What played when they last looked, so that they turn to a change they were away for. */
 let heard: string | null | undefined;
-/** When the visit's one unasked thing is due, and whether it has been. */
-let unasked: { at: number; done: boolean } | null = null;
+/** When the next unasked thing is due: it outlasts a scroll, which takes them all off. */
+let unaskedAt: number | null = null;
 
 /** As if the page had just opened (tests). */
 export function forgetVisit(): void {
   asking = null;
   heard = undefined;
-  unasked = null;
+  unaskedAt = null;
 }
 
 /** A cover taped over the page, the paper of Last 10 out of its key or in flight, or "Try again". */
@@ -36,12 +37,11 @@ export interface StageOptions {
   /** Reduce motion: they stand and sit, and nothing moves. */
   still: boolean;
   askAfterMs?: number;
-  unaskedAfterMs?: number;
   count?: number;
 }
 
 export function stage(front: HTMLElement, options: StageOptions): () => void {
-  const { still, askAfterMs = ASK_AFTER_MS, unaskedAfterMs, count = CREW } = options;
+  const { still, askAfterMs = ASK_AFTER_MS, count = CREW } = options;
   const behind = document.createElement('div');
   behind.className = 'figures figures-behind';
   behind.setAttribute('aria-hidden', 'true');
@@ -243,10 +243,11 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
 
   const unbidden = () => {
     if (still || !world.live()) return;
-    const after = unaskedAfterMs ?? UNASKED_AFTER_MS * (1 + Math.random());
-    unasked ??= { at: Date.now() + after, done: false };
-    if (unasked.done || together || asking || Date.now() < unasked.at) return;
-    unasked.done = true;
+    const next = () =>
+      Date.now() + UNASKED_MIN_MS + Math.random() * (UNASKED_MAX_MS - UNASKED_MIN_MS);
+    unaskedAt ??= next();
+    if (together || asking || Date.now() < unaskedAt) return;
+    unaskedAt = next();
     void all(UNASKED[Math.floor(Math.random() * UNASKED.length)] as Together);
   };
 

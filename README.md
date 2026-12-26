@@ -83,8 +83,8 @@ The front is a deck, like a portable radio:
   home only for now. One wears headphones: they go to whatever starts playing, and now and then (at
   most once a day, a few seconds after you arrive) jump on a station this device has never played and
   point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip
-  and bounce by **Last 10**. When the station changes every head turns to it, and once in a while they
-  do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
+  and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
+  minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
   and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
   or lie down and nothing moves, with "reduce motion" on they never move, and they are not there with bigger
   keys or on a phone on its side. **Little figures**, in More, turns them off.
