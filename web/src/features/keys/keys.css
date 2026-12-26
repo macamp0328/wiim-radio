@@ -883,13 +883,17 @@
     display: none;
   }
 
-  .shell[data-wide="true"]
-    .keys-tray[data-dial="true"]
-    .keys-grid[data-scroll-in="true"]
-    .keys-cell {
-    animation: keys-roll-over linear both;
-    animation-timeline: view(inline);
-    animation-range: cover;
+  /* Only where the scroll can play it: by the clock it would be over at once, and every key left
+     as the last one is, turned away and dim. */
+  @supports (animation-timeline: view()) {
+    .shell[data-wide="true"]
+      .keys-tray[data-dial="true"]
+      .keys-grid[data-scroll-in="true"]
+      .keys-cell {
+      animation: keys-roll-over linear both;
+      animation-timeline: view(inline);
+      animation-range: cover;
+    }
   }
 }
 

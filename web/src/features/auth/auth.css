@@ -107,9 +107,10 @@
 
 /* ---- the panel ---- */
 .panel.lock[data-tone="strip"] {
+  --lock-top: calc(var(--edge-top) + var(--header-h) + var(--space-4));
   position: absolute;
   z-index: var(--z-engine);
-  top: calc(var(--edge-top) + var(--header-h) + var(--space-4));
+  top: var(--lock-top);
   right: var(--space-3);
   left: var(--space-3);
   padding: 10px var(--space-4) 6px;
@@ -120,6 +121,8 @@
 
 /* It lifts off the deck, over the top of the page. */
 .shell[data-lock="waking"] .panel.lock {
+  /* its own height, its shadow, and all that is over it, wherever this window has it */
+  --lift: calc(-100% - 12px - var(--lock-top));
   pointer-events: none;
   animation: lock-lift var(--dur-fold) ease-in both;
 }
@@ -129,23 +132,24 @@
     transform: translateY(6px);
   }
   to {
-    transform: translateY(calc(-100% - 90px));
+    transform: translateY(var(--lift));
   }
 }
 
-.shell[data-wide="true"] .panel.lock {
+.shell[data-wide="true"] .panel.lock[data-tone="strip"] {
+  --lock-top: calc(var(--edge-top) + var(--header-h) + var(--space-4) + var(--space-5));
   position: relative;
   inset: auto;
   grid-area: 1 / 1 / -1 / 2;
   align-self: start;
   justify-self: center;
   width: min(100%, 420px);
-  margin-top: calc(var(--edge-top) + var(--header-h) + var(--space-4) + var(--space-5));
+  margin-top: var(--lock-top);
 }
 
 @media (max-height: 480px) {
-  .shell[data-wide="true"] .panel.lock {
-    margin-top: calc(var(--header-h) + var(--deck-gap) + var(--space-2));
+  .shell[data-wide="true"] .panel.lock[data-tone="strip"] {
+    --lock-top: calc(var(--header-h) + var(--deck-gap) + var(--space-2));
     width: calc(100% - 24px);
   }
 }
