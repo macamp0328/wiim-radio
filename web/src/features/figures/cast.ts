@@ -1,182 +1,345 @@
-// Who does what: two loiterers who walk the ledges, one of the crew who sits on the strip, and the
-// asker. Each takes its own Actor; engine.ts says when they come and go.
-import { Actor, type Point, place } from './actor';
-import type { Row, Spot } from './ledges';
+// Who does what. The one with headphones chooses what to do and takes the asker's job; one of the
+// crew sits on the strip; two walk the keys, one lurks behind them and two bounce by Last 10.
+// engine.ts says when they come and go.
+import { Actor } from './actor';
+import { near, type Platform, type World } from './world';
 
-const WALK = 38; // px a second
-export const LOITERERS = 2;
+/** How many creatures there are, in the order of `gather`. The first wears the headphones. */
+export const CREW = 7;
+
+const SIZE = { phones: 1.04, small: 0.82 };
 
 const any = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)] as T;
-const clamp = (x: number, spot: Spot) => Math.min(spot.x2, Math.max(spot.x1, x));
-const between = (spot: Spot) => spot.x1 + Math.random() * (spot.x2 - spot.x1);
-const nearest = (spots: readonly Spot[], x: number) =>
-  spots.reduce((a, b) =>
-    Math.abs((b.x1 + b.x2) / 2 - x) < Math.abs((a.x1 + a.x2) / 2 - x) ? b : a,
-  );
 
-/** A walker on the tops of the keys, as in a platformer. It has no tap area: a finger goes through. */
-export function loiterer(
-  layer: HTMLElement,
-  rows: readonly Row[],
-  start: number,
-  live: () => boolean,
-  still: boolean,
-): Actor | null {
-  let row = Math.min(start * (rows.length - 1), rows.length - 1);
-  const first = rows[row];
-  if (!first) return null;
-  let spot = any(first.spots);
-  const who = new Actor(layer, { x: between(spot), y: spot.y }, 0.68, still);
-  who.el.dataset.role = 'loiterer';
-  if (still) {
-    if (start) who.sit(true);
-    return who;
+export type Role = 'phones' | 'sitter' | 'walker' | 'lurker' | 'jumper';
+
+/** What a creature needs to know of the evening, kept by engine.ts. */
+export interface Night {
+  /** The platform of the station being asked about, while one is. */
+  asking(): string | null;
+  /** A tap on the one with headphones. */
+  poked(): void;
+}
+
+type Act = (f: Actor) => Promise<void>;
+
+const ACTS = {
+  wander: async (f) => {
+    await f.walk(Math.random());
+    await f.wait(500);
+  },
+  explore: async (f) => {
+    const all = f.world.platforms().filter((p) => p.id !== f.plat.id && p.depth === 'front');
+    all.sort(() => Math.random() - 0.5);
+    for (const p of all.slice(0, 6)) if (await f.travel(p.id)) return;
+  },
+  peek: async (f) => {
+    const all = f.world.platforms().filter((p) => p.depth === 'behind');
+    const behind = all.find((p) => p.row === f.plat.row) ?? any(all);
+    if (!behind || !(await f.travel(behind.id))) return;
+    await f.walk(Math.random(), 0.8);
+    const at = f.spot();
+    if (!at) return;
+    for (const d of [1, -1, 1]) {
+      f.face(d);
+      await f.wait(450);
+    }
+    f.pose('up');
+    await f.glide({ x: at.x, y: at.y - 16 }, 260, { easing: 'ease-out' });
+    f.pose('wave');
+    await f.wait(700);
+    await f.glide(at, 260, { easing: 'ease-in' });
+    f.settle();
+    f.pose('stand');
+    await f.walk(Math.random());
+  },
+  dance: async (f) => {
+    const playing = f.world.playing();
+    if (playing && f.plat.id !== playing) await f.travel(playing);
+    for (let i = 0; i < 10; i++) {
+      f.pose(i % 2 ? 'dance1' : 'dance2');
+      f.wiggle(
+        [
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(-4px)' },
+          { transform: 'translateY(0)' },
+        ],
+        300,
+      );
+      await f.wait(320);
+    }
+    await f.hop(24);
+  },
+  cartwheel: async (f) => {
+    const wide = () => {
+      const r = f.plat.look();
+      return r !== null && r.x2 - r.x1 >= 130;
+    };
+    if (!wide() && !((await f.travel('strip')) && wide())) return;
+    await f.walk(f.t < 0.5 ? 0.1 : 0.9);
+    const to = f.t < 0.5 ? 0.85 : 0.15;
+    const end = f.spot(f.plat, to);
+    if (!end) return;
+    f.face(to - f.t);
+    f.pose('star');
+    // Round its middle, not its feet. The drawing is mirrored when facing left: one spin serves both.
+    f.wiggle(
+      [
+        { transform: 'translateY(-18px) rotate(0) translateY(18px)' },
+        { transform: 'translateY(-18px) rotate(1080deg) translateY(18px)' },
+      ],
+      1500,
+      { easing: 'linear' },
+    );
+    await f.glide(end, 1500);
+    f.t = to;
+    await f.land();
+    f.pose('up');
+    await f.wait(500);
+  },
+  drum: async (f) => {
+    for (let i = 0; i < 12; i++) {
+      f.pose(i % 2 ? 'drum1' : 'drum2');
+      await f.wait(i % 4 === 3 ? 360 : 180);
+    }
+  },
+  stretch: async (f) => {
+    f.pose('stretch');
+    f.wiggle(
+      [{ transform: 'scale(1)' }, { transform: 'scale(.92,1.12)' }, { transform: 'scale(1)' }],
+      1400,
+    );
+    await f.wait(1500);
+    f.sit();
+    await f.wait(1400);
+    f.getUp();
+  },
+} satisfies Record<string, Act>;
+
+type Name = keyof typeof ACTS;
+const LIKES: Record<Name, number> = {
+  explore: 3,
+  wander: 2,
+  peek: 2,
+  dance: 2,
+  cartwheel: 1.5,
+  drum: 1,
+  stretch: 0.7,
+};
+
+/** Turns up again on a ledge that shows, when its own has gone out of sight. */
+async function comeBack(f: Actor, fits: (p: Platform) => boolean): Promise<void> {
+  if (f.spot()) return;
+  const p = any(f.world.platforms().filter(fits));
+  if (p) {
+    f.plat = p;
+    f.t = 0.5;
+    f.stick();
   }
-  let step = 0;
-  let walking = false;
-  who.every(170, () => walking && who.pose(++step % 2 ? 'walk1' : 'walk2'));
-  const at = (p: Point) => ({ transform: place(p) });
-  const walk = (x: number, then: () => void) => {
-    const to = { x, y: spot.y };
-    who.face(x);
-    walking = true;
-    const ms = Math.max(200, (Math.abs(x - who.at.x) / WALK) * 1000);
-    who.travel(to, [at(who.at), at(to)], ms, () => {
-      walking = false;
-      who.pose('stand');
-      then();
-    });
-  };
-  // A jump in an arc: over the gap to the next key, or up and down a row.
-  const leap = (next: Spot, x: number, then: () => void) => {
-    const to = { x, y: next.y };
-    const top = { x: (who.at.x + x) / 2, y: Math.min(who.at.y, to.y) - 16 };
-    who.face(x);
-    who.pose('crouch');
-    who.later(160, () => {
-      who.pose('up');
-      const frames = [at(who.at), { ...at(top), easing: 'ease-in' }, at(to)];
-      who.travel(to, frames, 420 + Math.abs(to.y - who.at.y), () => {
-        spot = next;
-        who.pose('crouch');
-        who.later(130, () => {
-          who.pose('stand');
-          then();
-        });
-      });
-    });
-  };
-  const rest = () => {
-    const what = any(['stand', 'stand', 'wave', 'sit'] as const);
-    if (what === 'sit') who.sit(true);
-    else who.pose(what);
-    who.later(900 + Math.random() * 2600, () => {
-      who.sit(false);
-      next();
-    });
-  };
-  const next = () => {
-    // Nothing moves unless something is playing: it sits until then.
-    if (!live()) {
-      who.sit(true);
-      who.later(600, () => {
-        if (live()) who.sit(false);
-        next();
-      });
-      return;
-    }
-    const spots = rows[row]?.spots ?? [];
-    const beside = spots.filter((s) => s !== spot && Math.abs((s.x1 + s.x2) / 2 - who.at.x) < 200);
-    const dice = Math.random();
-    if (dice < 0.4) return walk(between(spot), rest);
-    if (dice < 0.75 && beside.length > 0) {
-      const s = nearest(beside, who.at.x);
-      const right = s.x1 > spot.x1;
-      return walk(right ? spot.x2 : spot.x1, () => leap(s, right ? s.x1 : s.x2, next));
-    }
-    const to = row === 0 ? 1 : row === rows.length - 1 ? row - 1 : row + any([-1, 1]);
-    const there = rows[to];
-    if (!there) return rest();
-    const s = nearest(there.spots, who.at.x);
-    const x = clamp(who.at.x, s);
-    walk(clamp(x, spot), () => {
-      row = to;
-      leap(s, x, next);
-    });
-  };
-  who.later(300 + start * 700, next);
-  return who;
+  await f.wait(1200);
+}
+
+/** After Stop, or with nothing on: down it lies, and nothing moves until something plays. */
+async function sleep(f: Actor) {
+  f.sit();
+  await f.wait(1400);
+  f.lie();
+  while (!f.world.live()) await f.wait(400);
+  f.getUp();
+  f.pose('stretch');
+  await f.wait(900);
 }
 
 /**
- * The one of the crew that stayed: it sits on the top of the strip, nods while the radio plays and
- * waves when the song changes. It has no tap area, so the strip and the keys under it take every tap.
+ * The asker's job (idea B): goes to the station's key, jumps on it and points down at it until the
+ * key is pressed or the engine gives up. Only a press on the key itself tunes.
  */
-export function sitter(
-  layer: HTMLElement,
-  strip: Element,
-  song: () => string,
-  still: boolean,
-): Actor {
-  const r = strip.getBoundingClientRect();
-  const who = new Actor(layer, { x: r.left + r.width * 0.73, y: r.top + 10 }, 0.85, still);
-  who.el.dataset.role = 'sitter';
-  who.el.querySelector('.fig-shadow')?.remove();
-  who.pose('sit');
-  if (still) return who;
-  // The nod is two still pictures in turn, and not an animation that runs all the time.
-  const body = who.el.querySelector<HTMLElement>('.fig-body');
-  let tilt = 4;
-  who.every(600, () => {
-    tilt = -tilt;
-    if (body) body.style.transform = `rotate(${tilt}deg)`;
-  });
+async function ask(f: Actor, night: Night) {
+  const goal = night.asking();
+  if (!goal) return;
+  if (f.plat.id !== goal && !(await f.travel(goal))) {
+    const p = f.world.platforms().find((o) => o.id === goal);
+    if (!p) return;
+    f.plat = p;
+    f.t = 0.7;
+    f.stick();
+  }
+  while (night.asking() === goal) {
+    await f.hop(20);
+    await f.hop(20);
+    f.pose('point');
+    f.wiggle(
+      [
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(-4px)' },
+        { transform: 'translateY(0)' },
+      ],
+      300,
+      { iterations: 4 },
+    );
+    await f.wait(1700);
+  }
+}
+
+/** The one with headphones: things it likes to do, not the same twice, and it tires. */
+async function lead(f: Actor, night: Night) {
+  const last: Name[] = [];
+  let energy = 1;
+  let heard = f.world.playing();
+  const choose = (): Name => {
+    if (energy < 0.25) return 'stretch';
+    const odds = (Object.keys(LIKES) as Name[]).map(
+      (name) => [name, LIKES[name] * (last.includes(name) ? 0.15 : 1)] as const,
+    );
+    let roll = Math.random() * odds.reduce((sum, [, w]) => sum + w, 0);
+    for (const [name, weight] of odds) {
+      roll -= weight;
+      if (roll <= 0) return name;
+    }
+    return 'wander';
+  };
+  for (;;) {
+    f.getUp();
+    if (!f.world.live()) await sleep(f);
+    await comeBack(f, (p) => p.depth === 'front');
+    if (night.asking()) await ask(f, night);
+    else {
+      // The music moved: it goes to it. It follows the music and never changes it.
+      const playing = f.world.playing();
+      const name = playing && playing !== heard ? 'dance' : choose();
+      heard = playing;
+      last.unshift(name);
+      last.length = Math.min(last.length, 2);
+      energy = name === 'stretch' ? 1 : energy - 0.1;
+      await ACTS[name](f);
+    }
+    f.pose('stand');
+    await f.wait(500 + Math.random() * 1600);
+  }
+}
+
+/** Walks about, or lurks in behind the keys. No tap area: a finger goes through. */
+async function loiter(f: Actor, behind: boolean, night: Night) {
+  const depth = behind ? 'behind' : 'front';
+  const fits = (p: Platform) =>
+    p.depth === depth && p.kind !== 'rim' && p.id !== 'last10' && p.id !== night.asking();
+  await f.wait(300 + Math.random() * 1500);
+  for (;;) {
+    if (!f.world.live()) {
+      f.sit();
+      while (!f.world.live()) await f.wait(600);
+      f.getUp();
+    }
+    if (!f.spot() || f.plat.depth !== depth || f.plat.id === night.asking()) {
+      const p = any(f.world.platforms().filter(fits));
+      if (p) {
+        f.plat = p;
+        f.stick();
+      }
+      await f.wait(1200);
+      continue;
+    }
+    const next = behind ? [] : f.world.platforms().filter((p) => fits(p) && near(f.plat, p, 1));
+    if (Math.random() < 0.55 || next.length === 0) await f.walk(Math.random(), behind ? 0.7 : 1);
+    else await f.cross(any(next), 0.2 + Math.random() * 0.6);
+    const what = behind ? 'stand' : any(['stand', 'stand', 'wave', 'sit'] as const);
+    if (what === 'sit') f.sit();
+    else f.pose(what);
+    await f.wait(900 + Math.random() * 2400);
+    f.getUp();
+  }
+}
+
+/** Jumps on the Last 10 key, never quite getting it down. `home` is its own end of the key. */
+async function bounce(f: Actor, after: number, home: number) {
+  await f.wait(after);
+  for (;;) {
+    await comeBack(f, (p) => p.id === 'last10');
+    // Off it, as after a tower on the strip: back it goes, by jumps if there is a way.
+    if (f.plat.id !== 'last10') {
+      const key = f.world.platforms().find((p) => p.id === 'last10');
+      if (key && !(await f.travel('last10'))) {
+        f.plat = key;
+        f.t = home;
+        f.stick();
+      }
+      if (f.plat.id === 'last10') await f.walk(home);
+    }
+    if (f.world.live()) {
+      f.getUp();
+      await f.hop(16);
+    } else f.sit();
+    await f.wait(900);
+  }
+}
+
+/** One on the strip that sits, and waves when the song changes. */
+async function sitting(f: Actor) {
+  const song = () => document.querySelector('[data-slot="strip-announce"]')?.textContent ?? '';
+  f.sit();
   let heard = song();
-  who.every(400, () => {
+  for (;;) {
+    await f.wait(400);
     const now = song();
-    if (now === heard) return;
+    if (now === heard) continue;
     heard = now;
-    who.pose('wave');
-    who.later(1600, () => who.pose('sit'));
-  });
-  return who;
+    f.pose('wave');
+    await f.wait(1600);
+    f.sit();
+  }
 }
 
-/**
- * The asker: jumps on the key of a station this device has not played, and points down at it. A tap on
- * it only makes it point again. Its tap area is its own drawn box and no more: it is not a control,
- * and every pixel more would be a pixel of a key.
- */
-export function asker(layer: HTMLElement, key: Element, still: boolean): Actor {
-  const at = () => {
-    const r = key.getBoundingClientRect();
-    return { x: r.left + r.width * 0.7, y: r.top + 2 };
-  };
-  const who = new Actor(layer, at(), 0.85, still);
-  who.el.dataset.role = 'asker';
+/** The one with headphones has a small tap area of its own: a tap there is for it and never tunes. */
+function tappable(f: Actor, night: Night) {
   const hit = document.createElement('div');
   hit.className = 'fig-hit';
-  who.el.append(hit);
-  const point = () => {
-    who.pose('point');
-    who.hop(3);
+  hit.addEventListener('pointerdown', () => night.poked());
+  f.el.append(hit);
+}
+
+export interface Member {
+  who: Actor;
+  role: Role;
+}
+
+/** All of them that have somewhere to be, each with its job, and none of them begun. */
+export function gather(world: World, night: Night, count = CREW): Member[] {
+  const all = world.platforms();
+  const by = (id: string) => all.find((p) => p.id === id);
+  const keys = all.filter((p) => p.kind === 'key' && p.id !== night.asking());
+  const behind = all.filter((p) => p.depth === 'behind');
+  const members: Member[] = [];
+  const add = (
+    role: Role,
+    plat: Platform | undefined,
+    options: { at?: number; size?: number; phones?: boolean },
+    job?: (f: Actor) => Promise<void>,
+  ) => {
+    if (!plat || members.length >= count) return;
+    const tuft = members.length;
+    const who = new Actor(world, plat, { size: SIZE.small, tuft, ...options });
+    who.el.dataset.role = role;
+    // A tick later, by a timer of its own: whatever halts it in this same turn takes the job with it.
+    // A job halted only once it is under way could go on, past a step it did not have to wait for.
+    if (job && !world.still) who.job = () => void who.wait(0).then(() => job(who));
+    members.push({ who, role });
   };
-  const loop = () => {
-    who.jump(20);
-    who.later(1100, () => who.jump(20));
-    who.later(2200, point);
-    who.later(3900, loop);
-  };
-  hit.addEventListener('pointerdown', () => {
-    who.halt();
-    point();
-    // Under "reduce motion" it only points: the loop changes its pose over and over.
-    if (!still) who.later(1600, loop);
-  });
-  if (still) who.pose('point');
-  else {
-    who.climbIn();
-    who.later(1200, loop);
+  add('phones', by('strip') ?? keys[0], { size: SIZE.phones, phones: true, at: 0.35 }, (f) =>
+    lead(f, night),
+  );
+  const [phones] = members;
+  if (phones) tappable(phones.who, night);
+  // The strip is folded when nothing plays, and has no room to sit on.
+  add('sitter', world.live() ? by('strip') : undefined, { at: 0.82 }, sitting);
+  add('walker', keys[keys.length - 2], {}, (f) => loiter(f, false, night));
+  add('walker', keys[4] ?? keys[0], {}, (f) => loiter(f, false, night));
+  add('lurker', behind[behind.length - 1], { size: 0.8 }, (f) => loiter(f, true, night));
+  add('jumper', by('last10'), { at: 0.12, size: 0.74 }, (f) => bounce(f, 500, 0.12));
+  add('jumper', by('last10'), { at: 0.88, size: 0.74 }, (f) => bounce(f, 1150, 0.88));
+  if (world.still) {
+    members.forEach(({ who, role }, i) => {
+      if (role === 'sitter' || role === 'phones' || (role !== 'lurker' && i % 2 === 0)) who.sit();
+    });
   }
-  return who;
+  return members;
 }

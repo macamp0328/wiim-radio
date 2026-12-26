@@ -1,12 +1,19 @@
-/* The figures (#277): over the deck, under every screen and sheet. Nothing here takes a tap but the
-   asker's own drawn body, which stands over the foot of the key above: a finger on the figure is for
-   the figure. They move by transform and opacity only. */
+/* The creatures (#277): over the deck, under every screen and sheet, and a second layer inside the
+   tray, behind the station keys. Nothing here takes a tap but the body of the one with headphones,
+   while it stands on a station key or the strip: a finger on it is for it. They move by transform and
+   opacity only. */
 .figures {
   position: fixed;
   inset: 0;
   overflow: hidden;
   z-index: var(--z-engine);
   pointer-events: none;
+}
+
+/* Just before the list of keys in the tray, which is painted over it: only heads show in the gaps. */
+.figures-behind {
+  position: absolute;
+  z-index: auto;
 }
 
 .figures[data-away] {
@@ -27,24 +34,10 @@
   left: 0;
 }
 
-/* Shut, it hides what has sunk below the figure's feet: behind the key. */
-.fig-clip {
-  position: absolute;
-  top: -80px;
-  left: -32px;
-  width: 64px;
-  height: 83px;
-  overflow: hidden;
-}
-
-.fig-clip[data-open] {
-  overflow: visible;
-}
-
 .fig-body {
   position: absolute;
-  bottom: 0;
-  left: 17px;
+  bottom: -2px;
+  left: -15px;
   width: 30px;
   height: 40px;
   transform-origin: 50% 100%;
@@ -57,10 +50,6 @@
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.fig-body g {
-  opacity: 0;
 }
 
 .fig-edge {
@@ -77,9 +66,30 @@
   fill: var(--key-cream);
 }
 
-.fig-eyes {
+.fig-eye,
+.fig-mouth {
+  fill: var(--ink);
+}
+
+.fig-lid {
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+}
+
+.fig-band {
   stroke: var(--ink);
   stroke-width: 2px;
+}
+
+.fig-hair {
+  stroke: var(--ink);
+  stroke-width: 1.8px;
+}
+
+.fig-cup {
+  fill: var(--ink);
+  stroke: var(--key-cream);
+  stroke-width: 1px;
 }
 
 .fig-shadow {
@@ -93,14 +103,23 @@
   opacity: 0.3;
 }
 
+/* The one on the strip hangs its feet over the edge: there is nothing under it to cast on. */
+.fig[data-role="sitter"] .fig-shadow {
+  display: none;
+}
+
 .fig-hit {
   position: absolute;
   top: -28px;
   left: -11px;
   width: 22px;
   height: 28px;
-  pointer-events: auto;
   touch-action: manipulation;
+}
+
+/* Only where the asker of #450 stood, or the strip: never in mid-air, behind, or on a bottom key. */
+.fig[data-tap] .fig-hit {
+  pointer-events: auto;
 }
 
 .figures[data-away] .fig-hit {

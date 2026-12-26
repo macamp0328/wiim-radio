@@ -1,61 +1,91 @@
-// One figure on the layer. It moves by transform and opacity alone, and its timers are its own, so
-// that taking it away ends whatever it was doing.
-import { figure, type Pose } from './draw';
+// One creature: where it is, its pose, and the moves it can make. It moves by transform and opacity
+// alone, and its timers are its own: `halt` forgets them, so whatever it was in the middle of simply
+// never goes on.
+import { frame, type Look, type Pose } from './draw';
+import { clearOfStop, near, type Platform, type Point, type World } from './world';
 
-export interface Point {
-  x: number;
-  y: number;
-}
+const WALK = 40; // px a second, at size 1
 
 export const place = (p: Point) => `translate(${p.x}px,${p.y}px)`;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const span = (value: number, lo: number, hi: number) => (value - lo) / (hi - lo || 1);
+const UP = (high: number): Keyframe[] => [
+  { transform: 'translateY(0)' },
+  { transform: `translateY(${-high}px)`, offset: 0.5, easing: 'ease-in' },
+  { transform: 'translateY(0)' },
+];
+
+export interface ActorOptions extends Look {
+  size: number;
+  /** How far along its platform it starts, 0 to 1. */
+  at?: number;
+}
 
 export class Actor {
   readonly el = document.createElement('div');
   private readonly follow = document.createElement('div');
   private readonly body = document.createElement('div');
-  private readonly clip = document.createElement('div');
   private readonly shadow = document.createElement('div');
+  private readonly svg: SVGSVGElement;
+  private readonly drawn = new Map<Pose, SVGGElement>();
   private timers: ReturnType<typeof setTimeout>[] = [];
   private gone = false;
-  at: Point;
+  private dir = 1;
+  readonly size: number;
+  plat: Platform;
+  /** How far along the platform, 0 to 1. */
+  t: number;
+  /** Held up: standing on somebody's head. */
+  lift = 0;
+  /** Lands without falling over. */
+  graceful = false;
+  /** Off its ledge, in the middle of a move: not to be put back on it until it settles. */
+  moving = false;
+  now: Pose = 'stand';
+  private xy: Point = { x: 0, y: 0 };
+  /** What it gets on with when left alone. */
+  job: (() => void) | undefined;
 
   constructor(
-    layer: HTMLElement,
-    at: Point,
-    private readonly size: number,
-    readonly still: boolean,
+    readonly world: World,
+    plat: Platform,
+    private readonly options: ActorOptions,
   ) {
-    this.at = at;
+    this.size = options.size;
+    this.plat = plat;
+    this.t = options.at ?? Math.random();
     this.el.className = 'fig';
     this.follow.className = 'fig-follow';
     this.shadow.className = 'fig-shadow';
-    this.clip.className = 'fig-clip';
     this.body.className = 'fig-body';
-    this.body.innerHTML = figure();
+    this.body.innerHTML = '<svg width="30" height="40" viewBox="0 0 30 40"></svg>';
+    this.svg = this.body.firstElementChild as SVGSVGElement;
     // The size is the drawing's and the movement the box's: a browser cannot run an animation of
     // `transform` by itself on an element that has a `scale` of its own too.
-    this.drawing.style.scale = String(size);
-    this.clip.append(this.body);
-    this.follow.append(this.shadow, this.clip);
+    this.svg.style.scale = String(this.size);
+    this.shadow.style.scale = String(this.size);
+    this.follow.append(this.shadow, this.body);
     this.el.append(this.follow);
-    this.open(true);
     this.pose('stand');
-    this.put(at);
-    layer.append(this.el);
+    this.stick();
   }
 
-  later(ms: number, then: () => void) {
-    if (!this.gone) this.timers.push(setTimeout(then, ms));
+  wait(ms: number) {
+    return new Promise<void>((done) => {
+      if (!this.gone) this.timers.push(setTimeout(done, ms));
+    });
   }
 
   every(ms: number, then: () => void) {
     if (!this.gone) this.timers.push(setInterval(then, ms));
   }
 
-  /** Forget what was planned, and stay. */
+  /** Forget what was planned, and stand on the ledge it was last on. */
   halt() {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];
+    this.moving = false;
+    this.lift = 0;
     for (const animation of this.el.getAnimations?.({ subtree: true }) ?? []) animation.cancel();
   }
 
@@ -65,103 +95,248 @@ export class Actor {
     this.el.remove();
   }
 
-  put(at: Point) {
-    this.at = at;
-    this.el.style.transform = place(at);
+  pose(name: Pose) {
+    let group = this.drawn.get(name);
+    if (!group) {
+      this.svg.insertAdjacentHTML('beforeend', frame(name, this.options));
+      group = this.svg.lastElementChild as SVGGElement;
+      this.drawn.set(name, group);
+    }
+    for (const [other, g] of this.drawn) g.style.opacity = other === name ? '1' : '0';
+    this.now = name;
+    this.el.dataset.pose = name;
   }
 
-  pose(name: Pose) {
-    this.el.dataset.pose = name;
-    for (const g of this.body.querySelectorAll<SVGGElement>('g[data-pose]')) {
-      g.style.opacity = g.dataset.pose === name ? '1' : '0';
+  face(dx: number) {
+    this.dir = dx < 0 ? -1 : 1;
+    this.svg.style.scale = `${this.dir * this.size} ${this.size}`;
+  }
+
+  /** Eyes first: they slide towards whatever is at `x`. */
+  look(x: number) {
+    const d = x - this.el.getBoundingClientRect().left;
+    this.face(d);
+    this.eyes(Math.abs(d) > 20 ? 1.3 : 0);
+  }
+
+  eyes(aside: number) {
+    for (const g of this.svg.querySelectorAll('.fig-eyes')) {
+      g.setAttribute('transform', `translate(${aside} 0)`);
     }
   }
 
-  /** Sits down where it stands: a little lower, so that the feet hang over the edge. */
-  sit(down: boolean) {
-    this.follow.style.transform = down ? `translateY(${Math.round(10 * this.size)}px)` : '';
-    this.pose(down ? 'sit' : 'stand');
+  /** Where `t` along a platform is, in window pixels. */
+  spot(plat = this.plat, t = this.t): Point | null {
+    const r = plat.look();
+    return r ? { x: r.x1 + (r.x2 - r.x1) * t, y: r.y } : null;
   }
 
-  private get drawing() {
-    return this.body.firstElementChild as SVGElement;
+  /** Where it is drawn now, in window pixels. */
+  get here(): Point {
+    const host = (this.el.parentElement ?? this.world.host('front')).getBoundingClientRect();
+    return { x: this.xy.x + host.left, y: this.xy.y + host.top };
   }
 
-  face(x: number) {
-    this.drawing.style.scale = `${x < this.at.x ? -this.size : this.size} ${this.size}`;
+  private put(host: HTMLElement, at: Point) {
+    if (this.el.parentNode !== host) host.append(this.el);
+    const box = host.getBoundingClientRect();
+    this.xy = { x: at.x - box.left, y: at.y - box.top };
+    const moved = place(this.xy);
+    if (this.el.style.transform !== moved) this.el.style.transform = moved;
   }
 
-  /** Open: the whole figure shows. Shut: what is below its feet is behind the key. */
-  private open(open: boolean) {
-    this.clip.toggleAttribute('data-open', open);
+  /** Onto its ledge, or out of sight when the ledge is. */
+  stick() {
+    const at = this.spot();
+    this.el.style.opacity = at ? '' : '0';
+    this.shadow.style.opacity = this.plat.depth === 'behind' ? '0' : '';
+    if (at) this.put(this.world.host(this.plat.depth), { x: at.x, y: at.y - this.lift });
+    else if (!this.el.parentNode) this.world.host(this.plat.depth).append(this.el);
+    this.tappable(at !== null && (this.plat.kind === 'key' || this.plat.kind === 'strip'));
   }
 
-  private move(el: Element, frames: Keyframe[], ms: number, extra: KeyframeAnimationOptions = {}) {
-    if (this.still || !el.animate) return null;
-    return el.animate(frames, { duration: ms, easing: 'ease-in-out', ...extra });
+  private tappable(on: boolean) {
+    this.el.toggleAttribute('data-tap', on);
   }
 
-  /** Travels through `frames` to `to`, then does `then`. A figure taken away stops there. */
-  travel(to: Point, frames: Keyframe[], ms: number, then: () => void) {
-    const animation = this.move(this.el, frames, ms, { easing: 'linear', fill: 'forwards' });
-    const done = () => {
-      if (this.gone || !this.el.isConnected) return;
-      this.put(to);
-      animation?.cancel();
-      then();
-    };
-    if (animation) animation.onfinish = done;
-    else this.later(ms, done);
+  /** Travels to a window point, through `via`, in its own layer or the one given. */
+  async glide(
+    to: Point,
+    ms: number,
+    { via, host, easing = 'linear' }: { via?: Point; host?: HTMLElement; easing?: string } = {},
+  ) {
+    const into = host ?? (this.el.parentElement as HTMLElement);
+    if (into !== this.el.parentNode) this.put(into, this.here);
+    const box = into.getBoundingClientRect();
+    const at = (p: Point) => ({ transform: place({ x: p.x - box.left, y: p.y - box.top }) });
+    const from = { transform: place(this.xy) };
+    const frames = via ? [from, { ...at(via), easing: 'ease-in' }, at(to)] : [from, at(to)];
+    this.moving = true;
+    this.tappable(false);
+    const animation = this.el.animate?.(frames, { duration: ms, easing, fill: 'forwards' });
+    await this.wait(ms);
+    this.put(into, to);
+    animation?.cancel();
   }
 
-  jump(high: number) {
+  /** The move is over: on its ledge again. */
+  settle() {
+    this.moving = false;
+    this.stick();
+  }
+
+  wiggle(frames: Keyframe[], ms: number, extra: KeyframeAnimationOptions = {}) {
+    if (this.world.still) return;
+    this.body.animate?.(frames, { duration: ms, easing: 'ease-in-out', ...extra });
+  }
+
+  async walk(t: number, pace = 1) {
+    const to = this.spot(this.plat, t);
+    const from = this.spot();
+    if (!to || !from) return;
+    const far = Math.abs(to.x - from.x);
+    if (far < 3) return;
+    this.face(to.x - from.x);
+    let step = 0;
+    const beat = setInterval(() => this.pose(++step % 2 ? 'walk1' : 'walk2'), 170 / pace);
+    this.timers.push(beat);
+    await this.glide(to, Math.max(180, (far / (WALK * pace)) * 1000));
+    clearInterval(beat);
+    this.t = t;
+    this.pose('stand');
+    this.settle();
+  }
+
+  async land() {
     this.pose('crouch');
-    this.later(150, () => {
+    this.wiggle([{ transform: 'scale(1.14,.8)' }, { transform: 'scale(1)' }], 180);
+    // The key gives under it: how a key looks when it is down, and no press.
+    const key = this.plat.key;
+    if (key && !key.dataset.pressed) {
+      key.style.setProperty('--press-y', '3px');
+      key.dataset.pressed = 'true';
+      // Not one of its own timers: the key comes up whatever happens to the creature.
+      setTimeout(() => {
+        delete key.dataset.pressed;
+        key.style.removeProperty('--press-y');
+      }, 130);
+    }
+    await this.wait(170);
+    this.pose('stand');
+    this.settle();
+    if (!this.graceful && Math.random() < 0.14) await this.tumble();
+  }
+
+  async tumble() {
+    this.pose('plonk');
+    this.wiggle(
+      [{ transform: 'rotate(-14deg)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(0)' }],
+      420,
+    );
+    await this.wait(850);
+    this.pose('crouch');
+    await this.wait(180);
+    this.pose('stand');
+  }
+
+  async hop(high = 18) {
+    this.pose('crouch');
+    await this.wait(140);
+    this.pose('up');
+    this.wiggle(UP(high), 420, { easing: 'ease-out' });
+    await this.wait(420);
+    await this.land();
+  }
+
+  /** To another platform: a jump, a climb (a tall way up), a drop, or in behind the keys. */
+  async cross(next: Platform, t: number) {
+    const from = this.spot();
+    const to = this.spot(next, t);
+    if (!from || !to || !clearOfStop(from, to)) return;
+    this.face(to.x - from.x || this.dir);
+    const rise = from.y - to.y;
+    const front = this.world.host('front');
+    if (next.depth === 'behind' || this.plat.depth === 'behind') {
+      const behind = this.world.host('behind');
+      if (this.plat.depth !== 'behind') {
+        this.pose('crouch');
+        await this.wait(200);
+      } else this.pose('hang');
+      this.plat = next;
+      this.t = t;
+      await this.glide(to, 490, { host: behind });
+      this.shadow.style.opacity = next.depth === 'behind' ? '0' : '';
+    } else if (rise > 60) {
+      // Jump for the edge, hang there, pull up.
+      this.pose('crouch');
+      await this.wait(180);
       this.pose('up');
-      const up = { transform: `translateY(${-high}px)`, offset: 0.5, easing: 'ease-in' };
-      const down = { transform: 'translateY(0)' };
-      this.move(this.body, [down, up, down], 440, { easing: 'ease-out' });
-      const small = { transform: 'scale(.45)', opacity: 0.16, offset: 0.5 };
-      this.move(this.shadow, [{ transform: 'scale(1)' }, small, { transform: 'scale(1)' }], 440);
-    });
-    this.later(590, () => this.pose('crouch'));
-    this.later(760, () => this.pose('stand'));
+      await this.glide({ x: to.x, y: to.y + 30 }, 380, { host: front, easing: 'ease-out' });
+      this.pose('hang');
+      this.wiggle(
+        [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(0)' }],
+        620,
+      );
+      await this.wait(620);
+      await this.glide(to, 420, { easing: 'ease-in-out' });
+      this.plat = next;
+      this.t = t;
+    } else {
+      this.pose('crouch');
+      await this.wait(150);
+      this.pose(rise < -60 ? 'star' : 'up');
+      const top = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 };
+      await this.glide(to, 420 + Math.abs(rise), { via: top, host: front });
+      this.plat = next;
+      this.t = t;
+    }
+    await this.land();
   }
 
-  hop(times: number) {
-    const rest = { transform: 'translateY(0)' };
-    this.move(this.body, [rest, { transform: 'translateY(-4px)' }, rest], 300, {
-      iterations: times,
-    });
+  /** Goes to a platform, move by move. False when there is no way there. */
+  async travel(goal: string): Promise<boolean> {
+    for (let tries = 0; tries < 9 && this.plat.id !== goal; tries++) {
+      const all = this.world.platforms();
+      const start = all.find((p) => p.id === this.plat.id) ?? this.plat;
+      const from = new Map<string, Platform | null>([[start.id, null]]);
+      const queue = [start];
+      while (queue.length && !from.has(goal)) {
+        const a = queue.shift() as Platform;
+        for (const b of all) {
+          if (from.has(b.id) || !near(a, b, 1)) continue;
+          from.set(b.id, a);
+          queue.push(b);
+        }
+      }
+      let next = all.find((p) => p.id === goal);
+      if (!from.has(goal) || !next) return false;
+      for (let back = from.get(next.id); back && back.id !== start.id; back = from.get(next.id)) {
+        next = back;
+      }
+      const at = this.spot();
+      const here = this.plat.look();
+      const there = next.look();
+      if (!at || !here || !there) return false;
+      const x = clamp(at.x, there.x1, there.x2);
+      await this.walk(clamp(span(x, here.x1, here.x2), 0, 1));
+      await this.cross(next, clamp(span(x, there.x1, there.x2), 0.1, 0.9));
+    }
+    return this.plat.id === goal;
   }
 
-  climbIn() {
-    if (this.still) return;
-    this.open(false);
-    const low = { transform: 'translateY(28px)' };
-    const frames = [
-      { transform: 'translateY(40px)' },
-      { ...low, offset: 0.35 },
-      { ...low, offset: 0.65 },
-      { transform: 'translateY(0)' },
-    ];
-    this.move(this.body, frames, 900);
-    this.move(this.shadow, [{ opacity: 0 }, { opacity: 0, offset: 0.65 }, {}], 900);
-    this.later(950, () => this.open(true));
+  /** Sits down where it stands: a little lower, so that the feet hang over the edge. */
+  sit() {
+    this.pose('sit');
+    this.follow.style.transform = `translateY(${Math.round(7 * this.size)}px)`;
   }
 
-  /** Waves, and ducks behind what it stands on. */
-  leave() {
-    // Nothing to tap on its way out: a tap would halt the leaving and keep it for good.
-    this.el.querySelector('.fig-hit')?.remove();
-    this.pose('wave');
-    this.later(500, () => {
-      this.open(false);
-      this.shadow.style.opacity = '0';
-      const down = [{ transform: 'translateY(0)' }, { transform: 'translateY(48px)' }];
-      const animation = this.move(this.body, down, 420, { fill: 'forwards' });
-      if (animation) animation.onfinish = () => this.remove();
-      else this.remove();
-    });
+  lie() {
+    this.pose('nap');
+    this.follow.style.transform = `translateY(${Math.round(this.size)}px)`;
+  }
+
+  getUp() {
+    this.follow.style.transform = '';
+    this.pose('stand');
   }
 }
