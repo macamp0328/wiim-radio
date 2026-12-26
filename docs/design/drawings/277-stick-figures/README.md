@@ -4,8 +4,8 @@
 > built first. He then asked for them to become characters: one with a mind of their own, a map with layers, more
 > actions, the screensaver too, and a gang "mix between the little aliens from toy story and minions", "silly little things
 > that bring joy, and make folks wonder if they are doing anything or have a mind of their own", drawn in
-> [`npc.html`](npc.html). **The gang is built on the deck, on the Mac's page**, not on the public site until he has tried
-> it. The screensaver and the TV wait for a later round.
+> [`npc.html`](npc.html). **The gang is built on the deck**, at home and, since 26 Dec 2026, on the public
+> site too. The screensaver and the TV wait for a later round.
 >
 > Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch a page, open it from a checkout in a
 > browser: GitHub shows only its code. Both are the real page on sample songs and play nothing. [`page.html`](page.html)
