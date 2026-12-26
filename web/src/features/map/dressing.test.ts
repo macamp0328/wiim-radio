@@ -35,14 +35,13 @@ function mapFor(wide: number): Atlas {
 function covered(wide: number, onAir: string, count: number | null): string[] {
   const { pins, height } = mapFor(wideFor(wide));
   const px = wide / wideFor(wide);
-  const chips: Chip[] = [...pins].map(([id, { chip }]) => ({
-    id,
-    x: chip.x * px,
-    y: chip.y * px,
-    big: id === onAir,
-    mark: stationMark(id),
-    count,
-  }));
+  // In the stations' own order, as the page hands them over: `dress` places one after another.
+  const chips: Chip[] = SITES.flatMap(({ id }) => {
+    const chip = pins.get(id)?.chip;
+    if (!chip) return [];
+    const at = { x: chip.x * px, y: chip.y * px };
+    return [{ id, ...at, big: id === onAir, mark: stationMark(id), count }];
+  });
   const dressed = dress(chips, { left: -3, top: -3, right: wide + 3, bottom: height * px + 3 }, [
     { left: 0, top: height * px - KEY_ROOM.height, right: KEY_ROOM.width, bottom: height * px },
   ]);
