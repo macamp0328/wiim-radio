@@ -649,14 +649,16 @@ const SCENES = {
     upright,
     async (size) => {
       const tab = await withGang(size);
-      const was = await gang(tab);
       const press = finger(tab);
       const [key] = await others(tab);
       const spotOf = await spot(tab, key);
       await tab.evaluate('window.__gang = []');
       await press.down(...spotOf);
-      await wait(420); // held, and not yet long enough to open the list
-      const down = await tab.evaluate('window.__gang');
+      await wait(380); // held, and well short of what opens the list
+      await press.move(spotOf[0], spotOf[1] + 2);
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      const down = await tab.evaluate('window.__gang.splice(0)');
+      const was = down.at(-1); // until they ducked they went about their business
       const start = down.findIndex((f) => f.filter((one) => one.shows < 0.9).length > 2);
       const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
       same(start >= 0 && out >= 0, 'they were not out of sight when the paper was well out');
@@ -666,9 +668,6 @@ const SCENES = {
         down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
         'they were gone in one frame',
       );
-      await press.move(spotOf[0], spotOf[1] + 2);
-      await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      await tab.evaluate('window.__gang = []');
       await wait(1500);
       const up = await tab.evaluate('window.__gang');
       const first = up.map((f) => f.map((one) => one.shows > 0.5));
@@ -678,7 +677,7 @@ const SCENES = {
       const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
       same(
         Math.max(...far) < 60,
-        `one came up ${Math.round(Math.max(...far))} px from where it was`,
+        `one came up ${Math.round(Math.max(...far))} px from where it ducked`,
       );
     },
   ),
