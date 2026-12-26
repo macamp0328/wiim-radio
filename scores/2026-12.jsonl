@@ -243,3 +243,26 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798289570, "show": "Jazz Network Overnight", "seconds": 264, "right": 248, "counted": true, "stream": -4, "card": 15, "timed": -6}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798287443, "seconds": 4.2}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798287438, "seconds": 2386, "right": 2386}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798297963, "show": "Marnie Castor", "seconds": 153, "right": 153}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798298129, "show": "Marnie Castor", "seconds": 335, "right": 328, "counted": true, "stream": -32, "source": -16, "gap": 24, "card": 4}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798298536, "show": "Marnie Castor", "seconds": 152, "right": 152, "counted": true, "stream": -31, "source": -3, "gap": 31, "card": -13}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798298710, "show": "Marnie Castor", "seconds": 152, "right": 152, "counted": true, "stream": -31, "source": -17, "gap": 25, "card": -7}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798298962, "show": "Marnie Castor", "seconds": 210, "right": 198, "counted": true, "stream": -32, "source": -9, "gap": 34, "card": 11}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798299173, "show": "Marnie Castor", "seconds": 308, "right": 240, "counted": true, "stream": -32, "source": 0, "gap": 25, "card": 10}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798299728, "show": "Marnie Castor", "seconds": 91, "right": 91, "counted": true, "stream": -32, "source": -15, "gap": 60, "card": -5}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798299872, "show": "Marnie Castor", "seconds": 126, "right": 94, "counted": true, "stream": -32, "source": 1, "gap": 58, "card": 31}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798300117, "show": "Marnie Castor", "seconds": 155, "right": 128, "counted": true, "stream": -32, "source": 16, "gap": 33, "card": 26}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798297922, "seconds": 32.0}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798297915, "show": "The Blues Hideout with The Good John", "seconds": 138, "right": 118}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798298055, "show": "Saturday Morning Blues Jam with Good John", "seconds": 187, "right": 181, "counted": true, "stream": -4, "source": 39, "gap": 11, "card": 5, "timed": 29}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798298242, "show": "Saturday Morning Blues Jam with Good John", "seconds": 129, "right": 118, "counted": true, "stream": -4, "source": 32, "gap": 18, "card": 10, "timed": 31}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798298371, "show": "Saturday Morning Blues Jam with Good John", "seconds": 168, "right": 104, "counted": true, "stream": -4, "source": 23, "gap": 27, "card": 63, "timed": 23}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798298784, "show": "Saturday Morning Blues Jam with Good John", "seconds": 144, "right": 142, "counted": true, "stream": -4, "source": 30, "gap": 20, "card": 0}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798298928, "show": "Saturday Morning Blues Jam with Good John", "seconds": 189, "right": 130, "counted": true, "stream": -4, "source": 6, "gap": 44, "card": 36, "timed": 5}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798299117, "show": "The Blues Hideout with The Good John", "seconds": 129, "right": 100, "counted": true, "stream": -4, "source": -3, "gap": 53, "card": 27, "timed": -4}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798299246, "show": "Saturday Morning Blues Jam with Good John", "seconds": 266, "right": 246, "counted": true, "stream": -4, "source": 48, "gap": 2, "card": 18, "timed": -13}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798299665, "show": "The Blues Hideout with The Good John", "seconds": 189, "right": 158, "counted": true, "stream": -4, "source": 49, "gap": 61, "card": 29}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798299854, "show": "Saturday Morning Blues Jam with Good John", "seconds": 190, "right": 171, "counted": true, "stream": -4, "source": 40, "gap": 10, "card": 18, "timed": 39}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798300045, "show": "Saturday Morning Blues Jam with Good John", "seconds": 178, "right": 170, "counted": true, "stream": -4, "source": 29, "gap": 21, "card": 7, "timed": 29}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798297922, "seconds": 3.9}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798297913, "seconds": 2389, "right": 2389}
