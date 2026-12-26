@@ -22,9 +22,9 @@ export interface ActorOptions extends Look {
 }
 
 /** How far down a key gives under a landing: one at rest, and the one that is latched 12 px down
-    already (`--latch-y`, theme/parts.css) with 17 px to go down into. And for how long. */
+    already (`--latch-y`, theme/parts.css) and stops 2 px short of its own foot, whichever key it is. And for how long. */
 const GIVE = '3px';
-const GIVE_LATCHED = '15px';
+const GIVE_LATCHED = 'calc(var(--d) - 2px)';
 const GIVE_MS = 130;
 
 /**
