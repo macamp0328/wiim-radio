@@ -73,6 +73,18 @@ const SPEAKER = `(() => {
 const live = await startLive({ web, prefix: 'motion', look: LOOK });
 const { open, until, finger, spot, frames } = live;
 
+/** The server has one song more in every list, once `__new` is set. */
+const NEWEST = `(() => {
+        const real = window.fetch;
+        window.fetch = async (url, options) => {
+          const answer = await real(url, options);
+          if (!window.__new || !/\\/api\\/history\\//.test(String(url))) return answer;
+          const said = await answer.json();
+          said.entries.unshift({ ...said.entries[0], title: 'The very newest', artist: 'Somebody', started: said.entries[0].started + 200, seen: said.entries[0].seen + 200 });
+          return new Response(JSON.stringify(said), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        };
+      })()`;
+
 /** Watch these from now on. */
 async function watch(tab, ...parts) {
   await tab.evaluate(`window.__watched = ${JSON.stringify(parts)}`);
@@ -324,18 +336,7 @@ const SCENES = {
   ),
 
   'a new song slides the list down': async (size) => {
-    const tab = await open(size, {
-      init: `(() => {
-        const real = window.fetch;
-        window.fetch = async (url, options) => {
-          const answer = await real(url, options);
-          if (!window.__new || !/\\/api\\/history\\//.test(String(url))) return answer;
-          const said = await answer.json();
-          said.entries.unshift({ ...said.entries[0], title: 'The very newest', artist: 'Somebody', started: said.entries[0].started + 200, seen: said.entries[0].seen + 200 });
-          return new Response(JSON.stringify(said), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        };
-      })()`,
-    });
+    const tab = await open(size, { init: NEWEST });
     await click(tab, '.bk-last10');
     await settled(tab);
     await until(tab, 'the songs', `document.querySelectorAll('.last10-list > li').length > 5`);
@@ -356,6 +357,36 @@ const SCENES = {
     same(went > 40, `the list went down by ${went} px, so this says nothing`);
     clean(seen, 'the second song', '[data-probe]');
   },
+
+  'turned with the list open, the next song still slides it from where it lies': at(
+    upright,
+    async (size) => {
+      const tab = await open(size, { init: NEWEST });
+      await click(tab, '.bk-last10');
+      await settled(tab);
+      await until(tab, 'the songs', `document.querySelectorAll('.last10-list > li').length > 5`);
+      const at = `[...document.querySelectorAll('.last10-list > li')].at(-1).offsetTop`;
+      const narrow = await tab.evaluate(at);
+      // Larger letters stand for any reason that the lines lie elsewhere than when they were drawn.
+      await tab.evaluate(`document.querySelector('.last10-list').style.fontSize = '2em';
+        for (const el of document.querySelectorAll('.last10-row')) el.style.paddingBlock = '20px'`);
+      await wait(700);
+      const wide = await tab.evaluate(at);
+      same(Math.abs(wide - narrow) > 60, 'the lines did not move, so this says nothing');
+      await tab.evaluate(`document.querySelectorAll('.last10-row')[4].dataset.probe = 'fifth'`);
+      await watch(tab, '[data-probe]');
+      await tab.evaluate(
+        `window.__new = true; document.dispatchEvent(new Event('visibilitychange'))`,
+      );
+      await until(
+        tab,
+        'the new song',
+        `document.querySelector('.last10-list').textContent.includes('The very newest')`,
+      );
+      await wait(500);
+      clean(await frames(tab), 'the fifth song', '[data-probe]');
+    },
+  ),
 
   'on a wide window two papers keep to the column, and the open list lets go of its key': at(
     ({ desktop }) => desktop,

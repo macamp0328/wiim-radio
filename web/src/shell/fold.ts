@@ -129,14 +129,17 @@ export function closing(screen: HTMLElement, name: StackedScreen, to: () => stri
       if (left === mine) clear();
     };
     if (folds) {
-      part.animate(
-        [
-          { clipPath: from === 'none' ? OPEN : from, opacity: 1 },
-          { opacity: 1, offset: 0.6 },
-          { clipPath: SLIT, opacity: 0 },
-        ],
-        { duration: FOLD_MS, easing: 'ease-in', fill: 'forwards' },
-      ).onfinish = over;
+      // A fade of its own, even and over most of the way: crowded into the last three frames, as the
+      // easing of the fold would have it, one frame missed is a screen cut off.
+      part.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], {
+        duration: FOLD_MS,
+        fill: 'forwards',
+      });
+      part.animate([{ clipPath: from === 'none' ? OPEN : from }, { clipPath: SLIT }], {
+        duration: FOLD_MS,
+        easing: 'ease-in',
+        fill: 'forwards',
+      }).onfinish = over;
     }
     setTimeout(over, folds ? FOLD_MS * 2 : GROW_MS + 50); // a hidden tab finishes nothing
   });
