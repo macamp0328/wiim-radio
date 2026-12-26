@@ -117,8 +117,21 @@
   transition-duration: var(--dur-out);
 }
 
+/* What the glow has more of at the top of a pulse. */
+.light-tube[data-pulse]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 12px 2px color-mix(in srgb, var(--g) 40%, transparent),
+    0 0 36px 11px color-mix(in srgb, var(--h) 50%, transparent);
+  content: "";
+  opacity: 0;
+}
+
 /* The pulse is the only thing on the deck that moves at rest. `steady` has none. */
-.light[data-state="lit"] .light-tube[data-pulse] {
+.light[data-state="lit"] .light-tube[data-pulse],
+.light[data-state="lit"] .light-tube[data-pulse]::after {
   animation-duration: var(--light-period);
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
@@ -128,12 +141,25 @@
   animation-name: light-breathe;
 }
 
+.light-tube[data-pulse="breathe"]::after {
+  animation-name: light-breathe-glow;
+}
+
 .light-tube[data-pulse="swell"] {
   animation-name: light-swell;
 }
 
+.light-tube[data-pulse="swell"]::after {
+  animation-name: light-swell-glow;
+}
+
 .light[data-state="lit"] .light-tube[data-pulse="beat"] {
   animation-name: light-beat;
+  animation-timing-function: ease-out;
+}
+
+.light[data-state="lit"] .light-tube[data-pulse="beat"]::after {
+  animation-name: light-beat-glow;
   animation-timing-function: ease-out;
 }
 
@@ -142,8 +168,23 @@
   animation-timing-function: ease-out;
 }
 
+.light[data-state="lit"] .light-tube[data-pulse="swing"]::after {
+  animation-name: light-swing-glow;
+  animation-timing-function: ease-out;
+}
+
 .light-tube[data-pulse="shimmer"] {
   animation-name: light-shimmer;
+}
+
+.light-tube[data-pulse="shimmer"]::after {
+  animation-name: light-shimmer-glow;
+}
+
+/* A screen lies over the deck: nobody sees it, for hours under the screensaver. (Not the screensaver's own.) */
+.shell:has(> .shell-overlay, .wide-cover) .shell-deck-col .light-tube[data-pulse],
+.shell:has(> .shell-overlay, .wide-cover) .shell-deck-col .light-tube[data-pulse]::after {
+  animation-play-state: paused;
 }
 
 /* ---- warming: half-lit at rest, flickering while it is live ---- */
@@ -175,28 +216,23 @@
 
 /* ---- still: the same looks, nothing moving ---- */
 .light[data-still="true"][data-state] .light-tube,
+.light[data-still="true"][data-state] .light-tube::after,
 .light[data-still="true"][data-state] .light-letters > span:nth-child(n) {
   animation: none;
   transition: none;
 }
 
+/* The tube brightens (a filter, which the browser plays without drawing anything again) and the glow
+   of its peak, drawn once, comes and goes over the one it has at rest. */
 @keyframes light-breathe {
-  0%,
-  100% {
-    filter: brightness(1);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 9px 1px var(--g),
-      0 0 26px 6px var(--h);
-  }
   50% {
     filter: brightness(1.05);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 11px 2px var(--g),
-      0 0 32px 9px var(--h);
+  }
+}
+
+@keyframes light-breathe-glow {
+  50% {
+    opacity: 0.75;
   }
 }
 
@@ -204,19 +240,15 @@
   0%,
   100% {
     filter: brightness(0.97);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 8px 1px var(--g),
-      0 0 22px 4px var(--h);
   }
   50% {
     filter: brightness(1.06);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 12px 2px var(--g),
-      0 0 36px 11px var(--h);
+  }
+}
+
+@keyframes light-swell-glow {
+  50% {
+    opacity: 1;
   }
 }
 
@@ -225,19 +257,18 @@
   34%,
   100% {
     filter: brightness(1);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 9px 1px var(--g),
-      0 0 26px 6px var(--h);
   }
   12% {
     filter: brightness(1.07);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 11px 2px var(--g),
-      0 0 32px 9px var(--h);
+  }
+}
+
+@keyframes light-beat-glow {
+  34% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
   }
 }
 
@@ -247,27 +278,25 @@
   54%,
   100% {
     filter: brightness(1);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 9px 1px var(--g),
-      0 0 26px 6px var(--h);
   }
   10% {
     filter: brightness(1.07);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 11px 2px var(--g),
-      0 0 32px 9px var(--h);
   }
   38% {
     filter: brightness(1.04);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 10px 1px var(--g),
-      0 0 29px 7px var(--h);
+  }
+}
+
+@keyframes light-swing-glow {
+  24%,
+  54% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  38% {
+    opacity: 0.35;
   }
 }
 
@@ -275,19 +304,15 @@
   0%,
   100% {
     filter: hue-rotate(-10deg) brightness(1);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 9px 1px var(--g),
-      0 0 26px 6px var(--h);
   }
   50% {
     filter: hue-rotate(10deg) brightness(1.04);
-    box-shadow:
-      inset 0 0 0 var(--border-mid) var(--rim),
-      inset 0 0 14px var(--light-1),
-      0 0 10px 1px var(--g),
-      0 0 29px 7px var(--h);
+  }
+}
+
+@keyframes light-shimmer-glow {
+  50% {
+    opacity: 0.35;
   }
 }
 
