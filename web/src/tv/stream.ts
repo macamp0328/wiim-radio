@@ -88,6 +88,8 @@ export function createStreamAudio(): StreamAudio {
     /** When something new came last, and when a line was opened last. */
     let came = 0;
     let opened = 0;
+    /** Up to when the player has the sound. As `came`, which a pause from the TV starts afresh. */
+    let has = 0;
     /** For `late`: when the sound was asked for, less what was never heard. */
     const from = { asked: performance.now() };
     let settle: (can: boolean) => void = () => {};
@@ -157,7 +159,7 @@ export function createStreamAudio(): StreamAudio {
     }
     function take(bytes: Uint8Array<ArrayBuffer>): void {
       if (!bytes.length) return;
-      came = performance.now();
+      came = has = performance.now();
       tail.add(bytes);
       queue.push(bytes);
       feed();
@@ -174,7 +176,7 @@ export function createStreamAudio(): StreamAudio {
       main = line;
       line.head = new Head();
       take(bytes);
-      came = performance.now(); // joined counts as news, also when there is nothing after the join yet
+      came = has = performance.now(); // joined counts as news, also when there is nothing after the join yet
     }
 
     async function read(line: Line): Promise<void> {
@@ -246,7 +248,7 @@ export function createStreamAudio(): StreamAudio {
         // Half a frame of the old line may be waiting for its other half.
         buffer.abort();
         // What it does not have is never heard, so the sound is that much less behind.
-        from.asked += Math.max(0, missing - next.seconds) * 1000;
+        from.asked += Math.max(0, line.came - has - next.seconds * 1000);
         follow(line, next.bytes);
         return true;
       }

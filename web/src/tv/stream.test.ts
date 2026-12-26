@@ -438,7 +438,8 @@ describe("the TV's speaker, where it may read the stream", () => {
   });
 
   it('plays again after a pause from the TV itself', async () => {
-    const { events } = await playing();
+    const { audio, events } = await playing();
+    const late = audio.late() as number;
     const el = Speaker.made.at(-1) as Speaker;
     el.pause();
     await pass(60_000);
@@ -448,6 +449,9 @@ describe("the TV's speaker, where it may read the stream", () => {
     expect(events[0]).toBe('paused');
     expect(events.at(-1)).toBe('playing');
     expect(open()).toBe(1);
+    // The minute that was never heard is not still to come: the song on the screen goes by this.
+    expect(audio.trail().join()).toContain('joined with a hop');
+    expect(Math.abs((audio.late() as number) - late)).toBeLessThan(1);
   });
 
   it('passes on a "no" from the browser', async () => {
