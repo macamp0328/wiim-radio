@@ -235,3 +235,11 @@
 {"station": "WYEP 91.3", "kind": "song", "at": 1798278658, "show": "Poonam Furmah", "seconds": 138, "right": 128, "counted": true, "stream": -32, "card": 9, "timed": -11}
 {"station": "WYEP 91.3", "kind": "ahead", "at": 1798276406, "seconds": 32.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798276399, "seconds": 2387, "right": 2387}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798287436, "show": "", "seconds": 490, "right": 490}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798287929, "show": "Jazz Network Overnight", "seconds": 272, "right": 234, "counted": true, "stream": -4, "card": 36, "timed": 15}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798288202, "show": "Jazz Network Overnight", "seconds": 156, "right": 122, "counted": true, "stream": -4, "card": 33, "timed": 13}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798288358, "show": "Jazz Network Overnight", "seconds": 767, "right": 738, "counted": true, "stream": -4, "card": 26, "timed": 6}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798289126, "show": "Jazz Network Overnight", "seconds": 444, "right": 404, "counted": true, "stream": -4, "card": 39, "timed": 18}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798289570, "show": "Jazz Network Overnight", "seconds": 264, "right": 248, "counted": true, "stream": -4, "card": 15, "timed": -6}
+{"station": "WNCU 90.7", "kind": "ahead", "at": 1798287443, "seconds": 4.2}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798287438, "seconds": 2386, "right": 2386}
