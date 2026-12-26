@@ -826,6 +826,8 @@ export function createStore(options: StoreOptions): Store {
     const station = LOCAL_STATIONS.find((s) => localName(s) === name);
     const { now } = state;
     if (!station || !now || now.devices) return;
+    // All share one number: what sounds under another name is let go, or `play` would keep it.
+    if (state.phone.slot === LOCAL_SLOT && nameAt(LOCAL_SLOT) !== name) dropPhone();
     const lineup = now.stations.filter((s) => s.slot !== LOCAL_SLOT);
     set({ local: station, now: withLocal({ ...now, stations: lineup }, station) });
   }

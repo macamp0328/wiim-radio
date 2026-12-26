@@ -45,6 +45,16 @@ describe('the local station', () => {
     expect(s.local()).toBeDefined();
   });
 
+  // A TV that plays one local station is asked by a phone in another state for that one (#334).
+  it('loads the other stream when it is asked for another while one plays', async () => {
+    const s = await colorado();
+    await s.view().actions.play(LOCAL_SLOT);
+    s.view().actions.holdLocal('KUHF 88.7');
+    await s.view().actions.play(LOCAL_SLOT);
+    expect(s.view().playing?.name).toBe('KUHF 88.7');
+    expect(s.audio.log.join(' ')).toContain('houstonpublicmedia');
+  });
+
   it('keeps no songs, and asks the server for none', async () => {
     const s = await colorado();
     await s.view().actions.loadHistory(LOCAL_SLOT);
