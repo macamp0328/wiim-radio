@@ -75,6 +75,18 @@ class Reading(unittest.TestCase):
         self.assertIn("LOOK KEXP (own): sound moved on in 1 of 2 looks", lines)
         self.assertIn("GAP of 370 seconds", lines)
 
+    def test_stops_are_counted_by_player(self):
+        def said(event, player, **more):
+            return {"at": 1, "kind": "log",
+                    "said": {"from": "tv", "event": event, "station": "KEXP", "player": player, **more}}
+        lines = try_cast.report([
+            beat(0, 1.0, hand={"ahead": 8.0, "least": 7.5}), beat(30, 31.0, hand={"ahead": 8.0, "least": 5.2}),
+            beat(60, 61.0, hand=None), said("waiting", "own", time=0), said("waiting", "own", time=14.2),
+            said("started again", "own"), said("quiet", "joiner"), said("joined", "joiner", left=6.0)])
+        self.assertIn("KEXP (own): ran dry 1, started again 1", lines)
+        self.assertIn("KEXP (joiner): line went quiet 1, joined 1", lines)
+        self.assertIn("KEXP: the joiner never had less than 5.2 s in hand", lines)
+
     def test_what_the_policy_would_block_is_named_once(self):
         row = {"at": 1, "kind": "csp",
                "said": {"csp-report": {"effective-directive": "style-src-elem", "blocked-uri": "inline"}}}
