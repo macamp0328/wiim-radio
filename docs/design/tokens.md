@@ -378,6 +378,19 @@ a press: a hold, a slide or a scroll past a key is silent. They play beside the 
 it. More has one switch, "Button sounds", kept on the device and on to begin with. Under reduced
 motion they sound and the sign holds still.
 
+### Leaving
+
+What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 2026: "Fold back, fast").
+
+| What | In | Out |
+| --- | --- | --- |
+| A screen, the screensaver too | `grow`, 0.45 s | The same slit backwards, 0.2 s, faded over its last 0.08 s. The deck is in use from the first frame |
+| A screen opened from another | `grow` over the old one, which lies still under it until then | |
+| A toast | `toastIn`, 0.3 s. New words on one that is up: the plate stays and dips 3 px | `toastOut`, 0.15 s |
+| "Signal lost" | `player-rise`, 0.3 s, out of a slot over the bottom keys | `player-sink`, 0.15 s, back into it |
+
+Back in the middle of an opening folds from there, and opening it again in the middle of a fold opens from there.
+
 ### On a tap
 
 | What | Keyframes | Timing |

@@ -150,6 +150,19 @@
   margin: 0 auto;
 }
 
+/* What is left of a screen that has gone (fold.ts): the shell's empty boxes again, over the page. */
+.shell-left {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-screen) + 1);
+  pointer-events: none;
+}
+
+/* The next one opens over it. */
+.shell-left[data-folds="false"] {
+  z-index: calc(var(--z-screen) - 1);
+}
+
 .shell-loading {
   padding: 16px;
 }
@@ -172,6 +185,11 @@
    leave a plain band across the middle of the window. */
 .shell[data-wide="true"] .shell-side > .screen {
   background: none;
+}
+
+/* In the column it folds over the Guide, so for that long it has a ground of its own. */
+.shell.shell-left[data-wide="true"] .shell-side > .screen {
+  background: var(--faceplate-paint);
 }
 
 /* Beside the column the deck's strip keeps its room, playing or not, so that nothing under or over

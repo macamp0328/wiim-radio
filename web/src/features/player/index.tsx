@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { deviceWord, type StationRow, useOnAir } from '../../api';
-import { Key, Paper } from '../../theme';
+import { Key, Paper, usePresence } from '../../theme';
 import { ANTENNA_JOKES } from './antenna';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
 import { useLockPicture } from './picture';
@@ -51,20 +51,25 @@ export default function Player() {
     });
   }, [publicSite, resumePhone, pausePhone, stopPhone]);
 
-  if (!publicSite || !station) return null;
-  const trying = phone.status === 'loading' && phone.lost;
-  if (!trying && phone.status !== 'error') return null;
-  return (
-    <SignalGone
-      station={station}
-      trying={Boolean(trying)}
-      lost={Boolean(phone.lost)}
-      abroad={abroad}
-      silent={abroad && Boolean(phone.unheard)}
-      retry={() => void resumePhone()}
-    />
-  );
+  const trying = phone.status === 'loading' && Boolean(phone.lost);
+  const gone =
+    publicSite && station && (trying || phone.status === 'error')
+      ? {
+          station,
+          trying,
+          lost: Boolean(phone.lost),
+          abroad,
+          silent: abroad && Boolean(phone.unheard),
+        }
+      : null;
+  const { shown, leaving } = usePresence(gone, SINK_MS);
+  return shown ? (
+    <SignalGone {...shown} leaving={leaving} retry={() => void resumePhone()} />
+  ) : null;
 }
+
+/** `player-sink` in player.css. */
+const SINK_MS = 150;
 
 /** Which joke is up: the next one each time the signal goes, for as long as the page lives. */
 let turn = 0;
@@ -75,6 +80,7 @@ function SignalGone({
   lost,
   abroad,
   silent,
+  leaving,
   retry,
 }: {
   station: StationRow;
@@ -85,6 +91,8 @@ function SignalGone({
   abroad: boolean;
   /** Abroad, and it never made a sound: the station may not play there, and the page cannot tell (#307). */
   silent: boolean;
+  /** It is over, and the paper is on its way back down. */
+  leaving: boolean;
   retry: () => void;
 }) {
   const [joke] = useState(() => ANTENNA_JOKES[turn++ % ANTENNA_JOKES.length]);
@@ -96,7 +104,13 @@ function SignalGone({
         ? 'Signal lost'
         : 'It would not start';
   return (
-    <Paper className="player-gone" title={head} aria-live="polite">
+    <Paper
+      className="player-gone"
+      title={head}
+      aria-live="polite"
+      inert={leaving}
+      data-leaving={leaving || undefined}
+    >
       {silent ? (
         <p className="player-joke">
           We cannot tell why. It may be kept to listeners in the US, or just having a bad day. Try

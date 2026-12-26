@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * Motion, in script. (In CSS, motion.css does the whole job, so a feature writes nothing.)
@@ -31,6 +31,25 @@ export function useMediaQuery(query: string): boolean {
 /** True when the person asked their device for less motion. */
 export function useReducedMotion(): boolean {
   return useMediaQuery(REDUCED_MOTION_QUERY);
+}
+
+/**
+ * Keeps a thing on the page for `ms` after it has gone, so that it can leave with a motion: `shown` is
+ * what to draw (what it last was, while `leaving`). One that comes back meanwhile is simply there.
+ * What leaves is over already: make it `inert` if it can be pressed.
+ */
+export function usePresence<T>(now: T | null, ms: number): { shown: T | null; leaving: boolean } {
+  const last = useRef(now);
+  if (now !== null) last.current = now;
+  const here = now !== null;
+  const [gone, setGone] = useState(!here);
+  if (here && gone) setGone(false);
+  useEffect(() => {
+    if (here) return;
+    const timer = setTimeout(() => setGone(true), ms);
+    return () => clearTimeout(timer);
+  }, [here, ms]);
+  return { shown: here || !gone ? last.current : null, leaving: !here && !gone };
 }
 
 /**

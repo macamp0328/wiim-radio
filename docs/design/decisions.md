@@ -566,6 +566,11 @@ Miles, 23 Dec 2026, from plain wireframes; it replaces screens M and N and the M
   1600 px wide; the wide keys are taller (show and third line) only where the window is high enough
   that no station is pushed out of sight.
 
+### How a screen goes, 26 Dec 2026
+
+Screens grew open and were then gone in one frame. Shown the choices, Miles took "Fold back, fast": the opening
+backwards in about 0.2 s, with the deck usable at once, over a plain fade and over leaving them as they were.
+
 ## 15. Icons
 
 Asked on 22 Dec 2026, after the page was built, once it was clear that it had no icon of its own:

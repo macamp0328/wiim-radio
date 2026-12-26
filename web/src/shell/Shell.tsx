@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense } from 'react';
+import { lazy, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react';
 import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
 import { CornerStop } from '../features/bottom-keys/StopKey';
@@ -8,6 +8,7 @@ import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
 import { useSoundLoading } from '../theme/sounds';
 import { features, slots, watchers } from './features';
+import { closing, opened } from './fold';
 import { parseHash, type Route } from './routes';
 import { SCREENS, type StackedScreen, stackedScreen } from './screens';
 import { ToastHost } from './ToastHost';
@@ -51,8 +52,16 @@ function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
 /** A screen in its frame (heading, scrolling body, back crumb). */
 function FramedScreen({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
   const spec = SCREENS[name];
+  const frame = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const screen = frame.current;
+    if (!screen) return;
+    opened(screen, name);
+    return () => closing(screen, name, () => window.location.hash || '#/');
+  }, [name]);
   return (
     <ScreenFrame
+      ref={frame}
       title={spec.title}
       aside={spec.aside}
       backHref={spec.back?.href}
