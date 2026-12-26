@@ -443,20 +443,23 @@ _SHOW_WITH_BLURB = re.compile(r"(\S+ .+?)-(?=.{100})(?:.*\W)?\1(?:\W.*)?", re.IG
 # songs do. Only the host's name tells it, so each host The Drop's stream has named is listed: add one when a "song"
 # keeps coming back between others.
 _SHOW_BY_HOST = re.compile(r"(.+)-(DJ Bella Scratch|Indigo Jones|Mang-Yee Reverie)", re.IGNORECASE)
+# A recorded show says which one it is: "Lake Knight Radio EPISODE 10-Denver DJ School" (26 Dec 2026). Both a word for
+# a show and its number, straight before the hyphen: a song may have either alone. No list of hosts is needed.
+_SHOW_EPISODE = re.compile(r"(.*\b(?:radio|show|podcast)\b.*\bepisode\s*#?\s*\d+)\s*-\s*(.+)", re.IGNORECASE)
 
 
 def parse_current_stream(text: str) -> Info:
     """The Current's MP3 mount says "Title-Artist", with no spaces round the hyphen. With more than one
     hyphen ("Anti-Hero-Taylor Swift") nothing says where to cut, so the text stays whole. With nothing on
     one side ("The Current-") it is the station naming itself, not a song. A show named with its host,
-    or with a blurb about it, is a show."""
+    with a blurb about it or with its episode's number, is a show."""
     info = parse_icy(text)
     if not info or "note" in info:       # empty, an advert or a break; its song and artist cuts are not ours
         return info
     show = _SHOW_WITH_HOST.fullmatch(text) or _SHOW_WITH_BLURB.fullmatch(text)
     if show:
         return {"show": show.group(1).strip()}
-    by_host = _SHOW_BY_HOST.fullmatch(text.strip())
+    by_host = _SHOW_BY_HOST.fullmatch(text.strip()) or _SHOW_EPISODE.fullmatch(text.strip())
     if by_host:
         return {"show": f"{by_host[1].strip()} with {by_host[2]}"}
     if _SOCIAL_NAMES.fullmatch(text.strip()):
