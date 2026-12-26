@@ -31,7 +31,7 @@ describe('the projection', () => {
   it('lands every station of the lineup on the drawing', () => {
     for (const st of sampleSet('padded').now.stations) {
       const look = st.look as NonNullable<typeof st.look>;
-      expect(placeOn(look.lat, look.lon).off, st.name).toBeNull();
+      expect(placeOn(look.lat as number, look.lon as number).off, st.name).toBeNull();
     }
   });
 

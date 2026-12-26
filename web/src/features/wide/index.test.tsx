@@ -74,13 +74,6 @@ describe('wide: the column', () => {
       expect(guide()).toBeNull();
     },
   );
-
-  it('lifts the screensaver over the deck', () => {
-    const view = render(
-      panel({ screen: 'screensaver', renderScreen: (n: StackedScreen) => <p>the {n} screen</p> }),
-    );
-    expect(view.container.querySelector('.wide-cover')).toHaveTextContent('the screensaver screen');
-  });
 });
 
 describe('wide: in the shell', () => {

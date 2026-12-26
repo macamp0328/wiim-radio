@@ -9,7 +9,7 @@ import type { Look } from '../api';
  * A station's whole `look` (the data layer's `Look`) goes straight in: `stationStyle(station.look)`.
  * A station with no look (`null`) gets a neutral cream, so a key is never colourless or broken.
  */
-export type StationLook = Pick<Look, 'hue' | 'lightness'>;
+export type StationLook = Pick<Look, 'hue' | 'lightness' | 'white'>;
 
 export interface StationColours {
   /** The key's face: a gradient from pale to full. */
@@ -57,9 +57,28 @@ export const NEUTRAL_COLOURS: StationColours = {
   wash: 'var(--panel)',
 };
 
+/**
+ * The local station's (#38): white, since nobody picked it. The colour of a chosen station is that
+ * station's alone, so this one has none: its light is the warm white of a bulb.
+ */
+export const WHITE_COLOURS: StationColours = {
+  face: 'linear-gradient(#fff, #fbfbfa 55%, #eeedea)',
+  faceFaded: '#f4f2ee',
+  lip: '#cfcac4',
+  side: '#a9a29d',
+  deep: 'var(--ink)',
+  neon: '#fff7ea',
+  glow: 'rgb(255 247 234 / .95)',
+  halo: 'rgb(255 238 214 / .6)',
+  rim: 'rgb(255 255 255 / .9)',
+  sign: 'radial-gradient(circle at 50% 30%, #fff, #fff6e6 58%, #d8c8ac)',
+  wash: '#fff',
+};
+
 /** The colours of one station, as CSS colour strings (oklch). `null` is the neutral cream. */
 export function stationColours(look: StationLook | null | undefined): StationColours {
   if (!look) return NEUTRAL_COLOURS;
+  if (look.white) return WHITE_COLOURS;
   const h = hueOf(look.hue);
   const L = lightOf(look.lightness);
   const neon = `oklch(${L} 0.26 ${h})`;

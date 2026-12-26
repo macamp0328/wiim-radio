@@ -143,6 +143,10 @@ export function createDesk({ store, link, boot = Date.now(), trail }: DeskOption
 
   /** Play it if the lineup has it. False: it does not. */
   function tune(name: string): boolean {
+    // The phone's local station (#38) is its own: this TV's connection may be somewhere else.
+    if (!store.getSnapshot().stations.some((s) => s.name === name)) {
+      store.getSnapshot().actions.holdLocal(name);
+    }
     const { stations, actions } = store.getSnapshot();
     const station = stations.find((s) => s.name === name);
     if (!station) return false;

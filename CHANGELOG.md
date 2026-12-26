@@ -11,6 +11,40 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v200 (26 Dec 2026): Your local NPR station
+
+- New: on the public site, one white key after the last station plays your state's NPR station, "NPR for Colorado" (#38). It is picked from a list of our own by the state your connection comes from, and it never plays by itself. No key where that station is already on the deck, where we have no stream for the state, or outside the USA.
+- New: `python3 -m tools.check_local` says which stations on that list no longer answer.
+
+## v199 (26 Dec 2026): The little figures duck and pop up
+
+- Changed: when you press a station key or scroll, the little figures duck behind the ledge they stand on, and pop up near where they were, one after another. They used to be gone from one frame to the next, and to come back at the places they start from.
+- Fixed: a little figure that is called off in the middle of a jump drops to the nearest ledge. It used to be back where it had left from.
+- Changed: their jumps are one smooth curve, without the hitch at the top, and one that stands on a key glides along when the key moves.
+- Fixed: on the screensaver, the sunburst goes out where it had turned to when a station stops, and at night a cover sent back keeps the shadow of the moon on its way.
+
+## v198 (26 Dec 2026): An old song no longer comes back when the dashboard restarts
+
+- Fixed: after a restart, the Mac's dashboard took a title left standing in a station's stream for a new song and showed it for another five minutes (WNXP, "Idioteque", 26 Dec). It now looks in its song log for when that song was first heard. This is for the stations whose streams give no start times: WNXP, WFMU, WKCR, WNCU, WFMT and The Drop (#458).
+
+## v197 (26 Dec 2026): The screensaver keeps its place
+
+- Fixed: when a station changes song, the words of "Also on air" stay where they are instead of all jumping along the bar.
+- Fixed: a cover that is sent back while it is still rising turns round where it is, instead of standing there at full size for a moment.
+- Fixed: turning the phone keeps the screensaver as it is. It was built again from nothing.
+- Changed: when another station comes on, the sunburst fades, and comes back in the new colour out of the new city. The leaves and the snow go on falling meanwhile.
+- Fixed: on both maps the route is drawn to its end before the station comes on, and a station's face on the map grows from its middle.
+- Changed: the screensaver draws much less while a station is tuned in, which a TV will like.
+
+## v196 (26 Dec 2026): The deck moves better, and does less
+
+- Changed: the ON AIR sign's pulse looks the same and hardly costs the phone anything (it was drawn again on every frame, for as long as a station played).
+- Changed: a new song slides the Last 10 list down instead of jumping it by a line.
+- Fixed: with bigger keys, turning the phone keeps the dial at its station. It no longer turns under a finger that has just brought out Last 10, moves at the same speed on every screen, and a long title goes on rolling after a nudge.
+- Fixed: tapping the cover twice quickly leaves it in its box. Caught on its way up it goes home without a flash of tape, and when the station changes it falls instead of landing on the dial.
+- Fixed: on a wide window, two Last 10 papers at once both keep to the column, and holding the key of the list that is open no longer leaves a slip hanging.
+- Fixed: a closing screen keeps the words beside its heading ("3 saved") and fades evenly to the end.
+
 ## v195 (26 Dec 2026): Screens fold away instead of vanishing
 
 - Changed: a screen (More, the map, the Guide, Status, the screensaver) folds back the way it opened, in a fifth of a second. The deck can be used at once.

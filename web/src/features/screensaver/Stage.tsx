@@ -17,6 +17,7 @@ import { You } from '../map/You';
 import { airOf } from './air';
 import { StationFace } from './faces/StationFace';
 import { Sleeves, type Turns } from './Sleeve';
+import { Sun } from './Sun';
 import { type Sky, skyStyle } from './sky';
 import { Tower } from './Tower';
 import { faceOn, layTowers, STAGE_SHAPE, type Standing, type Towers } from './towers';
@@ -38,6 +39,8 @@ export interface StageProps {
   focus: StationRow | null;
   /** True while `focus` is being tuned: no rings and no singing yet. */
   tuning: boolean;
+  /** The sunburst's colour, for `focus`. */
+  tint: string | undefined;
   listener: Place | null;
   /** Nothing that moves ("reduce motion"). */
   still: boolean;
@@ -58,6 +61,7 @@ export function Stage({
   stations,
   focus,
   tuning,
+  tint,
   listener,
   still,
   busy,
@@ -69,7 +73,7 @@ export function Stage({
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Standing[] => {
-      if (!s.look) return [];
+      if (s.look?.lat === undefined || s.look.lon === undefined) return [];
       const { kind, shares, pin } = airOf(s.name);
       return [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon, kind, shares, pin }];
     }),
@@ -147,12 +151,7 @@ export function Stage({
         } as CSSProperties
       }
     >
-      <i
-        className="saver-sun"
-        aria-hidden="true"
-        data-live={focus ? 'true' : undefined}
-        style={from}
-      />
+      <Sun of={focus?.slot ?? null} at={from} tint={tint} still={still} />
       {weather}
       <svg
         className="saver-drawing"
@@ -288,6 +287,8 @@ export function Stage({
                   top: percent(spot.y, height),
                   // Always towards the middle of the map, so it never leaves the window.
                   '--saver-way': spot.x > wide / 2 ? -1 : 1,
+                  // As its face has it: after a cover they come when the face is back.
+                  '--saver-west': Math.round(100 - (100 * spot.x) / wide) / 100,
                 } as CSSProperties
               }
             >

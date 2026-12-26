@@ -24,6 +24,15 @@ import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { deviceWord } from './device';
 import { isSong, leaderOf, songKey } from './helpers';
 import { sampleListeners } from './listeners';
+import {
+  chooseLocal,
+  LOCAL_SLOT,
+  LOCAL_STATIONS,
+  type LocalStation,
+  localName,
+  onAKey,
+  withLocal,
+} from './local/pick';
 import type { StoreSeed } from './sample';
 import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayload } from './share';
 import { hostedBuild, siteAddress } from './site';
@@ -156,6 +165,12 @@ export interface Actions {
   loadVersion(): Promise<void>;
   /** The last songs of any station, not only the playing one. */
   loadHistory(slot: number): Promise<void>;
+  /**
+   * Put the local station of this name on the last key, in place of this page's own choice. For the
+   * TV (#334), whose own connection may be somewhere else than the phone's. A name that is no local
+   * station's changes nothing.
+   */
+  holdLocal(name: string): void;
   /** Save a song. Shows its own toast. Resolves to what the server said, or null if it could not be reached. */
   save(song: {
     station: string;
@@ -312,6 +327,8 @@ interface State {
   version: Resource<VersionAnswer>;
   history: Record<number, Resource<HistoryAnswer>>;
   toast: Toast | null;
+  /** Your local NPR station (#38): chosen once for this page, so that no key changes under a finger. */
+  local: LocalStation | null;
 }
 
 const empty = <T>(): Resource<T> => ({ data: null, loading: false, error: null, at: null });
@@ -363,6 +380,7 @@ export function createStore(options: StoreOptions): Store {
     skew: seed ? seed.now.now - clock() : 0,
     phone: options.phone ?? { slot: null, status: 'stopped' },
     cast: castOff(''),
+    local: null,
     last: null,
     localSwitching: null,
     stopping: false,
@@ -709,7 +727,14 @@ export function createStore(options: StoreOptions): Store {
       }
       return;
     }
-    const answer = result.data;
+    // A TV's local station (#38) may be another state's than this phone's: without its row here no key
+    // or strip could show it, and a new lineup would take it for one that has left.
+    const tvs = isRemote(state.cast) ? pictureOf(state.cast).name : null;
+    const local =
+      LOCAL_STATIONS.find((s) => localName(s) === tvs && !onAKey(s.call, result.data.stations)) ??
+      state.local ??
+      chooseLocal(result.data);
+    const answer = withLocal(result.data, local);
     if (typeof answer.next_look === 'number' && Number.isFinite(answer.next_look)) {
       const [least, most] = AFTER_LOOK_MS;
       const wait = answer.next_look * 1000 + least + Math.random() * (most - least);
@@ -720,6 +745,7 @@ export function createStore(options: StoreOptions): Store {
     set({
       ...moves?.patch,
       now: answer,
+      local,
       locked: false,
       failures: 0,
       connection: 'ok',
@@ -803,8 +829,26 @@ export function createStore(options: StoreOptions): Store {
   const loadStatus = () => fetchInto('status', client.status);
   const loadVersion = () => fetchInto('version', client.version);
 
+  function holdLocal(name: string): void {
+    const station = LOCAL_STATIONS.find((s) => localName(s) === name);
+    const { now } = state;
+    if (!station || !now || now.devices) return;
+    // All share one number: what sounds under another name is let go, or `play` would keep it.
+    if (state.phone.slot === LOCAL_SLOT && nameAt(LOCAL_SLOT) !== name) dropPhone();
+    const lineup = now.stations.filter((s) => s.slot !== LOCAL_SLOT);
+    set({ local: station, now: withLocal({ ...now, stations: lineup }, station) });
+  }
+
   async function loadHistory(slot: number): Promise<void> {
     const id = `history:${slot}`;
+    // The local station's songs are kept nowhere: nothing to ask for.
+    if (slot === LOCAL_SLOT) {
+      const name = state.local ? localName(state.local) : '';
+      set({
+        history: { ...state.history, [slot]: loaded({ slot, name, entries: [] }, serverNow()) },
+      });
+      return;
+    }
     const seq = nextAsk(id);
     const had = state.history[slot] ?? empty<HistoryAnswer>();
     set({ history: { ...state.history, [slot]: { ...had, loading: true } } });
@@ -1088,7 +1132,10 @@ export function createStore(options: StoreOptions): Store {
         else if (was !== null) back.keep(was, 'stopped');
       }
       // The TV has a station this page does not know: its lineup is newer (#257).
-      if (name !== null && name !== was && state.now && slotOf(name) === undefined) void refresh();
+      if (name !== null && name !== was && state.now && slotOf(name) === undefined) {
+        holdLocal(name); // the TV's local station may be another state's (#38)
+        if (slotOf(name) === undefined) void refresh();
+      }
     } else if (before.phase === 'moving' && state.phone.status === 'playing') {
       keepPhone('on'); // it stayed here after all
     }
@@ -1373,6 +1420,7 @@ export function createStore(options: StoreOptions): Store {
     loadStatus,
     loadVersion,
     loadHistory,
+    holdLocal,
     save,
     share,
     syncSaved,

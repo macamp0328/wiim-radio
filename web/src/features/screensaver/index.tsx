@@ -253,10 +253,11 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
   const tuned = stations.find((s) => s.tuning) ?? null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
-  const turns = useTurns(coverOf(onNow), onNow?.slot ?? null, pace);
+  const turns = useTurns(coverOf(onNow), onNow?.slot ?? null, pace, held);
   const skyTime = pace?.at ?? deviceNow;
   const sky = useMemo(() => skyAt(skyTime, listener), [skyTime, listener]);
   const leaving = useLeaving(!inHand, turns);
+  const ring = ringStyle(focus?.look?.white ? null : (focus?.look?.hue ?? null));
 
   const tune = (st: StationRow) => {
     // The same rules and words as the keys (#70): one switch at a time, and say why not.
@@ -308,7 +309,7 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
       data-tune={motion.motion && motion.phase !== 'idle' ? motion.phase : undefined}
       data-tv={tv ? 'true' : undefined}
       inert={Boolean(tv)}
-      style={ringStyle(focus?.look?.hue ?? null)}
+      style={ring}
       {...leaving}
     >
       <div className="saver-drift" style={{ translate: `${x}px ${y}px` }}>
@@ -326,12 +327,13 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
           stations={stations}
           focus={focus}
           tuning={tuned !== null}
+          tint={ring['--saver-tint']}
           listener={listener}
           still={held}
           busy={mode === 'house' && switching !== null}
           turns={turns}
           sky={sky}
-          weather={onNow && !held ? <Weather sky={sky} /> : null}
+          weather={focus && !held ? <Weather sky={sky} /> : null}
           onTune={tune}
         />
 

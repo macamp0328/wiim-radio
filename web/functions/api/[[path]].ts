@@ -34,6 +34,7 @@ export interface Env {
 /** The part of Cloudflare's request that is used here: where it thinks the visitor is, all of it text. */
 interface Place {
   country?: unknown;
+  regionCode?: unknown;
   city?: unknown;
   latitude?: unknown;
   longitude?: unknown;
@@ -110,6 +111,11 @@ function outgoing(request: Context['request'], secret: string): Headers {
   const country = request.cf?.country;
   if (typeof country === 'string' && /^[A-Z]{2}$/.test(country)) {
     headers.set('x-onair-country', country);
+  }
+  // The state, in the USA only: the page picks that state's NPR station by it (#38).
+  const state = request.cf?.regionCode;
+  if (country === 'US' && typeof state === 'string' && /^[A-Z]{2}$/.test(state)) {
+    headers.set('x-onair-region', state);
   }
   const latitude = rounded(request.cf?.latitude);
   const longitude = rounded(request.cf?.longitude);

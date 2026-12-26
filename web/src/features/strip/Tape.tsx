@@ -9,6 +9,8 @@ const FLY_MS = 460;
 /** The tape comes off first (--tape-off), then it goes home. */
 const OFF_MS = 130;
 const HOME_MS = 340;
+/** Half of --tape-on (cover.css): from here on a strip is as good as on. */
+const STUCK_MS = 80;
 /** Everything, from the tap to the cover being back in the box. */
 export const GONE_MS = OFF_MS + HOME_MS;
 /** A picture that is slow to decode a second time does not hold up the answer to a tap. */
@@ -45,6 +47,8 @@ export function Tape({
   const still = useReducedMotion();
   const card = useRef<HTMLButtonElement>(null);
   const flight = useRef<Animation | null>(null);
+  /** When it left the box. Null: it has not yet. */
+  const left = useRef<number | null>(null);
   const [lifted, setLifted] = useState(false);
   // The picture before this one stays under it while it comes up. Settled before the browser paints, or
   // the new one would show whole for a frame first.
@@ -71,6 +75,9 @@ export function Tape({
     return `rotate(calc(-1 * ${tilt})) translate(${x}px, ${y}px) scale(${from.width / el.offsetWidth})`;
   };
 
+  /** Takes back a flight that has not begun. */
+  const calledOff = useRef(() => {});
+
   // Up: once the picture can be painted, so what leaves the box is the cover and not a blank.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the one time it goes up
   useEffect(() => {
@@ -78,6 +85,7 @@ export function Tape({
     const go = () => {
       if (!live) return;
       live = false;
+      left.current = performance.now();
       const start = still ? null : atHome();
       if (start && card.current?.animate) {
         flight.current = card.current.animate(
@@ -95,9 +103,12 @@ export function Tape({
     const timer = setTimeout(go, PAINT_MS);
     const img = card.current?.querySelector('img');
     void img?.decode?.().then(go, go);
-    return () => {
+    calledOff.current = () => {
       live = false;
       clearTimeout(timer);
+    };
+    return () => {
+      calledOff.current();
       home.current?.removeAttribute('data-empty');
     };
   }, []);
@@ -109,11 +120,25 @@ export function Tape({
     const el = card.current;
     if (el?.contains(document.activeElement))
       home.current?.querySelector<HTMLElement>('.strip-tap')?.focus({ preventScroll: true });
+    calledOff.current();
+    if (left.current === null) {
+      // Tapped twice before the picture could be painted: it never left.
+      const timer = setTimeout(() => calls.current.onGone(), 0);
+      return () => clearTimeout(timer);
+    }
+    const flying = !still && flight.current?.playState === 'running';
     if (!still && el?.animate) {
       const from = getComputedStyle(el).transform;
-      const flying = flight.current?.playState === 'running';
       flight.current?.cancel(); // so that what is measured is its place, not where it has come to
-      const end = atHome();
+      // A strip that is not on yet does not come off.
+      const since = performance.now() - left.current;
+      for (const strip of el.querySelectorAll<HTMLElement>('.tape')) {
+        const late = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--late')) || 0.4;
+        if (since < late * 1000 + STUCK_MS) strip.style.visibility = 'hidden';
+      }
+      // The box is under the dial while another station is tuned: then it falls, and lands on nothing.
+      const covered = home.current?.closest('.strip')?.getAttribute('data-state') === 'tuning';
+      const end = covered ? null : atHome();
       el.animate(
         end
           ? [{ transform: from, easing: 'cubic-bezier(0.5, 0, 0.5, 1)' }, { transform: end }]
@@ -124,7 +149,7 @@ export function Tape({
         { duration: HOME_MS, delay: flying ? 0 : OFF_MS, fill: 'both' },
       );
     }
-    const timer = setTimeout(() => calls.current.onGone(), still ? 0 : GONE_MS);
+    const timer = setTimeout(() => calls.current.onGone(), still ? 0 : flying ? HOME_MS : GONE_MS);
     return () => clearTimeout(timer);
   }, [phase]);
 

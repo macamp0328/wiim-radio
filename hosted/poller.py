@@ -407,7 +407,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                     if _is_news(st, latest.get(st.name) or {}, seen_again[st.name], guide):
                         settle(st, seen_again[st.name], clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log
-            listeners.look(store, {st.slot: st.name for st in stations}, clock)
+            listeners.look(store, listeners.names(stations), clock)
         except Exception as e:
             print(f"The listener totals went wrong: {type(e).__name__}", flush=True)
         art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)

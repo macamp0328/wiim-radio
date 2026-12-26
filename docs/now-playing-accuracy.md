@@ -154,7 +154,7 @@ Gains are expected, not measured. Each is a choice for Miles.
     from the times: the hosted logs were not read.
   - *26 Dec, 09:09 to 09:13, was not this.* The public site was right and the Mac wrong. The stream still named "Idioteque", first
     seen at 08:57, all through the NPR Music Hour, which names no songs. The Mac's dashboard restarted at 09:09:01 and took it for a
-    new song ([#458](https://github.com/macamp0328/wiim-radio/issues/458)). That release left the poller running, as its deploy log says.
+    new song. It now looks in its song log first ([#458](https://github.com/macamp0328/wiim-radio/issues/458)). That release left the poller running, as its deploy log says.
   - *The way out: a name.* The server (AdsWizz) takes a `listenerId` in the stream's address and goes by that. Tried from the
     Mac: after one advert and a look each minute for 31 minutes, another `User-Agent` with the same `listenerId` got its title at
     once, twice. Without it, with only the server's own session cookie, it was played an advert. So all copies of the hosted

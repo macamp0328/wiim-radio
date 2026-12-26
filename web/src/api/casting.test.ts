@@ -183,6 +183,8 @@ interface Opening {
   sound?: 'play' | 'hold' | 'fail';
   set?: 'hosted' | 'stopped';
   cast?: boolean;
+  /** The visitor's state, as the public site says it (#38). */
+  state?: string;
   poll?: boolean;
   tabs?: Tabs;
 }
@@ -209,7 +211,7 @@ async function page(over: Opening = {}) {
       }
       const answer = await (await server.fetch(input, init)).json();
       const stations = answer.stations.filter((s: { name: string }) => !gone.has(s.name));
-      return Response.json({ ...answer, stations });
+      return Response.json({ ...answer, stations, ...(over.state ? { state: over.state } : {}) });
     },
   });
   const store = createStore({
@@ -287,6 +289,32 @@ describe('casting, on a good line', () => {
       cast: { phase: 'on', status: 'playing' },
     });
     expect(p.audio.log.at(-1)).toBe('stop');
+  });
+
+  // Another phone, in another state, may have asked the TV for its own local station (#38).
+  it('gives the TV’s local station a key, though this phone has none, and keeps it', async () => {
+    const p = await casting();
+    p.tv.itself({ name: 'KCFR 90.1', status: 'playing' });
+    await wait(50);
+    expect(p.view().playing).toMatchObject({ name: 'KCFR 90.1', playing: true });
+    p.gone.add('WFMU 91.1'); // a new lineup, which must not take it off the TV
+    await p.view().actions.refresh();
+    await wait(50);
+    expect(p.view().playing?.name).toBe('KCFR 90.1');
+    expect(p.tv.state.name).toBe('KCFR 90.1');
+  });
+
+  // WUNC is a key and North Carolina's local station both: it must not take this phone's own (#38).
+  it('keeps this phone’s local key while the TV plays one that is on a key', async () => {
+    const p = await casting('KEXP', { state: 'CO' });
+    const names = () => p.view().stations.map((s) => s.name);
+    expect(names()).toContain('KCFR 90.1');
+    await p.play('WUNC');
+    await wait(3000);
+    await p.view().actions.refresh();
+    await wait(50);
+    expect(p.view().playing?.name).toBe('WUNC 91.5');
+    expect(names()).toContain('KCFR 90.1');
   });
 
   it('a key tunes the TV and Stop silences it, and the phone makes no sound', async () => {

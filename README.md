@@ -64,6 +64,15 @@ The front is a deck, like a portable radio:
 - **A key for every station**, three to a row, with what each one is playing. Tap a key to play
   it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) and
   a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
+- **Your local NPR station** (public site only): one more key, white and as wide as the deck, after the
+  last station. It is one public radio station for your state, chosen by the state your connection
+  seems to come from, so it says "NPR for Colorado" and not that it is yours. The station may be far
+  across the state, and on mobile data or a VPN the state can be wrong. Once it plays, the strip says
+  which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
+  **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
+  key where your state's station is already on the deck (WUNC in North Carolina), where we have no
+  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
+  is asked of NPR: the list is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
@@ -85,7 +94,8 @@ The front is a deck, like a portable radio:
   and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
   minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
   and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
-  or lie down and nothing moves, with "reduce motion" on they never move, and they are not there with bigger
+  or lie down and nothing moves. When you press a station key or scroll they duck behind their ledges, and pop up again
+  near where they were. With "reduce motion" on they never move, and they are not there with bigger
   keys or on a phone on its side. **Little figures**, in More, turns them off.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
@@ -347,7 +357,8 @@ How close it can be depends on what the station says:
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
 - A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
-  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it, so a restart starts that count again.
+  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
+  read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 
 ### The last 10 songs

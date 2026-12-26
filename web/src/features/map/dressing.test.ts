@@ -16,7 +16,9 @@ const HOME = set.now.listener ?? null;
 // its slot and place as onair/stations.py has them.
 const LINEUP = [
   ...set.now.stations.flatMap((s) =>
-    s.look ? [{ id: String(s.slot), name: s.name, lat: s.look.lat, lon: s.look.lon }] : [],
+    s.look
+      ? [{ id: String(s.slot), name: s.name, lat: s.look.lat as number, lon: s.look.lon as number }]
+      : [],
   ),
   { id: '18', name: 'The Drop 104.7', lat: 39.74, lon: -104.99 },
 ];

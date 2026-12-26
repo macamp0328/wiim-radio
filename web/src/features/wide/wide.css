@@ -4,9 +4,3 @@
 .shell-side .map-strip {
   display: none;
 }
-
-/* The screensaver is fixed to the window; this only lifts it above the deck's engine layer. */
-.wide-cover {
-  position: relative;
-  z-index: var(--z-screen);
-}

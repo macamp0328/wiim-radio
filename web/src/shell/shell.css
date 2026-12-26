@@ -494,7 +494,7 @@
 }
 
 /* The back keys end short of it, level with it. */
-.shell[data-stop] :is(.shell-overlay, .wide-cover) .screen-back {
+.shell[data-stop] .shell-overlay .screen-back {
   align-self: stretch;
   width: auto;
   height: 46px;
@@ -502,7 +502,7 @@
     calc(var(--stop-foot) + 16px - var(--space-4)) 0;
 }
 
-.shell[data-stop] :is(.shell-overlay, .wide-cover) .key.saver-back {
+.shell[data-stop] .shell-overlay .key.saver-back {
   height: 46px;
   margin-right: calc(var(--stop-w) + 7px);
   margin-bottom: 12px;

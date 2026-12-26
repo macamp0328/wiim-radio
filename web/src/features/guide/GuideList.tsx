@@ -4,7 +4,7 @@
 // station keys are beside it. A press on a show says more about it under its row.
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { GuideStation, Show, StationRow } from '../../api';
-import { hourLabel, showName, sounds, useOnAir, useServerClock } from '../../api';
+import { hourLabel, LOCAL_SLOT, showName, sounds, useOnAir, useServerClock } from '../../api';
 import { Panel, stationStyle } from '../../theme';
 import { ems, shortName, songBox } from '../keys/what';
 import './guide.css';
@@ -175,13 +175,16 @@ export function GuideList() {
   // Before the first answer the lineup gives the rows, so the list is never empty and silent.
   const rows: GuideStation[] =
     guide.data?.stations ??
-    stations.map((s) => ({
-      slot: s.slot,
-      name: s.name,
-      state: guide.error ? 'failing' : 'waiting',
-      scraped: false,
-      shows: [],
-    }));
+    // (The local station has no schedule, so no row, #38.)
+    stations
+      .filter((s) => s.slot !== LOCAL_SLOT)
+      .map((s) => ({
+        slot: s.slot,
+        name: s.name,
+        state: guide.error ? 'failing' : 'waiting',
+        scraped: false,
+        shows: [],
+      }));
   const lines = rows.map((row) => {
     const st = stations.find((s) => s.name === row.name);
     const state = st && sounds(st) ? 'playing' : st?.tuning ? 'tuning' : undefined;

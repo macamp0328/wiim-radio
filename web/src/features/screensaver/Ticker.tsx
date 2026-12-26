@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useKeepPlace } from './useKeepPlace';
 import type { TickerItem } from './words';
 
 /** How long each station stays when the ticker steps. */
@@ -115,6 +116,7 @@ export function Ticker({ items, still, tv = false, onTune }: TickerProps) {
   const under = useRef<number | null>(null);
   const run = useRef<HTMLDivElement>(null);
   useEvenPace(run, tv && !still && items.length > 0);
+  useKeepPlace(run, items);
   if (!items.length) return null;
 
   const list = (hidden: boolean) => (

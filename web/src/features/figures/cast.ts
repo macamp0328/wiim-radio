@@ -321,7 +321,7 @@ export function gather(world: World, night: Night, count = CREW): Member[] {
     who.el.dataset.role = role;
     // A tick later, by a timer of its own: whatever halts it in this same turn takes the job with it.
     // A job halted only once it is under way could go on, past a step it did not have to wait for.
-    if (job && !world.still) who.job = () => void who.wait(0).then(() => job(who));
+    if (job && !world.still) who.job = () => void who.wait(who.arrival).then(() => job(who));
     members.push({ who, role });
   };
   add('phones', by('strip') ?? keys[0], { size: SIZE.phones, phones: true, at: 0.35 }, (f) =>

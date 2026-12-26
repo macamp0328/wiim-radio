@@ -84,6 +84,24 @@ describe('strip: playing', () => {
   });
 });
 
+// The local NPR station (#38): its key says whose it is, and the strip says where it is.
+describe('strip: the local station', () => {
+  it('names its own city beside it, and the state on the artist line', () => {
+    const set = sampleSet('house');
+    const st = set.now.stations.find((s) => s.slot === 7);
+    if (!st) throw new Error('no slot 7');
+    Object.assign(st, { slot: 99, city: 'NPR for Colorado', artist: 'Denver', kind: 'programme' });
+    for (const device of set.now.devices ?? []) if (device.slot === 7) device.slot = 99;
+    render(
+      <OnAirSample set={set}>
+        <Strip />
+      </OnAirSample>,
+    );
+    expect(region().querySelector('.strip-city')).toHaveTextContent('Denver');
+    expect(region().querySelector('.strip-artist')).toHaveTextContent('NPR for Colorado');
+  });
+});
+
 describe('strip: the stream', () => {
   it.each([
     ['house', '425k FLAC'],

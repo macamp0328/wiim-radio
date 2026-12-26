@@ -5,7 +5,15 @@
 // The way it comes is the sky's (sky.ts): the faces go out from east to west, and the cover comes down from
 // where the listener's sun or moon really stands, round as they are, and lands as a sleeve. It goes back
 // there, and the faces wake from the east. screensaver.css says how.
-import { type SyntheticEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { usePicture } from '../../theme';
 import { SMALLEST } from '../player/picture';
@@ -26,6 +34,10 @@ export const RISE_MS = 3_000;
 export const SET_MS = 2_200;
 /** Of that, how long a press may still have been meant for the cover. */
 const AIMED_MS = 1_000;
+/** With nothing that moves the other is there at once: the time it takes to see that. */
+const STILL_MS = 400;
+/** The cover on its way back into the sky (`saver-set`). */
+const GO_MS = 1_100;
 
 export interface Turns {
   /** The cover is in front, and the map is away. */
@@ -57,6 +69,7 @@ export function useTurns(
   cover: Cover | null,
   station: number | null,
   { held = false, first = FIRST_MS, stays = UP_MS, again = AGAIN_MS }: Pace = {},
+  still = false,
 ): Turns {
   const { ready, failed, img } = usePicture(cover?.src ?? null);
   // A feed may send a dot or a thumbnail, which this large would be a smear.
@@ -91,7 +104,7 @@ export function useTurns(
     const change = (to: boolean) => {
       isUp = to;
       const from = Date.now();
-      unsure.current = { from, until: from + (to ? RISE_MS : AIMED_MS) };
+      unsure.current = { from, until: from + (still ? STILL_MS : to ? RISE_MS : AIMED_MS) };
       setFront(to ? cover : null);
       setLeaving(to ? null : cover);
     };
@@ -114,7 +127,7 @@ export function useTurns(
       clearTimeout(timer);
       if (isUp) change(false);
     };
-  }, [id, held, first, stays, again, called]);
+  }, [id, held, first, stays, again, called, still]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -153,14 +166,80 @@ export function useTurns(
 
 type Way = 'waiting' | 'up' | 'down';
 
+type Looks = Record<'translate' | 'rotate' | 'scale' | 'opacity' | 'borderRadius', string>;
+
+/**
+ * A cover that is sent back while it still rises turns round where it is. (The way down begins at a cover
+ * that lies still, so it stood there at its full size in one frame.) The sooner it turns, the less way it has.
+ */
+function useTurnRound(orbit: RefObject<HTMLElement | null>, way: Way): void {
+  const drawn = useRef(way);
+  const caught = useRef<{ arc: string; looks: Looks; shade: string } | null>(null);
+  const el = orbit.current;
+  const sleeve = el?.firstElementChild;
+  // Read as the change is drawn: once it is on the page, the way up is gone.
+  if (drawn.current === 'up' && way === 'down' && el && sleeve) {
+    const moon = sleeve.querySelector('.saver-moon');
+    const rises = sleeve.getAnimations?.().some((a) => a.playState === 'running');
+    const { translate, rotate, scale, opacity, borderRadius } = getComputedStyle(sleeve);
+    caught.current = rises
+      ? {
+          arc: getComputedStyle(el).translate,
+          looks: { translate, rotate, scale, opacity, borderRadius },
+          shade: moon ? getComputedStyle(moon).opacity : '0',
+        }
+      : null;
+  }
+  useLayoutEffect(() => {
+    drawn.current = way;
+    const from = caught.current;
+    caught.current = null;
+    const [box, cover] = [orbit.current, orbit.current?.firstElementChild];
+    if (!from || !box || !cover) return;
+    const duration = GO_MS * Math.min(1, Math.max(0.2, Number(from.looks.scale)));
+    const timing = { duration, easing: 'ease-in' };
+    const flights = [
+      box.animate([{ translate: from.arc }, { translate: 'var(--saver-dx) 0' }], timing),
+      cover.animate(
+        [
+          from.looks,
+          { opacity: from.looks.opacity, offset: 0.85 },
+          {
+            translate: '-50% calc(-50% + var(--saver-dy))',
+            rotate: 'calc(var(--sky-x, 1) * 24deg)',
+            scale: '0.16',
+            opacity: 0,
+            borderRadius: '50%',
+          },
+        ],
+        timing,
+      ),
+    ];
+    // It goes back to the moon it still was.
+    const moon = cover.querySelector('.saver-moon');
+    if (moon) flights.push(moon.animate({ opacity: [from.shade, from.shade] }, timing));
+    box.dataset.turned = 'true'; // its own way down stays out of it
+    return () => {
+      for (const flight of flights) flight.cancel();
+      delete box.dataset.turned;
+    };
+  }, [way, orbit]);
+}
+
 function Sleeve({ cover, img, way, sky }: { cover: Cover; img: Turns['img']; way: Way; sky: Sky }) {
+  const orbit = useRef<HTMLDivElement>(null);
+  useTurnRound(orbit, way);
+  // As the sky was when it set out: a moon that rises later is no shadow on a cover that hangs there.
+  const set = useRef({ way, moon: moonIsOut(sky) });
+  if (set.current.way !== way) set.current = { way, moon: set.current.moon };
+  if (way === 'waiting') set.current.moon = moonIsOut(sky);
   return (
     // Two boxes, one for each direction, so that together they make an arc.
-    <div className="saver-orbit" data-way={way}>
+    <div ref={orbit} className="saver-orbit" data-way={way}>
       <div className="saver-sleeve">
         {/* A station's cover host has no business knowing who asks. */}
         <img alt="" referrerPolicy="no-referrer" fetchPriority="low" {...img} src={cover.src} />
-        {moonIsOut(sky) ? (
+        {set.current.moon ? (
           <svg className="saver-moon" viewBox="0 0 100 100" aria-hidden="true">
             <path d={moonShade(sky.phase)} />
           </svg>

@@ -3,7 +3,7 @@
 // `slot` is the station's slot from #/last10/<slot>; without it, the playing station's.
 // A station with a story (#321) has its line to choose by above the songs, and the paper turns over.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type HistoryEntry, songKey, useOnAir } from '../../api';
+import { type HistoryEntry, LOCAL_SLOT, songKey, useOnAir } from '../../api';
 import { chooseLine } from '../../stories';
 import { Key } from '../../theme';
 import { About, ChooseLine, useStory } from './About';
@@ -11,6 +11,7 @@ import './last10.css';
 import { lineOnNow } from './lines';
 import { Row } from './Row';
 import { slips } from './slip';
+import { useSlideDown } from './useSlideDown';
 
 export const HINT = 'Hold any station key to see its last 10.';
 
@@ -107,10 +108,17 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   const keys = keysFor(entries ?? []);
   // Songs that are here before the paper is unrolled are written on it. Later ones arrive.
   const first = useRef(true);
-  const written = useRef<boolean | null>(null);
-  if (entries && written.current === null)
-    written.current = first.current || [...slips].some((slip) => slip.rolled);
+  const written = useRef<{ of?: number; is: boolean | null }>({ is: null });
+  // With no station in its address the paper is the playing one's: another one's songs arrive on it.
+  if (written.current.of !== number) {
+    const other = written.current.of !== undefined && written.current.is !== null;
+    written.current = { of: number, is: other ? false : null };
+  }
+  if (entries && written.current.is === null)
+    written.current.is = first.current || [...slips].some((slip) => slip.rolled);
   first.current = false;
+  const list = useRef<HTMLOListElement>(null);
+  useSlideDown(list, entries ? keys.map((key) => `${number}|${key}`) : []);
   const now = new Date(serverNow() * 1000);
   const onAir = station?.title && !station.stale ? songKey(station.title, station.artist) : null;
 
@@ -125,7 +133,10 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   } else if (past?.error) {
     said = 'Could not refresh, so this list may be old.';
   } else if (!entries.length) {
-    said = 'Nothing logged yet.';
+    said =
+      station.slot === LOCAL_SLOT
+        ? 'No songs or shows are kept for this one.'
+        : 'Nothing logged yet.';
   }
 
   const retry = Boolean(station && past?.error);
@@ -134,7 +145,7 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
 
   const flip = (side: Side) => {
     // Songs that were on the paper do not arrive again when it is turned back.
-    written.current = true;
+    written.current.is = true;
     lying.current = paper.current?.closest('.sheet-body') ?? paper.current?.parentElement ?? null;
     setTurn({ slot, side, station: name });
   };
@@ -187,8 +198,10 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
       ) : null}
       {station && entries?.length ? (
         <ol
+          key={station.slot}
+          ref={list}
           className="last10-list"
-          data-written={written.current || undefined}
+          data-written={written.current.is || undefined}
           aria-label={`${station.name}, newest first`}
         >
           {entries.map((entry, i) => (
