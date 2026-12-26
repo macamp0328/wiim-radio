@@ -178,6 +178,8 @@ export function stage(front: HTMLElement, options: StageOptions): () => void {
       sizes = shape();
       return true;
     }
+    // Another list of keys: their layers went with the old one.
+    if (members.length && !layers.tray.isConnected) return true;
     if (count < 2 || !members.length) return false;
     // The strip opened or folded without changing the sizes above, or the sound started or stopped.
     const room = (strip()?.getBoundingClientRect().height ?? 0) > 60;

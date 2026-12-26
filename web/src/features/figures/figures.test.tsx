@@ -380,6 +380,21 @@ describe('the stage', () => {
     stop();
   });
 
+  it('comes back on the new list when the list of keys is another one of the same size', async () => {
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false, askAfterMs: 1e9 });
+    await run(1500);
+    const old = document.querySelector('.keys-grid') as HTMLElement;
+    const next = old.cloneNode() as HTMLElement;
+    box(next, 0, 0, 390, 600);
+    next.append(...keys);
+    old.replaceWith(next);
+    await run(1500);
+    for (const layer of [on(), behind()]) expect(layer?.parentElement).toBe(next);
+    expect(document.querySelectorAll('.figures-tray .fig').length).toBeGreaterThan(0);
+    stop();
+  });
+
   it('is gone from the list of keys with its stage', async () => {
     const { keys, at } = deck();
     const stop = stage(at, { still: false });
