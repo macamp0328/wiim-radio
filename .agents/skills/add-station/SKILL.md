@@ -21,7 +21,7 @@ The stations change from time to time (Miles, 23 Dec 2026), so every change is o
 - **A slot is a place. A name is a station.** Songs, totals, guides and saved songs are kept by the station's `name`. So a slot changes hands freely, and a name in `onair/stations.py` is never reworded.
 - **A station that leaves is never deleted.** Its whole entry goes to `SHELF` in `onair/stations.py`, and its readers, tests and drawn head stay.
 
-**Be a guest.** What a station publishes may be read without writing to it first (Miles, 23 Dec 2026), gently: read "Be a good guest" in `docs/agents/engine.md`, and look at the site's `robots.txt` first. Where a site refuses programs, stop and say so. Never work around a block, a login or a browser challenge.
+**Be a guest.** What a station publishes may be read without writing to it first (Miles, 23 Dec 2026), gently: read "Be a good guest" in `docs/agents/engine.md`, and look at the site's `robots.txt` first. Where a site refuses programs, stop and say so. Never work around a block, a login or a browser challenge. Spinitron's pages may be read all the same, 10 seconds apart, unless it refuses the request (same section).
 
 ## Before you start
 
