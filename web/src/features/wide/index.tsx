@@ -1,5 +1,5 @@
-// The column of a wide window (#193): the Guide as a thin list. The screens under More and the
-// screensaver open here too, so the deck stays in view. Last 10 lies over this column by itself
+// The column of a wide window (#193): the Guide as a thin list. The screens under More open here
+// too, so the deck stays in view. Last 10 lies over this column by itself
 // (features/last10, placed by shell.css).
 import type { ReactNode } from 'react';
 import type { StackedScreen } from '../../shell/screens';
@@ -17,7 +17,5 @@ export interface WideProps {
 
 export default function Wide({ screen = null, renderScreen }: WideProps) {
   if (!screen) return <GuideList />;
-  const drawn = renderScreen?.(screen) ?? null;
-  // The screensaver covers the whole window from here; this puts it over the deck's own layers.
-  return screen === 'screensaver' ? <div className="wide-cover">{drawn}</div> : drawn;
+  return renderScreen?.(screen) ?? null;
 }

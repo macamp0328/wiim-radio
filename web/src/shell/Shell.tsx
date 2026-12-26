@@ -135,13 +135,13 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   useScreenNav(view);
   // The full Guide is a timeline, too wide for the column: it covers a wide window as it does a
   // phone. So does the map where the column is narrow, or its stations lie on one another. The other
-  // screens open in the column, with the deck still in reach.
-  const full = screen === 'guide' || (screen === 'map' && narrow);
+  // screens open in the column, with the deck still in reach. The screensaver covers every window from
+  // one place, so a phone that is turned keeps it as it is (its map, its cover, its keyboard).
+  const full = screen === 'guide' || screen === 'screensaver' || (screen === 'map' && narrow);
   const stacked = screen && (!wide || full) ? screen : null;
-  // Stacked screens cover the deck on a phone. The screensaver covers it on any width. Last 10
+  // Stacked screens cover the deck. Last 10
   // covers a phone; on a wide window it lies in the column, and the deck stays in reach.
-  const covered =
-    screen === 'screensaver' || Boolean(stacked) || (!wide && Boolean(sheet || screen));
+  const covered = Boolean(stacked) || (!wide && Boolean(sheet || screen));
   // How many keys the deck's row has, which says how wide Stop is (no Save on the public site,
   // and no Guide beside the column, where this is not asked).
   const keys = publicSite ? 4 : 5;

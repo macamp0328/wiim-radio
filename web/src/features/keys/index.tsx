@@ -17,7 +17,9 @@ export const last10Hash = (slot: number) => `#/last10/${slot}`;
 
 /** The paper that is out of the key, or one that pops out of it now, is the sheet that opens. */
 function openLast10(st: StationRow, slip?: Slip) {
-  slip?.send();
+  // Its list lies open beside the deck already: the paper is out, so this slip goes back in.
+  if (window.location.hash === last10Hash(st.slot)) slip?.drop();
+  else slip?.send();
   goTo(last10Hash(st.slot));
 }
 

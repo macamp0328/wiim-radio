@@ -11,6 +11,24 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v197 (26 Dec 2026): The screensaver keeps its place
+
+- Fixed: when a station changes song, the words of "Also on air" stay where they are instead of all jumping along the bar.
+- Fixed: a cover that is sent back while it is still rising turns round where it is, instead of standing there at full size for a moment.
+- Fixed: turning the phone keeps the screensaver as it is. It was built again from nothing.
+- Changed: when another station comes on, the sunburst fades, and comes back in the new colour out of the new city. The leaves and the snow go on falling meanwhile.
+- Fixed: on both maps the route is drawn to its end before the station comes on, and a station's face on the map grows from its middle.
+- Changed: the screensaver draws much less while a station is tuned in, which a TV will like.
+
+## v196 (26 Dec 2026): The deck moves better, and does less
+
+- Changed: the ON AIR sign's pulse looks the same and hardly costs the phone anything (it was drawn again on every frame, for as long as a station played).
+- Changed: a new song slides the Last 10 list down instead of jumping it by a line.
+- Fixed: with bigger keys, turning the phone keeps the dial at its station. It no longer turns under a finger that has just brought out Last 10, moves at the same speed on every screen, and a long title goes on rolling after a nudge.
+- Fixed: tapping the cover twice quickly leaves it in its box. Caught on its way up it goes home without a flash of tape, and when the station changes it falls instead of landing on the dial.
+- Fixed: on a wide window, two Last 10 papers at once both keep to the column, and holding the key of the list that is open no longer leaves a slip hanging.
+- Fixed: a closing screen keeps the words beside its heading ("3 saved") and fades evenly to the end.
+
 ## v195 (26 Dec 2026): Screens fold away instead of vanishing
 
 - Changed: a screen (More, the map, the Guide, Status, the screensaver) folds back the way it opened, in a fifth of a second. The deck can be used at once.

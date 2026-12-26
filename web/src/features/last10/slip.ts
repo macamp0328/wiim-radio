@@ -264,10 +264,17 @@ export class Slip {
     const sheet = pane.querySelector<HTMLElement>('.sheet');
     if (!sheet) return;
     for (const el of [scrim, pane]) el.style.zIndex = '0'; // under the roll, in this layer
+    // The shell's own box round them, without the box: on a wide window its rules lay the sheet in
+    // the column, and out here they would no longer reach it.
+    const shell = parts.window.closest('.shell')?.cloneNode() as HTMLElement | undefined;
+    if (shell) shell.style.display = 'contents';
     // Its songs are there already: they do not arrive again.
     for (const list of pane.querySelectorAll<HTMLElement>('.last10-list'))
       list.dataset.written = '';
-    this.root.before(scrim, pane);
+    if (shell) {
+      shell.append(scrim, pane);
+      this.root.before(shell);
+    } else this.root.before(scrim, pane);
     const body = pane.querySelector('.sheet-body');
     if (body) body.scrollTop = parts.sheet.querySelector('.sheet-body')?.scrollTop ?? 0;
 

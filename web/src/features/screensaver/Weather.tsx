@@ -1,4 +1,4 @@
-// Leaves, snow, petals or fireflies, going by for as long as a station plays. The way the old games did it:
+// Leaves, snow, petals or fireflies, going by for as long as a station plays or is tuned in. The way the old games did it:
 // a few sheets one before the other, the near ones larger and faster, each turning round in a time of its
 // own. No two bits fall in the same time, and every time is a prime number of seconds, so they do not line up again
 // in any time that matters: the seven in the middle sheet alone need over a hundred years (Weather.test.ts does the sum). Nothing is thrown by chance and nothing runs in script; the
