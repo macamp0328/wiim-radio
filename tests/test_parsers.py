@@ -159,6 +159,21 @@ class IcyTests(unittest.TestCase):
                 ("Radio Episode 2 (Reprise)-Some Artist", {"title": "Radio Episode 2 (Reprise)", "artist": "Some Artist"})):
             self.assertEqual(np.parse_current_stream(text), expected, text)
 
+    def test_a_line_by_a_show_s_host_is_that_show(self):
+        """The first is what The Drop's stream said between songs on 26 Dec 2026 (#481); the rest are made up."""
+        drop, show = named("The Drop 104.7"), "Super Sonido with La Molly"
+        with mock.patch.object(np, "http_json", side_effect=AssertionError("looked up")):
+            for text in ("Super Soni*Dos-La Molly", "Another Name- LA MOLLY ", "Super-Sonidos-La Molly"):
+                self.assertEqual(np._stream_line(drop, text), {"show": show}, text)
+            for st, text, title, artist in (
+                    (drop, "Some Song-La Molly & Friends", "Some Song", "La Molly & Friends"),
+                    (drop, "La Molly-Somebody New", "La Molly", "Somebody New"),
+                    (named("The Current"), "Super Soni*Dos-La Molly", "Super Soni*Dos", "La Molly")):
+                self.assertEqual(np._stream_line(st, text), {"title": title, "artist": artist}, text)
+            self.assertEqual(np.parse_stream_song(drop, "Super Soni*Dos-La Molly"), {})
+            with mock.patch.object(np, "read_icy", return_value=("Super Soni*Dos-La Molly", "picture=https://example.org/a.jpg")):
+                self.assertEqual(np.ask_feed(drop), {"title": show, "album": "Between songs", "kind": np.PROGRAMME})
+
     def test_a_stream_s_picture_goes_with_a_song_alone(self):
         st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "icy",
                      traits={"stream_text_order": "title-hyphen-artist", "art_first": "lookup"})

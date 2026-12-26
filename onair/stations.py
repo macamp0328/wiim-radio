@@ -282,6 +282,8 @@ STATIONS: List[Station] = [
             traits={**_look(109, 0.82, "beat", 1.7, 39.74, -104.99, "America/Denver", 104.7, own_signal=YES), "starts_behind": _behind(10), "look_lag": _lag(14), "timing": "none", "guide": "one_programme",
                     "delay": Seen(NOT_APPLICABLE, "2026-12-24", how="the text in its stream gives no start times"),
                     "stream_text": Seen("song", "2026-12-25", how='between songs "THE DROP-", or the show with its host; overnight (25 Dec 2026) the show with a long blurb about it'), "stream_text_order": "title-hyphen-artist",
+                    # "Super Soni*Dos-La Molly" comes between songs (26 Dec 2026, #481): her show's promo
+                    "show_hosts": (("La Molly", "Super Sonido"),),
                     "art_first": "lookup"}),    # its pictures: 5 of 12 the song's sleeve, the rest another or maybe a photo, 25 Dec 2026
 ]
 

@@ -421,7 +421,10 @@ cut rightly. Between songs it names the station, or the show with its host, whic
 or, overnight, the show with a long blurb about it. Two shapes are known to be a show: "Show With Host-Host", and "Show-" with a blurb
 that says the show's name again, if that name has two words or more. A third has the very shape
 of a song ("Radiant Soul Express-DJ Bella Scratch", back five times in 45 minutes on 25 Dec 2026), so it is told by the host's name
-(`_SHOW_BY_HOST` in `onair/nowplaying.py`): a host not listed there is still taken for a song. A recorded show with
+(`_SHOW_BY_HOST` in `onair/nowplaying.py`): a host not listed there is still taken for a song. A promo for a show has
+that shape too ("Super Soni*Dos-La Molly", 12 times in under 90 minutes on 26 Dec 2026, which looks like one for
+La Molly's [Super Sonido](https://www.westword.com/music/super-sonido-celebrates-three-years-on-kuvo-12059516/)): any line
+by La Molly is that show (the `show_hosts` trait, #481), on this station only. A recorded show with
 its number ("Lake Knight Radio EPISODE 10-Denver DJ School", 26 Dec 2026, from before 9 until after 9:18 Eastern) needs
 no list: a word for a show and an episode's number make it one (`_SHOW_EPISODE`). No other rule without a list was
 found to be safe: this station plays its current songs again within hours, a recorded show may come only once, and

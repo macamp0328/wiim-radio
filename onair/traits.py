@@ -91,6 +91,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           ("artist-title", "title-artist", "title-by-artist", "title-by-artist-alone", "title-hyphen-artist",
            "composer-work"), "artist-title",
           read_by="nowplaying: fetch_icy, stream_song, and the stream fallbacks of fetch_cadence and fetch_wqxr"),
+    Trait("show_hosts", "shows",
+          "Hosts whose name in the artist's place means their show is on, each with the show's name. Only for a "
+          "\'title-hyphen-artist\' stream; a host listed here has no song of their own on that station.",
+          None, (), read_by="nowplaying: fetch_icy and stream_song, which then give the show"),
     Trait("falls_back", "falls",
           "Whether the stream's text at times goes back to an old line from another show while other music plays. Only "
           "for a station whose line names its show and whose guide has the same names.",
@@ -251,6 +255,8 @@ def cell(found: Any) -> str:
     """One box of the grid. "." is no or nothing, "?" is unknown; 2/3 is seen on 2 of 3 looks."""
     plain = found.value if isinstance(found, Seen) else found
     text = _BRIEF.get(plain, str(plain))
+    if isinstance(plain, tuple):                    # show_hosts: the hosts are enough for one box
+        text = ", ".join(host for host, _ in plain) or "."
     if text.startswith("America/"):
         text = text[len("America/"):]
     if isinstance(found, Seen) and found.looks:
