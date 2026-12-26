@@ -21,13 +21,14 @@ import threading
 import time
 import urllib.error
 from datetime import timezone
-from typing import Any, Callable, Dict, Iterator, Optional
+from typing import Any, Callable, Dict, Iterator, Optional, Set
 
 GAPS = {"spinitron.com": 10.0}      # seconds between two requests; a site not named here needs none
 REFUSALS = {401: 3600, 403: 3600, 429: 600, 451: 3600, 503: 600}    # status -> the first wait, in seconds
 LONGEST_WAIT = 24 * 3600
 FORGET = 2 * LONGEST_WAIT           # after this long without a new one, a refusal counts as the first again
 TURN_WAIT = 40                      # how long to wait for another function's turn to end
+DOUBT = 24 * 3600                   # how long our name counts for nothing once a stream did not know us by it
 TABLE_SLACK = 2                     # seconds a wait that is shared through the table may end later there
 LONGEST_REQUEST = 20                # seconds a turn is held for while its request is still out
 
@@ -38,6 +39,7 @@ _refused: Dict[str, dict] = {}              # site -> {"until", "times", "code"}
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
+_on_trust: Set[str] = set()                 # jobs this function's first look goes on with because of our name
 _listener = ""                              # the name they all listen to a stream under (`listener`)
 
 
@@ -150,23 +152,31 @@ def _known(job: str) -> str:
     return f"{job}, as {_listener}"
 
 
+def _doubted(job: str) -> str:
+    return f"{job}, not as {_listener}"
+
+
 def now_known(job: str, seconds: float) -> None:
     """Our go at `job` is done, and the stream knows our name by it. For `seconds`, as long as that go counts, a hosted
-    function that has just started need not leave the job alone (`resting`)."""
+    function that has just started need not leave the job alone (`resting`). Not while the name is in doubt (`rest`)."""
     store = _store
     if store and _listener:
-        _share(f"The {job}", lambda: store.put_off(_known(job), seconds))
+        _share(f"The {job}", lambda: store.claimed_for(_doubted(job)) or store.put_off(_known(job), seconds))
 
 
 def rest(job: str, seconds: float, everyone: bool = False) -> None:
     """Leave `job` alone for a while. `everyone` has the hosted functions that start in that time leave
     it alone too, our name or not, and then ours ends a little after theirs: the table counts in whole seconds, and
-    whoever comes back while it still says no is refused (`once`)."""
+    whoever comes back while it still says no is refused (`once`). If this one had only just started and went by our
+    name, the name does not help from a new address: for DOUBT each new one waits, as it would without a name."""
     store, slack = _store, 0
     if everyone and store:
         _share(f"The {job}", lambda: store.put_off(job, seconds))
         if _listener:
             _share(f"The {job}", lambda: store.put_off(_known(job), -TABLE_SLACK))      # it did not know us after all
+            if job in _on_trust:
+                _share(f"The {job}", lambda: store.put_off(_doubted(job), DOUBT))
+                print(f"The {job}: a new copy was not known by its name, so for a day new ones wait.", flush=True)
         slack = TABLE_SLACK
     with _lock:
         _resting[job] = time.monotonic() + seconds + slack
@@ -180,11 +190,15 @@ def resting(job: str) -> bool:
     another's go at it (`once`) still counts, unless that one had the station know us by name (`now_known`)."""
     with _lock:
         until = _resting.get(job)
+        _on_trust.discard(job)
     if until is None and _store:
         wait = _store.claimed_for(job)
-        rest(job, 0 if wait and _listener and _store.claimed_for(_known(job)) else wait)
+        trust = bool(wait and _listener and _store.claimed_for(_known(job)))
+        rest(job, 0 if trust else wait)
         with _lock:
             until = _resting[job]
+            if trust:
+                _on_trust.add(job)
     return until is not None and time.monotonic() < until
 
 

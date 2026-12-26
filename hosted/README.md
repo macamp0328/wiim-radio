@@ -85,7 +85,9 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   `listenerId`), and are one listener: asked once a minute, it plays no other advert. The half hour between two adverts
   (`nowplaying.ADVERT_EVERY`) is a lease that all instances go by. A new one looks at it before it connects at all, and waits for its end
   unless the advert was sat through under that name (`guest.now_known`). An advert met all the same is left at once, and then all wait half
-  an hour. A deploy that changes nothing of the poller's leaves it running: it has a bundle of its own (`package.poller_key`), with no commit in it. Until
+  an hour. **That the name also counts from another address has only been tried with another `User-Agent`** (26 Dec 2026). If it does not, the first
+  new instance finds out: the log says "a new copy was not known by its name", and for a day new ones wait as if they had none
+  (`guest.DOUBT`). If that line keeps coming, take the name out. A deploy that changes nothing of the poller's leaves it running: it has a bundle of its own (`package.poller_key`), with no commit in it. Until
   25 Dec 2026 every deploy replaced it. (Before #340 each new instance began the half hour again.) The log says "The advert at ...: left alone
   for N min" when that happens.
 - **Overlapping runs:** a run holds a lease in the table (`Store.claim`), and a second run that
