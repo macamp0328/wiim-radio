@@ -490,8 +490,9 @@
   margin-bottom: 12px;
 }
 
-/* On a phone the paper stops above it, so that it alone stays lit over the dimmed deck. */
-.shell[data-wide="false"][data-stop] .sheet {
+/* On a phone the paper stops above it, so that it alone stays lit over the dimmed deck. Not only
+   under `data-stop`: that goes the moment the sheet is closed, and the paper is still on its way. */
+.shell[data-wide="false"] .sheet {
   max-height: calc(
     100dvh -
     var(--under-head) -

@@ -30,6 +30,8 @@ export function ShareButton({
   const id = picked.ok ? picked.id : '';
 
   const [tap, setTap] = useState({ id: '', n: 0 });
+  // Another song: that tap is over, or its arrow would fly again when the song comes back.
+  if (tap.id && tap.id !== id) setTap({ id: '', n: tap.n });
   const [sending, setSending] = useState('');
   const [copied, setCopied] = useState('');
   const [byHand, setByHand] = useState<string | null>(null);

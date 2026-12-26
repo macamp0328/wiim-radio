@@ -8,18 +8,14 @@
 // should not or does not that should, if focus gets lost, or, with the processor slowed down 4 times, if
 // the browser could not play the film by itself.
 //
-// A busy Mac stretches a press, delivers a finger late and drops frames. A press is judged by when the
-// page itself saw the touch and the release, and a check that failed while the page or this script was
-// being run late is taken again, by itself, a few times.
+// What a busy Mac spoils is taken again (design-check/live.mjs).
 // Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every check.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
-import { startChrome } from './design-check/chrome.mjs';
-import { serve } from './design-check/server.mjs';
+import { same, startLive, wait } from './design-check/live.mjs';
 
 const web = process.env.HOLD_WEB ?? fileURLToPath(new URL('..', import.meta.url));
 const film = process.argv.includes('--film');
@@ -36,30 +32,11 @@ const SIZES = [
 const SLOWER = 4;
 const ALL = 870;
 const OUT = 170;
-// The keys' own limits (TAP_MS and LONG_PRESS_MS in StationKey.tsx): up to the first a press is a tap,
-// at the second it has become a hold.
+// The keys' own limit (TAP_MS in StationKey.tsx): up to here a press is a tap.
 const TAP = 300;
-const LONG = 500;
-/** How often a check is taken before giving up on a slow machine. */
-const TRIES = 5;
-/** Without a frame for this long, or this late with a finger: not run properly. A quiet Mac takes 17 ms
-    for a frame and a few for the rest. */
-const SLOW = 50;
-
-const dist = mkdtempSync(join(tmpdir(), 'onair-hold-'));
-await build({ root: web, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
-const server = await serve(dist);
-const chrome = await startChrome();
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One line for each frame: where every key's place is, and where the film is on its own clock.
-const WATCH = `(() => {
-  const w = (window.__hold = { frames: [], buzz: 0, last: 0, worst: 0, down: null, press: null });
-  // What the page itself saw of a press: "held" by the events' own times, which is what the keys go
-  // by, and "ran" between the two being handled, which is what their hold timer goes by.
-  addEventListener('pointerdown', (e) => { w.down = { stamp: e.timeStamp, ran: performance.now() }; w.press = null; }, true);
-  addEventListener('pointerup', (e) => { if (w.down) w.press = { held: e.timeStamp - w.down.stamp, ran: performance.now() - w.down.ran }; }, true);
-  Object.defineProperty(navigator, 'vibrate', { value: () => { w.buzz++; return true; } });
+const LOOK = `(() => {
   // Each paper by itself: where it is, and how long it still has to go.
   const papers = () => [...document.querySelectorAll('.slip-layer:not([hidden])')].flatMap((layer) => {
     const reel = layer.querySelector('.slip').getAnimations()[0];
@@ -70,152 +47,25 @@ const WATCH = `(() => {
     return [{ id: layer.__id, v, left: reel.playbackRate < 0 ? reel.currentTime : duration - reel.currentTime }];
   });
   let ids = 0;
-  const tick = (t) => {
-    if (w.last) w.worst = Math.max(w.worst, t - w.last);
-    w.last = t;
+  return () => {
     const pane = document.querySelector('.slip-layer:not([hidden]) .slip-window')?.getBoundingClientRect();
     const paper = document.querySelector('.slip-layer:not([hidden]) .slip')?.getBoundingClientRect();
-    w.frames.push({
-      t, papers: papers(),
+    return {
+      papers: papers(),
       out: pane && paper ? Math.max(0, pane.bottom - paper.top) : 0,
       cells: [...document.querySelectorAll('.keys-cell')].map((c) => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }),
       sheet: Boolean(document.querySelector('.sheet')),
-    });
-    requestAnimationFrame(tick);
+    };
   };
-  requestAnimationFrame(tick);
 })()`;
 
-const late = (size, ms) => {
-  size.late = Math.max(size.late ?? 0, ms);
-};
-/** The checks under way. This script's own clock ticking late is late for all of them. */
-const running = new Set();
-let beat = performance.now();
-const heartbeat = setInterval(() => {
-  const now = performance.now();
-  for (const size of running) late(size, now - beat - 20);
-  beat = now;
-}, 20);
+const live = await startLive({ web, prefix: 'hold', look: LOOK });
+const { server, open, close, until, finger, press, spot, hash, frames } = live;
 
-let names = 0;
-const opened = new Set();
-/** Closes what was opened at this size: tabs left open would slow down the next ones. */
-async function close(size) {
-  for (const tab of opened) {
-    if (tab.size !== size) continue;
-    opened.delete(tab);
-    await tab.send('Page.close').catch(() => {});
-  }
-}
-async function open(size, { set = 'house', prefix = 'hold', calm = false, hash = '#/' } = {}) {
-  const tab = await chrome.tab();
-  await tab.send('Emulation.setDeviceMetricsOverride', {
-    width: size.w,
-    height: size.h,
-    deviceScaleFactor: size.dpr,
-    mobile: !size.desktop,
-  });
-  await tab.send('Emulation.setTouchEmulationEnabled', { enabled: !size.desktop });
-  await tab.send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }],
-  });
-  await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });
-  const host = `${prefix}${names++}--${set}`;
-  await tab.send('Page.navigate', { url: server.url(host, hash) });
-  await until(tab, 'the keys', `document.querySelectorAll('.stkey').length > 0`);
-  await tab.evaluate('document.fonts.ready.then(() => 1)');
-  await wait(prefix === 'slow' ? 200 : 500);
-  await tab.evaluate('window.__hold.worst = 0'); // loading is slow on any machine
-  // How long Chrome takes over what it is told to do, a finger's moves above all.
-  const { send } = tab;
-  tab.send = async (method, params) => {
-    const began = performance.now();
-    try {
-      return await send(method, params);
-    } finally {
-      late(size, performance.now() - began);
-    }
-  };
-  opened.add(Object.assign(tab, { host, size }));
-  return tab;
-}
-
-async function until(tab, what, expression, atMost = 8000) {
-  const end = Date.now() + atMost;
-  while (Date.now() < end) {
-    if (await tab.evaluate(expression).catch(() => false)) return;
-    await wait(20);
-  }
-  throw new Error(`waited in vain for ${what}`);
-}
-
-/** A finger, or the mouse on a computer. */
-const finger = (tab) => {
-  const mouse = (type, x, y) =>
-    tab.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 });
-  const touch = (type, ...touchPoints) =>
-    tab.send('Input.dispatchTouchEvent', { type, touchPoints });
-  return tab.size.desktop
-    ? {
-        down: (x, y) => mouse('mousePressed', x, y),
-        move: (x, y) => mouse('mouseMoved', x, y),
-        up: (x, y) => mouse('mouseReleased', x, y),
-      }
-    : {
-        down: (x, y) => touch('touchStart', { x, y }),
-        move: (x, y) => touch('touchMove', { x, y }),
-        up: () => touch('touchEnd'),
-      };
-};
-
-/** The press the check meant could not be made: not a fault in the page. */
-class TooSlow extends Error {}
-
-/** A press of about `ms`, taken only if the page saw it last `least` to `most` ms, and no hold. */
-async function press(tab, at, ms, { least = 0, most }) {
-  const f = finger(tab);
-  await f.down(...at);
-  await wait(ms);
-  await f.up(...at);
-  await until(tab, 'the release', 'Boolean(window.__hold.press)');
-  const { held, ran } = await tab.evaluate('window.__hold.press');
-  if (held < least || held > most || ran >= LONG) {
-    throw new TooSlow(
-      `a ${ms} ms press reached the page as ${Math.round(held)} ms (handled ${Math.round(ran)} ms apart)`,
-    );
-  }
-}
-
-/** The longest hold-up of this check: a page without a frame since it was ready, or this script late. */
-async function holdUp(size) {
-  let worst = size.late ?? 0;
-  for (const tab of opened) {
-    if (tab.size !== size) continue;
-    const seen = await tab
-      .evaluate('Math.max(window.__hold.worst, performance.now() - window.__hold.last)')
-      .catch(() => 0);
-    worst = Math.max(worst, seen);
-  }
-  return worst;
-}
-
-const spot = (tab, selector) =>
-  tab.evaluate(`(() => {
-    const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
-    const side = document.querySelector('.keys-grid').getBoundingClientRect().right;
-    const foot = document.querySelector('.keys-grid').getBoundingClientRect().bottom;
-    const inTray = ${selector.includes('data-station')};
-    const y = r.top + Math.min(r.height * 0.6, inTray ? (foot - r.top) / 2 : r.height);
-    // A key that only peeks in at the right is pressed on the part of it that shows.
-    return [inTray ? (r.left + Math.min(r.right, side)) / 2 : r.left + r.width / 2, y];
-  })()`);
 const keyAt = (slot) => `.stkey[data-station="${slot}"]`;
 const plays = (tab) => server.house(tab.host).calls.filter((c) => /play/.test(c)).length;
 /** Everything the page asked the server to do. */
 const asked = (tab) => server.house(tab.host).calls.filter((c) => !c.startsWith('GET '));
-const hash = (tab) => tab.evaluate('location.hash');
-const frames = (tab) => tab.evaluate('window.__hold.frames.splice(0)');
 const gone = (tab) =>
   until(
     tab,
@@ -237,10 +87,6 @@ const places = (tab) =>
     const slot = (k) => k.dataset.station;
     return [slot(seen[1]), slot(seen[Math.floor(seen.length / 2)]), slot(seen.at(-1))];
   })()`);
-
-const same = (ok, what) => {
-  if (!ok) throw new Error(what);
-};
 
 /** No key moved, and the film went on from where it was on every frame. */
 function steady(seen, where) {
@@ -327,7 +173,7 @@ const CHECKS = {
       steady(await frames(tab), `hold on ${slot}`);
     }
     same(asked(tab).length === 0, `a hold did more than show a list: ${asked(tab)}`);
-    same(size.desktop || (await tab.evaluate('window.__hold.buzz')) > 0, 'no buzz');
+    same(size.desktop || (await tab.evaluate('window.__live.buzz')) > 0, 'no buzz');
   },
 
   async 'let go early: under 300 ms tunes, later does not'(size) {
@@ -563,7 +409,7 @@ const CHECKS = {
       await frames(tab);
       await f.down(...at);
       await landed(tab);
-      const took = await tab.evaluate('performance.now() - window.__hold.down.ran');
+      const took = await tab.evaluate('performance.now() - window.__live.down.ran');
       same(took < 1900, `${says}: it took ${Math.round(took)} ms`);
       const said = await tab.evaluate(`document.querySelector('.last10-said').textContent`);
       same(said.startsWith(says), `it says "${said}"`);
@@ -781,61 +627,8 @@ try {
   if (film) {
     await Promise.all([record({ ...SIZES[0], dpr: 2 }, 'phone'), record(SIZES[4], 'wide')]);
   }
-  const jobs = SIZES.flatMap((size) =>
-    Object.entries(CHECKS).map(([name, run]) => ({ size: { ...size }, name, run })),
-  ).filter(({ size, name }) => wanted(`${size.w}x${size.h} ${name}`));
-  const total = jobs.length;
-  const again = [];
-  let retaken = 0;
-  let gaveUp = 0;
-  async function take(job) {
-    const { size, name, run } = job;
-    job.tries = (job.tries ?? 0) + 1;
-    size.late = 0;
-    running.add(size);
-    try {
-      await run(size);
-    } catch (error) {
-      const longest = await holdUp(size);
-      const slow = error instanceof TooSlow || longest > SLOW;
-      const what = `${size.w}x${size.h}  ${name}`;
-      if (!slow) {
-        failed++;
-        console.log(`FAILED  ${what}: ${error.message}`);
-      } else if (job.tries < TRIES) {
-        retaken++;
-        again.push(job);
-        // Said at once: should it pass next time, this is all that is left of what happened.
-        console.log(
-          `again  ${what}: ${error.message}; the longest hold-up ${Math.round(longest)} ms.`,
-        );
-      } else {
-        gaveUp++;
-        console.log(
-          `TOO SLOW  ${what}: gave up after ${TRIES} tries. The last: ${error.message}; ` +
-            `the longest hold-up ${Math.round(longest)} ms.`,
-        );
-      }
-    }
-    running.delete(size);
-    await close(size);
-  }
-  // Few at a time: these are measured in real time.
-  await Promise.all(
-    Array.from({ length: 8 }, async () => {
-      for (let job = jobs.shift(); job; job = jobs.shift()) await take(job);
-    }),
-  );
-  // And what slowness spoiled by itself, so the other checks are not part of the load.
-  for (let job = again.shift(); job; job = again.shift()) await take(job);
-  if (total) console.log(`${total - failed - gaveUp} of ${total} checks hold.`);
-  if (retaken) console.log(`Taken again because the machine was slow: ${retaken} times.`);
-  if (gaveUp) {
-    console.log(
-      `${gaveUp} could not be taken: this machine is too busy. Run it again when it is quieter; ` +
-        `the same result then would be a fault.`,
-    );
-  }
+  const taken = await live.take(CHECKS, { sizes: SIZES, wanted });
+  failed += taken.failed;
   for (const size of [SIZES[0], SIZES[4]].filter((z) => wanted(`${z.w}x${z.h} slowed`))) {
     const s = await smooth(size);
     await close(size);
@@ -849,11 +642,8 @@ try {
       console.log('FAILED  the browser cannot play this by itself:', JSON.stringify(s.refused));
     }
   }
-  if (!failed && gaveUp) process.exitCode = 2;
+  if (!failed && taken.gaveUp) process.exitCode = 2;
 } finally {
-  clearInterval(heartbeat);
-  await chrome.stop();
-  server.stop();
-  rmSync(dist, { recursive: true, force: true });
+  await live.stop();
 }
 process.exit(failed ? 1 : (process.exitCode ?? 0));

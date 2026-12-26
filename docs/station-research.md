@@ -255,7 +255,9 @@ What these stations sounded like. Times are Eastern.
 - **WMSE:** regular weekly shows by record collectors. Squid Inc., Wednesday 1 pm; Dr. Sushi's Free Jazz BBQ, Tuesday 10 am.
 - **WKCR:** jazz in depth, hours on one artist. 199 Coleman Hawkins plays around his birthday, 21 November. Late nights are
   rap, R&B and dance.
-- **KALX:** dreamy indie, soul, electronic and folk. DJ Slates, Saturday 1 pm.
+- **KALX:** dreamy indie, soul, electronic and folk. DJ Slates, Saturday 1 pm, that week. College hosts change:
+  the name was not in the calendar for the weeks of 9 November or 7 December (read 25 Dec for its story), and
+  On Air's guide gave Saturday 26 December at 1 pm to another DJ (read 26 Dec).
 - **WNXP:** indie hits with Nashville bands. Local hosts 7 am to 9 pm Central on weekdays, "Music Mix" overnight.
 - **KCRW's FM signal:** excellent when it is music, but songs were logged in only 52 of the week's 168 hours: weekdays noon
   to 3 pm and about 11 pm to 1 am, weekends 3 pm to 3 am. The rest is taken to be mostly news and talk.
@@ -265,7 +267,8 @@ What these stations sounded like. Times are Eastern.
 - **XRAY:** carefully made themed shows, but **talk shows between them**: only 37 of 82 time slots listed any songs.
 - **WXDU:** lovely when a person is on (Local Show, Sunday 4 pm), which is mostly the daytime.
 
-**Where past playlists are**, for anyone measuring again: `https://api.wxyc.org/flowsheet?limit=200&page=N`;
+**Where past playlists are**, for anyone measuring again (Spinitron's `robots.txt` turns AI programs away by name, so
+an agent does not fetch its pages for research: #456): `https://api.wxyc.org/flowsheet?limit=200&page=N`;
 `https://kfjc.org/api2/playlist/summary?date=YYYY-MM-DD`; `https://api.wxdu.art/api/playlists/recent?start=YYYY-MM-DD`;
 `https://spinitron.com/<CALL>/calendar-feed?start=...&end=...` (KXLU, WMSE, KALX, KDVS, WTUL, WKCR), which links to each
 playlist; `https://xray.fm/broadcasts/<id>`; `https://tracklist-api.kcrw.com/Simulcast/date/YYYY/M/D?page=N`; and for WNXP
@@ -278,13 +281,13 @@ counted as at most 48 advert plays a day that nobody hears.
 ## Who pays for the new stations
 
 Looked at on 23 Dec 2026, for the README's line "Most of them are paid for by the people who listen" (Miles's choice, so that it stays true when
-the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The Drop.
+the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The Drop, both counting WKCR, which is not confirmed (its row).
 
 | Station | Its own words |
 | --- | --- |
 | WFMU, KXLU, WMSE | Each calls itself listener-supported |
 | KALX | The university pays for "our few career staff"; the rest is ["funded by you, our generous listeners"](https://www.kalx.berkeley.edu/donate) |
-| WKCR | It ["depends on your contributions"](https://www.cc-seas.columbia.edu/wkcr/) |
+| WKCR | **Not read:** this row quoted it as saying that it "depends on your contributions", but [its own site](https://www.cc-seas.columbia.edu/wkcr/), where wkcr.org leads, refuses automated readers (HTTP 403, 26 Dec 2026). Open it by hand |
 | WNXP | Public radio, and asks for gifts |
 | WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read |
 | The Drop (24 Dec) | Part of [Rocky Mountain Public Media](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/), member-supported and commercial free; it thanked its Colorado Gives Day donors |
@@ -313,7 +316,10 @@ talk. *Watch:* KCRW cut staff in 2025, long-serving music hosts among them.
 
 **The Current 89.3, Minneapolis.** Minnesota Public Radio's AAA station, with many local artists. *DJs:*
 [a playlist by the music director, filled out by DJ picks](https://www.yourclassical.org/story/2013/03/27/welcome-to-the-music-library);
-that is from 2013. *Watch:* its parent [cut 30 jobs in 2025](https://current.org/2025/08/apmg-cuts-30-staff-amid-state-federal-funding-cuts/).
+that is from 2013. *Where:* it says it is [based in "Minneapolis / St. Paul"](https://www.thecurrent.org/about) and gives
+480 Cedar Street, St. Paul, for music sent in (read 26 Dec 2026); the studio is in that building, in St. Paul
+([Wikipedia](https://en.wikipedia.org/wiki/KCMP), read 25 Dec for its story). On Air's key and map say Minneapolis.
+*Watch:* its parent [cut 30 jobs in 2025](https://current.org/2025/08/apmg-cuts-30-staff-amid-state-federal-funding-cuts/).
 
 **WXPN 88.5, Philadelphia.** University of Pennsylvania; makes World Cafe. Safer in taste than KEXP, and
 close to WFUV and The Current. *DJs:* it claims ["handcrafted curation"](https://xpn.org/about); how much the hosts
@@ -385,7 +391,9 @@ list, so `hosted.check_site --streams` offers the ciphers OpenSSL does; the cert
 
 **KXLU 88.9, Los Angeles.** Loyola Marymount University;
 [free-form, by students, faculty and volunteers](http://kxlu.com/about/). *Stream:*
-`https://kxlu.streamguys1.com/kxlu-hi`. *Songs:* its Spinitron page.
+`https://kxlu.streamguys1.com/kxlu-hi`. *Songs:* its Spinitron page. *Power:* 3,000 watts, by
+[the station](http://kxlu.com/about/) and [LMU Magazine](https://magazine.lmu.edu/articles/diagram-kxlu/);
+[Wikipedia](https://en.wikipedia.org/wiki/KXLU) says 2,900 (all read 26 Dec 2026).
 
 **KALX 90.7, Berkeley.** Students and community volunteers, freeform. *Stream:*
 [its own page](https://www.kalx.berkeley.edu/media/live-streaming/) lists MP3 and AAC up to 320k, and FLAC, all on

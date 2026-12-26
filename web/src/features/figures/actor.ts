@@ -21,6 +21,31 @@ export interface ActorOptions extends Look {
   at?: number;
 }
 
+/** How far down a key gives under a landing: one at rest, and the one that is latched 12 px down
+    already (`--latch-y`, theme/parts.css) and stops 2 px short of its own foot, whichever key it is. And for how long. */
+const GIVE = '3px';
+const GIVE_LATCHED = 'calc(var(--d) - 2px)';
+const GIVE_MS = 130;
+
+/**
+ * The key gives under it: how a key looks when it is down, and no press. The key of the station that
+ * plays is down already, further than that, so it goes a little deeper and never comes up for it.
+ */
+export function give(key: HTMLElement): void {
+  if (key.dataset.pressed || key.style.getPropertyValue('--latch-y')) return;
+  if (key.dataset.latched === 'true') key.style.setProperty('--latch-y', GIVE_LATCHED);
+  else {
+    key.style.setProperty('--press-y', GIVE);
+    key.dataset.pressed = 'true';
+  }
+  // Not one of its own timers: the key comes up whatever happens to the creature.
+  setTimeout(() => {
+    delete key.dataset.pressed;
+    key.style.removeProperty('--press-y');
+    key.style.removeProperty('--latch-y');
+  }, GIVE_MS);
+}
+
 export class Actor {
   readonly el = document.createElement('div');
   private readonly follow = document.createElement('div');
@@ -210,17 +235,8 @@ export class Actor {
   async land() {
     this.pose('crouch');
     this.wiggle([{ transform: 'scale(1.14,.8)' }, { transform: 'scale(1)' }], 180);
-    // The key gives under it: how a key looks when it is down, and no press.
     const key = this.plat.key;
-    if (key && !key.dataset.pressed) {
-      key.style.setProperty('--press-y', '3px');
-      key.dataset.pressed = 'true';
-      // Not one of its own timers: the key comes up whatever happens to the creature.
-      setTimeout(() => {
-        delete key.dataset.pressed;
-        key.style.removeProperty('--press-y');
-      }, 130);
-    }
+    if (key) give(key);
     await this.wait(170);
     this.pose('stand');
     this.settle();

@@ -21,6 +21,7 @@
     "check:design": "node scripts/design-check.mjs",
     "check:hold": "node scripts/hold-check.mjs",
     "check:entry": "node scripts/entry-check.mjs",
+    "check:motion": "node scripts/motion-check.mjs",
     "shots:tray": "node scripts/tray-shots.mjs",
     "icons": "node scripts/icons.mjs"
   },
