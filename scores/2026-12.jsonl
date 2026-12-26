@@ -295,3 +295,29 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798311115, "show": "The Post Sleepy Hollow Experience with Bruce Warren", "seconds": 153, "right": 118, "counted": true, "stream": -10, "source": 13, "gap": 48, "card": 33}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798308877, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798308868, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798319503, "show": "Variety Mix with Morgan", "seconds": 37, "right": 37}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798319541, "show": "Variety Mix with Morgan", "seconds": 245, "right": 234, "counted": true, "stream": -10, "source": -11, "gap": 23, "card": 9}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798319884, "show": "Variety Mix with Morgan", "seconds": 286, "right": 258, "counted": true, "stream": -10, "source": 5, "gap": 28, "card": 26}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798320170, "show": "Variety Mix with Morgan", "seconds": 217, "right": 196, "counted": true, "stream": -10, "source": -1, "gap": 24, "card": 19}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798320388, "show": "Variety Mix with Morgan", "seconds": 341, "right": 338, "counted": true, "stream": -10, "source": 1, "gap": 26, "card": 1}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798320730, "show": "Variety Mix with Morgan", "seconds": 227, "right": 206, "counted": true, "stream": -10, "source": -1, "gap": 25, "card": 19}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798321091, "show": "Variety Mix with Morgan", "seconds": 228, "right": 227, "counted": true, "stream": -10, "source": -22, "gap": 26, "card": -2}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798321319, "show": "Variety Mix with Morgan", "seconds": 207, "right": 194, "counted": true, "stream": -10, "source": -10, "gap": 26, "card": 10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798321526, "show": "Variety Mix with Morgan", "seconds": 207, "right": 202, "counted": true, "stream": -10, "source": 3, "gap": 27, "card": 3}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798321734, "show": "Variety Mix with Morgan", "seconds": 155, "right": 138, "counted": true, "stream": -10, "source": 15, "gap": 25, "card": 15}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798319499, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798319516, "show": "Kathryn Edwards", "seconds": 49, "right": 49}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798319566, "show": "Kathryn Edwards", "seconds": 139, "right": 114, "counted": true, "stream": -10, "card": 24}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798319705, "show": "Kathryn Edwards", "seconds": 262, "right": 196, "counted": true, "stream": -10, "card": 64}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798319968, "show": "Kathryn Edwards", "seconds": 170, "right": 126, "counted": true, "stream": -10, "card": 42}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798320138, "show": "Kathryn Edwards", "seconds": 261, "right": 208, "counted": true, "stream": -10, "card": 51}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798320399, "show": "Kathryn Edwards", "seconds": 213, "right": 182, "counted": true, "stream": -10, "card": 30}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798320613, "show": "Kathryn Edwards", "seconds": 180, "right": 122, "counted": true, "stream": -10, "card": 57}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798320793, "show": "Kathryn Edwards", "seconds": 211, "right": 152, "counted": true, "stream": -10, "card": 56}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798321004, "show": "Kathryn Edwards", "seconds": 244, "right": 216, "counted": true, "stream": -10, "card": 25}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798321249, "show": "Kathryn Edwards", "seconds": 246, "right": 214, "counted": true, "stream": -10, "card": 31}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798321495, "show": "Kathryn Edwards", "seconds": 170, "right": 154, "counted": true, "stream": -10, "card": 14}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798321666, "show": "Kathryn Edwards", "seconds": 218, "right": 192, "counted": true, "stream": -10, "card": 24}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798321885, "show": "Kathryn Edwards", "seconds": 4, "right": 0}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798319499, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798319489, "seconds": 2389, "right": 2389}
