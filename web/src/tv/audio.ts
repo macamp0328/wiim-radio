@@ -1,4 +1,5 @@
-// The TV's speaker (#334). The same small interface as the phone's (`../api/audio.ts`), with one thing
+// The TV's speaker for a station whose stream a page may not read (#334); for all others it is `stream.ts`, and
+// `speaker.ts` chooses. The same small interface as the phone's (`../api/audio.ts`), with one thing
 // more: a spare. On the first TV it was tried on, a station's stream ran dry every few minutes. At the
 // first sign of trouble a second stream of the same station is started without a sound. When the first
 // stays quiet, the second takes over while there is still something to hear, so that there is no gap; at

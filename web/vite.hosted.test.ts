@@ -91,7 +91,7 @@ describe("Cloudflare's files", () => {
     const own = (tv['Content-Security-Policy'] ?? '').split('; ');
     expect(own.filter((part) => !strict.includes(part))).toEqual([
       "script-src 'self' https://www.gstatic.com/cast/sdk/libs/",
-      "connect-src 'self' ws://localhost:*",
+      "connect-src 'self' https: ws://localhost:*",
       "form-action 'none'",
     ]);
     expect(under('/*')['Content-Security-Policy']).not.toContain('cast/sdk/libs/ ');
