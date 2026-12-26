@@ -30,6 +30,7 @@ import {
   LOCAL_STATIONS,
   type LocalStation,
   localName,
+  onAKey,
   withLocal,
 } from './local/pick';
 import type { StoreSeed } from './sample';
@@ -730,7 +731,9 @@ export function createStore(options: StoreOptions): Store {
     // or strip could show it, and a new lineup would take it for one that has left.
     const tvs = isRemote(state.cast) ? pictureOf(state.cast).name : null;
     const local =
-      LOCAL_STATIONS.find((s) => localName(s) === tvs) ?? state.local ?? chooseLocal(result.data);
+      LOCAL_STATIONS.find((s) => localName(s) === tvs && !onAKey(s.call, result.data.stations)) ??
+      state.local ??
+      chooseLocal(result.data);
     const answer = withLocal(result.data, local);
     if (typeof answer.next_look === 'number' && Number.isFinite(answer.next_look)) {
       const [least, most] = AFTER_LOOK_MS;
