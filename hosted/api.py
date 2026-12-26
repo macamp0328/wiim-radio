@@ -8,8 +8,8 @@ through the same rules in onair/ that the Mac uses, and leaves `devices` and `sw
 **Who is let in.** The one caller is meant to be the site's proxy (a Cloudflare Pages Function, #94),
 which sends a shared secret in `PROXY_HEADER`. Every request without it is refused, and so is every
 request when the function has no secret set: a deployment that forgot it is shut, not open. The
-listener's place is read from the proxy's headers only after that check, kept nowhere and logged
-nowhere. Then the password gate (auth.py): every route but /api/auth/login, /api/auth/logout and
+listener's place and state are read from the proxy's headers only after that check, kept nowhere and
+logged nowhere. Then the password gate (auth.py): every route but /api/auth/login, /api/auth/logout and
 /api/auth/me is answered only to a browser with a good session cookie, and 401 to any other, unless
 Miles has opened the door (DOOR, auth.py): then to every browser. A
 function whose gate has no password hash or no cookie key is shut too. The proxy sends:
@@ -20,6 +20,8 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
     x-onair-longitude
     x-onair-country         the two letters of the visitor's country. /api/now says "abroad": true for one outside
                             the USA, so that the page has words for a station that is silent there (#307)
+    x-onair-region          the two letters of the visitor's state, sent in the USA only. /api/now says "state",
+                            and the page picks that state's NPR station by it (#38)
     x-onair-address         the visitor's address, for counting wrong passwords, and how many listen from
                             one address
     x-onair-listening       what a page that is playing says, for the listener counts (listeners.py).
@@ -54,6 +56,7 @@ PROXY_HEADER = "x-onair-proxy-secret"
 CITY_HEADER, LAT_HEADER, LON_HEADER = "x-onair-city", "x-onair-latitude", "x-onair-longitude"
 ADDRESS_HEADER = "x-onair-address"
 COUNTRY_HEADER = "x-onair-country"
+STATE_HEADER = "x-onair-region"
 # The USA and its territories. "XX" is Cloudflare's word for "not known".
 HOME = frozenset({"US", "PR", "GU", "VI", "AS", "MP", "UM", "XX"})
 
@@ -162,7 +165,7 @@ class Api:
             return {}
 
     def now(self, listener: Optional[dict], heard: Optional[Tuple[str, int]] = None, address: str = "",
-            abroad: bool = False) -> dict:
+            abroad: bool = False, state: str = "") -> dict:
         kept = self._kept_stations()
         try:
             guide: Optional[schedule.Guide] = self._guide()
@@ -191,7 +194,8 @@ class Api:
         coming = self._next_look(kept, now)
         return {"updated": updated, "age": round(age, 1), "now": now, "stations": rows,
                 **({"next_look": round(coming, 1)} if coming is not None else {}),
-                "listener": listener, **({"abroad": True} if abroad else {}), "saved_count": 0, "youtube": self.yt.status()}
+                "listener": listener, **({"abroad": True} if abroad else {}), **({"state": state} if state else {}),
+                "saved_count": 0, "youtube": self.yt.status()}
 
     def station(self, slot: int) -> Station:
         for st in self.stations:
@@ -285,6 +289,12 @@ class Api:
         return bool(re.fullmatch(r"[A-Z]{2}", country)) and country not in HOME
 
     @staticmethod
+    def _state(headers: Mapping[str, str]) -> str:
+        """The visitor's state, two letters, or "" where it is not known or they are not in the USA."""
+        state = headers.get(STATE_HEADER, "")
+        return state if headers.get(COUNTRY_HEADER) == "US" and re.fullmatch(r"[A-Z]{2}", state) else ""
+
+    @staticmethod
     def _listener(headers: Mapping[str, str]) -> Optional[dict]:
         try:
             lat, lon = float(headers.get(LAT_HEADER, "")), float(headers.get(LON_HEADER, ""))
@@ -338,7 +348,7 @@ class Api:
             if path == "/api/now":
                 return 200, self.now(self._listener(headers),
                                      listeners.said(headers.get(listeners.HEADER, ""), self._slots),
-                                     headers.get(ADDRESS_HEADER, ""), self._abroad(headers))
+                                     headers.get(ADDRESS_HEADER, ""), self._abroad(headers), self._state(headers))
             answers = {"/api/guide": self.guide, "/api/status": self.status, "/api/version": self.version,
                        "/api/saved": self.saved}
             if path in answers:

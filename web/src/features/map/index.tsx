@@ -74,7 +74,9 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Site[] =>
-      s.look ? [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon }] : [],
+      s.look?.lat === undefined || s.look.lon === undefined
+        ? []
+        : [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon }],
     ),
     listener ? { lat: listener.lat, lon: listener.lon } : null,
   ]);

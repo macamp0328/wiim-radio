@@ -73,7 +73,7 @@ export function Stage({
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
     stations.flatMap((s): Standing[] => {
-      if (!s.look) return [];
+      if (s.look?.lat === undefined || s.look.lon === undefined) return [];
       const { kind, shares, pin } = airOf(s.name);
       return [{ id: String(s.slot), lat: s.look.lat, lon: s.look.lon, kind, shares, pin }];
     }),

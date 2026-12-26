@@ -13,8 +13,9 @@ export interface Look {
   hue: number;
   lightness: number;
   pulse: Pulse;
-  lat: number;
-  lon: number;
+  /** Missing for the local station's key (#38), which has no point: it stands on no map. */
+  lat?: number;
+  lon?: number;
   /** An IANA time zone, like `America/Chicago`. */
   zone: string;
   /**
@@ -211,6 +212,8 @@ export interface NowAnswer {
   switching?: Switching | null;
   /** Where the listener is, or `null` when it is not known or switched off. */
   listener?: Place | null;
+  /** The listener's state, two letters: the public site, in the USA, alone says it (#38). */
+  state?: string;
   /** The listener is known to be outside the USA (the public site alone says so). */
   abroad?: boolean;
   saved_count?: number;

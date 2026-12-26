@@ -4,6 +4,7 @@ import {
   deviceWord,
   heldQuiet,
   isSong,
+  LOCAL_SLOT,
   type StationRow,
   songProgress,
   useServerClock,
@@ -244,7 +245,11 @@ function Filled({
   // A made-up number is no number: it shows once the server really counts (#98).
   const listeners = playing && !row.listenersAreSample ? row.listeners : null;
   const first = state === 'tuning' ? 'Tuning in' : row.title ? row.title : (row.note ?? 'On air');
-  const artist = state === 'playing' && song ? (row.artist ?? '') : '';
+  // The local station (#38) may be far off: its own city stands beside its name, and whose it is,
+  // which is long for some states, takes the artist's line.
+  const local = row.slot === LOCAL_SLOT;
+  const where = local ? (row.artist ?? '') : row.city;
+  const artist = local ? row.city : state === 'playing' && song ? (row.artist ?? '') : '';
   return (
     <>
       <div className="strip-main">
@@ -268,7 +273,7 @@ function Filled({
         <div className="strip-body">
           <div className="strip-id">
             <span className="strip-name">{row.name}</span>
-            {tv ? <OnTv cast={tv} /> : <span className="strip-city">{row.city}</span>}
+            {tv ? <OnTv cast={tv} /> : <span className="strip-city">{where}</span>}
             {quality ? <span className="strip-plate">{quality}</span> : null}
           </div>
           <div className="strip-title" title={first}>

@@ -93,6 +93,7 @@ describe('what it asks AWS', () => {
       'X-OnAir-Address': '198.51.100.1',
       'x-onair-city': 'Nowhere',
       'x-onair-country': 'FR',
+      'x-onair-region': 'CO',
       'x-onair-latitude': '1',
       'x-onair-longitude': '2',
       'x-onair-later': 'something new',
@@ -118,6 +119,22 @@ describe('what it asks AWS', () => {
   it.each([undefined, null, '', 'gb', 'T1', 'GBR'])('sends no country for %j', async (country) => {
     await ask('/api/now', {}, { country });
     expect(sent().headers.has('x-onair-country')).toBe(false);
+  });
+
+  it('sends the state of a visitor in the USA, and of nobody else', async () => {
+    await ask('/api/now', {}, { country: 'US', regionCode: 'CO' });
+    expect(sent().headers.get('x-onair-region')).toBe('CO');
+  });
+
+  it.each([
+    [{ country: 'CA', regionCode: 'ON' }],
+    [{ regionCode: 'CO' }],
+    [{ country: 'US' }],
+    [{ country: 'US', regionCode: 'Colorado' }],
+    [{ country: 'US', regionCode: null }],
+  ])('sends no state for %j', async (cf) => {
+    await ask('/api/now', {}, cf);
+    expect(sent().headers.has('x-onair-region')).toBe(false);
   });
 
   it('passes on what a playing page says, under its own name and only in that shape', async () => {

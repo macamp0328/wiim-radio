@@ -8,7 +8,7 @@ const stations = sampleSet('house').now.stations;
 const LINEUP: Standing[] = stations.flatMap((s) => {
   if (!s.look) return [];
   const { kind, shares, pin } = airOf(s.name);
-  return [{ id: s.name, lat: s.look.lat, lon: s.look.lon, kind, shares, pin }];
+  return [{ id: s.name, lat: s.look.lat as number, lon: s.look.lon as number, kind, shares, pin }];
 });
 const HOMES: [string, Home][] = [
   ['nowhere known', null],

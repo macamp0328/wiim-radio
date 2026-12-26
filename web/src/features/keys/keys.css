@@ -984,7 +984,8 @@
 
   .keys-tray[data-size="small"] .keys-local .key.stkey {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    /* "NPR for South Carolina" is whole: its column is as wide as it, and the box has the rest */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr);
     grid-template-areas:
       "top song"
       "where song";
@@ -1010,14 +1011,22 @@
     grid-area: song;
     align-self: center;
     justify-content: center;
-    height: calc(12px + 2 * var(--s));
+    /* a long name and the city under it are three lines: the box grows to them */
+    height: auto;
+    min-height: calc(12px + 2 * var(--s));
+    padding-block: 4px;
     margin: 0;
   }
 
   @media (width < 360px) {
-    /* The narrowest phones: the city needs the room more than the box does. */
+    /* The narrowest phones have no room for both side by side: the box goes under the words. */
     .keys-tray[data-size="small"] .keys-local .key.stkey {
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "top"
+        "where"
+        "song";
+      height: auto;
     }
   }
 }

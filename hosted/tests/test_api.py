@@ -203,6 +203,14 @@ class Now(Base):
         for country in ("US", "PR", "GU", "XX", "", "T1", "gb", "Britain"):
             self.assertNotIn("abroad", answer(country), country)
 
+    def test_the_state_is_said_only_of_a_visitor_in_the_usa(self):
+        def answer(country, state):
+            return self.call("/api/now", headers={api.COUNTRY_HEADER: country, api.STATE_HEADER: state})[1]
+
+        self.assertEqual(answer("US", "CO")["state"], "CO")
+        for country, state in (("US", ""), ("US", "Colorado"), ("US", "co"), ("CA", "ON"), ("", "CO")):
+            self.assertNotIn("state", answer(country, state), (country, state))
+
     def test_a_warm_instance_reads_the_stations_again_only_after_a_few_seconds(self):
         self.on_air({"title": "Puppet"})
         self.call("/api/now")

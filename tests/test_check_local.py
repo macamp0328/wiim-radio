@@ -52,19 +52,21 @@ class TheList(unittest.TestCase):
     def test_every_entry_says_what_and_where_and_when(self):
         for st in self.stations:
             with self.subTest(st.get("call")):
-                for key in ("call", "name", "city", "url", "quality", "site", "source", "checked"):
+                for key in ("state", "area", "call", "name", "city", "url", "quality", "site", "source", "checked"):
                     self.assertTrue(st.get(key), key)
                 self.assertEqual(urlsplit(st["url"]).scheme, "https")
                 self.assertRegex(st["call"], r"^[KW][A-Z]{2,3}$")
                 self.assertRegex(st["checked"], r"^\d{4}-\d\d-\d\d$")
                 self.assertTrue(87.5 <= st["mhz"] <= 108)
-                # the fifty states: nobody outside the USA is offered a key
-                self.assertTrue(17 <= st["lat"] <= 72 and -180 <= st["lon"] <= -65)
-                self.assertTrue(30 <= st["reach_km"] <= 200)
+                self.assertRegex(st["state"], r"^[A-Z]{2}$")
 
-    def test_no_station_twice_and_none_from_npr(self):
-        calls = [st["call"] for st in self.stations]
-        self.assertEqual(sorted(calls), sorted(set(calls)))
+    def test_one_station_at_most_for_each_state_and_dc(self):
+        self.assertLessEqual(len(self.stations), 51)
+        for key in ("state", "call"):
+            values = [st[key] for st in self.stations]
+            self.assertEqual(sorted(values), sorted(set(values)), key)
+
+    def test_none_is_from_npr(self):
         for st in self.stations:
             for url in (st["url"], st["source"]):
                 host = urlsplit(url).hostname or ""

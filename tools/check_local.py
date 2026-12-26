@@ -4,8 +4,8 @@
     python3 -m tools.check_local KCFR WUNC  only these
 
 Each stream is asked for as Chrome on Android and Safari on iPhone would ask, followed to the end, and
-must stay on https and send sound. A visitor near a station that fails here gets a key that does not
-play: find the station's new address on its own site, or take the entry out of the list.
+must stay on https and send sound. A visitor in the state of a station that fails here gets a key that
+does not play: find the station's new address on its own site, or take the entry out of the list.
 """
 import argparse
 import json

@@ -166,7 +166,8 @@ He chose the place. The rest is what was recommended to him, and he may still ch
 
 ## As built
 
-The built page, with sample songs and a visitor's place put in by a script (made up, as above):
-[427 px](built/built-427.webp), [390 px](built/built-390.webp), [a wide window](built/built-wide.webp),
+One station for each state (the scope above). The built page, with sample songs and a visitor's state put in by a
+script: [427 px](built/built-427.webp), [390 px](built/built-390.webp), [a wide window](built/built-wide.webp),
+the longest names at [390 px](built/long-390.webp) and [320 px](built/long-320.webp),
 [a phone on its side](built/side.webp), and [the rest of the page](built/extra.webp) (320 px, bigger keys, the
 signal map, the screensaver, Last 10, the Guide).

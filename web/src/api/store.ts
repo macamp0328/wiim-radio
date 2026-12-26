@@ -28,7 +28,7 @@ import {
   chooseLocal,
   LOCAL_SLOT,
   LOCAL_STATIONS,
-  type Local,
+  type LocalStation,
   localName,
   withLocal,
 } from './local/pick';
@@ -327,7 +327,7 @@ interface State {
   history: Record<number, Resource<HistoryAnswer>>;
   toast: Toast | null;
   /** Your local NPR station (#38): chosen once for this page, so that no key changes under a finger. */
-  local: Local | null;
+  local: LocalStation | null;
 }
 
 const empty = <T>(): Resource<T> => ({ data: null, loading: false, error: null, at: null });
@@ -826,16 +826,15 @@ export function createStore(options: StoreOptions): Store {
     const station = LOCAL_STATIONS.find((s) => localName(s) === name);
     const { now } = state;
     if (!station || !now || now.devices) return;
-    const local = { station, near: now.listener?.city ?? '' };
     const lineup = now.stations.filter((s) => s.slot !== LOCAL_SLOT);
-    set({ local, now: withLocal({ ...now, stations: lineup }, local) });
+    set({ local: station, now: withLocal({ ...now, stations: lineup }, station) });
   }
 
   async function loadHistory(slot: number): Promise<void> {
     const id = `history:${slot}`;
     // The local station's songs are kept nowhere: nothing to ask for.
     if (slot === LOCAL_SLOT) {
-      const name = state.local ? localName(state.local.station) : '';
+      const name = state.local ? localName(state.local) : '';
       set({
         history: { ...state.history, [slot]: loaded({ slot, name, entries: [] }, serverNow()) },
       });

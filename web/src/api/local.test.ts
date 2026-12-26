@@ -11,10 +11,10 @@ afterEach(() => {
   for (const s of made.splice(0)) s.destroy();
 });
 
-/** The public site, asked by a visitor near a city. */
-async function visit(lat: number, lon: number, city: string) {
+/** The public site, asked by a visitor in a state. */
+async function visit(state: string) {
   const set = sampleSet('hosted');
-  set.now.listener = { lat, lon, city };
+  set.now.state = state;
   const s = createSampleStore({ set, clock, ask: true });
   made.push(s.store);
   await s.store.getSnapshot().actions.refresh();
@@ -22,18 +22,18 @@ async function visit(lat: number, lon: number, city: string) {
   return { ...s, view, local: () => view().stations.find((st) => st.slot === LOCAL_SLOT) };
 }
 
-const denver = () => visit(39.7, -105.0, 'Denver');
+const colorado = () => visit('CO');
 
 describe('the local station', () => {
   it('is the last key, and nothing plays by itself', async () => {
-    const s = await denver();
-    expect(s.view().stations.at(-1)).toMatchObject({ name: 'KCFR 90.1', city: 'NPR near Denver' });
+    const s = await colorado();
+    expect(s.view().stations.at(-1)).toMatchObject({ name: 'KCFR 90.1', city: 'NPR for Colorado' });
     expect(s.view().playing).toBeNull();
     expect(s.audio.log).toEqual([]);
   });
 
   it('plays, stays over the next answer, and stops', async () => {
-    const s = await denver();
+    const s = await colorado();
     await s.view().actions.play(LOCAL_SLOT);
     expect(s.view().playing?.name).toBe('KCFR 90.1');
     expect(s.view().canStop).toBe(true);
@@ -46,26 +46,26 @@ describe('the local station', () => {
   });
 
   it('keeps no songs, and asks the server for none', async () => {
-    const s = await denver();
+    const s = await colorado();
     await s.view().actions.loadHistory(LOCAL_SLOT);
     expect(s.view().history[LOCAL_SLOT]?.data?.entries).toEqual([]);
     expect(s.view().history[LOCAL_SLOT]?.error).toBeNull();
     expect(s.server.calls.join(' ')).not.toContain(`history/${LOCAL_SLOT}`);
   });
 
-  it('is nowhere where no station reaches', async () => {
-    const s = await visit(39.5, -116.0, 'Eureka');
+  it('is nowhere in a state with no station', async () => {
+    const s = await visit('MS');
     expect(s.local()).toBeUndefined();
     expect(s.view().stations).toHaveLength(17);
   });
 
   it('can be held by name, for a TV somewhere else', async () => {
-    const s = await visit(39.5, -116.0, 'Eureka');
+    const s = await visit('MS');
     s.view().actions.holdLocal('KCFR 90.1');
     expect(s.local()?.name).toBe('KCFR 90.1');
-    s.view().actions.holdLocal('KUT 90.5');
+    s.view().actions.holdLocal('KUHF 88.7');
     expect(s.view().stations.filter((st) => st.slot === LOCAL_SLOT)).toHaveLength(1);
     s.view().actions.holdLocal('KEXP 90.3');
-    expect(s.local()?.name).toBe('KUT 90.5');
+    expect(s.local()?.name).toBe('KUHF 88.7');
   });
 });

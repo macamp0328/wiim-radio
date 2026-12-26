@@ -65,12 +65,14 @@ The front is a deck, like a portable radio:
   it; it stays pushed down while it does. Hold a key for half a second (or press Shift+Enter) and
   a slip of paper comes out of it and unrolls as that station's last 10 songs, without tuning to it.
 - **Your local NPR station** (public site only): one more key, white and as wide as the deck, after the
-  last station. It is the NPR station of the area your connection seems to come from, so it says
-  "NPR near Denver" and not that it is yours: on mobile data or a VPN it can be a city or two off.
-  It plays like any other key and never by itself. It shows no songs or shows, so **Save** and
-  **Share** are faded and its last 10 is empty. Where your area's station is already a key (WUNC
-  near Durham), or none on our list of about a hundred reaches you, or you are outside the USA, there
-  is no extra key. Nothing is asked of NPR: the list is our own.
+  last station. It is one public radio station for your state, chosen by the state your connection
+  seems to come from, so it says "NPR for Colorado" and not that it is yours. The station may be far
+  across the state, and on mobile data or a VPN the state can be wrong. Once it plays, the strip says
+  which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
+  **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
+  key where your state's station is already on the deck (WUNC in North Carolina), where we have no
+  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
+  is asked of NPR: the list is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
