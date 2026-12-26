@@ -85,6 +85,7 @@ class Evening(unittest.TestCase):
         """What a deploy does, or AWS by itself: the memory is empty and the address is another."""
         for kept in (guest._spent, guest._resting, guest._refused, guest._asked):
             kept.clear()
+        guest._on_trust.clear()
         self.stream.address += 1
 
     def minutes(self, first, last, deploys=()):
@@ -159,9 +160,27 @@ class Evening(unittest.TestCase):
                 gaps = [b - a for a, b in zip(sat, sat[1:])]
                 self.assertGreaterEqual(min(gaps, default=30), 30)
                 self.assertGreaterEqual(len(sat), 1 if by_name else 5)          # and it does not give up either
-                # Where the name means nothing, the first new instance after one is played another, which it leaves.
-                # From then on nobody connects, for half an hour.
-                self.assertLessEqual(len(self.stream.adverts), 2 * len(sat))
+                # Where the name means nothing, one new instance finds out, by an advert that it leaves at once.
+                self.assertEqual(len(self.stream.adverts), len(sat) + (0 if by_name else 1))
+
+    def test_a_name_that_means_nothing_costs_once_a_day_and_no_more(self):
+        replaced = range(20, 1400, 125)
+        shares = {}
+        for name in ("", "on-air"):
+            with mock.patch.object(poller, "LISTENER", name):
+                self.setUp()
+                self.stream.by_name = False
+                self.minutes(0, 60, replaced)               # the first new one, which finds out
+                shares[name] = self.minutes(60, 1400, replaced)
+        self.assertEqual(shares["on-air"], shares[""])      # from then on as if no name had been given
+        self.assertIn("a new copy was not known by its name", self.out.getvalue())
+
+    def test_a_stream_that_forgets_us_does_not_put_the_name_in_doubt(self):
+        self.minutes(0, 20)
+        self.stream.last.clear()
+        self.minutes(20, 60)
+        self.assertEqual(self.minutes(60, 80, deploys=(65,)), 1)
+        self.assertNotIn("not known by its name", self.out.getvalue())
 
     def test_the_first_poller_with_a_name_waits_like_any_newcomer(self):
         self.store.claim("advert at stream.example.org", HALF_HOUR)     # what one without a name left behind

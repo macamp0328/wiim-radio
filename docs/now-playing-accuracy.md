@@ -160,7 +160,8 @@ Gains are expected, not measured. Each is a choice for Miles.
     once, twice. Without it, with only the server's own session cookie, it was played an advert. So all copies of the hosted
     poller now give one name, and a new one need not wait once an advert was sat through under it. One advert in half an hour at most
     still holds for all copies together. **Not tried:** another address, since the Mac has one. If the server minds that after
-    all, the first new copy sets off an advert, leaves it at once, and all wait half an hour, as before.
+    all, the first new copy sets off an advert, leaves it at once, and all wait half an hour from then. For a day after it new copies
+    wait as they did before, and the log says "a new copy was not known by its name".
   - *Expected:* what the Mac has (75% in the first grading), also after a deploy, and no gap when AWS replaces the poller. The
     deploy that brings this in still waits once, up to half an hour. To measure: `watch --minutes 40 --stations WNXP`, begun more than
     half an hour after that deploy and best with another one in the middle, or WNXP's line in the running score after a week.
