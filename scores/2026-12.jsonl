@@ -344,3 +344,26 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798333843, "show": "Aaron Monty", "seconds": 218, "right": 198, "counted": true, "stream": -10, "card": 19}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798331671, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798331662, "seconds": 2389, "right": 2299}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798341396, "show": "", "seconds": 38, "right": 38}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798341436, "show": "", "seconds": 242, "right": 222, "counted": true, "stream": -10, "card": 19, "timed": -4}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798341678, "show": "", "seconds": 180, "right": 162, "counted": true, "stream": -10, "card": 16, "timed": -6}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798341858, "show": "", "seconds": 302, "right": 284, "counted": true, "stream": -10, "card": 16, "timed": -6}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798342161, "show": "", "seconds": 423, "right": 408, "counted": true, "stream": -10, "card": 14, "timed": -9}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798342584, "show": "", "seconds": 181, "right": 168, "counted": true, "stream": -10, "card": 10, "timed": -12}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798342766, "show": "", "seconds": 303, "right": 262, "counted": true, "stream": -10, "card": 38, "timed": 16}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798343069, "show": "", "seconds": 242, "right": 206, "counted": true, "stream": -10, "card": 35, "timed": 13}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798343311, "show": "", "seconds": 242, "right": 206, "counted": true, "stream": -10, "card": 33, "timed": 10}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798343554, "show": "", "seconds": 240, "right": 208, "counted": true, "stream": -10, "card": 30, "timed": 8}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798341404, "seconds": 9.9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798341396, "show": "", "seconds": 116, "right": 116}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798341514, "show": "", "seconds": 146, "right": 114, "counted": true, "stream": -10, "card": 31, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798341740, "show": "", "seconds": 201, "right": 184, "counted": true, "stream": -10, "card": 15, "timed": -11}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798342209, "show": "", "seconds": 223, "right": 196, "counted": true, "stream": -10, "card": 25, "timed": -1}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798342444, "show": "", "seconds": 200, "right": 168, "counted": true, "stream": -10, "card": 30, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798342645, "show": "", "seconds": 167, "right": 156, "counted": true, "stream": -10, "card": 9, "timed": -16}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798342815, "show": "", "seconds": 224, "right": 202, "counted": true, "stream": -10, "card": 19, "timed": -6}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798343040, "show": "", "seconds": 279, "right": 272, "counted": true, "stream": -10, "card": 5, "timed": -21}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798343404, "show": "", "seconds": 190, "right": 158, "counted": true, "stream": -10, "card": 31, "timed": 5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798343595, "show": "", "seconds": 199, "right": 178, "counted": true, "stream": -10, "card": 20, "timed": -6}
+{"station": "The Drop 104.7", "kind": "ahead", "at": 1798341404, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798341395, "seconds": 2389, "right": 2389}
