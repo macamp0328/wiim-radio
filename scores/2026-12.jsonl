@@ -382,3 +382,6 @@
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798352412, "seconds": 2389, "right": 2389}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798362816, "seconds": 3.1}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798362808, "seconds": 2389, "right": 2389}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798373867, "show": "Folk Alley", "seconds": 2396, "right": 0}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798373875, "seconds": 31.3}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798373865, "seconds": 2389, "right": 2389}
