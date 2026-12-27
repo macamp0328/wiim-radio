@@ -412,3 +412,28 @@
 {"station": "KUTX 98.9", "kind": "ahead", "at": 1798395296, "seconds": 31.6}
 {"station": "WMSE 91.7", "kind": "ahead", "at": 1798395297, "seconds": 3.9}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798395288, "seconds": 2389, "right": 2389}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798405903, "show": "The Greatest Adventure", "seconds": 160, "right": 160}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798406372, "show": "The Greatest Adventure", "seconds": 234, "right": 202, "counted": true, "stream": -2, "card": 31, "timed": 9}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798406606, "show": "The Greatest Adventure", "seconds": 169, "right": 130, "counted": true, "stream": -2, "card": 37, "timed": 16}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798406776, "show": "The Greatest Adventure", "seconds": 190, "right": 170, "counted": true, "stream": -2, "card": 17, "timed": -5}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798406966, "show": "The Greatest Adventure", "seconds": 408, "right": 330, "counted": true, "stream": -2, "card": 37, "timed": 15}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798407375, "show": "The Greatest Adventure with Greg from ZONE 5", "seconds": 202, "right": 182, "counted": true, "stream": -2, "card": 18, "timed": -3}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798407577, "show": "The Greatest Adventure", "seconds": 141, "right": 112, "counted": true, "stream": -2, "card": 26, "timed": 5}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798407719, "show": "The Greatest Adventure", "seconds": 237, "right": 230, "counted": true, "stream": -2, "card": 4, "timed": -18}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798407956, "show": "The Greatest Adventure", "seconds": 225, "right": 216, "counted": true, "stream": -2, "card": 7, "timed": -15}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798408182, "show": "The Greatest Adventure", "seconds": 120, "right": 96, "counted": true, "stream": -2, "card": 21, "timed": 0}
+{"station": "WFMU 91.1", "kind": "ahead", "at": 1798405911, "seconds": 2.1}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798405919, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 52, "right": 52}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798405971, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 195, "right": 60, "counted": true, "stream": -10, "source": 111, "gap": 72, "card": 131}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798406236, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 206, "right": 200, "counted": true, "stream": -10, "source": -13, "gap": 71, "card": -13}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798406442, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 156, "right": 152, "counted": true, "stream": -10, "source": -19, "gap": 72, "card": -9}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798406625, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 180, "right": 170, "counted": true, "stream": -10, "source": -22, "gap": 72, "card": -12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798406805, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 197, "right": 120, "counted": true, "stream": -10, "source": -22, "gap": 72, "card": -12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798407002, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 211, "right": 208, "counted": true, "stream": -10, "source": -19, "gap": 71, "card": 1}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798407255, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 261, "right": 260, "counted": true, "stream": -10, "source": -12, "gap": 72, "card": -12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798407516, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 247, "right": 238, "counted": true, "stream": -10, "source": -13, "gap": 72, "card": -3}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798407764, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 208, "right": 200, "counted": true, "stream": -10, "source": -21, "gap": 72, "card": -11}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798407972, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 165, "right": 162, "counted": true, "stream": -10, "source": -9, "gap": 72, "card": -9}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798408138, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 165, "right": 158, "counted": true, "stream": -10, "source": -15, "gap": 72, "card": 5}
+{"station": "WXPN 88.5", "kind": "ahead", "at": 1798405912, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798405903, "seconds": 2389, "right": 2389}
