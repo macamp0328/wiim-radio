@@ -380,3 +380,5 @@
 {"station": "The Current", "kind": "song", "at": 1798354717, "show": "The Current Music with Chaz Kangas", "seconds": 94, "right": 68, "counted": true, "stream": -10, "source": -25, "gap": 60, "card": 24, "timed": 6}
 {"station": "The Current", "kind": "ahead", "at": 1798352421, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798352412, "seconds": 2389, "right": 2389}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798362816, "seconds": 3.1}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798362808, "seconds": 2389, "right": 2389}
