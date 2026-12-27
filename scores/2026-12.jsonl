@@ -321,3 +321,26 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798321885, "show": "Kathryn Edwards", "seconds": 4, "right": 0}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798319499, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798319489, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798331663, "show": "Variety Mix with Troy Nelson", "seconds": 76, "right": 76}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798331741, "show": "Variety Mix with Troy Nelson", "seconds": 291, "right": 268, "counted": true, "stream": -10, "source": 1, "gap": 28, "card": 20}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798332149, "show": "Variety Mix with Troy Nelson", "seconds": 239, "right": 234, "counted": true, "stream": -10, "source": 12, "gap": 29, "card": 2}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798332389, "show": "Variety Mix with Troy Nelson", "seconds": 210, "right": 174, "counted": true, "stream": -10, "source": 13, "gap": 51, "card": 33}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798332599, "show": "Variety Mix with Troy Nelson", "seconds": 198, "right": 192, "counted": true, "stream": -10, "source": 3, "gap": 44, "card": 3}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798332902, "show": "Variety Mix with Troy Nelson", "seconds": 243, "right": 242, "counted": true, "stream": -10, "source": 0, "gap": 35, "card": 0}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798333145, "show": "Variety Mix with Troy Nelson", "seconds": 207, "right": 178, "counted": true, "stream": -10, "source": 17, "gap": 27, "card": 27}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798333352, "show": "Variety Mix with Troy Nelson", "seconds": 221, "right": 210, "counted": true, "stream": -10, "source": -11, "gap": 36, "card": -1}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798333574, "show": "Variety Mix with Troy Nelson", "seconds": 209, "right": 209, "counted": true, "stream": -10, "source": -13, "gap": 29, "card": -13}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798333987, "show": "Variety Mix with Troy Nelson", "seconds": 75, "right": 68}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798331672, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798331663, "show": "Aaron Monty", "seconds": 194, "right": 154}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798331859, "show": "Aaron Monty", "seconds": 244, "right": 208, "counted": true, "stream": -10, "card": 33}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798332103, "show": "Aaron Monty", "seconds": 283, "right": 262, "counted": true, "stream": -10, "card": 19}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798332387, "show": "Aaron Monty", "seconds": 197, "right": 160, "counted": true, "stream": -10, "card": 35}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798332585, "show": "Aaron Monty", "seconds": 242, "right": 224, "counted": true, "stream": -10, "card": 17}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798332828, "show": "Aaron Monty", "seconds": 333, "right": 316, "counted": true, "stream": -10, "card": 14}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798333162, "show": "Aaron Monty", "seconds": 167, "right": 124, "counted": true, "stream": -10, "card": 40}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798333329, "show": "Aaron Monty", "seconds": 313, "right": 248, "counted": true, "stream": -10, "card": 63}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798333643, "show": "Aaron Monty", "seconds": 200, "right": 150, "counted": true, "stream": -10, "card": 49}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798333843, "show": "Aaron Monty", "seconds": 218, "right": 198, "counted": true, "stream": -10, "card": 19}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798331671, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798331662, "seconds": 2389, "right": 2299}
