@@ -23,7 +23,7 @@ function show(set: SampleSetName = 'house', options: SampleStoreOptions = {}) {
   return { ...s, ...view };
 }
 
-const faces = (c: HTMLElement) => [...c.querySelectorAll('.knobs-face')];
+const faces = (c: HTMLElement) => [...c.querySelectorAll('.knobs-face:not(.knobs-gone)')];
 const who = (c: HTMLElement) => faces(c).map((f) => f.getAttribute('aria-label'));
 const main = (c: HTMLElement) =>
   c.querySelector('.knobs-face[data-spot="main"]')?.getAttribute('aria-label');
@@ -123,6 +123,21 @@ describe('round the back (#275)', () => {
     fireEvent.keyDown(odd(), { key: 'ArrowUp' });
     expect(who(container)).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Music' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('steps the ones turned away back into the speaker, out of reach, and then they are gone', () => {
+    const { container } = show();
+    press('Talk');
+    const gone = () => [...container.querySelectorAll('.knobs-gone')];
+    expect(gone()).toHaveLength(3);
+    for (const face of gone()) expect(face).toHaveAttribute('aria-hidden', 'true');
+    // jsdom has no AnimationEvent, and React then listens for the old WebKit name.
+    for (const face of gone()) {
+      for (const name of ['animationend', 'webkitAnimationEnd']) {
+        fireEvent(face, new Event(name, { bubbles: true }));
+      }
+    }
+    expect(gone()).toHaveLength(0);
   });
 
   it('brings a face to the card on a tap, without playing it', () => {

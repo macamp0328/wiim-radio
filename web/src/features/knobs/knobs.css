@@ -164,7 +164,11 @@
   color: var(--ink);
   cursor: pointer;
   translate: -50% -50%;
-  animation: knobs-out 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation: knobs-out var(--dur-row) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  /* From where it is: a face that comes to the middle goes there, it does not jump. */
+  transition:
+    left var(--dur-row) var(--ease-fold),
+    top var(--dur-row) var(--ease-fold);
 }
 
 .knobs-face[data-spot="left"] {
@@ -189,6 +193,9 @@
   border-radius: 50%;
   background: var(--panel);
   box-shadow: 0 0 0 var(--border) var(--ink);
+  transition:
+    width var(--dur-row) var(--ease-fold),
+    height var(--dur-row) var(--ease-fold);
 }
 
 .knobs-face[data-playing] .knobs-head {
@@ -202,6 +209,7 @@
 .knobs-head .saver-face {
   --face-line: 2px;
   width: calc(var(--face) * 0.86);
+  transition: width var(--dur-row) var(--ease-fold);
 }
 
 .knobs-tag {
@@ -271,6 +279,24 @@
 
 @keyframes knobs-out {
   from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* Back into the speaker, twice as fast. Under whoever has come in its place. */
+.knobs-face.knobs-gone {
+  z-index: 0;
+  pointer-events: none;
+  animation: knobs-back var(--dur-sink) ease-in forwards;
+}
+
+.knobs-face:not(.knobs-gone) {
+  z-index: 1;
+}
+
+@keyframes knobs-back {
+  to {
     scale: 0.4;
     opacity: 0;
   }

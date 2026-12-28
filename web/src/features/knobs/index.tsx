@@ -10,6 +10,7 @@ import { useTunedOnAir } from '../tuning';
 import { BoilerIcon, TeaIcon, TuneIcon, WhatIcon } from './icons';
 import { Knob } from './Knob';
 import { left } from './kept';
+import { Gone, type Stood, useLeaving } from './Leaving';
 import './knobs.css';
 import { type Placed, pickThree } from './pick';
 import { between } from './words';
@@ -62,6 +63,13 @@ export default function Knobs() {
   const found = pickThree(stations, want, talk);
   const main = found.find((f) => f.station.name === chosen) ?? found[0];
   const sides = found.filter((f) => f !== main);
+  const standing = found.map(
+    (one): Stood => ({
+      station: one.station,
+      spot: one === main ? 'main' : sides.indexOf(one) === 0 ? 'left' : 'right',
+    }),
+  );
+  const { gone, forget } = useLeaving(standing);
 
   const switchTo = (next: boolean) => {
     left.talk = next;
@@ -167,7 +175,7 @@ export default function Knobs() {
                 type="button"
                 className="knobs-face"
                 style={stationStyle(st.look)}
-                data-spot={big ? 'main' : sides.indexOf(one) === 0 ? 'left' : 'right'}
+                data-spot={standing[found.indexOf(one)]?.spot}
                 data-playing={sounds(st) ? 'true' : undefined}
                 aria-label={`${st.name}, ${st.city}`}
                 aria-pressed={big}
@@ -182,6 +190,9 @@ export default function Knobs() {
               </button>
             );
           })}
+          {gone.map((who) => (
+            <Gone key={who.station.name} who={who} onGone={() => forget(who.station.name)} />
+          ))}
           {found.length ? null : (
             <p className="knobs-words">{talk ? 'Nobody is talking.' : 'Nobody is in.'}</p>
           )}
