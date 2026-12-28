@@ -1,0 +1,160 @@
+/*
+ * The plain card a TV shows when it cannot show the screensaver (PlainCard.tsx, #482).
+ *
+ * Chrome 90 must understand all of it: no oklch(), color-mix(), round(), container queries, :has(),
+ * translate or dvh, and none of the tokens that are made with them (--border, --depth-*). Sizes are
+ * of the window, in vmin, vw and vh.
+ */
+.plain {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: var(--faceplate);
+  color: var(--ink);
+}
+
+/* Well inside the edge a TV may cut, with room for the steps it takes. */
+.plain-page {
+  position: absolute;
+  top: 8vh;
+  right: 7vw;
+  bottom: 8vh;
+  left: 7vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plain-picture {
+  position: relative;
+  flex: none;
+  width: min(72vh, 40vw);
+  height: min(72vh, 40vw);
+  margin-right: 5vw;
+  overflow: hidden;
+  border: 0.7vmin solid var(--ink);
+  border-radius: 3vmin;
+  background: var(--panel);
+}
+
+.plain-logo {
+  position: absolute;
+  top: 18%;
+  right: 18%;
+  bottom: 18%;
+  left: 18%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 0.5vmin solid var(--ink);
+  border-radius: 2vmin;
+  background: var(--well-white);
+  font: 400 11vmin / 1 var(--font-name);
+}
+
+.plain-logo img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+.plain-cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.plain-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.plain-words[data-alone] {
+  align-items: center;
+  text-align: center;
+}
+
+.plain-words > * {
+  max-width: 100%;
+}
+
+.plain-station {
+  padding-bottom: 1vmin;
+  border-bottom: 1.6vmin solid var(--tray);
+  font: 400 6vmin / 1.2 var(--font-name);
+}
+
+.plain-city {
+  margin-top: 1.5vmin;
+  font: 400 4.4vmin / 1 var(--font-label);
+}
+
+/* The clamp cuts at the padding's edge: the padding keeps accents and descenders whole. */
+.plain-title {
+  display: -webkit-box;
+  margin-top: 4vmin;
+  padding: 0.1em 0;
+  overflow: hidden;
+  font: 400 11vmin / 1.15 var(--font-name);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.plain-title[data-size="long"] {
+  font-size: 9vmin;
+}
+
+.plain-title[data-size="longer"] {
+  font-size: 7.5vmin;
+}
+
+.plain-title[data-size="longest"] {
+  font-size: 6.4vmin;
+}
+
+.plain-words[data-alone] .plain-title {
+  margin-top: 0;
+}
+
+.plain-artist {
+  display: -webkit-box;
+  /* The handwriting leans out of its own box: room at both ends, or a last letter is cut. */
+  margin: 1vmin -0.2em 0;
+  padding: 0.05em 0.2em;
+  overflow: hidden;
+  font: 700 8vmin / 1.1 var(--font-hand);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.plain-hint {
+  margin-top: 3vmin;
+  font: 400 5.4vmin / 1.1 var(--font-label);
+}
+
+/* The last resort: when the card itself could not be drawn, the station's name. */
+.plain-bare {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--faceplate);
+  color: var(--ink);
+  font: 400 9vmin / 1.2 var(--font-name);
+  text-align: center;
+}
