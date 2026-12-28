@@ -822,6 +822,37 @@ class PageWithNoWeekTests(unittest.TestCase):
                     fetch(station(guide, "America/New_York"), NOW)
                 self.assertIn(said, str(caught.exception))
 
+    def test_a_browser_check_is_told_apart_from_a_new_layout(self):
+        readers = {**self.WEEKS, "current": schedule.fetch_current, "wqxr": schedule.fetch_wqxr, "wfuv": schedule.fetch_wfuv}
+        for title in ("One moment, please...", "Just a moment\u2026", "Checking your browser"):
+            page = f"<html><title>{title}</title><p>Please wait</p></html>"
+            for guide, fetch in readers.items():
+                with self.subTest(guide=guide, title=title), \
+                        mock.patch.object(schedule.nowplaying, "http_get", return_value=page), \
+                        self.assertRaises(schedule.BotCheck):
+                    fetch(station(guide, "America/New_York"), NOW)
+
+    def test_a_new_layout_an_empty_page_and_an_error_are_still_failures(self):
+        for page in ("<title>Radio Schedule</title>", "<title>One moment, please: our new schedule</title>", ""):
+            for guide, fetch in self.WEEKS.items():
+                with self.subTest(guide=guide, page=page), \
+                        mock.patch.object(schedule.nowplaying, "http_get", return_value=page), \
+                        self.assertRaises(schedule.NoShows) as caught:
+                    fetch(station(guide, "America/New_York"), NOW)
+                self.assertNotIsInstance(caught.exception, schedule.BotCheck)
+        with mock.patch.object(schedule.nowplaying, "http_get", side_effect=OSError("403")), self.assertRaises(OSError):
+            schedule.fetch_kxlu(station("kxlu", "America/Los_Angeles"), NOW)
+
+    def test_a_running_guide_counts_a_browser_check_as_a_failed_read(self):
+        st = station("kxlu", "America/Los_Angeles")
+        guide = schedule.Guide([st], clock=lambda: NOW)
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value="<title>One moment, please...</title>"):
+            self.assertFalse(guide.read(st))
+        row = guide.health()[0]
+        self.assertEqual(row["state"], "failing")
+        self.assertTrue(schedule.is_bot_check(row["error"]))
+        self.assertFalse(schedule.is_bot_check("NoShows: no schedule on the page that came"))
+
 
 class KxluTests(unittest.TestCase):
     def test_seven_columns_from_sunday(self):
