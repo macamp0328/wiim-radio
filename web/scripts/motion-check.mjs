@@ -536,6 +536,7 @@ const SCENES = {
     // The two fade out together at the end. A look that comes late there would read the moon as gone
     // in one frame, so it is judged for as long as its cover is plainly there.
     const last = seen.findLastIndex((frame) => frame.parts['.saver-sleeve']?.shows > THERE);
+    same(last > 0, 'no cover was out, so this says nothing');
     clean(seen.slice(0, last + 1), 'the moon', '.saver-moon');
   },
 
