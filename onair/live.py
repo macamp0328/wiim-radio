@@ -136,7 +136,9 @@ def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, List[int]]:
     lines = list(((previous or {}).get("sources") or {}).get("lines") or [])
     if not _is_song(heard):
         return False, lines
-    line = zlib.crc32(" ".join(nowplaying.words(heard["title"]) + nowplaying.words(heard["artist"])).encode())
+    # By the text itself, which an old line repeats: `nowplaying.words` leaves out what is in brackets, and there
+    # one movement may be told from another.
+    line = zlib.crc32(f"{heard['title']}\n{heard['artist']}".casefold().encode())
     others = [one for one in lines if one != line]
     if line in lines[:-2]:
         return True, [*others[:-2], line, *others[-2:]]     # kept near the end, so that it is not forgotten

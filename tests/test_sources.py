@@ -236,6 +236,10 @@ class FallingBack(unittest.TestCase):
         for i in range(live.LINES_KEPT * 2):                        # nor is it forgotten while it keeps coming
             self.assertEqual(shown(line(f"Invention {i}"), old), ["Inventi"] * 2)
 
+    def test_two_movements_told_apart_in_brackets_are_two_lines(self):
+        titles = ["Suite No. 2 (Prelude)", "Air", "Toccata", "Suite No. 2 (Gigue)"]
+        self.assertEqual([self.look({**self.BACH, "title": title}) for title in titles], titles)
+
     def test_where_no_stream_falls_back_a_song_may_be_played_again(self):
         self.st, line = named("WFMU"), lambda title: {"title": title, "artist": "Someone", "show": "Wake"}
         self.assertEqual([self.look(line(title)) for title in "ABCA"], list("ABCA"))
