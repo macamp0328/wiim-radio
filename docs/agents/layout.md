@@ -97,7 +97,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
 
 ```sh
 python3 dev.py check                     # all checks (under a minute on a quiet Mac; two at a time, a third waits), offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, ruff and actionlint if installed, web/, tests
-(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
+(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and both builds (~4s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty, merged and in-use status (--prune removes merged ones nobody works in)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)

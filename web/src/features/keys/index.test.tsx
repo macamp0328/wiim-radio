@@ -25,6 +25,8 @@ import { readCss } from '../../theme/readCss';
 import * as sounds from '../../theme/sounds';
 import Keys, { last10Hash } from './index';
 import { LONG_PRESS_MS, LONG_PRESS_SLOP, StationKey, TAP_MS } from './StationKey';
+import { forgetKeySize, setKeySize } from './size';
+import { MOVING_MS } from './tray';
 import { ems, nameEms, shortName, showOn, songBox, spokenName } from './what';
 
 const css = readCss();
@@ -869,5 +871,89 @@ describe('keys: a station waiting for its first tap (#297)', () => {
     expect(key).toHaveAttribute('data-playing', 'false');
     expect(key.querySelector('.stkey-lamp')).toHaveAttribute('data-lamp', 'off');
     expect(key.getAttribute('aria-label')).not.toContain('Playing');
+  });
+});
+
+// #506: the browser scrolls the small tray itself, and a finger put down to stop it rests on a key.
+describe('a press on a tray that is still scrolling', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    window.location.hash = '';
+    localStorage.clear();
+    forgetKeySize();
+  });
+
+  /** The tray scrolls at 1000, by the events' own clock; a finger comes down at `down` and stays. */
+  const comesDown = (down: number, held: number, by = 'touch') => {
+    vi.useFakeTimers();
+    const s = withStore('house');
+    const key = keyOf(3);
+    const grid = document.querySelector<HTMLElement>('.keys-grid') as HTMLElement;
+    const at = (event: Event, t: number) => {
+      Object.defineProperty(event, 'timeStamp', { value: t });
+      return event;
+    };
+    fireEvent(grid, at(createEvent.scroll(grid), 1000));
+    const finger = (type: 'pointerDown' | 'pointerUp', t: number) => {
+      const event = createEvent[type](key, {
+        isPrimary: true,
+        button: 0,
+        pointerType: by,
+        pointerId: 1,
+        clientX: 200, // not on the dial's scale, at its left
+        clientY: 10,
+      });
+      fireEvent(key, at(event, t));
+    };
+    const before = s.server.calls.length;
+    // The paper of Last 10 (last10/slip.ts) hangs on the page, so earlier tests leave theirs.
+    const layers = () => document.querySelectorAll('.slip-layer').length;
+    const had = layers();
+    finger('pointerDown', down);
+    const paper = layers() > had;
+    act(() => void vi.advanceTimersByTime(held));
+    finger('pointerUp', down + held);
+    const kept = fireEvent.touchEnd(key);
+    if (by === 'mouse' || kept) fireEvent.click(key);
+    return { s, key, paper, calls: () => s.server.calls.slice(before) };
+  };
+
+  // The fling's last scroll can bear a later time than the finger that stopped it.
+  it.each([990, 1000 + MOVING_MS - 1])('is no hold, however long it stays: down at %i', (down) => {
+    const { s, paper, calls } = comesDown(down, LONG_PRESS_MS * 4);
+    expect(paper).toBe(false);
+    expect(window.location.hash).toBe('');
+    expect(plays(s)).toHaveLength(0);
+    expect(calls().filter((c) => c.includes('history'))).toEqual([]);
+  });
+
+  it('is no tap either, and the next key press by Enter is nobody\u2019s finger', () => {
+    const { s, key } = comesDown(1010, 100);
+    expect(plays(s)).toHaveLength(0);
+    fireEvent.keyDown(key, { key: 'Enter' });
+    fireEvent.click(key);
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('is a hold as ever once the tray stands still', () => {
+    const { s } = comesDown(1000 + MOVING_MS, LONG_PRESS_MS + 10);
+    expect(window.location.hash).toBe(last10Hash(3));
+    expect(plays(s)).toHaveLength(0);
+  });
+
+  it('is a tap as ever once the tray stands still', () => {
+    const { s } = comesDown(1000 + MOVING_MS, 100);
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('is a mouse\u2019s click as ever just after a wheel: it stops nothing', () => {
+    const { s } = comesDown(1010, 100, 'mouse');
+    expect(plays(s)).toHaveLength(1);
+  });
+
+  it('leaves the dial to its own rule: the page turns it', () => {
+    setKeySize('big');
+    const { s } = comesDown(1010, 100);
+    expect(plays(s)).toHaveLength(1);
   });
 });

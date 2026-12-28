@@ -44,7 +44,7 @@ LONGEST_REQUEST = 20                # seconds a turn is held for while its reque
 _lock = threading.Lock()                    # over the dicts below, held only for a moment
 _turns: Dict[str, threading.Lock] = {}      # site -> held while it is being asked, and while waiting to ask
 _asked: Dict[str, float] = {}               # site -> when the last request to it ended, on the monotonic clock
-_refused: Dict[str, dict] = {}              # site -> {"until", "times", "code"}, times in seconds since 1970
+_refused: Dict[str, dict] = {}              # site -> {"at", "until", "times", "code"}, times in seconds since 1970
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
@@ -61,12 +61,23 @@ def _share(what: str, write: Callable[[], Any]) -> None:
         print(f"{what} could not be kept in the table: {type(e).__name__}: {e}", flush=True)
 
 
+def _ago(seconds: float) -> str:
+    """How long ago, in words that are right in any time zone."""
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "just now"
+    return f"{minutes} min ago" if minutes < 120 else f"{minutes // 60} h ago"
+
+
 class Refused(Exception):
-    """The site has said no, and it is not time to ask again."""
+    """The site has said no, and it is not time to ask again. Says when it said so (#496), as of this look:
+    a row kept without that time says only how long is left."""
 
     def __init__(self, site: str, row: dict):
-        wait = max(1, round((row["until"] - time.time()) / 60))
-        super().__init__(f"{site} refused us ({row['code']}), so it is left alone for another {wait} min")
+        now, at = time.time(), row.get("at")
+        when = f" {_ago(now - at)}" if at else ""
+        wait = max(1, round((row["until"] - now) / 60))
+        super().__init__(f"{site} refused us ({row['code']}){when}, so it is left alone for another {wait} min")
 
 
 class NotYet(Exception):
@@ -101,7 +112,7 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
         before = _refused.get(site)
         times = before["times"] + 1 if before and now < before["until"] + FORGET else 1
         wait = min(LONGEST_WAIT, max(REFUSALS[e.code] * 2 ** min(times - 1, 10), _retry_after(e)))
-        _refused[site] = row = {"until": round(now + wait), "times": times, "code": e.code}
+        _refused[site] = row = {"at": round(now), "until": round(now + wait), "times": times, "code": e.code}
     slower = (f" After that each page of it is asked for every {round(SLOWER[site] / 60)} min, until {round(CALM / 3600)} h "
               "pass with no refusal." if site in SLOWER else "")
     print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.{slower}",

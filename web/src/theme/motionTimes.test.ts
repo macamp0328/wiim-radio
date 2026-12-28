@@ -1,7 +1,8 @@
 // A time or a curve that a script waits for, or runs beside, is written twice: in the script and in
-// the style. These hold the two together (#473). The times themselves are in tokens.css.
+// the style. These hold the two together (#473). Most of the times are tokens (tokens.css).
 import { describe, expect, it } from 'vitest';
 import { WAKE_MS } from '../features/auth/useLock';
+import { DUCK_MS } from '../features/figures/actor';
 import { LONG_PRESS_MS } from '../features/keys/StationKey';
 import { HOLD } from '../features/last10/film';
 import { SLIDE_MS } from '../features/last10/useSlideDown';
@@ -11,6 +12,8 @@ import { TURN_MS } from '../features/strip/cover';
 import { LATE_S, OFF_MS, STUCK_MS } from '../features/strip/Tape';
 import { FAIL_MS, LOCK_MS, TUNE_MIN_MS } from '../features/tuning/machine';
 import { NEEDLE_S, RUN_CURVE } from '../features/tuning/TuningSweep';
+import { GROW_MS } from '../shell/fold';
+import { OUT_MS as TOAST_OUT_MS } from '../shell/ToastHost';
 import { readCss } from './readCss';
 
 const css = readCss();
@@ -39,9 +42,24 @@ describe('a time the script waits for is the time its style takes (#473)', () =>
     ['--dur-out', LIGHT_OUT_MS, 'features/light/light.css', 'var(--dur-out)'],
     // The lines make room in the time one takes to arrive.
     ['--dur-row', SLIDE_MS, 'features/last10/last10.css', 'rowIn var(--dur-row)'],
+    // A screen that is asked for again while it folds grows from there by script.
+    ['--dur-grow', GROW_MS, 'theme/parts.css', 'grow var(--dur-grow)'],
   ])('%s', (name, script, path, use) => {
     expect(ms(name)).toBe(script);
     expect(of(path)).toContain(use);
+  });
+
+  // Not tokens yet (#473): the figure the style writes out is read instead.
+  it.each([
+    ['the toast leaves', TOAST_OUT_MS, 'theme/parts.css', /animation: toastOut ([\d.]+)s/],
+    [
+      'a little figure is out of sight',
+      DUCK_MS,
+      'features/figures/figures.css',
+      /transition: visibility 0s ([\d.]+)s/,
+    ],
+  ])('%s when the script has it so', (_, script, path, style) => {
+    expect(Number(of(path).match(style)?.[1]) * 1000).toBe(script);
   });
 
   it('counts a strip of tape as on when it is half way', () => {

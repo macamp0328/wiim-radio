@@ -12,7 +12,7 @@
 // The check checks itself: scenes with a fault put into the page have to find it.
 // Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every scene.
 import { fileURLToPath } from 'node:url';
-import { same, startLive, wait } from './design-check/live.mjs';
+import { same, startLive, TooSlow, wait } from './design-check/live.mjs';
 
 const web = process.env.MOTION_WEB ?? fileURLToPath(new URL('..', import.meta.url));
 const words = process.argv.slice(2).filter((word) => !word.startsWith('--'));
@@ -292,15 +292,29 @@ const SCENES = {
 
   'a cover tapped again before it has left the box stays in it': async (size) => {
     const tab = await withCover(size);
-    await tab.evaluate(`(() => {
+    // The picture is held until the second tap is made, and both are made in the page, a frame or two
+    // apart: the page gives up on a picture after 250 ms (PAINT_MS in Tape.tsx), and this script's
+    // own waits can run later than that (#504).
+    const apart = await tab.evaluate(`(async () => {
       window.__up = 0;
+      let paint;
+      const held = new Promise((r) => { paint = r; });
       const decode = HTMLImageElement.prototype.decode;
-      HTMLImageElement.prototype.decode = function () { return new Promise((r) => setTimeout(r, 150)).then(() => decode.call(this)); };
+      HTMLImageElement.prototype.decode = function () { return held.then(() => decode.call(this)); };
       (function read() { if (document.querySelector('.taped[data-lifted]')) window.__up++; requestAnimationFrame(read); })();
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const tap = () => document.querySelector('button.strip-tap').click();
+      const first = performance.now();
+      tap();
+      await frame();
+      await frame();
+      tap();
+      const apart = performance.now() - first;
+      paint();
+      return apart;
     })()`);
-    await click(tab, 'button.strip-tap');
-    await wait(50);
-    await click(tab, 'button.strip-tap');
+    if (apart > 200)
+      throw new TooSlow(`the second tap came ${Math.round(apart)} ms after the first`);
     await wait(700);
     same(!(await tab.evaluate(`document.querySelector('.taped')`)), 'it is still up');
     same(!(await tab.evaluate('window.__up')), 'it flew up all the same');

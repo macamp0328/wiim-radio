@@ -10,7 +10,7 @@ import { SCREENS, type StackedScreen } from './screens';
 
 /** Twice as fast as it came (`--dur-grow`). */
 export const FOLD_MS = 200;
-const GROW_MS = 450;
+export const GROW_MS = 450;
 /** `grow` in motion.css, at its two ends. */
 const SLIT = 'inset(14% 8% 66% 8% round 16px)';
 const OPEN = 'inset(0% 0% 0% 0% round 0px)';

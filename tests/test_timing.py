@@ -78,6 +78,57 @@ class OnTheLine(unittest.TestCase):
         row = self.look(st, song(3, started=began + 2000, duration=200), stuck, after=200)
         self.assertNotIn("live_at", row)                # a time that cannot be right is not used
 
+    def songs_named_early(self, count, late, first=1):
+        """WYEP: the feed names each song 90 s before the stream comes to it, which is `late` seconds after the
+        feed's start time says. Returns when the last one was due by that time alone."""
+        st = named("WYEP")
+        for n in range(first, first + count):
+            due = self.at + 27 + 90 - late                          # at the live end, by the feed's start time
+            feed = song(n, started=due + st.trait("starts_behind"), duration=240)
+            for _ in range(4):
+                self.look(st, feed, song(n - 1))
+            self.look(st, feed, song(n), after=27 + LAG["WYEP"])
+            self.look(st, feed, song(n), after=60)
+        return due
+
+    def test_how_far_ahead_a_feed_runs_is_learnt_from_its_last_songs(self):
+        """WYEP, 28 Dec 2026: songs came up to 155 s after the feed's start time and not 88, so cards were early."""
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.songs_named_early(3, late=50)
+        due = self.at + 100 - 50
+        feed = song(4, started=due + st.trait("starts_behind"), duration=240)
+        for _ in range(4):                                          # longer than HELD: the stream is not stuck yet
+            row = self.look(st, feed, song(3))
+            self.assertEqual((row["title"], row["before"]["title"]), (song(4)["title"], song(3)["title"]))
+            self.assertAlmostEqual(row["live_at"], due + 50, delta=15)
+        row = self.look(st, feed, song(3))                          # and if it is, the card goes over all the same
+        self.assertAlmostEqual(row["live_at"], due + 50, delta=15)
+        self.assertLess(row["live_at"], self.at)
+
+    def test_a_title_that_was_stuck_and_gives_way_teaches_nothing(self):
+        st = named("WYEP")
+        for n in (0, 1):
+            self.look(st, song(n, started=self.at + 60, duration=240), song(9), after=200)
+        feed = song(2, started=self.at + 60, duration=240)
+        for _ in range(5):
+            self.look(st, feed, song(9))
+        self.look(st, feed, song(2))                                # in the middle of the song
+        self.assertNotIn("ahead", self.entry["sources"])
+
+    def test_what_was_learnt_of_a_feed_is_for_an_hour_and_not_from_a_late_one(self):
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.songs_named_early(1, late=50)
+        self.assertEqual(len(self.entry["sources"]["ahead"]), 1)
+        self.look(st, song(1), song(2), after=200)                  # the stream names this one first
+        self.look(st, song(2, started=self.at + 40, duration=240), song(2))
+        self.assertEqual(len(self.entry["sources"]["ahead"]), 1)
+        self.at += live.AHEAD_KEPT
+        due = self.at + 60
+        row = self.look(st, song(3, started=due + st.trait("starts_behind"), duration=240), song(2))
+        self.assertEqual(row["live_at"], round(due))
+
     def test_a_line_about_the_station_does_not_say_that_the_next_song_had_not_begun(self):
         st = named("WYEP")
         self.look(st, song(0), song(0))

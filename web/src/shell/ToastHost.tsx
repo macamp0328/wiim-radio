@@ -2,7 +2,7 @@ import { useOnAir } from '../api';
 import { Toast, usePresence } from '../theme';
 
 /** Out twice as fast as it came in (`toastOut` in motion.css). */
-const OUT_MS = 150;
+export const OUT_MS = 150;
 
 /**
  * The page's one toast: whatever the data layer holds in `toast` (raised with

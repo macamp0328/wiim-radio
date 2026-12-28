@@ -16,7 +16,7 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
-    REFUSED                         <site>          {"until", "times", "code"}:     2 days after "until"
+    REFUSED                         <site>          {"at", "until", "times", "code"}: 2 days after "until"
                                                     a site to leave alone (onair/guest.py)
     COUNT#<what>                    <when>          `used`, a number, and no data   2 days
     LISTEN#<bucket>                 <page's id>     {"slot", "at", "heard",         counts 75 s,

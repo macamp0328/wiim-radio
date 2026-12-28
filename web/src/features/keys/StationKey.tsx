@@ -13,6 +13,7 @@ import type { Slip } from '../last10/slip';
 import { useCarryOn } from '../tuning';
 import { onATurningDial } from './dial';
 import { Tree } from './Tree';
+import { onAMovingTray } from './tray';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
 /** How long a finger rests on a key before it counts as a long press. */
@@ -128,12 +129,14 @@ export function StationKey(props: StationKeyProps) {
     if (e.button !== 0 || !e.isPrimary) return;
     readySound();
     giveUp();
-    spent.current = false;
     kind.current = e.pointerType || 'mouse';
     const key = e.currentTarget;
-    // On a turning dial no paper peeks out, nothing is asked for and no hold is counted (#470). A
-    // tap still tunes where the dial takes it for one.
-    const turning = onATurningDial(e.nativeEvent);
+    // On a turning dial (#470), or a tray that is still scrolling (#506), no paper peeks out, nothing
+    // is asked for and no hold is counted. A tap still tunes where the dial takes it for one; on a
+    // tray it only stops it.
+    const stops = onAMovingTray(key, e.nativeEvent);
+    spent.current = stops;
+    const turning = stops || onATurningDial(e.nativeEvent);
     const slip = turning ? undefined : slipFor?.(st, key);
     slip?.hold();
     const over = new AbortController();
