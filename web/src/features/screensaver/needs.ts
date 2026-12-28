@@ -8,7 +8,9 @@
 const STYLES: Record<string, string> = {
   'oklch()': '(color: oklch(0.5 0.1 90))', // every station's colour
   'color-mix()': '(color: color-mix(in srgb, red, blue))', // the map's land and lines
-  'round()': '(width: round(3px, 1px))', // every outline, on whole pixels (tokens.css)
+  // Every outline, on whole pixels (tokens.css). On purpose: a TV with Chrome 111 to 124 has all the rest and gets the card too,
+  // since the screensaver would lose its outlines there.
+  'round()': '(width: round(3px, 1px))',
   'container queries': '(container-type: size)', // the whole layout
   ':has()': 'selector(:has(a))', // the lines under a song
   translate: '(translate: 1px)', // the faces on the map

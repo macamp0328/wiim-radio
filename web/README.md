@@ -136,7 +136,8 @@ it can do (`features/screensaver/needs.ts`, never its version) and, when somethi
 and cover, still but for the burn-in steps. The same card takes over when drawing the screensaver fails on any TV. So everything the
 TV's page runs, except drawing the screensaver, may use only what Chrome 90 has: `PlainCard.tsx` and `plain.css`, and also the store,
 `desk.ts`, the speaker and `stream.ts`, which an old TV runs all along. `--mode tv` builds for Chrome 90, which rewrites newer syntax
-but adds no missing method such as `.at()`, and the card's fallback does not catch an error from a timer or a promise.
+but adds no missing method such as `.at()`, and the card's fallback does not catch an error from a timer or a promise. `vite.tv.test.ts`
+builds the page and looks for such methods in all the code it carries but the screensaver's.
 The diary (`python3 -m tools.cast_trail <address>`) says which of the two a TV got and why. The bench cannot show the card (it is sized
 by the whole window): look at it in a hosted build, at 1280x720.
 
