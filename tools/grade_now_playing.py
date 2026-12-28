@@ -357,11 +357,11 @@ def heard_as(st: Station, titles: List[dict], to: float, shows: List[set]) -> Li
     return found
 
 
-def left_standing(st: Station, seconds: float) -> bool:
-    """Has a title been up for longer than anything the station plays? Then it is an old one, and says nothing about
-    what was heard: on 27 Dec 2026 WYEP's stood on its last song through Folk Alley, which names none, and the card
-    that said "Folk Alley" was marked wrong for 40 minutes (#273)."""
-    return seconds > (st.trait("longest_piece") or 0) * 60 and seconds > STANDING
+def believed_for(st: Station) -> float:
+    """How many seconds a title says what is heard. One up for longer than anything the station plays is an old one: on
+    27 Dec 2026 WYEP's stood on its last song through Folk Alley, which names none, and the card that said "Folk Alley"
+    was marked wrong for 40 minutes (#273)."""
+    return max(STANDING, (st.trait("longest_piece") or 0) * 60)
 
 
 def same(card: Optional[dict], song: dict) -> bool:
@@ -464,7 +464,8 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
     so it is never timed. A title heard after the watch ended is not counted. `plays` has one line a song,
     times in seconds from when it is heard: when its title came in the stream, when the station's own feed
     (`sources`) named it, and when the card did. `timed` is by how much the server's `live_at` is off. `gap` is from the feed's start time to the live end.
-    A title that was `left_standing` has its line in `plays` and is in no other number but `standing`, its seconds."""
+    A title is taken at its word for `believed_for` seconds and what follows is only in `standing`. One that was up for
+    longer than that and that nobody saw begin is left out whole."""
     shows = [words(r.get("show")) for r in cards.rows if r.get("show")]
     out = {"songs": 0, "missed": 0, "lags": [], "right": 0, "wrong_song": 0, "show": 0, "nothing": 0, "seconds": 0,
            "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "standing": 0, "plays": []}
@@ -475,6 +476,13 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
         parts = heard_as(st, titles, stretch["to"], shows)
         for i, part in enumerate(parts):
             start, end, song = part["from"], part["to"], part["song"]
+            standing = end - start - believed_for(st) if song else 0
+            if standing > 0:
+                out["standing"] += standing if not first_song else end - start
+                if first_song:
+                    first_song = False
+                    continue
+                end -= standing
             # a second of listening, seen through a page that last asked 0 to PAGE_SECONDS ago
             seen = [cards.at(start + s, back) for s in range(int(end - start)) for back in range(0, PAGE_SECONDS, 3)]
             seen = [c for c in seen if c]
@@ -489,11 +497,9 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
                 continue
             play = {"at": round(start), "show": card_show(cards.at(start)), "seconds": round(share),
                     "right": round(sum(same(c, song) for c in seen) * share / len(seen))}
+            if standing > 0:
+                play["standing"] = round(standing)
             out["plays"].append(play)
-            if left_standing(st, end - start):
-                out["standing"] += share
-                first_song = False
-                continue
             out["seconds"] += share
             for c in seen:
                 kind = card_kind(c)
@@ -650,8 +656,8 @@ def report(rounds: List[List[dict]], stations: List[Station], site: str) -> str:
                    "no titles" if stream else "not listened to")
             untold.append(f"| {st.name} | {why} | {percent(card['song'], whole)} / {percent(card['show'], whole)} / "
                           f"{percent(card['nothing'], whole)} | {card['songs']} | {spread(card['after_start'])} |")
-    still = [f"{name}: a title stood for longer than anything it plays, {one['stream']['standing'] / 60:.0f} minutes in all. "
-             "They are left out: nothing says what was on." for name, one in found.items() if one["stream"].get("standing")]
+    still = [f"{name}: {one['stream']['standing'] / 60:.0f} minutes are left out, in which a title stood for longer than "
+             "anything the station plays. Nothing says what was on then." for name, one in found.items() if one["stream"].get("standing")]
     return "\n".join(["Graded against the titles in the stream:", ""] + graded + ([""] + still if still else [])
                      + ["", "Cannot be told this way (what the card did, nothing about what was heard):", ""] + untold
                      + ["", "Where the time goes (minus: before it is heard):", ""] + where_the_time_goes(found))

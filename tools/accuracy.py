@@ -73,6 +73,10 @@ def scores(rounds: List[List[dict]], stations: Iterable[Station] = STATIONS) -> 
     lines = []
     for name, one in grader.measure(rounds, stations, "public").items():
         lines += [{"station": name, "kind": "song", **play} for play in one["stream"].get("plays", [])]
+        left = one["stream"].get("standing", 0) - sum(play.get("standing", 0) for play in one["stream"].get("plays", []))
+        if left >= 1:       # titles that nobody saw begin
+            begun = min(e["at"] for events in rounds for e in events if e["type"] == "connect" and e["station"] == name)
+            lines.append({"station": name, "kind": "standing", "at": round(begun), "standing": round(left)})
         if one["ahead"]:
             begun = min(e["at"] for events in rounds for e in events if e["type"] == "ahead" and e["station"] == name)
             lines.append({"station": name, "kind": "ahead", "at": round(begun), "seconds": median(one["ahead"])})
@@ -204,9 +208,10 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
     stations = list(stations)
     lines = [line for line in lines if now - MONTH < line["at"] <= now + 3600]
     kinds = {kind: {st.name: [x for x in lines if x["station"] == st.name and x["kind"] == kind] for st in stations}
-             for kind in ("song", "sound", "untold", "programme", "ahead")}
-    # A title left standing is no measure of a card. The log keeps its line, so the rule holds for old ones too.
-    still = {st.name: [x for x in kinds["song"][st.name] if grader.left_standing(st, x["seconds"])] for st in stations}
+             for kind in ("song", "standing", "sound", "untold", "programme", "ahead")}
+    # Since 28 Dec 2026 the grader counts a title only while it can be believed. The log's lines from before that day
+    # have the whole time a title was left standing in one number, and are left out.
+    still = {st.name: [x for x in kinds["song"][st.name] if x["seconds"] > grader.believed_for(st) + 1] for st in stations}
     songs = {st.name: [x for x in kinds["song"][st.name] if x not in still[st.name]] for st in stations}
     recent = lambda some: [x for x in some if x["at"] > now - WEEK]
     out = [f"Written by `.github/workflows/accuracy.yml`, {datetime.fromtimestamp(now, timezone.utc):%d %b %Y %H:%M} UTC. "
@@ -225,9 +230,11 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
             out.append(f"| {st.name} | {grade} | {share(week)} | {share(mine)} | {middle(week, 'stream')} | "
                        f"{middle(week, 'source')} | {middle(week, 'card')} | "
                        + (f"{median(x['seconds'] for x in ahead):.0f} s |" if ahead else "- |"))
-    if any(still.values()):
-        out += ["", "**Left out:** titles that stood for longer than anything the station plays, since nothing says what was on then, 30 days: "
-                + ", ".join(f"{name} {sum(x['seconds'] for x in had) / 60:.0f} min ({len(had)})" for name, had in still.items() if had) + "."]
+    stood = {name: sum(x["seconds"] for x in still[name]) + sum(x.get("standing", 0) for x in songs[name] + kinds["standing"][name])
+             for name in songs}
+    if any(stood.values()):
+        out += ["", "**Left out:** the time in which a title stood for longer than anything the station plays, since nothing says what was on then, 30 days: "
+                + ", ".join(f"{name} {seconds / 60:.0f} min" for name, seconds in stood.items() if seconds) + "."]
     out += ["", "**By the station's own time of day,** 30 days:", "",
             "| Station | " + " | ".join(name.capitalize() for name, *_ in PARTS) + " |", "| --- |" + " --- |" * len(PARTS)]
     for st in stations:
