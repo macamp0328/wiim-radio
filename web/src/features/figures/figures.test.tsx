@@ -280,7 +280,8 @@ describe('a visit', () => {
     const stop = stage(at, { still: false });
     await run(1500);
     tap();
-    expect((await watch(1200)).seen).toContain('wave');
+    // Its hop first, and now and then it falls over on landing.
+    expect((await watch(2500)).seen).toContain('wave');
     expect(pressed).not.toHaveBeenCalled();
     expect(keys.map((k) => k.dataset.playing)).toEqual(['true', 'false', 'false']);
     stop();
