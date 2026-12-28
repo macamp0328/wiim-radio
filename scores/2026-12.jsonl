@@ -455,3 +455,16 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798420376, "show": "The Folk Show with Bruce Warren, Brittany Ann Tranbaugh", "seconds": 127, "right": 118, "counted": true, "stream": -10, "source": -13, "gap": 74, "card": 8}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798418113, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798418104, "seconds": 2389, "right": 2299}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798428005, "show": "Sunday Soul with Supreme La Rock", "seconds": 136, "right": 132}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798428141, "show": "Sunday Soul with Supreme La Rock", "seconds": 290, "right": 0, "counted": true, "stream": -10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798428431, "show": "Sunday Soul with Supreme La Rock", "seconds": 186, "right": 168, "counted": true, "stream": -10, "source": 6, "gap": 46, "card": 16}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798428617, "show": "Sunday Soul with Supreme La Rock", "seconds": 184, "right": 172, "counted": true, "stream": -10, "source": 19, "gap": 51, "card": 10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798428935, "show": "Sunday Soul with Supreme La Rock", "seconds": 409, "right": 300, "counted": true, "stream": -10, "source": 22, "gap": 31, "card": 32}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798429344, "show": "Sunday Soul with Supreme La Rock", "seconds": 339, "right": 334, "counted": true, "stream": -10, "source": -7, "gap": 51, "card": 3}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798429684, "show": "Sunday Soul with Supreme La Rock", "seconds": 99, "right": 94, "counted": true, "stream": -10, "source": -7, "gap": 31, "card": 3}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798430040, "show": "Sunday Soul with Supreme La Rock", "seconds": 243, "right": 234, "counted": true, "stream": -10, "source": -4, "gap": 36, "card": 6}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798430284, "show": "Sunday Soul with Supreme La Rock", "seconds": 12, "right": 8}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798427907, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798427925, "show": "Music Mix", "seconds": 2371, "right": 0}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798427906, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798427897, "seconds": 2389, "right": 2389}
