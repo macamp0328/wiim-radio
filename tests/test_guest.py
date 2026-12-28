@@ -88,6 +88,36 @@ class GuestTests(unittest.TestCase):
         self.clock.now += 600
         self.visit("example.org")
 
+    def told(self, site="example.org"):
+        with self.assertRaises(guest.Refused) as told, guest.visit(site):
+            self.fail("it was asked")
+        return str(told.exception)
+
+    def test_the_message_says_when_the_refusal_came(self):
+        self.refuse(429, site="example.org", **{"Retry-After": str(10 * 3600)})
+        self.assertEqual(self.told(), "example.org refused us (429) just now, so it is left alone for another 600 min")
+        self.clock.now += 14 * 60
+        self.assertEqual(self.told(), "example.org refused us (429) 14 min ago, so it is left alone for another 586 min")
+        self.clock.now += 3 * 3600
+        self.assertIn("refused us (429) 3 h ago, so it is left alone", self.told())
+
+    def test_a_row_kept_without_the_time_says_only_how_long_is_left(self):
+        row = {"until": round(self.clock.now + 600), "times": 1, "code": 429}
+        table = mock.Mock(refusals=mock.Mock(return_value={"example.org": row}))
+        with guest.kept_in(table):
+            self.assertEqual(self.told(), "example.org refused us (429), so it is left alone for another 10 min")
+
+    def test_the_table_keeps_the_time_so_that_a_new_copy_says_it_too(self):
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(return_value="token"))
+        with guest.kept_in(table):
+            self.refuse(429, site="example.org")
+        site, row = table.put_refusal.call_args.args
+        self.clock.now += 120
+        guest._refused.clear()
+        table.refusals.return_value = {site: row}
+        with guest.kept_in(table):
+            self.assertIn("refused us (429) 2 min ago", self.told())
+
     def test_retry_after_is_kept_to_when_it_is_longer(self):
         self.refuse(429, **{"Retry-After": "5000"})
         self.clock.now += 4999
