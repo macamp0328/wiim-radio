@@ -437,3 +437,21 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798408138, "show": "Sunday Afternoon Mix with Abdur Rahman, Wendy Rollins", "seconds": 165, "right": 158, "counted": true, "stream": -10, "source": -15, "gap": 72, "card": 5}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798405912, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798405903, "seconds": 2389, "right": 2389}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798418104, "show": "", "seconds": 78, "right": 59}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798418184, "show": "The Human Record with Carol Gimbel", "seconds": 1198, "right": 330, "counted": true, "stream": -2, "card": 9, "timed": -13}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798419383, "show": "The Human Record with Carol Gimbel", "seconds": 277, "right": 264, "counted": true, "stream": -2, "card": 10, "timed": -12}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798419820, "show": "Rock and Roller Derby with Suzy Hotrod", "seconds": 15, "right": 0, "counted": true, "stream": -2}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798419836, "show": "Rock and Roller Derby with Suzy Hotrod", "seconds": 166, "right": 156, "counted": true, "stream": -2, "card": 7, "timed": -15}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798420003, "show": "Rock and Roller Derby", "seconds": 69, "right": 46, "counted": true, "stream": -2, "card": 20, "timed": -1}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798420072, "show": "Rock and Roller Derby", "seconds": 124, "right": 92, "counted": true, "stream": -2, "card": 31, "timed": -10}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798420197, "show": "Rock and Roller Derby", "seconds": 172, "right": 164, "counted": true, "stream": -2, "card": 6, "timed": -16}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798420369, "show": "Rock and Roller Derby", "seconds": 121, "right": 104, "counted": true, "stream": -2, "card": 14, "timed": -7}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798420491, "show": "Rock and Roller Derby", "seconds": 11, "right": 0}
+{"station": "WFMU 91.1", "kind": "ahead", "at": 1798418111, "seconds": 2.0}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798419714, "show": "Mountain Stage #1028 12-27-2026 Hour 2, Part 4", "seconds": 117, "right": 106}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798419831, "show": "The Folk Show with Bruce Warren, Brittany Ann Tranbaugh", "seconds": 128, "right": 114, "counted": true, "stream": -10, "source": -8, "gap": 74, "card": 12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798419959, "show": "The Folk Show with Bruce Warren, Brittany Ann Tranbaugh", "seconds": 136, "right": 121, "counted": true, "stream": -10, "source": -16, "gap": 74, "card": 4}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798420155, "show": "The Folk Show with Bruce Warren, Brittany Ann Tranbaugh", "seconds": 220, "right": 220, "counted": true, "stream": -10, "source": -12, "gap": 75, "card": -12}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798420376, "show": "The Folk Show with Bruce Warren, Brittany Ann Tranbaugh", "seconds": 127, "right": 118, "counted": true, "stream": -10, "source": -13, "gap": 74, "card": 8}
+{"station": "WXPN 88.5", "kind": "ahead", "at": 1798418113, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798418104, "seconds": 2389, "right": 2299}
