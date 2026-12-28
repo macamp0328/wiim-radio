@@ -67,7 +67,8 @@ beforeAll(async () => {
     build: { write: false, minify: false },
   });
   vi.unstubAllEnvs();
-});
+  // A build is seconds of work, and a hook does not get the tests' own longer time (vite.config.ts).
+}, 60_000);
 
 it('runs on Chrome 90, all of it but the screensaver', () => {
   // It did read what matters: the sound, the store, the messages and the card.
