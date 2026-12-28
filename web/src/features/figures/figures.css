@@ -26,7 +26,7 @@
 /* Once it has ducked behind its ledge (DUCK_MS in actor.ts). */
 .figures[data-away] {
   visibility: hidden;
-  transition: visibility 0s 0.09s;
+  transition: visibility 0s var(--dur-duck);
 }
 
 :root[data-motion="reduce"] .figures[data-away] {

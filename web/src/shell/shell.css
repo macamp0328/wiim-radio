@@ -482,7 +482,7 @@
 /* It moves with the screensaver against burn-in, not one red key in one place for hours. */
 .corner-stop[data-saver] {
   translate: var(--saver-drift, 0 0);
-  transition: translate 3s ease-in-out;
+  transition: translate var(--dur-drift) ease-in-out;
 }
 
 /* The screensaver is not larger with the bigger keys, so there it is said as it is. */

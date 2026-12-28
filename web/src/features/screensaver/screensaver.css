@@ -48,7 +48,7 @@
     "ticker ticker" auto
     "back back" auto
     / auto minmax(0, 1fr);
-  transition: translate 3s ease-in-out;
+  transition: translate var(--dur-drift) ease-in-out;
 }
 
 /* Above the sunburst, which spreads out from the map behind everything else. */
@@ -110,7 +110,7 @@
     var(--saver-tint, var(--tray)) 10deg 20deg
   );
   translate: -50% -50%;
-  transition: opacity 0.25s;
+  transition: opacity var(--dur-sun);
   pointer-events: none;
 }
 
@@ -177,13 +177,13 @@
 }
 
 .saver-route[data-state="playing"] .saver-route-signal {
-  animation: saver-flow 12s linear infinite;
+  animation: saver-flow var(--dur-flow) linear infinite;
 }
 
 /* While tuning the route draws itself from the face to the listener; the signal comes on at lock. */
 .saver-route[data-state="tuning"] .saver-route-casing {
   stroke-dasharray: 100 100;
-  animation: saver-draw 1.1s ease-in-out backwards; /* there before the station is (TUNE_MIN_MS) */
+  animation: saver-draw var(--dur-draw) ease-in-out backwards; /* there before the station is (TUNE_MIN_MS) */
 }
 
 .saver-route[data-state="tuning"] .saver-route-signal {
@@ -411,31 +411,31 @@
 
 .saver-orbit[data-way="up"] {
   visibility: visible;
-  animation: saver-come 1.9s cubic-bezier(0.35, 0, 0.3, 1) 0.6s backwards;
+  animation: saver-come 1.9s cubic-bezier(0.35, 0, 0.3, 1) var(--dur-cover-after) backwards;
 }
 
 .saver-orbit[data-way="up"] > .saver-sleeve {
   opacity: 1;
   animation:
-    saver-rise 2.4s linear 0.6s backwards,
+    saver-rise var(--dur-cover-up) linear var(--dur-cover-after) backwards,
     saver-square 0.5s ease-in-out 2.05s backwards;
 }
 
 .saver-orbit[data-way="down"] {
   animation:
-    saver-go 1.1s ease-in,
-    saver-seen 1.1s;
+    saver-go var(--dur-cover-go) ease-in,
+    saver-seen var(--dur-cover-go);
 }
 
 .saver-orbit[data-way="down"] > .saver-sleeve {
   animation:
-    saver-set 1.1s linear,
-    saver-round 1.1s linear;
+    saver-set var(--dur-cover-go) linear,
+    saver-round var(--dur-cover-go) linear;
 }
 
 /* Sent back while it rose: Sleeve.tsx takes it from where it was. */
 .saver-orbit[data-turned="true"] {
-  animation: saver-seen 1.1s;
+  animation: saver-seen var(--dur-cover-go);
 }
 
 .saver-orbit[data-turned="true"] > .saver-sleeve {
@@ -453,7 +453,7 @@
 }
 
 .saver-orbit[data-way="up"] .saver-moon {
-  animation: saver-wane 2.4s linear 0.6s backwards;
+  animation: saver-wane var(--dur-cover-up) linear var(--dur-cover-after) backwards;
 }
 
 /*
