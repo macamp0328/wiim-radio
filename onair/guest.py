@@ -20,8 +20,8 @@ functions start afresh and run side by side, so they do their rounds inside `kep
 refusals in the table and has the functions take turns there too.
 
 `dashboard.py --check` runs beside that dashboard: it goes by the same file and never writes it (`go_by`), and what
-a refusal read there keeps from being asked raises `Waiting`, which is no failure (#525). A trial dashboard is given
-a copy of the file.
+a refusal read there keeps from being asked raises `Waiting`, which is no failure (#525). A trial dashboard without
+--data-dir is given a copy of the file.
 
 Standard library only.
 """

@@ -6,7 +6,8 @@ with buttons that start a preset on every WiiM streamer in the house, in sync.
     python3 dashboard.py --check    print one round of now-playing data and exit
     python3 dashboard.py --trial    isolated local copy on a free port (safe alongside the real one)
 
-Both leave a site alone while the running dashboard is waiting out its refusal, and neither writes its list.
+Both leave a site alone while the running dashboard is waiting out its refusal, and neither writes its list
+(a trial given a --data-dir goes by that folder's list instead).
 
 The address is http://onair.local for anything on the same Wi-Fi: the name is announced by
 Bonjour while the dashboard runs and follows this computer if its address changes.
@@ -1369,7 +1370,7 @@ def check() -> int:
     errors = {health["slot"]: health.get("error", "") for health in CACHE.health()}
     for row in rows:
         ok = row.get("note") != "Feed unavailable"
-        waiting = "" if ok else guest.waiting(errors.get(row["slot"], ""))
+        waiting = guest.waiting(errors.get(row["slot"], ""))       # also where its stream stands in for the feed
         failures += not (ok or waiting)
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         clock = lambda seconds: f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
@@ -1377,7 +1378,7 @@ def check() -> int:
         if row.get("started"):
             timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
         if waiting:
-            text = f"waiting: {waiting}"
+            text = f"waiting: {waiting}" + (f"   (its stream: {text})" if ok else "")
         mark = "-- " if waiting else "ok " if ok else "ERR"
         print(f"{mark} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
     print()

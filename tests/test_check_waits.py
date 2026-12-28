@@ -24,6 +24,7 @@ SPINITRON = "spinitron.com"
 # Spinitron's page for the song and its calendar for the schedule; and its page alone.
 KALX = next(st for st in STATIONS if st.feed_arg == "KALX")
 KXLU = next(st for st in STATIONS if st.feed_arg == "KXLU")
+WMSE = next(st for st in STATIONS if st.feed_arg == "WMSE")     # its stream's titles are read beside its page
 KEPT = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "REFUSALS_PATH", "BACKUPS", "SAVED", "YOUTUBE")
 
 
@@ -54,7 +55,7 @@ class Base(unittest.TestCase):
 
 
 class CheckTests(Base):
-    def check(self, *stations, refuse: bool = False):
+    def check(self, *stations, refuse: bool = False, stream: dict | None = None):
         """Run `--check` for `stations` with no network. (exit code, what was printed, what was asked)"""
         asked = []
 
@@ -69,7 +70,7 @@ class CheckTests(Base):
                        list(stations), guide=dashboard.schedule.Guide(list(stations)))),
                    mock.patch.object(dashboard.logos, "notes", return_value=[]),
                    mock.patch.object(nowplaying.urllib.request, "urlopen", open_url),
-                   mock.patch.object(nowplaying, "read_icy_title", return_value=""))
+                   mock.patch.object(nowplaying, "stream_song", return_value=stream or {}))
         for patcher in patches:
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -94,6 +95,14 @@ class CheckTests(Base):
         self.write({SPINITRON: refusal()})
         code, printed, asked = self.check(KALX)
         self.assertEqual((code, asked), (0, []), printed)
+
+    def test_a_feed_that_its_stream_stands_in_for_is_waiting_too(self):
+        self.write({SPINITRON: refusal()})
+        code, printed, asked = self.check(WMSE, stream={"title": "A Song", "artist": "A Band"})
+        self.assertEqual([url for url in asked if SPINITRON in url], [])
+        line = next(line for line in printed.splitlines() if "WMSE" in line)
+        self.assertTrue(line.startswith("--  14 WMSE 91.7        waiting: spinitron.com refused us (429)"), line)
+        self.assertIn("(its stream: A Band / A Song)", line)
 
     def test_the_slower_pace_counts_by_the_page(self):
         over = {SPINITRON: refusal(ago=3600)}                   # the wait is over, the slower pace is not
