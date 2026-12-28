@@ -6,11 +6,13 @@ import type { Cover } from './cover';
 
 /** On its way up; the strips of tape go on as it lands (cover.css). */
 const FLY_MS = 460;
-/** The tape comes off first (--tape-off), then it goes home. */
-const OFF_MS = 130;
+/** The tape comes off first (--dur-tape-off), then it goes home. */
+export const OFF_MS = 130;
 const HOME_MS = 340;
-/** Half of --tape-on (cover.css): from here on a strip is as good as on. */
-const STUCK_MS = 80;
+/** Half of --dur-tape-on: from here on a strip is as good as on. */
+export const STUCK_MS = 80;
+/** When the first strip goes on, where it says nothing else (cover.css), in s. */
+export const LATE_S = 0.4;
 /** Everything, from the tap to the cover being back in the box. */
 export const GONE_MS = OFF_MS + HOME_MS;
 /** A picture that is slow to decode a second time does not hold up the answer to a tap. */
@@ -133,7 +135,8 @@ export function Tape({
       // A strip that is not on yet does not come off.
       const since = performance.now() - left.current;
       for (const strip of el.querySelectorAll<HTMLElement>('.tape')) {
-        const late = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--late')) || 0.4;
+        const late =
+          Number.parseFloat(getComputedStyle(strip).getPropertyValue('--late')) || LATE_S;
         if (since < late * 1000 + STUCK_MS) strip.style.visibility = 'hidden';
       }
       // The box is under the dial while another station is tuned: then it falls, and lands on nothing.

@@ -88,7 +88,7 @@
 
 /* Lock: a jolt, every letter jumps, the glow spills and the rays burst. */
 .light[data-still="false"][data-tune="locking"] .light-sign {
-  animation: tune-lock-jolt 0.6s linear both;
+  animation: tune-lock-jolt var(--dur-lock) linear both;
 }
 
 .light[data-still="false"][data-tune="locking"] .light-letters > span:nth-child(n) {
@@ -96,11 +96,11 @@
 }
 
 .light[data-still="false"][data-tune="locking"] .tune-spill {
-  animation: tune-burst 0.6s ease-out both;
+  animation: tune-burst var(--dur-lock) ease-out both;
 }
 
 .light[data-still="false"][data-tune="locking"] .tune-rays {
-  animation: tune-rays 0.6s ease-out both;
+  animation: tune-rays var(--dur-lock) ease-out both;
 }
 
 /* Too long: the sign stays half warm and still. */
@@ -573,15 +573,15 @@
 
 /* The needle leaves the old station, leans into its run, swings past and settles. */
 .tune[data-still="false"] .tune-run {
-  animation: tune-needle 1.2s linear both;
+  animation: tune-needle var(--dur-needle) linear both;
 }
 
 /* Still waiting: it hunts a little, because this is live. Once it has landed it goes on until the
    card is gone, and after the longest it stops where it is: it never springs upright. */
 .tune[data-still="false"] .tune-needle {
   animation:
-    tune-lean 1.2s linear both,
-    tune-hunt 1.6s ease-in-out 1.2s infinite;
+    tune-lean var(--dur-needle) linear both,
+    tune-hunt 1.6s ease-in-out var(--dur-needle) infinite;
 }
 
 .tune[data-still="false"][data-phase="waiting"] .tune-needle {
@@ -609,8 +609,8 @@
 
 .tune[data-still="false"][data-phase="failing"] .tune-needle {
   animation:
-    tune-lean 1.2s linear both,
-    tune-hunt 1.6s ease-in-out 1.2s infinite,
+    tune-lean var(--dur-needle) linear both,
+    tune-hunt 1.6s ease-in-out var(--dur-needle) infinite,
     tune-fall 0.15s ease-in both;
 }
 
@@ -620,7 +620,7 @@
 }
 
 .tune[data-still="false"][data-phase="locking"] .tune-card {
-  animation: tune-gone 0.6s linear both;
+  animation: tune-gone var(--dur-lock) linear both;
 }
 
 .tune-wash {
@@ -629,7 +629,7 @@
   z-index: 3;
   background: repeating-linear-gradient(115deg, var(--st-lip) 0 16px, var(--st-wash) 16px 32px);
   opacity: 0.9;
-  animation: tune-wash 0.6s ease-in-out both;
+  animation: tune-wash var(--dur-lock) ease-in-out both;
 }
 
 .strip[data-tune="locking"] {
@@ -637,11 +637,11 @@
 }
 
 .strip[data-tune="locking"] .strip-main {
-  animation: tune-cin 0.6s ease-out both;
+  animation: tune-cin var(--dur-lock) ease-out both;
 }
 
 .strip[data-tune="locking"] .strip-bar > i {
-  animation: tune-fill 0.6s ease-out both;
+  animation: tune-fill var(--dur-lock) ease-out both;
 }
 
 /*
@@ -656,12 +656,12 @@
 .strip .tune[data-still="true"]:is([data-phase="locking"], [data-phase="failing"]) .tune-card {
   animation-name: tune-out;
   /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
-  animation-duration: 0.6s !important;
+  animation-duration: var(--dur-lock) !important;
 }
 
 .strip .tune[data-still="true"][data-phase="failing"] .tune-card {
   /* biome-ignore lint/complexity/noImportantStyles: a cross-fade must outlive motion.css */
-  animation-duration: 0.25s !important;
+  animation-duration: var(--dur-fail) !important;
 }
 
 @keyframes tune-in {
@@ -697,6 +697,7 @@
   0%,
   7% {
     transform: translateX(var(--from));
+    /* RUN_CURVE in TuningSweep.tsx. (Written out: Chrome reads no var() for a curve in here.) */
     animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
   }
   55% {

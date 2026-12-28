@@ -458,7 +458,7 @@
 }
 
 .toast[data-leaving] {
-  animation: toastOut 0.15s ease-in both;
+  animation: toastOut var(--dur-toast-out) ease-in both;
 }
 
 /* A warning is cream; a failure is ink, like any other word. The words say which. */

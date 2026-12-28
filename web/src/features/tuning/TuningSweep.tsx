@@ -10,8 +10,10 @@ import { deviceWord, type StationRow } from '../../api';
 import { stationStyle } from '../../theme';
 import { useTunedOnAir } from './useTuning';
 
-/** How long the needle takes to get there and settle. No longer than the shortest tuning. */
-const NEEDLE_S = 1.2;
+/** How long the needle takes to get there and settle (--dur-needle). No longer than the shortest tuning. */
+export const NEEDLE_S = 1.2;
+/** The curve of the first run (tune-needle in tuning.css). `timeAt` counts on its ends lying flat: 0 and 1. */
+export const RUN_CURVE = [0.5, 0, 0.3, 1] as const;
 
 /** The FM band the dial shows, in MHz, and the numbers printed under it. */
 export const DIAL_LOW = 88;
@@ -72,14 +74,15 @@ export function overshoot(from: number, to: number): number {
 function timeAt(part: number): number {
   let lo = 0;
   let hi = 1;
-  // The run is cubic-bezier(.5, 0, .3, 1): find the curve's parameter for this distance.
+  const [x1, , x2] = RUN_CURVE;
+  // Find the curve's parameter for this distance.
   for (let k = 0; k < 20; k++) {
     const s = (lo + hi) / 2;
     if (3 * (1 - s) * s * s + s * s * s < part) lo = s;
     else hi = s;
   }
   const s = (lo + hi) / 2;
-  return 3 * (1 - s) * (1 - s) * s * 0.5 + 3 * (1 - s) * s * s * 0.3 + s * s * s;
+  return 3 * (1 - s) * (1 - s) * s * x1 + 3 * (1 - s) * s * s * x2 + s * s * s;
 }
 
 /** Where the needle is at this moment, in percent of the dial, and how far it leans. */
