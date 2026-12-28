@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v213 (28 Dec 2026): The screensaver lets the phone sleep when nothing plays
+
+- Changed: with nothing playing for 10 minutes, the screensaver no longer keeps the screen awake. While something plays the screen stays lit, and it is kept awake again when the sound comes back (#469).
+
 ## v212 (28 Dec 2026): Spinitron is asked less often once it has refused us
 
 - Changed: after Spinitron says "too many requests", KXLU, WMSE and KALX are each asked about every 3 minutes
