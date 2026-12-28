@@ -106,6 +106,17 @@ class OnTheLine(unittest.TestCase):
         self.assertAlmostEqual(row["live_at"], due + 50, delta=15)
         self.assertLess(row["live_at"], self.at)
 
+    def test_a_song_due_beyond_the_longest_wait_is_still_waited_for(self):
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.songs_named_early(3, late=90)
+        due = self.at + 80 + 90                                     # more than AHEAD_MOST from the first look
+        feed = song(4, started=due - 90 + st.trait("starts_behind"), duration=240)
+        for _ in range(4):
+            row = self.look(st, feed, song(3))
+            self.assertEqual(row["before"]["title"], song(3)["title"])
+            self.assertGreater(row["live_at"], due - 30)
+
     def test_a_title_that_was_stuck_and_gives_way_teaches_nothing(self):
         st = named("WYEP")
         for n in (0, 1):

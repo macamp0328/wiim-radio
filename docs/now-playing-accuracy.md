@@ -308,11 +308,13 @@ The card added the one measured `delay` of 88 s to all of them. It also stopped 
 | 28 Dec, 11:20 AM to 1:30 PM | 68% | 93% |
 | 24 Dec, two recordings of 25 and 35 minutes | 95%, 93% | 95%, 95% |
 | 25 Dec, 7:16 to 7:59 AM, with the false songs | 91% | 91% |
-| 28 Dec, with the stream's title made to stand still from 10:12, 10:30 or 10:45 | 58%, 57%, 55% | 61%, 70%, 72% |
+| 28 Dec to 1 PM, with the stream's title made to stand still from 10:12, 10:30 or 10:45 | 52%, 51%, 49% | 54%, 57%, 56% |
 
 A replay is kinder than life: it sees the feed once a minute, so the card before the change went over later in it than on the site. What the change is worth has to be seen on the live cards.
 
 **Its two parts.** Waiting longer than 90 s without learning gave 3 points on the first two hours, learning alone gave 17, and both together no more than learning. So only the learning was kept.
+
+With the title stuck the gain is in the first hour, for which what was learnt counts; after that only the measured `delay` is left.
 
 **It must not learn from a mistake.** Nothing was learnt from the false songs of 25 Dec, nor on the afternoon of 24 Dec when the title was stuck; there the card differs from before for 1.4% of the time, one song just after a start. The Current, the other station this can touch, had its gap where it was measured: 93% before and after over two hours on 28 Dec, and within half a point in three recordings of 24 Dec.
 
