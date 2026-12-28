@@ -489,3 +489,17 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798441822, "show": "", "seconds": 8, "right": 0}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798439441, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798439432, "seconds": 2389, "right": 2389}
+{"station": "The Current", "kind": "song", "at": 1798449550, "show": "The Current Music with Chaz Kangas", "seconds": 230, "right": 230}
+{"station": "The Current", "kind": "song", "at": 1798449843, "show": "The Current Music with Chaz Kangas", "seconds": 210, "right": 182, "counted": true, "stream": -10, "source": 27, "gap": 57, "card": 26, "timed": -21}
+{"station": "The Current", "kind": "song", "at": 1798450053, "show": "The Current Music with Chaz Kangas", "seconds": 200, "right": 142, "counted": true, "stream": -10, "source": -24, "gap": 57, "card": 36, "timed": 10}
+{"station": "The Current", "kind": "song", "at": 1798450254, "show": "The Current Music with Chaz Kangas", "seconds": 149, "right": 149, "counted": true, "stream": -10, "source": 16, "gap": 59, "card": -21, "timed": -11}
+{"station": "The Current", "kind": "song", "at": 1798450403, "show": "The Current Music with Chaz Kangas", "seconds": 170, "right": 162, "counted": true, "stream": -10, "source": 26, "gap": 57, "card": 6, "timed": -10}
+{"station": "The Current", "kind": "song", "at": 1798450612, "show": "The Current Music with Chaz Kangas", "seconds": 166, "right": 146, "counted": true, "stream": -10, "source": -22, "gap": 58, "card": 17, "timed": -22}
+{"station": "The Current", "kind": "song", "at": 1798450778, "show": "The Current Music with Chaz Kangas", "seconds": 161, "right": 128, "counted": true, "stream": -10, "source": 51, "gap": 60, "card": 30, "timed": 4}
+{"station": "The Current", "kind": "song", "at": 1798450943, "show": "The Current Music with Chaz Kangas", "seconds": 210, "right": 202, "counted": true, "stream": -10, "source": 47, "gap": 58, "card": 6, "timed": -11}
+{"station": "The Current", "kind": "song", "at": 1798451153, "show": "The Current Music with Chaz Kangas", "seconds": 181, "right": 142, "counted": true, "stream": -10, "source": -3, "gap": 57, "card": 36, "timed": 3}
+{"station": "The Current", "kind": "song", "at": 1798451388, "show": "The Current Music with Chaz Kangas", "seconds": 310, "right": 286, "counted": true, "stream": -10, "source": 2, "gap": 59, "card": 21}
+{"station": "The Current", "kind": "song", "at": 1798451698, "show": "The Current Music with Chaz Kangas", "seconds": 167, "right": 144, "counted": true, "stream": -10, "source": 11, "gap": 57, "card": 10, "timed": -15}
+{"station": "The Current", "kind": "song", "at": 1798451865, "show": "The Current Music with Chaz Kangas", "seconds": 83, "right": 83}
+{"station": "The Current", "kind": "ahead", "at": 1798449558, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798449549, "seconds": 2389, "right": 2389}
