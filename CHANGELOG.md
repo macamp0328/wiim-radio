@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v219 (28 Dec 2026): Stopping the scrolling keys only stops them
+
+- Fixed: a finger put down to stop the station keys while they scroll no longer counts as a hold or
+  a tap, so it cannot open Last 10 or change the station (#506). This covers small keys, and the
+  plain list under "reduce motion". Holding a still key opens Last 10 as before.
+
 ## v218 (28 Dec 2026): The status screen says when a site refused us
 
 - Changed: where a feed says a site refused us, it now also says when that was ("14 min ago"), not only how
