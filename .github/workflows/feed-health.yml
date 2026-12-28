@@ -60,9 +60,11 @@ jobs:
           elif [ -n "$OPEN_ISSUE" ]; then
             DONE="All station feeds and schedules are healthy again."
             # "--" marks a schedule that a site's browser check kept from this machine (dashboard.py --check).
+            # Name them: a broken one among them was not checked again. Indented, as above, since they hold outside text.
             if grep -q "^-- " feed_check.txt; then
-              DONE=$(printf 'No station feed or programme schedule failed. Some schedules could not be looked at from here (a browser check); the run has their lines.\n\nRun: %s/actions/runs/%s' \
-                "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+              UNSEEN=$(tr '\r' '\n' < feed_check.txt | grep "^-- " | sed 's/^/    /')
+              DONE=$(printf 'Nothing failed. These schedules could not be looked at from here (a browser check), so they were not checked:\n\n%s\n\nRun: %s/actions/runs/%s' \
+                "$UNSEEN" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
             fi
             gh issue close "$OPEN_ISSUE" --comment "$DONE"
           fi
