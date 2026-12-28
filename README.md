@@ -111,7 +111,8 @@ The front is a deck, like a portable radio:
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
   rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
-  finger put down to stop a turning dial only stops it, however long it stays. This phone or
+  finger put down to stop a turning dial only stops it, however long it stays, and so does one put
+  down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
