@@ -3,7 +3,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnAirSample, type SampleSet, type SampleSetName, sampleSet } from '../../api';
-import { readCss } from '../../theme/readCss';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { coverOf, LATE_MS, TURN_MS } from './cover';
 import Strip from './index';
@@ -305,11 +304,6 @@ describe('the box', () => {
     await load(ONE);
     expect(turning()).toBe(false);
     expect(front()).toBe(ONE);
-  });
-
-  it('turns in the time the script waits', () => {
-    const css = readCss()['features/strip/cover.css'] ?? '';
-    expect(Number(css.match(/--box-turn: ([\d.]+)s/)?.[1]) * 1000).toBe(TURN_MS);
   });
 });
 

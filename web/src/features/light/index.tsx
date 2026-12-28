@@ -20,7 +20,7 @@ export interface LightProps {
 }
 
 /** `--dur-out`, and what the tuning-in keyframes move. */
-const OUT_MS = 700;
+export const OUT_MS = 700;
 const WARMING = {
   '.light-tube': ['opacity'],
   '.light-letters > span': ['color', 'transform'],

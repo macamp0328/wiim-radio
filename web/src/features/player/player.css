@@ -39,7 +39,7 @@
 }
 
 .player-gone[data-leaving] {
-  animation: player-sink 0.15s ease-in both;
+  animation: player-sink var(--dur-sink) ease-in both;
 }
 
 /* A phone on its side: the layer is the whole window there, so the sheet keeps to the tray's half,
