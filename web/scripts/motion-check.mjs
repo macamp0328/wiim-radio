@@ -1002,6 +1002,26 @@ const SCENES = {
     },
   ),
 
+  // #275: a face that changes places goes there from where it was, and none is gone in one frame.
+  'round the back, a face that comes to the middle jumps nowhere, nor do the two it sends aside':
+    async (size) => {
+      const tab = await open(size);
+      await tab.evaluate(`location.hash = '#/knobs'`);
+      await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+      await wait(900);
+      const faces = await tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face')].map((f) => '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]')`,
+      );
+      // The one on the right comes to the middle, so all three change places.
+      const right = await tab.evaluate(
+        `document.querySelector('.knobs-face[data-spot="right"]').getAttribute('aria-label')`,
+      );
+      await watch(tab, ...faces);
+      await click(tab, `.knobs-face[aria-label="${right}"]`);
+      await wait(450);
+      clean(await frames(tab), 'a face to the middle', ...faces);
+    },
+
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
