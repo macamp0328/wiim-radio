@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v207 (28 Dec 2026): The daily check no longer fails on a site's browser check
+
+- Fixed: when a station's site shows GitHub's machine a "One moment, please..." page, the daily feed check says it could not look from there instead of failing. A new layout, an empty page or an error still fails, and your dashboards still report a guide as failing if they get that page themselves (#490).
+
 ## v206 (28 Dec 2026): Stopping the spinning dial only stops it
 
 - Fixed: with bigger keys, a finger put down to stop the dial while it turns is never a hold, so it
