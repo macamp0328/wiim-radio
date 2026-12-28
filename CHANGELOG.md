@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v218 (28 Dec 2026): The status screen says when a site refused us
+
+- Changed: where a feed says a site refused us, it now also says when that was ("14 min ago"), not only how
+  long is left, so that an old refusal does not look like it was caused by an update (#496).
+
 ## v217 (28 Dec 2026): WYEP's songs no longer turn over a minute early
 
 - Fixed: during WYEP's live shows its own song list runs one to three minutes ahead of the sound, more and more as the day goes on, and the card named the next song too soon. The card now learns how far ahead the list is from its last three songs (#273).
