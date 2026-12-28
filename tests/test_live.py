@@ -80,6 +80,10 @@ class RoundTests(unittest.TestCase):
                          {"slot": KEXP.slot, "name": KEXP.name, "state": "waiting", "said": ""})
         row = live.station_row(KEXP, None, {}, NOW)
         self.assertEqual((row["slot"], row["stale"], row["url"]), (KEXP.slot, False, KEXP.url))
+        # one that has only been passed up, as a slowed site's page is just after a restart, is waiting still
+        passed = nowplaying.guest.NotYet("spinitron.com", "KXLU")
+        entry = live.settle(None, NOW, {}, {}, passed)
+        self.assertEqual(live.health_row(KEXP, entry, live.settle_health(None, NOW, error=passed))["state"], "waiting")
 
     def test_settling_changes_nothing_it_was_handed(self):
         entry = live.settle(None, NOW, {"title": "A"}, {"title": "A"})
