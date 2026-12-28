@@ -133,8 +133,10 @@ no sound the page closes itself after 30 minutes, or after 5 if no phone ever sp
 
 **Old TVs** (#482). A second generation Chromecast has Chrome 90, which cannot draw the screensaver. The page asks the browser what
 it can do (`features/screensaver/needs.ts`, never its version) and, when something is missing, draws `PlainCard.tsx`: station, song
-and cover, still but for the burn-in steps. The same card takes over when drawing the screensaver fails on any TV. So `PlainCard.tsx`,
-`plain.css`, and everything the TV's page runs before the choice may use only what Chrome 90 has, and `--mode tv` builds for Chrome 90.
+and cover, still but for the burn-in steps. The same card takes over when drawing the screensaver fails on any TV. So everything the
+TV's page runs, except drawing the screensaver, may use only what Chrome 90 has: `PlainCard.tsx` and `plain.css`, and also the store,
+`desk.ts`, the speaker and `stream.ts`, which an old TV runs all along. `--mode tv` builds for Chrome 90, which rewrites newer syntax
+but adds no missing method such as `.at()`, and the card's fallback does not catch an error from a timer or a promise.
 The diary (`python3 -m tools.cast_trail <address>`) says which of the two a TV got and why. The bench cannot show the card (it is sized
 by the whole window): look at it in a hosted build, at 1280x720.
 
