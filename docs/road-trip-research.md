@@ -1,6 +1,6 @@
 # Road trip: where true roads, scenery and station reach come from (#437)
 
-Research only, 28 Dec 2026. Nothing is built. Every source named here was opened that day; sizes were measured from the files themselves.
+Research only, 28 Dec 2026. Nothing is built. Every source used here was opened that day; sizes were measured from the files themselves.
 
 ## The short answer
 
