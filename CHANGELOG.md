@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v221 (28 Dec 2026): A cast no longer stutters on some local stations
+
+- Fixed: casting a local station that comes through StreamTheWorld to a newer TV made it drop out again and again, or stay silent for 12 seconds. The TV now gets the whole stream on one line, as it does for other stations (#495).
+
 ## v220 (28 Dec 2026): The public site's build is tried before a merge
 
 - Changed: the checks now build the public site's page too, into a throwaway folder, so a change that would only have failed while the site was being put up fails on the pull request instead (#500).
