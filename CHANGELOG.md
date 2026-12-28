@@ -11,6 +11,32 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v209 (28 Dec 2026): Casting to an older Chromecast shows the station and song
+
+- Fixed: on an older TV, such as a second generation Chromecast, a cast played its sound and the screen stayed empty. It now shows a plain card with the station, the song and the cover (#482).
+- New: if drawing the screen fails on any TV, the same card takes its place and the sound goes on.
+
+## v208 (28 Dec 2026): Last 10 turns all the way over
+
+- Changed: turning the paper of Last 10 over, to a station's story or back, now shows the old side
+  turning away before the new one turns in, in the same time as before (#471). Turned back in the
+  middle, it goes back from where it is.
+
+## v207 (28 Dec 2026): The daily check no longer fails on a site's browser check
+
+- Fixed: when a station's site shows GitHub's machine a "One moment, please..." page, the daily feed check says it could not look from there instead of failing. A new layout, an empty page or an error still fails, and your dashboards still report a guide as failing if they get that page themselves (#490).
+
+## v206 (28 Dec 2026): Stopping the spinning dial only stops it
+
+- Fixed: with bigger keys, a finger put down to stop the dial while it turns is never a hold, so it
+  cannot open the Last 10 of a key nobody chose, and the dial no longer jumps to a station under
+  the finger (#470). Holding a still key opens Last 10 as before.
+
+## v205 (28 Dec 2026): WNXP's host messages are no longer shown as songs
+
+- Fixed: a message from a host in WNXP's stream, such as "Celia - Back to encore broadcast of TS", is no longer shown as a song, kept in the last 10 or offered to save or share. The key shows the programme instead (#475).
+- A real song by an artist who shares a host's name ("AaRON", "Jude") still shows: Apple is asked whether such a song exists. On the public site this starts within six hours of the update, when the schedule is next read.
+
 ## v204 (26 Dec 2026): Opening clips counted for The Drop
 
 - Changed: The Drop 104.7 is now recorded as showing no opening clip or advert to a new listener, counted on 26 December over five rounds (#451). Nothing plays differently.

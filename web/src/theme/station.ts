@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Look } from '../api';
+import { oklch } from './contrast';
 
 /**
  * What a station says about its own look: the `hue` (0 to 360) and `lightness` (0 to 1) that
@@ -118,4 +119,15 @@ export function stationStyle(look: StationLook | null | undefined): CSSPropertie
     '--st-sign': c.sign,
     '--st-wash': c.wash,
   } as CSSProperties;
+}
+
+/**
+ * A station's key face as one flat colour in words any browser knows, for the card on a TV too old to
+ * read oklch() (#482).
+ */
+export function plainColour(look: StationLook | null | undefined): string | undefined {
+  if (!look) return undefined;
+  if (look.white) return '#fff';
+  const [r, g, b] = oklch(0.85, 0.13, hueOf(look.hue)).map((v) => Math.round(v * 255));
+  return `rgb(${r}, ${g}, ${b})`;
 }

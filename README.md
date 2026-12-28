@@ -87,16 +87,16 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
-- **Little figures**: a gang of small stick creatures with big heads lives on the deck. One wears headphones: they go to whatever starts playing, and now and then (at
-  most once a day, a few seconds after you arrive) jump on a station this device has never played and
-  point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip
-  and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
-  minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
-  and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
-  or lie down and nothing moves. Scroll the stations and they ride along on their keys, arms up; one that is carried out
-  of sight pops up on a key you can see. When you hold a station key they duck behind their ledges to make room for its
-  last songs, and pop up again near where they were. With "reduce motion" on they never move, and they are not there with bigger
-  keys or on a phone on its side. **Little figures**, in More, turns them off.
+- **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
+  and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
+  arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys
+  and waves, one sits on the strip with its legs over the edge, one only peeks over it, one with headphones dances on the
+  key of the station that plays, and now and then there is a cartwheel. At most once a day the one with headphones jumps
+  on a station this device has never played and points at it. Tapping one with headphones makes it jump and wave; it
+  never tunes, and a press on a key is what does. When the station changes, whoever is there turns to it. Scroll the
+  stations and it rides along on its key, arms up; hold a key and it ducks to make room for the last songs. With "reduce
+  motion" on it only stands or sits there, and none come with bigger keys or on a phone on its side. **Little figures**,
+  in More, turns them off, and turned on again one comes to say hello.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
@@ -106,7 +106,8 @@ The front is a deck, like a portable radio:
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
-  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
+  finger put down to stop a turning dial only stops it, however long it stays. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -134,7 +135,8 @@ touch while something is playing. A phone does not.
 
 On the public site, **Cast to a TV** in More puts the screensaver and the sound on a TV with Google Cast, and the
 phone stays the remote; tap it again to let go of the TV. It is being tried out: until it is published with
-Google, only the TVs registered for it can be chosen.
+Google, only the TVs registered for it can be chosen. A TV whose browser is too old to draw the
+screensaver (a second generation Chromecast is one) shows a plain card instead: station, song and cover.
 
 On the public site, a small number by a station on the map and on the screensaver says how many are
 listening to it, as the number on its key does. Nobody listening is no number, and at home there
@@ -385,6 +387,10 @@ from how the stations report:
 
 - A music station's list holds songs only. Talk segments and DJ names between songs are logged
   but not shown. WUNC plays no songs, so its list shows programmes instead.
+- WNXP's hosts sometimes put a message in its stream where a song goes ("Celia - Back to encore
+  broadcast of TS"). A line signed with a host's first or whole name is taken for such a message
+  and is not shown as a song, unless Apple knows a song of that title by an artist of that name.
+  The hosts are the ones the station's schedule links to a page of their own.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
 - A station that falls behind with its own playlist lists the last song it reported, at that
@@ -680,6 +686,12 @@ Those read from web pages are fragile in the same way as the scraped now-playing
 a site is redesigned that station's row in the guide says there is no schedule, the strip loses
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
+
+Some sites now and then ask a machine to show that it is a browser ("One moment, please...") before
+they send their page. On Air does not try to get past that. A dashboard that gets such a page
+reports the guide as failing, but `dashboard.py --check`, the daily check on GitHub included, marks
+it `--`, says that it could not look from there, and does not fail: the site may well answer
+everyone else.
 
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
 nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide

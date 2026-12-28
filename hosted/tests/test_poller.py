@@ -12,6 +12,7 @@ from hosted import poller, store
 from onair import art, guest, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
+from onair.traits import YES, Seen
 
 NOW = 1_800_000_000
 
@@ -513,6 +514,23 @@ class Rounds(unittest.TestCase):
             self.round()
         self.assertEqual((self.titles(), self.store.station("One FM")["on"]), (["Puppet"], {}))
         self.assertIn("bad item", self.out.getvalue())
+
+
+class HostNotes(Rounds):
+    def test_a_host_s_message_is_no_song_in_the_log_or_on_the_card(self):
+        self.one = Station(1, "One FM", "City", "tag", "q", "https://example.org/1", "icy",
+                           traits={"guide": "wnxp", "host_notes": Seen(YES, "2026-12-28"), "feed_zone": "America/New_York"})
+        self.store.put_guide("One FM", {"shows": [{"start": NOW - 600, "end": NOW + 3000, "title": "Thematic Static"}],
+                                        "tried": NOW, "good": NOW, "error": "", "hosts": ["Celia Gregory"]})
+        nowplaying._HOST_NOTES.clear()
+        with mock.patch.object(nowplaying, "http_json", return_value={"results": []}):
+            self.says["One FM"] = song("Puppet")
+            self.round()
+            self.says["One FM"] = {"artist": "Celia", "title": "Back to encore broadcast of TS"}
+            self.again({"One FM": {"artist": "Celia", "title": "This is an old show"}})
+        self.assertEqual(self.titles(), ["Puppet"])
+        card = self.entry()["info"]
+        self.assertEqual((card["title"], card["kind"]), ("Thematic Static", PROGRAMME))
 
 
 class Badges(Rounds.__bases__[0]):
