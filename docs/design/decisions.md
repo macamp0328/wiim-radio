@@ -690,6 +690,17 @@ The same page, where there is no house.
   shows. A tap leaves them standing, too, and goes down with them. They still duck when a key is held, for its paper,
   under a taped cover, and when the deck itself changes shape.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
+- **Then far fewer** (Miles, 28 Dec 2026): "We need to reduce the occorance of the little guys. We added way too much. They
+  should be special and rare." And on how they look: "I want it to look like a great video game level. The shadows and
+  placements are just off a bit". That replaces the gang, the things it did together and the 30 to 120 seconds above.
+  Built that way, the numbers being the session's and his to change: one at a time, for less than half a minute; the
+  first 60 to 150 seconds after the page opens, the next 6 to 15 minutes after that, also when the page is opened again
+  in between; nobody while nothing plays, and nobody on the bottom keys or behind the station keys, where only a chin
+  showed. Still true from before: at most one question a day, riding along with a scroll, ducking for the paper, the
+  small tap box of the one with headphones, and the switch in More, which now brings one at once when it is turned on.
+- Where they stand, the same day: on the lit face of a ledge and not on its outline, no taller than the room under the
+  words of the key above, never right under the key that is down (there is no room), and seated only between the cover and
+  the plate on the strip. A shadow belongs to the ledge, not to the figure.
 
 ## 20. Your local NPR station (#38)
 

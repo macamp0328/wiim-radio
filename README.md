@@ -88,16 +88,16 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
-- **Little figures**: a gang of small stick creatures with big heads lives on the deck. One wears headphones: they go to whatever starts playing, and now and then (at
-  most once a day, a few seconds after you arrive) jump on a station this device has never played and
-  point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip
-  and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
-  minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
-  and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
-  or lie down and nothing moves. Scroll the stations and they ride along on their keys, arms up; one that is carried out
-  of sight pops up on a key you can see. When you hold a station key they duck behind their ledges to make room for its
-  last songs, and pop up again near where they were. With "reduce motion" on they never move, and they are not there with bigger
-  keys or on a phone on its side. **Little figures**, in More, turns them off.
+- **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
+  and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
+  arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys
+  and waves, one sits on the strip with its legs over the edge, one only peeks over it, one with headphones dances on the
+  key of the station that plays, and now and then there is a cartwheel. At most once a day the one with headphones jumps
+  on a station this device has never played and points at it. Tapping one with headphones makes it jump and wave; it
+  never tunes, and a press on a key is what does. When the station changes, whoever is there turns to it. Scroll the
+  stations and it rides along on its key, arms up; hold a key and it ducks to make room for the last songs. With "reduce
+  motion" on it only stands or sits there, and none come with bigger keys or on a phone on its side. **Little figures**,
+  in More, turns them off, and turned on again one comes to say hello.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
