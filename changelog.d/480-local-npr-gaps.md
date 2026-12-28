@@ -4,4 +4,5 @@
   state's public radio: MPB Think Radio, Prairie Public, and WBGO, the jazz station in Newark
   (#480).
 - Changed: Georgia's key plays GPB, the statewide network, in place of WABE, and at a much higher
-  quality. Wisconsin's plays WPR News in place of WUWM, also at a higher quality.
+  quality. Wisconsin's plays WPR News, its statewide network, in place of WUWM, at about the same
+  quality.
