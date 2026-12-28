@@ -757,8 +757,8 @@ def wmse_page(data) -> str:
     return f'<html><script type="application/json" data-wmse-schedule>{json.dumps(data)}</script></html>'
 
 
-def wnxp_event(title: str, first: str, last: str, linked: bool = True) -> str:
-    name = f'<a title="{title}" href="/x/" class="mptt-event-title">\n{title}\t</a>' if linked else title
+def wnxp_event(title: str, first: str, last: str, linked: bool = True, href: str = "/x/") -> str:
+    name = f'<a title="{title}" href="{href}" class="mptt-event-title">\n{title}\t</a>' if linked else title
     return (f'<li class="mptt-list-event" data-event-id="x"\n>\n{name}\t<p class="timeslot">\n'
             f'<time datetime="{first}" class="timeslot-start">a</time>\n<span class="timeslot-delimiter"> - </span>\n'
             f'<time datetime="{last}" class="timeslot-end">b</time>\n</p>\n</li>')
@@ -872,6 +872,19 @@ class WnxpTests(unittest.TestCase):
         self.assertEqual(slots[:3], [{"day": 0, "start": 0, "end": 360, "title": "Music Mix"},
                                      {"day": 0, "start": 420, "end": 660, "title": "Celia Gregory"},
                                      {"day": 0, "start": 1320, "end": 0, "title": "Music Mix"}])
+
+    def test_a_show_that_links_to_a_person_s_page_names_a_host_of_the_station(self):
+        day = "".join(wnxp_event(title, "07:00", "11:00", href=href) for title, href in
+                      (("Celia Gregory", "/people/celia-gregory/"), ("The Brunch", "/people/erica-schultz"),
+                       ("Thematic Static", "/thematicstatic/")))
+        page = "<html>" + "".join(f'<div class="mptt-column">\n<h3 class="mptt-column-title">{d}</h3>\n'
+                                  f'<ul class="mptt-events-list">{day}</ul></div>'
+                                  for d in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")) + "</html>"
+        self.assertEqual([slot.get("who") for slot in schedule.parse_wnxp(page)[:3]], ["Celia Gregory", "Erica Schultz", None])
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=page):
+            shows = schedule.fetch_wnxp(station("wnxp", "America/Chicago"), NOW)
+        self.assertEqual(shows.hosts, ["Celia Gregory", "Erica Schultz"])
+        self.assertFalse(any("host" in show or "who" in show for show in shows))     # no card names them by it
 
     def test_nashville_time_over_midnight_and_a_show_listed_twice(self):
         with mock.patch.object(schedule.nowplaying, "http_get", return_value=wnxp_page()):

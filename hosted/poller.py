@@ -172,6 +172,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
     song, or None where there is nothing to look for; and the item as it was kept, for a second look."""
     result, error = answer
     said, at = result if error is None else ({}, now)
+    said = _without_notes(guide, st, said)
     heard, sources = live.choose(st, previous.get("entry"), said, at, _guide_show(guide, st, at)) if error is None else ({}, None)
     info = heard
     on: dict = {}
@@ -243,6 +244,14 @@ def _guide_show(guide: Optional[schedule.Guide], st: Station, at: float) -> Opti
         return None
 
 
+def _without_notes(guide: Optional[schedule.Guide], st: Station, said: dict) -> dict:
+    try:
+        return live.without_host_notes(guide, st, said)
+    except Exception as e:
+        _fault(f"{st.name}: the programme guide went wrong", e)
+        return said
+
+
 def _is_news(st: Station, previous: dict, answer: Answer, guide: Optional[schedule.Guide] = None) -> bool:
     """Does a second look say anything that the first did not?"""
     result, error = answer
@@ -252,6 +261,7 @@ def _is_news(st: Station, previous: dict, answer: Answer, guide: Optional[schedu
     if entry.get("stale") or (previous.get("health") or {}).get("failing_since"):
         return True
     said, at = result
+    said = _without_notes(guide, st, said)
     heard, sources = live.choose(st, entry, said, at, _guide_show(guide, st, at))
     in_stream = lambda x: ((x or {}).get("stream") or {}).get("songs")
     if heard != entry.get("heard") or in_stream(sources) != in_stream(entry.get("sources")):
