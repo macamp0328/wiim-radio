@@ -124,8 +124,9 @@ Turning quiet stations up instead would clip WFMU, which already reaches full sc
 
 ## Where earlier figures differ
 
-`docs/station-research.md` ("Every stream, side by side") has one ten-minute sample of each, taken on 22 to
-24 December. Most agree within 1 dB. These do not:
+`docs/station-research.md` ("Every stream, side by side") has one sample of each, taken on 22 to 24 December:
+ten minutes long, except The Drop's, which was a short one, so it is weaker ground than the rest. Most agree
+within 1 dB. These do not:
 
 | Station | Earlier | Now (middle) |
 | --- | --- | --- |
