@@ -1002,11 +1002,59 @@ const SCENES = {
     },
   ),
 
+  // #275: a face that changes places goes there from where it was, and none is gone in one frame.
+  'round the back, a face that comes to the middle jumps nowhere, nor do the two it sends aside':
+    async (size) => {
+      const tab = await open(size);
+      await tab.evaluate(`location.hash = '#/knobs'`);
+      await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+      await wait(900);
+      const faces = await tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face')].map((f) => '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]')`,
+      );
+      // The one on the right comes to the middle, so all three change places.
+      const right = await tab.evaluate(
+        `document.querySelector('.knobs-face[data-spot="right"]').getAttribute('aria-label')`,
+      );
+      await watch(tab, ...faces);
+      await click(tab, `.knobs-face[aria-label="${right}"]`);
+      await wait(450);
+      clean(await frames(tab), 'a face to the middle', ...faces);
+    },
+
+  // Who is nearest changes with a turn: the ones who stay out must still go there, not pop up again.
+  'round the back, a turn of a knob that ranks the faces anew jumps none that stays': async (
+    size,
+  ) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/knobs'`);
+    await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+    await wait(900);
+    const out = () =>
+      tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face:not(.knobs-gone)')].map((f) => ({ part: '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]', spot: f.dataset.spot }))`,
+      );
+    let changed = 0;
+    for (let turn = 0; turn < 20 && changed < 3; turn++) {
+      const before = await out();
+      await watch(tab, ...before.map((f) => f.part));
+      await tab.evaluate(
+        `document.querySelectorAll('.knob-slider')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`,
+      );
+      await wait(450);
+      const after = await out();
+      const stayed = before.filter((f) => after.some((a) => a.part === f.part));
+      changed += stayed.filter((f) => after.find((a) => a.part === f.part).spot !== f.spot).length;
+      clean(await frames(tab), `turn ${turn + 1}`, ...stayed.map((f) => f.part));
+    }
+    same(changed >= 3, `only ${changed} faces changed places in 20 turns`);
+  },
+
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
     const before = await strewn(tab);
-    for (const name of ['more', 'guide', 'map', 'status', 'screensaver']) {
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs']) {
       await tab.evaluate(`location.hash = '#/${name}'`);
       await until(tab, name, `Boolean(document.querySelector('.screen'))`);
       await wait(700);
