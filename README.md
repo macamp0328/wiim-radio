@@ -136,7 +136,8 @@ touch while something is playing. A phone does not.
 
 On the public site, **Cast to a TV** in More puts the screensaver and the sound on a TV with Google Cast, and the
 phone stays the remote; tap it again to let go of the TV. It is being tried out: until it is published with
-Google, only the TVs registered for it can be chosen.
+Google, only the TVs registered for it can be chosen. A TV whose browser is too old to draw the
+screensaver (a second generation Chromecast is one) shows a plain card instead: station, song and cover.
 
 On the public site, a small number by a station on the map and on the screensaver says how many are
 listening to it, as the number on its key does. Nobody listening is no number, and at home there

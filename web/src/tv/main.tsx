@@ -3,6 +3,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient, createStore } from '../api';
+import { lacks } from '../features/screensaver/needs';
 import { deckFonts, warmHandwriting } from '../theme/fonts';
 import { watchPixelRatio } from '../theme/pixel';
 import '../theme/theme.css';
@@ -21,13 +22,30 @@ function start(root: HTMLElement): void {
     tabs: null,
     reloaded: true,
   });
-  const desk = createDesk({ store, link: createReceiverLink(), trail: audio.trail });
+  // What became of the screen, at the head of the diary (tools/cast_trail.py).
+  const screen: string[] = [];
+  const note = (what: string) => {
+    if (screen.length < 10)
+      screen.push(`${new Date().toISOString().slice(11, 23)} - screen ${what}`);
+  };
+  const missing = lacks();
+  if (missing.length) note(`plain card, this browser has no ${missing.join(', ')}`);
+  const desk = createDesk({
+    store,
+    link: createReceiverLink(),
+    trail: () => [...screen, ...audio.trail()],
+  });
   watchPixelRatio();
   warmHandwriting();
   void deckFonts().then(() =>
     createRoot(root).render(
       <StrictMode>
-        <Tv store={store} desk={desk} />
+        <Tv
+          store={store}
+          desk={desk}
+          plain={missing.length > 0}
+          onFault={(what) => note(`failed: ${what}`)}
+        />
       </StrictMode>,
     ),
   );

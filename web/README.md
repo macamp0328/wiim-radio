@@ -125,10 +125,22 @@ to the front page before Google is asked for anything. The Mac's build has no su
 | `splice.ts` | Finds the byte where the old line ended in what the new one brings. Nothing is encoded again |
 | `audio.ts` | For stations that forbid reading (WFMU, KALX): at the first sign of a stream running dry it starts a silent spare, which takes over, with a small hop |
 | `words.ts` | What the screen says when nothing sounds |
+| `Guard.tsx` | Catches a failure while the screen is drawn, so that the plain card takes its place and the screen is never empty |
 | `together.test.ts` | A real phone store and a real TV desk over a line that loses, delays and reorders |
 
 The store is the ordinary one with a memory for nothing, so the TV never starts a station by itself. With no phone and
 no sound the page closes itself after 30 minutes, or after 5 if no phone ever spoke to it. To see its looks: `#/bench/screensaver`, "On a TV".
+
+**Old TVs** (#482). A second generation Chromecast has Chrome 90, which cannot draw the screensaver. The page asks the browser what
+it can do (`features/screensaver/needs.ts`, never its version) and, when something is missing, draws `PlainCard.tsx`: station, song
+and cover, still but for the burn-in steps. The same card takes over when drawing the screensaver fails on any TV. So everything the
+TV's page runs, except drawing the screensaver, may use only what Chrome 90 has: `PlainCard.tsx` and `plain.css`, and also the store,
+`desk.ts`, the speaker and `stream.ts`, which an old TV runs all along. `--mode tv` builds for Chrome 90, which rewrites newer syntax
+but adds no missing method such as `.at()`, and the card's fallback does not catch an error from a timer or a promise. `vite.tv.test.ts`
+reads our own code on the built page for such methods, all but the screensaver's drawing, and loads the whole page with them taken
+away, since the top of every module runs before the choice. A package's method that is only used later goes unchecked.
+The diary (`python3 -m tools.cast_trail <address>`) says which of the two a TV got and why. The bench cannot show the card (it is sized
+by the whole window): look at it in a hosted build, at 1280x720.
 
 ## The slots: what the shell mounts, and from where
 
