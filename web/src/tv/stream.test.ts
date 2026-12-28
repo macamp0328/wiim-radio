@@ -70,7 +70,8 @@ function connect(url: string, { signal, headers }: RequestInit): Promise<Respons
       };
       if (station.cut) {
         to.enqueue(air(byteNow() - station.cut, byteNow()));
-        to.close();
+        // The end comes a little after the sound, long enough for the speaker to have looked at what it has.
+        setTimeout(() => to.close(), 200);
         return;
       }
       if (station.advert) to.enqueue(new Uint8Array(Math.floor(station.advert * RATE)).fill(n + 1));

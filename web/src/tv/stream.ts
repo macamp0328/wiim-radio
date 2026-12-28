@@ -111,6 +111,9 @@ export function createStreamAudio(): StreamAudio {
     /** When something new came last, and when a line was opened last. */
     let came = 0;
     let opened = 0;
+    /** How many bytes the player was handed. */
+    let taken = 0;
+    const world = isWorld(url);
     /** Up to when the player has the sound. As `came`, which a pause from the TV starts afresh. */
     let has = 0;
     /** For `late`: when the sound was asked for, less what was never heard. */
@@ -183,6 +186,7 @@ export function createStreamAudio(): StreamAudio {
     function take(bytes: Uint8Array<ArrayBuffer>): void {
       if (!bytes.length) return;
       came = has = performance.now();
+      taken += bytes.length;
       tail.add(bytes);
       queue.push(bytes);
       feed();
@@ -225,7 +229,7 @@ export function createStreamAudio(): StreamAudio {
           if (over || !lines.includes(line)) return;
           if (done) {
             // Cut all the same: a TV on Chrome 95 to 98 may not send the header. An ordinary player sends it unasked.
-            if (!heard && brought <= CUT_BYTES && isWorld(url)) {
+            if (!heard && world && brought <= CUT_BYTES) {
               note(line, 'cut short');
               finishAs('refused');
               return;
@@ -297,7 +301,9 @@ export function createStreamAudio(): StreamAudio {
         return;
       }
       const left = inHand();
-      if (!asked && left >= START_S) begin();
+      // A cut stream holds more than START_S at 64k and below, and its end may come a moment after its sound:
+      // it must not have started by then, or it could not be left to the other players.
+      if (!asked && left >= START_S && !(world && taken <= CUT_BYTES)) begin();
       if (dry && now - dry > GIVE_UP_MS) {
         fail('given up');
         return;
