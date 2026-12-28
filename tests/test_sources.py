@@ -222,7 +222,30 @@ class FallingBack(unittest.TestCase):
         self.look(self.BACH)
         self.assertEqual(self.look(self.OLD), "Bachfest")
         self.on = {**self.on, "title": "Jazz Profiles"}             # the next show, which it has not named
-        self.assertEqual(self.look(self.OLD), "Again")
+        self.assertEqual(self.look({**self.OLD, "title": "Trap Queen"}), "Trap Queen")
+
+    def test_an_old_line_from_this_very_show_leaves_the_piece_that_is_on(self):
+        line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        old, suite, flute = line("Erfreut euch, ihr Herzen"), line("Cello Suite No.5: 4. Sarabande"), line("Flute Sonata: I. Adagio")
+        shown = lambda *lines: [self.look(x)[:7] for x in lines]
+        # The first time nobody can tell, and the piece it broke into comes back.
+        self.assertEqual(shown(suite, old, suite, flute), ["Cello S", "Erfreut", "Cello S", "Flute S"])
+        self.assertEqual(shown(old, old, flute, old), ["Flute S"] * 4)
+        self.assertEqual(self.entry["since"], self.at - 240)        # the piece did not start again
+        self.assertEqual(self.entry["at"], self.at)
+        for i in range(live.LINES_KEPT * 2):                        # nor is it forgotten while it keeps coming
+            self.assertEqual(shown(line(f"Invention {i}"), old), ["Inventi"] * 2)
+
+    def test_where_no_stream_falls_back_a_song_may_be_played_again(self):
+        self.st, line = named("WFMU"), lambda title: {"title": title, "artist": "Someone", "show": "Wake"}
+        self.assertEqual([self.look(line(title)) for title in "ABCA"], list("ABCA"))
+        self.assertNotIn("sources", self.entry)
+
+    def test_the_lines_kept_are_few(self):
+        for i in range(live.LINES_KEPT + 5):
+            self.look({**self.BACH, "title": f"Invention {i}"})
+        self.assertEqual(len(self.entry["sources"]["lines"]), live.LINES_KEPT)
+        self.assertEqual(self.look({**self.BACH, "title": "Invention 0"}), "Invention 0")
 
     def test_the_next_show_may_come_early(self):
         self.look(self.BACH)

@@ -205,7 +205,9 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
     lines = [line for line in lines if now - MONTH < line["at"] <= now + 3600]
     kinds = {kind: {st.name: [x for x in lines if x["station"] == st.name and x["kind"] == kind] for st in stations}
              for kind in ("song", "sound", "untold", "programme", "ahead")}
-    songs = kinds["song"]
+    # A title left standing is no measure of a card. The log keeps its line, so the rule holds for old ones too.
+    still = {st.name: [x for x in kinds["song"][st.name] if grader.left_standing(st, x["seconds"])] for st in stations}
+    songs = {st.name: [x for x in kinds["song"][st.name] if x not in still[st.name]] for st in stations}
     recent = lambda some: [x for x in some if x["at"] > now - WEEK]
     out = [f"Written by `.github/workflows/accuracy.yml`, {datetime.fromtimestamp(now, timezone.utc):%d %b %Y %H:%M} UTC. "
            "How this is measured, and what it cannot say: `docs/now-playing-accuracy.md`.", "",
@@ -223,6 +225,9 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
             out.append(f"| {st.name} | {grade} | {share(week)} | {share(mine)} | {middle(week, 'stream')} | "
                        f"{middle(week, 'source')} | {middle(week, 'card')} | "
                        + (f"{median(x['seconds'] for x in ahead):.0f} s |" if ahead else "- |"))
+    if any(still.values()):
+        out += ["", "**Left out:** titles that stood for longer than anything the station plays, since nothing says what was on then, 30 days: "
+                + ", ".join(f"{name} {sum(x['seconds'] for x in had) / 60:.0f} min ({len(had)})" for name, had in still.items() if had) + "."]
     out += ["", "**By the station's own time of day,** 30 days:", "",
             "| Station | " + " | ".join(name.capitalize() for name, *_ in PARTS) + " |", "| --- |" + " --- |" * len(PARTS)]
     for st in stations:
