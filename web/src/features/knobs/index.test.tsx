@@ -167,6 +167,12 @@ describe('round the back (#275)', () => {
     expect(server.calls).toContain('POST /api/play/14');
   });
 
+  it('does not wash Play out while the house switches, as no key on the deck does', () => {
+    const { store } = show('switching');
+    expect(store.getSnapshot().switching).not.toBeNull();
+    expect(playKey()).not.toHaveAttribute('aria-disabled');
+  });
+
   it('says why when the speakers are off, as a key on the deck does', async () => {
     const { server, store } = show('no-speakers');
     expect(playKey()).toHaveAttribute('aria-disabled', 'true');
