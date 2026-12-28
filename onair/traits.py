@@ -72,8 +72,9 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           read_by="nowplaying.fetch_icy, which reads the length beside a stream's title; the status page"),
     Trait("longest_piece", "longest",
           "For titles in a stream that come with no length: the most minutes one stays on the card while the "
-          "stream still names it. Empty where it leaves after the usual five.",
-          None, "", read_by="live.is_over"),
+          "stream still names it. Where the artist is the performer, Apple is asked for its length and that is gone by. "
+          "Empty where it leaves after the usual five.",
+          None, "", read_by="live.is_over and nowplaying.looks_up_length"),
     Trait("artist_is", "artist",
           "Who the feed means by a piece's artist: the performer, or the composer (classical music).",
           ("performer", "composer"), "performer", read_by="art.subject, which looks no art up for a composer"),

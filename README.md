@@ -362,6 +362,8 @@ How close it can be depends on what the station says:
   WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
+- WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
+  or for its own length where that can be looked up.
 
 ### The last 10 songs
 

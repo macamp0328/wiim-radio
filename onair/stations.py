@@ -205,7 +205,7 @@ STATIONS: List[Station] = [
             traits={**_look(297, 0.64, "swing", 2.5, 40.81, -73.96, "America/New_York", 89.9, own_signal=YES), "starts_behind": _behind(3), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "spinitron", "spinitron": "WKCR",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "falls_back": Seen(YES, "2026-12-25", how="'Again by Fetty Wap on Offbeat', at least 6 times in 16 hours of BACHFEST"),
-                    # A host names a whole suite by one movement, and a night may pass without a new name. Of 26 titles that
+                    # A host names a whole suite by one movement, and a night may pass without a new name. Of 37 titles that
                     # stood for 7 minutes or more, by the lengths of the works at Apple: past 15 minutes one was over more often than on.
                     "longest_piece": 15,
                     "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist",
