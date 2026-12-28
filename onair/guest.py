@@ -112,7 +112,7 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
 
 
 def _note_welcome(site: str) -> None:
-    if site not in SLOWER:          # one answer does not say that a site we ask less often is content (`visit` forgets the refusal)
+    if site not in SLOWER:          # one answer does not end the slower pace: `visit` does, after CALM
         _forget(site)
 
 
