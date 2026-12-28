@@ -131,22 +131,32 @@ def without_host_notes(guide: Optional["schedule.Guide"], st: Station, answer: d
     return _without_song(answer) if note(answer) else answer
 
 
-def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, List[int]]:
+def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, dict]:
     """Is the song in a stream that falls back an old line: one it had named before, with two others or more since?
-    And its last songs, each as one number, the newest last. WKCR's old line may carry the very show that is on: "Erfreut
-    euch, ihr Herzen" came three times in two hours of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list
-    for those five days. A real piece came back like that once in 505. With one other since it may be the piece that an
-    old line broke into, so it stands."""
-    lines = list(((previous or {}).get("sources") or {}).get("lines") or [])
+    And what to remember: "lines", its last songs, each as one number, the newest last, and "looks", how often each was
+    named. WKCR's old line may carry the very show that is on: "Erfreut euch, ihr Herzen" came three times in two hours
+    of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list for those five days. A real piece came back like
+    that once in 505.
+
+    With one other since it may be the piece that an old line broke into, so it stands, unless it was named less often
+    than that other. Only some connections are given the old line, so through one long piece the two take turns: that
+    day it broke into a sonata of 43 minutes eight times, for a look or two each."""
+    kept = (previous or {}).get("sources") or {}
+    lines, looks = list(kept.get("lines") or []), dict(kept.get("looks") or {})
     if not _is_song(heard):
-        return False, lines
+        return False, {"lines": lines, "looks": looks} if lines else {}
     # By the text itself, which an old line repeats: `nowplaying.words` leaves out what is in brackets, and there
     # one movement may be told from another.
     line = zlib.crc32(f"{heard['title']}\n{heard['artist']}".casefold().encode())
+    looks[str(line)] = looks.get(str(line), 0) + 1
     others = [one for one in lines if one != line]
     if line in lines[:-2]:
-        return True, [*others[:-2], line, *others[-2:]]     # kept near the end, so that it is not forgotten
-    return False, [*others, line][-LINES_KEPT:]
+        old, lines = True, [*others[:-2], line, *others[-2:]]       # kept near the end, so that it is not forgotten
+    elif line in lines[:-1] and looks[str(line)] < looks.get(str(others[-1]), 0):
+        old = True
+    else:
+        old, lines = False, [*others, line][-LINES_KEPT:]
+    return old, {"lines": lines, "looks": {key: n for key, n in looks.items() if int(key) in lines}}
 
 
 def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Optional[dict],
@@ -156,11 +166,11 @@ def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Opt
     if st.trait("falls_back") != traits.YES:
         return heard, None
     said, agreed = _of_this_show(previous, heard, on, at)
-    old, lines = _came_back(previous, said)
+    old, named = _came_back(previous, said)
     if old:
         was = (previous or {}).get("heard") or {}
         said = was if _is_song(was) else {"note": nowplaying.NOTHING}
-    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **({"lines": lines} if lines else {})}
+    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **named}
     return said, kept or None
 
 
