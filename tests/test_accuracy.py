@@ -87,6 +87,25 @@ class Sheet(unittest.TestCase):
                  {"station": "WWOZ 90.7", "kind": "untold", "at": round(NOW), "songs": 3}]
         self.assertIn("| WWOZ 90.7 | 100% (1) | 3 |", a.sheet(lines, NOW, [named("WWOZ")]))
 
+    def test_a_title_left_standing_is_left_out_and_said(self):
+        wyep, wfmt = named("WYEP"), named("WFMT")
+        lines = [play(wyep.name, 1, 90), play(wyep.name, 2, 0, 2396),       # as the log had it before 28 Dec 2026
+                 play(wyep.name, 1, 60, standing=300), play(wfmt.name, 1, 1626, 1626),
+                 {"station": wyep.name, "kind": "standing", "at": round(NOW - DAY), "standing": 1200}]
+        said = a.sheet(lines, NOW, [wyep, wfmt])
+        self.assertIn("| 75% (2) | 75% (2) |", said)
+        self.assertIn("| 100% (1) | 100% (1) |", said)
+        self.assertIn("30 days: WYEP 91.3 65 min.", said)
+
+    def test_a_watch_says_how_long_a_title_stood_that_nobody_saw_begin(self):
+        name = named("KUTX").name
+        events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 2400},
+                  {"type": "card", "site": "public", "station": name, "at": 0, "title": "Folk Alley", "kind": "programme"},
+                  {"type": "connect", "station": name, "at": 0, "text": True},
+                  {"type": "title", "station": name, "at": 0, "came": 0, "text": "Zero - Zed", "advert": False},
+                  {"type": "end", "station": name, "at": 2400, "waited": 0.0}]
+        self.assertEqual(a.scores([events], [named("KUTX")]), [{"station": name, "kind": "standing", "at": 0, "standing": 2400}])
+
     def test_a_broken_line_is_passed_over(self):
         self.assertEqual(a.read_lines('{"station": "A", "kind": "song", "at": 1}\n{"sta\n[]\n{"station": 1}\n'),
                          [{"station": "A", "kind": "song", "at": 1}])

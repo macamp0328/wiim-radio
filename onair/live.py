@@ -9,8 +9,9 @@ store of its own (the hosted poller and API). For each station that state is two
 
     entry   {"info": the card's answer, "heard": the feed's own answer, "at": when, "stale": bool,
              "song": the last song's title and artist, "since": when that song was first heard,
-             "sources": what the feed and the stream have named lately, where both are read (`choose`), or
-                        "guide", the guide's show that a stream which falls back has named too,
+             "sources": what the feed and the stream have named lately, where both are read (`choose`), or for a
+                        stream that falls back "guide", the guide's show that it has named too, and "lines", the
+                        songs it has named lately (`_came_back`),
              "line": when the card's song reached the live end of the stream, and the card before it (`with_timing`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
@@ -22,6 +23,7 @@ Standard library only.
 """
 import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
@@ -45,6 +47,7 @@ FARTHEST = 90            # the farthest behind the live end a listener is taken 
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
 SHORTEST = 120           # seconds: where a feed's times leave the stream's song less than this, they name one song twice
+LINES_KEPT = 60          # songs of a stream that falls back to an old one: its last ten hours or so (WKCR)
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
@@ -124,6 +127,39 @@ def without_host_notes(guide: Optional["schedule.Guide"], st: Station, answer: d
     return _without_song(answer) if note(answer) else answer
 
 
+def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, List[int]]:
+    """Is the song in a stream that falls back an old line: one it had named before, with two others or more since?
+    And its last songs, each as one number, the newest last. WKCR's old line may carry the very show that is on: "Erfreut
+    euch, ihr Herzen" came three times in two hours of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list
+    for those five days. A real piece came back like that once in 505. With one other since it may be the piece that an
+    old line broke into, so it stands."""
+    lines = list(((previous or {}).get("sources") or {}).get("lines") or [])
+    if not _is_song(heard):
+        return False, lines
+    # By the text itself, which an old line repeats: `nowplaying.words` leaves out what is in brackets, and there
+    # one movement may be told from another.
+    line = zlib.crc32(f"{heard['title']}\n{heard['artist']}".casefold().encode())
+    others = [one for one in lines if one != line]
+    if line in lines[:-2]:
+        return True, [*others[:-2], line, *others[-2:]]     # kept near the end, so that it is not forgotten
+    return False, [*others, line][-LINES_KEPT:]
+
+
+def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Optional[dict],
+                     at: float) -> Tuple[dict, Optional[dict]]:
+    """`choose` for a station with one source. Where its stream falls back to old lines, one from another show leaves
+    the guide's show on the card, and one from this show the piece before it: that is most likely still on."""
+    if st.trait("falls_back") != traits.YES:
+        return heard, None
+    said, agreed = _of_this_show(previous, heard, on, at)
+    old, lines = _came_back(previous, said)
+    if old:
+        was = (previous or {}).get("heard") or {}
+        said = was if _is_song(was) else {"note": nowplaying.NOTHING}
+    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **({"lines": lines} if lines else {})}
+    return said, kept or None
+
+
 def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
            on: Optional[dict] = None) -> Tuple[dict, Optional[dict]]:
     """Whom to believe, where a station's feed and its stream are both read. `answer` is what `ask` gave.
@@ -141,7 +177,7 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     song = heard.pop("stream", None)
     heard.pop("feed_error", None)               # for `settle_health`
     if not nowplaying.reads_both(st):
-        return _of_this_show(previous, heard, on, at)
+        return _not_an_old_line(st, previous, heard, on, at)
     entry = previous or {}
     before = entry.get("sources") or {}
     was = entry.get("heard") or {}
@@ -262,7 +298,8 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Optional[dict], at: float) -> dict:
     """What the card says after a look that `nowplaying.AdvertAgain` passed up. A song stays
     (`song_is_over` takes it off). A programme or a note has no end of its own, and this can go on for
-    half an hour, so the guide is asked afresh which show is on now."""
+    half an hour, so the guide is asked afresh which show is on now. Not for `guest.NotYet`: that is over in
+    a few minutes, and the card is left just as it was."""
     before = previous or {}
     heard = before.get("heard") or {}
     if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
@@ -275,8 +312,9 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
            sources: Optional[dict] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
-    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: the previous answer
-    stands for as long as that goes on, with `info` (from `during_advert`) on the card when it is given.
+    One passed up (`nowplaying.PASSED_UP`: the stream's advert, or a site asked less often) is no failure: the previous
+    answer stands for as long as that goes on, with `info` (from `during_advert`, for the advert) on the card when it
+    is given.
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either. So do `sources`,
@@ -291,7 +329,7 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
             if song != last["song"]:
                 last.update(song=song, since=at)
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
-    if isinstance(error, nowplaying.AdvertAgain):
+    if isinstance(error, nowplaying.PASSED_UP):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
         return {**stands, "info": info or stands["info"]}
     if previous and at - previous["at"] < STALE_AFTER:
@@ -406,15 +444,18 @@ def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
 
 
 def is_over(st: Station, entry: dict, at: float) -> bool:
-    """`song_is_over` for a station's entry. Where the stream gives no lengths and its pieces are long
-    (the `longest_piece` trait), one stays past the typical length for as long as the stream still
-    names it, up to that trait's limit: a title may be left standing for hours."""
+    """`song_is_over` for a station's entry. Where the stream gives no lengths and its pieces may be long
+    (the `longest_piece` trait), one stays past the typical length: up to its own length where that was looked up,
+    and else for as long as the stream still names it, up to that trait's limit, since a title may be left standing
+    for hours. A looked-up length takes none off before the typical one: it may be another recording's."""
     info, since = entry["info"], entry.get("since")
     if not song_is_over(info, since, at):
         return False
     longest = st.trait("longest_piece")
-    if not longest or info.get("started") or info.get("duration"):
+    if not longest or info.get("started") or not since:
         return True
+    if info.get("duration"):
+        return at > since + max(info["duration"], TYPICAL_LENGTH) + SONG_GRACE
     return at > since + longest * 60 or at > entry["at"] + STILL_NAMED
 
 
@@ -431,7 +472,7 @@ def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = N
     """The feed's health after the same look. `broken` is the "feed_error" of an answer in which the stream
     stood in for a feed that failed (`nowplaying.now_playing`): the card is well and the feed is not."""
     h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
-    if isinstance(error, nowplaying.AdvertAgain):
+    if isinstance(error, nowplaying.PASSED_UP):
         return h                        # nothing was learnt about the feed, good or bad
     if error is None and broken:
         h.update(failing_since=h["failing_since"] or at, error=" ".join(broken.split())[:160], heard=at)

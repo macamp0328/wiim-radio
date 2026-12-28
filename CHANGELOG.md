@@ -11,6 +11,49 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v215 (28 Dec 2026): Your state's public radio: every state and DC now has a key
+
+- New: visitors in Mississippi, North Dakota and New Jersey now get the white key for their
+  state's public radio: MPB Think Radio, Prairie Public, and WBGO, the jazz station in Newark
+  (#480).
+- Changed: Georgia's key plays GPB, the statewide network, in place of WABE, and at a much higher
+  quality. Wisconsin's plays WPR News, its statewide network, in place of WUWM, at about the same
+  quality.
+
+## v214 (28 Dec 2026): Dragging a window no longer stutters on the maps
+
+- Fixed: while a desktop window is dragged wider or narrower, the signal map and the screensaver's map are now scaled, and laid out anew once it is still (#472). Phones are as before.
+
+## v213 (28 Dec 2026): The screensaver lets the phone sleep when nothing plays
+
+- Changed: with nothing playing for 10 minutes, the screensaver no longer keeps the screen awake. While something plays the screen stays lit, and it is kept awake again when the sound comes back (#469).
+
+## v212 (28 Dec 2026): Spinitron is asked less often once it has refused us
+
+- Changed: after Spinitron says "too many requests", KXLU, WMSE and KALX are each asked about every 3 minutes
+  instead of every minute, until 6 hours pass with no refusal. A song on those three may show up to 3 minutes
+  late in that time, and a short one may be missed. WMSE's stream is still read every minute (#489).
+- Fixed: a second refusal in that time now waits twice as long, and not the same 10 minutes again (#489).
+
+## v211 (28 Dec 2026): WKCR's long pieces stay on the card
+
+- Fixed: WKCR names a whole Bach suite by one movement, and the card dropped it after five minutes. It now stays while the station still names it, for 15 minutes at most, or for the length of the named track where that can be looked up (#273).
+- Fixed: an old title that WKCR's stream keeps going back to no longer takes the place of the piece that is on, also when it carries the right show's name.
+- Changed: the accuracy scores no longer count a title that a station left standing for much longer than a piece of music usually lasts there. WYEP's card was marked wrong for 40 minutes that way when it was right. Some scores go up from this alone, without the cards being any better.
+
+## v210 (28 Dec 2026): The little figures are rare now
+
+- Changed: the little figures are a rare sight. There is one at a time instead of seven all the time: it turns up, does one thing for less than half a minute, and is gone. The first comes a minute or more after you arrive, the next 6 to 15 minutes later, and none while nothing plays (#277).
+- Changed: they stand on the face of a key instead of on its outline, are a little smaller, and no longer cover the words around them. The two on Last 10 and the one behind the keys are gone.
+- Changed: their shadows stay on the key when they jump, and get smaller and fainter the higher they are.
+- New: one that only peeks over the edge of the strip, and a cartwheel if you are lucky. Turn **Little figures** off and on in More, and one comes to say hello.
+- Fixed: a figure that ducked or popped up slid over the station's name for a moment. It goes behind its key now.
+
+## v209 (28 Dec 2026): Casting to an older Chromecast shows the station and song
+
+- Fixed: on an older TV, such as a second generation Chromecast, a cast played its sound and the screen stayed empty. It now shows a plain card with the station, the song and the cover (#482).
+- New: if drawing the screen fails on any TV, the same card takes its place and the sound goes on.
+
 ## v208 (28 Dec 2026): Last 10 turns all the way over
 
 - Changed: turning the paper of Last 10 over, to a station's story or back, now shows the old side

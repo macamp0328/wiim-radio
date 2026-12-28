@@ -1,5 +1,6 @@
-// Contrast by the WCAG formula, for the tests that hold the palette to it (tokens.test.ts). Not
-// used by the page.
+// Contrast by the WCAG formula, for the tests that hold the palette to it (tokens.test.ts). The page
+// takes only `oklch` from here, for the card on a TV too old to read oklch() itself (#482): so nothing
+// in this file may be newer than Chrome 90.
 
 export type Rgb = readonly [number, number, number];
 

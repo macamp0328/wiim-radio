@@ -174,6 +174,24 @@ class Grading(unittest.TestCase):
         out = self.grade([card(50, "One", "Ann")], [title(0, "Zero - Zed"), title(100, "One - Ann")], to=300)
         self.assertEqual((out["songs"], out["lags"]), (0, []))
 
+    def test_a_title_left_standing_is_believed_for_so_long_and_no_longer(self):
+        show = [card(-500, "Folk Alley", kind="programme")]
+        out = self.grade(show, [title(0, "Zero - Zed")], to=2400)           # it was up before anyone listened
+        self.assertEqual((out["seconds"], out["standing"], out["plays"]), (0, 2400, []))
+        out = self.grade(show, [title(0, "Zero - Zed"), title(100, "One - Ann")], to=2400)
+        self.assertEqual((out["seconds"], out["standing"], out["missed"]), (1000, 1400, 1))
+        self.assertEqual((out["plays"][1]["seconds"], out["plays"][1]["standing"]), (900, 1400))
+        out = self.grade(show, [title(0, "News at noon"), title(100, "One - Ann")], to=2400)    # the first song, but seen to begin
+        self.assertEqual((out["seconds"], out["standing"], len(out["plays"])), (900, 1400, 1))
+        wfmt = g.grade_stream(named("WFMT"), [{"from": 0, "to": 2400, "titles": [title(0, "Mahler - Symphony No. 9 - Orch - A - B")]}],
+                              g.Cards([card(-500, "Symphony No. 9", "Mahler")]))
+        self.assertEqual((wfmt["right"], wfmt["standing"]), (2400, 0))      # there a piece may be as long as that
+        kutx = named("KUTX")
+        said = g.report([[{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 2400}, *show,
+                          {"type": "connect", "station": kutx.name, "at": 0, "text": True}, title(0, "Zero - Zed"),
+                          {"type": "end", "station": kutx.name, "at": 2400}]], [kutx], "public")
+        self.assertIn("KUTX 98.9: 40 minutes are left out", said)
+
     def test_a_card_that_says_when_is_seen_as_a_page_shows_it(self):
         new = {**card(80, "One", "Ann"), "live_at": 95, "starts_behind": 10, "before": {"title": "Zero", "artist": "Zed"}}
         cards = g.Cards([card(-500, "Zero", "Zed"), new])

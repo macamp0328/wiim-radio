@@ -69,7 +69,7 @@ export default function Player() {
 }
 
 /** `player-sink` in player.css. */
-const SINK_MS = 150;
+export const SINK_MS = 150;
 
 /** Which joke is up: the next one each time the signal goes, for as long as the page lives. */
 let turn = 0;

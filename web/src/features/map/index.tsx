@@ -19,7 +19,7 @@ import { dress, numberWide } from './dressing';
 import type { Point } from './geo';
 import { kept } from './kept';
 import { Land } from './Land';
-import { useBox, wideFor } from './measure';
+import { useBox, useLayoutWidth } from './measure';
 import { routeLine, tuneName } from './words';
 import { You } from './You';
 
@@ -82,7 +82,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   ]);
   // Laid out for a stepped width; names and numbers are then placed by its real pixels.
   const [stage, box] = useBox();
-  const wide = wideFor(box?.width ?? 0);
+  const wide = useLayoutWidth(box?.width ?? null);
   const { pins, you, land, height } = pictureFor(box ? places : NOBODY, wide);
 
   const placed = stations.flatMap((st) => {

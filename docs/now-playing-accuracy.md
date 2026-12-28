@@ -13,7 +13,7 @@ Measured 23 Dec 2026, 4:55 to 6:16 pm Eastern, for [issue #273](https://github.c
 ## How it worked when this was measured
 
 1. **Each station has one source of song information** (`onair/stations.py`): its own JSON feed or playlist page (KUTX, KEXP, WWOZ, WXYC, The Current, WUNC, WYEP, Dave FM, WXPN, the Spinitron stations), or the titles inside its stream (WFMU, WFMT, WKCR, WNCU, WNXP).
-2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Stream titles, the Spinitron pages and WXYC's feed are asked at most once a minute. Programme guides are read again every 30 minutes, or every 6 hours for a weekly pattern.
+2. **The server asks, not the page.** The public site's poller runs once a minute. The Mac asks every 20 seconds while someone is looking and every 60 seconds otherwise. Stream titles, the Spinitron pages and WXYC's feed are asked at most once a minute, and a Spinitron page once in 3 minutes for some hours after the site has refused us (#489). Programme guides are read again every 30 minutes, or every 6 hours for a weekly pattern.
 3. **The page asks the server every 30 seconds.**
 4. **A new song shows as soon as the source names it.** A station's `delay` moves only the song's start time, not the moment the title appears.
 5. **A song leaves the card** at its start (or when it was first seen) plus its length plus 30 seconds. A missing length is looked up only when the source gives a start time, and 5 minutes is assumed if there is still none. Stream titles carry no start time, so WFMU, WFMT, WKCR, WNCU and WNXP always get the 5 minutes, counted from when the song was first seen. The card then shows the programme, or "Nothing reported right now".
@@ -192,6 +192,7 @@ Since 24 Dec 2026 the measuring goes on by itself, so that a change can be shown
 - **Every day, by GitHub** (`.github/workflows/accuracy.yml`): each of the 11 stations whose streams name their songs is listened to for 40 minutes, three hours later than the day before. It opens the station's stream, asks its feed, and reads the cards of the public site, not the Mac's.
 - **The sheet** is the open issue labelled `accuracy`, rewritten after each run: 7 and 30 days, by time of day, and the shows that do worst. A comment comes only when a station's last 7 days are a full grade below the weeks before, with at least 20 songs on each side.
 - **The log** is the branch `accuracy-log`: one line a song with its times and how much of it was right, and no titles.
+- **A title left standing** counts for 15 minutes at most, or for the station's `longest_piece` ("When a title stands for longer than a song").
 - **WUNC** names no songs. Its card is held against its schedule, which finds a card that is stuck, not a schedule that is wrong.
 
 **Against the sound itself,** for WWOZ, WXYC, KXLU, KALX and Dave FM, on the Mac and by hand:
@@ -293,6 +294,43 @@ Not covered: the first song after a restart, when nobody has seen the title chan
 WKCR's stream names the song and its show. Through BACHFEST, which runs for days, it kept going back to "Again by Fetty Wap on Offbeat": at least 6 times between 6:43 PM on 24 Dec 2026 and 9:47 AM the next day (#415). The sound was not checked, but one song of another show, again and again, is taken for a line its system falls back to. Such a line now leaves the programme on the card and nothing in the song log. It takes three things: the station's `falls_back` trait, the stream having named the guide's show before (so that the two are known to call it the same), and at least 15 minutes to go until that show ends by the guide.
 
 Not covered: the first look after a restart of the Mac's dashboard, and the start of a show before its first right line. If WKCR ever plays another show in the middle of one the guide has, its songs are missed.
+
+### When a title stands for longer than a song
+
+The low scores of 28 Dec 2026 (#379: WKCR 30% over 7 songs, WYEP 61% over 26, WFMU 76% over 49) came from a few very long titles: three of 2394, 2222 and 1200 s on WKCR, one of 2396 s on WYEP, two of 1198 and 557 s on WFMU. They do not mean the same thing.
+
+**WYEP: the measure was wrong, not the card.** On Sunday 27 Dec Folk Alley was on from 6 to 8 AM. It names no songs: WYEP's own list for the day has 36 in the hours before it and none in it. So the stream's title stood on the last song before it, and the card that said "Folk Alley" was marked wrong for 40 minutes. Without that line WYEP is at 92% over 25 songs, all of them at night: its days were not measured yet.
+
+Now a title is taken at its word for 15 minutes, or for as long as the station's `longest_piece`. The rest is left out and the sheet says how much. One that was up before the listening began, and for longer than that, is left out whole. **This makes some scores jump without any card being better:** the lines already in the log read 75% over 4 songs for WKCR, 83% for WFMU and 56% for WNXP, and WKCR's two long BACHFEST titles were real faults of the card.
+
+**WKCR: a host names a whole work by one movement.** "Suite for Cello Solo No. 6: No. 3 Courante" stood from 8:41 to 8:54 for all that was left of the suite, and the card dropped it after five minutes. By the station's own list at Spinitron (505 titles, 24 to 28 Dec) a title of BACHFEST's stood for longer than 5.5 minutes for so much of the time that such a card can have it up for 37% of it. Two things are done:
+
+- *A length where Apple knows one.* It tells a long take from a title left standing: "Elevation" by Pharoah Sanders is 18.0 minutes there and stood for 18, "El Paso City" is 4.2 and stood for 8. A known length never takes a song off before the usual five minutes, since it may be another recording's.
+- *Else as long as the stream names it, 15 minutes at most* (`longest_piece`). For 37 titles that stood for 7 minutes or more, the lengths of the work's movements at Apple were added up from the one that was named:
+
+| Limit | Named, and the work still on | Named, and the work over |
+| --- | --- | --- |
+| 5.5 min | 22% of the time | 4% |
+| 10 min | 35% | 10% |
+| 15 min | 44% | 16% |
+| 20 min | 49% | 22% |
+| 30 min | 52% | 33% |
+
+Past 15 minutes more is lost than gained. So few works cannot tell 12, 15 and 20 minutes apart, and 15 is the middle. It is the right work and often not the right movement.
+
+| WKCR's title on the card | Before | After |
+| --- | --- | --- |
+| The station's list for BACHFEST played as its stream, 94 h | 37% | 64% |
+| The same for nine ordinary shows of 12 to 18 Dec, 25 h | 81% | 96% |
+| One recording of the stream, 28 Dec 9:26 to 9:57 AM, 3 titles | 54% | 97% |
+
+In that recording the sound was the same flute from 9:26 to 9:40 without a break, then about a minute of talk, then the next work (by its level, its gaps and how far left and right differ, by the second). So the title was still true for all the minutes gained there.
+
+WYEP and WFMU came out the same before and after in that recording. No station without `longest_piece` or `falls_back` is touched. The first two rows say only that the title was up, not that it was right.
+
+**WKCR's old line may carry the show that is on.** "Erfreut euch, ihr Herzen" on BACHFEST came at 7:23, 8:24 and 9:04 AM on 28 Dec and is nowhere in the station's list for those five days, so #415's rule could not see it. Now a song that comes back after two others or more is an old line there (`falls_back`), and the piece before it stays. A real piece came back like that once in 505.
+
+**Not to be put right here.** WKCR's list itself has nothing new for hours at times (1:18 to 5:22 AM on 28 Dec), and its stream may name less than its list: one line from 1:20 to 2:00 AM on 26 Dec, while the list had five. Then the card has the programme. An old line is still shown the first time after a restart, since nothing is remembered. Should two different old lines come one after the other then, the piece they broke into is itself taken for an old line when it returns, and the second of them stays up until the next title or its time is up. And where Apple does know the one movement a host names a whole work by, the title goes when that movement would be over, or after the usual five minutes: no worse than before, and the price of catching a short song whose title was left up.
 
 ## The words themselves
 

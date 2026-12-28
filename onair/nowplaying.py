@@ -651,7 +651,7 @@ def parse_spinitron(page: str, tz: str, at: float) -> Info:
 
 def fetch_spinitron(st: Station) -> Info:
     """`feed_arg` is the call sign the station has there."""
-    with guest.visit(SPINITRON):
+    with guest.visit(SPINITRON, st.feed_arg):
         page = http_get(f"https://{SPINITRON}/{st.feed_arg}/", timeout=10)     # without the slash: a redirect first
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
@@ -999,27 +999,48 @@ def _last_in_stream(st: Station) -> Optional[Info]:
     return song if time.monotonic() - when < STREAM_EVERY else None
 
 
+PASSED_UP = (AdvertAgain, guest.NotYet)     # a look that asked nothing, so neither a failure nor news of the station
+# Where a stream is read beside a feed: when the feed was last asked, what it said, and how it failed if it did.
+_PAGE_SAID: Dict[str, Tuple[float, Info, Optional[Exception]]] = {}
+PAGE_KEPT = 240         # seconds that counts for, while the feed's site is asked less often (guest.SLOWER)
+
+
 def now_playing(st: Station) -> Info:
     """Look up one station and normalise the result. Raises if the feed is unreachable.
 
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
-    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error"."""
+    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error".
+    Where it is not time to ask the feed (`guest.NotYet`), its last answer or failure stands for this look too."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
         look = pool.submit(stream_song, st)
         try:
             answer, error = ask_feed(st), None
+            _PAGE_SAID[st.name] = (time.time(), answer, None)
+        except guest.NotYet as e:
+            asked, answer, error = _PAGE_SAID.get(st.name, (0, {}, e))
+            if time.time() - asked >= PAGE_KEPT:
+                answer, error = {}, e
         except Exception as e:
             answer, error = {}, e
+            _PAGE_SAID[st.name] = (time.time(), {}, e.with_traceback(None))
         song = look.result()
+    if isinstance(error, guest.NotYet):
+        raise error                             # nothing of the feed's to set the stream against
     if error:
         song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
         if not song:
             raise error
         answer = {"feed_error": f"{type(error).__name__}: {error}"}
     return answer if song is None else {**answer, "stream": song}
+
+
+def looks_up_length(st: Station) -> bool:
+    """Is Apple asked how long a song without a start time is? Where some run long (`longest_piece`), it tells a long
+    take from a title left standing. A classical title with its composer finds any recording or none, so not there."""
+    return bool(st.trait("longest_piece")) and st.trait("artist_is") != "composer"
 
 
 def ask_feed(st: Station) -> Info:
@@ -1037,7 +1058,7 @@ def ask_feed(st: Station) -> Info:
         else:
             info = {"note": NOTHING}
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
-        if info.get("started") and not info.get("duration"):
+        if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)

@@ -1,6 +1,6 @@
 // The words and colours of the screensaver: who is behind the song, what the ticker says, and the
 // colours a station's hue gives its rings and sunburst (screen H, docs/design/source/phone.dc.html).
-import { isSong, LOCAL_SLOT, type Show, type StationRow } from '../../api';
+import { isSong, LOCAL_SLOT, type OnAir, type Show, type StationRow, UNREACHABLE } from '../../api';
 import { shortName } from '../keys/what';
 import { endLabel } from '../strip/words';
 
@@ -60,6 +60,43 @@ export function behind(st: StationRow, now: number, locale?: string): Behind {
       : '';
 
   return { who, show, next };
+}
+
+/**
+ * Is anything playing, or on its way, wherever the sound of the deck is? A station held without a
+ * sound (paused, or given up on) is not.
+ */
+export function somethingPlays({
+  place,
+  phoneLive,
+  houseLive,
+  starting,
+  switching,
+  cast,
+}: Pick<OnAir, 'place' | 'phoneLive' | 'houseLive' | 'starting' | 'switching' | 'cast'>): boolean {
+  if (place === 'phone') return phoneLive;
+  if (place === 'house') return houseLive || starting || switching !== null;
+  return cast.status === 'playing' || cast.status === 'tuning' || cast.status === 'lost';
+}
+
+/** The large words, where nobody else has said what they are: the song, or why there is none. */
+export function headline(
+  {
+    stations,
+    ready,
+    connection,
+    publicSite,
+  }: Pick<OnAir, 'stations' | 'ready' | 'connection' | 'publicSite'>,
+  tuning: boolean,
+  onNow: StationRow | null,
+): string {
+  if (tuning) return 'Tuning in';
+  if (onNow) return onNow.title ?? onNow.note ?? 'On air';
+  if (stations.length) return 'Nothing on air';
+  if (ready && connection === 'down') {
+    return publicSite ? UNREACHABLE : 'Dashboard server not reachable';
+  }
+  return 'Loading';
 }
 
 export interface TickerItem {

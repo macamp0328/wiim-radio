@@ -1,17 +1,21 @@
 # Little stick figures that live on the deck (#277)
 
+> **Replaced on 28 Dec 2026:** Miles found them "way too much" and wants them "special and rare". There is one at a time
+> now, minutes apart, and no gang. Do not build from this page: what holds is in
+> [`decisions.md`](../../decisions.md), section 19. The rest is kept as the record of what was drawn and built before.
+
 > **Where it stands:** Miles picked **the mix of B and C, with loiterers** (25 Dec 2026), and a calm version of it was
 > built first. He then asked for them to become characters: one with a mind of their own, a map with layers, more
 > actions, the screensaver too, and a gang "mix between the little aliens from toy story and minions", "silly little things
 > that bring joy, and make folks wonder if they are doing anything or have a mind of their own", drawn in
-> [`npc.html`](npc.html). **The gang is built on the deck**, at home and, since 26 Dec 2026, on the public
+> [`npc.html`](npc.html). **The gang was built on the deck**, at home and, since 26 Dec 2026, on the public
 > site too. The screensaver and the TV wait for a later round.
 >
 > Issue [#277](https://github.com/macamp0328/wiim-radio/issues/277). To touch a page, open it from a checkout in a
 > browser: GitHub shows only its code. Both are the real page on sample songs and play nothing. [`page.html`](page.html)
 > is the mix he picked (its switch also shows A, B and C by themselves).
 
-## What was built
+## What was built, until 28 Dec 2026
 
 <img src="img/16-gang-phone.webp" width="260" alt="The built page on a phone: the gang on the station keys, the strip and by Last 10."> <img src="img/17-gang-desktop.webp" width="520" alt="The built page on a desktop.">
 

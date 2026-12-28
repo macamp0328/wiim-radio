@@ -3,7 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { moves } from './slip';
 
-const SLIDE_MS = 300;
+export const SLIDE_MS = 300;
 
 /** `lines` are their keys, in order. */
 export function useSlideDown(list: RefObject<HTMLElement | null>, lines: string[]): void {
