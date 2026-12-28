@@ -70,9 +70,8 @@ The front is a deck, like a portable radio:
   across the state, and on mobile data or a VPN the state can be wrong. Once it plays, the strip says
   which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
   **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
-  key where your state's station is already on the deck (WUNC in North Carolina), where we have no
-  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
-  is asked of NPR: the list is our own.
+  key where your state's station is already on the deck (WUNC in North Carolina), or outside the
+  USA. New Jersey's is WBGO, which plays jazz, not news. Nothing is asked of NPR: the list is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
@@ -83,11 +82,15 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
-  the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
+  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
+- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
+- **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
+  boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
+  is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
+  station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
 - **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
   and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
   arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys
@@ -126,7 +129,8 @@ East has its faces out at sea. You are the glowing dot. From off the map
 (abroad, Alaska, Hawaii) it stands on a little island in the sea. The **screensaver** puts
 the song, a clock and the country over the whole screen, each station's face on the kind of tower it broadcasts
 from (a few of the East on pins at sea); tap a face to tune, and
-any other touch goes back. When the song has a cover, the cover takes the map's place for
+any other touch goes back. It keeps the screen awake while something plays, and for ten minutes after it stops;
+then the screen may go dark as usual. When the song has a cover, the cover takes the map's place for
 its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee

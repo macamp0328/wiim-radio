@@ -100,7 +100,7 @@ const FIXED_PARTS = {
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
 // what the pretend dashboard does. Layout is compared, so a key that sinks when pressed is no move.
-const FILLING = ['#/', '#/last10', '#/status', '#/saved', '#/more', '#/guide', '#/map'];
+const FILLING = ['#/', '#/last10', '#/status', '#/saved', '#/more', '#/guide', '#/map', '#/knobs'];
 const FLOWS = [
   // A slow first load, one slow thing at a time.
   ...FILLING.flatMap((page) => [
@@ -169,7 +169,7 @@ for (const size of sizes) {
     if (!SET_SIZES.includes(size.name) || (phone && page !== '#/')) continue;
     for (const set of SAMPLE_SET_NAMES) {
       if (set === 'locked' && page !== '#/') continue; // a locked site shows the deck, whatever the address
-      if (['hosted', 'phone'].includes(set) && page === '#/saved') continue; // the public site has none: it shows the deck
+      if (['hosted', 'phone'].includes(set) && ['#/saved', '#/knobs'].includes(page)) continue; // the public site has neither yet: it shows the deck
       if (set !== 'house') jobs.push({ kind: 'look', page, set, size });
     }
   }

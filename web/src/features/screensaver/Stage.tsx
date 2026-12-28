@@ -11,7 +11,7 @@ import { countSides } from '../map/counts';
 import { KM } from '../map/geo';
 import { kept } from '../map/kept';
 import { Land } from '../map/Land';
-import { useBox, wideFor } from '../map/measure';
+import { useBox, useLayoutWidth } from '../map/measure';
 import { tuneName } from '../map/words';
 import { You } from '../map/You';
 import { airOf } from './air';
@@ -88,7 +88,7 @@ export function Stage({
     },
     [measure],
   );
-  const wide = wideFor(box?.width ?? 0);
+  const wide = useLayoutWidth(box?.width ?? null);
   const { masts, cities, you, land, height } = pictureFor(box ? places : NOBODY, wide);
   const face = faceOn(wide);
 

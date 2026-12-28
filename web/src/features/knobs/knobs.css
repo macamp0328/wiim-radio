@@ -1,0 +1,303 @@
+/* Round the back (#275): the panel on the back of the radio, and the card of who stepped out. */
+.knobs {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.panel.knobs-back {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+}
+
+.knobs-pair {
+  display: flex;
+}
+
+.knobs-one {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.knobs-one + .knobs-one {
+  border-left: var(--border) solid var(--ink);
+}
+
+/* A finger on a knob turns it: it never scrolls the page. It sits well clear of the screen's edges,
+   where a swipe means Back. */
+.knob {
+  position: relative;
+  width: min(128px, 30vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.knob > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.knob-turns {
+  transform-origin: 60px 60px;
+}
+
+.knob-ridge {
+  fill: var(--well-white);
+}
+
+.knob-cap,
+.knob-face {
+  fill: var(--panel);
+}
+
+.knob-pointer {
+  stroke-width: 7;
+}
+
+.knob-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.knob:has(.knob-slider:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.knobs-ends {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+  font: var(--type-key-small);
+  text-align: center;
+}
+
+.knobs-ends span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 50%;
+  gap: 2px;
+}
+
+.knobs-lever {
+  display: flex;
+  align-self: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+}
+
+.knobs-lever button {
+  min-width: 96px;
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  color: var(--ink);
+  font: var(--type-key);
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.knobs-lever button[aria-pressed="true"] {
+  background: var(--well-white);
+  box-shadow: inset 0 3px 0 var(--drop);
+  opacity: 1;
+}
+
+.knobs-speaker {
+  position: relative;
+  flex: 1 0 158px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-panel);
+  /* the holes of a speaker */
+  background: radial-gradient(circle, var(--ink-faded) 4px, transparent 5px) 0 0 / 18px 18px;
+}
+
+.knobs-words {
+  margin: auto;
+  padding: var(--space-4);
+  font: var(--type-talk);
+  text-align: center;
+}
+
+.knobs-speaker .knobs-words {
+  position: absolute;
+  inset: 30% 12%;
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.knobs-face {
+  --face: 64px;
+  position: absolute;
+  top: 62%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  translate: -50% -50%;
+  animation: knobs-out var(--dur-row) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  /* From where it is: a face that comes to the middle goes there, it does not jump. */
+  transition:
+    left var(--dur-row) var(--ease-fold),
+    top var(--dur-row) var(--ease-fold);
+}
+
+.knobs-face[data-spot="left"] {
+  left: 15%;
+}
+
+.knobs-face[data-spot="right"] {
+  left: 85%;
+}
+
+.knobs-face[data-spot="main"] {
+  --face: 112px;
+  top: 50%;
+  left: 50%;
+}
+
+.knobs-head {
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 0 0 var(--border) var(--ink);
+  transition:
+    width var(--dur-row) var(--ease-fold),
+    height var(--dur-row) var(--ease-fold);
+}
+
+.knobs-face[data-playing] .knobs-head {
+  background: var(--well-white);
+  box-shadow:
+    0 0 0 var(--border) var(--st-neon),
+    0 0 0 calc(var(--border) + var(--border-mid)) var(--ink);
+}
+
+/* Over the screensaver's own size for a face, which is its window's. */
+.knobs-head .saver-face {
+  --face-line: 2px;
+  width: calc(var(--face) * 0.86);
+  transition: width var(--dur-row) var(--ease-fold);
+}
+
+.knobs-tag {
+  position: relative;
+  margin-top: -4px;
+  padding: 1px 7px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-logo);
+  background: var(--panel);
+  font: var(--type-key-small);
+  white-space: nowrap;
+}
+
+/* Every line has its place whatever the station sends, so a new song moves nothing. */
+.knobs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  grid-template-areas: "name name" "song play" "where where";
+  gap: var(--space-1) var(--space-3);
+}
+
+.knobs-card p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.knobs-name {
+  grid-area: name;
+  font: var(--type-name);
+}
+
+.knobs-name span,
+.knobs-where {
+  font: var(--type-talk);
+}
+
+.well.knobs-song {
+  grid-area: song;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* A long title is cut: the deck and Last 10 have it whole. */
+.knobs-song .readout {
+  --may-cut: ellipsis;
+  min-height: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.key.knobs-play {
+  grid-area: play;
+  align-self: center;
+  min-height: 68px;
+  gap: 6px;
+}
+
+.knobs-where {
+  grid-area: where;
+}
+
+@keyframes knobs-out {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* Back into the speaker, twice as fast. Under whoever has come in its place. */
+.knobs-face.knobs-gone {
+  z-index: 0;
+  pointer-events: none;
+  animation: knobs-back var(--dur-sink) ease-in forwards;
+}
+
+.knobs-face:not(.knobs-gone) {
+  z-index: 1;
+}
+
+@keyframes knobs-back {
+  to {
+    scale: 0.4;
+    opacity: 0;
+  }
+}

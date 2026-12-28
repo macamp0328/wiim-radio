@@ -326,7 +326,17 @@ const SCENES = {
     await click(tab, '.taped');
     await until(tab, 'it to be home', `!document.querySelector('.taped')`);
     const seen = await frames(tab);
-    same(!faults(seen.slice(0, -3), '.taped').length, `${faults(seen.slice(0, -3), '.taped')}`);
+    // Once home it is taken away, which is no fault, however many frames go by before this script
+    // looks (#486). So the frames end with the last one that has it, and by then it must be home.
+    const last = seen.findLastIndex((frame) => frame.parts['.taped']);
+    clean(seen.slice(0, last + 1), 'on its way home', '.taped');
+    const [from, to] = [seen[0].parts['.taped'], seen[last].parts['.taped']];
+    const box = await tab.evaluate(
+      `(() => { const r = document.querySelector('.strip-box').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+    const short =
+      Math.hypot(to.x - box.x, to.y - box.y) / Math.hypot(from.x - box.x, from.y - box.y);
+    same(short < 0.1, `it was taken away with ${(short * 100).toFixed(0)}% of its way still to go`);
     same((await tab.evaluate('window.__tape')) < 0.05, 'tape was seen on it');
   },
 
@@ -562,14 +572,18 @@ const SCENES = {
       15_000,
     );
     await wait(1200);
-    await watch(tab, '.saver-moon');
+    await watch(tab, '.saver-moon', '.saver-sleeve');
     await tab.evaluate(
       `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))`,
     );
     await wait(1500);
     const seen = await frames(tab);
     same(seen[0].parts['.saver-moon']?.shows > 0.5, 'no moon was out, so this says nothing');
-    clean(seen, 'the moon', '.saver-moon');
+    // The two fade out together at the end. A look that comes late there would read the moon as gone
+    // in one frame, so it is judged for as long as its cover is plainly there.
+    const last = seen.findLastIndex((frame) => frame.parts['.saver-sleeve']?.shows > THERE);
+    same(last > 0, 'no cover was out, so this says nothing');
+    clean(seen.slice(0, last + 1), 'the moon', '.saver-moon');
   },
 
   "another station's new song leaves the ticker where it is": async (size) => {
@@ -988,11 +1002,59 @@ const SCENES = {
     },
   ),
 
+  // #275: a face that changes places goes there from where it was, and none is gone in one frame.
+  'round the back, a face that comes to the middle jumps nowhere, nor do the two it sends aside':
+    async (size) => {
+      const tab = await open(size);
+      await tab.evaluate(`location.hash = '#/knobs'`);
+      await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+      await wait(900);
+      const faces = await tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face')].map((f) => '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]')`,
+      );
+      // The one on the right comes to the middle, so all three change places.
+      const right = await tab.evaluate(
+        `document.querySelector('.knobs-face[data-spot="right"]').getAttribute('aria-label')`,
+      );
+      await watch(tab, ...faces);
+      await click(tab, `.knobs-face[aria-label="${right}"]`);
+      await wait(450);
+      clean(await frames(tab), 'a face to the middle', ...faces);
+    },
+
+  // Who is nearest changes with a turn: the ones who stay out must still go there, not pop up again.
+  'round the back, a turn of a knob that ranks the faces anew jumps none that stays': async (
+    size,
+  ) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/knobs'`);
+    await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+    await wait(900);
+    const out = () =>
+      tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face:not(.knobs-gone)')].map((f) => ({ part: '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]', spot: f.dataset.spot }))`,
+      );
+    let changed = 0;
+    for (let turn = 0; turn < 20 && changed < 3; turn++) {
+      const before = await out();
+      await watch(tab, ...before.map((f) => f.part));
+      await tab.evaluate(
+        `document.querySelectorAll('.knob-slider')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`,
+      );
+      await wait(450);
+      const after = await out();
+      const stayed = before.filter((f) => after.some((a) => a.part === f.part));
+      changed += stayed.filter((f) => after.find((a) => a.part === f.part).spot !== f.spot).length;
+      clean(await frames(tab), `turn ${turn + 1}`, ...stayed.map((f) => f.part));
+    }
+    same(changed >= 3, `only ${changed} faces changed places in 20 turns`);
+  },
+
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
     const before = await strewn(tab);
-    for (const name of ['more', 'guide', 'map', 'status', 'screensaver']) {
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs']) {
       await tab.evaluate(`location.hash = '#/${name}'`);
       await until(tab, name, `Boolean(document.querySelector('.screen'))`);
       await wait(700);

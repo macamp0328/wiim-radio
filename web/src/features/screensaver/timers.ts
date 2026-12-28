@@ -54,6 +54,23 @@ export function useDrift(places = DRIFT): readonly [x: number, y: number] {
   return places[step] ?? [0, 0];
 }
 
+/** With nothing playing for this long, the screen may go dark as it usually would (#469). */
+export const REST_MS = 10 * 60_000;
+
+/** True while something plays, and for REST_MS after it stops. */
+export function useAwhile(playing: boolean): boolean {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (playing) {
+      setOver(false);
+      return;
+    }
+    const timer = setTimeout(() => setOver(true), REST_MS);
+    return () => clearTimeout(timer);
+  }, [playing]);
+  return playing || !over;
+}
+
 /**
  * Keeps the screen awake for as long as `on`, where the browser can. It asks again when the page
  * comes back (the browser lets go of the lock when the page is hidden) and lets go at the end.
