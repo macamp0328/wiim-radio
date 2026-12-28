@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v217 (28 Dec 2026): WYEP's songs no longer turn over a minute early
+
+- Fixed: during WYEP's live shows its own song list runs one to three minutes ahead of the sound, more and more as the day goes on, and the card named the next song too soon. The card now learns how far ahead the list is from its last three songs (#273).
+- Fixed: after a restart, an old title from WKCR's stream kept taking turns with a long piece on the card. It now shows once at most (#273).
+
 ## v216 (28 Dec 2026): Two knobs round the back
 
 - New: on the Mac's page, More opens "Round the back". Turn two knobs (a cup of tea to a boilermaker, a tune you know to
