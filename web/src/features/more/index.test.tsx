@@ -30,9 +30,9 @@ const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute(
 const link = (name: RegExp) => screen.getByRole('link', { name });
 
 describe('the More screen in the house', () => {
-  it('has a row for each screen behind it, the screensaver first', () => {
+  it('has a row for each screen behind it, the two knobs first (#275)', () => {
     showOn('house');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '#/saved']);
+    expect(hrefs()).toEqual(['#/knobs', '#/screensaver', '#/map', '#/status', '#/saved']);
     expect(link(/^Signal map/)).toHaveAttribute('href', '#/map');
     expect(link(/^Screensaver/)).toHaveAttribute('href', '#/screensaver');
     expect(link(/^Open the status page/)).toHaveAttribute('href', '#/status');
@@ -199,7 +199,7 @@ describe('the More screen before the first answer', () => {
     expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(panel).getByText('Looking for the streamers...')).toBeInTheDocument();
     expect(link(/^Saved songs/)).not.toHaveTextContent('Nothing saved');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '#/saved']);
+    expect(hrefs()).toEqual(['#/knobs', '#/screensaver', '#/map', '#/status', '#/saved']);
   });
 });
 

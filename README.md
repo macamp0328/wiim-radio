@@ -85,9 +85,13 @@ The front is a deck, like a portable radio:
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
   the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
+- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
+- **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
+  boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
+  is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
+  station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
 - **Little figures**: a gang of small stick creatures with big heads lives on the deck. One wears headphones: they go to whatever starts playing, and now and then (at
   most once a day, a few seconds after you arrive) jump on a station this device has never played and
   point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip

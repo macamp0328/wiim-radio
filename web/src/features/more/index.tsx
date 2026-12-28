@@ -13,6 +13,8 @@ import {
 } from '../../theme';
 import { FiguresRow } from '../figures';
 import { SizeRow } from '../keys';
+import { KnobIcon } from '../knobs/icons';
+import { knobsShown } from '../knobs/shown';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import { CastRow } from './CastRow';
 import './more.css';
@@ -21,7 +23,7 @@ import { savedLine, streamersLine } from './words';
 
 // More, "round the back" (#76, screen F): the rows that lead to everything that would distract
 // from listening. The shell draws the frame, the heading and the back crumb; this draws the rows.
-// The screensaver's row comes first (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
+// The two knobs head the list where they are shown (#275), and then the screensaver's row (#192). A streamer that needs a look is flagged here as F draws it; Status says the rest and puts it right.
 // The public site has no streamers and no saved songs: Status is a row like the others there (#186).
 // The YouTube Music set-up has no row: it was clutter (#192).
 
@@ -70,6 +72,14 @@ export default function More() {
   const answered = ready && (connection !== 'down' || stations.length > 0);
   return (
     <>
+      {knobsShown(publicSite) ? (
+        <LinkRow
+          icon={<KnobIcon />}
+          title="Round the back"
+          sub="Two knobs. Who steps out?"
+          href="#/knobs"
+        />
+      ) : null}
       <LinkRow
         icon={<FaceIcon />}
         title="Screensaver"
