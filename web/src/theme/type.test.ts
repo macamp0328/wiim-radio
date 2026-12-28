@@ -106,9 +106,8 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/screensaver/plain.css | .plain-hint | font: 400 5.4vmin / 1.1 var(--font-label)',
     'features/screensaver/plain.css | .plain-bare | font: 400 9vmin / 1.2 var(--font-name)',
   ],
-  'The two music notes, in the device font': [
-    'features/screensaver/screensaver.css | .saver-note | font: 700 28px / 1 system-ui',
-    'features/screensaver/screensaver.css | .saver-note + .saver-note | font-size: 22px',
+  'The music note, in the device font': [
+    'features/screensaver/screensaver.css | .saver-note | font: 700 20px / 1 system-ui',
   ],
 };
 

@@ -172,21 +172,14 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               aria-label="Map of the United States with every station pinned at its city"
             >
               <Land land={{ x: land.x, y: land.y, kx: land.k, ky: land.k }} letters>
-                {/* Only a station that is really on air throws rings. */}
+                {/* Only a station that is really on air throws a ring. */}
                 {playing && !tuning && focusSpot ? (
                   <g
                     className="map-rings"
                     data-rings={playing.slot}
                     style={stationStyle(playing.look)}
                   >
-                    {[0, 1, 2].map((ring) => (
-                      <circle
-                        key={ring}
-                        cx={focusSpot.pin.x}
-                        cy={focusSpot.pin.y}
-                        r={wide * 0.32}
-                      />
-                    ))}
+                    <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={wide * 0.32} />
                   </g>
                 ) : null}
               </Land>

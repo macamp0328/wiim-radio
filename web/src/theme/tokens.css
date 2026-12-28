@@ -204,6 +204,10 @@
   --dur-fold: 0.45s; /* the strip folds away */
   --dur-fade: 0.35s; /* the light comes on */
   --dur-out: 0.7s; /* and goes out, or dims while the sound is away */
+  /* The one clock of what moves in the background while a station plays: a note leaves the face (to 25%), a ring its
+     city (16 to 58%), the listener's dot answers (58 to 84%), and it rests. One after another, never all at once
+     (theme/quiet.test.ts). */
+  --quiet: 12s;
   --ease-out: ease-out;
   --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
 }

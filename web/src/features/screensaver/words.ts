@@ -107,16 +107,23 @@ export function tickerItems(stations: readonly StationRow[], skip: number | null
 }
 
 /**
- * The tint of the sunburst and the title's two shadows, made from the station's hue. With no
+ * The tint of the sunburst, a leaf before it (a shade deeper, no more: Weather.tsx) and the title's two shadows,
+ * made from the station's hue. With no
  * station (stopped, or one with no look) there are only the sunburst's plain tan and a tan shadow.
  */
 export function ringStyle(hue: number | null): Record<`--saver-${string}`, string> {
   if (hue === null) {
-    return { '--saver-tint': '#e7d7b4', '--saver-c0': '#e7d7b4', '--saver-c2': '#d9c79f' };
+    return {
+      '--saver-tint': '#e7d7b4',
+      '--saver-leaf': '#c9b78d',
+      '--saver-c0': '#e7d7b4',
+      '--saver-c2': '#d9c79f',
+    };
   }
   const at = (turn: number) => Math.round((((hue + turn) % 360) + 360) % 360);
   return {
     '--saver-tint': `oklch(0.9 0.07 ${at(0)})`,
+    '--saver-leaf': `oklch(0.79 0.09 ${at(0)})`,
     '--saver-c0': `oklch(0.86 0.13 ${at(0)})`,
     '--saver-c2': `oklch(0.8 0.14 ${at(150)})`,
   };

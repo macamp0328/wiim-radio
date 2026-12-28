@@ -334,13 +334,20 @@ the `look` of each row in `/api/now`. This table stays as the design record.
 
 | What | Keyframes | Timing |
 | --- | --- | --- |
-| The light's pulse | `breathe`, `swell`, `beat`, `swing`, `shimmer` (lines 24 to 28) | The station's period, `ease-in-out` (`ease-out` for `beat` and `swing`), forever. The glow of the top of the pulse is drawn once and fades in and out; the tube only brightens. Still while a screen covers it |
-| The playing key's lamp | `ping` | 1.6 s, `ease-out`, forever |
-| The map's route | `flow` | 4 s, linear, forever |
-| The screensaver's rings | `srings` | 3.2 s, linear, forever |
-| The screensaver's sunburst | `sspin` | 120 s a turn. Another station's: this one fades in 0.25 s, and comes back in that colour out of that city |
-| The playing face | The sketch's `sbob`, since #195 each head's own dance; notes rising on `snote` | 0.5 s to 2.8 s; 2.4 s |
-| The "Also on air" ticker | `stick` | 80 s a pass. When a station changes song the words in sight stay where they are |
+| The light's pulse | `light-breathe`, `-swell`, `-beat`, `-swing`, `-shimmer` | Twice the station's period, `ease-in-out` (`ease-out` for `beat` and `swing`), forever. The glow of the top of the pulse is drawn once and fades in and out, to half at most; the tube only brightens. Still while a screen covers it |
+| The playing key's lamp | `keys-ping` | One faint ring in 2 s, then 4 s of rest |
+| The note, on the screensaver | `saver-note` | `--quiet`, 0 to 3 s |
+| The ring, on both maps | `saver-rings`, `map-ping` | `--quiet`, 2 to 7 s |
+| The listener's dot, on both maps | `you-answer` (`you-glow` with nothing on) | `--quiet`, 7 to 10 s, then all three rest. The dot itself always glows |
+| The route's dashes, on both maps | `saver-flow`, `map-flow` | 12 s, linear, forever: about 9 px a second |
+| The screensaver's sunburst | `saver-spin` | 600 s a turn. Another station's: this one fades in 0.25 s, and comes back in that colour out of that city |
+| Leaves, snow, petals, dust | `saver-fall`, `saver-swing` | Three, in 61, 73 and 89 s a round, the last 12% of it out of sight. Each round in a new place (`Weather.tsx`) |
+| The playing face | The sketch's `sbob`, since #195 each head's own dance | 0.5 s to 2.8 s |
+| The "Also on air" ticker | `saver-crawl` | 80 s a pass. When a station changes song the words in sight stay where they are |
+
+**One small thing at a time** (Miles, 28 Dec 2026: "more understated and artful"). What moves in the background is one of its
+kind, slow and faint, and rests in between. The note, the ring and the dot take turns on one clock, the token `--quiet` (12 s):
+slower or faster is that one number, and `web/src/theme/quiet.test.ts` keeps their turns in order.
 
 ### Tuning in
 
