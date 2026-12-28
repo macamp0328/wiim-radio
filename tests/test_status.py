@@ -215,6 +215,20 @@ class ScheduleWordsTests(unittest.TestCase):
         self.assertIn("the site is down", lines[0][0])
         self.assertTrue(lines[1][0].startswith("ERR  2 Two"))
 
+    def test_check_says_it_could_not_look_past_a_browser_check_and_does_not_fail(self):
+        self.answers = {1: dashboard.schedule.BotCheck("a browser check came in place of the page"), 2: self.shows("Back")}
+        self.guide.refresh(everything=True)
+        self.assertEqual(self.guide.health()[0]["state"], "failing")         # as a running dashboard shows it
+        line, ok = dashboard.schedule_lines(self.guide, self.now)[0]
+        self.assertTrue(ok)
+        self.assertEqual(line, "--   1 One              schedule: could not look from here: "
+                               "a browser check came in place of the page")
+        cache = dashboard.NowPlayingCache(self.stations[:1])
+        with mock.patch.object(dashboard, "GUIDE", self.guide), mock.patch.object(dashboard, "CACHE", cache), \
+                mock.patch.object(dashboard.nowplaying, "now_playing", lambda st: {"artist": "A", "title": "T"}), \
+                mock.patch("builtins.print"):
+            self.assertEqual(dashboard.check(), 0)
+
     def test_check_says_nobody_is_on_air_and_passes_where_the_reader_publishes_nothing_ahead(self):
         over = [{"start": self.now - 9 * 3600, "end": self.now - 8 * 3600, "title": "Last night"}]
         self.answers = {1: over, 2: over}

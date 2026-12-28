@@ -687,6 +687,12 @@ a site is redesigned that station's row in the guide says there is no schedule, 
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
 
+Some sites now and then ask a machine to show that it is a browser ("One moment, please...") before
+they send their page. On Air does not try to get past that. A dashboard that gets such a page
+reports the guide as failing, but `dashboard.py --check`, the daily check on GitHub included, marks
+it `--`, says that it could not look from there, and does not fail: the site may well answer
+everyone else.
+
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
 nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide
 column says "No schedule". A feed that fails, or that
