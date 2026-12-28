@@ -42,11 +42,7 @@ describe('who comes', () => {
   });
 
   it('does without what has no place, and stays away when nothing has', () => {
-    expect([...acts(world([key]))].map((s) => s.split(' ')[0]).sort()).toEqual([
-      'peek',
-      'sit',
-      'stroll',
-    ]);
+    expect([...acts(world([key]))].map((s) => s.split(' ')[0]).sort()).toEqual(['sit', 'stroll']);
     expect(choose(world([]), null)).toBeNull();
   });
 

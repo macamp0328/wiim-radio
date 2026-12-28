@@ -386,7 +386,9 @@ export function stage(front: HTMLElement, { still }: StageOptions): () => void {
     if (!world.live()) return leave();
     // A key that goes down takes whoever stands on it along, for as long as it moves.
     if (!who.moving && who.ride()) follow(TAPPED_MS);
-    if (still && (Date.now() > until || (asked && !night.asking()))) return leave();
+    // Called off and begun again, an act could go on past its time. Not from the middle of a move.
+    if (Date.now() > until && !who.moving) return leave();
+    if (still && asked && !night.asking()) return leave();
     const playing = world.playing();
     const switched = playing !== null && heard !== null && playing !== heard;
     heard = playing;

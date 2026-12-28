@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnAirSample } from '../../api';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { forgetKeySize, SIZE_KEY } from '../keys/size';
+import { VISIT_MS } from './cast';
 import { FIRST_MS, NEXT_MS, stage } from './engine';
 import { FiguresRow } from './FiguresRow';
 import Figures, { ON_ITS_SIDE } from './index';
@@ -292,6 +293,23 @@ describe('a visit', () => {
     play(keys, 2);
     await run(600);
     expect(one().dataset.pose).toBe('awe');
+    stop();
+  });
+
+  it('goes when its time is up, also when it was called off late and began again', async () => {
+    localStorage.removeItem('figures-due');
+    const dice = throws(0.3);
+    const { keys, at } = deck();
+    const stop = stage(at, { still: false });
+    while (!all().length) await run(250);
+    dice.mockRestore();
+    expect(one().dataset.act).toBe('sit');
+    await run(13_000);
+    play(keys, 2);
+    await run(5000);
+    expect(one().dataset.pose).toMatch(/sit|swing/); // from the beginning
+    await run(VISIT_MS - 18_000 + 1000);
+    expect(all()).toHaveLength(0);
     stop();
   });
 

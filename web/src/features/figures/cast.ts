@@ -51,7 +51,8 @@ export function choose(world: World, asked: string | null, hello = false): Visit
   const where: Record<Act, () => Platform | undefined> = {
     stroll: () => any(keys),
     sit: () => (strip?.seat() ? strip : any(keys)),
-    peek: () => strip ?? any(keys),
+    // Not on a key: that scrolls, and one that holds on to its edge has no way to ride along.
+    peek: () => strip,
     dance: () => keys.find((p) => p.id === world.playing()),
     ask: () => keys.find((p) => p.id === asked),
     cartwheel: () => (strip && wide(strip) ? strip : keys.find(wide)),
