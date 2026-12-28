@@ -52,15 +52,20 @@ function kindOf(answer: Response): string | null {
   return kind && MediaSource.isTypeSupported(kind) ? kind : null;
 }
 
+/** What StreamTheWorld sends before it cuts a stream that was not asked for from its first byte. */
+export const CUT_BYTES = 32_768;
+const isWorld = (url: string): boolean =>
+  /\.streamtheworld\.com$/.test(new URL(url, window.location.href).hostname);
+
 /**
  * Asks a station for its stream. StreamTheWorld ends it after 32 kB, about 2 seconds, for most browsers' names, newer
  * TVs' among them, unless it is asked for from its first byte (#495). Only it is asked so: before Chrome 99 the header
  * makes the browser ask leave first (a preflight), which it and many stations refuse. Refused, it is asked without,
- * which the oldest TVs' name gets all of.
+ * which the oldest TVs' names get all of.
  */
 async function ask(url: string, signal: AbortSignal): Promise<Response> {
   const how: RequestInit = { signal, cache: 'no-store' };
-  if (/\.streamtheworld\.com$/.test(new URL(url, window.location.href).hostname)) {
+  if (isWorld(url)) {
     try {
       return await fetch(url, { ...how, headers: { Range: 'bytes=0-' } });
     } catch (e) {
@@ -214,10 +219,20 @@ export function createStreamAudio(): StreamAudio {
           buffer.addEventListener('updateend', feed);
         }
         const reader = answer.body.getReader();
+        let brought = 0;
         for (;;) {
           const { done, value } = await reader.read();
           if (over || !lines.includes(line)) return;
-          if (done) throw new Error('ended');
+          if (done) {
+            // Cut all the same: a TV on Chrome 95 to 98 may not send the header. An ordinary player sends it unasked.
+            if (!heard && brought <= CUT_BYTES && isWorld(url)) {
+              note(line, 'cut short');
+              finishAs('refused');
+              return;
+            }
+            throw new Error('ended');
+          }
+          brought += value.length;
           if (line === main) take(value);
           else if (!tail.bytes.length) follow(line, value);
           else {

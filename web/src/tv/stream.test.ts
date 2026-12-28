@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEvent } from '../api';
 import { createTvSpeaker } from './speaker';
-import { AMPLE_QUIET_MS, GIVE_UP_MS, KEEP_S, NEXT_MS, QUIET_MS, START_S } from './stream';
+import {
+  AMPLE_QUIET_MS,
+  CUT_BYTES,
+  GIVE_UP_MS,
+  KEEP_S,
+  NEXT_MS,
+  QUIET_MS,
+  START_S,
+} from './stream';
 
 /** One frame of AAC at 7350 Hz. */
 const FRAME = 557;
@@ -38,6 +46,8 @@ const station = {
   refuses: (_n: number) => false,
   /** From another encoder: the same sound in other bytes. */
   other: false,
+  /** Ends every line after so many bytes. */
+  cut: 0,
 };
 const byteNow = () => Math.floor((performance.now() / 1000) * RATE) + 1_000_000;
 
@@ -58,6 +68,11 @@ function connect(url: string, { signal, headers }: RequestInit): Promise<Respons
         if (now > at) to.enqueue(air(at + shift, now + shift));
         at = now;
       };
+      if (station.cut) {
+        to.enqueue(air(byteNow() - station.cut, byteNow()));
+        to.close();
+        return;
+      }
       if (station.advert) to.enqueue(new Uint8Array(Math.floor(station.advert * RATE)).fill(n + 1));
       send();
       timer = setInterval(send, TICK);
@@ -224,6 +239,7 @@ beforeEach(() => {
     kind: 'audio/aac',
     refuses: () => false,
     other: false,
+    cut: 0,
   });
   Speaker.made = [];
   Speaker.refuses = null;
@@ -520,6 +536,16 @@ describe('where it may not', () => {
     await playing();
     expect(station.calls).toHaveLength(2);
     expect(pair()).toHaveLength(0);
+  });
+
+  it('StreamTheWorld that cuts the line all the same is left to an ordinary player, at once', async () => {
+    Object.assign(station, { cut: CUT_BYTES, refuses: (n: number) => n === 0 });
+    const audio = createTvSpeaker();
+    const url = 'https://playerservices.streamtheworld.com/api/livestream-redirect/X.aac';
+    await Promise.all([audio.play(url), pass(500)]);
+    expect(station.calls).toHaveLength(2);
+    expect(pair().map((s) => s.src)).toEqual([url]);
+    audio.stop();
   });
 
   it('a stop while the station is still asked leaves nothing sounding', async () => {
