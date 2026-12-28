@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v214 (28 Dec 2026): Dragging a window no longer stutters on the maps
+
+- Fixed: while a desktop window is dragged wider or narrower, the signal map and the screensaver's map are now scaled, and laid out anew once it is still (#472). Phones are as before.
+
 ## v213 (28 Dec 2026): The screensaver lets the phone sleep when nothing plays
 
 - Changed: with nothing playing for 10 minutes, the screensaver no longer keeps the screen awake. While something plays the screen stays lit, and it is kept awake again when the sound comes back (#469).
