@@ -302,7 +302,8 @@ def on_and_next(guide: Optional["schedule.Guide"], st: Station, at: float) -> di
 def during_advert(guide: Optional["schedule.Guide"], st: Station, previous: Optional[dict], at: float) -> dict:
     """What the card says after a look that `nowplaying.AdvertAgain` passed up. A song stays
     (`song_is_over` takes it off). A programme or a note has no end of its own, and this can go on for
-    half an hour, so the guide is asked afresh which show is on now."""
+    half an hour, so the guide is asked afresh which show is on now. Not for `guest.NotYet`: that is over in
+    a few minutes, and the card is left just as it was."""
     before = previous or {}
     heard = before.get("heard") or {}
     if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
@@ -315,8 +316,9 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
            sources: Optional[dict] = None) -> dict:
     """The station's entry after a look at `at`. `heard` is the feed's own answer and `info` the
     same with the guide's show. A look that failed (`error`) keeps the previous answer for STALE_AFTER.
-    One passed up for the stream's advert (`nowplaying.AdvertAgain`) is no failure: the previous answer
-    stands for as long as that goes on, with `info` (from `during_advert`) on the card when it is given.
+    One passed up (`nowplaying.PASSED_UP`: the stream's advert, or a site asked less often) is no failure: the previous
+    answer stands for as long as that goes on, with `info` (from `during_advert`, for the advert) on the card when it
+    is given.
 
     The last song and when it was first heard outlast an empty answer and a failing feed, so
     that a title a station is stuck on does not come back as a new song after either. So do `sources`,
@@ -331,7 +333,7 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
             if song != last["song"]:
                 last.update(song=song, since=at)
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
-    if isinstance(error, nowplaying.AdvertAgain):
+    if isinstance(error, nowplaying.PASSED_UP):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
         return {**stands, "info": info or stands["info"]}
     if previous and at - previous["at"] < STALE_AFTER:
@@ -495,7 +497,7 @@ def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = N
     """The feed's health after the same look. `broken` is the "feed_error" of an answer in which the stream
     stood in for a feed that failed (`nowplaying.now_playing`): the card is well and the feed is not."""
     h = dict(previous or {"good": None, "heard": None, "failing_since": None, "error": ""})
-    if isinstance(error, nowplaying.AdvertAgain):
+    if isinstance(error, nowplaying.PASSED_UP):
         return h                        # nothing was learnt about the feed, good or bad
     if error is None and broken:
         h.update(failing_since=h["failing_since"] or at, error=" ".join(broken.split())[:160], heard=at)

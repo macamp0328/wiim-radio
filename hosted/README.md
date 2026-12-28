@@ -76,6 +76,11 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   (the log names it) is first in the next. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
+- **After a refusal Spinitron is asked less often** (`guest.SLOWER`, #489): each station's page every 3 minutes,
+  until 6 hours pass with no refusal, and a second refusal in that time waits twice as long. The pace is kept in
+  the table (`REFUSED`, and a lease for each page), so a new copy keeps to it. A station whose page is not due is
+  passed up: nothing is written as failed, its card stays, and WMSE's stream is still read. The poller's log says
+  "every 3 min" when it slows and "at the usual pace again" when it stops; search for those to see if it helps.
 - **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
   (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds

@@ -77,16 +77,16 @@ class GuestTests(unittest.TestCase):
 
     def test_a_refusal_stops_everything_for_a_while_and_longer_each_time(self):
         for wait in (3600, 7200, 14400, 28800, 57600, 86400, 86400):
-            self.refuse(403)
+            self.refuse(403, site="example.org")
             self.clock.now += wait - 1
-            with self.assertRaises(guest.Refused) as told, guest.visit(SPINITRON):
+            with self.assertRaises(guest.Refused) as told, guest.visit("example.org"):
                 self.fail("it was asked")
-            self.assertIn("spinitron.com refused us (403)", str(told.exception))
+            self.assertIn("example.org refused us (403)", str(told.exception))
             self.clock.now += 1
-        self.visit()                                    # welcome again, and the count starts afresh
-        self.refuse(429)
+        self.visit("example.org")                       # welcome again, and the count starts afresh
+        self.refuse(429, site="example.org")
         self.clock.now += 600
-        self.visit()
+        self.visit("example.org")
 
     def test_retry_after_is_kept_to_when_it_is_longer(self):
         self.refuse(429, **{"Retry-After": "5000"})
@@ -175,6 +175,96 @@ class GuestTests(unittest.TestCase):
     def test_a_missing_page_is_no_refusal(self):
         self.refuse(404)
         self.visit()
+
+    # ---- a site that is asked less often once it has refused us (#489) ----------------
+    def page(self, name="KXLU", code=None):
+        """Was this page asked for? False when its turn had not come."""
+        try:
+            with guest.visit(SPINITRON, name):
+                if code:
+                    raise urllib.error.HTTPError("https://example.org", code, "no", {}, None)
+        except guest.NotYet:
+            return False
+        return True
+
+    def refused_and_waited(self, wait=600, name="KXLU"):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.page(name, 429)
+        self.clock.now += wait
+
+    def minutes(self, count, names=("KXLU", "WMSE", "KALX")):
+        """Which pages went out in each of `count` rounds a minute apart."""
+        out = []
+        for _ in range(count):
+            began = self.clock.now
+            out.append([name for name in names if self.page(name)])
+            self.clock.now = began + 60
+        return out
+
+    def test_until_it_refuses_every_look_goes_out(self):
+        every = ["KXLU", "WMSE", "KALX"]
+        self.assertEqual(self.minutes(4), [every] * 4)
+
+    def test_after_a_refusal_each_page_is_asked_for_every_third_minute(self):
+        self.refused_and_waited()
+        every = ["KXLU", "WMSE", "KALX"]
+        self.assertEqual(self.minutes(7), [every, [], [], every, [], [], every])
+        self.assertIn("every 3 min, until 6 h pass with no refusal", self.out.getvalue())
+
+    def test_a_look_that_is_not_due_sends_nothing_and_waits_for_nothing(self):
+        self.refused_and_waited()
+        self.assertTrue(self.page())
+        before = self.clock.now
+        self.assertFalse(self.page())
+        self.assertEqual(self.clock.now, before)
+        self.visit()                                    # a schedule, which has its own slow pace, is not held up
+
+    def test_the_slower_pace_ends_six_hours_after_the_last_wait(self):
+        self.refused_and_waited()
+        self.assertTrue(self.page())                    # one good answer does not end it
+        self.assertFalse(self.page())
+        self.clock.now += guest.CALM - 2
+        self.assertTrue(self.page())
+        self.assertFalse(self.page())
+        self.clock.now += 2
+        self.assertTrue(self.page())
+        self.assertTrue(self.page())
+        self.assertEqual(self.out.getvalue().count("at the usual pace again"), 1)
+        self.refuse(429)                                # and the next refusal is the first again
+        self.clock.now += 600
+        self.visit()
+
+    def test_refused_again_while_slow_it_waits_twice_as_long(self):
+        self.refused_and_waited()
+        self.assertTrue(self.page())
+        self.clock.now += 3600
+        with self.assertRaises(urllib.error.HTTPError):
+            self.page(code=429)
+        self.clock.now += 1199
+        with self.assertRaises(guest.Refused):
+            self.page()
+        self.clock.now += 1
+        self.assertTrue(self.page())
+        self.assertIn("2 in a row. Nothing is asked of it for 20 min.", self.out.getvalue())
+        self.clock.now += guest.CALM - 2                # the six hours run from the newest wait
+        self.assertTrue(self.page())
+        self.assertFalse(self.page())
+
+    def test_retry_after_still_wins_when_it_is_longer_than_the_grown_wait(self):
+        self.refused_and_waited()
+        self.refuse(429, **{"Retry-After": "7200"})
+        self.clock.now += 7199
+        with self.assertRaises(guest.Refused):
+            self.visit()
+        self.clock.now += 1
+        self.visit()
+
+    def test_other_sites_are_asked_as_before(self):
+        self.refuse(429, site="example.org")
+        self.clock.now += 600
+        for _ in range(3):
+            with guest.visit("example.org", "one page"):
+                pass
 
     def test_the_song_readers_go_through_it(self):
         self.refuse(403)

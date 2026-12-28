@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v212 (28 Dec 2026): Spinitron is asked less often once it has refused us
+
+- Changed: after Spinitron says "too many requests", KXLU, WMSE and KALX are each asked about every 3 minutes
+  instead of every minute, until 6 hours pass with no refusal. A song on those three may show up to 3 minutes
+  late in that time, and a short one may be missed. WMSE's stream is still read every minute (#489).
+- Fixed: a second refusal in that time now waits twice as long, and not the same 10 minutes again (#489).
+
 ## v211 (28 Dec 2026): WKCR's long pieces stay on the card
 
 - Fixed: WKCR names a whole Bach suite by one movement, and the card dropped it after five minutes. It now stays while the station still names it, for 15 minutes at most, or for the length of the named track where that can be looked up (#273).
