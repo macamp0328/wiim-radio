@@ -326,7 +326,17 @@ const SCENES = {
     await click(tab, '.taped');
     await until(tab, 'it to be home', `!document.querySelector('.taped')`);
     const seen = await frames(tab);
-    same(!faults(seen.slice(0, -3), '.taped').length, `${faults(seen.slice(0, -3), '.taped')}`);
+    // Once home it is taken away, which is no fault, however many frames go by before this script
+    // looks (#486). So the frames end with the last one that has it, and by then it must be home.
+    const last = seen.findLastIndex((frame) => frame.parts['.taped']);
+    clean(seen.slice(0, last + 1), 'on its way home', '.taped');
+    const [from, to] = [seen[0].parts['.taped'], seen[last].parts['.taped']];
+    const box = await tab.evaluate(
+      `(() => { const r = document.querySelector('.strip-box').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+    const short =
+      Math.hypot(to.x - box.x, to.y - box.y) / Math.hypot(from.x - box.x, from.y - box.y);
+    same(short < 0.1, `it was taken away with ${(short * 100).toFixed(0)}% of its way still to go`);
     same((await tab.evaluate('window.__tape')) < 0.05, 'tape was seen on it');
   },
 
@@ -562,14 +572,18 @@ const SCENES = {
       15_000,
     );
     await wait(1200);
-    await watch(tab, '.saver-moon');
+    await watch(tab, '.saver-moon', '.saver-sleeve');
     await tab.evaluate(
       `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))`,
     );
     await wait(1500);
     const seen = await frames(tab);
     same(seen[0].parts['.saver-moon']?.shows > 0.5, 'no moon was out, so this says nothing');
-    clean(seen, 'the moon', '.saver-moon');
+    // The two fade out together at the end. A look that comes late there would read the moon as gone
+    // in one frame, so it is judged for as long as its cover is plainly there.
+    const last = seen.findLastIndex((frame) => frame.parts['.saver-sleeve']?.shows > THERE);
+    same(last > 0, 'no cover was out, so this says nothing');
+    clean(seen.slice(0, last + 1), 'the moon', '.saver-moon');
   },
 
   "another station's new song leaves the ticker where it is": async (size) => {
