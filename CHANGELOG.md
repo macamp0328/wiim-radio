@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v206 (28 Dec 2026): Stopping the spinning dial only stops it
+
+- Fixed: with bigger keys, a finger put down to stop the dial while it turns is never a hold, so it
+  cannot open the Last 10 of a key nobody chose, and the dial no longer jumps to a station under
+  the finger (#470). Holding a still key opens Last 10 as before.
+
 ## v205 (28 Dec 2026): WNXP's host messages are no longer shown as songs
 
 - Fixed: a message from a host in WNXP's stream, such as "Celia - Back to encore broadcast of TS", is no longer shown as a song, kept in the last 10 or offered to save or share. The key shows the programme instead (#475).
