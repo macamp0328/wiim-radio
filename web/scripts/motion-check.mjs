@@ -549,9 +549,7 @@ const SCENES = {
     },
   ),
 
-  'a cover sent back while it rises turns round, and the notes wait for their face': async (
-    size,
-  ) => {
+  'a cover sent back while it rises turns round, and the note waits for its face': async (size) => {
     const tab = await saver(size, { init: `${SPEAKER};${SOON}` }, withCover);
     await until(
       tab,
@@ -563,18 +561,27 @@ const SCENES = {
     await watch(tab, '.saver-sleeve');
     await tab.evaluate(`(() => {
       window.__early = 0;
+      // Held in the middle of its turn (one in 12 s), so that only its waiting can keep it away.
+      const [song] = document.querySelector('.saver-note').getAnimations();
+      song.pause();
+      song.currentTime = 1000;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
       (function read() {
         const face = document.querySelector('.saver-spot[data-state="playing"]');
         const scale = Number(getComputedStyle(face).scale === 'none' ? 1 : getComputedStyle(face).scale.split(' ')[0]);
-        for (const n of document.querySelectorAll('.saver-note'))
-          if (scale < 0.5) window.__early = Math.max(window.__early, Number(getComputedStyle(n).opacity));
+        const note = getComputedStyle(document.querySelector('.saver-note'));
+        if (scale < 0.5 && note.visibility === 'visible') window.__early = Math.max(window.__early, Number(note.opacity));
         requestAnimationFrame(read);
       })();
     })()`);
     await wait(1500);
     clean(await frames(tab), 'the cover', '.saver-sleeve');
     same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
+    await until(
+      tab,
+      'the note to be back',
+      `(() => { const n = getComputedStyle(document.querySelector('.saver-note')); return n.visibility === 'visible' && Number(n.opacity) > 0.2; })()`,
+    );
   },
 
   'at night a cover sent back takes the shadow of the moon along': async (size) => {
@@ -700,7 +707,7 @@ const SCENES = {
     const tab = await saver(size);
     await tab.evaluate(`(() => {
       const sun = document.querySelector('.saver-sun');
-      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 30_000; // a quarter round
+      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 150_000; // a quarter round
       window.__sun = [];
       (function read() {
         const { opacity, rotate } = getComputedStyle(sun);

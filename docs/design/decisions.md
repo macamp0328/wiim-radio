@@ -65,7 +65,8 @@ colour". This overrides the colours of the page's own parts in the pictures and 
   when a station is playing. Lets make the glow and color all a little unique based on what is
   playing."
 - Colour: "Hotter and more neon".
-- Each station has its own pulse: "Keep, but subtler".
+- Each station has its own pulse: "Keep, but subtler". Since 28 Dec 2026 it is twice as slow and its glow half as strong
+  (section 10, "Quieter").
 - Dark when nothing is playing.
 - From the sweep: the unlit letters are a little lighter (`#8b7681`), so the sign can be read when it
   is off.
@@ -506,6 +507,16 @@ A row for the screensaver is there instead, and it comes first.
   again (`Weather.tsx`). "In the background of most things": it lies on the sunburst, behind the map, the faces, the cover and
   every word, and is there only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
   winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
+- **Quieter** (Miles, 28 Dec 2026): "Overal, its too busy. We want to dial things back and have it more understated and artful. Its
+  there for the people who notice the small things. This is what we want to do with all background animations". It replaces the
+  three sheets above and "rings pour out" at the top of this section. His answers, of the choices given:
+  - Leaves (and snow, petals, dust, fireflies): "Two or three, always", "Tone on tone": small, no outline, a shade deeper than the
+    sunburst. The seasons are as they were.
+  - Quieter too: the rings, the notes, the route's dashes, the sunburst and the listener's dot. On "The whole page": the signal map, the
+    TV, the ON AIR light and the playing key's lamp. The singing face and the ticker stay as they were.
+  - Settled by the session, his to overrule: note, ring and dot are one of each and **take turns** on one clock of 12 seconds, so a
+    note leaves the face, a ring its city, and the listener's dot answers, as if the sound had come. All the times are in
+    `docs/design/tokens.md`, "Motion".
 - All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
   cover and the map just swap.
 - Not done, on purpose: real night crossing the map, with faces that doze. Another session was changing the map that day.

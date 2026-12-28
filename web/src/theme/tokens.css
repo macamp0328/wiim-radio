@@ -213,6 +213,10 @@
   --dur-needle: 1.2s; /* to the station, on the tuning dial */
   --dur-lock: 0.6s; /* the flourish as the station locks in */
   --dur-fail: 0.25s; /* and the way out when it does not */
+  /* The one clock of what moves in the background while a station plays: a note leaves the face (to 25%), a ring its
+     city (16 to 58%), the listener's dot answers (58 to 84%), and it rests. One after another, never all at once
+     (theme/quiet.test.ts). */
+  --quiet: 12s;
   --ease-out: ease-out;
   --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
 }
