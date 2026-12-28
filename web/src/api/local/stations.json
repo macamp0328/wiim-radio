@@ -1,5 +1,5 @@
 {
-  "about": "One public radio station for each state and DC (#38): the main news NPR station or statewide network; where a state has several, the one of its largest city unless a statewide network covers more. A state with no stream that passed has no row. Stream addresses are from the stations' own sites and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's is the lineup's own); frequency and city from Wikipedia, a few FM frequencies and the cities of OPB and MPR News by hand. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. area is what follows \"NPR for\" on the key. python3 -m tools.check_local says which streams have gone.",
+  "about": "One public radio station for each state and DC (#38): the main news NPR station or statewide network; where a state has several, the one of its largest city unless a statewide network covers more. A state with no stream that passed has no row. New Jersey has none: it has no news station or statewide network of its own with a stream (New Jersey Public Radio is WNYC's and plays WNYC; WHYY covers the south). Georgia's and Wisconsin's networks turn Claude away in robots.txt, so their streams are as PublicRadioFan.com lists them. Stream addresses are from the stations' own sites and web players and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's is the lineup's own); frequency and city from Wikipedia, a few FM frequencies and the cities of OPB and MPR News by hand. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. area is what follows \"NPR for\" on the key. python3 -m tools.check_local says which streams have gone.",
   "stations": [
     {
       "state": "AL",
@@ -134,15 +134,15 @@
     {
       "state": "GA",
       "area": "Georgia",
-      "call": "WABE",
-      "mhz": 90.1,
-      "name": "WABE",
+      "call": "WRAS",
+      "mhz": 88.5,
+      "name": "GPB",
       "city": "Atlanta",
-      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/WABEFM_HD1.mp3",
-      "quality": "64k MP3",
-      "site": "https://wabe.org",
+      "url": "https://gpb.streamguys1.com/gpb-atlanta-mp3",
+      "quality": "256k MP3",
+      "site": "https://www.gpb.org",
       "source": "https://www.publicradiofan.com/cgibin/stationlist.pl?initial=W",
-      "checked": "2026-12-26"
+      "checked": "2026-12-28"
     },
     {
       "state": "HI",
@@ -314,6 +314,19 @@
       "checked": "2026-12-26"
     },
     {
+      "state": "MS",
+      "area": "Mississippi",
+      "call": "WMPN",
+      "mhz": 91.3,
+      "name": "MPB Think Radio",
+      "city": "Jackson",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/WMPNHD3_128.mp3",
+      "quality": "128k MP3",
+      "site": "https://www.mpbonline.org/radio/",
+      "source": "https://radiobookmark.com/v2/station_group.xml?station_id=212",
+      "checked": "2026-12-28"
+    },
+    {
       "state": "MO",
       "area": "Missouri",
       "call": "KCUR",
@@ -416,6 +429,19 @@
       "site": "https://www.wunc.org/",
       "source": "https://github.com/macamp0328/wiim-radio/blob/main/onair/stations.py",
       "checked": "2026-12-26"
+    },
+    {
+      "state": "ND",
+      "area": "North Dakota",
+      "call": "KCND",
+      "mhz": 90.5,
+      "name": "Prairie Public",
+      "city": "Bismarck",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/KCNDFMAAC.aac",
+      "quality": "128k HE-AAC",
+      "site": "https://www.prairiepublic.org/radio/",
+      "source": "https://www.publicradiofan.com/cgibin/stationlist.pl?initial=K",
+      "checked": "2026-12-28"
     },
     {
       "state": "OH",
@@ -602,15 +628,15 @@
     {
       "state": "WI",
       "area": "Wisconsin",
-      "call": "WUWM",
-      "mhz": 89.7,
-      "name": "WUWM",
-      "city": "Milwaukee",
-      "url": "https://www.tundracast.stream:3040/mount1",
-      "quality": "48k AAC",
-      "site": "https://www.wuwm.com/",
+      "call": "WERN",
+      "mhz": 88.7,
+      "name": "WPR News",
+      "city": "Madison",
+      "url": "https://wpr-ice.streamguys1.com/wpr-ideas-mp3-64",
+      "quality": "64k MP3",
+      "site": "https://www.wpr.org",
       "source": "https://www.publicradiofan.com/cgibin/stationlist.pl?initial=W",
-      "checked": "2026-12-26"
+      "checked": "2026-12-28"
     },
     {
       "state": "WY",

@@ -71,8 +71,8 @@ The front is a deck, like a portable radio:
   which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
   **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
   key where your state's station is already on the deck (WUNC in North Carolina), where we have no
-  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
-  is asked of NPR: the list is our own.
+  station for your state (New Jersey today), or outside the USA. Nothing is asked of NPR: the list
+  is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on

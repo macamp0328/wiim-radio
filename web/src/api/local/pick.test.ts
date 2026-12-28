@@ -29,8 +29,8 @@ describe('which station a state gets', () => {
     expect(station && localRow(station).city).toBe(words);
   });
 
-  // no stream passed (Mississippi, North Dakota), no station of its own (New Jersey), not a state
-  it.each(['MS', 'ND', 'NJ', 'PR', 'ZZ'])('is none in %s', (state) => {
+  // no station of its own (New Jersey), not a state
+  it.each(['NJ', 'PR', 'ZZ'])('is none in %s', (state) => {
     expect(chooseLocal(answer(state))).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe('the key on an answer', () => {
   it.each([
     ['abroad', answer('CO', { abroad: true })],
     ['with no state', answer(undefined)],
-    ['in a state with none', answer('MS')],
+    ['in a state with none', answer('NJ')],
     ['on the house’s page', { ...answer('CO'), devices: [] }],
   ])('is not there %s', (_, now) => {
     expect(chooseLocal(now)).toBeNull();
