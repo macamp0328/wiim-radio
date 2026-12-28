@@ -357,14 +357,17 @@ def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]])
     the last songs came. The measured `delay` is in the start time already, and is all there is to go by at first. It
     does not hold through a day: on 28 Dec 2026 WYEP's songs came 80 s after the feed's time at ten in the morning
     and 120 to 155 s after it from half past, and its cards went over a minute or two early. `between`, the times
-    between which the stream came to the song, is learnt from, where the feed had named it first: under WYEP's
-    automation the feed is the later one, and its times say nothing about the next song."""
+    between which the stream came to the song, is learnt from where the feed had named it first: under WYEP's
+    automation the feed is the later one, and its times say nothing about the next song. Both must have come to it
+    from the same song too, or a title left standing that gives way in the middle of a song would count as a lead."""
     if not (_times_known(st) and _is_song(info) and info.get("started")):
         return None
     start = info["started"] - st.trait("starts_behind")         # `started` is when a new listener hears it
     ahead = [one for one in sources.get("ahead") or [] if one[0] != start and abs(start - one[0]) < AHEAD_KEPT]
     due = start + (statistics.median(late for _, late in ahead) if ahead else 0)
-    if between and sources["feed"]["at"] <= sources["stream"]["at"]:
+    feed, stream = sources["feed"], sources["stream"]
+    if (between and feed["at"] <= stream["at"] and len(feed["songs"]) > 1 < len(stream["songs"])
+            and nowplaying.same_song(feed["songs"][-2], stream["songs"][-2])):
         sources["ahead"] = [*ahead, [start, sum(between) / 2 - start]][-AHEAD_SONGS:]
     return due
 
@@ -420,8 +423,7 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     if between:
         reached = sum(between) / 2
     elif (stream and lag != traits.UNKNOWN and stream["on"] and before and _is_song(before) and _is_song(info)
-          and nowplaying.same_song(stream["songs"][-1], before)
-          and (at - (entry.get("since") or 0) < HELD or at - lag < (due or 0) < at + AHEAD_MOST)):
+          and nowplaying.same_song(stream["songs"][-1], before) and at - (entry.get("since") or 0) < HELD):
         reached = at - lag + NOT_YET                    # the feed is early: the stream still has the song before
         if due and due < at + AHEAD_MOST:
             reached = max(reached, due)

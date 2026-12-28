@@ -106,6 +106,16 @@ class OnTheLine(unittest.TestCase):
         self.assertAlmostEqual(row["live_at"], due + 50, delta=15)
         self.assertLess(row["live_at"], self.at)
 
+    def test_a_title_that_was_stuck_and_gives_way_teaches_nothing(self):
+        st = named("WYEP")
+        for n in (0, 1):
+            self.look(st, song(n, started=self.at + 60, duration=240), song(9), after=200)
+        feed = song(2, started=self.at + 60, duration=240)
+        for _ in range(5):
+            self.look(st, feed, song(9))
+        self.look(st, feed, song(2))                                # in the middle of the song
+        self.assertNotIn("ahead", self.entry["sources"])
+
     def test_what_was_learnt_of_a_feed_is_for_an_hour_and_not_from_a_late_one(self):
         st = named("WYEP")
         self.look(st, song(0), song(0))
