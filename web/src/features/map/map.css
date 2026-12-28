@@ -78,7 +78,7 @@
 /* While tuning, the route draws itself from the city to the listener. The signal comes on at lock. */
 .map-route[data-state="tuning"] .map-route-casing {
   stroke-dasharray: 100 100;
-  animation: map-draw 1.1s ease-in-out backwards; /* there before the station is (TUNE_MIN_MS) */
+  animation: map-draw var(--dur-draw) ease-in-out backwards; /* there before the station is (TUNE_MIN_MS) */
 }
 
 .map-route[data-state="tuning"] .map-route-signal {
@@ -87,7 +87,7 @@
 
 /* On air: the signal travels home. */
 .map-route[data-state="playing"] .map-route-signal {
-  animation: map-flow 12s linear infinite;
+  animation: map-flow var(--dur-flow) linear infinite;
 }
 
 .map-leader {
