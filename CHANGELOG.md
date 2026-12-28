@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v205 (28 Dec 2026): WNXP's host messages are no longer shown as songs
+
+- Fixed: a message from a host in WNXP's stream, such as "Celia - Back to encore broadcast of TS", is no longer shown as a song, kept in the last 10 or offered to save or share. The key shows the programme instead (#475).
+- A real song by an artist who shares a host's name ("AaRON", "Jude") still shows: Apple is asked whether such a song exists. On the public site this starts within six hours of the update, when the schedule is next read.
+
 ## v204 (26 Dec 2026): Opening clips counted for The Drop
 
 - Changed: The Drop 104.7 is now recorded as showing no opening clip or advert to a new listener, counted on 26 December over five rounds (#451). Nothing plays differently.
