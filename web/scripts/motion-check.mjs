@@ -443,6 +443,51 @@ const SCENES = {
     },
   ),
 
+  // #471: the old side turns away and the new one turns in. One paper is seen on every frame, and it
+  // is never suddenly another width: turned back in the middle too.
+  'Last 10 turns over whole, both ways and back from the middle': async (size) => {
+    const tab = await open(size, { hash: '#/last10/2' });
+    await until(tab, 'the line to turn by', `Boolean(document.querySelector('.last10-choose'))`);
+    await settled(tab);
+    await wait(700);
+    const [PAPER, PICTURE] = ['.sheet:not(.last10-leaf)', '.last10-leaf'];
+    const [on, back] = ['button.last10-choose', '.last10-about-foot button'];
+    const turn = async (where, ...taps) => {
+      await watch(tab, PAPER, PICTURE);
+      for (const [selector, after] of taps) {
+        await click(tab, selector);
+        await wait(after);
+      }
+      const seen = await frames(tab);
+      const full = seen[0].parts[PAPER].w;
+      let [was, then, least] = [full, seen[0].t, full];
+      for (const frame of seen) {
+        const up = [PAPER, PICTURE].map((p) => frame.parts[p]).filter((p) => p && p.shows > 0.9);
+        const when = `${where}, ${Math.round(frame.t - seen[0].t)} ms in`;
+        same(up.length === 1, `${when}: ${up.length} papers to be seen`);
+        const [{ w }] = up;
+        const far = Math.abs(w - was) / Math.max(1, (frame.t - then) / 16.7);
+        same(far < full * 0.4, `${when}: from ${was.toFixed(0)} to ${w.toFixed(0)} px wide`);
+        [was, then, least] = [w, frame.t, Math.min(least, w)];
+      }
+      same(Math.abs(was - full) < 1, `${where}: it ended ${was.toFixed(0)} px wide, not ${full}`);
+      same(!(await tab.evaluate(`document.querySelector('${PICTURE}')`)), `${where}: left a copy`);
+      return least / full;
+    };
+    for (const [where, selector] of [
+      ['to the story', on],
+      ['to the songs', back],
+    ]) {
+      const least = await turn(where, [selector, 600]);
+      same(
+        least < 0.5,
+        `${where}: it turned no further than ${(least * 100).toFixed(0)}% of itself`,
+      );
+    }
+    await turn('back in the first half', [on, 90], [back, 600]);
+    await turn('back in the second half', [on, 230], [back, 600]);
+  },
+
   'on a wide window two papers keep to the column, and the open list lets go of its key': at(
     ({ desktop }) => desktop,
     async (size) => {
