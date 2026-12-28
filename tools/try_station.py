@@ -30,7 +30,6 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
@@ -160,9 +159,10 @@ class Heard(NamedTuple):
     advert: bool = False       # that text marked an advert, as an inserted preroll does
 
 
-def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int = MOST_BYTES) -> Heard:
+def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int = MOST_BYTES,
+           agent: str = AGENT) -> Heard:
     """What one connection sends for that long, the audio apart from the text laid into it."""
-    opened = web.open(url, {"User-Agent": AGENT, "Icy-MetaData": "1"}, seconds)
+    opened = web.open(url, {"User-Agent": agent, "Icy-MetaData": "1"}, seconds)
     try:
         if opened.status not in (200, 206):
             raise OSError(f"answered {opened.status}")
@@ -393,18 +393,19 @@ def same_opening(one: Heard, two: Heard, found: Audio) -> Tuple[float, bool]:
 
 
 # ---- loudness ----------------------------------------------------------------------
-def _biquad(samples, b0, b1, b2, a1, a2) -> List[float]:
+def _biquad(samples, b0, b1, b2, a1, a2) -> array.array:
     x1 = x2 = y1 = y2 = 0.0
-    out = []
+    out = array.array("d")                         # not a list: minutes of sound would take gigabytes
+    put = out.append
     for x in samples:
         y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
         x2, x1, y2, y1 = x1, x, y1, y
-        out.append(y)
+        put(y)
     return out
 
 
-def lufs(channels: Sequence[Sequence[float]], rate: int) -> Optional[float]:
-    """Integrated loudness by ITU-R BS.1770 for mono or stereo samples from -1 to 1."""
+def powers(channels: Sequence[Sequence[float]], rate: int) -> List[float]:
+    """The K-weighted mean square of each 100 ms of the sound, its channels added (ITU-R BS.1770)."""
     k = math.tan(math.pi * 1681.974450955533 / rate)
     q, gain = 0.7071752369554196, 10 ** (3.999843853973347 / 20)
     mid, a0 = gain ** 0.4996667741545416, 1 + k / q + k * k
@@ -413,13 +414,18 @@ def lufs(channels: Sequence[Sequence[float]], rate: int) -> Optional[float]:
     k, q = math.tan(math.pi * 38.13547087602444 / rate), 0.5003270373238773
     a0 = 1 + k / q + k * k
     high_pass = (1.0, -2.0, 1.0, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0)
-    step = rate // 10                              # 400 ms blocks, a new one every 100 ms
+    step = rate // 10
     energy: List[float] = []
     for channel in channels:
         filtered = _biquad(_biquad(channel, *shelf), *high_pass)
         sums = [sum(y * y for y in filtered[i:i + step]) for i in range(0, len(filtered) - step + 1, step)]
         energy = sums if not energy else [x + y for x, y in zip(energy, sums)]
-    blocks = [sum(energy[i:i + 4]) / (4 * step) for i in range(len(energy) - 3)]
+    return [x / step for x in energy]
+
+
+def gated(tenths: Sequence[float]) -> Optional[float]:
+    """Integrated loudness of the 100 ms `powers`, gated as BS.1770 says. None where all of it is silence."""
+    blocks = [sum(tenths[i:i + 4]) / 4 for i in range(len(tenths) - 3)]     # 400 ms, a new one every 100 ms
     loud = lambda power: -0.691 + 10 * math.log10(power)
     heard = [z for z in blocks if z > 0 and loud(z) > -70]
     if not heard:
@@ -429,8 +435,34 @@ def lufs(channels: Sequence[Sequence[float]], rate: int) -> Optional[float]:
     return loud(sum(kept) / len(kept)) if kept else None
 
 
-def loudness(audio: bytes, found: Audio) -> Optional[float]:
-    """Decoded by the Mac's own `afconvert`, then measured here. None where that cannot be done."""
+def lufs(channels: Sequence[Sequence[float]], rate: int) -> Optional[float]:
+    """Integrated loudness by ITU-R BS.1770 for mono or stereo samples from -1 to 1."""
+    return gated(powers(channels, rate))
+
+
+def _float_wave(data: bytes) -> Optional[Tuple[array.array, int, int]]:
+    """(samples, channels, rate) of a WAVE file of 32-bit floats, which `wave` will not read."""
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return None
+    at, count, rate = 12, 0, 0
+    while at + 8 <= len(data):
+        kind, length = data[at:at + 4], int.from_bytes(data[at + 4:at + 8], "little")
+        if kind == b"fmt ":
+            count = int.from_bytes(data[at + 10:at + 12], "little")
+            rate = int.from_bytes(data[at + 12:at + 16], "little")
+        elif kind == b"data" and count and rate:
+            samples = array.array("f")
+            samples.frombytes(memoryview(data)[at + 8:at + 8 + length - length % (4 * count)])
+            if sys.byteorder == "big":
+                samples.byteswap()
+            return samples, count, rate
+        at += 8 + length + (length & 1)
+    return None
+
+
+def decode(audio: bytes, found: Audio, patience: float = 30) -> Optional[Tuple[List[array.array], int]]:
+    """The first two channels (1.0 is full scale, and a lossy stream may go past it) and the rate, decoded by
+    the Mac's own `afconvert` from temporary files that are gone on return. None where that cannot be done."""
     if not shutil.which("afconvert"):
         return None
     ogg = audio[:4] == b"OggS"
@@ -440,16 +472,21 @@ def loudness(audio: bytes, found: Audio) -> Optional[float]:
         # from the first whole frame: afconvert, like afinfo, gives up on a capture that starts inside one
         heard.write_bytes(audio if ogg else found.header + audio[found.start:])
         try:
-            subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", str(heard), str(decoded)],
-                           check=True, capture_output=True, timeout=30)
-            with wave.open(str(decoded), "rb") as reader:
-                count, rate = reader.getnchannels(), reader.getframerate()
-                samples = array.array("h", reader.readframes(reader.getnframes()))
-        except (OSError, subprocess.SubprocessError, wave.Error, EOFError):
+            subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEF32", str(heard), str(decoded)],
+                           check=True, capture_output=True, timeout=patience)
+            read = _float_wave(decoded.read_bytes())
+        except (OSError, subprocess.SubprocessError):
             return None
-    if sys.byteorder == "big":
-        samples.byteswap()
-    return lufs([[s / 32768 for s in samples[i::count]] for i in range(min(count, 2))], rate)
+    if not read:
+        return None
+    samples, count, rate = read
+    return [samples[i::count] for i in range(min(count, 2))], rate
+
+
+def loudness(audio: bytes, found: Audio) -> Optional[float]:
+    """`lufs` of what was heard. None where it cannot be decoded."""
+    decoded = decode(audio, found)
+    return lufs(*decoded) if decoded else None
 
 
 # ---- hues --------------------------------------------------------------------------
