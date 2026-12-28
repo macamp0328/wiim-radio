@@ -18,6 +18,7 @@ import argparse
 import http.client
 import json
 import math
+import re
 import statistics
 import sys
 import time
@@ -28,7 +29,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from onair import nowplaying
+from onair import guest, nowplaying
 from onair.stations import STATIONS, Station
 from onair.traits import SOMETIMES, YES
 from tools import try_station
@@ -38,7 +39,7 @@ SKIP = 5.0                  # seconds left out at the start of every connection
 SKIP_CLIP = 45.0            # and of a stream that can open with a clip: the longest seen was 35 s
 AT_ONCE = 4                 # stations listened to side by side
 MOST_BYTES_A_SECOND = 80_000        # 640 kbps, above any stream here
-ENOUGH = 0.8                # a connection that gave less of the sample than this is not a sample
+ENOUGH = 0.99               # a connection that stalled or fell behind gave no sample: take it again
 STRETCH = 100               # tenths of a second in one stretch: 10 s, about what is heard on changing station
 ROUND_GAP = 45 * 60         # samples started within this many seconds of a round's first are of that round
 TARGETS = (-16.0, -18.0, -20.0)     # other levels to match to, beside the quietest station's own
@@ -57,6 +58,15 @@ def too_soon(st: Station, rows: Sequence[Row], now: float) -> bool:
     if st.trait("opens_with_advert") not in (YES, SOMETIMES):
         return False
     return any(r["station"] == st.name and now - _when(r) < nowplaying.ADVERT_EVERY for r in rows)
+
+
+def refused(st: Station, rows: Sequence[Row], now: float) -> int:
+    """The status a station's last answer refused us with, while it is still to be left alone, for as long
+    as `onair.guest` waits after a first refusal. 0 otherwise. Nothing here tries another way."""
+    mine = [r for r in rows if r["station"] == st.name]
+    said = re.search(r"answered (\d{3})", str(max(mine, key=_when).get("error", ""))) if mine else None
+    code = int(said.group(1)) if said else 0
+    return code if code in guest.REFUSALS and now - _when(max(mine, key=_when)) < guest.REFUSALS[code] else 0
 
 
 def measure(audio: bytes, skip: float, seconds: float) -> Row:
@@ -107,11 +117,15 @@ def sample(path: Path, stations: Sequence[Station], seconds: float, say: Callabl
            hear=hear, listeners=ThreadPoolExecutor, meters=ProcessPoolExecutor) -> int:
     """One round. Listening is in threads and measuring in processes beside them, so that the sums for one
     station do not hold up the next connection. Returns how many gave no level."""
-    before = read(path)
-    wanted = [st for st in stations if not too_soon(st, before, time.time())]
+    before, wanted = read(path), []
     for st in stations:
-        if st not in wanted:
+        code = refused(st, before, time.time())
+        if code:
+            say(f"{st.name}: left alone, it answered {code} a short while ago")
+        elif too_soon(st, before, time.time()):
             say(f"{st.name}: left out, it opens with a clip and was connected to under half an hour ago")
+        else:
+            wanted.append(st)
     failed = 0
     with listeners(AT_ONCE) as ears, meters(AT_ONCE) as sums:
         jobs = {ears.submit(hear, st, seconds): (st, None) for st in wanted}

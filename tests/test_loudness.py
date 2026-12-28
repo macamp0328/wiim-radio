@@ -82,6 +82,18 @@ class Gentle(unittest.TestCase):
         self.assertFalse(lo.too_soon(named("WNXP 91.1"), rows, soon + 1800))
         self.assertFalse(lo.too_soon(named("KALX 90.7"), rows, soon))
 
+    def test_a_station_that_refused_is_left_alone_for_a_while(self):
+        dave = named("104.5 Dave FM")
+        rows = [{"station": dave.name, "at": "2026-12-28T15:18:00-05:00", "error": "OSError: answered 403"}]
+        when = lo._when(rows[0])
+        self.assertEqual(lo.refused(dave, rows, when + 600), 403)
+        self.assertEqual(lo.refused(dave, rows, when + 3700), 0)
+        self.assertEqual(lo.refused(named("KALX 90.7"), rows, when + 600), 0)
+        later = rows + [row(dave.name, -11, "2026-12-28T16:30:00-05:00")]
+        self.assertEqual(lo.refused(dave, later, when + 600), 0)          # it has answered since
+        rows[0]["error"] = "TimeoutError: The read operation timed out"
+        self.assertEqual(lo.refused(dave, rows, when + 600), 0)
+
     def test_it_listens_where_the_page_does_under_our_own_name(self):
         heard = ts.Heard(b"sound", ["A - B"], True)
         with mock.patch.object(ts, "listen", return_value=heard) as listen:
