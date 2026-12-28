@@ -192,7 +192,7 @@ Since 24 Dec 2026 the measuring goes on by itself, so that a change can be shown
 - **Every day, by GitHub** (`.github/workflows/accuracy.yml`): each of the 11 stations whose streams name their songs is listened to for 40 minutes, three hours later than the day before. It opens the station's stream, asks its feed, and reads the cards of the public site, not the Mac's.
 - **The sheet** is the open issue labelled `accuracy`, rewritten after each run: 7 and 30 days, by time of day, and the shows that do worst. A comment comes only when a station's last 7 days are a full grade below the weeks before, with at least 20 songs on each side.
 - **The log** is the branch `accuracy-log`: one line a song with its times and how much of it was right, and no titles.
-- **A title left standing** counts for 15 minutes at most ("When a title stands for longer than a song").
+- **A title left standing** counts for 15 minutes at most, or for the station's `longest_piece` ("When a title stands for longer than a song").
 - **WUNC** names no songs. Its card is held against its schedule, which finds a card that is stuck, not a schedule that is wrong.
 
 **Against the sound itself,** for WWOZ, WXYC, KXLU, KALX and Dave FM, on the Mac and by hand:

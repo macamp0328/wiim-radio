@@ -478,8 +478,8 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
             start, end, song = part["from"], part["to"], part["song"]
             standing = end - start - believed_for(st) if song else 0
             if standing > 0:
-                out["standing"] += standing if not first_song else end - start
-                if first_song:
+                out["standing"] += standing if i else end - start
+                if not i:               # it was up before anyone listened
                     first_song = False
                     continue
                 end -= standing

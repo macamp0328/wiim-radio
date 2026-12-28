@@ -181,6 +181,8 @@ class Grading(unittest.TestCase):
         out = self.grade(show, [title(0, "Zero - Zed"), title(100, "One - Ann")], to=2400)
         self.assertEqual((out["seconds"], out["standing"], out["missed"]), (1000, 1400, 1))
         self.assertEqual((out["plays"][1]["seconds"], out["plays"][1]["standing"]), (900, 1400))
+        out = self.grade(show, [title(0, "News at noon"), title(100, "One - Ann")], to=2400)    # the first song, but seen to begin
+        self.assertEqual((out["seconds"], out["standing"], len(out["plays"])), (900, 1400, 1))
         wfmt = g.grade_stream(named("WFMT"), [{"from": 0, "to": 2400, "titles": [title(0, "Mahler - Symphony No. 9 - Orch - A - B")]}],
                               g.Cards([card(-500, "Symphony No. 9", "Mahler")]))
         self.assertEqual((wfmt["right"], wfmt["standing"]), (2400, 0))      # there a piece may be as long as that
