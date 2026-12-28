@@ -137,7 +137,8 @@ and cover, still but for the burn-in steps. The same card takes over when drawin
 TV's page runs, except drawing the screensaver, may use only what Chrome 90 has: `PlainCard.tsx` and `plain.css`, and also the store,
 `desk.ts`, the speaker and `stream.ts`, which an old TV runs all along. `--mode tv` builds for Chrome 90, which rewrites newer syntax
 but adds no missing method such as `.at()`, and the card's fallback does not catch an error from a timer or a promise. `vite.tv.test.ts`
-builds the page and looks for such methods in all the code it carries but the screensaver's.
+reads our own code on the built page for such methods, all but the screensaver's drawing, and loads the whole page with them taken
+away, since the top of every module runs before the choice. A package's method that is only used later goes unchecked.
 The diary (`python3 -m tools.cast_trail <address>`) says which of the two a TV got and why. The bench cannot show the card (it is sized
 by the whole window): look at it in a hosted build, at 1280x720.
 
