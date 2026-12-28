@@ -503,3 +503,8 @@
 {"station": "The Current", "kind": "song", "at": 1798451865, "show": "The Current Music with Chaz Kangas", "seconds": 83, "right": 83}
 {"station": "The Current", "kind": "ahead", "at": 1798449558, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798449549, "seconds": 2389, "right": 2389}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798460382, "show": "BACHFEST", "seconds": 66, "right": 66}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798460450, "show": "BACHFEST", "seconds": 109, "right": 96, "counted": true, "stream": -3, "card": 12, "timed": -6}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798460559, "show": "BACHFEST", "seconds": 2222, "right": 510, "counted": true, "stream": -3, "card": 173}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798460390, "seconds": 3.1}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798460382, "seconds": 2389, "right": 2389}
