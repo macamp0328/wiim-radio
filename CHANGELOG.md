@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v209 (28 Dec 2026): Casting to an older Chromecast shows the station and song
+
+- Fixed: on an older TV, such as a second generation Chromecast, a cast played its sound and the screen stayed empty. It now shows a plain card with the station, the song and the cover (#482).
+- New: if drawing the screen fails on any TV, the same card takes its place and the sound goes on.
+
 ## v208 (28 Dec 2026): Last 10 turns all the way over
 
 - Changed: turning the paper of Last 10 over, to a station's story or back, now shows the old side
