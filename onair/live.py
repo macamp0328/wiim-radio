@@ -46,7 +46,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 AHEAD_SONGS = 3          # a feed's lead on the stream is taken from this many of its last songs (1, 3 and 5 did alike)
 AHEAD_KEPT = 60 * 60     # seconds for which that counts: it was 80 s and 150 s within one morning on WYEP
-AHEAD_MOST = 150         # and a song said to come later than this has a wrong time (WYEP names one up to 100 s before)
+AHEAD_MOST = 150         # and a song said to come later than this has a wrong time (WYEP named one up to 139 s before)
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
@@ -200,7 +200,8 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     feed = before.get("feed") if failed else _named(before.get("feed"), heard if named else {}, at)
     feed = feed or {"songs": [], "at": at, "on": False, "looked": at}
     stream = before.get("stream") if song is None else _named(before.get("stream"), song, at)
-    sources = {"feed": feed, **({"stream": stream} if stream else {}), **({"ahead": before["ahead"]} if before.get("ahead") else {})}
+    sources = {"feed": feed, **({"stream": stream} if stream else {}),
+               **({"ahead": before["ahead"]} if before.get("ahead") else {})}
     if not stream or at - stream["looked"] > STILL_NAMED:
         return _worded_as(was, heard), sources
     if named and _in_its_place(st, stream, feed, heard):
