@@ -115,6 +115,11 @@ class ListenTests(unittest.TestCase):
         web = ts.Web(python=lambda url, sent, seconds: opened(data, piece=999, **found))
         return ts.listen(web, URL, 5)
 
+    def test_the_stream_is_asked_for_from_its_first_byte(self):
+        sent = []
+        ts.listen(ts.Web(python=lambda url, headers, seconds: sent.append(headers) or opened(mp3(10))), URL, 5)
+        self.assertEqual(sent[0]["Range"], "bytes=0-")
+
     def test_the_text_is_taken_back_out_of_the_audio(self):
         audio = mp3(100)
         heard = self.listen(laced(audio, 8192, "Low - Sunflower"), icy_metaint="8192")

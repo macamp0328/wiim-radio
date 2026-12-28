@@ -162,7 +162,8 @@ class Heard(NamedTuple):
 
 def listen(web: Web, url: str, seconds: float, clock=time.monotonic, most: int = MOST_BYTES) -> Heard:
     """What one connection sends for that long, the audio apart from the text laid into it."""
-    opened = web.open(url, {"User-Agent": AGENT, "Icy-MetaData": "1"}, seconds)
+    # From the first byte on: without that, StreamTheWorld ends after 32 kB, about 2 seconds, for a browser's name (#495).
+    opened = web.open(url, {"User-Agent": AGENT, "Icy-MetaData": "1", "Range": "bytes=0-"}, seconds)
     try:
         if opened.status not in (200, 206):
             raise OSError(f"answered {opened.status}")
