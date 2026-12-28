@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v220 (28 Dec 2026): The public site's build is tried before a merge
+
+- Changed: the checks now build the public site's page too, into a throwaway folder, so a change that would only have failed while the site was being put up fails on the pull request instead (#500).
+
 ## v219 (28 Dec 2026): Stopping the scrolling keys only stops them
 
 - Fixed: a finger put down to stop the station keys while they scroll no longer counts as a hold or
