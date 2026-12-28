@@ -204,6 +204,15 @@
   --dur-fold: 0.45s; /* the strip folds away */
   --dur-fade: 0.35s; /* the light comes on */
   --dur-out: 0.7s; /* and goes out, or dims while the sound is away */
+  /* What a script waits for, or runs beside (theme/motionTimes.test.ts holds the two together). */
+  --dur-sink: 0.15s; /* the "Signal lost" paper goes back into its slot */
+  --dur-box-turn: 0.62s; /* one turn of the box in the strip */
+  --dur-tape-on: 0.16s;
+  --dur-tape-off: 0.13s;
+  --dur-wake: 0.9s; /* the locked page wakes */
+  --dur-needle: 1.2s; /* to the station, on the tuning dial */
+  --dur-lock: 0.6s; /* the flourish as the station locks in */
+  --dur-fail: 0.25s; /* and the way out when it does not */
   /* The one clock of what moves in the background while a station plays: a note leaves the face (to 25%), a ring its
      city (16 to 58%), the listener's dot answers (58 to 84%), and it rests. One after another, never all at once
      (theme/quiet.test.ts). */

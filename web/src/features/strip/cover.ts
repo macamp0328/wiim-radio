@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { isSong, type StationRow, safeHref, sounds } from '../../api';
 
-/** One turn of the box (--box-turn in cover.css). */
+/** One turn of the box (--dur-box-turn). */
 export const TURN_MS = 620;
 /** How long the last song's cover may stay in front while the next one loads. */
 export const LATE_MS = 1500;

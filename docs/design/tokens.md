@@ -346,7 +346,7 @@ the `look` of each row in `/api/now`. This table stays as the design record.
 | The "Also on air" ticker | `saver-crawl` | 80 s a pass. When a station changes song the words in sight stay where they are |
 
 **One small thing at a time** (Miles, 28 Dec 2026: "more understated and artful"). What moves in the background is one of its
-kind, slow and faint, and rests in between. The note, the ring and the dot take turns on one clock, the token `--quiet` (12 s):
+kind (three, for the leaves), slow and faint, and rests in between. The note, the ring and the dot take turns on one clock, the token `--quiet` (12 s):
 slower or faster is that one number, and `web/src/theme/quiet.test.ts` keeps their turns in order.
 
 ### Tuning in

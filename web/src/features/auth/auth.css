@@ -37,7 +37,7 @@
 
 .shell[data-lock="waking"] {
   --sleep: 0;
-  transition: --sleep 0.9s var(--ease-out); /* WAKE_MS in useLock.ts */
+  transition: --sleep var(--dur-wake) var(--ease-out);
 }
 
 /* A hosted build before its first answer: the sign, which is the same in what comes next. */
