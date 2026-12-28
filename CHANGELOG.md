@@ -11,6 +11,15 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v215 (28 Dec 2026): Your state's public radio: every state and DC now has a key
+
+- New: visitors in Mississippi, North Dakota and New Jersey now get the white key for their
+  state's public radio: MPB Think Radio, Prairie Public, and WBGO, the jazz station in Newark
+  (#480).
+- Changed: Georgia's key plays GPB, the statewide network, in place of WABE, and at a much higher
+  quality. Wisconsin's plays WPR News, its statewide network, in place of WUWM, at about the same
+  quality.
+
 ## v214 (28 Dec 2026): Dragging a window no longer stutters on the maps
 
 - Fixed: while a desktop window is dragged wider or narrower, the signal map and the screensaver's map are now scaled, and laid out anew once it is still (#472). Phones are as before.
