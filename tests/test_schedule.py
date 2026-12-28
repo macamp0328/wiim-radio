@@ -757,8 +757,8 @@ def wmse_page(data) -> str:
     return f'<html><script type="application/json" data-wmse-schedule>{json.dumps(data)}</script></html>'
 
 
-def wnxp_event(title: str, first: str, last: str, linked: bool = True) -> str:
-    name = f'<a title="{title}" href="/x/" class="mptt-event-title">\n{title}\t</a>' if linked else title
+def wnxp_event(title: str, first: str, last: str, linked: bool = True, href: str = "/x/") -> str:
+    name = f'<a title="{title}" href="{href}" class="mptt-event-title">\n{title}\t</a>' if linked else title
     return (f'<li class="mptt-list-event" data-event-id="x"\n>\n{name}\t<p class="timeslot">\n'
             f'<time datetime="{first}" class="timeslot-start">a</time>\n<span class="timeslot-delimiter"> - </span>\n'
             f'<time datetime="{last}" class="timeslot-end">b</time>\n</p>\n</li>')
@@ -822,6 +822,37 @@ class PageWithNoWeekTests(unittest.TestCase):
                     fetch(station(guide, "America/New_York"), NOW)
                 self.assertIn(said, str(caught.exception))
 
+    def test_a_browser_check_is_told_apart_from_a_new_layout(self):
+        readers = {**self.WEEKS, "current": schedule.fetch_current, "wqxr": schedule.fetch_wqxr, "wfuv": schedule.fetch_wfuv}
+        for title in ("One moment, please...", "Just a moment\u2026", "Checking your browser"):
+            page = f"<html><title>{title}</title><p>Please wait</p></html>"
+            for guide, fetch in readers.items():
+                with self.subTest(guide=guide, title=title), \
+                        mock.patch.object(schedule.nowplaying, "http_get", return_value=page), \
+                        self.assertRaises(schedule.BotCheck):
+                    fetch(station(guide, "America/New_York"), NOW)
+
+    def test_a_new_layout_an_empty_page_and_an_error_are_still_failures(self):
+        for page in ("<title>Radio Schedule</title>", "<title>One moment, please: our new schedule</title>", ""):
+            for guide, fetch in self.WEEKS.items():
+                with self.subTest(guide=guide, page=page), \
+                        mock.patch.object(schedule.nowplaying, "http_get", return_value=page), \
+                        self.assertRaises(schedule.NoShows) as caught:
+                    fetch(station(guide, "America/New_York"), NOW)
+                self.assertNotIsInstance(caught.exception, schedule.BotCheck)
+        with mock.patch.object(schedule.nowplaying, "http_get", side_effect=OSError("403")), self.assertRaises(OSError):
+            schedule.fetch_kxlu(station("kxlu", "America/Los_Angeles"), NOW)
+
+    def test_a_running_guide_counts_a_browser_check_as_a_failed_read(self):
+        st = station("kxlu", "America/Los_Angeles")
+        guide = schedule.Guide([st], clock=lambda: NOW)
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value="<title>One moment, please...</title>"):
+            self.assertFalse(guide.read(st))
+        row = guide.health()[0]
+        self.assertEqual(row["state"], "failing")
+        self.assertTrue(schedule.is_bot_check(row["error"]))
+        self.assertFalse(schedule.is_bot_check("NoShows: no schedule on the page that came"))
+
 
 class KxluTests(unittest.TestCase):
     def test_seven_columns_from_sunday(self):
@@ -872,6 +903,19 @@ class WnxpTests(unittest.TestCase):
         self.assertEqual(slots[:3], [{"day": 0, "start": 0, "end": 360, "title": "Music Mix"},
                                      {"day": 0, "start": 420, "end": 660, "title": "Celia Gregory"},
                                      {"day": 0, "start": 1320, "end": 0, "title": "Music Mix"}])
+
+    def test_a_show_that_links_to_a_person_s_page_names_a_host_of_the_station(self):
+        day = "".join(wnxp_event(title, "07:00", "11:00", href=href) for title, href in
+                      (("Celia Gregory", "/people/celia-gregory/"), ("The Brunch", "/people/erica-schultz"),
+                       ("Thematic Static", "/thematicstatic/")))
+        page = "<html>" + "".join(f'<div class="mptt-column">\n<h3 class="mptt-column-title">{d}</h3>\n'
+                                  f'<ul class="mptt-events-list">{day}</ul></div>'
+                                  for d in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")) + "</html>"
+        self.assertEqual([slot.get("who") for slot in schedule.parse_wnxp(page)[:3]], ["Celia Gregory", "Erica Schultz", None])
+        with mock.patch.object(schedule.nowplaying, "http_get", return_value=page):
+            shows = schedule.fetch_wnxp(station("wnxp", "America/Chicago"), NOW)
+        self.assertEqual(shows.hosts, ["Celia Gregory", "Erica Schultz"])
+        self.assertFalse(any("host" in show or "who" in show for show in shows))     # no card names them by it
 
     def test_nashville_time_over_midnight_and_a_show_listed_twice(self):
         with mock.patch.object(schedule.nowplaying, "http_get", return_value=wnxp_page()):

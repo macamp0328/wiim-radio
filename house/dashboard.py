@@ -1356,7 +1356,7 @@ class Handler(BaseHTTPRequestHandler):
 def check() -> int:
     """One round of lookups, printed as a table: every feed, then every programme schedule.
     Exit code 1 if any of either failed. A logo that will not do is noted after them (logos.py),
-    and is not a failure."""
+    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     CACHE.snapshot()
@@ -1384,12 +1384,17 @@ def check() -> int:
 def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     """One line per station for `--check`: how many shows its schedule gave, what is on and what is
     next. Each comes with whether it counts as working: a station with no schedule to read does,
-    one whose schedule gave nothing does not, unless the reader said that nobody is on air."""
+    one whose schedule gave nothing does not, unless the reader said that nobody is on air. A site that
+    sent a browser check (`schedule.BotCheck`) is marked "--" and counts as working: that page says
+    nothing of its schedule. A dashboard that gets it still shows the guide as failing."""
     lines = []
     for st, row in zip(guide.stations, guide.health()):
-        ok = row["state"] in ("ok", "none")
+        unseen = schedule.is_bot_check(row["error"])
+        ok = row["state"] in ("ok", "none") or unseen
         if row["state"] == "none":
             text = "no schedule to read"
+        elif unseen:
+            text = "could not look from here: " + row["error"].partition(": ")[2]
         elif not ok:
             text = row["error"] or "not read"
         elif not row["shows"]:
@@ -1401,7 +1406,8 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
                 text = "one programme around the clock"
             if then:
                 text += f"   then: {'usually ' if then.get('usual') else ''}{schedule.label(then)}"
-        lines.append((f"{'ok ' if ok else 'ERR'} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
+        mark = "-- " if unseen else "ok " if ok else "ERR"
+        lines.append((f"{mark} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
     return lines
 
 

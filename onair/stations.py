@@ -273,7 +273,8 @@ STATIONS: List[Station] = [
             traits={**_look(200, 0.78, "breathe", 2.9, 36.16, -86.78, "America/Chicago", 91.1, own_signal=YES), "starts_behind": _behind(10), "feed_zone": "America/Chicago", "timing": "none", "guide": "wnxp",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "stream_text": Seen("song", ADDED, how="empty while the opening advert plays"),
-                    "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it")}),
+                    "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it"),
+                    "host_notes": Seen(YES, "2026-12-26", how="'Celia - Back to encore broadcast of TS' and two like it, each for minutes")}),
     # KUVO's HD2 channel, on the air at 104.7 through a translator of its own (K284CI, 250 W), as Dave FM is at 104.5.
     # Its site turns AI programs away by name, so nothing is read there: the songs come from its stream.
     Station(18, "The Drop 104.7", "Denver", "Hip-hop / R&B", "128k AAC",
