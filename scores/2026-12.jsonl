@@ -521,3 +521,15 @@
 {"station": "WYEP 91.3", "kind": "song", "at": 1798473106, "show": "Kyle Smith", "seconds": 135, "right": 135, "counted": true, "stream": -31, "source": -105, "gap": 134, "card": -94, "timed": 0}
 {"station": "WYEP 91.3", "kind": "ahead", "at": 1798470850, "seconds": 31.6}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798470841, "seconds": 2389, "right": 2389}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798481786, "show": "The Afternoon Jam", "seconds": 82, "right": 82}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798481870, "show": "The Afternoon Jam", "seconds": 285, "right": 268, "counted": true, "stream": -4, "card": 16, "timed": -6}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798482155, "show": "The Afternoon Jam", "seconds": 312, "right": 280, "counted": true, "stream": -4, "card": 30, "timed": 9}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798482468, "show": "The Afternoon Jam", "seconds": 259, "right": 240, "counted": true, "stream": -4, "card": 17, "timed": -4}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798482727, "show": "The Afternoon Jam", "seconds": 156, "right": 126, "counted": true, "stream": -4, "card": 28, "timed": 6}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798482884, "show": "The Afternoon Jam", "seconds": 260, "right": 236, "counted": true, "stream": -4, "card": 22, "timed": 0}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798483144, "show": "The Afternoon Jam", "seconds": 298, "right": 266, "counted": true, "stream": -4, "card": 31, "timed": 9}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798483443, "show": "The Afternoon Jam", "seconds": 416, "right": 382, "counted": true, "stream": -4, "card": 32, "timed": 11}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798483860, "show": "The Afternoon Jam", "seconds": 116, "right": 78, "counted": true, "stream": -4, "card": 35, "timed": 14}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798483976, "show": "The Afternoon Jam", "seconds": 208, "right": 198, "counted": true, "stream": -4, "card": 9, "timed": -13}
+{"station": "WNCU 90.7", "kind": "ahead", "at": 1798481794, "seconds": 3.8}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798481786, "seconds": 2389, "right": 2389}
