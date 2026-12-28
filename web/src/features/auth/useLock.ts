@@ -33,7 +33,7 @@ export interface Lock {
   tray: HTMLAttributes<HTMLElement>;
 }
 
-/** How long the deck takes to wake. auth.css has the same number (--wake). */
+/** How long the deck takes to wake (--dur-wake). */
 export const WAKE_MS = 900;
 /** A first answer later than this is said to be missing. A cold start takes far less. */
 export const SLOW_MS = 8000;
