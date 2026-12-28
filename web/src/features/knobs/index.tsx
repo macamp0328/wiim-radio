@@ -166,30 +166,34 @@ export default function Knobs() {
         </div>
 
         <div className="knobs-speaker">
-          {found.map((one) => {
-            const st = one.station;
-            const big = one === main;
-            return (
-              <button
-                key={st.name}
-                type="button"
-                className="knobs-face"
-                style={stationStyle(st.look)}
-                data-spot={standing[found.indexOf(one)]?.spot}
-                data-playing={sounds(st) ? 'true' : undefined}
-                aria-label={`${st.name}, ${st.city}`}
-                aria-pressed={big}
-                onClick={() => setChosen(st.name)}
-              >
-                <span className="knobs-head" aria-hidden="true">
-                  <StationFace station={st} singing={sounds(st)} still={false} />
-                </span>
-                <span className="knobs-tag" aria-hidden="true">
-                  {tag(st.name)}
-                </span>
-              </button>
-            );
-          })}
+          {/* Written by name, whoever is nearest: a button moved in the page jumps to its new place and
+              steps out again, and CSS does the placing anyway. */}
+          {[...found]
+            .sort((a, b) => a.station.name.localeCompare(b.station.name))
+            .map((one) => {
+              const st = one.station;
+              const big = one === main;
+              return (
+                <button
+                  key={st.name}
+                  type="button"
+                  className="knobs-face"
+                  style={stationStyle(st.look)}
+                  data-spot={standing[found.indexOf(one)]?.spot}
+                  data-playing={sounds(st) ? 'true' : undefined}
+                  aria-label={`${st.name}, ${st.city}`}
+                  aria-pressed={big}
+                  onClick={() => setChosen(st.name)}
+                >
+                  <span className="knobs-head" aria-hidden="true">
+                    <StationFace station={st} singing={sounds(st)} still={false} />
+                  </span>
+                  <span className="knobs-tag" aria-hidden="true">
+                    {tag(st.name)}
+                  </span>
+                </button>
+              );
+            })}
           {gone.map((who) => (
             <Gone key={who.station.name} who={who} onGone={() => forget(who.station.name)} />
           ))}

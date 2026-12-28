@@ -1022,6 +1022,34 @@ const SCENES = {
       clean(await frames(tab), 'a face to the middle', ...faces);
     },
 
+  // Who is nearest changes with a turn: the ones who stay out must still go there, not pop up again.
+  'round the back, a turn of a knob that ranks the faces anew jumps none that stays': async (
+    size,
+  ) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/knobs'`);
+    await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+    await wait(900);
+    const out = () =>
+      tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face:not(.knobs-gone)')].map((f) => ({ part: '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]', spot: f.dataset.spot }))`,
+      );
+    let changed = 0;
+    for (let turn = 0; turn < 20 && changed < 3; turn++) {
+      const before = await out();
+      await watch(tab, ...before.map((f) => f.part));
+      await tab.evaluate(
+        `document.querySelectorAll('.knob-slider')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`,
+      );
+      await wait(450);
+      const after = await out();
+      const stayed = before.filter((f) => after.some((a) => a.part === f.part));
+      changed += stayed.filter((f) => after.find((a) => a.part === f.part).spot !== f.spot).length;
+      clean(await frames(tab), `turn ${turn + 1}`, ...stayed.map((f) => f.part));
+    }
+    same(changed >= 3, `only ${changed} faces changed places in 20 turns`);
+  },
+
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);

@@ -140,6 +140,17 @@ describe('round the back (#275)', () => {
     expect(gone()).toHaveLength(0);
   });
 
+  it('never moves a face in the page, however the knobs rank them, so that it can glide', () => {
+    const { container } = show();
+    const written = () => faces(container).map((f) => f.getAttribute('aria-label') as string);
+    for (const knob of [odd, tea]) {
+      for (let i = 0; i < 20; i += 1) {
+        fireEvent.keyDown(knob(), { key: 'ArrowDown' });
+        expect(written()).toEqual([...written()].sort((a, b) => a.localeCompare(b)));
+      }
+    }
+  });
+
   it('brings a face to the card on a tap, without playing it', () => {
     const { container, server } = show();
     const other = who(container).find((name) => name !== main(container)) as string;
