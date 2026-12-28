@@ -82,7 +82,8 @@ export const PLACES = {
   },
 };
 
-// Programmes that sit somewhere other than their station. A station not named at an hour is at home.
+// Programmes that sit somewhere other than their station. Only some are drawn: a station not named at an
+// hour is shown at home. With Heart and Voice is given only as "Sunday morning".
 // `room` moves it in the house; `talk` takes it off the line, `talk: false` puts a talker on it.
 export const HOURS = [
   { id: 'tue2', label: 'Tuesday, 2 pm', on: {} },
@@ -91,7 +92,6 @@ export const HOURS = [
     label: 'Tuesday, 7 pm',
     on: {
       'WNCU 90.7': { show: 'Democracy Now!', talk: true, room: 'kitchen' },
-      'WMSE 91.7': { show: 'Local/Live', song: ['Basement Set', 'The Tin Foxes'], t: 80, d: 78, room: 'garage' },
     },
   },
   {
@@ -113,17 +113,17 @@ export const HOURS = [
       'WFMT 98.7': { show: 'The Midnight Special', song: ['The Ballad of Lake Shore', 'June Appleby'], t: 36, d: 56, room: 'porch' },
       'KXLU 88.9': { show: 'The Reggae Show', song: ['Harbour Light Riddim', 'The Low Tide Crew'], t: 56, d: 64, room: 'party' },
       'WWOZ 90.7': { show: 'Soul Power', song: ['Hold the Door', 'Velma Raines'], t: 76, d: 52, room: 'party' },
-      'WNCU 90.7': { show: 'Saturday soul and blues', song: ['Slow Burner', 'The Eastside Five'], t: 56, d: 42, room: 'party' },
+      'WNCU 90.7': { show: 'All Blues Central', song: ['Slow Burner', 'The Eastside Five'], t: 56, d: 42, room: 'cellar' },
     },
   },
   {
     id: 'sun8a',
     label: 'Sunday, 8 am',
     on: {
+      'KXLU 88.9': { show: 'Alma del Barrio', song: ['Calle de Verano', 'Orquesta Lucero'], t: 74, d: 58, room: 'party' },
       'WXPN 88.5': { show: 'Sleepy Hollow', song: ['Fog on the Fields', 'Elm & Ash'], t: 6, d: 46, room: 'bed' },
       'WFMT 98.7': { show: 'With Heart and Voice', song: ['Morning Canticle', 'a made-up choir'], t: 8, d: 44, room: 'music' },
-      'WMSE 91.7': { show: 'Jazz at dawn', song: ['First Ferry', 'Sol Bremer Trio'], t: 20, d: 70, room: 'cellar' },
-      'WNCU 90.7': { show: 'Traditional gospel', song: ['Lift Me Early', 'The Carver Singers'], t: 48, d: 36, room: 'music' },
+      'WNCU 90.7': { show: 'Hallelujah Praise', song: ['Lift Me Early', 'The Carver Singers'], t: 48, d: 36, room: 'music' },
     },
   },
   {

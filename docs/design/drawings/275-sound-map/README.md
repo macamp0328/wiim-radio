@@ -65,7 +65,7 @@ face walks off, leaving a dot and a trail where it usually stands.
 
 ### D. The house: no graph at all
 
-<img src="img/d-house.webp" width="300" alt="D: a cut-away house with the stations in its rooms: freeform in the attic, jazz in the cellar, news in the kitchen."> <img src="img/d-moved.webp" width="300" alt="D on a Saturday night: WUNC and WFMT on the porch, five stations at the party.">
+<img src="img/d-house.webp" width="300" alt="D: a cut-away house with the stations in its rooms: freeform in the attic, jazz in the cellar, news in the kitchen."> <img src="img/d-moved.webp" width="300" alt="D on a Saturday night: WUNC and WFMT on the porch, four stations at the party.">
 
 *Tuesday afternoon, and Saturday night*
 
@@ -135,15 +135,16 @@ Tea and tune are 0 to 100 (0 is cup of tea, and know the tune). Roams is 1 to 5.
 | WNXP 91.1 | 56 | 30 | 72 | 2 | front | New indie, soul and hip-hop with Nashville artists; 41% repeats |
 | The Drop 104.7 | 82 | 36 | none | 2 | party | Hip-hop and R&B that takes requests, with room for local artists |
 
-**The programmes that move** (from [the station stories](../../../station-stories/README.md) and
-[who picks the music](../../../who-picks-the-music.md); a few are described, not named, and hours change):
+**Some of the programmes that move** (from [the station stories](../../../station-stories/README.md) and
+[who picks the music](../../../who-picks-the-music.md); a few are described, not named, WFMT's
+Sunday one is given only as "Sunday morning", and hours change):
 
 | Hour | Who moves |
 | --- | --- |
-| Tuesday, 7 pm | WNCU: Democracy Now!; WMSE: Local/Live |
+| Tuesday, 7 pm | WNCU: Democracy Now! |
 | Saturday, 1 pm | KXLU: Alma del Barrio; WFMT: the Saturday opera; WFMU: Fool's Paradise; WWOZ: Tiene Sabor |
-| Saturday, 9 pm | WUNC: Back Porch Music; WXPN: The Blues Show; WFMT: The Midnight Special; KXLU: The Reggae Show; WWOZ: Soul Power; WNCU: soul and blues |
-| Sunday, 8 am | WXPN: Sleepy Hollow; WFMT: With Heart and Voice; WMSE: jazz at dawn; WNCU: traditional gospel |
+| Saturday, 9 pm | WUNC: Back Porch Music; WXPN: The Blues Show; WFMT: The Midnight Special; KXLU: The Reggae Show; WWOZ: Soul Power; WNCU: All Blues Central |
+| Sunday, 8 am | KXLU: Alma del Barrio; WXPN: Sleepy Hollow; WFMT: With Heart and Voice; WNCU: Hallelujah Praise |
 | Sunday, 8 pm | WUNC: Back Porch Music; WYEP: Bluegrass Jam Session; WXPN: The Folk Show; The Current: The Local Show; WNCU: public affairs |
 
 ## Not settled by a drawing
