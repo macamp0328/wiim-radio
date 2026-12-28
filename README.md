@@ -82,8 +82,8 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
-  the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
+  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
