@@ -107,7 +107,8 @@ The front is a deck, like a portable radio:
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
-  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
+  finger put down to stop a turning dial only stops it, however long it stays. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -386,6 +387,10 @@ from how the stations report:
 
 - A music station's list holds songs only. Talk segments and DJ names between songs are logged
   but not shown. WUNC plays no songs, so its list shows programmes instead.
+- WNXP's hosts sometimes put a message in its stream where a song goes ("Celia - Back to encore
+  broadcast of TS"). A line signed with a host's first or whole name is taken for such a message
+  and is not shown as a song, unless Apple knows a song of that title by an artist of that name.
+  The hosts are the ones the station's schedule links to a page of their own.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
 - A station that falls behind with its own playlist lists the last song it reported, at that
@@ -681,6 +686,12 @@ Those read from web pages are fragile in the same way as the scraped now-playing
 a site is redesigned that station's row in the guide says there is no schedule, the strip loses
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
+
+Some sites now and then ask a machine to show that it is a browser ("One moment, please...") before
+they send their page. On Air does not try to get past that. A dashboard that gets such a page
+reports the guide as failing, but `dashboard.py --check`, the daily check on GitHub included, marks
+it `--`, says that it could not look from there, and does not fail: the site may well answer
+everyone else.
 
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
 nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide

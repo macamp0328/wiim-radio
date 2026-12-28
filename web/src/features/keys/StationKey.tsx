@@ -11,6 +11,7 @@ import { Key, Readout, stationMark, usePicture, Well } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
 import type { Slip } from '../last10/slip';
 import { useCarryOn } from '../tuning';
+import { onATurningDial } from './dial';
 import { Tree } from './Tree';
 import { ems, nameEms, shortName, showOn, showsListeners, songBox, spokenName } from './what';
 
@@ -130,7 +131,10 @@ export function StationKey(props: StationKeyProps) {
     spent.current = false;
     kind.current = e.pointerType || 'mouse';
     const key = e.currentTarget;
-    const slip = slipFor?.(st, key);
+    // On a turning dial no paper peeks out, nothing is asked for and no hold is counted (#470). A
+    // tap still tunes where the dial takes it for one.
+    const turning = onATurningDial(e.nativeEvent);
+    const slip = turning ? undefined : slipFor?.(st, key);
     slip?.hold();
     const over = new AbortController();
     press.current = {
@@ -139,18 +143,20 @@ export function StationKey(props: StationKeyProps) {
       y: e.clientY,
       slip,
       over,
-      timers: [
-        setTimeout(() => onMeant?.(st), TAP_MS),
-        setTimeout(() => {
-          letGo(); // and the paper is the sheet's now
-          spent.current = true;
-          key.dispatchEvent(new Event('held', { bubbles: true })); // the dial lets go (dial.ts)
-          if (kind.current !== 'mouse') navigator.vibrate?.(BUZZ_MS);
-          // Where focus goes back to. A touch has not put it there.
-          key.focus({ preventScroll: true });
-          onLast10(st, slip);
-        }, LONG_PRESS_MS),
-      ],
+      timers: turning
+        ? []
+        : [
+            setTimeout(() => onMeant?.(st), TAP_MS),
+            setTimeout(() => {
+              letGo(); // and the paper is the sheet's now
+              spent.current = true;
+              key.dispatchEvent(new Event('held', { bubbles: true })); // the dial lets go (dial.ts)
+              if (kind.current !== 'mouse') navigator.vibrate?.(BUZZ_MS);
+              // Where focus goes back to. A touch has not put it there.
+              key.focus({ preventScroll: true });
+              onLast10(st, slip);
+            }, LONG_PRESS_MS),
+          ],
     };
     const scrolled = (scroll: Event) => {
       const { target } = scroll;

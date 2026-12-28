@@ -119,6 +119,16 @@ const AHEAD_MS = 15;
 /** The page is zoomed in from here on: two fingers that rest on it may make it 1.01. */
 const ZOOMED = 1.05;
 
+/** A click comes this soon after its finger lifts, or not at all. */
+const CLICK_AFTER_MS = 400;
+
+const whileTurning = new WeakSet<Event>();
+/**
+ * Did this pointerdown come while the dial was still turning (#470)? Then it is there to stop the
+ * dial, and is never a hold, however long it stays. StationKey hears of the event after the dial.
+ */
+export const onATurningDial = (down: Event) => whileTurning.has(down);
+
 interface Hand {
   id: number;
   /** On the scale beside the keys: it runs through all the stations. */
@@ -220,6 +230,8 @@ export function watchDial(grid: HTMLElement): () => void {
   let goal: number | null = null;
   /** The finger stopped a turning dial: that is no tap. */
   let caught = false;
+  /** Forgets `caught` when no click came: the next one, by a key, is nobody's finger. */
+  let forget: ReturnType<typeof setTimeout> | undefined;
 
   /** The page turns it now, or lets go of it. The browser would snap each step of it back. */
   const take = () => {
@@ -281,7 +293,9 @@ export function watchDial(grid: HTMLElement): () => void {
     'pointerdown',
     (event) => {
       if (!event.isPrimary || event.button !== 0) return;
+      clearTimeout(forget);
       caught = false;
+      if (goal !== null) whileTurning.add(event);
       if (event.pointerType !== 'mouse' && zoomed()) return;
       look();
       const left = grid.getBoundingClientRect().left;
@@ -367,6 +381,11 @@ export function watchDial(grid: HTMLElement): () => void {
       grid.style.scrollSnapType = '';
       return;
     }
+    if (caught) {
+      forget = setTimeout(() => {
+        caught = false;
+      }, CLICK_AFTER_MS);
+    }
     const [first] = track;
     const last = track.at(-1);
     // Held still before it let go: no flick.
@@ -437,7 +456,9 @@ export function watchDial(grid: HTMLElement): () => void {
   grid.addEventListener(
     'scrollend',
     () => {
-      if (mine() || size() !== shape) return;
+      // A finger that caught the dial holds it where it is: snapping again would move it from under
+      // the finger. It comes to rest on a station when the finger lifts.
+      if (mine() || (hand && caught) || size() !== shape) return;
       grid.style.scrollSnapType = '';
       if (cellAt(grid) !== at || stilled) rest();
     },
@@ -476,6 +497,7 @@ export function watchDial(grid: HTMLElement): () => void {
 
   return () => {
     over.abort();
+    clearTimeout(forget);
     songs?.disconnect();
     turned?.disconnect();
     letGo();

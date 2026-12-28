@@ -32,7 +32,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 from onair import guest, picking
 from onair.stations import Station
@@ -818,6 +818,38 @@ def cut_where_known(info: Info) -> Info:
                 _CUTS.clear()
             _CUTS[line] = cut
     return {**info, "title": cut[0], "artist": cut[1]} if cut else info
+
+
+_HOST_NOTES: Dict[tuple, bool] = {}     # each line by a host's name that Apple was asked about: is it a note?
+
+
+def is_host_note(artist: str, title: str, hosts: Iterable[str]) -> bool:
+    """Is this "song" in a stream a message from one of the station's `hosts`, such as "Celia - Back to encore
+    broadcast of TS" (WNXP, 26 Dec 2026, #475)? Its artist is then a host's first name or whole name. Real songs
+    are by artists of such names too ("AaRON", "Jude"), so Apple is asked: a song it knows by this title, by an
+    artist of just this name, is a song. Where Apple cannot be asked the line is taken for a note, since a note
+    once logged stays in the last 10, and a song held back shows at the next look that gets an answer."""
+    by = words(artist, every=True)
+    if not by or not any(by in (name, name[:1]) for name in (words(host, every=True) for host in hosts)):
+        return False
+    key = (artist.lower(), title.lower())
+    with _LENGTHS_LOCK:
+        known = _HOST_NOTES.get(key)
+    if known is not None:
+        return known
+    query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 25})
+    try:
+        data = http_json("https://itunes.apple.com/search?" + query, timeout=4)
+        wanted = _song(title, every=True)
+        note = not any(wanted and words(r.get("artistName") or "", every=True) == by
+                       and _song(r.get("trackName") or "", every=True) == wanted for r in data.get("results") or [])
+    except Exception:
+        return True         # not an answer, so nothing is remembered: the next look asks again
+    with _LENGTHS_LOCK:
+        if len(_HOST_NOTES) > 500:
+            _HOST_NOTES.clear()
+        _HOST_NOTES[key] = note
+    return note
 
 
 def song_genre(artist: str, title: str) -> str:

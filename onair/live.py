@@ -111,6 +111,19 @@ def _of_this_show(previous: Optional[dict], heard: dict, on: Optional[dict], at:
     return heard, None
 
 
+def without_host_notes(guide: Optional["schedule.Guide"], st: Station, answer: dict) -> dict:
+    """`answer` (what `ask` gave) less a line in which one of the station's hosts says something, where its stream
+    carries such (the `host_notes` trait): it is no song, so it is not shown as one, logged, saved or shared. The
+    card then says what it does between songs (`nowplaying.with_show`). The hosts are the guide's."""
+    if not guide or st.trait("host_notes") != traits.YES:
+        return answer
+    hosts = guide.hosts(st)
+    note = lambda info: _is_song(info) and nowplaying.is_host_note(info["artist"], info["title"], hosts)
+    if answer.get("stream") and note(answer["stream"]):
+        answer = {**answer, "stream": {}}
+    return _without_song(answer) if note(answer) else answer
+
+
 def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
            on: Optional[dict] = None) -> Tuple[dict, Optional[dict]]:
     """Whom to believe, where a station's feed and its stream are both read. `answer` is what `ask` gave.
@@ -526,6 +539,7 @@ class NowPlayingCache:
         error: Optional[Exception] = None
         try:
             answer, at = ask(st), time.time()
+            answer = self._without_notes(st, answer)
             heard, sources = choose(st, self._entries.get(st.slot), answer, at, self._guide_show(st, at))
             info = heard                            # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
@@ -659,6 +673,13 @@ class NowPlayingCache:
         except Exception as e:
             self._guide_fault(e)
             return info
+
+    def _without_notes(self, st: Station, answer: dict) -> dict:
+        try:
+            return without_host_notes(self.guide, st, answer)
+        except Exception as e:
+            self._guide_fault(e)
+            return answer
 
     def _guide_show(self, st: Station, at: float) -> Optional[dict]:
         try:
