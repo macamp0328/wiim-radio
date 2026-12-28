@@ -1,6 +1,8 @@
 # Saved songs and signing in, on the public site (#95)
 
-> **Where it stands:** drawn 28 Dec 2026, waiting for Miles to pick one of each of the three. Nothing is built.
+> **Where it stands:** picked by Miles, 28 Dec 2026, for later: **nothing is built, and nothing may be until he says so**, not even
+> saving on the device. The deck: **A, five keys**. The saved list: **C, press a song**. Where signing in lives: **B, a screen of
+> its own**, with a row in More. It is also in [`decisions.md`](../../decisions.md), section 18.
 >
 > Issue [#95](https://github.com/macamp0328/wiim-radio/issues/95). What he had chosen by then: Google sign-in for everyone, for
 > saved songs only; a saved song opens a Bandcamp search and a YouTube Music search; a song can be taken off, on the public
@@ -8,16 +10,16 @@
 
 Every picture is the real page, at 427 px (yours) and checked at 390 px. The stations are real, the saved songs are made up.
 **[`page.html`](page.html) is the one to touch:** open it from a checkout, on a phone or in a narrow window, and press "Drawing
-#95" at the top right to change the options. It plays nothing and signs in to nothing.
+#95" at the top right to change the options (what Miles picked is Keys A, List C, Sign-in B). It plays nothing and signs in to nothing.
 
 **In all of them:** Save works at once with no sign-in, and keeps the song on that device. The page never asks anybody to sign in; the
-way to it is where the list is. Saved songs is the first row under More. A heart in Last 10 saves a song from any station's list.
+way to it is with the list, or one row under it in More. Saved songs is the first row under More. A heart in Last 10 saves a song from any station's list.
 
 ## 1. The keys on the deck
 
 <img src="img/deck.webp" width="900" alt="The deck with five keys and with four, and the Last 10 sheet with a heart on every song">
 
-- **A. Five keys (my pick).** Save sits where it does at the house.
+- **A. Five keys (picked by Miles, and my pick).** Save sits where it does at the house.
   - Gains: one press while the song you love is on. It has a word on it, as your rule for the basics asks (Tuning, Stop and Save).
   - Costs: each key is narrower: about 73 px in place of 93, and 65 in place of 83 on a small phone. All the words still fit.
 - **B. Four keys, the most reduced.** The row stays as it is today, and the hearts are in Last 10 only.
@@ -42,7 +44,7 @@ press again and it is back. It leaves the paper when you leave the screen.
   - Gains: one press, and about eight songs on a screen.
   - Costs: the day and Share have no room, and long names take three or four lines at 390 px ([picture](img/list-390.webp)). "YouTube"
     stands for YouTube Music.
-- **C. Press a song, the most reduced (my pick).** Only writing. Press a line and its keys come out under it; the last one closes.
+- **C. Press a song, the most reduced (picked by Miles, and my pick).** Only writing. Press a line and its keys come out under it; the last one closes.
   - Gains: all ten songs on a screen, like a list somebody wrote. The newest starts open, so it shows what the others do.
   - Costs: two presses for any song but the newest.
 
@@ -57,7 +59,7 @@ The pictures on B's small keys are a record and a note, not the companies' own s
 - Gains: says plainly where the songs are and what signing in does.
 - Costs: a Google button on the screen every time you look at your songs. With ten songs it is below the edge of the screen until you scroll.
 
-**B. A screen of its own, one more row in More**
+**B. A screen of its own, one more row in More (picked by Miles)**
 
 <img src="img/sign-b.webp" width="1000" alt="Option B: signed out, signed in, the question before deleting, and inside another app">
 <img src="img/more.webp" width="600" alt="More, with and without the extra row">
@@ -65,7 +67,7 @@ The pictures on B's small keys are a record and a note, not the companies' own s
 - Gains: the list stays only a list, and each key has a line that says what it does.
 - Costs: the furthest from the songs, and one more row in More, which you have cleared out before.
 
-**C. One more line on the paper, the most reduced (my pick)**
+**C. One more line on the paper, the most reduced (my pick, not taken)**
 
 <img src="img/sign-c.webp" width="1000" alt="Option C: signed out, the line pressed, signed in, and inside another app">
 

@@ -660,6 +660,12 @@ The same page, where there is no house.
   error there, and a closed share sheet says nothing.
 - **No Save key and no Saved songs** until there are accounts (#95), and nothing says they come later.
   The deck's four keys share the width as if there had always been four.
+- **Picked for when there are** (Miles, 28 Dec 2026, from [the drawings](drawings/95-saved-and-sign-in/README.md)), and **not to be
+  built yet**, neither saving on the device nor signing in:
+  - Sign in with Google for everyone, for saved songs only. A saved song opens a Bandcamp search and a YouTube Music search.
+  - The deck has five keys, with Save where it is at the house.
+  - On the saved list you press a song and its keys come out. A song can be taken off, on the public site only.
+  - Signing in has a screen of its own, with a row in More.
 - **A computer or a tablet is "this device"** (#212) in the page's words. Settled by the session that built it; a phone keeps every word as Miles settled it.
 - **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
