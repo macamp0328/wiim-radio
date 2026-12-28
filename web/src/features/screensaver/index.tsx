@@ -33,9 +33,9 @@ import './screensaver.css';
 import { Stage } from './Stage';
 import { skyAt } from './sky';
 import { Ticker } from './Ticker';
-import { DRIFT, TV_DRIFT, useDeviceClock, useDrift, useWakeLock } from './timers';
+import { DRIFT, TV_DRIFT, useAwhile, useDeviceClock, useDrift, useWakeLock } from './timers';
 import { Weather } from './Weather';
-import { behind, headline, ringStyle, tickerItems, titleSize } from './words';
+import { behind, headline, ringStyle, somethingPlays, tickerItems, titleSize } from './words';
 
 export { IDLE_MS, ScreensaverWatch } from './idle';
 
@@ -234,7 +234,9 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
       root.removeProperty('--saver-drift');
     };
   }, [inHand, x, y]);
-  useWakeLock(inHand);
+  // The screen stays lit while something plays. Ten minutes after the last of it, it may go dark.
+  const wanted = useAwhile(somethingPlays(onAir));
+  useWakeLock(inHand && wanted);
 
   // A station waiting for its first tap (#297) is not on this screen's stage.
   // Nor, on a TV that has something else to say, is one that is held without a sound.
