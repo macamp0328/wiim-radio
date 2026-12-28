@@ -81,6 +81,8 @@ A and C with ten songs, and the question before "Delete me":
 **The same in all three**
 
 - **Signed out:** the list on that device is empty, so the next person on it sees nothing. The songs are safe in the account.
+- **Sign out everywhere** does that on every device at once, for a phone that is lost or was lent. The songs stay in the account. It is a key
+  you can still drop without changing the layout: without it, a lost phone stays signed in until its sign-in runs out.
 - **Delete me** asks once, and says how many songs go.
 - **Inside another app** Google refuses to sign people in, so there is no Google button there, only what to do about it. Saving still works.
 - **The button** follows [Google's rules](https://developers.google.com/identity/branding-guidelines): its words, its white, its line and its G, all
