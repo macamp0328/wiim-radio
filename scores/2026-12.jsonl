@@ -533,3 +533,26 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798483976, "show": "The Afternoon Jam", "seconds": 208, "right": 198, "counted": true, "stream": -4, "card": 9, "timed": -13}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798481794, "seconds": 3.8}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798481786, "seconds": 2389, "right": 2389}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798492361, "show": "Laurie Gallardo", "seconds": 72, "right": 72}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798492520, "show": "Laurie Gallardo", "seconds": 138, "right": 90, "counted": true, "stream": -32, "source": 8, "gap": 37, "card": 18}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798492659, "show": "Laurie Gallardo", "seconds": 272, "right": 210, "counted": true, "stream": -32, "source": 9, "gap": 21, "card": 29}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798492963, "show": "Laurie Gallardo", "seconds": 213, "right": 186, "counted": true, "stream": -31, "source": 4, "gap": 21, "card": 24}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798493204, "show": "Laurie Gallardo", "seconds": 268, "right": 210, "counted": true, "stream": -32, "source": 4, "gap": 21, "card": 24}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798493485, "show": "Laurie Gallardo", "seconds": 128, "right": 128, "counted": true, "stream": -32, "source": -17, "gap": 49, "card": -17}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798493722, "show": "Laurie Gallardo", "seconds": 91, "right": 74, "counted": true, "stream": -31, "source": 6, "gap": 22, "card": 16}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798493842, "show": "Laurie Gallardo", "seconds": 212, "right": 194, "counted": true, "stream": -32, "source": 6, "gap": 20, "card": 16}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798494071, "show": "Laurie Gallardo", "seconds": 206, "right": 150, "counted": true, "stream": -32, "source": -3, "gap": 19, "card": 27}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798494464, "show": "Laurie Gallardo", "seconds": 197, "right": 172, "counted": true, "stream": -31, "source": 23, "gap": 27, "card": 23}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798494735, "show": "Laurie Gallardo", "seconds": 12, "right": 12}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798492356, "seconds": 32.1}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798492349, "show": "\"Hello, Milwaukee\" with Christreater", "seconds": 32, "right": 32}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798492382, "show": "\"Hello, Milwaukee\" with Christreater", "seconds": 366, "right": 330, "counted": true, "stream": -4, "source": 26, "gap": 58, "card": 7, "timed": 29}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798493057, "show": "Hello Milwaukee! with Christreater", "seconds": 241, "right": 188, "counted": true, "stream": -4, "source": 11, "gap": 13, "card": 51}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798493298, "show": "Hello Milwaukee! with Christreater", "seconds": 154, "right": 102, "counted": true, "stream": -4, "source": 10, "gap": 14, "card": 50, "timed": 13}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798493479, "show": "Hello Milwaukee! with Christreater", "seconds": 220, "right": 170, "counted": true, "stream": -4, "source": 9, "gap": 15, "card": 49}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798493699, "show": "Hello Milwaukee! with Christreater", "seconds": 445, "right": 290, "counted": true, "stream": -4, "source": 29, "gap": 55, "card": 9, "timed": -28}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798494180, "show": "Hello Milwaukee! with Christreater", "seconds": 255, "right": 186, "counted": true, "stream": -4, "source": 28, "gap": 56, "card": 68}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798494436, "show": "Hello Milwaukee! with Christreater", "seconds": 236, "right": 182, "counted": true, "stream": -4, "card": 52, "timed": 15}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798494672, "show": "Hello Milwaukee! with Christreater", "seconds": 75, "right": 18}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798492356, "seconds": 3.9}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798492348, "seconds": 2389, "right": 2389}
