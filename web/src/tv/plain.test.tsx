@@ -180,19 +180,24 @@ it('works with the newer things a browser may lack taken away', async () => {
     name: name as string,
     was: Object.getOwnPropertyDescriptor(on as object, name as string),
   }));
+  // The pretend server copies with structuredClone, so that one goes once it has answered.
+  render(<Tv store={tv.store} desk={tv.desk} plain />);
+  await wait(100);
+  await want(1, 'KEXP 90.3');
+  await wait(5000);
+  // The test runner lives in this same world and needs these too: all it sends its main process asks
+  // Object.hasOwn, also from a timer of its own, which comes due when the Mac is busy (#517). So
+  // nothing else may get a turn before they are back: no await in here, only the plain act and clock.
   try {
-    // The pretend server copies with structuredClone, so that one goes once it has answered.
-    render(<Tv store={tv.store} desk={tv.desk} plain />);
-    await wait(100);
-    await want(1, 'KEXP 90.3');
-    await wait(5000);
     for (const { on, name } of saved) Reflect.deleteProperty(on, name);
-    await want(2, null);
-    await wait(100);
-    expect(title()).toBe('Nothing on air');
+    act(() => {
+      tv.say({ type: 'want', v: 1, client: 'a', n: 2, name: null });
+      vi.advanceTimersByTime(100);
+    });
   } finally {
     for (const { on, name, was } of saved) if (was) Object.defineProperty(on, name, was);
   }
+  expect(title()).toBe('Nothing on air');
 });
 
 it('wears the colour of the station in words any browser knows', async () => {
