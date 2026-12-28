@@ -14,19 +14,24 @@ wait ended (#489): each page of it once in that many seconds, whoever asks. A lo
 and sends nothing. The refusal is kept that long though the site answers again, so another one in that time waits
 twice as long, and not the first wait over.
 
-The Mac dashboard keeps all this in memory. The hosted functions start afresh and run side by side, so
-they do their rounds inside `kept_in(store)`, which keeps the refusals in the table and has the
-functions take turns there too.
+The Mac dashboard keeps all this in memory, and the refusals, with when each page of a slowed site was last
+asked, in a small file as well (`kept_at`), so that the restart of an update goes on as before (#524). The hosted
+functions start afresh and run side by side, so they do their rounds inside `kept_in(store)`, which keeps the
+refusals in the table and has the functions take turns there too.
 
 Standard library only.
 """
 import contextlib
 import email.utils
+import math
 import threading
 import time
 import urllib.error
 from datetime import timezone
+from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, Optional, Set
+
+from onair import config
 
 GAPS = {"spinitron.com": 10.0}      # seconds between two requests; a site not named here needs none
 REFUSALS = {401: 3600, 403: 3600, 429: 600, 451: 3600, 503: 600}    # status -> the first wait, in seconds
@@ -48,6 +53,9 @@ _refused: Dict[str, dict] = {}              # site -> {"at", "until", "times", "
 _spent: Dict[str, float] = {}               # job -> when it may be done again (`once`), on the monotonic clock
 _resting: Dict[str, float] = {}             # job -> when to try it again (`rest`), on the monotonic clock
 _store: Any = None                          # where the hosted functions share all this
+_file: Optional[Path] = None                # where the Mac keeps what is to outlast a restart (`kept_at`)
+_pages: Dict[str, float] = {}               # job of `_due` -> when that page was last asked, by the clock, for `_file`
+_writing = threading.Lock()                 # held for a write of `_file`, so that an older one cannot land last
 _on_trust: Set[str] = set()                 # jobs this function goes on with because of our name, until one is answered (`answered`)
 _listener = ""                              # the name they all listen to a stream under (`listener`)
 
@@ -113,6 +121,7 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
         times = before["times"] + 1 if before and now < before["until"] + FORGET else 1
         wait = min(LONGEST_WAIT, max(REFUSALS[e.code] * 2 ** min(times - 1, 10), _retry_after(e)))
         _refused[site] = row = {"at": round(now), "until": round(now + wait), "times": times, "code": e.code}
+    _save()
     slower = (f" After that each page of it is asked for every {round(SLOWER[site] / 60)} min, until {round(CALM / 3600)} h "
               "pass with no refusal." if site in SLOWER else "")
     print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.{slower}",
@@ -132,6 +141,9 @@ def _forget(site: str) -> bool:
     with _lock:
         if not _refused.pop(site, None):
             return False
+        for job in [job for job in _pages if job.endswith(f" at {site}")]:
+            del _pages[job]
+    _save()
     store = _store
     if store:
         _share(f"{site}'s welcome", lambda: store.put_refusal(site, None))
@@ -148,7 +160,77 @@ def _due(site: str, page: str) -> bool:
         if time.monotonic() < _spent.get(job, 0.0):
             return False
         _spent[job] = time.monotonic() + every
+        _pages[job] = time.time()
+    _save()
     return True
+
+
+def _save() -> None:
+    """Write what is to outlast a restart, whole or not at all. Called on a change, not on every look. A disk that
+    will not take it is said in the log and costs nothing else."""
+    if not _file:
+        return
+    with _writing:
+        with _lock:
+            kept = {"refused": dict(_refused), "pages": dict(_pages)}
+        try:
+            config.update_config(_file, lambda _: kept)
+        except Exception as e:
+            print(f"The refusals could not be kept in {_file.name}: {type(e).__name__}: {e}", flush=True)
+
+
+def _as_kept(row: Any, now: float) -> Optional[dict]:
+    """A refusal as read from the file, or None for one that is not as `_note_refusal` writes them, or is too old
+    to count. One from later than now means that the clock has been put back: its wait begins again from now, no
+    longer than it was."""
+    try:
+        at, until = float(row["at"]), float(row["until"])
+        times, code = int(row["times"]), int(row["code"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    if not (math.isfinite(at) and math.isfinite(until)) or times < 1:
+        return None
+    wait = min(LONGEST_WAIT, max(0.0, until - at))
+    at = min(at, now)
+    if now >= at + wait + FORGET:
+        return None
+    return {"at": round(at), "until": round(at + wait), "times": times, "code": code}
+
+
+def kept_at(path: Optional[Path]) -> None:
+    """For the Mac dashboard, at its start: go by the refusals in the file at `path`, and keep them there from
+    now on, so that a restart keeps the wait, the count and the slower pace (#524). The file holds clock times,
+    since the other kind means nothing after a restart. A file that is missing or will not be read says nothing.
+    None keeps them in memory only, as is done until this is called."""
+    global _file
+    _file = path
+    if path is None:
+        return
+    try:
+        data = config.read_config(path)
+    except Exception:                       # read_config answers {} to most of what can be wrong
+        data = {}
+    rows, pages = data.get("refused"), data.get("pages")
+    now, moved = time.time(), False
+    with _lock:
+        for site, row in (rows.items() if isinstance(rows, dict) else ()):
+            kept = _as_kept(row, now)
+            if not kept:
+                continue
+            _refused[site] = kept
+            moved = moved or float(row["at"]) > now + 1
+            if now < kept["until"] + (CALM if site in SLOWER else 0):
+                print(f"{site} refused us ({kept['code']}) {_ago(now - kept['at'])}, before this start: that still counts.",
+                      flush=True)
+        for job, asked in (pages.items() if isinstance(pages, dict) else ()):
+            site = job.rpartition(" at ")[2]
+            if site not in _refused or site not in SLOWER or not isinstance(asked, float) or not math.isfinite(asked):
+                continue
+            moved = moved or asked > now + 1
+            _pages[job] = asked = min(asked, now)
+            _spent[job] = time.monotonic() + max(0.0, asked + SLOWER[site] - EARLY - now)
+    if moved:                               # written once, or each restart would begin the wait again
+        _save()
 
 
 def _wait_for_turn(site: str) -> Optional[str]:

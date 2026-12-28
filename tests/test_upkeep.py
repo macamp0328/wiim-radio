@@ -555,11 +555,12 @@ class DashboardTests(unittest.TestCase):
     def test_the_watch_runs_in_a_trial_too_and_a_trial_keeps_backups_in_the_main_folder(self):
         source = (dashboard.HERE / "house" / "dashboard.py").read_text(encoding="utf-8")
         self.assertRegex(source, r"\n        threading\.Thread\(target=UPKEEP\.watch, daemon=True\)\.start\(\)")
-        before = (dashboard.CONFIG, dashboard.HISTORY, dashboard.SAVED_PATH, dashboard.YOUTUBE_CACHE, dashboard.BACKUPS)
-        self.addCleanup(lambda: [setattr(dashboard, name, value) for name, value in
-                                 zip(("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "BACKUPS"), before)])
+        names = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "REFUSALS_PATH", "BACKUPS")
+        before = [getattr(dashboard, name) for name in names]
+        self.addCleanup(lambda: [setattr(dashboard, name, value) for name, value in zip(names, before)])
         dashboard._configure_paths(Path("/tmp/onair-trial-x"), backups=False)
-        self.assertEqual((dashboard.CONFIG, dashboard.BACKUPS), (Path("/tmp/onair-trial-x/config.json"), before[4]))
+        self.assertEqual((dashboard.CONFIG, dashboard.BACKUPS), (Path("/tmp/onair-trial-x/config.json"), before[-1]))
+        self.assertEqual(dashboard.REFUSALS_PATH, Path("/tmp/onair-trial-x/refusals.json"))     # not the real one
         dashboard._configure_paths(Path("/tmp/elsewhere"))
         self.assertEqual(dashboard.BACKUPS, Path("/tmp/elsewhere/backups"))
 

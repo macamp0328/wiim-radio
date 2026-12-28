@@ -6,12 +6,15 @@ __pycache__/
 *.bak
 
 # Local to each machine: streamer addresses, preset backups (these can hold account-specific URLs),
-# the song log, saved songs, the YouTube lookup cache, and what updating remembers between runs
+# the song log, saved songs, the YouTube lookup cache, the sites that refused us, and what updating remembers
+# between runs
 config.json
+.config-*.tmp
 backups/
 history/
 saved.jsonl
 youtube_cache.json
+refusals.json
 deploy.json
 .deploy-*.tmp
 deploy.lock
