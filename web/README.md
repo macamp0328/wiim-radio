@@ -16,7 +16,7 @@ Needs the Node in [`.node-version`](../.node-version).
 cd web
 npm ci                  # install exactly what package-lock.json says
 npm run dev             # the page on sample data at http://localhost:5173/ , no server needed
-npm run check           # types, lint, unit tests, build: run this before every push
+npm run check           # types, lint, unit tests, both builds: run this before every push
 ```
 
 Open `http://localhost:5173/#/bench/all` to see every piece in each of its states.
@@ -25,7 +25,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | --- | --- |
 | `npm run dev` | The dev server on **sample data**. Nothing else needs to run. Pick a set with `?sample=stopped` (see "The data layer"). |
 | `npm run dev:trial` | The dev server with `/api` sent to a trial dashboard (never the live one): start `python3 dashboard.py --trial`, then `ONAIR_TRIAL_URL=http://127.0.0.1:<port> npm run dev:trial` with the port it prints. Anything but a loopback address with a port is refused. `python3 -m hosted.local` in place of the dashboard shows the page as the hosted site (see [`hosted/README.md`](../hosted/README.md)). |
-| `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, then the build. About 3 seconds. |
+| `npm run check` | `tsc` (strict), Biome (lint and format), Vitest, the build, then `try:hosted`. About 4 seconds. |
 | `npm run format` | Lets Biome fix formatting and import order. |
 | `npm run check:overflow` | With `npm run dev` running: opens every route (read from `src/shell/routes.ts` and the bench pages, so a new one is covered) in headless Chrome as a 390 px phone and fails if the page is ever wider than the phone. Needs Chrome and the pinned Node (`.node-version`; it reads `routes.ts` directly, which needs Node's type stripping); not part of `check`. An optional third argument saves a 390 px screenshot of the deck. |
 | `npm run check:design` | Is it pixel perfect? Builds the page, opens every screen and every bench state at each phone and window size in headless Chrome and measures them. About a minute, nothing to start first. See "The design check". Not part of `check`. |
@@ -34,6 +34,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run check:motion` | Does anything jump, blink or stay behind when a motion is interrupted? Builds the page, plays the unhappy paths in headless Chrome at five sizes and reads the moving parts on every frame. Under a minute; words after `--` pick some of it. It also puts a jump, a blink and things left behind into the page, and fails if it misses one. A new motion adds a scene to `scripts/motion-check.mjs`. Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
+| `npm run try:hosted` | `build:hosted` into `node_modules/.tmp/`, so that a change that breaks only the public site's build fails before the merge and not at the deploy (#500). Under a second. |
 | `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. A second pass (`--mode tv`) adds the TV's page, `tv.html` (see "The TV's page"). |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
