@@ -236,6 +236,28 @@ class FallingBack(unittest.TestCase):
         for i in range(live.LINES_KEPT * 2):                        # nor is it forgotten while it keeps coming
             self.assertEqual(shown(line(f"Invention {i}"), old), ["Inventi"] * 2)
 
+    def test_an_old_line_does_not_take_turns_with_a_long_piece(self):
+        line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        old, sonata, cantata = line("Erfreut euch, ihr Herzen"), line("Sonata in B minor"), line("Gelobet seist du")
+        shown = lambda *lines: [self.look(x)[:7] for x in lines]
+        self.assertEqual(shown(sonata, sonata, sonata, old, sonata), ["Sonata "] * 3 + ["Erfreut", "Sonata "])
+        came = self.entry["since"]
+        self.assertEqual(shown(old, sonata, old, old, sonata, old), ["Sonata "] * 6)
+        self.assertEqual(self.entry["since"], came)
+        self.assertEqual(shown(cantata, old, cantata), ["Gelobet"] * 3)
+
+    def test_a_piece_first_heard_after_an_old_line_wins_by_staying(self):
+        """After a restart the old line may be the first that is heard, and for longer than the piece so far."""
+        line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        old, sonata = line("Erfreut euch, ihr Herzen"), line("Sonata in B minor")
+        shown = [self.look(x)[:7] for x in (old, old, sonata, old, sonata, sonata, sonata, sonata, old, sonata)]
+        self.assertEqual(shown[-3:], ["Sonata "] * 3)
+
+    def test_what_was_kept_before_looks_were_counted_is_read(self):
+        self.look(self.BACH)
+        self.entry["sources"].pop("looks")
+        self.assertEqual([self.look(line) for line in ({**self.BACH, "title": "Air"}, self.BACH)], ["Air", self.BACH["title"]])
+
     def test_two_movements_told_apart_in_brackets_are_two_lines(self):
         titles = ["Suite No. 2 (Prelude)", "Air", "Toccata", "Suite No. 2 (Gigue)"]
         self.assertEqual([self.look({**self.BACH, "title": title}) for title in titles], titles)
