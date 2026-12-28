@@ -386,6 +386,10 @@ from how the stations report:
 
 - A music station's list holds songs only. Talk segments and DJ names between songs are logged
   but not shown. WUNC plays no songs, so its list shows programmes instead.
+- WNXP's hosts sometimes put a message in its stream where a song goes ("Celia - Back to encore
+  broadcast of TS"). A line signed with a host's first or whole name is taken for such a message
+  and is not shown as a song, unless Apple knows a song of that title by an artist of that name.
+  The hosts are the ones the station's schedule links to a page of their own.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
 - A station that falls behind with its own playlist lists the last song it reported, at that

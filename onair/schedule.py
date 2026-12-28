@@ -119,6 +119,15 @@ def weekly(slots: List[Slot], zone: str, start: float, end: float) -> List[Show]
     return shows
 
 
+class Week(list):
+    """A reader's shows with the names of the station's hosts, all of the week's, for a reader that can tell them
+    (`Guide.hosts`). The shows held reach two days ahead only."""
+
+    def __init__(self, shows: List[Show], hosts: List[str]):
+        super().__init__(shows)
+        self.hosts = hosts
+
+
 def about_text(markup) -> str:
     """A station's few words about a programme as plain text: no markup, one line, and cut short at
     the end of a sentence, or else of a word. Anything that is not words is ""."""
@@ -632,9 +641,17 @@ def fetch_wmse(st: Station, now: float) -> List[Show]:
     return weekly(slots, _zone_or_own(zone, st), *span(now, GUIDE_SLOW_SECONDS))
 
 
+def _person(slug: str, title: str) -> str:
+    """The name of the person whose page on the station's site is `slug`: the show's title where that is the name
+    ("Celia Gregory"), else the address's own words ("erica-schultz", who has "The Brunch")."""
+    parts = slug.split("-")
+    return title if nowplaying.words(title, every=True) == parts else " ".join(part.capitalize() for part in parts)
+
+
 def parse_wnxp(page: str) -> List[Slot]:
     """WNXP's schedule page holds its week twice, as a grid and as a list for each day. The list is
-    read. A page without all seven days is a page that has changed."""
+    read. A page without all seven days is a page that has changed. A show that links to a person's
+    page has that person as `who`: the card does not name them, but the guide knows its hosts by it."""
     slots: List[Slot] = []
     for column in page.split('class="mptt-column-title"')[1:]:
         heading = re.match(r"\s*>\s*([A-Za-z]+)\s*<", column)
@@ -645,17 +662,20 @@ def parse_wnxp(page: str) -> List[Slot]:
             item = item.split("</li>")[0]
             first = re.search(r'<time datetime="([^"]*)" class="timeslot-start"', item)
             last = re.search(r'<time datetime="([^"]*)" class="timeslot-end"', item)
-            linked = re.search(r'(?s)<a\b[^>]*class="mptt-event-title"[^>]*>(.*?)</a>', item)
-            title = _text(linked.group(1) if linked else item.partition(">")[2].split("<p")[0])
+            linked = re.search(r'(?s)<a\b([^>]*class="mptt-event-title"[^>]*)>(.*?)</a>', item)
+            title = _text(linked.group(2) if linked else item.partition(">")[2].split("<p")[0])
+            person = re.search(r'href="(?:https://wnxp\.org)?/people/([a-z0-9-]+)/?"', linked.group(1) if linked else "")
             first, last = clock_minutes(first.group(1) if first else ""), clock_minutes(last.group(1) if last else "", end=True)
             if title and first is not None and last is not None and first != last:
-                slots.append({"day": DAYS.index(name), "start": first, "end": last, "title": title})
+                slots.append({"day": DAYS.index(name), "start": first, "end": last, "title": title,
+                              **({"who": _person(person.group(1), title)} if person else {})})
     return slots if {s["day"] for s in slots} == set(range(7)) else []
 
 
 def fetch_wnxp(st: Station, now: float) -> List[Show]:
-    return weekly(_week_on("https://wnxp.org/schedule/", parse_wnxp), st.trait("feed_zone"),
-                  *span(now, GUIDE_SLOW_SECONDS))
+    slots = _week_on("https://wnxp.org/schedule/", parse_wnxp)
+    return Week(weekly(slots, st.trait("feed_zone"), *span(now, GUIDE_SLOW_SECONDS)),
+                sorted({slot["who"] for slot in slots if slot.get("who")}))
 
 
 # ---- Stations read from a web page, day by day ---------------------------------------
@@ -948,6 +968,7 @@ class Guide:
         self._clock = clock
         self._shows: Dict[int, List[Show]] = {}
         self._health: Dict[int, dict] = {}       # per station: tried, good, error
+        self._hosts: Dict[int, List[str]] = {}   # per station: the week's hosts, where its reader gives them
         self._lock = threading.Lock()
         self._started = False
 
@@ -961,9 +982,12 @@ class Guide:
         reader, now = self.reader(st), self._clock()
         if not reader:
             return False
+        hosts: List[str] = []
         try:
             start, end = span(now, reader.every)
-            listed = tidy(reader.fetch(st, now), now)
+            found = reader.fetch(st, now)
+            hosts = list(getattr(found, "hosts", ()))
+            listed = tidy(found, now)
             shows = [s for s in listed if s["end"] > start and s["start"] < end]
             # Every show read is over: nobody has been on since. An answer with no show in it at all
             # may be a changed layout, and is still a failed read.
@@ -971,16 +995,17 @@ class Guide:
             error = "" if shows or nobody_on else "no shows found"
         except Exception as e:
             shows, error = [], " ".join(f"{type(e).__name__}: {e}".split())[:160]
-        self._note(st, now, shows, error)
+        self._note(st, now, shows, error, hosts)
         return not error
 
-    def _note(self, st: Station, now: float, shows: List[Show], error: str) -> None:
+    def _note(self, st: Station, now: float, shows: List[Show], error: str, hosts: Optional[List[str]] = None) -> None:
         with self._lock:
             health = self._health.setdefault(st.slot, {"tried": None, "good": None, "error": ""})
             health.update(tried=now, error=error)
             if not error:
                 health["good"] = now
                 self._shows[st.slot] = shows
+                self._hosts[st.slot] = hosts or []
 
     def give_up(self, st: Station, why: str) -> None:
         """Count a read that has not come back as a failed one, for a server that cannot wait for it.
@@ -989,16 +1014,19 @@ class Guide:
 
     def held(self, st: Station) -> dict:
         """All that is held for one station, as plain data to keep in a store and `put_back` later:
-        {"shows": [...], "tried", "good", "error"}."""
+        {"shows": [...], "tried", "good", "error"}, and "hosts" where the reader gives them."""
         with self._lock:
             health = self._health.get(st.slot) or {"tried": None, "good": None, "error": ""}
-            return {"shows": [dict(s) for s in self._shows.get(st.slot, [])], **health}
+            hosts = self._hosts.get(st.slot)
+            return {"shows": [dict(s) for s in self._shows.get(st.slot, [])], **health,
+                    **({"hosts": list(hosts)} if hosts else {})}
 
     def put_back(self, st: Station, held: dict) -> None:
         """Start from what an earlier guide held, for a server that starts afresh for every round."""
         with self._lock:
             self._health[st.slot] = {"tried": held.get("tried"), "good": held.get("good"), "error": held.get("error") or ""}
             self._shows[st.slot] = [dict(s) for s in held.get("shows") or []]
+            self._hosts[st.slot] = list(held.get("hosts") or [])
         reader = self.reader(st)
         if reader and reader.recall:
             reader.recall(st, held.get("shows") or [], held.get("good"))
@@ -1048,6 +1076,16 @@ class Guide:
     def shows(self, st: Station) -> List[Show]:
         with self._lock:
             return [dict(s) for s in self._shows.get(st.slot, [])]
+
+    def hosts(self, st: Station) -> List[str]:
+        """The names of the station's hosts: the week's, where its reader gives them (`Week`), and those of the
+        shows held, less what is no person's name (picking.py)."""
+        with self._lock:
+            found = list(self._hosts.get(st.slot, []))
+        for show in self.shows(st):
+            host = picking.people_only(st.name, show).get("host", "")
+            found += re.split(r",\s*|\s+(?:and|&)\s+", host)
+        return sorted({name.strip() for name in found if name.strip()})
 
     def now_and_next(self, st: Station, when: Optional[float] = None) -> Tuple[Optional[Show], Optional[Show]]:
         """The show on air and the one after it, from one look at the station's shows. The one
