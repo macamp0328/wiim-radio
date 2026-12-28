@@ -16,7 +16,8 @@ not asked again, so a feed that hangs never has two requests of ours open.
 card is written as its answer comes, so nobody waits for them. One whose turn does not come within
 `TURNS_SECONDS` is left as it was, the log says so, and it goes first next round: the order is by who
 was asked longest ago, so that no station is the one missed every time and there is still about a minute
-between two looks at one. A site that refuses us is remembered in the table.
+between two looks at one. A site that refuses us is remembered in the table, and Spinitron is then asked for each
+page every 3 minutes for some hours (`guest.SLOWER`): a look in between is passed up, and the card left as it was.
 
 **Cover art** (onair/art.py) is looked up after every card is written, so no catalogue can hold one
 back: for songs whose station sends none, `ART_SECONDS` of looking a round, and what is found is
@@ -357,7 +358,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
 
         def settle(st: Station, answer: Answer, now: float) -> None:
             nonlocal logged
-            if answer[1] is not None and not isinstance(answer[1], nowplaying.AdvertAgain):
+            if answer[1] is not None and not isinstance(answer[1], nowplaying.PASSED_UP):
                 failed.append(st.name)
             try:
                 previous = latest.get(st.name) or before.get(st.name) or {}

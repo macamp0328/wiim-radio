@@ -62,6 +62,23 @@ export function behind(st: StationRow, now: number, locale?: string): Behind {
   return { who, show, next };
 }
 
+/**
+ * Is anything playing, or on its way, wherever the sound of the deck is? A station held without a
+ * sound (paused, or given up on) is not.
+ */
+export function somethingPlays({
+  place,
+  phoneLive,
+  houseLive,
+  starting,
+  switching,
+  cast,
+}: Pick<OnAir, 'place' | 'phoneLive' | 'houseLive' | 'starting' | 'switching' | 'cast'>): boolean {
+  if (place === 'phone') return phoneLive;
+  if (place === 'house') return houseLive || starting || switching !== null;
+  return cast.status === 'playing' || cast.status === 'tuning' || cast.status === 'lost';
+}
+
 /** The large words, where nobody else has said what they are: the song, or why there is none. */
 export function headline(
   {

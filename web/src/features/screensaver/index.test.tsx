@@ -17,7 +17,7 @@ import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { A_FEW, christmas, FAR_OFF, listenerAt, listening, ON_A_PIN } from '../map/samples';
 import Screensaver, { backLabel } from './index';
 import { STEP_MS } from './Ticker';
-import { DRIFT, DRIFT_MS } from './timers';
+import { DRIFT, DRIFT_MS, REST_MS } from './timers';
 import { behind, titleSize } from './words';
 
 const MINUTE = 60_000;
@@ -653,6 +653,67 @@ const seen = (state: DocumentVisibilityState) =>
   });
 
 describe('screensaver, the screen stays awake', () => {
+  const held = (locks: { released: boolean }[]) => locks.filter((l) => !l.released).length;
+
+  it.each(['house', 'phone'] as const)(
+    'lets the screen sleep ten minutes after it stops, and wakes it with the sound: %s',
+    async (set) => {
+      const { locks, request } = fakeWakeLock();
+      const { store } = show(set);
+      await wait(0);
+      const slot = store.getSnapshot().playingSlot;
+      expect(slot).not.toBeNull();
+      // While it plays, for as long as it plays.
+      await wait(3 * REST_MS);
+      expect(held(locks)).toBe(1);
+      await act(async () => store.getSnapshot().actions.stop());
+      await wait(REST_MS - MINUTE);
+      expect(held(locks)).toBe(1);
+      await wait(2 * MINUTE);
+      expect(held(locks)).toBe(0);
+      await seen('visible'); // coming back to the page does not wake it
+      expect(request).toHaveBeenCalledTimes(1);
+      await act(async () => store.getSnapshot().actions.play(slot as number));
+      await wait(MINUTE);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(held(locks)).toBe(1);
+    },
+  );
+
+  it('counts the ten minutes afresh after each stop', async () => {
+    const { locks } = fakeWakeLock();
+    const { store } = show('phone');
+    await wait(0);
+    const slot = store.getSnapshot().playingSlot as number;
+    await act(async () => store.getSnapshot().actions.stop());
+    await wait(REST_MS - MINUTE);
+    await act(async () => store.getSnapshot().actions.play(slot));
+    await wait(MINUTE);
+    await act(async () => store.getSnapshot().actions.stop());
+    await wait(REST_MS - MINUTE);
+    expect(held(locks)).toBe(1);
+    await wait(2 * MINUTE);
+    expect(held(locks)).toBe(0);
+  });
+
+  it('takes a pause from outside, a call say, for nothing playing', async () => {
+    const { locks } = fakeWakeLock();
+    const { audio } = show('phone');
+    await wait(0);
+    await act(async () => audio.emit('paused'));
+    await wait(REST_MS + MINUTE);
+    expect(held(locks)).toBe(0);
+  });
+
+  it('gives a screen opened with nothing on the same ten minutes', async () => {
+    const { locks } = fakeWakeLock();
+    show('stopped');
+    await wait(0);
+    expect(held(locks)).toBe(1);
+    await wait(REST_MS + MINUTE);
+    expect(held(locks)).toBe(0);
+  });
+
   it('asks while it shows and lets go when it closes', async () => {
     const { locks, request } = fakeWakeLock();
     const { view } = show();

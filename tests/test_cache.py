@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -308,6 +309,45 @@ class AdvertPassedUpTests(unittest.TestCase):
     def test_with_nothing_heard_yet_the_card_says_so(self):
         entry = live.settle(None, 5.0, {}, {}, dashboard.nowplaying.AdvertAgain())
         self.assertEqual(entry["info"], {"note": dashboard.nowplaying.NOTHING})
+
+
+class SlowedSiteCacheTests(unittest.TestCase):
+    def test_the_mac_keeps_the_same_slower_pace_and_the_station_reads_as_well(self):
+        clock, sent, refuse = [1_800_000_000.0], [], [False]
+        fake_time = mock.Mock(time=lambda: clock[0], monotonic=lambda: clock[0], strftime=time.strftime,
+                              sleep=lambda seconds: None)
+        page = ('<div class="playlist-block onair"><table><tr data-spin="{&quot;a&quot;:&quot;A&quot;,'
+                '&quot;s&quot;:&quot;T&quot;}"><td></td></tr></table></div>')
+
+        def get(url, **_):
+            sent.append(clock[0])
+            if refuse[0]:
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+            return page
+
+        st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "spinitron", "KALX",
+                     traits={"feed_zone": "America/Los_Angeles"})
+        cache, np, guest = dashboard.NowPlayingCache([st]), dashboard.nowplaying, dashboard.nowplaying.guest
+        with mock.patch.object(live, "time", fake_time), mock.patch.object(guest, "time", fake_time), \
+                mock.patch.object(np, "http_get", get), mock.patch.object(np, "with_length", lambda info: info), \
+                mock.patch.object(guest, "_refused", {}), mock.patch.object(guest, "_spent", {}), \
+                mock.patch.object(guest, "_asked", {}), contextlib.redirect_stdout(io.StringIO()):
+            def minute():
+                before = len(sent)
+                cache.refresh()
+                cache.wait_for_everyone(5)
+                clock[0] += 61
+                return len(sent) - before
+
+            refuse[0] = True
+            self.assertEqual(minute(), 1)
+            refuse[0] = False
+            clock[0] += 600
+            self.assertEqual([minute() for _ in range(7)], [1, 0, 0, 1, 0, 0, 1])
+            self.assertEqual(minute(), 0)
+            health = cache.health()[0]
+            self.assertEqual((health["state"], health["failing_since"]), ("ok", None))
+            self.assertEqual(cache._entries[1]["info"]["title"], "T")
 
 
 class Notebook:
