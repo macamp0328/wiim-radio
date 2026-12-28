@@ -7,6 +7,7 @@ import BottomKeys from '../features/bottom-keys';
 import Figures from '../features/figures';
 import Guide from '../features/guide';
 import Keys from '../features/keys';
+import Knobs from '../features/knobs';
 import Last10 from '../features/last10';
 import Light from '../features/light';
 import MapScreen from '../features/map';
@@ -35,6 +36,7 @@ export const features = {
   screensaver: Screensaver,
   status: Status,
   saved: Saved,
+  knobs: Knobs,
   figures: Figures,
 };
 

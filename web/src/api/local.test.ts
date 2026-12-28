@@ -64,13 +64,13 @@ describe('the local station', () => {
   });
 
   it('is nowhere in a state with no station', async () => {
-    const s = await visit('MS');
+    const s = await visit('PR');
     expect(s.local()).toBeUndefined();
     expect(s.view().stations).toHaveLength(17);
   });
 
   it('can be held by name, for a TV somewhere else', async () => {
-    const s = await visit('MS');
+    const s = await visit('PR');
     s.view().actions.holdLocal('KCFR 90.1');
     expect(s.local()?.name).toBe('KCFR 90.1');
     s.view().actions.holdLocal('KUHF 88.7');

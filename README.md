@@ -70,9 +70,8 @@ The front is a deck, like a portable radio:
   across the state, and on mobile data or a VPN the state can be wrong. Once it plays, the strip says
   which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
   **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
-  key where your state's station is already on the deck (WUNC in North Carolina), where we have no
-  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
-  is asked of NPR: the list is our own.
+  key where your state's station is already on the deck (WUNC in North Carolina), or outside the
+  USA. New Jersey's is WBGO, which plays jazz, not news. Nothing is asked of NPR: the list is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
@@ -83,11 +82,15 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
-  the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
+  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
+- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
+- **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
+  boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
+  is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
+  station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
 - **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
   and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
   arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys

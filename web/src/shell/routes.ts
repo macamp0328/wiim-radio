@@ -2,7 +2,7 @@
 // edits the shell: it replaces the files in its own folder (src/features/<name>/).
 //
 //   #/                 the deck
-//   #/more  #/status  #/saved  #/map  #/guide  #/screensaver
+//   #/more  #/status  #/saved  #/map  #/guide  #/screensaver  #/knobs
 //   #/last10           Last 10 of the playing station;  #/last10/<slot>  of one station
 //   #/bench            the bench (every piece in each state), #/bench/<id>, #/bench/all
 
@@ -13,6 +13,7 @@ export const SCREEN_NAMES = [
   'map',
   'guide',
   'screensaver',
+  'knobs',
   'last10',
 ] as const;
 export type ScreenName = (typeof SCREEN_NAMES)[number];
