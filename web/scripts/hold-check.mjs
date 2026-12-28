@@ -317,6 +317,61 @@ const CHECKS = {
     await f.up(x, y);
   },
 
+  // #506: and one put down to stop a tray the browser is scrolling. Here the plain list of "reduce
+  // motion": long enough to fling, and quick enough to draw that headless Chrome flings it.
+  async 'a catch only stops the scrolling tray'(size) {
+    if (size.desktop) return;
+    const tab = await open(size, {
+      set: 'stopped',
+      calm: true,
+      init: `localStorage.setItem('key-size', 'big')`,
+    });
+    const f = finger(tab);
+    const grid = `document.querySelector('.keys-grid')`;
+    const [x, y, across] = await tab.evaluate(`(() => {
+      const r = ${grid}.getBoundingClientRect();
+      const across = ${grid}.scrollHeight <= ${grid}.clientHeight + 1;
+      return [r.left + r.width / 2, r.top + r.height / 2, across];
+    })()`);
+    const at = () => tab.evaluate(`${grid}.${across ? 'scrollLeft' : 'scrollTop'}`);
+    // Was it still scrolling when the finger came down? Only then is this a catch.
+    await tab.evaluate(`(() => {
+      let last = -1e9;
+      ${grid}.addEventListener('scroll', (e) => { last = e.timeStamp; });
+      addEventListener('pointerdown', (e) => { window.__since = e.timeStamp - last; }, true);
+    })()`);
+    const by = (d) => (across ? [x + d, y] : [x, y + d]);
+    await f.down(...by(60));
+    for (let i = 1; i <= 5; i++) {
+      await wait(16);
+      await f.move(...by(60 - i * 22));
+    }
+    await f.up(...by(-50));
+    await wait(40);
+    await frames(tab);
+    await f.down(x, y);
+    const since = await tab.evaluate('window.__since');
+    if (since > 50) throw new TooSlow(`the tray had stood still for ${Math.round(since)} ms`);
+    await wait(150);
+    const stopped = await at();
+    await wait(750);
+    same((await at()) === stopped, `it scrolled on under the finger, ${stopped} to ${await at()}`);
+    same(!/last10/.test(await hash(tab)), 'the catch opened Last 10');
+    same(
+      (await frames(tab)).every((frame) => frame.out < 1),
+      'paper came out',
+    );
+    await f.up(x, y);
+    await wait(600);
+    same(plays(tab) === 0, 'the catch tuned');
+    same(!/last10/.test(await hash(tab)), 'it opened Last 10 after all');
+    // And the same finger on the tray at rest is a hold as ever.
+    await f.down(x, y);
+    await landed(tab);
+    same(/last10/.test(await hash(tab)), 'a hold on the tray at rest opened nothing');
+    await f.up(x, y);
+  },
+
   async 'closed on its way it turns round'(size) {
     const tab = await open(size);
     const f = finger(tab);
