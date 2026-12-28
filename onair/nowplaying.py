@@ -1035,6 +1035,12 @@ def now_playing(st: Station) -> Info:
     return answer if song is None else {**answer, "stream": song}
 
 
+def looks_up_length(st: Station) -> bool:
+    """Is Apple asked how long a song without a start time is? Where some run long (`longest_piece`), it tells a long
+    take from a title left standing. A classical title with its composer finds any recording or none, so not there."""
+    return bool(st.trait("longest_piece")) and st.trait("artist_is") != "composer"
+
+
 def ask_feed(st: Station) -> Info:
     """What the station's feed says, with its times as the house hears them."""
     info = {k: visible(v) if k in ("title", "artist", "album", "show") and isinstance(v, str) else v
@@ -1050,7 +1056,7 @@ def ask_feed(st: Station) -> Info:
         else:
             info = {"note": NOTHING}
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
-        if info.get("started") and not info.get("duration"):
+        if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)

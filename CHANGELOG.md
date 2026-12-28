@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v211 (28 Dec 2026): WKCR's long pieces stay on the card
+
+- Fixed: WKCR names a whole Bach suite by one movement, and the card dropped it after five minutes. It now stays while the station still names it, for 15 minutes at most, or for the length of the named track where that can be looked up (#273).
+- Fixed: an old title that WKCR's stream keeps going back to no longer takes the place of the piece that is on, also when it carries the right show's name.
+- Changed: the accuracy scores no longer count a title that a station left standing for much longer than a piece of music usually lasts there. WYEP's card was marked wrong for 40 minutes that way when it was right. Some scores go up from this alone, without the cards being any better.
+
 ## v210 (28 Dec 2026): The little figures are rare now
 
 - Changed: the little figures are a rare sight. There is one at a time instead of seven all the time: it turns up, does one thing for less than half a minute, and is gone. The first comes a minute or more after you arrive, the next 6 to 15 minutes later, and none while nothing plays (#277).
