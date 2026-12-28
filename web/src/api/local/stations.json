@@ -1,5 +1,5 @@
 {
-  "about": "One public radio station for each state and DC (#38): the main news NPR station or statewide network; where a state has several, the one of its largest city unless a statewide network covers more. A state with no stream that passed has no row. New Jersey has none: it has no news station or statewide network of its own with a stream (New Jersey Public Radio is WNYC's and plays WNYC; WHYY covers the south). Georgia's and Wisconsin's networks turn Claude away in robots.txt, so their streams are as PublicRadioFan.com lists them. Stream addresses are from the stations' own sites and web players and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's is the lineup's own); frequency and city from Wikipedia, a few FM frequencies and the cities of OPB and MPR News by hand. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. area is what follows \"NPR for\" on the key. python3 -m tools.check_local says which streams have gone.",
+  "about": "One public radio station for each state and DC (#38): the main news NPR station or statewide network; where a state has several, the one of its largest city unless a statewide network covers more. A state with no stream that passed has no row. New Jersey's is WBGO, which plays jazz: the state has no news station or statewide network of its own with a stream, and Miles chose its own NPR member over a neighbour's news (28 Dec 2026). Georgia's and Wisconsin's networks turn Claude away in robots.txt, so their streams are as PublicRadioFan.com lists them. Stream addresses are from the stations' own sites and web players and PublicRadioFan.com, each read only where its robots.txt lets Claude read it (WUNC's is the lineup's own); frequency and city from Wikipedia, a few FM frequencies and the cities of OPB and MPR News by hand. NPR's finder and hosts are never asked. Each stream was played as Chrome on Android and Safari would, and its format measured from the audio. area is what follows \"NPR for\" on the key. python3 -m tools.check_local says which streams have gone.",
   "stations": [
     {
       "state": "AL",
@@ -390,6 +390,19 @@
       "site": "https://www.nhpr.org/",
       "source": "https://www.nhpr.org/how-to-listen-radio-online",
       "checked": "2026-12-26"
+    },
+    {
+      "state": "NJ",
+      "area": "New Jersey",
+      "call": "WBGO",
+      "mhz": 88.3,
+      "name": "WBGO",
+      "city": "Newark",
+      "url": "https://ais-sa8.cdnstream1.com/3629_128.mp3",
+      "quality": "128k MP3",
+      "site": "https://www.wbgo.org",
+      "source": "https://github.com/macamp0328/wiim-radio/blob/main/onair/stations.py",
+      "checked": "2026-12-28"
     },
     {
       "state": "NM",

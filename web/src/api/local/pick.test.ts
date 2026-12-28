@@ -23,14 +23,15 @@ describe('which station a state gets', () => {
     ['NY', 'WNYC', 'NPR for New York'],
     ['TX', 'KUHF', 'NPR for Texas'],
     ['DC', 'WAMU', 'NPR for D.C.'],
+    ['NJ', 'WBGO', 'NPR for New Jersey'],
   ])('is its own in %s', (state, call, words) => {
     const station = chooseLocal(answer(state));
     expect(station?.call).toBe(call);
     expect(station && localRow(station).city).toBe(words);
   });
 
-  // no station of its own (New Jersey), not a state
-  it.each(['NJ', 'PR', 'ZZ'])('is none in %s', (state) => {
+  // not a state
+  it.each(['PR', 'ZZ'])('is none in %s', (state) => {
     expect(chooseLocal(answer(state))).toBeNull();
   });
 
@@ -59,7 +60,7 @@ describe('the key on an answer', () => {
   it.each([
     ['abroad', answer('CO', { abroad: true })],
     ['with no state', answer(undefined)],
-    ['in a state with none', answer('NJ')],
+    ['in a state with none', answer('PR')],
     ['on the house’s page', { ...answer('CO'), devices: [] }],
   ])('is not there %s', (_, now) => {
     expect(chooseLocal(now)).toBeNull();
