@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v223 (28 Dec 2026): The Mac remembers that Spinitron refused it
+
+- Fixed: the Mac's dashboard forgot Spinitron's "too many requests" each time an update restarted it, and asked
+  at the full pace again at once. It now keeps that in a small file, `refusals.json`, so a restart keeps the
+  wait and the slower pace (#524). Just after a restart in the slower pace, KXLU, WMSE and KALX may show no
+  song for up to 3 minutes, until their pages are due.
+
 ## v222 (28 Dec 2026): Quieter motion in the background
 
 - Changed: on the screensaver and the TV two or three small leaves drift by, in a soft shade of the station's own colour, where there were about fifteen with dark outlines. Snow, petals, dust and fireflies are as few and as soft; the snow stays white.
