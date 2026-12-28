@@ -453,15 +453,48 @@ class NoShows(Exception):
     """A station's page came, with no week in it: a new layout, or something else in its place."""
 
 
+class BotCheck(NoShows):
+    """The site sent a "checking your browser" page in place of its own, so its schedule could not be looked
+    at from here. Another machine may still be let in: GitHub's gets such pages from sites that answer a
+    house (#490). Nothing here tries to get past one."""
+
+
+# The titles such pages have, without their dots: the first from KXLU's and WMSE's sites to GitHub's machines
+# (27 and 28 Dec 2026), the others Cloudflare's and its like.
+BOT_CHECKS = ("one moment, please", "just a moment", "checking your browser")
+
+
+def is_bot_check(error: str) -> bool:
+    """Is `error`, as `Guide.health` gives it, a `BotCheck`?"""
+    return error.startswith(f"{BotCheck.__name__}:")
+
+
+def _title(page: str) -> Optional[str]:
+    found = re.search(r"(?is)<title[^>]*>(.{0,300}?)</title>", page)
+    return _text(found.group(1)).replace("\u2014", "-")[:60] if found else None
+
+
+def _came(page: str) -> str:
+    """A page in a few words for an error: its size and title."""
+    title = _title(page)
+    return f"{len(page)} characters, " + (f'titled "{title}"' if title is not None else "with no title")
+
+
+def _page(url: str) -> str:
+    """A station's web page. Raises `BotCheck` for one that only asks whether we are a browser."""
+    page = nowplaying.http_get(url, PAGE_WAIT)
+    if (_title(page) or "").casefold().rstrip(" .\u2026") in BOT_CHECKS:
+        raise BotCheck(f"a browser check came in place of the page ({_came(page)})")
+    return page
+
+
 def _week_on(url: str, parse: Callable[[str], Any]) -> Any:
     """What `parse` finds on a station's page. When that is nothing, `NoShows` says what came instead, as the
-    page's size and title: a new layout and a "checking your browser" page look the same without it (#421)."""
-    page = nowplaying.http_get(url, PAGE_WAIT)
+    page's size and title: a new layout and something else in its place look the same without it (#421)."""
+    page = _page(url)
     found = parse(page)
     if not (found[0] if isinstance(found, tuple) else found):
-        title = re.search(r"(?is)<title[^>]*>(.{0,300}?)</title>", page)
-        named = f'titled "{_text(title.group(1)).replace("\u2014", "-")[:60]}"' if title else "with no title"
-        raise NoShows(f"no schedule on the page that came ({len(page)} characters, {named})")
+        raise NoShows(f"no schedule on the page that came ({_came(page)})")
     return found
 
 
@@ -705,7 +738,7 @@ def fetch_wqxr(st: Station, now: float) -> List[Show]:
     for day in local_days(zone, *span(now)):
         address = (f"https://wqxr-legacy.prod.nypr.digital/schedule/{day.year}/{MONTHS[day.month - 1]}/{day.day:02d}/"
                    "?scheduleStation=wqxr")
-        shows += parse_wqxr_day(nowplaying.http_get(address, PAGE_WAIT), day, zone)
+        shows += parse_wqxr_day(_page(address), day, zone)
     return shows
 
 
@@ -752,7 +785,7 @@ def recall_wfuv(st: Station, shows: List[Show], good: Optional[float] = None) ->
 
 
 def fetch_wfuv(st: Station, now: float) -> List[Show]:
-    shows = parse_wfuv(nowplaying.http_get("https://wfuv.org/", PAGE_WAIT), now, st.trait("feed_zone"))
+    shows = parse_wfuv(_page("https://wfuv.org/"), now, st.trait("feed_zone"))
     with _REMEMBERED:
         known = _WFUV_STARTS.setdefault(st.slot, {})
         for title in list(known):
@@ -822,7 +855,7 @@ EMPTY_AGAIN_SECONDS = 3600     # but a past day's page that gave nothing is aske
 
 def fetch_current(st: Station, now: float) -> List[Show]:
     zone, address = st.trait("feed_zone"), "https://www.thecurrent.org/schedule/the-current"
-    real = parse_current_schedule(nowplaying.http_get(address, PAGE_WAIT))
+    real = parse_current_schedule(_page(address))
     if not real:
         return []
     last_week: List[Show] = []
@@ -832,7 +865,7 @@ def fetch_current(st: Station, now: float) -> List[Show]:
             past, asked = _CURRENT_PAST.setdefault(st.slot, {}).get(key, ([], 0))
         if not past and now - asked >= EMPTY_AGAIN_SECONDS:
             try:
-                past = parse_current_schedule(nowplaying.http_get(f"{address}/{key}", PAGE_WAIT))
+                past = parse_current_schedule(_page(f"{address}/{key}"))
             except Exception:
                 continue                        # the real shows are still worth having
             with _REMEMBERED:

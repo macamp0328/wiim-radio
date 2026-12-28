@@ -107,7 +107,8 @@ The front is a deck, like a portable radio:
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
-  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
+  finger put down to stop a turning dial only stops it, however long it stays. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -685,6 +686,12 @@ Those read from web pages are fragile in the same way as the scraped now-playing
 a site is redesigned that station's row in the guide says there is no schedule, the strip loses
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
+
+Some sites now and then ask a machine to show that it is a browser ("One moment, please...") before
+they send their page. On Air does not try to get past that. A dashboard that gets such a page
+reports the guide as failing, but `dashboard.py --check`, the daily check on GitHub included, marks
+it `--`, says that it could not look from there, and does not fail: the site may well answer
+everyone else.
 
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
 nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide

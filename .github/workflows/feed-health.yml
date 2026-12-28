@@ -58,5 +58,13 @@ jobs:
               gh issue create --title "Station feed health check failed" --label feed-health --body "$BODY"
             fi
           elif [ -n "$OPEN_ISSUE" ]; then
-            gh issue close "$OPEN_ISSUE" --comment "All station feeds and schedules are healthy again."
+            DONE="All station feeds and schedules are healthy again."
+            # "--" marks a schedule that a site's browser check kept from this machine (dashboard.py --check).
+            # Name them: a broken one among them was not checked again. Indented, as above, since they hold outside text.
+            if grep -q "^-- " feed_check.txt; then
+              UNSEEN=$(tr '\r' '\n' < feed_check.txt | grep "^-- " | sed 's/^/    /')
+              DONE=$(printf 'Nothing failed. These schedules could not be looked at from here (a browser check), so they were not checked:\n\n%s\n\nRun: %s/actions/runs/%s' \
+                "$UNSEEN" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+            fi
+            gh issue close "$OPEN_ISSUE" --comment "$DONE"
           fi
