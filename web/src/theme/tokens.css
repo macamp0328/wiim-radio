@@ -205,7 +205,6 @@
   --dur-fade: 0.35s; /* the light comes on */
   --dur-out: 0.7s; /* and goes out, or dims while the sound is away */
   /* What a script waits for, or runs beside (theme/motionTimes.test.ts holds the two together). */
-  --dur-toast-out: 0.15s;
   --dur-sink: 0.15s; /* the "Signal lost" paper goes back into its slot */
   --dur-box-turn: 0.62s; /* one turn of the box in the strip */
   --dur-tape-on: 0.16s;

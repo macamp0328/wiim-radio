@@ -11,8 +11,6 @@ import { TURN_MS } from '../features/strip/cover';
 import { LATE_S, OFF_MS, STUCK_MS } from '../features/strip/Tape';
 import { FAIL_MS, LOCK_MS, TUNE_MIN_MS } from '../features/tuning/machine';
 import { NEEDLE_S, RUN_CURVE } from '../features/tuning/TuningSweep';
-import { GROW_MS } from '../shell/fold';
-import { OUT_MS as TOAST_OUT_MS } from '../shell/ToastHost';
 import { readCss } from './readCss';
 
 const css = readCss();
@@ -26,7 +24,6 @@ const ms = (name: string) => Math.round(Number(token(name).match(/^([\d.]+)s$/)?
 
 describe('a time the script waits for is the time its style takes (#473)', () => {
   it.each([
-    ['--dur-toast-out', TOAST_OUT_MS, 'theme/parts.css', 'toastOut var(--dur-toast-out)'],
     ['--dur-sink', SINK_MS, 'features/player/player.css', 'player-sink var(--dur-sink)'],
     ['--dur-box-turn', TURN_MS, 'features/strip/cover.css', 'box-turn var(--dur-box-turn)'],
     ['--dur-tape-off', OFF_MS, 'features/strip/cover.css', 'tape-off var(--dur-tape-off)'],
@@ -40,7 +37,6 @@ describe('a time the script waits for is the time its style takes (#473)', () =>
     ['--dur-lock', LOCK_MS, 'features/tuning/tuning.css', 'tune-gone var(--dur-lock)'],
     ['--dur-fail', FAIL_MS, 'features/tuning/tuning.css', 'var(--dur-fail)'],
     ['--dur-out', LIGHT_OUT_MS, 'features/light/light.css', 'var(--dur-out)'],
-    ['--dur-grow', GROW_MS, 'theme/parts.css', 'grow var(--dur-grow)'],
     // The lines make room in the time one takes to arrive.
     ['--dur-row', SLIDE_MS, 'features/last10/last10.css', 'rowIn var(--dur-row)'],
   ])('%s', (name, script, path, use) => {
@@ -73,8 +69,8 @@ describe('a time the script waits for is the time its style takes (#473)', () =>
     );
   });
 
-  it('opens a screen on the curve its style does', () => {
-    expect(token('--ease-out')).toBe('ease-out'); // what fold.ts and useSlideDown.ts say
+  it('slides the list on the curve its lines arrive by', () => {
+    expect(token('--ease-out')).toBe('ease-out'); // what useSlideDown.ts says
   });
 
   it('has the slip out as far as it goes when the hold is done', () => {
