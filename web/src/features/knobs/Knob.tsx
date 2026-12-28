@@ -43,9 +43,11 @@ export function Knob({
   const move = (e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    const by = e.clientX - d.x - (e.clientY - d.y);
-    d.turned ||= Math.abs(by) > SLOP;
-    if (d.turned) onTurn(bounded(d.from + by * 0.7));
+    const right = e.clientX - d.x;
+    const up = d.y - e.clientY;
+    // However it went: a slide down and to the right turns nothing, and is still not a tap.
+    d.turned ||= Math.hypot(right, up) > SLOP;
+    if (d.turned) onTurn(bounded(d.from + (right + up) * 0.7));
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;

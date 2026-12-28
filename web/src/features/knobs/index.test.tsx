@@ -86,6 +86,18 @@ describe('round the back (#275)', () => {
     expect(tea()).toHaveValue('54');
   });
 
+  it.each([
+    ['down and to the right', 100, 100],
+    ['up and to the left', 20, 20],
+  ])('never takes a long slide %s for a tap', (_, x, y) => {
+    const { container } = show();
+    const knob = container.querySelector('.knob') as HTMLElement;
+    fireEvent.pointerDown(knob, { clientX: 60, clientY: 60 });
+    fireEvent.pointerMove(knob, { clientX: x, clientY: y });
+    fireEvent.pointerUp(knob, { clientX: x, clientY: y });
+    expect(tea()).toHaveValue('70');
+  });
+
   it('keeps the knobs where they were left', () => {
     const first = show();
     fireEvent.keyDown(tea(), { key: 'End' });
