@@ -86,6 +86,15 @@ describe('round the back (#275)', () => {
     expect(tea()).toHaveValue('54');
   });
 
+  it('still takes a thumb that rolls a few pixels for a tap', () => {
+    const { container } = show();
+    const knob = container.querySelector('.knob') as HTMLElement;
+    fireEvent.pointerDown(knob, { clientX: 60, clientY: 60 });
+    fireEvent.pointerMove(knob, { clientX: 65, clientY: 55 });
+    fireEvent.pointerUp(knob, { clientX: 65, clientY: 55 });
+    expect(tea()).toHaveValue('82');
+  });
+
   it.each([
     ['down and to the right', 100, 100],
     ['up and to the left', 20, 20],

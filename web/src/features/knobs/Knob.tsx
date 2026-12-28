@@ -1,7 +1,8 @@
 import { type PointerEvent, useRef } from 'react';
 
-/** How far a finger moves, in CSS pixels, before a press on a knob is a turn and not a tap. */
-const SLOP = 4;
+/** How far a finger moves, in CSS pixels, before a press on a knob is a turn and not a tap: a thumb's
+    tap often rolls a few. */
+const SLOP = 8;
 /** One tap, on the side the knob should go to. */
 const TAP = 12;
 /** One press of an arrow, and of Page Up or Down. */
