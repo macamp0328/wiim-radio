@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v208 (28 Dec 2026): Last 10 turns all the way over
+
+- Changed: turning the paper of Last 10 over, to a station's story or back, now shows the old side
+  turning away before the new one turns in, in the same time as before (#471). Turned back in the
+  middle, it goes back from where it is.
+
 ## v207 (28 Dec 2026): The daily check no longer fails on a site's browser check
 
 - Fixed: when a station's site shows GitHub's machine a "One moment, please..." page, the daily feed check says it could not look from there instead of failing. A new layout, an empty page or an error still fails, and your dashboards still report a guide as failing if they get that page themselves (#490).

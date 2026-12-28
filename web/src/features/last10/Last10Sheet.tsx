@@ -8,6 +8,7 @@ import { useOnAir } from '../../api';
 import { Sheet } from '../../theme';
 import { songLines } from './lines';
 import { inReach, type SheetParts, Slip, slips, takeComing } from './slip';
+import { endTurn } from './turn';
 
 export interface Last10SheetProps {
   /** The sheet's address, or null when it is closed. No slot: the playing station. */
@@ -71,6 +72,7 @@ export function Last10Sheet({ at, onClose, beside, children }: Last10SheetProps)
   // biome-ignore lint/correctness/useExhaustiveDependencies: another slot is another sheet
   useLayoutEffect(() => {
     if (!open || !parts.current) return;
+    endTurn(parts.current.sheet); // another list: it does not turn with the last one's paper
     const old = paper.current;
     const came = takeComing();
     if (old?.state === 'leaving' && !old.parted && (!came || came.from === old.from)) {
@@ -92,6 +94,7 @@ export function Last10Sheet({ at, onClose, beside, children }: Last10SheetProps)
   const leaving = !open && shown !== null;
   useLayoutEffect(() => {
     if (!leaving || !parts.current) return;
+    endTurn(parts.current.sheet); // closed in the middle of a turn
     // Focus goes back to the key at once, and the key stays where it is.
     if (from.current?.isConnected) from.current.focus({ preventScroll: true });
     const key = from.current && inReach(from.current) ? from.current : keyFor(shown?.slot);

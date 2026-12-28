@@ -11,6 +11,7 @@ import './last10.css';
 import { lineOnNow } from './lines';
 import { Row } from './Row';
 import { slips } from './slip';
+import { turnOver } from './turn';
 import { useSlideDown } from './useSlideDown';
 
 export const HINT = 'Hold any station key to see its last 10.';
@@ -35,7 +36,7 @@ function keysFor(entries: HistoryEntry[]): string[] {
 type Side = 'story' | 'songs';
 
 /** The heading, which stays at the top of the sheet once the list has been scrolled. */
-function Heading({ text, side }: { text: string; side?: Side }) {
+function Heading({ text }: { text: string }) {
   const head = useRef<HTMLHeadingElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -49,13 +50,7 @@ function Heading({ text, side }: { text: string; side?: Side }) {
     return () => body.removeEventListener('scroll', look);
   }, []);
   return (
-    <h2
-      className="last10-head"
-      ref={head}
-      tabIndex={-1}
-      data-stuck={stuck || undefined}
-      data-turned={side}
-    >
+    <h2 className="last10-head" ref={head} tabIndex={-1} data-stuck={stuck || undefined}>
       {text}
     </h2>
   );
@@ -147,6 +142,8 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
     // Songs that were on the paper do not arrive again when it is turned back.
     written.current.is = true;
     lying.current = paper.current?.closest('.sheet-body') ?? paper.current?.parentElement ?? null;
+    const sheet = paper.current?.closest<HTMLElement>('.sheet');
+    if (sheet) turnOver(sheet, side === 'story' ? 1 : -1);
     setTurn({ slot, side, station: name });
   };
 
@@ -155,7 +152,7 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   if (turned)
     return (
       <>
-        <Heading key="story" text={`About ${name}`} side="story" />
+        <Heading key="story" text={`About ${name}`} />
         <div ref={paper}>
           <About line={line} story={story} failed={failed} onBack={() => flip('songs')} />
         </div>
@@ -164,11 +161,7 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
 
   return (
     <>
-      <Heading
-        key="songs"
-        text={station ? `${station.name}: the last 10` : 'The last 10'}
-        side={turn.side}
-      />
+      <Heading key="songs" text={station ? `${station.name}: the last 10` : 'The last 10'} />
       {line !== null && name ? (
         <div ref={paper}>
           <ChooseLine station={name} line={line} onTurn={() => flip('story')} />
