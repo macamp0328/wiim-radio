@@ -666,6 +666,8 @@ The same page, where there is no house.
   - The deck has five keys, with Save where it is at the house.
   - On the saved list you press a song and its keys come out. A song can be taken off, on the public site only.
   - Signing in has a screen of its own, with a row in More.
+  - Drawn that way in every option, and not put to him as questions, so ask before building: Save works with no sign-in and keeps
+    the song on that device, and the signed-in screen has a "Sign out everywhere" key beside "Sign out".
 - **A computer or a tablet is "this device"** (#212) in the page's words. Settled by the session that built it; a phone keeps every word as Miles settled it.
 - **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
