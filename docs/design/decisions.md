@@ -716,6 +716,18 @@ The same page, where there is no house.
   only; and the stations come from a list of On Air's own, not from NPR's finder: the finder still answers, but `api.npr.org/robots.txt` says `Disallow: /` to every program,
   and we choose to honour it.
 
+## 21. What each station sounds like (#275)
+
+- Of four drawings ([`drawings/275-sound-map/`](drawings/275-sound-map/README.md)) Miles picked **B, the two knobs**
+  (28 Dec 2026), as offered: "Turn two knobs and three faces step out of the speaker. Feels like a radio and never
+  crowds, but you never see all the stations at once."
+- Asked separately, the same day: "Go: Mac page first", as offered: "Built on your home page, where you feel the knobs
+  on your phone and correct the hand-picked places. The public site gets it when you say so."
+- As drawn: a screen of its own called "Round the back", opened from More; a cup of tea to boilermaker knob, a familiar
+  to unknown knob ("Know the tune" to "What is this?"), a Music or Talk switch and three faces. A programme that sounds
+  different from its station counts for the hour it is on. Only the labelled Play key changes the station.
+- The places are hand-picked opinion, his to correct.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
