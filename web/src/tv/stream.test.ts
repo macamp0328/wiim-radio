@@ -26,6 +26,8 @@ interface Call {
   quiet: boolean;
   end(): void;
   aborted: boolean;
+  url: string;
+  range: string | undefined;
 }
 const station = {
   calls: [] as Call[],
@@ -39,10 +41,11 @@ const station = {
 };
 const byteNow = () => Math.floor((performance.now() / 1000) * RATE) + 1_000_000;
 
-function connect(_: string, { signal }: { signal: AbortSignal }): Promise<Response> {
+function connect(url: string, { signal, headers }: RequestInit): Promise<Response> {
   const n = station.calls.length;
   let timer: ReturnType<typeof setInterval>;
-  const call: Call = { quiet: false, end: () => {}, aborted: false };
+  const range = (headers as Record<string, string> | undefined)?.Range;
+  const call: Call = { quiet: false, end: () => {}, aborted: false, url, range };
   station.calls.push(call);
   if (station.refuses(n)) return Promise.reject(new TypeError('Failed to fetch'));
   const shift = station.other && n ? SHIFT : 0;
@@ -62,7 +65,7 @@ function connect(_: string, { signal }: { signal: AbortSignal }): Promise<Respon
         clearInterval(timer);
         to.close();
       };
-      signal.addEventListener('abort', () => {
+      signal?.addEventListener('abort', () => {
         call.aborted = true;
         clearInterval(timer);
         to.error(new DOMException('', 'AbortError'));
@@ -236,12 +239,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function playing() {
+async function playing(url = 'https://a.example/live') {
   const audio = createTvSpeaker();
   const events: AudioEvent[] = [];
   audio.subscribe((e) => events.push(e));
   began = byteNow() - Math.floor(station.ahead * RATE);
-  const asked = audio.play('https://a.example/live');
+  const asked = audio.play(url);
   asked.catch(() => {});
   await pass(6000);
   await asked;
@@ -257,6 +260,24 @@ describe("the TV's speaker, where it may read the stream", () => {
     expect(player().mode).toBe('sequence');
     expect(player().end - (Speaker.made.at(-1) as Speaker).currentTime).toBeGreaterThan(7);
     expect(unbroken()).toBe(true);
+  });
+
+  const WORLD = 'https://playerservices.streamtheworld.com/api/livestream-redirect/X.aac';
+
+  it.each([
+    [WORLD, 'bytes=0-'],
+    ['https://14133.live.streamtheworld.com:443/X.aac', 'bytes=0-'],
+    ['https://a.example/live', undefined],
+  ])('asks for %s with the range %s', async (url, range) => {
+    await playing(url);
+    expect(station.calls.map((c) => [c.url, c.range])).toEqual([[url, range]]);
+  });
+
+  it('asks StreamTheWorld without a range, when a browser is refused for sending one', async () => {
+    station.refuses = (n) => n === 0;
+    await playing(WORLD);
+    expect(station.calls.map((c) => c.range)).toEqual(['bytes=0-', undefined]);
+    expect(Speaker.made.filter((s) => s.src.startsWith('https:'))).toHaveLength(0);
   });
 
   it('joins a new line at the byte each time the old one stops, and nobody hears of it', async () => {

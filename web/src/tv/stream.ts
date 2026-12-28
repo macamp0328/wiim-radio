@@ -52,6 +52,24 @@ function kindOf(answer: Response): string | null {
   return kind && MediaSource.isTypeSupported(kind) ? kind : null;
 }
 
+/**
+ * Asks a station for its stream. StreamTheWorld ends it after 32 kB, about 2 seconds, for most browsers' names, newer
+ * TVs' among them, unless it is asked for from its first byte (#495). Only it is asked so: before Chrome 99 the header
+ * makes the browser ask leave first (a preflight), which it and many stations refuse. Refused, it is asked without,
+ * which the oldest TVs' name gets all of.
+ */
+async function ask(url: string, signal: AbortSignal): Promise<Response> {
+  const how: RequestInit = { signal, cache: 'no-store' };
+  if (/\.streamtheworld\.com$/.test(new URL(url, window.location.href).hostname)) {
+    try {
+      return await fetch(url, { ...how, headers: { Range: 'bytes=0-' } });
+    } catch (e) {
+      if (signal.aborted) throw e;
+    }
+  }
+  return fetch(url, how);
+}
+
 export const canReadStreams = (): boolean =>
   typeof MediaSource !== 'undefined' && typeof ReadableStream !== 'undefined';
 
@@ -181,7 +199,7 @@ export function createStreamAudio(): StreamAudio {
 
     async function read(line: Line): Promise<void> {
       try {
-        const answer = await fetch(url, { signal: line.stop.signal, cache: 'no-store' });
+        const answer = await ask(url, line.stop.signal);
         if (!answer.ok || !answer.body) throw new Error(String(answer.status));
         if (over || !lines.includes(line)) return;
         if (!buffer) {
