@@ -1000,8 +1000,9 @@ def _last_in_stream(st: Station) -> Optional[Info]:
 
 
 PASSED_UP = (AdvertAgain, guest.NotYet)     # a look that asked nothing, so neither a failure nor news of the station
-_PAGE_SAID: Dict[str, Tuple[float, Info]] = {}      # where a stream is read beside a feed: what the feed said last, and when
-PAGE_KEPT = 240         # seconds that stands beside the stream while the feed's site is asked less often (guest.SLOWER)
+# Where a stream is read beside a feed: when the feed was last asked, what it said, and how it failed if it did.
+_PAGE_SAID: Dict[str, Tuple[float, Info, Optional[Exception]]] = {}
+PAGE_KEPT = 240         # seconds that counts for, while the feed's site is asked less often (guest.SLOWER)
 
 
 def now_playing(st: Station) -> Info:
@@ -1010,20 +1011,21 @@ def now_playing(st: Station) -> Info:
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
     fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error".
-    Where it is not time to ask the feed (`guest.NotYet`), what it said last stands beside the stream."""
+    Where it is not time to ask the feed (`guest.NotYet`), its last answer or failure stands for this look too."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
         look = pool.submit(stream_song, st)
         try:
             answer, error = ask_feed(st), None
-            _PAGE_SAID[st.name] = (time.time(), answer)
+            _PAGE_SAID[st.name] = (time.time(), answer, None)
         except guest.NotYet as e:
-            said = _PAGE_SAID.get(st.name)
-            answer, error = (said[1], None) if said and time.time() - said[0] < PAGE_KEPT else ({}, e)
+            asked, answer, error = _PAGE_SAID.get(st.name, (0, {}, e))
+            if time.time() - asked >= PAGE_KEPT:
+                answer, error = {}, e
         except Exception as e:
             answer, error = {}, e
-            _PAGE_SAID.pop(st.name, None)
+            _PAGE_SAID[st.name] = (time.time(), {}, e.with_traceback(None))
         song = look.result()
     if isinstance(error, guest.NotYet):
         raise error                             # nothing of the feed's to set the stream against

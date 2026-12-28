@@ -525,7 +525,7 @@ class SpinitronSlowed(Rounds):
         super().setUp()
         self.shared = [st for st in STATIONS if st.feed == "spinitron"]
         self.songs = {st.feed_arg: "First" for st in self.shared}
-        self.stream, self.sent, self.refuse = "First", [], False
+        self.stream, self.sent, self.refuse, self.down, self.only_show = "First", [], False, False, ""
         clock = mock.Mock(time=lambda: self.now, monotonic=lambda: self.now, sleep=self.sleep)
         for target, name, value in (
                 (guest, "time", clock), (nowplaying, "time", clock), (nowplaying, "http_get", self.page),
@@ -544,6 +544,10 @@ class SpinitronSlowed(Rounds):
         self.sent.append(call)
         if self.refuse:
             raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+        if self.down:
+            raise OSError("down")
+        if self.only_show:
+            return f'<div class="playlist-block onair"><h3 class="show-title">{self.only_show}</h3></div>'
         spin = f'{{&quot;a&quot;:&quot;Someone&quot;,&quot;s&quot;:&quot;{self.songs[call]}&quot;}}'
         return f'<div class="playlist-block onair"><table><tr class="spin-item" data-spin="{spin}"><td></td></tr></table></div>'
 
@@ -615,13 +619,33 @@ class SpinitronSlowed(Rounds):
         self.refused_and_waited()
         wmse = self.shared[1]
         self.minute(), self.minute()
-        with mock.patch.object(nowplaying, "http_get", side_effect=OSError("down")):
-            self.minute()
+        self.down = True
+        self.minute()
         self.assertEqual(self.state(wmse), "failing")
-        self.stream = "Second"
-        self.assertEqual(self.minute(), 0)
-        self.assertEqual(self.state(wmse), "failing")          # the page's old words do not make it well again
-        self.assertEqual(self.card(wmse), "First")
+        for title in ("Second", "Third"):               # the stream stands in, as it does when every look reads the page
+            self.stream = title
+            self.assertEqual(self.minute(), 0)
+            self.assertEqual(self.card(wmse), title)
+            self.assertEqual(self.state(wmse), "failing")       # the page's old words do not make it well again
+            self.assertIn("down", self.store.station(wmse.name)["health"]["error"])
+
+    def test_a_card_that_is_no_song_is_left_as_it_was_while_its_page_is_not_due(self):
+        kxlu = self.shared[0]
+        with mock.patch.object(schedule.Guide, "on_now", lambda *_: {"title": "The Guide's Show"}):
+            self.refused_and_waited()
+            self.only_show = "The Page's Show"
+            self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 3])
+            self.assertEqual(self.card(kxlu), "The Page's Show")
+            for _ in range(2):
+                self.assertEqual(self.minute(), 0)
+                self.assertEqual(self.card(kxlu), "The Page's Show")       # not the guide's words for a while
+            self.down = True
+            for _ in range(7):                                  # two failed reads, three minutes apart
+                self.minute()
+            self.assertEqual(self.store.station(kxlu.name)["entry"]["info"], {"note": "Feed unavailable"})
+            for _ in range(2):
+                self.assertEqual(self.minute(), 0)
+                self.assertEqual(self.store.station(kxlu.name)["entry"]["info"], {"note": "Feed unavailable"})
 
 
 class HostNotes(Rounds):
