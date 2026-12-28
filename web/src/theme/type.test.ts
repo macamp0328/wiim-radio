@@ -94,9 +94,20 @@ const EXCEPTIONS: Record<string, string[]> = {
   'A name in the pen inside a line of display letters, which must not make it taller': [
     'features/guide/guide.css | .guide-who | line-height: 0.8',
   ],
-  'The two music notes, in the device font': [
-    'features/screensaver/screensaver.css | .saver-note | font: 700 28px / 1 system-ui',
-    'features/screensaver/screensaver.css | .saver-note + .saver-note | font-size: 22px',
+  'The plain card on an old TV (#482): sized by the window, to be read from the sofa': [
+    'features/screensaver/plain.css | .plain-logo | font: 400 11vmin / 1 var(--font-name)',
+    'features/screensaver/plain.css | .plain-station | font: 400 6vmin / 1.2 var(--font-name)',
+    'features/screensaver/plain.css | .plain-city | font: 400 4.4vmin / 1 var(--font-label)',
+    'features/screensaver/plain.css | .plain-title | font: 400 11vmin / 1.15 var(--font-name)',
+    'features/screensaver/plain.css | .plain-title[data-size="long"] | font-size: 9vmin',
+    'features/screensaver/plain.css | .plain-title[data-size="longer"] | font-size: 7.5vmin',
+    'features/screensaver/plain.css | .plain-title[data-size="longest"] | font-size: 6.4vmin',
+    'features/screensaver/plain.css | .plain-artist | font: 700 8vmin / 1.1 var(--font-hand)',
+    'features/screensaver/plain.css | .plain-hint | font: 400 5.4vmin / 1.1 var(--font-label)',
+    'features/screensaver/plain.css | .plain-bare | font: 400 9vmin / 1.2 var(--font-name)',
+  ],
+  'The music note, in the device font': [
+    'features/screensaver/screensaver.css | .saver-note | font: 700 20px / 1 system-ui',
   ],
 };
 
@@ -114,6 +125,7 @@ const PEN: string[] = [
   'features/saved/saved.css | .saved-title',
   'features/saved/saved.css | .saved-when',
   'features/saved/saved.css | .saved-who',
+  'features/screensaver/plain.css | .plain-artist',
   'features/screensaver/screensaver.css | .saver-lines .saver-host',
   'features/screensaver/screensaver.css | .saver-lines .saver-who',
   'features/screensaver/screensaver.css | .saver-words .saver-hand',

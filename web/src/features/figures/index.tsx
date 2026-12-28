@@ -1,5 +1,5 @@
-// Little figures that live on the deck (#277): a gang of creatures, one of them with headphones. This
-// file only says whether they are there; their code is a chunk of its own, fetched when they are.
+// Little figures that turn up on the deck (#277): one at a time, for a few seconds, and then for minutes
+// nobody. This file only says whether they may; their code is a chunk of its own, fetched when they may.
 import { lazy, Suspense, useEffect } from 'react';
 import { useOnAir } from '../../api';
 import { useHashRoute } from '../../shell/useHashRoute';

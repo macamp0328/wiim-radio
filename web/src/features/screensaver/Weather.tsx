@@ -1,38 +1,23 @@
-// Leaves, snow, petals or fireflies, going by for as long as a station plays or is tuned in. The way the old games did it:
-// a few sheets one before the other, the near ones larger and faster, each turning round in a time of its
-// own. No two bits fall in the same time, and every time is a prime number of seconds, so they do not line up again
-// in any time that matters: the seven in the middle sheet alone need over a hundred years (Weather.test.ts does the sum). Nothing is thrown by chance and nothing runs in script; the
-// browser moves it all without drawing it again, which a TV can keep up for days.
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+// Leaves, snow, petals or fireflies, going by for as long as a station plays or is tuned in. Two or three at a time,
+// small, slow and hardly another colour than what they fall past: they are there for whoever looks for a while
+// (Miles, 28 Dec 2026). A few would soon be seen to fall in the same places, so each takes a new one every time it
+// has gone by, and none comes twice. That is all the script does, about twice a minute; the browser moves them
+// without drawing them again, which a TV can keep up for days.
+import { type AnimationEvent, type CSSProperties, useLayoutEffect, useRef } from 'react';
 import { driftOf, type Sky } from './sky';
 
-/** Seconds from the top to the bottom, far to near: no two alike, and all of them prime. */
-const FALLS = [
-  [59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103],
-  [29, 31, 37, 41, 43, 47, 53],
-  [13, 17, 19, 23],
+/**
+ * One round of each, in seconds: most of it falling, the end of it out of sight (saver-fall). `size` is times the
+ * smallest: the nearer one is a little larger and faster. The times are prime, so they never fall in step.
+ */
+const BITS = [
+  { fall: 89, swing: 17, size: 1, from: 0.12 },
+  { fall: 73, swing: 13, size: 1.25, from: 0.68 },
+  { fall: 61, swing: 11, size: 1.6, from: 0.4 },
 ] as const;
-/** One swing to the side and back, and one coming and going: a spell of many, a spell of few. */
-const SWINGS = [7, 11, 13, 17, 19] as const;
-const SPELLS = [107, 109, 113, 127, 131, 137, 139] as const;
 
-/** Evenly apart, and never in a row: the golden section. */
-const spread = (n: number, step = 0.618) => Math.round(((n * step + 0.21) % 1) * 1000) / 1000;
-
-/** Each with its own clock, all of them already running when the screen opens. */
-export const BITS = FALLS.flatMap((falls, sheet) =>
-  falls.map((fall, i) => {
-    const n = sheet * 11 + i;
-    return {
-      sheet,
-      fall,
-      swing: SWINGS[n % SWINGS.length] as number,
-      spell: SPELLS[n % SPELLS.length] as number,
-      x: spread(n),
-      from: spread(n, 0.414),
-    };
-  }),
-);
+/** How far across the nth one falls, 0 to 1: far from the one before, and never the same (the golden section). */
+export const placeOf = (n: number) => Math.round(((n * 0.618034 + 0.21) % 1) * 1000) / 1000;
 
 /**
  * The sunburst belongs to the map's own box, and this has to lie on it with everything else in front. So it
@@ -66,27 +51,30 @@ function useWindowOf() {
 /** In front of the sunburst, behind everything else. */
 export function Weather({ sky }: { sky: Sky }) {
   const el = useWindowOf();
+  const fallen = useRef<number>(BITS.length);
+  // It has just gone out of sight, and starts again from the top somewhere else. Its swing goes round too.
+  const again = (event: AnimationEvent<HTMLElement>) => {
+    if (event.animationName !== 'saver-fall') return;
+    event.currentTarget.style.setProperty('--bit-x', String(placeOf(fallen.current++)));
+  };
   return (
     <div ref={el} className="saver-weather" data-kind={driftOf(sky)} aria-hidden="true">
-      {FALLS.map((falls, sheet) => (
-        <div className="saver-sheet" data-sheet={sheet} key={falls[0]}>
-          {BITS.filter((bit) => bit.sheet === sheet).map((bit) => (
-            <i
-              key={bit.fall}
-              style={
-                {
-                  '--bit-x': bit.x,
-                  '--bit-fall': `${bit.fall}s`,
-                  '--bit-swing': `${bit.swing}s`,
-                  '--bit-spell': `${bit.spell}s`,
-                  '--bit-from': -bit.from,
-                } as CSSProperties
-              }
-            >
-              <b />
-            </i>
-          ))}
-        </div>
+      {BITS.map((bit, i) => (
+        <i
+          key={bit.fall}
+          onAnimationIteration={again}
+          style={
+            {
+              '--bit-x': placeOf(i),
+              '--bit-fall': `${bit.fall}s`,
+              '--bit-swing': `${bit.swing}s`,
+              '--bit-near': bit.size,
+              '--bit-from': -bit.from,
+            } as CSSProperties
+          }
+        >
+          <b />
+        </i>
       ))}
     </div>
   );

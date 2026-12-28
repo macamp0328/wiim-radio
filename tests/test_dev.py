@@ -31,6 +31,7 @@ class ForbiddenPathTests(unittest.TestCase):
             "config.json",
             "saved.jsonl",
             "youtube_cache.json",
+            "refusals.json",
             "deploy.json",
             "deploy.lock",
             "backups/BeatBaton-2026.xml",

@@ -204,6 +204,31 @@
   --dur-fold: 0.45s; /* the strip folds away */
   --dur-fade: 0.35s; /* the light comes on */
   --dur-out: 0.7s; /* and goes out, or dims while the sound is away */
+  /* What a script waits for, or runs beside (theme/motionTimes.test.ts holds the two together). */
+  --dur-sink: 0.15s; /* the "Signal lost" paper goes back into its slot */
+  --dur-box-turn: 0.62s; /* one turn of the box in the strip */
+  --dur-tape-on: 0.16s;
+  --dur-tape-off: 0.13s;
+  --dur-wake: 0.9s; /* the locked page wakes */
+  --dur-needle: 1.2s; /* to the station, on the tuning dial */
+  --dur-lock: 0.6s; /* the flourish as the station locks in */
+  --dur-fail: 0.25s; /* and the way out when it does not */
+  --dur-toast-out: 0.15s; /* a toast leaves, twice as fast as it came */
+  --dur-duck: 0.09s; /* a little figure is out of sight */
+  --dur-sun: 0.25s; /* the screensaver's sunburst goes out, and in again, for another station */
+  --dur-cover-after: 0.6s; /* a cover waits for the faces to start going out */
+  --dur-cover-up: 2.4s; /* then comes up */
+  --dur-cover-go: 1.1s; /* and goes back into the sky */
+  /* One time in two places of the styles. */
+  --dur-nudge: 0.2s; /* a toast that is said again */
+  --dur-flicker: 2.2s; /* the sign while its station warms up, tube and letters as one */
+  --dur-drift: 3s; /* the picture moves over, against burn-in */
+  --dur-draw: 1.1s; /* a map's route draws itself, there before the station is */
+  --dur-flow: 12s; /* and on air its dashes travel home */
+  /* The one clock of what moves in the background while a station plays: a note leaves the face (to 25%), a ring its
+     city (16 to 58%), the listener's dot answers (58 to 84%), and it rests. One after another, never all at once
+     (theme/quiet.test.ts). */
+  --quiet: 12s;
   --ease-out: ease-out;
   --ease-fold: cubic-bezier(0.3, 0.8, 0.3, 1);
 }

@@ -1,7 +1,7 @@
-/* The creatures (#277): over the deck, under every screen and sheet, and two layers inside the tray,
-   on the station keys and behind them. Nothing here takes a tap but the body of the one with headphones,
-   while it stands on a station key or the strip: a finger on it is for it. They move by transform and
-   opacity only, and are clipped at their ledge for the moment they duck behind it or pop up. */
+/* The creatures (#277): over the deck, under every screen and sheet, and a layer inside the tray, on the
+   station keys. There is one at a time, and seldom that. Nothing here takes a tap but the body of
+   one with headphones, while it stands on a station key or the strip: a finger on it is for it. They move
+   by transform and opacity only, and are clipped at their ledge while they duck behind it, pop up or peek. */
 .figures {
   position: fixed;
   inset: 0;
@@ -10,7 +10,7 @@
   pointer-events: none;
 }
 
-/* Among the keys: these two have no size of their own, and scroll with the list they are in. */
+/* Among the keys: it has no size of its own, and scrolls with the list it is in. */
 .keys-grid:has(> .figures-tray) {
   position: relative;
 }
@@ -23,15 +23,10 @@
   z-index: 1;
 }
 
-/* Under the keys, the lit one too (keys.css): only heads show in the gaps. */
-.figures-behind {
-  z-index: -2;
-}
-
-/* Once they have ducked behind their ledges (DUCK_MS in actor.ts). */
+/* Once it has ducked behind its ledge (DUCK_MS in actor.ts). */
 .figures[data-away] {
   visibility: hidden;
-  transition: visibility 0s 0.09s;
+  transition: visibility 0s var(--dur-duck);
 }
 
 :root[data-motion="reduce"] .figures[data-away] {
@@ -84,14 +79,15 @@
   fill: var(--key-cream);
 }
 
+/* A blink is a squeeze about its own middle. */
+.fig-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .fig-eye,
 .fig-mouth {
   fill: var(--ink);
-}
-
-.fig-lid {
-  stroke: var(--ink);
-  stroke-width: 1.2px;
 }
 
 .fig-band {
@@ -110,20 +106,16 @@
   stroke-width: 1px;
 }
 
+/* Where it stands, on the lit face of its ledge: dark under the feet and soft at the rim. It stays on
+   the ledge when the creature is in the air (actor.ts). The width is the creature's own. */
 .fig-shadow {
   position: absolute;
   top: -1px;
-  left: -10px;
-  width: 20px;
-  height: 5px;
+  left: 0;
+  height: 4px;
+  translate: -50% 0;
   border-radius: 50%;
-  background: var(--ink);
-  opacity: 0.3;
-}
-
-/* The one on the strip hangs its feet over the edge: there is nothing under it to cast on. */
-.fig[data-role="sitter"] .fig-shadow {
-  display: none;
+  background: radial-gradient(closest-side, var(--shade-4), var(--shade-4) 55%, transparent);
 }
 
 .fig-hit {
@@ -135,7 +127,7 @@
   touch-action: manipulation;
 }
 
-/* Only where the asker of #450 stood, or the strip: never in mid-air, behind, or on a bottom key. */
+/* Only while it stands on a station key or the strip: never in mid-air. */
 .fig[data-tap] .fig-hit {
   pointer-events: auto;
 }

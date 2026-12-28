@@ -72,8 +72,9 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           read_by="nowplaying.fetch_icy, which reads the length beside a stream's title; the status page"),
     Trait("longest_piece", "longest",
           "For titles in a stream that come with no length: the most minutes one stays on the card while the "
-          "stream still names it. Empty where it leaves after the usual five.",
-          None, "", read_by="live.is_over"),
+          "stream still names it. Where the artist is the performer, Apple is asked for its length and that is gone by. "
+          "Empty where it leaves after the usual five.",
+          None, "", read_by="live.is_over and nowplaying.looks_up_length"),
     Trait("artist_is", "artist",
           "Who the feed means by a piece's artist: the performer, or the composer (classical music).",
           ("performer", "composer"), "performer", read_by="art.subject, which looks no art up for a composer"),
@@ -95,6 +96,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "Hosts whose name in the artist's place means their show is on, each with the show's name. Only for a "
           "\'title-hyphen-artist\' stream; a host listed here has no song of their own on that station.",
           None, (), read_by="nowplaying: fetch_icy and stream_song, which then give the show"),
+    Trait("host_notes", "notes",
+          "Whether the stream's text at times carries a message from a host where a song would be, signed with the "
+          "host's first name or whole name. Such a line is no song (nowplaying.is_host_note).",
+          (YES, NOT_SEEN), NOT_SEEN, observed=True, read_by="live.without_host_notes, with the guide's hosts"),
     Trait("falls_back", "falls",
           "Whether the stream's text at times goes back to an old line from another show while other music plays. Only "
           "for a station whose line names its show and whose guide has the same names.",

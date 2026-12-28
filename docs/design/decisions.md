@@ -65,7 +65,8 @@ colour". This overrides the colours of the page's own parts in the pictures and 
   when a station is playing. Lets make the glow and color all a little unique based on what is
   playing."
 - Colour: "Hotter and more neon".
-- Each station has its own pulse: "Keep, but subtler".
+- Each station has its own pulse: "Keep, but subtler". Since 28 Dec 2026 it is twice as slow and its glow half as strong
+  (section 10, "Quieter").
 - Dark when nothing is playing.
 - From the sweep: the unlit letters are a little lighter (`#8b7681`), so the sign can be read when it
   is off.
@@ -506,6 +507,16 @@ A row for the screensaver is there instead, and it comes first.
   again (`Weather.tsx`). "In the background of most things": it lies on the sunburst, behind the map, the faces, the cover and
   every word, and is there only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
   winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
+- **Quieter** (Miles, 28 Dec 2026): "Overal, its too busy. We want to dial things back and have it more understated and artful. Its
+  there for the people who notice the small things. This is what we want to do with all background animations". It replaces the
+  three sheets above and "rings pour out" at the top of this section. His answers, of the choices given:
+  - Leaves (and snow, petals, dust, fireflies): "Two or three, always", "Tone on tone": small, no outline, a shade deeper than the
+    sunburst. The seasons are as they were.
+  - Quieter too: the rings, the notes, the route's dashes, the sunburst and the listener's dot. On "The whole page": the signal map, the
+    TV, the ON AIR light and the playing key's lamp. The singing face and the ticker stay as they were.
+  - Settled by the session, his to overrule: note, ring and dot are one of each and **take turns** on one clock of 12 seconds, so a
+    note leaves the face, a ring its city, and the listener's dot answers, as if the sound had come. All the times are in
+    `docs/design/tokens.md`, "Motion".
 - All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
   cover and the map just swap.
 - Not done, on purpose: real night crossing the map, with faces that doze. Another session was changing the map that day.
@@ -690,6 +701,17 @@ The same page, where there is no house.
   shows. A tap leaves them standing, too, and goes down with them. They still duck when a key is held, for its paper,
   under a taped cover, and when the deck itself changes shape.
 - Stop is never under one of them: no ledge is on it and no move crosses it.
+- **Then far fewer** (Miles, 28 Dec 2026): "We need to reduce the occorance of the little guys. We added way too much. They
+  should be special and rare." And on how they look: "I want it to look like a great video game level. The shadows and
+  placements are just off a bit". That replaces the gang, the things it did together and the 30 to 120 seconds above.
+  Built that way, the numbers being the session's and his to change: one at a time, for less than half a minute; the
+  first 60 to 150 seconds after the page opens, the next 6 to 15 minutes after that, also when the page is opened again
+  in between; nobody while nothing plays, and nobody on the bottom keys or behind the station keys, where only a chin
+  showed. Still true from before: at most one question a day, riding along with a scroll, ducking for the paper, the
+  small tap box of the one with headphones, and the switch in More, which now brings one at once when it is turned on.
+- Where they stand, the same day: on the lit face of a ledge and not on its outline, no taller than the room under the
+  words of the key above, never right under the key that is down (there is no room), and seated only between the cover and
+  the plate on the strip. A shadow belongs to the ledge, not to the figure.
 
 ## 20. Your local NPR station (#38)
 
@@ -704,6 +726,18 @@ The same page, where there is no house.
   colour, since nobody picked the station); where the station is already a key nothing changes; it is on the public site
   only; and the stations come from a list of On Air's own, not from NPR's finder: the finder still answers, but `api.npr.org/robots.txt` says `Disallow: /` to every program,
   and we choose to honour it.
+
+## 21. What each station sounds like (#275)
+
+- Of four drawings ([`drawings/275-sound-map/`](drawings/275-sound-map/README.md)) Miles picked **B, the two knobs**
+  (28 Dec 2026), as offered: "Turn two knobs and three faces step out of the speaker. Feels like a radio and never
+  crowds, but you never see all the stations at once."
+- Asked separately, the same day: "Go: Mac page first", as offered: "Built on your home page, where you feel the knobs
+  on your phone and correct the hand-picked places. The public site gets it when you say so."
+- As drawn: a screen of its own called "Round the back", opened from More; a cup of tea to boilermaker knob, a familiar
+  to unknown knob ("Know the tune" to "What is this?"), a Music or Talk switch and three faces. A programme that sounds
+  different from its station counts for the hour it is on. Only the labelled Play key changes the station.
+- The places are hand-picked opinion, his to correct.
 
 ## How it is being built
 

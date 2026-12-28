@@ -3,6 +3,7 @@ import { useOnAir } from '../api';
 import { type Lock, useLock } from '../features/auth/useLock';
 import { CornerStop } from '../features/bottom-keys/StopKey';
 import { useSizeAttribute } from '../features/keys/size';
+import { knobsShown } from '../features/knobs/shown';
 import { Last10Sheet } from '../features/last10/Last10Sheet';
 import { ScreenFrame, useMediaQuery, useMotionAttribute } from '../theme';
 import { useFocusRing } from '../theme/focusRing';
@@ -46,6 +47,8 @@ function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
       return <features.guide />;
     case 'screensaver':
       return <features.screensaver />;
+    case 'knobs':
+      return <features.knobs />;
   }
 }
 
@@ -123,8 +126,12 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   useHouseWorker();
   useFreshPage();
   const { publicSite } = useOnAir();
-  // The public site has no saved songs yet (#95), so their address shows the deck there.
-  const toDeck = lock.phase === 'locked' || (publicSite && asked.name === 'saved');
+  // The public site has no saved songs yet (#95) and not yet the two knobs (#275), so their addresses
+  // show the deck there.
+  const toDeck =
+    lock.phase === 'locked' ||
+    (publicSite && asked.name === 'saved') ||
+    (asked.name === 'knobs' && !knobsShown(publicSite));
   const route: typeof asked = toDeck ? { name: 'deck' } : asked;
   const wide = useMediaQuery(WIDE_QUERY);
   const narrow = useMediaQuery(NARROW_QUERY);

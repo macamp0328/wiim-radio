@@ -19,7 +19,7 @@ import { dress, numberWide } from './dressing';
 import type { Point } from './geo';
 import { kept } from './kept';
 import { Land } from './Land';
-import { useBox, wideFor } from './measure';
+import { useBox, useLayoutWidth } from './measure';
 import { routeLine, tuneName } from './words';
 import { You } from './You';
 
@@ -82,7 +82,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   ]);
   // Laid out for a stepped width; names and numbers are then placed by its real pixels.
   const [stage, box] = useBox();
-  const wide = wideFor(box?.width ?? 0);
+  const wide = useLayoutWidth(box?.width ?? null);
   const { pins, you, land, height } = pictureFor(box ? places : NOBODY, wide);
 
   const placed = stations.flatMap((st) => {
@@ -172,21 +172,14 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               aria-label="Map of the United States with every station pinned at its city"
             >
               <Land land={{ x: land.x, y: land.y, kx: land.k, ky: land.k }} letters>
-                {/* Only a station that is really on air throws rings. */}
+                {/* Only a station that is really on air throws a ring. */}
                 {playing && !tuning && focusSpot ? (
                   <g
                     className="map-rings"
                     data-rings={playing.slot}
                     style={stationStyle(playing.look)}
                   >
-                    {[0, 1, 2].map((ring) => (
-                      <circle
-                        key={ring}
-                        cx={focusSpot.pin.x}
-                        cy={focusSpot.pin.y}
-                        r={wide * 0.32}
-                      />
-                    ))}
+                    <circle cx={focusSpot.pin.x} cy={focusSpot.pin.y} r={wide * 0.32} />
                   </g>
                 ) : null}
               </Land>

@@ -36,13 +36,14 @@
   border: 1.5px solid var(--ink);
   background: var(--glow);
   /* its look when nothing may move: a plain halo, as easy to find */
-  opacity: 0.35;
+  opacity: 0.55;
   transform: scale(1.9);
-  animation: you-glow 2.6s ease-out infinite;
+  animation: you-glow var(--quiet) linear infinite;
 }
 
-.you-wave + .you-wave {
-  animation-delay: -1.3s;
+/* While a station plays it answers the ring. Another name starts it again, in the same moment as that ring. */
+.you[data-live] .you-wave {
+  animation-name: you-answer;
 }
 
 .you-island {
@@ -74,12 +75,33 @@
 }
 
 @keyframes you-glow {
-  from {
-    opacity: 0.75;
+  0%,
+  58% {
+    opacity: 0;
     transform: scale(1);
   }
-  to {
+  62% {
+    opacity: 0.5;
+  }
+  84%,
+  100% {
     opacity: 0;
-    transform: scale(3.4);
+    transform: scale(2.8);
+  }
+}
+
+@keyframes you-answer {
+  0%,
+  58% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  62% {
+    opacity: 0.5;
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
   }
 }

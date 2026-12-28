@@ -3,6 +3,7 @@ committed build is out of date, and the real build_web with a fake `npm` standin
 repositories (tests/release_repos.py).
 Run from the project folder:  python3 -m unittest discover tests
 """
+import json
 import os
 import stat
 import sys
@@ -16,6 +17,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from house import webbuild                  # noqa: E402
 from release_repos import FakeBuild, git, make_repo     # noqa: E402
 from tools import release                   # noqa: E402
+
+
+class HostedScriptTests(unittest.TestCase):
+    def test_the_public_sites_build_writes_where_the_deploy_looks_unless_it_is_only_tried(self):
+        package = Path(__file__).resolve().parent.parent / "web" / "package.json"
+        scripts = json.loads(package.read_text(encoding="utf-8"))["scripts"]
+        self.assertEqual(scripts["build:hosted"].count("--outDir ${ONAIR_PAGE_DIR:-../hosted/build/page}"), 2)
+        self.assertIn("npm run try:hosted", scripts["check"])
+        self.assertIn("ONAIR_PAGE_DIR=node_modules/", scripts["try:hosted"])
 
 
 class WebStaleTests(unittest.TestCase):

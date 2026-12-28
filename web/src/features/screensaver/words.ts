@@ -1,6 +1,6 @@
 // The words and colours of the screensaver: who is behind the song, what the ticker says, and the
 // colours a station's hue gives its rings and sunburst (screen H, docs/design/source/phone.dc.html).
-import { isSong, LOCAL_SLOT, type Show, type StationRow } from '../../api';
+import { isSong, LOCAL_SLOT, type OnAir, type Show, type StationRow, UNREACHABLE } from '../../api';
 import { shortName } from '../keys/what';
 import { endLabel } from '../strip/words';
 
@@ -62,6 +62,43 @@ export function behind(st: StationRow, now: number, locale?: string): Behind {
   return { who, show, next };
 }
 
+/**
+ * Is anything playing, or on its way, wherever the sound of the deck is? A station held without a
+ * sound (paused, or given up on) is not.
+ */
+export function somethingPlays({
+  place,
+  phoneLive,
+  houseLive,
+  starting,
+  switching,
+  cast,
+}: Pick<OnAir, 'place' | 'phoneLive' | 'houseLive' | 'starting' | 'switching' | 'cast'>): boolean {
+  if (place === 'phone') return phoneLive;
+  if (place === 'house') return houseLive || starting || switching !== null;
+  return cast.status === 'playing' || cast.status === 'tuning' || cast.status === 'lost';
+}
+
+/** The large words, where nobody else has said what they are: the song, or why there is none. */
+export function headline(
+  {
+    stations,
+    ready,
+    connection,
+    publicSite,
+  }: Pick<OnAir, 'stations' | 'ready' | 'connection' | 'publicSite'>,
+  tuning: boolean,
+  onNow: StationRow | null,
+): string {
+  if (tuning) return 'Tuning in';
+  if (onNow) return onNow.title ?? onNow.note ?? 'On air';
+  if (stations.length) return 'Nothing on air';
+  if (ready && connection === 'down') {
+    return publicSite ? UNREACHABLE : 'Dashboard server not reachable';
+  }
+  return 'Loading';
+}
+
 export interface TickerItem {
   slot: number;
   name: string;
@@ -87,16 +124,23 @@ export function tickerItems(stations: readonly StationRow[], skip: number | null
 }
 
 /**
- * The tint of the sunburst and the title's two shadows, made from the station's hue. With no
+ * The tint of the sunburst, a leaf before it (a shade deeper, no more: Weather.tsx) and the title's two shadows,
+ * made from the station's hue. With no
  * station (stopped, or one with no look) there are only the sunburst's plain tan and a tan shadow.
  */
 export function ringStyle(hue: number | null): Record<`--saver-${string}`, string> {
   if (hue === null) {
-    return { '--saver-tint': '#e7d7b4', '--saver-c0': '#e7d7b4', '--saver-c2': '#d9c79f' };
+    return {
+      '--saver-tint': '#e7d7b4',
+      '--saver-leaf': '#c9b78d',
+      '--saver-c0': '#e7d7b4',
+      '--saver-c2': '#d9c79f',
+    };
   }
   const at = (turn: number) => Math.round((((hue + turn) % 360) + 360) % 360);
   return {
     '--saver-tint': `oklch(0.9 0.07 ${at(0)})`,
+    '--saver-leaf': `oklch(0.79 0.09 ${at(0)})`,
     '--saver-c0': `oklch(0.86 0.13 ${at(0)})`,
     '--saver-c2': `oklch(0.8 0.14 ${at(150)})`,
   };

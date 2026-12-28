@@ -52,7 +52,6 @@ export function You({ you, city, wide, height, live }: YouProps) {
         </>
       ) : null}
       <i className="you-wave" />
-      <i className="you-wave" />
       <b className="you-dot" />
     </span>
   );

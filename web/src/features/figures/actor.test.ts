@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, arc, give } from './actor';
+import { Actor, arc, give, shadows } from './actor';
 import type { World } from './world';
 
 afterEach(() => {
@@ -20,10 +20,10 @@ describe('a creature in the middle of a move', () => {
     };
     const ledge = {
       id: 'a',
-      depth: 'front' as const,
       kind: 'key' as const,
       look: () => ({ x1: 10, x2: 90, y: 50 }),
       lies: () => ({ x1: 10, x2: 90, y: 50 }),
+      seat: () => null,
     };
     const one = new Actor(world, ledge, { size: 1, at: 0 });
     const home = one.el.style.transform;
@@ -38,6 +38,32 @@ describe('a creature in the middle of a move', () => {
     void one.glide({ x: 5, y: 5 }, 100);
     one.halt();
     expect(one.moving).toBe(false);
+  });
+
+  it('walks on at the height of its ledge when that goes down', () => {
+    const layer = document.body.appendChild(document.createElement('div'));
+    let y = 50;
+    const lies = () => ({ x1: 10, x2: 90, y });
+    const world: World = {
+      platforms: () => [],
+      host: () => layer,
+      live: () => true,
+      playing: () => null,
+      still: false,
+    };
+    const one = new Actor(
+      world,
+      { id: 'a', kind: 'key', look: lies, lies, seat: () => null },
+      { size: 1, at: 0 },
+    );
+    void one.walk(1);
+    y = 62;
+    one.keepOn();
+    expect(one.el.style.top).toBe('12px');
+    one.settle();
+    expect(one.el.style.top).toBe('');
+    expect(one.el.style.transform).toContain('62px');
+    one.remove();
   });
 });
 
@@ -60,6 +86,30 @@ describe('a jump', () => {
       ...arc({ x: 0, y: 50 }, { x: 9, y: 80 }, 50),
     ])
       expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
+  });
+});
+
+describe('the shadow of a jump', () => {
+  it('stays on the ledges, small and faint while it is high, and is nowhere between them', () => {
+    const [from, to] = [
+      { x1: 0, x2: 40, y: 100 },
+      { x1: 100, x2: 140, y: 100 },
+    ];
+    const path = arc({ x: 20, y: 100 }, { x: 120, y: 100 }, 60);
+    const under = shadows(path, from, to);
+    path.forEach((p, i) => {
+      const { transform, opacity } = under[i] as { transform: string; opacity: number };
+      const over = (p.x >= -8 && p.x <= 48) || (p.x >= 92 && p.x <= 148);
+      if (!over) {
+        expect(opacity).toBe(0);
+        return;
+      }
+      // As far down from the creature as the creature is up.
+      expect(Number(/translateY\((.+?)px/.exec(transform)?.[1])).toBeCloseTo(100 - p.y);
+      expect(opacity).toBeCloseTo(1 - (100 - p.y) / 60);
+    });
+    expect(under[0]?.opacity).toBe(1);
+    expect(under.at(-1)?.opacity).toBe(1);
   });
 });
 

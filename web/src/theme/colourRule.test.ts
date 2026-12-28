@@ -174,6 +174,7 @@ describe('only the stations have colour', () => {
     /^features\/keys\/Tree\.tsx$/,
     /^features\/map\/(SantaHat\.(tsx|css)|index\.tsx)$/, // index: the thin line from a station
     /^features\/screensaver\/(faces\/.*|words\.ts)$/, // words: the rainbow, the rule's one exception
+    /^features\/screensaver\/needs\.ts$/, // draws nothing: it asks a browser what it can read
     /^features\/player\/tabIcon\.ts$/, // the tab's icon (#254), drawn like the app's own
     /bench\.css$/,
   ];

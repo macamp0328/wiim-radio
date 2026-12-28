@@ -4,13 +4,10 @@ import { useReducedMotion } from '../../theme';
 import './figures.css';
 import { stage } from './engine';
 
-export default function Stage({ askAfterMs }: { askAfterMs?: number }) {
+export default function Stage() {
   const still = useReducedMotion();
   const layer = useRef<HTMLDivElement>(null);
-  // Gone before the dial counts the keys (keys/dial.ts): two of its layers lie among them.
-  useLayoutEffect(
-    () => (layer.current ? stage(layer.current, { still, askAfterMs }) : undefined),
-    [still, askAfterMs],
-  );
+  // Gone before the dial counts the keys (keys/dial.ts): its layer in the tray lies among them.
+  useLayoutEffect(() => (layer.current ? stage(layer.current, { still }) : undefined), [still]);
   return <div className="figures" ref={layer} aria-hidden="true" />;
 }

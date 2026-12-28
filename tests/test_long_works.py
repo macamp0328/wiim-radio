@@ -5,10 +5,11 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from onair import history, live             # noqa: E402
+from onair import history, live, nowplaying # noqa: E402
 from onair.stations import STATIONS         # noqa: E402
 from lineup import named                    # noqa: E402
 
@@ -43,8 +44,25 @@ class LongWorks(unittest.TestCase):
         self.assertTrue(self.on(23, named_for=20))
         self.assertFalse(self.on(24, named_for=20))
 
+    def test_a_known_length_is_gone_by_and_no_title_outlasts_it(self):
+        long, short = {**self.WORK, "duration": 1080}, {**self.WORK, "duration": 170}
+        wkcr = named("WKCR")
+        self.assertTrue(self.on(18, wkcr, info=long))
+        self.assertFalse(self.on(19, wkcr, info=long))
+        self.assertTrue(self.on(5, wkcr, info=short))       # it may be the length of another recording
+        self.assertFalse(self.on(6, wkcr, info=short))      # "Teapot Dome Blues" stood for 27 minutes
+
+    def test_a_length_is_asked_for_only_where_a_piece_may_be_long(self):
+        said = {"title": "Elevation", "artist": "Pharoah Sanders"}
+        for name, asked in (("WKCR", True), ("WNCU", False), ("WFMT", False)):
+            st = named(name)
+            with mock.patch.dict(nowplaying.FEEDS, {"icy": lambda st: dict(said)}), \
+                    mock.patch.object(nowplaying, "song_length", return_value=1080), \
+                    mock.patch.object(nowplaying, "song_genre", return_value=""):
+                self.assertEqual("duration" in nowplaying.ask_feed(st), asked, name)
+
     def test_the_other_stream_stations_keep_their_five_minutes(self):
-        for name in ("WFMU", "WKCR", "WNCU", "WNXP"):
+        for name in ("WNCU", "WNXP"):
             self.assertTrue(self.on(5, named(name)), name)
             self.assertFalse(self.on(6, named(name)), name)
 

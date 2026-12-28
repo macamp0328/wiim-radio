@@ -205,6 +205,9 @@ STATIONS: List[Station] = [
             traits={**_look(297, 0.64, "swing", 2.5, 40.81, -73.96, "America/New_York", 89.9, own_signal=YES), "starts_behind": _behind(3), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "spinitron", "spinitron": "WKCR",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "falls_back": Seen(YES, "2026-12-25", how="'Again by Fetty Wap on Offbeat', at least 6 times in 16 hours of BACHFEST"),
+                    # A host names a whole suite by one movement, and a night may pass without a new name. Of 37 titles that
+                    # stood for 7 minutes or more, by the lengths of the works at Apple: past 15 minutes one was over more often than on.
+                    "longest_piece": 15,
                     "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist",
                     "opens_with_advert": _counted()}),
     Station(9, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
@@ -273,7 +276,8 @@ STATIONS: List[Station] = [
             traits={**_look(200, 0.78, "breathe", 2.9, 36.16, -86.78, "America/Chicago", 91.1, own_signal=YES), "starts_behind": _behind(10), "feed_zone": "America/Chicago", "timing": "none", "guide": "wnxp",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
                     "stream_text": Seen("song", ADDED, how="empty while the opening advert plays"),
-                    "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it")}),
+                    "opens_with_advert": Seen(SOMETIMES, ADDED, how="12 to 18 s on a first connection; none on those a minute after it"),
+                    "host_notes": Seen(YES, "2026-12-26", how="'Celia - Back to encore broadcast of TS' and two like it, each for minutes")}),
     # KUVO's HD2 channel, on the air at 104.7 through a translator of its own (K284CI, 250 W), as Dave FM is at 104.5.
     # Its site turns AI programs away by name, so nothing is read there: the songs come from its stream.
     Station(18, "The Drop 104.7", "Denver", "Hip-hop / R&B", "128k AAC",

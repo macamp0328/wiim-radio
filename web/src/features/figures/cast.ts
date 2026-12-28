@@ -1,359 +1,258 @@
-// Who does what. The one with headphones chooses what to do and takes the asker's job; one of the
-// crew sits on the strip; two walk the keys, one lurks behind them and two bounce by Last 10.
-// engine.ts says when they come and go.
+// What one of them comes to do. A visit is one creature and one act, some seconds long: it comes up from
+// behind a ledge, does its thing and goes down again. engine.ts says when, which is seldom.
 import { Actor } from './actor';
 import { near, type Platform, type World } from './world';
 
-/** How many creatures there are, in the order of `gather`. The first wears the headphones. */
-export const CREW = 7;
+/** So tall that it fits under the words of the key above, hair and all (`HEADROOM`, world.ts). */
+const SIZE = { phones: 0.88, plain: 0.8 };
 
-const SIZE = { phones: 1.04, small: 0.82 };
+const any = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-const any = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)] as T;
+/** How often each comes, against the others. The cartwheel is the rare one. */
+const ODDS = { stroll: 3, sit: 3, peek: 3, dance: 2, ask: 2, cartwheel: 0.6 };
+export type Act = keyof typeof ODDS;
 
-export type Role = 'phones' | 'sitter' | 'walker' | 'lurker' | 'jumper';
+/** The longest a visit goes on, whatever comes between. */
+export const VISIT_MS = 24_000;
+/** Room for a cartwheel. */
+const WIDE = 130;
 
-/** What a creature needs to know of the evening, kept by engine.ts. */
-export interface Night {
-  /** The platform of the station being asked about, while one is. */
-  asking(): string | null;
-  /** A tap on the one with headphones. */
-  poked(): void;
+export interface Visit {
+  act: Act;
+  phones: boolean;
+  /** Which sprig of hair, when it wears no headphones. */
+  tuft: number;
+  /** Where it comes up. */
+  plat: Platform;
+  at: number;
 }
 
-type Act = (f: Actor) => Promise<void>;
-
-const ACTS = {
-  wander: async (f) => {
-    await f.walk(Math.random());
-    await f.wait(500);
-  },
-  explore: async (f) => {
-    const all = f.world.platforms().filter((p) => p.id !== f.plat.id && p.depth === 'front');
-    all.sort(() => Math.random() - 0.5);
-    for (const p of all.slice(0, 6)) if (await f.travel(p.id)) return;
-  },
-  peek: async (f) => {
-    const all = f.world.platforms().filter((p) => p.depth === 'behind');
-    const behind = all.find((p) => p.row === f.plat.row) ?? any(all);
-    if (!behind || !(await f.travel(behind.id))) return;
-    await f.walk(Math.random(), 0.8);
-    const at = f.spot();
-    if (!at) return;
-    for (const d of [1, -1, 1]) {
-      f.face(d);
-      await f.wait(450);
-    }
-    f.pose('up');
-    await f.glide({ x: at.x, y: at.y - 16 }, 260, { easing: 'ease-out' });
-    f.pose('wave');
-    await f.wait(700);
-    await f.glide(at, 260, { easing: 'ease-in' });
-    f.settle();
-    f.pose('stand');
-    await f.walk(Math.random());
-  },
-  dance: async (f) => {
-    const playing = f.world.playing();
-    if (playing && f.plat.id !== playing) await f.travel(playing);
-    for (let i = 0; i < 10; i++) {
-      f.pose(i % 2 ? 'dance1' : 'dance2');
-      f.wiggle(
-        [
-          { transform: 'translateY(0)' },
-          { transform: 'translateY(-4px)' },
-          { transform: 'translateY(0)' },
-        ],
-        300,
-      );
-      await f.wait(320);
-    }
-    await f.hop(24);
-  },
-  cartwheel: async (f) => {
-    const wide = () => {
-      const r = f.plat.look();
-      return r !== null && r.x2 - r.x1 >= 130;
-    };
-    if (!wide() && !((await f.travel('strip')) && wide())) return;
-    await f.walk(f.t < 0.5 ? 0.1 : 0.9);
-    const to = f.t < 0.5 ? 0.85 : 0.15;
-    const end = f.spot(f.plat, to);
-    if (!end) return;
-    f.face(to - f.t);
-    f.pose('star');
-    // Round its middle, not its feet. The drawing is mirrored when facing left: one spin serves both.
-    f.wiggle(
-      [
-        { transform: 'translateY(-18px) rotate(0) translateY(18px)' },
-        { transform: 'translateY(-18px) rotate(1080deg) translateY(18px)' },
-      ],
-      1500,
-      { easing: 'linear' },
-    );
-    await f.glide(end, 1500);
-    f.t = to;
-    await f.land();
-    f.pose('up');
-    await f.wait(500);
-  },
-  drum: async (f) => {
-    for (let i = 0; i < 12; i++) {
-      f.pose(i % 2 ? 'drum1' : 'drum2');
-      await f.wait(i % 4 === 3 ? 360 : 180);
-    }
-  },
-  stretch: async (f) => {
-    f.pose('stretch');
-    f.wiggle(
-      [{ transform: 'scale(1)' }, { transform: 'scale(.92,1.12)' }, { transform: 'scale(1)' }],
-      1400,
-    );
-    await f.wait(1500);
-    f.sit();
-    await f.wait(1400);
-    f.getUp();
-  },
-} satisfies Record<string, Act>;
-
-type Name = keyof typeof ACTS;
-const LIKES: Record<Name, number> = {
-  explore: 3,
-  wander: 2,
-  peek: 2,
-  dance: 2,
-  cartwheel: 1.5,
-  drum: 1,
-  stretch: 0.7,
+const wide = (p: Platform) => {
+  const r = p.look();
+  return r !== null && r.x2 - r.x1 >= WIDE;
+};
+/** How far along a ledge the middle of its seat is, or somewhere on it. */
+const seated = (p: Platform): number => {
+  const [r, seat] = [p.look(), p.seat()];
+  if (!r || !seat) return 0.5;
+  return (between(seat.x1, seat.x2) - r.x1) / (r.x2 - r.x1);
 };
 
-/** How far a ledge is from where a creature is now, wherever its key has gone. */
-const farFrom = (f: Actor) => {
+/**
+ * Who comes, and to do what; null when there is no place for anybody. `asked` is the ledge of a station
+ * this device has not heard, when one may be asked about. `hello`: the one that comes at once when the
+ * figures are switched on is always the one with headphones, out for a walk.
+ */
+export function choose(world: World, asked: string | null, hello = false): Visit | null {
+  const all = world.platforms();
+  const keys = all.filter((p) => p.kind === 'key');
+  const strip = all.find((p) => p.kind === 'strip');
+  const where: Record<Act, () => Platform | undefined> = {
+    stroll: () => any(keys),
+    sit: () => (strip?.seat() ? strip : any(keys)),
+    // Not on a key: that scrolls, and one that holds on to its edge has no way to ride along.
+    peek: () => strip,
+    dance: () => keys.find((p) => p.id === world.playing()),
+    ask: () => keys.find((p) => p.id === asked),
+    cartwheel: () => (strip && wide(strip) ? strip : keys.find(wide)),
+  };
+  const left = hello ? (['stroll'] as Act[]) : (Object.keys(ODDS) as Act[]);
+  while (left.length) {
+    let roll = Math.random() * left.reduce((sum, act) => sum + ODDS[act], 0);
+    const act =
+      left.find((one) => {
+        roll -= ODDS[one];
+        return roll < 0;
+      }) ?? (left[0] as Act);
+    const plat = where[act]();
+    if (plat) {
+      const phones = hello || act === 'dance' || act === 'ask';
+      const at =
+        act === 'sit' ? seated(plat) : act === 'cartwheel' ? any([0.1, 0.9]) : between(0.2, 0.8);
+      return { act, phones, tuft: Math.floor(Math.random() * 4), plat, at: at ?? 0.5 };
+    }
+    left.splice(left.indexOf(act), 1);
+  }
+  return null;
+}
+
+export function enter(world: World, { act, phones, tuft, plat, at }: Visit, poked: () => void) {
+  const who = new Actor(world, plat, {
+    size: phones ? SIZE.phones : SIZE.plain,
+    at,
+    phones,
+    tuft,
+  });
+  who.el.dataset.act = act;
+  if (phones) tappable(who, poked);
+  return who;
+}
+
+/** The ledge that shows nearest to where its own went out of sight. */
+export function nearest(f: Actor, fits: (p: Platform) => boolean): Platform | undefined {
   const at = f.here;
-  return (p: Platform) => {
+  const far = (p: Platform) => {
     const r = p.look();
     if (!r) return Number.POSITIVE_INFINITY;
     return Math.hypot(Math.max(r.x1 - at.x, at.x - r.x2, 0), r.y - at.y);
   };
-};
-
-/** The ledge that shows nearest to where its own went out of sight. */
-export function nearest(f: Actor, fits: (p: Platform) => boolean): Platform | undefined {
-  const far = farFrom(f);
   return f.world
     .platforms()
     .filter(fits)
     .sort((a, b) => far(a) - far(b))[0];
 }
 
-/** Turns up again on a ledge that shows, when its own has gone out of sight. */
-async function comeBack(f: Actor, fits: (p: Platform) => boolean): Promise<void> {
-  if (f.spot()) return;
-  const p = nearest(f, fits);
-  if (p) await f.turnUp(p, 0.2 + Math.random() * 0.6);
-  await f.wait(p ? 300 : 1200);
+const nod: Keyframe[] = [
+  { transform: 'translateY(0)' },
+  { transform: 'translateY(-4px)' },
+  { transform: 'translateY(0)' },
+];
+
+async function wave(f: Actor) {
+  f.pose('wave');
+  await f.idle(900);
+  f.pose('stand');
 }
 
-/** After Stop, or with nothing on: down it lies, and nothing moves until something plays. */
-async function sleep(f: Actor) {
-  f.sit();
-  await f.wait(1400);
-  f.lie();
-  while (!f.world.live()) await f.wait(400);
-  f.getUp();
-  f.pose('stretch');
-  await f.wait(900);
-}
-
-/**
- * The asker's job (idea B): goes to the station's key, jumps on it and points down at it until the
- * key is pressed or the engine gives up. Only a press on the key itself tunes.
- */
-async function ask(f: Actor, night: Night) {
-  const goal = night.asking();
-  if (!goal) return;
-  if (f.plat.id !== goal && !(await f.travel(goal))) {
-    const p = f.world.platforms().find((o) => o.id === goal);
-    if (!p) return;
-    f.plat = p;
-    f.t = 0.7;
-    f.stick();
+/** Eyes left, eyes right. */
+async function lookAbout(f: Actor, ms = 650) {
+  for (const side of [1, -1]) {
+    f.face(side);
+    f.eyes(1.3);
+    await f.idle(ms);
   }
-  while (night.asking() === goal) {
-    await f.hop(20);
-    await f.hop(20);
-    f.pose('point');
-    f.wiggle(
-      [
-        { transform: 'translateY(0)' },
-        { transform: 'translateY(-4px)' },
-        { transform: 'translateY(0)' },
-      ],
-      300,
-      { iterations: 4 },
-    );
-    await f.wait(1700);
-  }
+  f.eyes(0);
 }
 
-/** The one with headphones: things it likes to do, not the same twice, and it tires. */
-async function lead(f: Actor, night: Night) {
-  const last: Name[] = [];
-  let energy = 1;
-  let heard = f.world.playing();
-  const choose = (): Name => {
-    if (energy < 0.25) return 'stretch';
-    const odds = (Object.keys(LIKES) as Name[]).map(
-      (name) => [name, LIKES[name] * (last.includes(name) ? 0.15 : 1)] as const,
-    );
-    let roll = Math.random() * odds.reduce((sum, [, w]) => sum + w, 0);
-    for (const [name, weight] of odds) {
-      roll -= weight;
-      if (roll <= 0) return name;
+export interface Night {
+  /** Whether the station it asks about is still not on. */
+  asking(): boolean;
+}
+
+/** Each from the moment it stands on its ledge, up to when it is ready to go. */
+const ACTS: Record<Act, (f: Actor, night: Night) => Promise<void>> = {
+  /** Along its key, over to the next one, and a wave. */
+  stroll: async (f) => {
+    await f.idle(500);
+    await f.walk(f.t < 0.5 ? 0.9 : 0.1);
+    await lookAbout(f);
+    // One in its own row: a climb would go right over the words of a key.
+    const beside = (p: Platform) =>
+      p.kind === 'key' &&
+      near(f.plat, p, 1) &&
+      Math.abs((p.look()?.y ?? 0) - (f.plat.look()?.y ?? 0)) < 20;
+    const next = any(f.world.platforms().filter(beside));
+    const [here, there] = [f.plat.look(), next?.look()];
+    if (next && here && there) {
+      const right = there.x1 > here.x1;
+      await f.walk(right ? 1 : 0);
+      await f.cross(next, right ? 0.15 : 0.85);
+      await f.idle(500);
+      await f.walk(0.5);
     }
-    return 'wander';
-  };
-  for (;;) {
+    f.face(1);
+    await wave(f);
+    await f.idle(500);
+  },
+  /** On the edge with its legs over it. It waves when the song changes. */
+  sit: async (f) => {
+    const song = () => document.querySelector('[data-slot="strip-announce"]')?.textContent ?? '';
+    let heard = song();
+    for (let i = 0; i < 12; i++) {
+      f.sit();
+      if (i % 4 === 2) await f.idle(1300);
+      else {
+        await f.wait(450);
+        f.pose('swing');
+        await f.wait(450);
+        f.pose('sit');
+        await f.wait(400);
+      }
+      if (i % 4 === 3) f.look(f.here.x + (i % 8 === 3 ? 60 : -60));
+      if (song() === heard) continue;
+      heard = song();
+      f.getUp();
+      await wave(f);
+    }
     f.getUp();
-    // First back to where it is seen, and only then to sleep.
-    await comeBack(f, (p) => p.depth === 'front');
-    if (!f.world.live()) await sleep(f);
-    if (night.asking()) await ask(f, night);
-    else {
-      // The music moved: it goes to it. It follows the music and never changes it.
-      const playing = f.world.playing();
-      const name = playing && playing !== heard ? 'dance' : choose();
-      heard = playing;
-      last.unshift(name);
-      last.length = Math.min(last.length, 2);
-      energy = name === 'stretch' ? 1 : energy - 0.1;
-      await ACTS[name](f);
+    await f.idle(400);
+  },
+  /** Only its eyes and its hands (`peep`, which brings it up). */
+  peek: async (f) => {
+    await f.wait(300);
+    await lookAbout(f, 800);
+    f.blink();
+    await f.wait(700);
+  },
+  /** On the key of the station that plays. */
+  dance: async (f) => {
+    await f.idle(400);
+    // The music moved: it goes to it. It follows the music and never changes it.
+    const playing = f.world.playing();
+    if (playing && f.plat.id !== playing) await f.travel(playing);
+    for (let i = 0; i < 16; i++) {
+      f.pose(i % 2 ? 'dance1' : 'dance2');
+      f.wiggle(nod, 300);
+      await f.wait(340);
+    }
+    await f.hop(20);
+    await f.idle(600);
+  },
+  /** Points at a station this device has never played. Only a press on the key itself tunes. */
+  ask: async (f, night) => {
+    for (let i = 0; i < 5 && night.asking(); i++) {
+      await f.hop(18);
+      f.pose('point');
+      f.wiggle(nod, 300, { iterations: 4 });
+      await f.wait(2200);
     }
     f.pose('stand');
-    await f.wait(500 + Math.random() * 1600);
+  },
+  /** From one end to the other. And gone. */
+  cartwheel: async (f) => {
+    await f.idle(500);
+    const to = f.t < 0.5 ? 0.9 : 0.1;
+    const [from, end] = [f.spot(), f.spot(f.plat, to)];
+    if (!from || !end) return;
+    f.face(end.x - from.x);
+    f.pose('up');
+    await f.wait(350);
+    f.pose('star');
+    // A wheel this size goes round once in about 75 px. Round its middle, not its feet; the drawing is
+    // mirrored when facing left, and the turn is the box's own.
+    const far = Math.abs(end.x - from.x);
+    const turn = Math.max(1, Math.round(far / 75)) * Math.sign(end.x - from.x) * 360;
+    const middle = Math.round(19 * f.size);
+    const ms = far * 5.5;
+    const round = (deg: number) => ({
+      transform: `translateY(-${middle}px) rotate(${deg}deg) translateY(${middle}px)`,
+    });
+    f.wiggle([round(0), round(turn)], ms, { easing: 'linear' });
+    await f.glide(end, ms);
+    f.t = to;
+    await f.land();
+    f.pose('up');
+    await f.wait(600);
+  },
+};
+
+/** Does what it came for, and says when it has. */
+export async function perform(f: Actor, { act }: Visit, night: Night): Promise<void> {
+  await f.wait(f.arrival);
+  // Its ledge went out of sight with the keys: up it comes on the nearest that shows.
+  if (!f.spot()) {
+    const plat = nearest(f, (p) => p.kind === f.plat.kind);
+    if (!plat || act === 'ask') return;
+    await f.turnUp(plat, between(0.2, 0.8));
   }
+  await ACTS[act](f, night);
 }
 
-/** Walks about, or lurks in behind the keys. No tap area: a finger goes through. */
-async function loiter(f: Actor, behind: boolean, night: Night) {
-  const depth = behind ? 'behind' : 'front';
-  const fits = (p: Platform) =>
-    p.depth === depth && p.kind !== 'rim' && p.id !== 'last10' && p.id !== night.asking();
-  // One that was carried out of sight does not dawdle.
-  await f.wait(f.spot() ? 300 + Math.random() * 1500 : Math.random() * 250);
-  for (;;) {
-    if (!f.spot() || f.plat.depth !== depth || f.plat.id === night.asking()) {
-      const p = nearest(f, fits);
-      if (p) await f.turnUp(p, 0.2 + Math.random() * 0.6);
-      await f.wait(p ? 600 : 1200);
-      continue;
-    }
-    if (!f.world.live()) {
-      f.sit();
-      while (!f.world.live()) await f.wait(600);
-      f.getUp();
-    }
-    const next = behind ? [] : f.world.platforms().filter((p) => fits(p) && near(f.plat, p, 1));
-    if (Math.random() < 0.55 || next.length === 0) await f.walk(Math.random(), behind ? 0.7 : 1);
-    else await f.cross(any(next), 0.2 + Math.random() * 0.6);
-    const what = behind ? 'stand' : any(['stand', 'stand', 'wave', 'sit'] as const);
-    if (what === 'sit') f.sit();
-    else f.pose(what);
-    await f.wait(900 + Math.random() * 2400);
-    f.getUp();
-  }
-}
-
-/** Jumps on the Last 10 key, never quite getting it down. `home` is its own end of the key. */
-async function bounce(f: Actor, after: number, home: number) {
-  await f.wait(after);
-  for (;;) {
-    await comeBack(f, (p) => p.id === 'last10');
-    // Off it, as after a tower on the strip: back it goes, by jumps if there is a way.
-    if (f.plat.id !== 'last10') {
-      const key = f.world.platforms().find((p) => p.id === 'last10');
-      if (key && !(await f.travel('last10'))) {
-        f.plat = key;
-        f.t = home;
-        f.stick();
-      }
-      if (f.plat.id === 'last10') await f.walk(home);
-    }
-    if (f.world.live()) {
-      f.getUp();
-      await f.hop(16);
-    } else f.sit();
-    await f.wait(900);
-  }
-}
-
-/** One on the strip that sits, and waves when the song changes. */
-async function sitting(f: Actor) {
-  const song = () => document.querySelector('[data-slot="strip-announce"]')?.textContent ?? '';
-  f.sit();
-  let heard = song();
-  for (;;) {
-    await f.wait(400);
-    const now = song();
-    if (now === heard) continue;
-    heard = now;
-    f.pose('wave');
-    await f.wait(1600);
-    f.sit();
-  }
-}
-
-/** The one with headphones has a small tap area of its own: a tap there is for it and never tunes. */
-function tappable(f: Actor, night: Night) {
+/** One with headphones has a small tap area of its own: a tap there is for it and never tunes. */
+function tappable(f: Actor, poked: () => void) {
   const hit = document.createElement('div');
   hit.className = 'fig-hit';
-  hit.addEventListener('pointerdown', () => night.poked());
+  hit.addEventListener('pointerdown', poked);
   f.el.append(hit);
-}
-
-export interface Member {
-  who: Actor;
-  role: Role;
-}
-
-/** All of them that have somewhere to be, each with its job, and none of them begun. */
-export function gather(world: World, night: Night, count = CREW): Member[] {
-  const all = world.platforms();
-  const by = (id: string) => all.find((p) => p.id === id);
-  const keys = all.filter((p) => p.kind === 'key' && p.id !== night.asking());
-  const behind = all.filter((p) => p.depth === 'behind');
-  const members: Member[] = [];
-  const add = (
-    role: Role,
-    plat: Platform | undefined,
-    options: { at?: number; size?: number; phones?: boolean },
-    job?: (f: Actor) => Promise<void>,
-  ) => {
-    if (!plat || members.length >= count) return;
-    const tuft = members.length;
-    const who = new Actor(world, plat, { size: SIZE.small, tuft, ...options });
-    who.el.dataset.role = role;
-    // A tick later, by a timer of its own: whatever halts it in this same turn takes the job with it.
-    // A job halted only once it is under way could go on, past a step it did not have to wait for.
-    if (job && !world.still) who.job = () => void who.wait(who.arrival).then(() => job(who));
-    members.push({ who, role });
-  };
-  add('phones', by('strip') ?? keys[0], { size: SIZE.phones, phones: true, at: 0.35 }, (f) =>
-    lead(f, night),
-  );
-  const [phones] = members;
-  if (phones) tappable(phones.who, night);
-  // The strip is folded when nothing plays, and has no room to sit on.
-  add('sitter', world.live() ? by('strip') : undefined, { at: 0.82 }, sitting);
-  add('walker', keys[keys.length - 2], {}, (f) => loiter(f, false, night));
-  add('walker', keys[4] ?? keys[0], {}, (f) => loiter(f, false, night));
-  add('lurker', behind[behind.length - 1], { size: 0.8 }, (f) => loiter(f, true, night));
-  add('jumper', by('last10'), { at: 0.12, size: 0.74 }, (f) => bounce(f, 500, 0.12));
-  add('jumper', by('last10'), { at: 0.88, size: 0.74 }, (f) => bounce(f, 1150, 0.88));
-  if (world.still) {
-    members.forEach(({ who, role }, i) => {
-      if (role === 'sitter' || role === 'phones' || (role !== 'lurker' && i % 2 === 0)) who.sit();
-    });
-  }
-  return members;
 }

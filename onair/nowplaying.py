@@ -32,7 +32,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 from onair import guest, picking
 from onair.stations import Station
@@ -651,7 +651,7 @@ def parse_spinitron(page: str, tz: str, at: float) -> Info:
 
 def fetch_spinitron(st: Station) -> Info:
     """`feed_arg` is the call sign the station has there."""
-    with guest.visit(SPINITRON):
+    with guest.visit(SPINITRON, st.feed_arg):
         page = http_get(f"https://{SPINITRON}/{st.feed_arg}/", timeout=10)     # without the slash: a redirect first
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
@@ -820,6 +820,38 @@ def cut_where_known(info: Info) -> Info:
     return {**info, "title": cut[0], "artist": cut[1]} if cut else info
 
 
+_HOST_NOTES: Dict[tuple, bool] = {}     # each line by a host's name that Apple was asked about: is it a note?
+
+
+def is_host_note(artist: str, title: str, hosts: Iterable[str]) -> bool:
+    """Is this "song" in a stream a message from one of the station's `hosts`, such as "Celia - Back to encore
+    broadcast of TS" (WNXP, 26 Dec 2026, #475)? Its artist is then a host's first name or whole name. Real songs
+    are by artists of such names too ("AaRON", "Jude"), so Apple is asked: a song it knows by this title, by an
+    artist of just this name, is a song. Where Apple cannot be asked the line is taken for a note, since a note
+    once logged stays in the last 10, and a song held back shows at the next look that gets an answer."""
+    by = words(artist, every=True)
+    if not by or not any(by in (name, name[:1]) for name in (words(host, every=True) for host in hosts)):
+        return False
+    key = (artist.lower(), title.lower())
+    with _LENGTHS_LOCK:
+        known = _HOST_NOTES.get(key)
+    if known is not None:
+        return known
+    query = urllib.parse.urlencode({"term": f"{artist} {title}", "entity": "song", "limit": 25})
+    try:
+        data = http_json("https://itunes.apple.com/search?" + query, timeout=4)
+        wanted = _song(title, every=True)
+        note = not any(wanted and words(r.get("artistName") or "", every=True) == by
+                       and _song(r.get("trackName") or "", every=True) == wanted for r in data.get("results") or [])
+    except Exception:
+        return True         # not an answer, so nothing is remembered: the next look asks again
+    with _LENGTHS_LOCK:
+        if len(_HOST_NOTES) > 500:
+            _HOST_NOTES.clear()
+        _HOST_NOTES[key] = note
+    return note
+
+
 def song_genre(artist: str, title: str) -> str:
     """The genre seen when this song's length was looked up. It never asks Apple by itself."""
     with _LENGTHS_LOCK:
@@ -967,27 +999,48 @@ def _last_in_stream(st: Station) -> Optional[Info]:
     return song if time.monotonic() - when < STREAM_EVERY else None
 
 
+PASSED_UP = (AdvertAgain, guest.NotYet)     # a look that asked nothing, so neither a failure nor news of the station
+# Where a stream is read beside a feed: when the feed was last asked, what it said, and how it failed if it did.
+_PAGE_SAID: Dict[str, Tuple[float, Info, Optional[Exception]]] = {}
+PAGE_KEPT = 240         # seconds that counts for, while the feed's site is asked less often (guest.SLOWER)
+
+
 def now_playing(st: Station) -> Info:
     """Look up one station and normalise the result. Raises if the feed is unreachable.
 
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
-    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error"."""
+    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error".
+    Where it is not time to ask the feed (`guest.NotYet`), its last answer or failure stands for this look too."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
         look = pool.submit(stream_song, st)
         try:
             answer, error = ask_feed(st), None
+            _PAGE_SAID[st.name] = (time.time(), answer, None)
+        except guest.NotYet as e:
+            asked, answer, error = _PAGE_SAID.get(st.name, (0, {}, e))
+            if time.time() - asked >= PAGE_KEPT:
+                answer, error = {}, e
         except Exception as e:
             answer, error = {}, e
+            _PAGE_SAID[st.name] = (time.time(), {}, e.with_traceback(None))
         song = look.result()
+    if isinstance(error, guest.NotYet):
+        raise error                             # nothing of the feed's to set the stream against
     if error:
         song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
         if not song:
             raise error
         answer = {"feed_error": f"{type(error).__name__}: {error}"}
     return answer if song is None else {**answer, "stream": song}
+
+
+def looks_up_length(st: Station) -> bool:
+    """Is Apple asked how long a song without a start time is? Where some run long (`longest_piece`), it tells a long
+    take from a title left standing. A classical title with its composer finds any recording or none, so not there."""
+    return bool(st.trait("longest_piece")) and st.trait("artist_is") != "composer"
 
 
 def ask_feed(st: Station) -> Info:
@@ -1005,7 +1058,7 @@ def ask_feed(st: Station) -> Info:
         else:
             info = {"note": NOTHING}
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
-        if info.get("started") and not info.get("duration"):
+        if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)

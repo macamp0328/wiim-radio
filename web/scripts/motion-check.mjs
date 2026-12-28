@@ -12,7 +12,7 @@
 // The check checks itself: scenes with a fault put into the page have to find it.
 // Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every scene.
 import { fileURLToPath } from 'node:url';
-import { same, startLive, wait } from './design-check/live.mjs';
+import { same, startLive, TooSlow, wait } from './design-check/live.mjs';
 
 const web = process.env.MOTION_WEB ?? fileURLToPath(new URL('..', import.meta.url));
 const words = process.argv.slice(2).filter((word) => !word.startsWith('--'));
@@ -130,7 +130,7 @@ const clean = (seen, where, ...parts) => {
 
 /**
  * What a motion can leave behind: an animation from script that still runs or holds, a copy laid on
- * the page, an inline style that moves or hides. The little figures are never done, so not theirs.
+ * the page, an inline style that moves or hides. The little figures go by plans of their own, so not theirs.
  */
 const strewn = (tab) =>
   tab.evaluate(`(() => {
@@ -217,7 +217,7 @@ async function saver(size, options = {}, from = onAir) {
   await wait(900);
   return tab;
 }
-/** Where each little figure is and how much of it shows over its ledge, on every frame. */
+/** Where the little figure is and how much of it shows over its ledge, on every frame. */
 const GANG = `(() => {
   window.__gang = [];
   // Always in the same order: one that jumps from the strip to a key goes to another place in the page.
@@ -232,7 +232,7 @@ const GANG = `(() => {
     const body = el.querySelector('.fig-body').getBoundingClientRect();
     const there = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
     const cut = getComputedStyle(el).clipPath !== 'none' || !there;
-    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - body.top) / body.height)) : 1;
+    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - 5 - body.top) / body.height)) : 1;
     const under = [...document.querySelectorAll('.stkey')]
       .map((key) => key.getBoundingClientRect())
       .find((key) => at.x > key.left && at.x < key.right && Math.abs(at.y - key.top) < 20);
@@ -240,13 +240,14 @@ const GANG = `(() => {
   });
   (function read() { if (document.querySelector('.fig')) window.__gang.push(window.__where()); requestAnimationFrame(read); })();
 })()`;
-const gang = (tab) => tab.evaluate('window.__where()');
-/** The deck with the little figures on it, out and about. */
-async function withGang(size) {
-  const tab = await open(size, { set: 'house', init: SPEAKER });
-  await until(tab, 'the figures', `document.querySelectorAll('.fig').length > 4`);
-  await tab.evaluate(GANG);
-  await wait(700);
+/** They come once in minutes. This one comes at once, as when they are switched on in More: for a walk. */
+const HELLO = `localStorage.setItem('figures-due', '0')`;
+/** The deck with a little figure on it. */
+async function withFigure(size, watched = GANG) {
+  const tab = await open(size, { set: 'house', init: `${SPEAKER};${HELLO}` });
+  await tab.evaluate(watched);
+  await until(tab, 'a figure', `Boolean(document.querySelector('.fig'))`);
+  await wait(500);
   return tab;
 }
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
@@ -291,15 +292,29 @@ const SCENES = {
 
   'a cover tapped again before it has left the box stays in it': async (size) => {
     const tab = await withCover(size);
-    await tab.evaluate(`(() => {
+    // The picture is held until the second tap is made, and both are made in the page, a frame or two
+    // apart: the page gives up on a picture after 250 ms (PAINT_MS in Tape.tsx), and this script's
+    // own waits can run later than that (#504).
+    const apart = await tab.evaluate(`(async () => {
       window.__up = 0;
+      let paint;
+      const held = new Promise((r) => { paint = r; });
       const decode = HTMLImageElement.prototype.decode;
-      HTMLImageElement.prototype.decode = function () { return new Promise((r) => setTimeout(r, 150)).then(() => decode.call(this)); };
+      HTMLImageElement.prototype.decode = function () { return held.then(() => decode.call(this)); };
       (function read() { if (document.querySelector('.taped[data-lifted]')) window.__up++; requestAnimationFrame(read); })();
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const tap = () => document.querySelector('button.strip-tap').click();
+      const first = performance.now();
+      tap();
+      await frame();
+      await frame();
+      tap();
+      const apart = performance.now() - first;
+      paint();
+      return apart;
     })()`);
-    await click(tab, 'button.strip-tap');
-    await wait(50);
-    await click(tab, 'button.strip-tap');
+    if (apart > 200)
+      throw new TooSlow(`the second tap came ${Math.round(apart)} ms after the first`);
     await wait(700);
     same(!(await tab.evaluate(`document.querySelector('.taped')`)), 'it is still up');
     same(!(await tab.evaluate('window.__up')), 'it flew up all the same');
@@ -325,7 +340,17 @@ const SCENES = {
     await click(tab, '.taped');
     await until(tab, 'it to be home', `!document.querySelector('.taped')`);
     const seen = await frames(tab);
-    same(!faults(seen.slice(0, -3), '.taped').length, `${faults(seen.slice(0, -3), '.taped')}`);
+    // Once home it is taken away, which is no fault, however many frames go by before this script
+    // looks (#486). So the frames end with the last one that has it, and by then it must be home.
+    const last = seen.findLastIndex((frame) => frame.parts['.taped']);
+    clean(seen.slice(0, last + 1), 'on its way home', '.taped');
+    const [from, to] = [seen[0].parts['.taped'], seen[last].parts['.taped']];
+    const box = await tab.evaluate(
+      `(() => { const r = document.querySelector('.strip-box').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+    const short =
+      Math.hypot(to.x - box.x, to.y - box.y) / Math.hypot(from.x - box.x, from.y - box.y);
+    same(short < 0.1, `it was taken away with ${(short * 100).toFixed(0)}% of its way still to go`);
     same((await tab.evaluate('window.__tape')) < 0.05, 'tape was seen on it');
   },
 
@@ -443,6 +468,51 @@ const SCENES = {
     },
   ),
 
+  // #471: the old side turns away and the new one turns in. One paper is seen on every frame, and it
+  // is never suddenly another width: turned back in the middle too.
+  'Last 10 turns over whole, both ways and back from the middle': async (size) => {
+    const tab = await open(size, { hash: '#/last10/2' });
+    await until(tab, 'the line to turn by', `Boolean(document.querySelector('.last10-choose'))`);
+    await settled(tab);
+    await wait(700);
+    const [PAPER, PICTURE] = ['.sheet:not(.last10-leaf)', '.last10-leaf'];
+    const [on, back] = ['button.last10-choose', '.last10-about-foot button'];
+    const turn = async (where, ...taps) => {
+      await watch(tab, PAPER, PICTURE);
+      for (const [selector, after] of taps) {
+        await click(tab, selector);
+        await wait(after);
+      }
+      const seen = await frames(tab);
+      const full = seen[0].parts[PAPER].w;
+      let [was, then, least] = [full, seen[0].t, full];
+      for (const frame of seen) {
+        const up = [PAPER, PICTURE].map((p) => frame.parts[p]).filter((p) => p && p.shows > 0.9);
+        const when = `${where}, ${Math.round(frame.t - seen[0].t)} ms in`;
+        same(up.length === 1, `${when}: ${up.length} papers to be seen`);
+        const [{ w }] = up;
+        const far = Math.abs(w - was) / Math.max(1, (frame.t - then) / 16.7);
+        same(far < full * 0.4, `${when}: from ${was.toFixed(0)} to ${w.toFixed(0)} px wide`);
+        [was, then, least] = [w, frame.t, Math.min(least, w)];
+      }
+      same(Math.abs(was - full) < 1, `${where}: it ended ${was.toFixed(0)} px wide, not ${full}`);
+      same(!(await tab.evaluate(`document.querySelector('${PICTURE}')`)), `${where}: left a copy`);
+      return least / full;
+    };
+    for (const [where, selector] of [
+      ['to the story', on],
+      ['to the songs', back],
+    ]) {
+      const least = await turn(where, [selector, 600]);
+      same(
+        least < 0.5,
+        `${where}: it turned no further than ${(least * 100).toFixed(0)}% of itself`,
+      );
+    }
+    await turn('back in the first half', [on, 90], [back, 600]);
+    await turn('back in the second half', [on, 230], [back, 600]);
+  },
+
   'on a wide window two papers keep to the column, and the open list lets go of its key': at(
     ({ desktop }) => desktop,
     async (size) => {
@@ -479,9 +549,7 @@ const SCENES = {
     },
   ),
 
-  'a cover sent back while it rises turns round, and the notes wait for their face': async (
-    size,
-  ) => {
+  'a cover sent back while it rises turns round, and the note waits for its face': async (size) => {
     const tab = await saver(size, { init: `${SPEAKER};${SOON}` }, withCover);
     await until(
       tab,
@@ -493,18 +561,27 @@ const SCENES = {
     await watch(tab, '.saver-sleeve');
     await tab.evaluate(`(() => {
       window.__early = 0;
+      // Held in the middle of its turn (one in 12 s), so that only its waiting can keep it away.
+      const [song] = document.querySelector('.saver-note').getAnimations();
+      song.pause();
+      song.currentTime = 1000;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
       (function read() {
         const face = document.querySelector('.saver-spot[data-state="playing"]');
         const scale = Number(getComputedStyle(face).scale === 'none' ? 1 : getComputedStyle(face).scale.split(' ')[0]);
-        for (const n of document.querySelectorAll('.saver-note'))
-          if (scale < 0.5) window.__early = Math.max(window.__early, Number(getComputedStyle(n).opacity));
+        const note = getComputedStyle(document.querySelector('.saver-note'));
+        if (scale < 0.5 && note.visibility === 'visible') window.__early = Math.max(window.__early, Number(note.opacity));
         requestAnimationFrame(read);
       })();
     })()`);
     await wait(1500);
     clean(await frames(tab), 'the cover', '.saver-sleeve');
     same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
+    await until(
+      tab,
+      'the note to be back',
+      `(() => { const n = getComputedStyle(document.querySelector('.saver-note')); return n.visibility === 'visible' && Number(n.opacity) > 0.2; })()`,
+    );
   },
 
   'at night a cover sent back takes the shadow of the moon along': async (size) => {
@@ -516,14 +593,18 @@ const SCENES = {
       15_000,
     );
     await wait(1200);
-    await watch(tab, '.saver-moon');
+    await watch(tab, '.saver-moon', '.saver-sleeve');
     await tab.evaluate(
       `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))`,
     );
     await wait(1500);
     const seen = await frames(tab);
     same(seen[0].parts['.saver-moon']?.shows > 0.5, 'no moon was out, so this says nothing');
-    clean(seen, 'the moon', '.saver-moon');
+    // The two fade out together at the end. A look that comes late there would read the moon as gone
+    // in one frame, so it is judged for as long as its cover is plainly there.
+    const last = seen.findLastIndex((frame) => frame.parts['.saver-sleeve']?.shows > THERE);
+    same(last > 0, 'no cover was out, so this says nothing');
+    clean(seen.slice(0, last + 1), 'the moon', '.saver-moon');
   },
 
   "another station's new song leaves the ticker where it is": async (size) => {
@@ -626,7 +707,7 @@ const SCENES = {
     const tab = await saver(size);
     await tab.evaluate(`(() => {
       const sun = document.querySelector('.saver-sun');
-      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 30_000; // a quarter round
+      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 150_000; // a quarter round
       window.__sun = [];
       (function read() {
         const { opacity, rotate } = getComputedStyle(sun);
@@ -645,10 +726,10 @@ const SCENES = {
   },
 
   // Miles, 26 Dec 2026: "Duck and pop up".
-  'the little figures duck for the paper of a held key and come up where they were': at(
+  'the little figure ducks for the paper of a held key and comes up where it was': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       const [key] = await others(tab);
       const spotOf = await spot(tab, key);
@@ -657,35 +738,95 @@ const SCENES = {
       await wait(380); // held, and well short of what opens the list
       await press.move(spotOf[0], spotOf[1] + 2);
       await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      const down = await tab.evaluate('window.__gang.splice(0)');
-      const was = down.at(-1); // until they ducked they went about their business
-      const start = down.findIndex((f) => f.filter((one) => one.shows < 0.9).length > 2);
-      const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
-      same(start >= 0 && out >= 0, 'they were not out of sight when the paper was well out');
-      const took = down[out][0].t - down[start][0].t;
+      const down = (await tab.evaluate('window.__gang.splice(0)')).map(([one]) => one);
+      const start = down.findIndex((one) => one.shows < 0.9);
+      const out = down.findIndex((one, i) => i >= start && one.shows < 0.05);
+      same(start >= 0 && out >= 0, 'it was not out of sight when the paper was well out');
+      const took = down[out].t - down[start].t;
       same(took <= 150, `it took ${Math.round(took)} ms`);
       same(
-        down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
-        'they were gone in one frame',
+        down.slice(start, out).some((one) => one.shows > 0.1),
+        'it was gone in one frame',
       );
       await wait(1500);
-      const up = await tab.evaluate('window.__gang');
-      const first = up.map((f) => f.map((one) => one.shows > 0.5));
-      const when = up[0].map((_, i) => first.findIndex((f) => f[i])).filter((n) => n >= 0);
-      same(new Set(when).size > 2, `they came up all at once, on frames ${when}`);
-      const back = up[Math.max(...when)];
-      const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
+      const up = (await tab.evaluate('window.__gang')).map(([one]) => one);
+      const back = up.find((one) => one?.shows > 0.5);
+      same(back, 'it did not come back');
+      const was = down.at(-1);
+      const far = Math.hypot(back.x - was.x, back.y - was.y);
+      same(far < 60, `it came up ${Math.round(far)} px from where it ducked`);
+    },
+  ),
+
+  // Chrome cuts too low while an animation of the clip runs: it slid down over the station's name.
+  'the little figure comes up from behind its key, and nothing of it lies over the key': at(
+    upright,
+    async (size) => {
+      const tab = await withFigure(
+        size,
+        `(() => {
+        window.__pop = [];
+        (function read() {
+          const el = document.querySelector('.fig');
+          if (el) {
+            const feet = el.querySelector('.fig-body').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+            const clips = el.getAnimations({ subtree: true }).some((a) => a.effect.getKeyframes().some((k) => k.clipPath));
+            window.__pop.push({ feet, cut: el.style.clipPath !== '', clips });
+          }
+          requestAnimationFrame(read);
+        })();
+      })()`,
+      );
+      const seen = await tab.evaluate('window.__pop');
       same(
-        Math.max(...far) < 60,
-        `one came up ${Math.round(Math.max(...far))} px from where it ducked`,
+        seen.some((f) => f.feet > 15),
+        'it was not seen on its way up, so this says nothing',
+      );
+      same(!seen.some((f) => f.clips), 'its clip is animated');
+      const bare = seen.find((f) => f.feet > 8 && !f.cut);
+      same(!bare, `its feet were ${bare?.feet.toFixed(0)} px over the key, in plain sight`);
+    },
+  ),
+
+  'the shadow of a little figure lies on a ledge, also while it jumps': at(
+    upright,
+    async (size) => {
+      const tab = await withFigure(
+        size,
+        `(() => {
+      window.__shade = [];
+      const ledges = () => [...document.querySelectorAll('.stkey, .strip')].map((el) => el.getBoundingClientRect());
+      (function read() {
+        const el = document.querySelector('.fig');
+        const shadow = el?.querySelector('.fig-shadow');
+        if (shadow) {
+          const r = shadow.getBoundingClientRect();
+          const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+          const on = ledges().filter((l) => x > l.left - 2 && x < l.right + 2).map((l) => Math.abs(y - l.top - 6));
+          const high = r.y - el.querySelector('.fig-body').getBoundingClientRect().bottom;
+          window.__shade.push({ dark: Number(getComputedStyle(shadow).opacity), off: Math.min(...on, 999), high });
+        }
+        requestAnimationFrame(read);
+      })();
+    })()`,
+      );
+      await until(tab, 'its jump', `window.__shade.some((f) => f.high > 8)`, 15000);
+      await wait(600);
+      const seen = (await tab.evaluate('window.__shade')).filter((f) => f.dark > 0.05);
+      const off = Math.max(...seen.map((f) => f.off));
+      same(off < 4, `it was ${off.toFixed(0)} px off every ledge`);
+      const above = seen.filter((f) => f.high > 12);
+      same(
+        above.length && above.every((f) => f.dark < 0.95),
+        'it was as dark under a jump as at rest',
       );
     },
   ),
 
-  'a tap on a key sends no little figure away, and they go down and up with it': at(
+  'a tap on a key sends no little figure away, and it goes down and up with it': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       let stood = 0;
       for (let tap = 0; tap < 4; tap++) {
@@ -707,7 +848,7 @@ const SCENES = {
         await wait(1400);
         const seen = await tab.evaluate('window.__gang');
         const least = Math.min(...seen.map((f) => f.filter((one) => one.shows > 0.9).length));
-        same(least >= seen[0].length - 1, `only ${least} of ${seen[0].length} were left`);
+        same(least === 1, 'it was gone');
         const step = (i, n) => {
           const [a, b] = [seen[i - 1]?.[n], seen[i]?.[n]];
           return a && b && a.shows > 0.1 && b.shows > 0.1 ? Math.abs(a.y - b.y) : 0;
@@ -735,37 +876,27 @@ const SCENES = {
     },
   ),
 
-  'a station pressed when nothing played brings the little figures up once': at(
+  'the little figure goes at Stop, and leaves nothing in the list of keys': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      await click(tab, '.bk-stop');
-      await until(
-        tab,
-        'it to stop',
-        `document.querySelector('.strip').dataset.state === 'stopped'`,
-      );
-      await wait(2200);
-      const press = finger(tab);
-      const [key] = await others(tab);
-      const spotOf = await spot(tab, key);
+      const tab = await withFigure(size);
       await tab.evaluate('window.__gang = []');
-      await press.down(...spotOf);
-      await wait(60);
-      await press.up(...spotOf);
-      await wait(3000);
-      const seen = await tab.evaluate('window.__gang');
-      const there = seen.map((f) => f.filter((one) => one.shows > 0.5).length > 1);
-      const ups = there.filter((now, i) => i && now && !there[i - 1]).length;
-      same(ups === 1, `they came up ${ups} times`);
+      await click(tab, '.bk-stop');
+      await until(tab, 'it to go', `!document.querySelector('.fig')`, 1500);
+      const seen = (await tab.evaluate('window.__gang')).map(([one]) => one);
+      same(seen.at(-1).shows < 0.5, 'it was gone in one frame');
+      same(
+        !(await tab.evaluate(`document.querySelector('.figures-tray')`)),
+        'its layer is still there',
+      );
     },
   ),
 
   // Miles, 26 Dec 2026: "npc characters that live in the website".
-  'the keys scroll under a finger, and the little figures ride along on them': at(
+  'the keys scroll under a finger, and the little figure rides along on its own': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       const spotOf = await spot(tab, (await others(tab))[4]);
       // Of each: how far over its key its feet are, on every frame, for as long as it is on that key.
@@ -778,11 +909,11 @@ const SCENES = {
             const at = el.getBoundingClientRect();
             const seen = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
             const cut = getComputedStyle(el).clipPath !== 'none';
-            const key = keys.findIndex((k) => { const r = k.getBoundingClientRect(); return at.x > r.left && at.x < r.right && Math.abs(at.y - r.top - 2) < 20; });
+            const key = keys.findIndex((k) => { const r = k.getBoundingClientRect(); return at.x > r.left && at.x < r.right && Math.abs(at.y - r.top - 5) < 20; });
             const over = key < 0 ? 0 : at.y - keys[key].getBoundingClientRect().top;
-            // One caught in a jump comes down first, and those on the strip stay while keys go by under it.
+            // One caught in a jump comes down first.
             const lands = el.getAnimations().length > 0 || !el.closest('.figures-tray');
-            return { role: el.dataset.role, pose: el.dataset.pose, y: at.y, seen: seen && !cut, inside: at.y > tray.top + 10 && at.y < tray.bottom, key, over, lands };
+            return { pose: el.dataset.pose, y: at.y, seen: seen && !cut, inside: at.y > tray.top + 10 && at.y < tray.bottom, key, over, lands };
           });
           window.__ride.push({ top: document.querySelector('.keys-grid').scrollTop, figs });
           requestAnimationFrame(read);
@@ -800,55 +931,22 @@ const SCENES = {
       const [from, to] = [ride[0].top, ride.at(-1).top];
       same(to - from > 50, `the keys scrolled ${to - from} px, so this says nothing`);
       const least = Math.min(...ride.map((f) => f.figs.filter((one) => one.seen).length));
-      same(least >= before - 1, `${before} were there, and only ${least} while the keys scrolled`);
-      const moving = ride.filter((f, i) => i && f.top !== ride[i - 1].top);
-      const on = moving.flatMap((f) =>
-        f.figs.filter((one) => one.key >= 0 && !one.lands && one.role !== 'lurker'),
+      same(
+        before === 1 && least === 1,
+        `${before} was there, and ${least} while the keys scrolled`,
       );
+      const moving = ride.filter((f, i) => i && f.top !== ride[i - 1].top);
+      const on = moving.flatMap((f) => f.figs.filter((one) => one.key >= 0 && !one.lands));
       same(on.length > 10, 'nobody stood on a key, so this says nothing');
-      const off = Math.max(...on.map((one) => Math.abs(one.over - 2)));
+      const off = Math.max(...on.map((one) => Math.abs(one.over - 5)));
       same(off < 3, `one was ${off.toFixed(1)} px off its key`);
     },
   ),
 
-  // At rest they do not move by themselves, but nobody is left behind out of sight either.
-  'with nothing playing, little figures carried out of sight come back too': at(
-    (size) => size.w === 360, // on a taller deck the keys hardly scroll once the strip has folded
-    async (size) => {
-      const tab = await withGang(size);
-      await click(tab, '.bk-stop');
-      await until(
-        tab,
-        'it to stop',
-        `document.querySelector('.strip').dataset.state === 'stopped'`,
-      );
-      await wait(3500); // down they sit
-      const out = `(() => {
-        const tray = document.querySelector('.keys-grid').getBoundingClientRect();
-        return [...document.querySelectorAll('.figures-tray .fig')].filter((el) => {
-          const { y } = el.getBoundingClientRect();
-          return y < tray.top + 10 || y > tray.bottom;
-        }).length;
-      })()`;
-      const grid = `document.querySelector('.keys-grid')`;
-      const far = await tab.evaluate(`${grid}.scrollHeight - ${grid}.clientHeight`);
-      let carried = 0;
-      for (const top of [far, 0, far]) {
-        await tab.evaluate(`${grid}.scrollTo({ top: ${top} })`);
-        await wait(60);
-        carried += await tab.evaluate(out);
-        await until(tab, 'all of them to be in sight', `${out} === 0`, 1500);
-        await wait(300);
-      }
-      same(carried, 'nobody was carried out of sight, so this says nothing');
-    },
-  ),
-
-  'carried out of sight, the little figures come up on keys that show': at(
+  'carried out of sight, the little figure comes up on a key that shows': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      const many = (await gang(tab)).filter((one) => one.shows).length;
+      const tab = await withFigure(size);
       await tab.evaluate(
         `document.querySelector('.keys-grid').scrollTo({ top: 9999, behavior: 'smooth' })`,
       );
@@ -863,10 +961,10 @@ const SCENES = {
       })()`);
       await until(
         tab,
-        `all ${many} to be back`,
+        'it to be back',
         `(() => {
         const tray = document.querySelector('.keys-grid').getBoundingClientRect();
-        return window.__where().filter((one) => one.shows > 0.9 && one.y > tray.top + 20).length >= ${many};
+        return window.__where().filter((one) => one.shows > 0.9 && one.y > tray.top + 20).length === 1;
       })()`,
         2500,
       );
@@ -889,20 +987,19 @@ const SCENES = {
     },
   ),
 
-  'the little figure with headphones, called off in the air, comes down and jumps nowhere': at(
+  'the little figure, called off in the air, comes down and jumps nowhere': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      // Always off to explore. Caught well away from where it left.
-      await tab.evaluate('Math.random = () => 0.01');
+      const tab = await withFigure(size);
+      // Caught well away from where it left.
       await tab.evaluate(`window.__caught = new Promise((done) => {
       (function look() {
-        for (const el of document.querySelectorAll('.fig[data-role="phones"]')) {
-          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3 || a.effect.getTiming().duration === 380);
+        for (const el of document.querySelectorAll('.fig')) {
+          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3);
           const part = jump?.effect.getComputedTiming().progress;
           const home = new DOMMatrix(el.style.transform);
           const now = new DOMMatrix(getComputedStyle(el).transform);
-          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 45) {
+          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 22) {
             window.__gang = [window.__where()];
             el.querySelector('.fig-hit').dispatchEvent(new Event('pointerdown'));
             return done(true);
@@ -926,11 +1023,59 @@ const SCENES = {
     },
   ),
 
+  // #275: a face that changes places goes there from where it was, and none is gone in one frame.
+  'round the back, a face that comes to the middle jumps nowhere, nor do the two it sends aside':
+    async (size) => {
+      const tab = await open(size);
+      await tab.evaluate(`location.hash = '#/knobs'`);
+      await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+      await wait(900);
+      const faces = await tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face')].map((f) => '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]')`,
+      );
+      // The one on the right comes to the middle, so all three change places.
+      const right = await tab.evaluate(
+        `document.querySelector('.knobs-face[data-spot="right"]').getAttribute('aria-label')`,
+      );
+      await watch(tab, ...faces);
+      await click(tab, `.knobs-face[aria-label="${right}"]`);
+      await wait(450);
+      clean(await frames(tab), 'a face to the middle', ...faces);
+    },
+
+  // Who is nearest changes with a turn: the ones who stay out must still go there, not pop up again.
+  'round the back, a turn of a knob that ranks the faces anew jumps none that stays': async (
+    size,
+  ) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/knobs'`);
+    await until(tab, 'the faces', `document.querySelectorAll('.knobs-face').length === 3`);
+    await wait(900);
+    const out = () =>
+      tab.evaluate(
+        `[...document.querySelectorAll('.knobs-face:not(.knobs-gone)')].map((f) => ({ part: '.knobs-face[aria-label="' + f.getAttribute('aria-label') + '"]', spot: f.dataset.spot }))`,
+      );
+    let changed = 0;
+    for (let turn = 0; turn < 20 && changed < 3; turn++) {
+      const before = await out();
+      await watch(tab, ...before.map((f) => f.part));
+      await tab.evaluate(
+        `document.querySelectorAll('.knob-slider')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`,
+      );
+      await wait(450);
+      const after = await out();
+      const stayed = before.filter((f) => after.some((a) => a.part === f.part));
+      changed += stayed.filter((f) => after.find((a) => a.part === f.part).spot !== f.spot).length;
+      clean(await frames(tab), `turn ${turn + 1}`, ...stayed.map((f) => f.part));
+    }
+    same(changed >= 3, `only ${changed} faces changed places in 20 turns`);
+  },
+
   // Miles, 26 Dec 2026: "Fold back, fast".
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
     const before = await strewn(tab);
-    for (const name of ['more', 'guide', 'map', 'status', 'screensaver']) {
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs']) {
       await tab.evaluate(`location.hash = '#/${name}'`);
       await until(tab, name, `Boolean(document.querySelector('.screen'))`);
       await wait(700);

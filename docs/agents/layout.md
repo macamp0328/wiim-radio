@@ -80,6 +80,7 @@ docs/design/            On Air redesign reference: screens A to O, decisions, va
 docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page and the public site, with the page's copy in web/src/stories/)
 docs/station-loudness.md  How loud each station runs, as measured on one day, and what matching them would take (#247)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
+docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
   functions/api/        the public site's proxy: a Cloudflare Pages Function from /api/* to the Lambda Function URL (tests in proxy.test.ts)
@@ -98,7 +99,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
 
 ```sh
 python3 dev.py check                     # all checks (under a minute on a quiet Mac; two at a time, a third waits), offline once web/ is installed: Python 3.14.3, stdlib, changelog, em dashes, secrets, ruff and actionlint if installed, web/, tests
-(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and build (~3s)
+(cd web && npm ci && npm run check)      # the new page: install, then types, lint, unit tests and both builds (~4s)
 python3 dev.py secrets --staged          # scan staged changes for secrets or forbidden local files
 python3 dev.py worktrees                 # list git worktrees with clean/dirty, merged and in-use status (--prune removes merged ones nobody works in)
 python3 dev.py hooks                     # install pre-commit safety hook (leaves service.py deploy hooks untouched)

@@ -292,11 +292,12 @@ class StartTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         Path(tmp.name, "config.json").write_text(json.dumps(config or {}), encoding="utf-8")     # so no real one is copied
         listener = mock.Mock()
-        kept = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "BACKUPS", "SAVED", "YOUTUBE")
+        kept = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "REFUSALS_PATH", "BACKUPS", "SAVED", "YOUTUBE")
         patches = [mock.patch.object(dashboard, name, getattr(dashboard, name)) for name in kept]
         patches += [mock.patch.object(dashboard, name) for name in ("DEVICES", "CACHE", "GUIDE", "UPKEEP", "UPDATER")]
         patches += [mock.patch.object(dashboard, "LISTENER", listener),
                     mock.patch.object(dashboard.nowplaying, "check_tls"),
+                    mock.patch.object(dashboard.guest, "kept_at"),
                     mock.patch.object(dashboard.signal, "signal"),
                     mock.patch.object(dashboard.ThreadingHTTPServer, "serve_forever", side_effect=KeyboardInterrupt),
                     mock.patch.dict(os.environ)]
@@ -309,6 +310,7 @@ class StartTests(unittest.TestCase):
             code = dashboard.main(["--port", "0", "--host", "127.0.0.1", "--no-bonjour",
                                    "--data-dir", tmp.name, *extra])
         self.assertEqual(code, 0)
+        dashboard.guest.kept_at.assert_called_once_with(Path(tmp.name).resolve() / "refusals.json")
         return listener
 
     def test_a_trial_is_given_no_lookup(self):

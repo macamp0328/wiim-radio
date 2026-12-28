@@ -70,9 +70,8 @@ The front is a deck, like a portable radio:
   across the state, and on mobile data or a VPN the state can be wrong. Once it plays, the strip says
   which city it is in. It plays like any other key and never by itself. It shows no songs or shows, so
   **Save** and **Share** are faded and its last 10 is empty, and it is on no map. There is no extra
-  key where your state's station is already on the deck (WUNC in North Carolina), where we have no
-  stream for your state (Mississippi, New Jersey and North Dakota today), or outside the USA. Nothing
-  is asked of NPR: the list is our own.
+  key where your state's station is already on the deck (WUNC in North Carolina), or outside the
+  USA. New Jersey's is WBGO, which plays jazz, not news. Nothing is asked of NPR: the list is our own.
 - **The strip**, between the station keys and the bottom keys, tells you about the station you are listening to: its city and
   stream quality, the song and artist, how far through the song it is, and until when the show
   runs. Tap it for the last 10 songs. Its **Screensaver** key is there too. A small phone on
@@ -83,21 +82,25 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Status, Saved songs, the map,
-  the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Screensaver**, **Signal map**, the streamers,
+  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
+- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**.
-- **Little figures**: a gang of small stick creatures with big heads lives on the deck. One wears headphones: they go to whatever starts playing, and now and then (at
-  most once a day, a few seconds after you arrive) jump on a station this device has never played and
-  point at it. The others walk the tops of the station keys, peek from behind them, sit on the strip
-  and bounce by **Last 10**. When the station changes every head turns to it, and every half a minute to two
-  minutes they do something together. Tapping the one with headphones makes them jump and wave; it never tunes,
-  and a press on a key is what does. The rest let your finger straight through. After **Stop** they sit
-  or lie down and nothing moves. Scroll the stations and they ride along on their keys, arms up; one that is carried out
-  of sight pops up on a key you can see. When you hold a station key they duck behind their ledges to make room for its
-  last songs, and pop up again near where they were. With "reduce motion" on they never move, and they are not there with bigger
-  keys or on a phone on its side. **Little figures**, in More, turns them off.
+- **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
+  boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
+  is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
+  station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
+- **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
+  and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
+  arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys
+  and waves, one sits on the strip with its legs over the edge, one only peeks over it, one with headphones dances on the
+  key of the station that plays, and now and then there is a cartwheel. At most once a day the one with headphones jumps
+  on a station this device has never played and points at it. Tapping one with headphones makes it jump and wave; it
+  never tunes, and a press on a key is what does. When the station changes, whoever is there turns to it. Scroll the
+  stations and it rides along on its key, arms up; hold a key and it ducks to make room for the last songs. With "reduce
+  motion" on it only stands or sits there, and none come with bigger keys or on a phone on its side. **Little figures**,
+  in More, turns them off, and turned on again one comes to say hello.
 - **Button sounds**: Stop clunks like a tape deck, a station key clicks, and a tap on the ON AIR sign
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
@@ -107,7 +110,9 @@ The front is a deck, like a portable radio:
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
-  rolls by, line by line. Turning the dial never changes what is playing; a tap does. This phone or
+  rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
+  finger put down to stop a turning dial only stops it, however long it stays, and so does one put
+  down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -125,8 +130,9 @@ East has its faces out at sea. You are the glowing dot. From off the map
 (abroad, Alaska, Hawaii) it stands on a little island in the sea. The **screensaver** puts
 the song, a clock and the country over the whole screen, each station's face on the kind of tower it broadcasts
 from (a few of the East on pins at sea); tap a face to tune, and
-any other touch goes back. When the song has a cover, the cover takes the map's place for
-its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
+any other touch goes back. It keeps the screen awake while something plays, and for ten minutes after it stops;
+then the screen may go dark as usual. When the song has a cover, the cover takes the map's place for
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by, two or three at a time: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
@@ -135,7 +141,8 @@ touch while something is playing. A phone does not.
 
 On the public site, **Cast to a TV** in More puts the screensaver and the sound on a TV with Google Cast, and the
 phone stays the remote; tap it again to let go of the TV. It is being tried out: until it is published with
-Google, only the TVs registered for it can be chosen.
+Google, only the TVs registered for it can be chosen. A TV whose browser is too old to draw the
+screensaver (a second generation Chromecast is one) shows a plain card instead: station, song and cover.
 
 On the public site, a small number by a station on the map and on the screensaver says how many are
 listening to it, as the number on its key does. Nobody listening is no number, and at home there
@@ -361,6 +368,9 @@ How close it can be depends on what the station says:
   WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
+- WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
+  or for the length of the very track it names where that can be looked up. That may be one movement's: then the
+  card goes before the whole work is over.
 
 ### The last 10 songs
 
@@ -386,6 +396,10 @@ from how the stations report:
 
 - A music station's list holds songs only. Talk segments and DJ names between songs are logged
   but not shown. WUNC plays no songs, so its list shows programmes instead.
+- WNXP's hosts sometimes put a message in its stream where a song goes ("Celia - Back to encore
+  broadcast of TS"). A line signed with a host's first or whole name is taken for such a message
+  and is not shown as a song, unless Apple knows a song of that title by an artist of that name.
+  The hosts are the ones the station's schedule links to a page of their own.
 - WNCU and WUNC do not say when something started, so their times are when the dashboard first
   saw it, up to a minute late.
 - A station that falls behind with its own playlist lists the last song it reported, at that
@@ -465,6 +479,7 @@ the address bar.
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
+| `refusals.json` | The sites that have refused the dashboard (Spinitron's "too many requests", say), and when each of its pages was last asked while it is asked less often, so that the restart of an update goes on waiting (not in git). Deleting it and restarting forgets them, and the site is asked at once: leave it alone. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
@@ -553,7 +568,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Station API | KEXP, WWOZ, WXPN, WXYC | WXYC's is the feed behind its own playlist page. |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed, except (on WYEP and The Current) a song from the feed that would leave the stream's new title under two minutes. |
-| Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. |
+| Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. After the site has refused (too many requests), each page is read every 3 minutes until 6 hours pass with no refusal. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
 | Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
@@ -682,6 +697,12 @@ a site is redesigned that station's row in the guide says there is no schedule, 
 its "until ..." line, and the status page says why. The page keeps the last good schedule in the
 meantime.
 
+Some sites now and then ask a machine to show that it is a browser ("One moment, please...") before
+they send their page. On Air does not try to get past that. A dashboard that gets such a page
+reports the guide as failing, but `dashboard.py --check`, the daily check on GitHub included, marks
+it `--`, says that it could not look from there, and does not fail: the site may well answer
+everyone else.
+
 WXYC lists only shows that have begun, so when its feed answers and every show in it is over,
 nobody is on air: the daily check passes, the guide has a blank row, and a wide window's Guide
 column says "No schedule". A feed that fails, or that
@@ -703,7 +724,7 @@ about today (a guest host, or a special). The schedule fills in where the feed n
   tokens, but it does show the streamers' addresses.
 - It asks every station what it is playing once a minute, round the clock, for the song log
   (every 20 seconds while the page is open, except those read from their stream or from Spinitron, which
-  stay at once a minute, and the streams read beside a feed, which are asked twice), and reads each station's programme schedule every
+  stay at once a minute or, on Spinitron after it has refused, once in 3 minutes, and the streams read beside a feed, which are asked twice), and reads each station's programme schedule every
   30 minutes or every 6 hours.
 - For a song whose station sends no cover art it asks MusicBrainz (artist, title and album) and
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).

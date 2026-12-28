@@ -47,13 +47,23 @@ export default defineConfig(({ mode }) => ({
     proxy: mode === 'trial' ? { '/api': { target: trialTarget(process.env) } } : undefined,
   },
   build: {
+    // A TV's browser may be years old: a second generation Chromecast has Chrome 90 (#482). Script and
+    // style sheet are put out in words it knows. Only its own page: everybody else's stays as it is.
+    ...(mode === 'tv' ? { target: 'chrome90' } : {}),
     outDir: 'dist',
     emptyOutDir: mode !== 'tv',
     sourcemap: false,
     // Nothing in src/api does anything just by being imported. Saying so lets the bundler put the
     // sample modules in the chunk that uses them, although `src/api/index.ts` passes them all on.
     rolldownOptions: {
-      ...(mode === 'tv' ? { input: `${import.meta.dirname}/tv.html` } : {}),
+      // Chrome 90 has class fields but not all that came with them, so for the TV the build rewrites
+      // them. Set plainly, they need no helper of somebody else's, which the notices would have to name.
+      ...(mode === 'tv'
+        ? {
+            input: `${import.meta.dirname}/tv.html`,
+            transform: { assumptions: { setPublicClassFields: true } },
+          }
+        : {}),
       treeshake: { moduleSideEffects: [{ test: /[\\/]src[\\/]api[\\/]/, sideEffects: false }] },
     },
   },

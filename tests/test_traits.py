@@ -143,7 +143,7 @@ class LineupTraitTests(unittest.TestCase):
                 self.assertEqual((st.trait("delay"), st.trait("scraped")), (traits.NOT_APPLICABLE, traits.NO), st.name)
 
     def test_long_pieces_are_given_in_minutes(self):
-        self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named("WFMT").name])
+        self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named(name).name for name in ("WFMT", "WKCR")])
         for wrong in (0, -5, "long", True):
             self.assertIn("longest_piece cannot be", traits.problems({"longest_piece": wrong})[0])
 

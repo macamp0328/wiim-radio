@@ -6,7 +6,6 @@
 /* ---- the box ------------------------------------------------------------------------------ */
 .strip-box {
   /* Its size is --box, in strip.css. */
-  --box-turn: 0.62s; /* TURN_MS in cover.ts */
 
   position: relative;
   z-index: 2;
@@ -37,8 +36,8 @@
   transform-style: preserve-3d;
   /* Edge on, a box is wider than its side: it draws back as it turns, off the words and the outline. */
   animation:
-    box-turn var(--box-turn) cubic-bezier(0.45, 0.05, 0.3, 1.15) both,
-    box-back var(--box-turn) ease-in-out both;
+    box-turn var(--dur-box-turn) cubic-bezier(0.45, 0.05, 0.3, 1.15) both,
+    box-back var(--dur-box-turn) ease-in-out both;
 }
 
 .strip-turner[data-turning] > .strip-logo {
@@ -124,8 +123,6 @@
     2
   );
   --tilt: -3deg;
-  --tape-on: 0.16s;
-  --tape-off: 0.13s; /* OFF_MS in Tape.tsx */
 
   position: fixed;
   z-index: var(--z-engine);
@@ -226,11 +223,11 @@
 }
 
 .taped[data-lifted] > .tape {
-  animation: tape-on var(--tape-on) ease-in var(--late, 0.4s) backwards;
+  animation: tape-on var(--dur-tape-on) ease-in var(--late, 0.4s) backwards;
 }
 
 .taped[data-phase="coming-off"] > .tape {
-  animation: tape-off var(--tape-off) ease-in both;
+  animation: tape-off var(--dur-tape-off) ease-in both;
 }
 
 @keyframes tape-on {

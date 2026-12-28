@@ -11,6 +11,113 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v223 (28 Dec 2026): The Mac remembers that Spinitron refused it
+
+- Fixed: the Mac's dashboard forgot Spinitron's "too many requests" each time an update restarted it, and asked
+  at the full pace again at once. It now keeps that in a small file, `refusals.json`, so a restart keeps the
+  wait and the slower pace (#524). Just after a restart in the slower pace, KXLU, WMSE and KALX may show no
+  song for up to 3 minutes, until their pages are due.
+
+## v222 (28 Dec 2026): Quieter motion in the background
+
+- Changed: on the screensaver and the TV two or three small leaves drift by, in a soft shade of the station's own colour, where there were about fifteen with dark outlines. Snow, petals, dust and fireflies are as few and as soft; the snow stays white.
+- Changed: one small thing happens at a time. On the screensaver a note leaves the singing face, a ring spreads from its city, your dot glows as if it had heard it, and then it is quiet for a moment. The signal map has the ring and the dot. The sunburst and the line to your dot move much more slowly.
+- Changed: the ON AIR light's pulse and the playing key's lamp are slower and fainter.
+
+## v221 (28 Dec 2026): A cast no longer stutters on some local stations
+
+- Fixed: casting a local station that comes through StreamTheWorld to a newer TV made it drop out again and again, or stay silent for 12 seconds. The TV now gets the whole stream on one line, as it does for other stations (#495).
+
+## v220 (28 Dec 2026): The public site's build is tried before a merge
+
+- Changed: the checks now build the public site's page too, into a throwaway folder, so a change that would only have failed while the site was being put up fails on the pull request instead (#500).
+
+## v219 (28 Dec 2026): Stopping the scrolling keys only stops them
+
+- Fixed: a finger put down to stop the station keys while they scroll no longer counts as a hold or
+  a tap, so it cannot open Last 10 or change the station (#506). This covers small keys, and the
+  plain list under "reduce motion". Holding a still key opens Last 10 as before.
+
+## v218 (28 Dec 2026): The status screen says when a site refused us
+
+- Changed: where a feed says a site refused us, it now also says when that was ("14 min ago"), not only how
+  long is left, so that an old refusal does not look like it was caused by an update (#496).
+
+## v217 (28 Dec 2026): WYEP's songs no longer turn over a minute early
+
+- Fixed: during WYEP's live shows its own song list runs one to three minutes ahead of the sound, more and more as the day goes on, and the card named the next song too soon. The card now learns how far ahead the list is from its last three songs (#273).
+- Fixed: after a restart, an old title from WKCR's stream kept taking turns with a long piece on the card. It now shows once at most (#273).
+
+## v216 (28 Dec 2026): Two knobs round the back
+
+- New: on the Mac's page, More opens "Round the back". Turn two knobs (a cup of tea to a boilermaker, a tune you know to
+  "What is this?") or switch to Talk, and three stations step out of the speaker. Only its Play key changes the station.
+  Where each station sits is hand-picked opinion (#275). The public site does not have it yet.
+
+## v215 (28 Dec 2026): Your state's public radio: every state and DC now has a key
+
+- New: visitors in Mississippi, North Dakota and New Jersey now get the white key for their
+  state's public radio: MPB Think Radio, Prairie Public, and WBGO, the jazz station in Newark
+  (#480).
+- Changed: Georgia's key plays GPB, the statewide network, in place of WABE, and at a much higher
+  quality. Wisconsin's plays WPR News, its statewide network, in place of WUWM, at about the same
+  quality.
+
+## v214 (28 Dec 2026): Dragging a window no longer stutters on the maps
+
+- Fixed: while a desktop window is dragged wider or narrower, the signal map and the screensaver's map are now scaled, and laid out anew once it is still (#472). Phones are as before.
+
+## v213 (28 Dec 2026): The screensaver lets the phone sleep when nothing plays
+
+- Changed: with nothing playing for 10 minutes, the screensaver no longer keeps the screen awake. While something plays the screen stays lit, and it is kept awake again when the sound comes back (#469).
+
+## v212 (28 Dec 2026): Spinitron is asked less often once it has refused us
+
+- Changed: after Spinitron says "too many requests", KXLU, WMSE and KALX are each asked about every 3 minutes
+  instead of every minute, until 6 hours pass with no refusal. A song on those three may show up to 3 minutes
+  late in that time, and a short one may be missed. WMSE's stream is still read every minute (#489).
+- Fixed: a second refusal in that time now waits twice as long, and not the same 10 minutes again (#489).
+
+## v211 (28 Dec 2026): WKCR's long pieces stay on the card
+
+- Fixed: WKCR names a whole Bach suite by one movement, and the card dropped it after five minutes. It now stays while the station still names it, for 15 minutes at most, or for the length of the named track where that can be looked up (#273).
+- Fixed: an old title that WKCR's stream keeps going back to no longer takes the place of the piece that is on, also when it carries the right show's name.
+- Changed: the accuracy scores no longer count a title that a station left standing for much longer than a piece of music usually lasts there. WYEP's card was marked wrong for 40 minutes that way when it was right. Some scores go up from this alone, without the cards being any better.
+
+## v210 (28 Dec 2026): The little figures are rare now
+
+- Changed: the little figures are a rare sight. There is one at a time instead of seven all the time: it turns up, does one thing for less than half a minute, and is gone. The first comes a minute or more after you arrive, the next 6 to 15 minutes later, and none while nothing plays (#277).
+- Changed: they stand on the face of a key instead of on its outline, are a little smaller, and no longer cover the words around them. The two on Last 10 and the one behind the keys are gone.
+- Changed: their shadows stay on the key when they jump, and get smaller and fainter the higher they are.
+- New: one that only peeks over the edge of the strip, and a cartwheel if you are lucky. Turn **Little figures** off and on in More, and one comes to say hello.
+- Fixed: a figure that ducked or popped up slid over the station's name for a moment. It goes behind its key now.
+
+## v209 (28 Dec 2026): Casting to an older Chromecast shows the station and song
+
+- Fixed: on an older TV, such as a second generation Chromecast, a cast played its sound and the screen stayed empty. It now shows a plain card with the station, the song and the cover (#482).
+- New: if drawing the screen fails on any TV, the same card takes its place and the sound goes on.
+
+## v208 (28 Dec 2026): Last 10 turns all the way over
+
+- Changed: turning the paper of Last 10 over, to a station's story or back, now shows the old side
+  turning away before the new one turns in, in the same time as before (#471). Turned back in the
+  middle, it goes back from where it is.
+
+## v207 (28 Dec 2026): The daily check no longer fails on a site's browser check
+
+- Fixed: when a station's site shows GitHub's machine a "One moment, please..." page, the daily feed check says it could not look from there instead of failing. A new layout, an empty page or an error still fails, and your dashboards still report a guide as failing if they get that page themselves (#490).
+
+## v206 (28 Dec 2026): Stopping the spinning dial only stops it
+
+- Fixed: with bigger keys, a finger put down to stop the dial while it turns is never a hold, so it
+  cannot open the Last 10 of a key nobody chose, and the dial no longer jumps to a station under
+  the finger (#470). Holding a still key opens Last 10 as before.
+
+## v205 (28 Dec 2026): WNXP's host messages are no longer shown as songs
+
+- Fixed: a message from a host in WNXP's stream, such as "Celia - Back to encore broadcast of TS", is no longer shown as a song, kept in the last 10 or offered to save or share. The key shows the programme instead (#475).
+- A real song by an artist who shares a host's name ("AaRON", "Jude") still shows: Apple is asked whether such a song exists. On the public site this starts within six hours of the update, when the schedule is next read.
+
 ## v204 (26 Dec 2026): Opening clips counted for The Drop
 
 - Changed: The Drop 104.7 is now recorded as showing no opening clip or advert to a new listener, counted on 26 December over five rounds (#451). Nothing plays differently.

@@ -34,7 +34,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import logos, service, upkeep, webbuild, wiim
-from onair import art, history, live, nowplaying, place, saved, schedule, youtube
+from onair import art, guest, history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 from tools import release
@@ -51,6 +51,7 @@ CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when ru
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
 YOUTUBE_CACHE = wiim.data_dir(HERE) / "youtube_cache.json"  # cached song-to-video lookups
+REFUSALS_PATH = wiim.data_dir(HERE) / "refusals.json"  # sites that said no, so that a restart remembers (guest.py)
 BACKUPS = wiim.data_dir(HERE) / "backups"      # a streamer's presets as they were, saved before Bring up to date writes
 MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints (64 KB)
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
@@ -1356,7 +1357,7 @@ class Handler(BaseHTTPRequestHandler):
 def check() -> int:
     """One round of lookups, printed as a table: every feed, then every programme schedule.
     Exit code 1 if any of either failed. A logo that will not do is noted after them (logos.py),
-    and is not a failure."""
+    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     CACHE.snapshot()
@@ -1384,12 +1385,17 @@ def check() -> int:
 def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     """One line per station for `--check`: how many shows its schedule gave, what is on and what is
     next. Each comes with whether it counts as working: a station with no schedule to read does,
-    one whose schedule gave nothing does not, unless the reader said that nobody is on air."""
+    one whose schedule gave nothing does not, unless the reader said that nobody is on air. A site that
+    sent a browser check (`schedule.BotCheck`) is marked "--" and counts as working: that page says
+    nothing of its schedule. A dashboard that gets it still shows the guide as failing."""
     lines = []
     for st, row in zip(guide.stations, guide.health()):
-        ok = row["state"] in ("ok", "none")
+        unseen = schedule.is_bot_check(row["error"])
+        ok = row["state"] in ("ok", "none") or unseen
         if row["state"] == "none":
             text = "no schedule to read"
+        elif unseen:
+            text = "could not look from here: " + row["error"].partition(": ")[2]
         elif not ok:
             text = row["error"] or "not read"
         elif not row["shows"]:
@@ -1401,7 +1407,8 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
                 text = "one programme around the clock"
             if then:
                 text += f"   then: {'usually ' if then.get('usual') else ''}{schedule.label(then)}"
-        lines.append((f"{'ok ' if ok else 'ERR'} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
+        mark = "-- " if unseen else "ok " if ok else "ERR"
+        lines.append((f"{mark} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
     return lines
 
 
@@ -1525,7 +1532,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                         help="isolated copy on localhost with a free port, temp data dir, no Bonjour and no auto-join")
     parser.add_argument("--host", help="address to bind (default: 0.0.0.0, or 127.0.0.1 with --trial)")
     parser.add_argument("--port", type=int, help="serve HTTP on this single port only (0 picks any free port)")
-    parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl, and youtube_cache.json")
+    parser.add_argument("--data-dir",
+                        help="folder for config.json, history/, saved.jsonl, youtube_cache.json and refusals.json")
     parser.add_argument("--no-bonjour", action="store_true", help="do not announce onair.local via dns-sd")
     return parser.parse_args(argv)
 
@@ -1542,13 +1550,14 @@ def _prepare_trial_config(source: Path, dest: Path) -> None:
 def _configure_paths(folder: Path, backups: bool = True) -> None:
     """Keep the data files in `folder`. A trial keeps `backups` where it was, in the main folder:
     its own folder is thrown away, and a backup of a real streamer's presets must not go with it."""
-    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, BACKUPS
+    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, REFUSALS_PATH, BACKUPS
     if backups:
         BACKUPS = folder / "backups"
     CONFIG = folder / "config.json"
     HISTORY = folder / "history"
     SAVED_PATH = folder / "saved.jsonl"
     YOUTUBE_CACHE = folder / "youtube_cache.json"
+    REFUSALS_PATH = folder / "refusals.json"
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -1611,6 +1620,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         SAVED = saved.SavedSongs(SAVED_PATH)
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
+        guest.kept_at(REFUSALS_PATH)                            # before any station is asked
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
         GUIDE.start()                                           # the programme guide: reads public pages, writes nothing
         LISTENER.start(None if args.trial else place.fetch_place)   # a trial asks nobody where this computer is

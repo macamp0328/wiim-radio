@@ -1,7 +1,7 @@
 // The screensaver's map: the country lying back, with every station's face on the kind of tower it
-// really broadcasts from (#434), the playing one bigger and singing with rings going out from its city
-// and a sunburst behind, and the route to the glowing dot that is the listener. Where everything goes
-// is towers.ts, and what each stands on is air.ts.
+// really broadcasts from (#434), the playing one bigger and singing with a sunburst behind, and the route to the glowing dot that is the listener. A note, a ring from its
+// city and the dot answering take turns (--quiet in theme/tokens.css). Where everything goes is towers.ts, and what
+// each stands on is air.ts.
 import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useRef } from 'react';
 import { type Place, type StationRow, sounds, wearsTree } from '../../api';
 import { stationStyle } from '../../theme';
@@ -11,7 +11,7 @@ import { countSides } from '../map/counts';
 import { KM } from '../map/geo';
 import { kept } from '../map/kept';
 import { Land } from '../map/Land';
-import { useBox, wideFor } from '../map/measure';
+import { useBox, useLayoutWidth } from '../map/measure';
 import { tuneName } from '../map/words';
 import { You } from '../map/You';
 import { airOf } from './air';
@@ -88,7 +88,7 @@ export function Stage({
     },
     [measure],
   );
-  const wide = wideFor(box?.width ?? 0);
+  const wide = useLayoutWidth(box?.width ?? null);
   const { masts, cities, you, land, height } = pictureFor(box ? places : NOBODY, wide);
   const face = faceOn(wide);
 
@@ -182,16 +182,13 @@ export function Stage({
               data-rings={focus?.slot}
               style={stationStyle(focus?.look ?? null)}
             >
-              {[0, 1, 2].map((ring) => (
-                <ellipse
-                  key={ring}
-                  cx={city.x}
-                  cy={city.y}
-                  rx={wide * 0.3}
-                  ry={wide * 0.21}
-                  strokeWidth={Math.max(3, face * 0.08)}
-                />
-              ))}
+              <ellipse
+                cx={city.x}
+                cy={city.y}
+                rx={wide * 0.3}
+                ry={wide * 0.21}
+                strokeWidth={Math.max(2.4, face * 0.06)}
+              />
             </g>
           ) : null}
         </Land>
@@ -275,27 +272,24 @@ export function Stage({
         );
       })}
 
-      {spot && live && !still
-        ? ['♪', '♫'].map((note) => (
-            <span
-              key={note}
-              className="saver-note"
-              aria-hidden="true"
-              style={
-                {
-                  left: percent(spot.x, wide),
-                  top: percent(spot.y, height),
-                  // Always towards the middle of the map, so it never leaves the window.
-                  '--saver-way': spot.x > wide / 2 ? -1 : 1,
-                  // As its face has it: after a cover they come when the face is back.
-                  '--saver-west': Math.round(100 - (100 * spot.x) / wide) / 100,
-                } as CSSProperties
-              }
-            >
-              {note}
-            </span>
-          ))
-        : null}
+      {spot && live && !still ? (
+        <span
+          className="saver-note"
+          aria-hidden="true"
+          style={
+            {
+              left: percent(spot.x, wide),
+              top: percent(spot.y, height),
+              // Always towards the middle of the map, so it never leaves the window.
+              '--saver-way': spot.x > wide / 2 ? -1 : 1,
+              // As its face has it: after a cover it comes when the face is back.
+              '--saver-west': Math.round(100 - (100 * spot.x) / wide) / 100,
+            } as CSSProperties
+          }
+        >
+          ♪
+        </span>
+      ) : null}
 
       <Sleeves {...turns} sky={sky} />
     </div>
