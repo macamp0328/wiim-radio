@@ -651,7 +651,7 @@ def parse_spinitron(page: str, tz: str, at: float) -> Info:
 
 def fetch_spinitron(st: Station) -> Info:
     """`feed_arg` is the call sign the station has there."""
-    with guest.visit(SPINITRON):
+    with guest.visit(SPINITRON, st.feed_arg):
         page = http_get(f"https://{SPINITRON}/{st.feed_arg}/", timeout=10)     # without the slash: a redirect first
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
@@ -999,21 +999,34 @@ def _last_in_stream(st: Station) -> Optional[Info]:
     return song if time.monotonic() - when < STREAM_EVERY else None
 
 
+PASSED_UP = (AdvertAgain, guest.NotYet)     # a look that asked nothing, so neither a failure nor news of the station
+_PAGE_SAID: Dict[str, Tuple[float, Info]] = {}      # where a stream is read beside a feed: what the feed said last, and when
+PAGE_KEPT = 240         # seconds that stands beside the stream while the feed's site is asked less often (guest.SLOWER)
+
+
 def now_playing(st: Station) -> Info:
     """Look up one station and normalise the result. Raises if the feed is unreachable.
 
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
-    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error"."""
+    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error".
+    Where it is not time to ask the feed (`guest.NotYet`), what it said last stands beside the stream."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
         look = pool.submit(stream_song, st)
         try:
             answer, error = ask_feed(st), None
+            _PAGE_SAID[st.name] = (time.time(), answer)
+        except guest.NotYet as e:
+            said = _PAGE_SAID.get(st.name)
+            answer, error = (said[1], None) if said and time.time() - said[0] < PAGE_KEPT else ({}, e)
         except Exception as e:
             answer, error = {}, e
+            _PAGE_SAID.pop(st.name, None)
         song = look.result()
+    if isinstance(error, guest.NotYet):
+        raise error                             # nothing of the feed's to set the stream against
     if error:
         song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
         if not song:

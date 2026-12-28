@@ -6,12 +6,13 @@ import io
 import threading
 import time
 import unittest
+import urllib.error
 from unittest import mock
 
 from hosted import poller, store
 from onair import art, guest, live, nowplaying, schedule
 from onair.nowplaying import PROGRAMME
-from onair.stations import Station
+from onair.stations import STATIONS, Station
 from onair.traits import YES, Seen
 
 NOW = 1_800_000_000
@@ -514,6 +515,113 @@ class Rounds(unittest.TestCase):
             self.round()
         self.assertEqual((self.titles(), self.store.station("One FM")["on"]), (["Puppet"], {}))
         self.assertIn("bad item", self.out.getvalue())
+
+
+class SpinitronSlowed(Rounds):
+    """KXLU, WMSE and KALX after Spinitron has refused us (#489), read by the real readers: the pages and the stream
+    are stand-ins, and the clock is one that only moves when somebody sleeps or a round comes."""
+
+    def setUp(self):
+        super().setUp()
+        self.shared = [st for st in STATIONS if st.feed == "spinitron"]
+        self.songs = {st.feed_arg: "First" for st in self.shared}
+        self.stream, self.sent, self.refuse = "First", [], False
+        clock = mock.Mock(time=lambda: self.now, monotonic=lambda: self.now, sleep=self.sleep)
+        for target, name, value in (
+                (guest, "time", clock), (nowplaying, "time", clock), (nowplaying, "http_get", self.page),
+                (nowplaying, "stream_song", lambda st: {"title": self.stream, "artist": "Someone"}),
+                (nowplaying, "with_length", lambda info: info), (guest, "_asked", {}), (guest, "_refused", {}),
+                (guest, "_spent", {}), (nowplaying, "_PAGE_SAID", {})):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def page(self, url, **_):
+        call = url.rstrip("/").rsplit("/", 1)[-1]
+        self.sent.append(call)
+        if self.refuse:
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+        spin = f'{{&quot;a&quot;:&quot;Someone&quot;,&quot;s&quot;:&quot;{self.songs[call]}&quot;}}'
+        return f'<div class="playlist-block onair"><table><tr class="spin-item" data-spin="{spin}"><td></td></tr></table></div>'
+
+    def minute(self):
+        """One round, a minute after the last began. The pages it asked for."""
+        began, before = self.now, len(self.sent)
+        self.done = poller.poll(self.store, self.shared, clock=lambda: self.now)
+        poller._asking["in turn"].join(5)
+        self.now = began + 60
+        return len(self.sent) - before
+
+    def state(self, st):
+        item = self.store.station(st.name)
+        return live.health_row(st, item["entry"], item["health"])["state"]
+
+    def card(self, st):
+        return self.store.station(st.name)["entry"]["info"].get("title")
+
+    def refused_and_waited(self):
+        self.assertEqual(self.minute(), 3)
+        self.refuse = True
+        self.assertEqual(self.minute(), 1)          # the first is refused, and nothing more is sent
+        self.refuse = False
+        self.now += 600
+        self.assertEqual(self.minute(), 3)
+
+    def test_each_station_is_asked_for_every_third_minute_and_reads_as_well(self):
+        self.refused_and_waited()
+        kxlu, wmse, kalx = self.shared
+        self.songs = {call: "Second" for call in self.songs}
+        self.stream = "Second"
+        for _ in range(2):
+            self.assertEqual(self.minute(), 0)
+            self.assertEqual(self.done["failed"], [])
+            self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 3)
+            self.assertFalse(any(self.store.station(st.name)["entry"]["stale"] for st in self.shared))
+            self.assertEqual([self.card(kxlu), self.card(kalx)], ["First", "First"])
+            self.assertEqual(self.card(wmse), "Second")     # its stream is no page of Spinitron's: still every minute
+        self.assertEqual(self.minute(), 3)
+        self.assertEqual([self.card(st) for st in self.shared], ["Second"] * 3)
+        self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 3])
+
+    def test_a_new_copy_keeps_to_the_pace(self):
+        self.refused_and_waited()
+        kxlu, wmse, kalx = self.shared
+        guest._refused.clear()                      # it knows only what the table says
+        guest._spent.clear()
+        guest._asked.clear()
+        nowplaying._PAGE_SAID.clear()
+        self.stream = "Second"
+        self.assertEqual(self.minute(), 0)
+        self.assertEqual(self.done["failed"], [])
+        self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 3)
+        self.assertEqual(self.card(wmse), "First")  # with nothing of the page's to set the stream against, left as it was
+        self.assertEqual([self.minute(), self.minute()], [0, 3])
+
+    def test_a_song_long_over_leaves_the_card_though_no_page_was_asked_for(self):
+        self.refused_and_waited()
+        kxlu = self.shared[0]
+        since = self.store.station(kxlu.name)["entry"]["since"]
+        for _ in range(2):
+            self.minute()
+        entry = self.store.station(kxlu.name)["entry"]
+        self.assertEqual(entry["since"], since)
+        self.assertEqual(live.station_row(kxlu, entry, {}, since + 60)["title"], "First")
+        self.assertNotIn("title", live.station_row(kxlu, entry, {}, since + 3600))
+
+    def test_a_page_that_fails_while_slow_is_not_covered_for_by_what_it_said_before(self):
+        self.refused_and_waited()
+        wmse = self.shared[1]
+        self.minute(), self.minute()
+        with mock.patch.object(nowplaying, "http_get", side_effect=OSError("down")):
+            self.minute()
+        self.assertEqual(self.state(wmse), "failing")
+        self.stream = "Second"
+        self.assertEqual(self.minute(), 0)
+        self.assertEqual(self.state(wmse), "failing")          # the page's old words do not make it well again
+        self.assertEqual(self.card(wmse), "First")
 
 
 class HostNotes(Rounds):

@@ -9,6 +9,11 @@ Every request to such a site is made inside `visit(site)`, which keeps three pro
   honoured when it is longer. Nothing here works around a refusal: no other address, no other name.
 - it is said who we are: the readers send nowplaying.USER_AGENT.
 
+A site in `SLOWER` is also asked less often once it has refused us, until `CALM` seconds have passed since the last
+wait ended (#489): each page of it once in that many seconds, whoever asks. A look that comes sooner raises `NotYet`
+and sends nothing. The refusal is kept that long though the site answers again, so another one in that time waits
+twice as long, and not the first wait over.
+
 The Mac dashboard keeps all this in memory. The hosted functions start afresh and run side by side, so
 they do their rounds inside `kept_in(store)`, which keeps the refusals in the table and has the
 functions take turns there too.
@@ -25,6 +30,10 @@ from typing import Any, Callable, Dict, Iterator, Optional, Set
 
 GAPS = {"spinitron.com": 10.0}      # seconds between two requests; a site not named here needs none
 REFUSALS = {401: 3600, 403: 3600, 429: 600, 451: 3600, 503: 600}    # status -> the first wait, in seconds
+SLOWER = {"spinitron.com": 180.0}   # once it has refused us: the seconds between two looks at one of its pages
+CALM = 6 * 3600                     # ... until this long has passed since the last wait ended: the refusals of
+                                    # 26 and 27 Dec 2026 came over about five hours of an evening (#489)
+EARLY = 30                          # a look this much before its time is taken: looks come about a minute apart
 LONGEST_WAIT = 24 * 3600
 FORGET = 2 * LONGEST_WAIT           # after this long without a new one, a refusal counts as the first again
 TURN_WAIT = 40                      # how long to wait for another function's turn to end
@@ -60,6 +69,13 @@ class Refused(Exception):
         super().__init__(f"{site} refused us ({row['code']}), so it is left alone for another {wait} min")
 
 
+class NotYet(Exception):
+    """A site that has refused us is being asked less often, and this page's next look is not due."""
+
+    def __init__(self, site: str, page: str):
+        super().__init__(f"{site} is asked less often for now, and {page} is not due yet")
+
+
 def _retry_after(e: urllib.error.HTTPError) -> float:
     """The seconds a site asked for, given as a number or as a date. 0 where it asked for nothing."""
     try:
@@ -86,19 +102,42 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
         times = before["times"] + 1 if before and now < before["until"] + FORGET else 1
         wait = min(LONGEST_WAIT, max(REFUSALS[e.code] * 2 ** min(times - 1, 10), _retry_after(e)))
         _refused[site] = row = {"until": round(now + wait), "times": times, "code": e.code}
-    print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.", flush=True)
+    slower = (f" After that each page of it is asked for every {round(SLOWER[site] / 60)} min, until {round(CALM / 3600)} h "
+              "pass with no refusal." if site in SLOWER else "")
+    print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.{slower}",
+          flush=True)
     store = _store
     if store:
         _share(f"{site}'s refusal", lambda: store.put_refusal(site, row))
 
 
 def _note_welcome(site: str) -> None:
+    if site not in SLOWER:          # one answer does not say that a site we ask less often is content (`visit` forgets the refusal)
+        _forget(site)
+
+
+def _forget(site: str) -> bool:
+    """Take the site's refusal as over. False when there was none."""
     with _lock:
         if not _refused.pop(site, None):
-            return
+            return False
     store = _store
     if store:
         _share(f"{site}'s welcome", lambda: store.put_refusal(site, None))
+    return True
+
+
+def _due(site: str, page: str) -> bool:
+    """One look at this page in any SLOWER seconds, less EARLY. The hosted functions count together, and by the
+    table alone, so that a copy that was asleep between two rounds has no count of its own that is out."""
+    job, every = f"page {page} at {site}", SLOWER[site] - EARLY
+    if _store:
+        return bool(_store.claim(job, every))
+    with _lock:
+        if time.monotonic() < _spent.get(job, 0.0):
+            return False
+        _spent[job] = time.monotonic() + every
+    return True
 
 
 def _wait_for_turn(site: str) -> Optional[str]:
@@ -209,15 +248,23 @@ def resting(job: str) -> bool:
 
 
 @contextlib.contextmanager
-def visit(site: str) -> Iterator[None]:
+def visit(site: str, page: str = "") -> Iterator[None]:
     """Make one request to `site` inside this. Waits for its turn. Raises `Refused`, before anything
-    is sent, while the site is being left alone."""
+    is sent, while the site is being left alone. `page` names what is asked for again and again: of a
+    site in `SLOWER` that has refused us, `NotYet` is raised while that page's next look is not due."""
     with _lock:
         turn = _turns.setdefault(site, threading.Lock())
     with turn:
         row = _refused.get(site)
         if row and time.time() < row["until"]:
             raise Refused(site, row)
+        if row and site in SLOWER:
+            if time.time() >= row["until"] + CALM:
+                if _forget(site):
+                    print(f"{site} has not refused us for {round(CALM / 3600)} h: it is asked at the usual pace again.",
+                          flush=True)
+            elif page and not _due(site, page):
+                raise NotYet(site, page)
         token = _wait_for_turn(site)
         try:
             yield
