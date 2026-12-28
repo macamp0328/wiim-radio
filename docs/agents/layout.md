@@ -78,6 +78,7 @@ docs/who-picks-the-music.md  Station by station, the hours a person is known to 
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
 docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page and the public site, with the page's copy in web/src/stories/)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
+docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
   functions/api/        the public site's proxy: a Cloudflare Pages Function from /api/* to the Lambda Function URL (tests in proxy.test.ts)
