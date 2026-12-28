@@ -1,6 +1,7 @@
 # What each station sounds like (#275)
 
-> **Where it stands:** drawn on 28 Dec 2026 and waiting for Miles to pick one of **A, B, C or D**. Nothing is on the site.
+> **Where it stands:** Miles picked **B, the two knobs** (28 Dec 2026), to be built on the Mac's page first; the public site
+> gets it when he says so. What was settled is in [`decisions.md`](../../decisions.md), section 21.
 > Issue [#275](https://github.com/macamp0328/wiim-radio/issues/275).
 
 **To touch it:** open [`page.html`](page.html) from a checkout in a browser. The dark bar at the top belongs to the drawing,
