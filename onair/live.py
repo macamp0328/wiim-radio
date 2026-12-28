@@ -46,7 +46,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 AHEAD_SONGS = 3          # a feed's lead on the stream is taken from this many of its last songs (1, 3 and 5 did alike)
 AHEAD_KEPT = 60 * 60     # seconds for which that counts: it was 80 s and 150 s within one morning on WYEP
-AHEAD_MOST = 150         # and no song is waited for longer than this: its time is wrong then (WYEP named one up to 139 s before)
+AHEAD_MOST = 150         # a start time farther off than this is wrong, and no song is waited for longer (WYEP: up to 139 s)
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
@@ -365,7 +365,7 @@ def picked_up(previous: Optional[dict], heard: dict, at: float, log: List[dict])
     return {**(previous or {}), "song": [heard["title"], heard.get("artist")], "since": seen} if seen else previous
 
 
-def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]]) -> Optional[float]:
+def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]], at: float) -> Optional[float]:
     """When the song in `info` reaches the live end, by the feed's start time and by how much later than such a time
     the last songs came. The measured `delay` is in the start time already, and is all there is to go by at first. It
     does not hold through a day: on 28 Dec 2026 WYEP's songs came 80 s after the feed's time at ten in the morning
@@ -376,13 +376,15 @@ def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]])
     if not (_times_known(st) and _is_song(info) and info.get("started")):
         return None
     start = info["started"] - st.trait("starts_behind")         # `started` is when a new listener hears it
+    if start > at + AHEAD_MOST:
+        return None
     ahead = [one for one in sources.get("ahead") or [] if one[0] != start and abs(start - one[0]) < AHEAD_KEPT]
     due = start + (statistics.median(late for _, late in ahead) if ahead else 0)
     feed, stream = sources["feed"], sources["stream"]
     if (between and feed["at"] <= stream["at"] and len(feed["songs"]) > 1 < len(stream["songs"])
             and nowplaying.same_song(feed["songs"][-2], stream["songs"][-2])):
         sources["ahead"] = [*ahead, [start, sum(between) / 2 - start]][-AHEAD_SONGS:]
-    return due
+    return min(due, at + AHEAD_MOST)
 
 
 def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, looked: Optional[float] = None,
@@ -432,17 +434,17 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     if between and between[1] - between[0] > WIDEST:
         between = None
     reached = None
-    due = _due(st, info, entry["sources"], between) if stream else None
+    due = _due(st, info, entry["sources"], between, at) if stream else None
     if between:
         reached = sum(between) / 2
     elif (stream and lag != traits.UNKNOWN and stream["on"] and before and _is_song(before) and _is_song(info)
           and nowplaying.same_song(stream["songs"][-1], before) and at - (entry.get("since") or 0) < HELD):
         reached = at - lag + NOT_YET                    # the feed is early: the stream still has the song before
         if due:
-            reached = max(reached, min(due, at + AHEAD_MOST))
+            reached = max(reached, due)
     elif (stream and lag != traits.UNKNOWN and due
           and not (stream["songs"] and nowplaying.same_song(stream["songs"][-1], info))):
-        reached = min(due, at + AHEAD_MOST) if due >= at - WIDEST else None
+        reached = due if due >= at - WIDEST else None
     line = {key: value for key, value in (("between", between), ("reached", reached), ("before", before)) if value}
     return {**entry, **({"line": line} if line else {})}
 

@@ -110,7 +110,7 @@ class OnTheLine(unittest.TestCase):
         st = named("WYEP")
         self.look(st, song(0), song(0))
         self.songs_named_early(3, late=90)
-        due = self.at + 80 + 90                                     # more than AHEAD_MOST from the first look
+        due = self.at + 27 + live.AHEAD_MOST + 15                   # the feed names it in good time, and it comes very late
         feed = song(4, started=due - 90 + st.trait("starts_behind"), duration=240)
         for _ in range(4):
             row = self.look(st, feed, song(3))
