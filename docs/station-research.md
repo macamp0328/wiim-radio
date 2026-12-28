@@ -87,8 +87,8 @@ What it balances, for whoever adds or moves a station later:
 - **Style:** no two neighbours share one, and the first six stations cover five.
 - **Easy and adventurous:** a challenging station is always followed by an easier one.
 - **Place:** never the same region twice in a row, and the three North Carolina stations are spread out (6, 9, 12).
-- **Loudness:** jumps are kept small where possible. The biggest measured is about 9 to 11 dB, from slot 7 to
-  8 (two samples). KALX, slot 16, has not been measured for loudness.
+- **Loudness:** jumps are kept small where possible. Every station in the lineup was measured several times on
+  28 Dec 2026: the levels and the biggest jumps are in `docs/station-loudness.md`.
 - **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. All 8 new stations
   were played on a WiiM Pro on 23 Dec 2026, KALX's FLAC and WMSE among them, and all 8 work.
 
