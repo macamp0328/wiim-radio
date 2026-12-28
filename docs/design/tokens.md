@@ -391,9 +391,11 @@ What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 
 
 A new song joins Last 10 at its top: the lines slide down to make room, 0.3 s.
 
-The little figures duck behind their ledges in 0.09 s and come up in 0.22 s, 0.06 s apart. Their jumps are one curve,
-as of something thrown; caught in the air they drop to the nearest ledge within 0.18 s. A scroll moves them with the keys, by the browser
-itself; 0.16 s after it ends, one that was carried out of sight comes up on the nearest ledge that shows.
+A little figure ducks behind its ledge in 0.09 s and comes up in 0.22 s (0.32 s for one that only peeks). Its jumps are
+one curve, as of something thrown; caught in the air it drops to the nearest ledge within 0.18 s. Its feet are 5 px down a
+ledge's face, past the outline. Its shadow lies on that ledge and never goes up with it: the higher it is, the smaller and
+fainter, and over a gap there is none. A scroll moves it with the keys, by the browser itself; 0.16 s after it ends, one
+that was carried out of sight comes up on the nearest ledge that shows.
 
 Back in the middle of an opening folds from there, and opening it again in the middle of a fold opens from there.
 

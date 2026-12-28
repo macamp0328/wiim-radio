@@ -1,5 +1,6 @@
 // The listener's own switch for the figures (More, "Little figures"), kept on the device. On to begin with.
 import { useSyncExternalStore } from 'react';
+import { welcome } from './memory';
 
 /** Where the device keeps it. */
 export const FIGURES_KEY = 'figures';
@@ -21,6 +22,7 @@ export function figuresOn(): boolean {
 export function setFigures(next: boolean): void {
   if (next === figuresOn()) return;
   on = next;
+  if (next) welcome();
   try {
     globalThis.localStorage?.setItem(FIGURES_KEY, next ? 'on' : 'off');
   } catch {

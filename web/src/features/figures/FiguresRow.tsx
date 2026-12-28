@@ -10,7 +10,7 @@ export function FiguresRow() {
       <FigureIcon />
       <span className="link-row-text">
         <span className="link-row-title">Little figures</span>
-        <span className="link-row-sub">{on ? 'On: they hang about the deck' : 'Off'}</span>
+        <span className="link-row-sub">{on ? 'On: one drops by now and then' : 'Off'}</span>
       </span>
     </Key>
   );

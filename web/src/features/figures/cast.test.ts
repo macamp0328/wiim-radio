@@ -1,43 +1,59 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gather } from './cast';
-import { platforms, type World } from './world';
+import { choose } from './cast';
+import type { Platform, World } from './world';
 
-afterEach(() => {
-  vi.useRealTimers();
-  document.body.innerHTML = '';
+afterEach(() => vi.restoreAllMocks());
+
+const ledge = (id: string, kind: Platform['kind'], wide = 90): Platform => {
+  const at = () => ({ x1: 0, x2: wide, y: 100 });
+  return { id, kind, look: at, lies: at, seat: at };
+};
+const world = (platforms: Platform[], playing: string | null = null): World => ({
+  platforms: () => platforms,
+  host: () => document.body,
+  live: () => true,
+  playing: () => playing,
+  still: false,
 });
 
-const box = (el: Element, x: number, y: number, width: number, height: number) => {
-  el.getBoundingClientRect = () => new DOMRect(x, y, width, height);
+/** Every act that turns up as the dice go round. */
+const acts = (of: World, asked: string | null = null) => {
+  const seen = new Set<string>();
+  for (let r = 0; r < 1; r += 0.01) {
+    vi.spyOn(Math, 'random').mockReturnValue(r);
+    const visit = choose(of, asked);
+    if (visit) seen.add(`${visit.act} ${visit.plat.id}`);
+  }
+  return seen;
 };
 
-describe('the two by Last 10', () => {
-  it('go back to it after they have been moved off, as by the tower', async () => {
-    vi.useFakeTimers();
-    document.body.innerHTML = `<ul class="keys-grid"></ul>
-      <div class="shell-strip"><section class="strip"></section></div>
-      <div class="bottom-keys"><button class="key bk-last10"></button></div><div id="layer"></div>`;
-    box(document.querySelector('.strip') as Element, 0, 500, 390, 130);
-    box(document.querySelector('.bk-last10') as Element, 10, 640, 90, 50);
-    const layer = document.getElementById('layer') as HTMLElement;
-    const world: World = {
-      platforms,
-      host: () => layer,
-      live: () => true,
-      playing: () => null,
-      still: false,
-    };
-    const all = gather(world, { asking: () => null, poked: () => {} });
-    const jumpers = all.filter((m) => m.role === 'jumper').map((m) => m.who);
-    expect(jumpers).toHaveLength(2);
-    const strip = platforms().find((p) => p.id === 'strip');
-    for (const who of jumpers) {
-      if (strip) who.plat = strip;
-      who.stick();
-      who.job?.();
-    }
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(jumpers.map((who) => who.plat.id)).toEqual(['last10', 'last10']);
-    for (const m of all) m.who.remove();
+describe('who comes', () => {
+  const [key, on, strip] = [ledge('k1', 'key'), ledge('k2', 'key'), ledge('strip', 'strip', 340)];
+
+  it('dances only on what plays, and asks only about what it is told', () => {
+    const seen = acts(world([key, on, strip], 'k2'), 'k1');
+    expect(seen).toContain('dance k2');
+    expect(seen).not.toContain('dance k1');
+    expect(seen).toContain('ask k1');
+    expect(seen).toContain('sit strip');
+    expect(seen).toContain('peek strip');
+    expect(seen).toContain('cartwheel strip');
+    expect([...acts(world([key, strip]))].some((s) => /ask|dance/.test(s))).toBe(false);
+  });
+
+  it('does without what has no place, and stays away when nothing has', () => {
+    expect([...acts(world([key]))].map((s) => s.split(' ')[0]).sort()).toEqual([
+      'peek',
+      'sit',
+      'stroll',
+    ]);
+    expect(choose(world([]), null)).toBeNull();
+  });
+
+  it('sends the one with headphones for a walk to say hello', () => {
+    expect(choose(world([key, on, strip], 'k2'), 'k1', true)).toMatchObject({
+      act: 'stroll',
+      phones: true,
+    });
   });
 });

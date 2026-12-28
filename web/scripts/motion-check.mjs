@@ -130,7 +130,7 @@ const clean = (seen, where, ...parts) => {
 
 /**
  * What a motion can leave behind: an animation from script that still runs or holds, a copy laid on
- * the page, an inline style that moves or hides. The little figures are never done, so not theirs.
+ * the page, an inline style that moves or hides. The little figures go by plans of their own, so not theirs.
  */
 const strewn = (tab) =>
   tab.evaluate(`(() => {
@@ -217,7 +217,7 @@ async function saver(size, options = {}, from = onAir) {
   await wait(900);
   return tab;
 }
-/** Where each little figure is and how much of it shows over its ledge, on every frame. */
+/** Where the little figure is and how much of it shows over its ledge, on every frame. */
 const GANG = `(() => {
   window.__gang = [];
   // Always in the same order: one that jumps from the strip to a key goes to another place in the page.
@@ -232,7 +232,7 @@ const GANG = `(() => {
     const body = el.querySelector('.fig-body').getBoundingClientRect();
     const there = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
     const cut = getComputedStyle(el).clipPath !== 'none' || !there;
-    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - body.top) / body.height)) : 1;
+    const shows = !there ? 0 : cut ? Math.max(0, Math.min(1, (at.y - 5 - body.top) / body.height)) : 1;
     const under = [...document.querySelectorAll('.stkey')]
       .map((key) => key.getBoundingClientRect())
       .find((key) => at.x > key.left && at.x < key.right && Math.abs(at.y - key.top) < 20);
@@ -240,13 +240,14 @@ const GANG = `(() => {
   });
   (function read() { if (document.querySelector('.fig')) window.__gang.push(window.__where()); requestAnimationFrame(read); })();
 })()`;
-const gang = (tab) => tab.evaluate('window.__where()');
-/** The deck with the little figures on it, out and about. */
-async function withGang(size) {
-  const tab = await open(size, { set: 'house', init: SPEAKER });
-  await until(tab, 'the figures', `document.querySelectorAll('.fig').length > 4`);
-  await tab.evaluate(GANG);
-  await wait(700);
+/** They come once in minutes. This one comes at once, as when they are switched on in More: for a walk. */
+const HELLO = `localStorage.setItem('figures-due', '0')`;
+/** The deck with a little figure on it. */
+async function withFigure(size, watched = GANG) {
+  const tab = await open(size, { set: 'house', init: `${SPEAKER};${HELLO}` });
+  await tab.evaluate(watched);
+  await until(tab, 'a figure', `Boolean(document.querySelector('.fig'))`);
+  await wait(500);
   return tab;
 }
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
@@ -645,10 +646,10 @@ const SCENES = {
   },
 
   // Miles, 26 Dec 2026: "Duck and pop up".
-  'the little figures duck for the paper of a held key and come up where they were': at(
+  'the little figure ducks for the paper of a held key and comes up where it was': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       const [key] = await others(tab);
       const spotOf = await spot(tab, key);
@@ -657,35 +658,95 @@ const SCENES = {
       await wait(380); // held, and well short of what opens the list
       await press.move(spotOf[0], spotOf[1] + 2);
       await tab.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      const down = await tab.evaluate('window.__gang.splice(0)');
-      const was = down.at(-1); // until they ducked they went about their business
-      const start = down.findIndex((f) => f.filter((one) => one.shows < 0.9).length > 2);
-      const out = down.findIndex((f, i) => i >= start && f.every((one) => one.shows < 0.05));
-      same(start >= 0 && out >= 0, 'they were not out of sight when the paper was well out');
-      const took = down[out][0].t - down[start][0].t;
+      const down = (await tab.evaluate('window.__gang.splice(0)')).map(([one]) => one);
+      const start = down.findIndex((one) => one.shows < 0.9);
+      const out = down.findIndex((one, i) => i >= start && one.shows < 0.05);
+      same(start >= 0 && out >= 0, 'it was not out of sight when the paper was well out');
+      const took = down[out].t - down[start].t;
       same(took <= 150, `it took ${Math.round(took)} ms`);
       same(
-        down.slice(start, out).some((f) => f.some((one) => one.shows > 0.1 && one.shows < 0.9)),
-        'they were gone in one frame',
+        down.slice(start, out).some((one) => one.shows > 0.1),
+        'it was gone in one frame',
       );
       await wait(1500);
-      const up = await tab.evaluate('window.__gang');
-      const first = up.map((f) => f.map((one) => one.shows > 0.5));
-      const when = up[0].map((_, i) => first.findIndex((f) => f[i])).filter((n) => n >= 0);
-      same(new Set(when).size > 2, `they came up all at once, on frames ${when}`);
-      const back = up[Math.max(...when)];
-      const far = back.map((one, i) => Math.hypot(one.x - was[i].x, one.y - was[i].y));
+      const up = (await tab.evaluate('window.__gang')).map(([one]) => one);
+      const back = up.find((one) => one?.shows > 0.5);
+      same(back, 'it did not come back');
+      const was = down.at(-1);
+      const far = Math.hypot(back.x - was.x, back.y - was.y);
+      same(far < 60, `it came up ${Math.round(far)} px from where it ducked`);
+    },
+  ),
+
+  // Chrome cuts too low while an animation of the clip runs: it slid down over the station's name.
+  'the little figure comes up from behind its key, and nothing of it lies over the key': at(
+    upright,
+    async (size) => {
+      const tab = await withFigure(
+        size,
+        `(() => {
+        window.__pop = [];
+        (function read() {
+          const el = document.querySelector('.fig');
+          if (el) {
+            const feet = el.querySelector('.fig-body').getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+            const clips = el.getAnimations({ subtree: true }).some((a) => a.effect.getKeyframes().some((k) => k.clipPath));
+            window.__pop.push({ feet, cut: el.style.clipPath !== '', clips });
+          }
+          requestAnimationFrame(read);
+        })();
+      })()`,
+      );
+      const seen = await tab.evaluate('window.__pop');
       same(
-        Math.max(...far) < 60,
-        `one came up ${Math.round(Math.max(...far))} px from where it ducked`,
+        seen.some((f) => f.feet > 15),
+        'it was not seen on its way up, so this says nothing',
+      );
+      same(!seen.some((f) => f.clips), 'its clip is animated');
+      const bare = seen.find((f) => f.feet > 8 && !f.cut);
+      same(!bare, `its feet were ${bare?.feet.toFixed(0)} px over the key, in plain sight`);
+    },
+  ),
+
+  'the shadow of a little figure lies on a ledge, also while it jumps': at(
+    upright,
+    async (size) => {
+      const tab = await withFigure(
+        size,
+        `(() => {
+      window.__shade = [];
+      const ledges = () => [...document.querySelectorAll('.stkey, .strip')].map((el) => el.getBoundingClientRect());
+      (function read() {
+        const el = document.querySelector('.fig');
+        const shadow = el?.querySelector('.fig-shadow');
+        if (shadow) {
+          const r = shadow.getBoundingClientRect();
+          const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+          const on = ledges().filter((l) => x > l.left - 2 && x < l.right + 2).map((l) => Math.abs(y - l.top - 6));
+          const high = r.y - el.querySelector('.fig-body').getBoundingClientRect().bottom;
+          window.__shade.push({ dark: Number(getComputedStyle(shadow).opacity), off: Math.min(...on, 999), high });
+        }
+        requestAnimationFrame(read);
+      })();
+    })()`,
+      );
+      await until(tab, 'its jump', `window.__shade.some((f) => f.high > 8)`, 15000);
+      await wait(600);
+      const seen = (await tab.evaluate('window.__shade')).filter((f) => f.dark > 0.05);
+      const off = Math.max(...seen.map((f) => f.off));
+      same(off < 4, `it was ${off.toFixed(0)} px off every ledge`);
+      const above = seen.filter((f) => f.high > 12);
+      same(
+        above.length && above.every((f) => f.dark < 0.95),
+        'it was as dark under a jump as at rest',
       );
     },
   ),
 
-  'a tap on a key sends no little figure away, and they go down and up with it': at(
+  'a tap on a key sends no little figure away, and it goes down and up with it': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       let stood = 0;
       for (let tap = 0; tap < 4; tap++) {
@@ -707,7 +768,7 @@ const SCENES = {
         await wait(1400);
         const seen = await tab.evaluate('window.__gang');
         const least = Math.min(...seen.map((f) => f.filter((one) => one.shows > 0.9).length));
-        same(least >= seen[0].length - 1, `only ${least} of ${seen[0].length} were left`);
+        same(least === 1, 'it was gone');
         const step = (i, n) => {
           const [a, b] = [seen[i - 1]?.[n], seen[i]?.[n]];
           return a && b && a.shows > 0.1 && b.shows > 0.1 ? Math.abs(a.y - b.y) : 0;
@@ -735,37 +796,27 @@ const SCENES = {
     },
   ),
 
-  'a station pressed when nothing played brings the little figures up once': at(
+  'the little figure goes at Stop, and leaves nothing in the list of keys': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      await click(tab, '.bk-stop');
-      await until(
-        tab,
-        'it to stop',
-        `document.querySelector('.strip').dataset.state === 'stopped'`,
-      );
-      await wait(2200);
-      const press = finger(tab);
-      const [key] = await others(tab);
-      const spotOf = await spot(tab, key);
+      const tab = await withFigure(size);
       await tab.evaluate('window.__gang = []');
-      await press.down(...spotOf);
-      await wait(60);
-      await press.up(...spotOf);
-      await wait(3000);
-      const seen = await tab.evaluate('window.__gang');
-      const there = seen.map((f) => f.filter((one) => one.shows > 0.5).length > 1);
-      const ups = there.filter((now, i) => i && now && !there[i - 1]).length;
-      same(ups === 1, `they came up ${ups} times`);
+      await click(tab, '.bk-stop');
+      await until(tab, 'it to go', `!document.querySelector('.fig')`, 1500);
+      const seen = (await tab.evaluate('window.__gang')).map(([one]) => one);
+      same(seen.at(-1).shows < 0.5, 'it was gone in one frame');
+      same(
+        !(await tab.evaluate(`document.querySelector('.figures-tray')`)),
+        'its layer is still there',
+      );
     },
   ),
 
   // Miles, 26 Dec 2026: "npc characters that live in the website".
-  'the keys scroll under a finger, and the little figures ride along on them': at(
+  'the keys scroll under a finger, and the little figure rides along on its own': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
+      const tab = await withFigure(size);
       const press = finger(tab);
       const spotOf = await spot(tab, (await others(tab))[4]);
       // Of each: how far over its key its feet are, on every frame, for as long as it is on that key.
@@ -778,11 +829,11 @@ const SCENES = {
             const at = el.getBoundingClientRect();
             const seen = getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity !== '0';
             const cut = getComputedStyle(el).clipPath !== 'none';
-            const key = keys.findIndex((k) => { const r = k.getBoundingClientRect(); return at.x > r.left && at.x < r.right && Math.abs(at.y - r.top - 2) < 20; });
+            const key = keys.findIndex((k) => { const r = k.getBoundingClientRect(); return at.x > r.left && at.x < r.right && Math.abs(at.y - r.top - 5) < 20; });
             const over = key < 0 ? 0 : at.y - keys[key].getBoundingClientRect().top;
-            // One caught in a jump comes down first, and those on the strip stay while keys go by under it.
+            // One caught in a jump comes down first.
             const lands = el.getAnimations().length > 0 || !el.closest('.figures-tray');
-            return { role: el.dataset.role, pose: el.dataset.pose, y: at.y, seen: seen && !cut, inside: at.y > tray.top + 10 && at.y < tray.bottom, key, over, lands };
+            return { pose: el.dataset.pose, y: at.y, seen: seen && !cut, inside: at.y > tray.top + 10 && at.y < tray.bottom, key, over, lands };
           });
           window.__ride.push({ top: document.querySelector('.keys-grid').scrollTop, figs });
           requestAnimationFrame(read);
@@ -800,55 +851,22 @@ const SCENES = {
       const [from, to] = [ride[0].top, ride.at(-1).top];
       same(to - from > 50, `the keys scrolled ${to - from} px, so this says nothing`);
       const least = Math.min(...ride.map((f) => f.figs.filter((one) => one.seen).length));
-      same(least >= before - 1, `${before} were there, and only ${least} while the keys scrolled`);
-      const moving = ride.filter((f, i) => i && f.top !== ride[i - 1].top);
-      const on = moving.flatMap((f) =>
-        f.figs.filter((one) => one.key >= 0 && !one.lands && one.role !== 'lurker'),
+      same(
+        before === 1 && least === 1,
+        `${before} was there, and ${least} while the keys scrolled`,
       );
+      const moving = ride.filter((f, i) => i && f.top !== ride[i - 1].top);
+      const on = moving.flatMap((f) => f.figs.filter((one) => one.key >= 0 && !one.lands));
       same(on.length > 10, 'nobody stood on a key, so this says nothing');
-      const off = Math.max(...on.map((one) => Math.abs(one.over - 2)));
+      const off = Math.max(...on.map((one) => Math.abs(one.over - 5)));
       same(off < 3, `one was ${off.toFixed(1)} px off its key`);
     },
   ),
 
-  // At rest they do not move by themselves, but nobody is left behind out of sight either.
-  'with nothing playing, little figures carried out of sight come back too': at(
-    (size) => size.w === 360, // on a taller deck the keys hardly scroll once the strip has folded
-    async (size) => {
-      const tab = await withGang(size);
-      await click(tab, '.bk-stop');
-      await until(
-        tab,
-        'it to stop',
-        `document.querySelector('.strip').dataset.state === 'stopped'`,
-      );
-      await wait(3500); // down they sit
-      const out = `(() => {
-        const tray = document.querySelector('.keys-grid').getBoundingClientRect();
-        return [...document.querySelectorAll('.figures-tray .fig')].filter((el) => {
-          const { y } = el.getBoundingClientRect();
-          return y < tray.top + 10 || y > tray.bottom;
-        }).length;
-      })()`;
-      const grid = `document.querySelector('.keys-grid')`;
-      const far = await tab.evaluate(`${grid}.scrollHeight - ${grid}.clientHeight`);
-      let carried = 0;
-      for (const top of [far, 0, far]) {
-        await tab.evaluate(`${grid}.scrollTo({ top: ${top} })`);
-        await wait(60);
-        carried += await tab.evaluate(out);
-        await until(tab, 'all of them to be in sight', `${out} === 0`, 1500);
-        await wait(300);
-      }
-      same(carried, 'nobody was carried out of sight, so this says nothing');
-    },
-  ),
-
-  'carried out of sight, the little figures come up on keys that show': at(
+  'carried out of sight, the little figure comes up on a key that shows': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      const many = (await gang(tab)).filter((one) => one.shows).length;
+      const tab = await withFigure(size);
       await tab.evaluate(
         `document.querySelector('.keys-grid').scrollTo({ top: 9999, behavior: 'smooth' })`,
       );
@@ -863,10 +881,10 @@ const SCENES = {
       })()`);
       await until(
         tab,
-        `all ${many} to be back`,
+        'it to be back',
         `(() => {
         const tray = document.querySelector('.keys-grid').getBoundingClientRect();
-        return window.__where().filter((one) => one.shows > 0.9 && one.y > tray.top + 20).length >= ${many};
+        return window.__where().filter((one) => one.shows > 0.9 && one.y > tray.top + 20).length === 1;
       })()`,
         2500,
       );
@@ -889,20 +907,19 @@ const SCENES = {
     },
   ),
 
-  'the little figure with headphones, called off in the air, comes down and jumps nowhere': at(
+  'the little figure, called off in the air, comes down and jumps nowhere': at(
     upright,
     async (size) => {
-      const tab = await withGang(size);
-      // Always off to explore. Caught well away from where it left.
-      await tab.evaluate('Math.random = () => 0.01');
+      const tab = await withFigure(size);
+      // Caught well away from where it left.
       await tab.evaluate(`window.__caught = new Promise((done) => {
       (function look() {
-        for (const el of document.querySelectorAll('.fig[data-role="phones"]')) {
-          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3 || a.effect.getTiming().duration === 380);
+        for (const el of document.querySelectorAll('.fig')) {
+          const jump = el.getAnimations().find((a) => a.effect.getKeyframes().length > 3);
           const part = jump?.effect.getComputedTiming().progress;
           const home = new DOMMatrix(el.style.transform);
           const now = new DOMMatrix(getComputedStyle(el).transform);
-          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 45) {
+          if (part < 0.8 && Math.hypot(now.e - home.e, now.f - home.f) > 22) {
             window.__gang = [window.__where()];
             el.querySelector('.fig-hit').dispatchEvent(new Event('pointerdown'));
             return done(true);
