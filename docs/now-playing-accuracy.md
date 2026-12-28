@@ -330,7 +330,7 @@ WYEP and WFMU came out the same before and after in that recording. No station w
 
 **WKCR's old line may carry the show that is on.** "Erfreut euch, ihr Herzen" on BACHFEST came at 7:23, 8:24 and 9:04 AM on 28 Dec and is nowhere in the station's list for those five days, so #415's rule could not see it. Now a song that comes back after two others or more is an old line there (`falls_back`), and the piece before it stays. A real piece came back like that once in 505.
 
-**Not to be put right here.** WKCR's list itself has nothing new for hours at times (1:18 to 5:22 AM on 28 Dec), and its stream may name less than its list: one line from 1:20 to 2:00 AM on 26 Dec, while the list had five. Then the card has the programme. An old line is still shown the first time after a restart, since nothing is remembered.
+**Not to be put right here.** WKCR's list itself has nothing new for hours at times (1:18 to 5:22 AM on 28 Dec), and its stream may name less than its list: one line from 1:20 to 2:00 AM on 26 Dec, while the list had five. Then the card has the programme. An old line is still shown the first time after a restart, since nothing is remembered. And where Apple does know the one movement a host names a whole work by, the title goes when that movement would be over, or after the usual five minutes: no worse than before, and the price of catching a short song whose title was left up.
 
 ## The words themselves
 
