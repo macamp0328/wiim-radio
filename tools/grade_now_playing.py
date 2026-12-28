@@ -358,7 +358,7 @@ def heard_as(st: Station, titles: List[dict], to: float, shows: List[set]) -> Li
 
 
 def believed_for(st: Station) -> float:
-    """How many seconds a title says what is heard. One up for longer than anything the station plays is an old one: on
+    """How many seconds a title says what is heard. One up for longer is most likely an old one: on
     27 Dec 2026 WYEP's stood on its last song through Folk Alley, which names none, and the card that said "Folk Alley"
     was marked wrong for 40 minutes (#273)."""
     return max(STANDING, (st.trait("longest_piece") or 0) * 60)
@@ -657,7 +657,7 @@ def report(rounds: List[List[dict]], stations: List[Station], site: str) -> str:
             untold.append(f"| {st.name} | {why} | {percent(card['song'], whole)} / {percent(card['show'], whole)} / "
                           f"{percent(card['nothing'], whole)} | {card['songs']} | {spread(card['after_start'])} |")
     still = [f"{name}: {one['stream']['standing'] / 60:.0f} minutes are left out, in which a title stood for longer than "
-             "anything the station plays. Nothing says what was on then." for name, one in found.items() if one["stream"].get("standing")]
+             "one is believed for. Nothing says what was on then." for name, one in found.items() if one["stream"].get("standing")]
     return "\n".join(["Graded against the titles in the stream:", ""] + graded + ([""] + still if still else [])
                      + ["", "Cannot be told this way (what the card did, nothing about what was heard):", ""] + untold
                      + ["", "Where the time goes (minus: before it is heard):", ""] + where_the_time_goes(found))

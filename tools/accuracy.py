@@ -233,7 +233,7 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
     stood = {name: sum(x["seconds"] for x in still[name]) + sum(x.get("standing", 0) for x in songs[name] + kinds["standing"][name])
              for name in songs}
     if any(stood.values()):
-        out += ["", "**Left out:** the time in which a title stood for longer than anything the station plays, since nothing says what was on then, 30 days: "
+        out += ["", "**Left out:** the time in which a title stood for longer than one is believed for, since nothing says what was on then, 30 days: "
                 + ", ".join(f"{name} {seconds / 60:.0f} min" for name, seconds in stood.items() if seconds) + "."]
     out += ["", "**By the station's own time of day,** 30 days:", "",
             "| Station | " + " | ".join(name.capitalize() for name, *_ in PARTS) + " |", "| --- |" + " --- |" * len(PARTS)]
