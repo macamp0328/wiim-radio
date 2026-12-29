@@ -139,8 +139,9 @@ def _lag(seconds: int) -> Seen:
 
 
 def _loudness(lufs: float, samples: int) -> Seen:
-    """The middle level of that many 90 second samples of the stream a web page plays, taken at different times on
-    28 and 29 Dec 2026 (tools/loudness.py; the figures behind it are in docs/station-loudness.md)."""
+    """The middle level of that many samples of the stream a web page plays, taken at different times on 28 and 29
+    Dec 2026, the first of 3 minutes and the others of 6 (tools/loudness.py; the figures behind it are in
+    docs/station-loudness.md)."""
     return Seen(lufs, "2026-12-29", how=f"middle of {samples} samples over 28 and 29 Dec, from one Mac")
 
 
