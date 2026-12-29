@@ -625,3 +625,24 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798527591, "show": "Music Mix", "seconds": 168, "right": 148, "counted": true, "stream": -10, "card": 19}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798525369, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798525362, "seconds": 2386, "right": 2386}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798535748, "show": "", "seconds": 244, "right": 244}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798535997, "show": "", "seconds": 121, "right": 110, "counted": true, "stream": -10, "card": 10, "timed": -15}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798536118, "show": "", "seconds": 181, "right": 170, "counted": true, "stream": -10, "card": 8, "timed": -17}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798536300, "show": "", "seconds": 544, "right": 516, "counted": true, "stream": -10, "card": 26, "timed": 12}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798536844, "show": "", "seconds": 483, "right": 458, "counted": true, "stream": -10, "card": 22, "timed": 9}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798537328, "show": "", "seconds": 605, "right": 584, "counted": true, "stream": -10, "card": 19, "timed": 4}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798537933, "show": "", "seconds": 213, "right": 198, "counted": true, "stream": -10, "card": 13, "timed": -1}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798535756, "seconds": 9.9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798535748, "show": "", "seconds": 116, "right": 116}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798535874, "show": "", "seconds": 180, "right": 166, "counted": true, "stream": -10, "card": 12, "timed": -15}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798536055, "show": "", "seconds": 166, "right": 152, "counted": true, "stream": -10, "card": 12, "timed": -16}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798536221, "show": "", "seconds": 258, "right": 230, "counted": true, "stream": -10, "card": 25, "timed": -3}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798536534, "show": "Urban Alternative Overnights", "seconds": 140, "right": 126, "counted": true, "stream": -10, "card": 12, "timed": -15}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798536675, "show": "", "seconds": 175, "right": 160, "counted": true, "stream": -10, "card": 12, "timed": -6}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798537124, "show": "", "seconds": 188, "right": 164, "counted": true, "stream": -10, "card": 22, "timed": -5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798537313, "show": "", "seconds": 249, "right": 234, "counted": true, "stream": -10, "card": 13, "timed": -14}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798537571, "show": "", "seconds": 186, "right": 168, "counted": true, "stream": -10, "card": 16, "timed": -2}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798537757, "show": "", "seconds": 219, "right": 208, "counted": true, "stream": -10, "card": 9, "timed": -8}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798538037, "show": "Urban Alternative Overnights", "seconds": 109, "right": 98, "counted": true, "stream": -10, "card": 9, "timed": -18}
+{"station": "The Drop 104.7", "kind": "ahead", "at": 1798535756, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798535750, "seconds": 2386, "right": 2386}
