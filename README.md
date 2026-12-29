@@ -369,8 +369,10 @@ How close it can be depends on what the station says:
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 - WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
-  or for the length of the very track it names where that can be looked up. That may be one movement's: then the
-  card goes before the whole work is over.
+  or for the length of the very track it names where that can be looked up. A title that names one part of a
+  numbered work ("BWV 232/Gloria") does not go by that part's length.
+- WFMU's DJs play long pieces, so one stays there too while the stream names it, for its length where that can be
+  looked up, or else 60 minutes at most.
 
 ### The last 10 songs
 
@@ -479,7 +481,7 @@ the address bar.
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
-| `refusals.json` | The sites that have refused the dashboard (Spinitron's "too many requests", say), and when each of its pages was last asked while it is asked less often, so that the restart of an update goes on waiting (not in git). Deleting it and restarting forgets them, and the site is asked at once: leave it alone. |
+| `refusals.json` | The sites that have refused the dashboard (Spinitron's "too many requests", say), and when each of its pages was last asked while it is asked less often, so that the restart of an update goes on waiting (not in git). `dashboard.py --check` and a trial dashboard (one not given `--data-dir`) wait too, and neither writes to it; the check marks what it did not ask `--`, waiting, which is not a failure. Deleting it and restarting forgets them, and the site is asked at once: leave it alone. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
@@ -570,7 +572,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed, except (on WYEP and The Current) a song from the feed that would leave the stream's new title under two minutes. |
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. After the site has refused (too many requests), each page is read every 3 minutes until 6 hours pass with no refusal. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM, WFMU, WKCR | The first seven give a start time but no length, and no match means no progress bar. WFMU and WKCR give neither, so they never show one: there the length only says how long a long piece stays on the card. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start

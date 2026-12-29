@@ -21,6 +21,7 @@ time back to it, with the end of the station's song log.
 
 Standard library only.
 """
+import re
 import statistics
 import threading
 import time
@@ -46,7 +47,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 AHEAD_SONGS = 3          # a feed's lead on the stream is taken from this many of its last songs (1, 3 and 5 did alike)
 AHEAD_KEPT = 60 * 60     # seconds for which that counts: it was 80 s and 150 s within one morning on WYEP
-AHEAD_MOST = 150         # and a song said to come later than this has a wrong time (WYEP named one up to 139 s before)
+AHEAD_MOST = 150         # a start time farther off than this is wrong, and so is a longer lead (WYEP named a song up to 139 s before)
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
@@ -365,7 +366,7 @@ def picked_up(previous: Optional[dict], heard: dict, at: float, log: List[dict])
     return {**(previous or {}), "song": [heard["title"], heard.get("artist")], "since": seen} if seen else previous
 
 
-def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]]) -> Optional[float]:
+def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]], at: float) -> Optional[float]:
     """When the song in `info` reaches the live end, by the feed's start time and by how much later than such a time
     the last songs came. The measured `delay` is in the start time already, and is all there is to go by at first. It
     does not hold through a day: on 28 Dec 2026 WYEP's songs came 80 s after the feed's time at ten in the morning
@@ -376,13 +377,17 @@ def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]])
     if not (_times_known(st) and _is_song(info) and info.get("started")):
         return None
     start = info["started"] - st.trait("starts_behind")         # `started` is when a new listener hears it
+    if start > at + AHEAD_MOST:
+        return None
     ahead = [one for one in sources.get("ahead") or [] if one[0] != start and abs(start - one[0]) < AHEAD_KEPT]
     due = start + (statistics.median(late for _, late in ahead) if ahead else 0)
     feed, stream = sources["feed"], sources["stream"]
     if (between and feed["at"] <= stream["at"] and len(feed["songs"]) > 1 < len(stream["songs"])
             and nowplaying.same_song(feed["songs"][-2], stream["songs"][-2])):
-        sources["ahead"] = [*ahead, [start, sum(between) / 2 - start]][-AHEAD_SONGS:]
-    return due
+        late = sum(between) / 2 - start
+        if late <= AHEAD_MOST:                                  # else the stream stood still for a while
+            sources["ahead"] = [*ahead, [start, late]][-AHEAD_SONGS:]
+    return min(due, at + AHEAD_MOST)
 
 
 def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, looked: Optional[float] = None,
@@ -432,17 +437,17 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
     if between and between[1] - between[0] > WIDEST:
         between = None
     reached = None
-    due = _due(st, info, entry["sources"], between) if stream else None
+    due = _due(st, info, entry["sources"], between, at) if stream else None
     if between:
         reached = sum(between) / 2
     elif (stream and lag != traits.UNKNOWN and stream["on"] and before and _is_song(before) and _is_song(info)
           and nowplaying.same_song(stream["songs"][-1], before) and at - (entry.get("since") or 0) < HELD):
         reached = at - lag + NOT_YET                    # the feed is early: the stream still has the song before
-        if due and due < at + AHEAD_MOST:
+        if due:
             reached = max(reached, due)
     elif (stream and lag != traits.UNKNOWN and due
           and not (stream["songs"] and nowplaying.same_song(stream["songs"][-1], info))):
-        reached = due if at - WIDEST <= due < at + AHEAD_MOST else None
+        reached = due if due >= at - WIDEST else None
     line = {key: value for key, value in (("between", between), ("reached", reached), ("before", before)) if value}
     return {**entry, **({"line": line} if line else {})}
 
@@ -479,20 +484,26 @@ def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
     return at > began + (info.get("duration") or TYPICAL_LENGTH) + SONG_GRACE
 
 
+# A part of a larger work, told by the work's number with the part's name after it: "Mass in B Minor, BWV 232/Gloria".
+A_PART = re.compile(r"\b(?:BWV|BuxWV|HWV|TWV|RV|KV|WoO|(?:K|D|Op)\.) ?\d+\w*\b.*(?::\s|/\s*[^\W\d])", re.IGNORECASE)
+
+
 def is_over(st: Station, entry: dict, at: float) -> bool:
     """`song_is_over` for a station's entry. Where the stream gives no lengths and its pieces may be long
     (the `longest_piece` trait), one stays past the typical length: up to its own length where that was looked up,
     and else for as long as the stream still names it, up to that trait's limit, since a title may be left standing
-    for hours. A looked-up length takes none off before the typical one: it may be another recording's."""
+    for hours. A looked-up length takes none off before the typical one: it may be another recording's. Nor does
+    one movement's take off a work of several (`A_PART`): hosts name the whole by the one it begins with."""
     info, since = entry["info"], entry.get("since")
     if not song_is_over(info, since, at):
         return False
     longest = st.trait("longest_piece")
     if not longest or info.get("started") or not since:
         return True
-    if info.get("duration"):
-        return at > since + max(info["duration"], TYPICAL_LENGTH) + SONG_GRACE
-    return at > since + longest * 60 or at > entry["at"] + STILL_NAMED
+    named = at <= since + longest * 60 and at <= entry["at"] + STILL_NAMED
+    if info.get("duration") and at <= since + max(info["duration"], TYPICAL_LENGTH) + SONG_GRACE:
+        return False
+    return not named or bool(info.get("duration") and not A_PART.search(info["title"]))
 
 
 def after_the_song(on: dict) -> dict:

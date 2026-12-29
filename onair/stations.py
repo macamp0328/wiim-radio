@@ -164,6 +164,9 @@ STATIONS: List[Station] = [
             "https://cdn-profiles.tunein.com/s28808/images/logod.jpg",
             traits={**_look(147, 0.8, "shimmer", 3.6, 40.73, -74.08, "America/New_York", 91.1, own_signal=YES), "starts_behind": _behind(2), "look_lag": _lag(2), "feed_zone": "America/New_York", "timing": "none", "guide": "wfmu",
                     "delay": Seen(NOT_APPLICABLE, ADDED, how="the text in its stream gives no start times"),
+                    # Its DJs play whole sides and long works: "In C" was 47 minutes of unbroken music (28 Dec 2026, #273). While they
+                    # talk its text says so, and in 11 hours no song's title was left standing over talk for more than 5 minutes.
+                    "longest_piece": 60,
                     "stream_text": Seen("song", ADDED, how='also "Your DJ speaks over ..." while the DJ talks'), "stream_text_order": "title-by-artist",
                     "opens_with_advert": _counted()}),
     Station(3, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",

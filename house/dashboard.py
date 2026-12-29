@@ -6,6 +6,9 @@ with buttons that start a preset on every WiiM streamer in the house, in sync.
     python3 dashboard.py --check    print one round of now-playing data and exit
     python3 dashboard.py --trial    isolated local copy on a free port (safe alongside the real one)
 
+Both leave a site alone while the running dashboard is waiting out its refusal, and neither writes its list
+(a trial given a --data-dir goes by that folder's list instead).
+
 The address is http://onair.local for anything on the same Wi-Fi: the name is announced by
 Bonjour while the dashboard runs and follows this computer if its address changes.
 
@@ -1357,20 +1360,27 @@ class Handler(BaseHTTPRequestHandler):
 def check() -> int:
     """One round of lookups, printed as a table: every feed, then every programme schedule.
     Exit code 1 if any of either failed. A logo that will not do is noted after them (logos.py),
-    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)."""
+    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)
+    or a feed or schedule that was not asked while the running dashboard waits out a refusal (`guest.Waiting`)."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     CACHE.snapshot()
     CACHE.wait_for_everyone(90)             # some take turns at a site they share, 10 seconds apart
-    for row in CACHE.snapshot()["stations"]:
+    rows = CACHE.snapshot()["stations"]
+    errors = {health["slot"]: health.get("error", "") for health in CACHE.health()}
+    for row in rows:
         ok = row.get("note") != "Feed unavailable"
-        failures += not ok
+        waiting = guest.waiting(errors.get(row["slot"], ""))       # also where its stream stands in for the feed
+        failures += not (ok or waiting)
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         clock = lambda seconds: f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
         timing = ""
         if row.get("started"):
             timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
-        print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
+        if waiting:
+            text = f"waiting: {waiting}" + (f"   (its stream: {text})" if ok else "")
+        mark = "-- " if waiting else "ok " if ok else "ERR"
+        print(f"{mark} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
     print()
     for line, ok in schedule_lines(GUIDE, time.time()):
         failures += not ok
@@ -1387,13 +1397,17 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     next. Each comes with whether it counts as working: a station with no schedule to read does,
     one whose schedule gave nothing does not, unless the reader said that nobody is on air. A site that
     sent a browser check (`schedule.BotCheck`) is marked "--" and counts as working: that page says
-    nothing of its schedule. A dashboard that gets it still shows the guide as failing."""
+    nothing of its schedule. A dashboard that gets it still shows the guide as failing. So is one that was not
+    asked while the running dashboard waits out a refusal (`guest.Waiting`)."""
     lines = []
     for st, row in zip(guide.stations, guide.health()):
         unseen = schedule.is_bot_check(row["error"])
-        ok = row["state"] in ("ok", "none") or unseen
+        waiting = guest.waiting(row["error"])
+        ok = row["state"] in ("ok", "none") or unseen or bool(waiting)
         if row["state"] == "none":
             text = "no schedule to read"
+        elif waiting:
+            text = "waiting: " + waiting
         elif unseen:
             text = "could not look from here: " + row["error"].partition(": ")[2]
         elif not ok:
@@ -1407,7 +1421,7 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
                 text = "one programme around the clock"
             if then:
                 text += f"   then: {'usually ' if then.get('usual') else ''}{schedule.label(then)}"
-        mark = "-- " if unseen else "ok " if ok else "ERR"
+        mark = "-- " if unseen or waiting else "ok " if ok else "ERR"
         lines.append((f"{mark} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
     return lines
 
@@ -1547,6 +1561,15 @@ def _prepare_trial_config(source: Path, dest: Path) -> None:
     wiim.update_config(dest, lambda _: safe)
 
 
+def _seed_trial_refusals(source: Path, dest: Path) -> None:
+    """Give a trial a copy of the running dashboard's refusals, so that it waits them out too (#525). What it
+    learns goes into the copy, which is thrown away with its folder."""
+    try:
+        dest.write_bytes(source.read_bytes())
+    except OSError:
+        pass                            # none there, or one that cannot be read: the trial knows of none
+
+
 def _configure_paths(folder: Path, backups: bool = True) -> None:
     """Keep the data files in `folder`. A trial keeps `backups` where it was, in the main folder:
     its own folder is thrown away, and a backup of a real streamer's presets must not go with it."""
@@ -1564,6 +1587,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     nowplaying.check_tls()
     args = parse_args(argv)
     if args.check:
+        guest.go_by(REFUSALS_PATH)      # the running dashboard's waits, read and never written
         return check()
 
     trial_tmp = None
@@ -1578,6 +1602,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         trial_tmp = tempfile.TemporaryDirectory(prefix="onair-trial-")
         target_dir = Path(trial_tmp.name)
         _prepare_trial_config(orig_config, target_dir / "config.json")
+        _seed_trial_refusals(REFUSALS_PATH, target_dir / "refusals.json")     # before the path moves
         _configure_paths(target_dir, backups=False)
 
     host = args.host or ("127.0.0.1" if args.trial else "0.0.0.0")

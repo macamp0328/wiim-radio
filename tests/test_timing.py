@@ -106,6 +106,17 @@ class OnTheLine(unittest.TestCase):
         self.assertAlmostEqual(row["live_at"], due + 50, delta=15)
         self.assertLess(row["live_at"], self.at)
 
+    def test_a_song_due_beyond_the_longest_wait_is_still_waited_for(self):
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.songs_named_early(3, late=90)
+        due = self.at + 27 + live.AHEAD_MOST + 15                   # the feed names it in good time, and it comes very late
+        feed = song(4, started=due - 90 + st.trait("starts_behind"), duration=240)
+        for _ in range(4):
+            row = self.look(st, feed, song(3))
+            self.assertEqual(row["before"]["title"], song(3)["title"])
+            self.assertGreater(row["live_at"], due - 30)
+
     def test_a_title_that_was_stuck_and_gives_way_teaches_nothing(self):
         st = named("WYEP")
         for n in (0, 1):
@@ -114,6 +125,21 @@ class OnTheLine(unittest.TestCase):
         for _ in range(5):
             self.look(st, feed, song(9))
         self.look(st, feed, song(2))                                # in the middle of the song
+        self.assertNotIn("ahead", self.entry["sources"])
+
+    def test_a_lead_too_long_to_be_one_is_not_learnt(self):
+        """The stream stood on a song for four minutes and gave way while the feed was still on the next."""
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.look(st, song(1), song(1))
+        began = self.at + 27
+        feed = song(2, started=began + st.trait("starts_behind"), duration=400)
+        for _ in range(9):
+            self.look(st, feed, song(1))
+        self.look(st, feed, song(2))
+        due = self.at + 60
+        row = self.look(st, song(3, started=due + st.trait("starts_behind"), duration=240), song(2))
+        self.assertEqual(row["live_at"], round(due))                # and is not held for four minutes more
         self.assertNotIn("ahead", self.entry["sources"])
 
     def test_what_was_learnt_of_a_feed_is_for_an_hour_and_not_from_a_late_one(self):
