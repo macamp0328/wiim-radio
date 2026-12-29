@@ -491,7 +491,7 @@ so it gives the same answer at any hour. Run it before a pull request that chang
 | --- | --- |
 | `LETTERS CUT` | A box that hides its overflow slices through the letters. It measures the ink, not the line, and also tries `Égjpqy,` in the same place: the next song may have the tails and accents that the sample does not. |
 | `SHORTENED` | Text that does not fit is hidden, and nobody said that was meant (see the marker below). |
-| `SPILLS OUT` | Letters run out of the box they sit on. |
+| `SPILLS OUT` | Letters run out of the box they sit on, or over the wall of the key (its border, not its outer edge) they sit in. |
 | `SMALL PICTURE`, `LARGE PICTURE`, `STRETCHED` | A picture under 85% of its frame both ways, bigger than its frame, or out of shape. Station logos are stood in for by square, wide and tall ones. |
 | `TAP TARGET` | Under 40 by 40 px. |
 | `CONTRAST` | Text under 4.5:1, or 3:1 from 24 px (18.66 px bold). Every colour of a gradient counts. |

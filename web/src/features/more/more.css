@@ -76,7 +76,8 @@
   text-align: center;
 }
 
-/* Its line changes while you look at it, from one line to two and back: the row has the height for two. */
+/* Its line changes while you look at it. One line stays 66 px tall, as it always was; two lines
+   grow the row like any other (.link-row), so the rows below move by the difference (#511). */
 .key.cast-row {
   min-height: 66px;
 }

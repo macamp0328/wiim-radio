@@ -358,7 +358,16 @@
         plate = plate.parentElement;
       }
       if (!plate || plate === document.body) continue;
-      const r = plate.getBoundingClientRect();
+      // Inside the plate's border: letters that run over its wall are out, though they may stay
+      // inside its outer edge (the Screensaver row's title, #511).
+      const outer = plate.getBoundingClientRect();
+      const walls = cs(plate);
+      const r = {
+        left: outer.left + px(walls.borderLeftWidth),
+        right: outer.right - px(walls.borderRightWidth),
+        top: outer.top + px(walls.borderTopWidth),
+        bottom: outer.bottom - px(walls.borderBottomWidth),
+      };
       const { rect } = line;
       if (
         rect.right <= r.right &&
