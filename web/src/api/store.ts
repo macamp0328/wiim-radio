@@ -33,7 +33,7 @@ import {
   onAKey,
   withLocal,
 } from './local/pick';
-import { volumeFor } from './loudness';
+import { onEvenedChange, volumeFor } from './loudness';
 import type { StoreSeed } from './sample';
 import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayload } from './share';
 import { hostedBuild, siteAddress } from './site';
@@ -1055,7 +1055,13 @@ export function createStore(options: StoreOptions): Store {
 
   /** A station's stream on this phone's speaker, at its own volume (`loudness.ts`). */
   const sound = ({ url, loudness }: Pick<Station, 'url' | 'loudness'>): Promise<void> =>
-    audio.play(url, volumeFor(loudness, snapshot.publicSite));
+    audio.play(url, volumeFor(loudness));
+
+  // The switch turned while a station is in hand: heard at once, on the stream as it runs.
+  const unfollow = onEvenedChange(() => {
+    const held = state.now?.stations.find((s) => s.slot === state.phone.slot);
+    if (held) audio.setVolume?.(volumeFor(held.loudness));
+  });
 
   /** Join the live stream of the station this phone holds. */
   async function connect(): Promise<void> {
@@ -1484,6 +1490,7 @@ export function createStore(options: StoreOptions): Store {
       casting?.close();
       back.close();
       unlisten();
+      unfollow();
       listeners.clear();
     },
   };

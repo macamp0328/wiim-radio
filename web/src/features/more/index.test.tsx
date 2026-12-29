@@ -1,14 +1,17 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createClient,
   createSampleAudio,
   createSampleStore,
   createStore,
+  forgetEvened,
+  isEvened,
   OnAirProvider,
   OnAirSample,
   SAMPLE_SET_NAMES,
   sampleSet,
+  VOLUME_READ_MS,
   type YouTubeStatus,
 } from '../../api';
 import { Shell } from '../../shell/Shell';
@@ -262,5 +265,66 @@ describe('the More key', () => {
     within(more).getByRole('link', { name: 'Back to the deck' }).click();
     await waitFor(() => expect(screen.queryByRole('region', { name: 'More' })).toBeNull());
     store.destroy();
+  });
+});
+
+describe('the switch for evening the stations out (#247)', () => {
+  const row = () => screen.queryByRole('button', { name: /^Even out loud stations/ });
+  /** More as it stands once the browser has said whether it keeps a volume. */
+  const open = async (set: Parameters<typeof sampleSet>[0]) => {
+    showOn(set);
+    await act(() => vi.advanceTimersByTimeAsync(VOLUME_READ_MS));
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    forgetEvened();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    forgetEvened();
+  });
+
+  it('is off to begin with, goes down when tapped and is kept', async () => {
+    await open('hosted');
+    expect(row()).toHaveAttribute('aria-pressed', 'false');
+    expect(row()).toHaveTextContent('Off');
+    fireEvent.click(row() as HTMLElement);
+    expect(row()).toHaveAttribute('aria-pressed', 'true');
+    expect(row()).toHaveTextContent('On: loud ones play softer');
+    expect(isEvened()).toBe(true);
+    cleanup();
+    forgetEvened(); // a reload
+    await open('hosted');
+    expect(row()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is not on the Mac’s page, where the streamers do the playing', async () => {
+    await open('house');
+    expect(row()).toBeNull();
+  });
+
+  it('is not there where the browser ignores a page’s volume, as on an iPhone', async () => {
+    // Reads back as set at first, and full a moment later.
+    vi.stubGlobal(
+      'Audio',
+      class {
+        private set = 1;
+        get volume() {
+          return this.set;
+        }
+        set volume(next: number) {
+          this.set = next;
+          setTimeout(() => {
+            this.set = 1;
+          }, 7);
+        }
+      },
+    );
+    await open('hosted');
+    expect(row()).toBeNull();
+    // The rows around it are there all the same.
+    expect(screen.getByRole('button', { name: /^Button sounds/ })).toBeInTheDocument();
   });
 });

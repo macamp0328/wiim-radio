@@ -15,19 +15,22 @@ figures to even the stations out partway: "What was chosen", below.
 
 ## What was chosen
 
-**Even the stations out partway** (Miles, 29 Dec 2026). A station louder than **-18 LUFS** is turned down to it
-by one fixed step, from its middle level. Nothing is turned up, so WKCR and WFMU play as they are, a little under
-the rest (3.4 and 2.3 dB). A station with no figure plays as it is, too.
+**Even the stations out partway** (Miles, 29 Dec 2026), with a switch in the More menu ("lets make it a toggle
+in the more menu"). With it on, a station louder than **-18 LUFS** is turned down to it by one fixed step, from
+its middle level. Nothing is turned up, so WKCR and WFMU play as they are, a little under the rest (3.4 and 2.3
+dB). A station with no figure plays as it is, too.
 
-- **Only the page's own player**, on the device it is open on, by the audio element's volume. The sound is not
-  re-encoded or resampled, no stream address changes, and nothing changes on the WiiMs.
-- **Kept off the public site** until Miles has listened and says so: the switch is `web/src/api/evened.ts`.
-  The target is `TARGET_LUFS` in `web/src/api/loudness.ts`.
-- **The Mac's page plays nothing on the device** (its keys play on the WiiMs), so as built no page anywhere
-  sounds different yet.
-- **An iPhone ignores it**: there a page cannot set the volume.
+- **More, "Even out loud stations"**, on a page that plays on the device it is open on, so the public site. **Off
+  until someone turns it on**, and the device remembers. Turned while a station plays, it is heard at once.
+- By the audio element's volume. The sound is not re-encoded or resampled, no stream address changes, and nothing
+  changes on the WiiMs.
+- **The Mac's page has no switch:** its keys play on the WiiMs.
+- **No switch on an iPhone**, or wherever a page cannot set the volume. It is asked of the browser, not guessed
+  from its name: a volume is set and read back half a second later. Reading at once would not do: in the iOS
+  Simulator (iOS 27.3, 29 Dec 2026) it read back as set and was full again a few milliseconds later.
 - **A cast to a TV is not evened out.** The TV's page has a player of its own.
-- Each station's figure is its `loudness` trait in `onair/stations.py`.
+- The target (`TARGET_LUFS`) and whether it starts on (`EVENED_BY_DEFAULT`) are in `web/src/api/loudness.ts`.
+  Each station's figure is its `loudness` trait in `onair/stations.py`.
 
 | Station | Middle level | Turned down by | Volume it plays at |
 | --- | --- | --- | --- |

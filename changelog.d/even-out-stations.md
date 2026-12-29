@@ -1,3 +1,3 @@
-# Ready to even out loud stations
+# Even out loud stations
 
-- Changed: the page can now turn a loud station down on the device it plays on, so that changing station jumps less (#247). It is switched off for now, so nothing sounds different.
+- New: More on the public site has a switch, "Even out loud stations". Turned on, louder stations play softer, so changing station jumps less. It is off until you turn it on. Not on iPhones, which do not let a page set the volume (#247).

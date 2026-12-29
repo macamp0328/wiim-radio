@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { type Device, leaderOf, needsLook, stateOf, useOnAir } from '../../api';
+import { useEffect, useId } from 'react';
+import { askVolume, type Device, leaderOf, needsLook, stateOf, useOnAir } from '../../api';
 import { useHashRoute } from '../../shell/useHashRoute';
 import {
   HeartIcon,
@@ -17,6 +17,7 @@ import { KnobIcon } from '../knobs/icons';
 import { knobsShown } from '../knobs/shown';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import { CastRow } from './CastRow';
+import { EvenRow } from './EvenRow';
 import './more.css';
 import { SoundsRow } from './SoundsRow';
 import { savedLine, streamersLine } from './words';
@@ -95,6 +96,8 @@ export default function More() {
       />
       <SizeRow />
       <SoundsRow />
+      {/* Only where the station plays on this device: in the house the streamers play. */}
+      {publicSite ? <EvenRow /> : null}
       <FiguresRow />
       {publicSite ? (
         <LinkRow
@@ -134,6 +137,8 @@ export default function More() {
 export function MoreKey() {
   const { publicSite } = useOnAir();
   const open = useHashRoute().name === 'more';
+  // Asked while the page loads, so that More opens with its rows where they will stay.
+  useEffect(askVolume, []);
   const behind = publicSite ? 'the screensaver and status' : 'the screensaver and saved songs';
   return (
     <KeyLink

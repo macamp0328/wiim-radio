@@ -11,6 +11,11 @@ export interface PhoneAudio {
    */
   play(url: string, volume?: number): Promise<void>;
   /**
+   * Change the volume of the stream in hand, without asking for it again. The TV's speaker has no
+   * such thing.
+   */
+  setVolume?(volume: number): void;
+  /**
    * Play silence while a dropped stream is got back. Starting a stream again empties the browser's
    * player for a moment; with nothing playing Chrome takes the player off the lock screen, Android
    * then cuts a locked browser off the network, and no later try can reach the station. The stream
@@ -122,6 +127,9 @@ export function createBrowserAudio(): PhoneAudio {
       asked = performance.now();
       return audio.play();
     },
+    setVolume(volume) {
+      if (element) element.volume = volume;
+    },
     bridge() {
       if (bridging) return;
       bridging = true;
@@ -157,7 +165,7 @@ export function createBrowserAudio(): PhoneAudio {
 export interface SampleAudio extends PhoneAudio {
   /** What was asked of the pretend speaker, as "play <url>" and "stop". */
   readonly log: string[];
-  /** The volume asked for with each "play", in order. */
+  /** The volume asked for with each "play", and each change to it, in order. */
   readonly volumes: number[];
   /** Make the pretend speaker raise an event, like a stream that drops. */
   emit(event: AudioEvent): void;
@@ -186,6 +194,9 @@ export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } 
       volumes.push(volume);
       if (options.start === 'fail') throw new DOMException('not allowed', 'NotAllowedError');
       if (options.start !== 'hold') queueMicrotask(() => emit('playing'));
+    },
+    setVolume(volume) {
+      volumes.push(volume);
     },
     bridge() {
       log.push('bridge');

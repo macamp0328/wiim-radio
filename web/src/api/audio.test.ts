@@ -109,4 +109,15 @@ describe('the volume of the stream', () => {
     const [stream] = Speaker.made as [Speaker];
     expect(stream.asked).toEqual([0.4, 1]);
   });
+
+  it('changes on the stream as it runs, with nothing asked for again', async () => {
+    const audio = createBrowserAudio();
+    audio.setVolume?.(0.4); // nothing in hand: nothing is made
+    expect(Speaker.made).toHaveLength(0);
+    await audio.play('https://example.test/loud');
+    audio.setVolume?.(0.4);
+    const [stream] = Speaker.made as [Speaker];
+    expect(stream.volume).toBe(0.4);
+    expect(stream.asked).toEqual([1]);
+  });
 });
