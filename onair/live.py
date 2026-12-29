@@ -530,7 +530,7 @@ def health_row(st: Station, entry: Optional[dict], h: Optional[dict]) -> dict:
     `good` is when it last answered and `heard` when it last named a song or programme. `said` is
     the station's last real answer, and empty when there is none: never the card's own stand-in."""
     info = entry.get("heard", entry["info"]) if entry and entry["at"] else {}
-    if not h:
+    if not h or not (h.get("good") or h["failing_since"]):    # not asked yet, or every look so far was passed up
         state = "waiting"
     elif h["failing_since"]:
         state = "stale" if entry and entry["stale"] else "failing"

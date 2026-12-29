@@ -111,7 +111,8 @@ The front is a deck, like a portable radio:
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
   rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
-  finger put down to stop a turning dial only stops it, however long it stays. This phone or
+  finger put down to stop a turning dial only stops it, however long it stays, and so does one put
+  down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -131,7 +132,7 @@ the song, a clock and the country over the whole screen, each station's face on 
 from (a few of the East on pins at sea); tap a face to tune, and
 any other touch goes back. It keeps the screen awake while something plays, and for ten minutes after it stops;
 then the screen may go dark as usual. When the song has a cover, the cover takes the map's place for
-its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by, two or three at a time: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
@@ -478,6 +479,7 @@ the address bar.
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
 | `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
+| `refusals.json` | The sites that have refused the dashboard (Spinitron's "too many requests", say), and when each of its pages was last asked while it is asked less often, so that the restart of an update goes on waiting (not in git). Deleting it and restarting forgets them, and the site is asked at once: leave it alone. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |

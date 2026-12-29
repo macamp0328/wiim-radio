@@ -9,6 +9,7 @@ import { cellAt, turnTo, watchDial } from './dial';
 import './keys.css';
 import { StationKey } from './StationKey';
 import { type KeySize, useKeySize } from './size';
+import { noteScroll } from './tray';
 
 export { SizeRow } from './SizeRow';
 
@@ -82,7 +83,8 @@ export default function Keys({ size }: { size?: KeySize }) {
   const gridRef = useCallback((el: HTMLUListElement | null) => {
     grid.current = el;
     if (!el) return;
-    const see = () => {
+    const see = (event: Event) => {
+      noteScroll(el, event.timeStamp);
       seen.current = cellAt(el);
     };
     el.addEventListener('scroll', see, { passive: true });

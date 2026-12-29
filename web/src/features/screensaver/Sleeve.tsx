@@ -37,7 +37,7 @@ const AIMED_MS = 1_000;
 /** With nothing that moves the other is there at once: the time it takes to see that. */
 const STILL_MS = 400;
 /** The cover on its way back into the sky (`saver-set`). */
-const GO_MS = 1_100;
+export const GO_MS = 1_100;
 
 export interface Turns {
   /** The cover is in front, and the map is away. */

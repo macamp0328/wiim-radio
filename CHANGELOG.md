@@ -11,6 +11,43 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v223 (28 Dec 2026): The Mac remembers that Spinitron refused it
+
+- Fixed: the Mac's dashboard forgot Spinitron's "too many requests" each time an update restarted it, and asked
+  at the full pace again at once. It now keeps that in a small file, `refusals.json`, so a restart keeps the
+  wait and the slower pace (#524). Just after a restart in the slower pace, KXLU, WMSE and KALX may show no
+  song for up to 3 minutes, until their pages are due.
+
+## v222 (28 Dec 2026): Quieter motion in the background
+
+- Changed: on the screensaver and the TV two or three small leaves drift by, in a soft shade of the station's own colour, where there were about fifteen with dark outlines. Snow, petals, dust and fireflies are as few and as soft; the snow stays white.
+- Changed: one small thing happens at a time. On the screensaver a note leaves the singing face, a ring spreads from its city, your dot glows as if it had heard it, and then it is quiet for a moment. The signal map has the ring and the dot. The sunburst and the line to your dot move much more slowly.
+- Changed: the ON AIR light's pulse and the playing key's lamp are slower and fainter.
+
+## v221 (28 Dec 2026): A cast no longer stutters on some local stations
+
+- Fixed: casting a local station that comes through StreamTheWorld to a newer TV made it drop out again and again, or stay silent for 12 seconds. The TV now gets the whole stream on one line, as it does for other stations (#495).
+
+## v220 (28 Dec 2026): The public site's build is tried before a merge
+
+- Changed: the checks now build the public site's page too, into a throwaway folder, so a change that would only have failed while the site was being put up fails on the pull request instead (#500).
+
+## v219 (28 Dec 2026): Stopping the scrolling keys only stops them
+
+- Fixed: a finger put down to stop the station keys while they scroll no longer counts as a hold or
+  a tap, so it cannot open Last 10 or change the station (#506). This covers small keys, and the
+  plain list under "reduce motion". Holding a still key opens Last 10 as before.
+
+## v218 (28 Dec 2026): The status screen says when a site refused us
+
+- Changed: where a feed says a site refused us, it now also says when that was ("14 min ago"), not only how
+  long is left, so that an old refusal does not look like it was caused by an update (#496).
+
+## v217 (28 Dec 2026): WYEP's songs no longer turn over a minute early
+
+- Fixed: during WYEP's live shows its own song list runs one to three minutes ahead of the sound, more and more as the day goes on, and the card named the next song too soon. The card now learns how far ahead the list is from its last three songs (#273).
+- Fixed: after a restart, an old title from WKCR's stream kept taking turns with a long piece on the card. It now shows once at most (#273).
+
 ## v216 (28 Dec 2026): Two knobs round the back
 
 - New: on the Mac's page, More opens "Round the back". Turn two knobs (a cup of tea to a boilermaker, a tune you know to

@@ -12,7 +12,7 @@
 // The check checks itself: scenes with a fault put into the page have to find it.
 // Exit 1 is a fault. Exit 2 is no fault found, but the machine was too slow to take every scene.
 import { fileURLToPath } from 'node:url';
-import { same, startLive, wait } from './design-check/live.mjs';
+import { same, startLive, TooSlow, wait } from './design-check/live.mjs';
 
 const web = process.env.MOTION_WEB ?? fileURLToPath(new URL('..', import.meta.url));
 const words = process.argv.slice(2).filter((word) => !word.startsWith('--'));
@@ -292,15 +292,29 @@ const SCENES = {
 
   'a cover tapped again before it has left the box stays in it': async (size) => {
     const tab = await withCover(size);
-    await tab.evaluate(`(() => {
+    // The picture is held until the second tap is made, and both are made in the page, a frame or two
+    // apart: the page gives up on a picture after 250 ms (PAINT_MS in Tape.tsx), and this script's
+    // own waits can run later than that (#504).
+    const apart = await tab.evaluate(`(async () => {
       window.__up = 0;
+      let paint;
+      const held = new Promise((r) => { paint = r; });
       const decode = HTMLImageElement.prototype.decode;
-      HTMLImageElement.prototype.decode = function () { return new Promise((r) => setTimeout(r, 150)).then(() => decode.call(this)); };
+      HTMLImageElement.prototype.decode = function () { return held.then(() => decode.call(this)); };
       (function read() { if (document.querySelector('.taped[data-lifted]')) window.__up++; requestAnimationFrame(read); })();
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const tap = () => document.querySelector('button.strip-tap').click();
+      const first = performance.now();
+      tap();
+      await frame();
+      await frame();
+      tap();
+      const apart = performance.now() - first;
+      paint();
+      return apart;
     })()`);
-    await click(tab, 'button.strip-tap');
-    await wait(50);
-    await click(tab, 'button.strip-tap');
+    if (apart > 200)
+      throw new TooSlow(`the second tap came ${Math.round(apart)} ms after the first`);
     await wait(700);
     same(!(await tab.evaluate(`document.querySelector('.taped')`)), 'it is still up');
     same(!(await tab.evaluate('window.__up')), 'it flew up all the same');
@@ -535,9 +549,7 @@ const SCENES = {
     },
   ),
 
-  'a cover sent back while it rises turns round, and the notes wait for their face': async (
-    size,
-  ) => {
+  'a cover sent back while it rises turns round, and the note waits for its face': async (size) => {
     const tab = await saver(size, { init: `${SPEAKER};${SOON}` }, withCover);
     await until(
       tab,
@@ -549,18 +561,27 @@ const SCENES = {
     await watch(tab, '.saver-sleeve');
     await tab.evaluate(`(() => {
       window.__early = 0;
+      // Held in the middle of its turn (one in 12 s), so that only its waiting can keep it away.
+      const [song] = document.querySelector('.saver-note').getAnimations();
+      song.pause();
+      song.currentTime = 1000;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
       (function read() {
         const face = document.querySelector('.saver-spot[data-state="playing"]');
         const scale = Number(getComputedStyle(face).scale === 'none' ? 1 : getComputedStyle(face).scale.split(' ')[0]);
-        for (const n of document.querySelectorAll('.saver-note'))
-          if (scale < 0.5) window.__early = Math.max(window.__early, Number(getComputedStyle(n).opacity));
+        const note = getComputedStyle(document.querySelector('.saver-note'));
+        if (scale < 0.5 && note.visibility === 'visible') window.__early = Math.max(window.__early, Number(note.opacity));
         requestAnimationFrame(read);
       })();
     })()`);
     await wait(1500);
     clean(await frames(tab), 'the cover', '.saver-sleeve');
     same(!(await tab.evaluate('window.__early')), 'a note sang before its face was back');
+    await until(
+      tab,
+      'the note to be back',
+      `(() => { const n = getComputedStyle(document.querySelector('.saver-note')); return n.visibility === 'visible' && Number(n.opacity) > 0.2; })()`,
+    );
   },
 
   'at night a cover sent back takes the shadow of the moon along': async (size) => {
@@ -686,7 +707,7 @@ const SCENES = {
     const tab = await saver(size);
     await tab.evaluate(`(() => {
       const sun = document.querySelector('.saver-sun');
-      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 30_000; // a quarter round
+      sun.getAnimations().find((a) => a.animationName === 'saver-spin').currentTime = 150_000; // a quarter round
       window.__sun = [];
       (function read() {
         const { opacity, rotate } = getComputedStyle(sun);
