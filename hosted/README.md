@@ -469,7 +469,8 @@ elsewhere in the same Google Cloud project shares that quota.
 
 **A match is kept 30 days** (YouTube's developer policies). Of YouTube's answer only the video's id is
 kept, and one older than that is asked about by the id before it is sent on: 1 unit, no search. A
-video that is gone is searched for again, within the 60. When YouTube cannot be asked (it does not
+video that is gone is searched for again, within the 60, and only for a song the station named has
+played: for any other there is no link. When YouTube cannot be asked (it does not
 answer, or there is no `YouTubeApiKey`), the old link is not sent: the page shares the song's name,
 the station and the site's address. A match younger than 30 days is sent even with no key; an older
 one gets "Song links are not set up".

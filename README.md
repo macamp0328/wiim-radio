@@ -331,8 +331,9 @@ station's last 10 songs has both too, and **More**, then **Saved songs**, opens 
   while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
   Each song in the saved list says whether it is in the playlist yet.
   YouTube lets what it told an app be kept for 30 days, so a saved song's link older than that is
-  checked with YouTube when the list is opened (and a video that has gone is looked for again). While
-  YouTube cannot be asked, that song shows without its link.
+  checked with YouTube when the list is opened. A video that has gone is looked for again, and the
+  song waits to be added to the playlist with the new one. While YouTube cannot be asked, that song
+  shows without its link.
 - **Share** sends a message naming the song, artist, station and direct YouTube video link.
   On the public site a phone opens its own Share sheet; elsewhere it copies the message to the
   clipboard (or, if the browser will not, opens a pre-selected copy box). If no confident match is found it says so instead of sending a wrong song.

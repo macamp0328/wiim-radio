@@ -245,12 +245,12 @@ class Api:
         played = self._played(station, key)
         if played:                          # the log's own spelling, not the caller's
             title, artist = played.get("title", ""), played.get("artist", "")
-        # an unplayed song gets only a kept answer that is sure: any other could be searched for again
+        # an unplayed song gets only a kept answer that is sure, and no search even if its video is gone
         elif not ((self.store.videos.get(key) or {}).get("result") or {}).get("confident"):
             return 200, {"ok": False, "uncertain": True,
                          "error": "Only a song a station has played lately can be shared"}
         try:
-            return 200, youtube.share_answer(self.yt, station, title, artist)
+            return 200, youtube.share_answer(self.yt, station, title, artist, search=bool(played))
         except youtube.YouTubeError as e:
             if e.code == "not_configured":
                 return 200, {"ok": False, "needs_setup": True, "error": "Song links are not set up on this site yet"}

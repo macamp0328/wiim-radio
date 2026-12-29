@@ -323,6 +323,17 @@ class Share(Base):
         self.assertEqual(self.store.videos.get(key), {"found": True, "cached_at": NOW, "result": kept})
         self.assertEqual(self.store.take("search", "today", 1), True)
 
+    def test_a_gone_video_of_a_song_the_station_has_not_played_is_not_searched_for(self):
+        key = api.normalize_song_key("Old Song", "Someone")
+        self.store.videos.put(key, {"found": True, "cached_at": NOW - youtube.KEPT_SECONDS,
+                                    "result": {"video_id": "gone", "url": "u", "confident": True}})
+        self.youtube.says = (200, {"items": []})
+        with mock.patch.object(youtube.time, "time", lambda: self.now):
+            for _ in range(2):
+                answer = self.share("Old Song", "Someone")[1]
+                self.assertEqual((answer["ok"], answer["uncertain"]), (False, True))
+        self.assertEqual([urllib.parse.urlparse(url).path.rsplit("/", 1)[1] for url in self.youtube.asked], ["videos"])
+
     def test_an_old_match_is_not_sent_without_a_key_to_ask_about_it(self):
         self.store.videos.put(api.normalize_song_key("Puppet", "SAULT"), {
             "found": True, "cached_at": NOW - youtube.KEPT_SECONDS,

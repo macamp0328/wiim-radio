@@ -381,7 +381,8 @@ class YouTubeClientTests(unittest.TestCase):
     def _saved_before(self, title, video_id, **more):
         """A saved song as saved.jsonl held it before #529: no `matched_at` unless given."""
         entry, _ = self.store.record("KEXP", title, "SAULT", video_id=video_id, url=youtube.video_url(video_id),
-                                     music_url=youtube.music_video_url(video_id), playlist_status="added", **more)
+                                     music_url=youtube.music_video_url(video_id), playlist_status="added",
+                                     playlist_item_id=f"pli-{video_id}", **more)
         return entry
 
     def test_saved_links_older_than_30_days_are_asked_about_together(self):
@@ -395,9 +396,30 @@ class YouTubeClientTests(unittest.TestCase):
         self.assertEqual([entries[t]["video_id"] for t in ("One", "Two", "Three")], ["v1", "new2", "v3"])
         self.assertEqual(self._asked(opener), ["videos", "search"])
         self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlparse(opener.calls[0]["url"]).query)["id"], ["gone,v1"])
+        self.assertEqual([entries[t]["playlist_status"] for t in ("One", "Two", "Three")], ["added", "pending", "added"])
+        self.assertEqual(entries["Two"]["playlist_item_id"], "")
+        self.assertEqual([e["title"] for e in self.store.pending()], ["Two"])       # for sync to add
         client.saved_entries(self.store)
         self.assertEqual(len(opener.calls), 2)                      # all fresh now
         self.assertEqual(self.store.find("Two", "SAULT")["music_url"], youtube.music_video_url("new2"))
+
+    def test_a_saved_video_that_is_gone_is_not_said_to_be_in_the_playlist(self):
+        self._connected_config()
+        self._saved_before("Puppet", "gone")
+
+        def no_search(req, timeout):
+            if "/search?" in req.full_url:
+                return json_resp({"error": {"errors": [{"reason": "quotaExceeded"}]}}, status=403)
+            return json_resp({"items": []})
+
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=no_search)
+        (entry,) = client.saved_entries(self.store)
+        self.assertEqual((entry["playlist_status"], entry["playlist_item_id"], entry["video_id"]), ("pending", "", ""))
+        self.assertEqual(self.store.find("Puppet", "SAULT")["video_id"], "gone")    # asked about again next time
+
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos())
+        (entry,) = client.saved_entries(self.store)
+        self.assertEqual((entry["playlist_status"], entry["video_id"]), ("no_match", ""))
 
     def test_an_old_saved_link_is_left_out_when_youtube_cannot_be_asked(self):
         self._write_config({})

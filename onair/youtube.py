@@ -99,10 +99,11 @@ def format_share_message(station: str, title: str, artist: str, link: str) -> st
     return f'I just heard "{title}" on the radio ({station}), and you should give it a listen:  {link}'
 
 
-def share_answer(yt: "YouTubeClient", station: str, title: str, artist: str) -> dict:
+def share_answer(yt: "YouTubeClient", station: str, title: str, artist: str, search: bool = True) -> dict:
     """What /api/share says about one song: its link and a message to send, or that no confident
-    match was found. Raises YouTubeError when the search cannot be made."""
-    match = yt.find_video(artist, title)
+    match was found. Raises YouTubeError when YouTube has to be asked and cannot be. With `search`
+    False only a kept match can give the link."""
+    match = yt.find_video(artist, title, search=search)
     if not match or not match.get("confident"):
         return {"ok": False, "uncertain": True, "error": "Could not find a confident YouTube match for that song"}
     link = match.get("url") or match.get("music_url") or ""
@@ -721,11 +722,12 @@ class YouTubeClient:
         """A video YouTube no longer has: nothing of it is kept, and the song may be searched for again."""
         self.cache.put(key, {"found": False, "cached_at": 0})
 
-    def find_video(self, artist: str, title: str) -> Optional[dict]:
+    def find_video(self, artist: str, title: str, search: bool = True) -> Optional[dict]:
         """The video for a song, from the cache or a search, or None when YouTube has nothing like it.
         `checked_at` says when YouTube last answered for it, never as long as KEPT_SECONDS ago: an
         older sure match is asked about by its id first, and searched for again only if the video is
-        gone. Raises YouTubeError when YouTube has to be asked and cannot be."""
+        gone. With `search` False no search is made, and None is the answer where one would be.
+        Raises YouTubeError when YouTube has to be asked and cannot be."""
         key = normalize_song_key(title, artist)
         now = time.time()
         cached = self.cache.get(key)
@@ -745,6 +747,8 @@ class YouTubeClient:
             elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
                 return None
 
+        if not search:
+            return None
         connected, api_key = self._signed_in_or_key()
 
         if self._may_search and not self._may_search():
@@ -1035,9 +1039,10 @@ class YouTubeClient:
 
     def saved_entries(self, store: SavedSongs) -> List[dict]:
         """The saved songs, newest first, with no link older than KEPT_SECONDS. The old ids are asked
-        about together. A video that is gone is searched for again, and a link that cannot be asked
-        about is left out of this answer (its id stays on file, to be asked another time). Never
-        raises YouTubeError."""
+        about together. A video that is gone is searched for again, and its song is no longer said to
+        be in the playlist: it waits to be added with the new one. A link that cannot be asked about is
+        left out of this answer (its id stays on file, to be asked another time). Never raises
+        YouTubeError."""
         entries = store.entries()
         due = [e for e in entries if e.get("video_id") and _older_than_kept(e.get("matched_at"))]
         if not due:
@@ -1053,6 +1058,12 @@ class YouTubeClient:
             if entry["video_id"] in there:
                 entry.update(store.update(entry["id"], matched_at=int(time.time())) or {})
                 continue
+            # The video in the playlist went with it. Said before searching, so that it is said even
+            # when no search can be made.
+            waiting = {"playlist_item_id": ""}
+            if entry.get("playlist_status") == "added":
+                waiting["playlist_status"] = "pending"
+            entry.update(store.update(entry["id"], **waiting) or {})
             artist, title = entry.get("artist", ""), entry.get("title", "")
             self._forget_video(normalize_song_key(title, artist), entry["video_id"])
             try:
@@ -1061,7 +1072,8 @@ class YouTubeClient:
                 entry.update(unlinked)
                 continue
             found = {"video_id": match["video_id"], "url": match["url"], "music_url": match["music_url"],
-                     "matched_at": match.get("checked_at", 0)} if match else {**unlinked, "matched_at": 0}
+                     "matched_at": match.get("checked_at", 0)} if match else {
+                         **unlinked, "matched_at": 0, "playlist_status": "no_match", "error": ""}
             entry.update(store.update(entry["id"], **found) or {})
         return entries
 
