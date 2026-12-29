@@ -684,3 +684,13 @@
 {"station": "WYEP 91.3", "kind": "song", "at": 1798570438, "show": "Kyle Smith", "seconds": 157, "right": 148, "counted": true, "stream": -32, "source": 98, "gap": -53, "card": 8, "timed": -23}
 {"station": "WYEP 91.3", "kind": "ahead", "at": 1798568205, "seconds": 32.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798568198, "seconds": 2386, "right": 2386}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798578780, "show": "Afternoon Jazz", "seconds": 71, "right": 0}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798578852, "show": "Afternoon Jazz", "seconds": 389, "right": 370, "counted": true, "stream": -4, "card": 17, "timed": 2}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798579242, "show": "Afternoon Jazz", "seconds": 350, "right": 322, "counted": true, "stream": -4, "card": 27, "timed": 2}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798579593, "show": "Afternoon Jazz", "seconds": 299, "right": 262, "counted": true, "stream": -4, "card": 36, "timed": 11}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798579893, "show": "Afternoon Jazz", "seconds": 428, "right": 390, "counted": true, "stream": -4, "card": 36, "timed": 11}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798580322, "show": "Afternoon Jazz", "seconds": 286, "right": 256, "counted": true, "stream": -4, "card": 27, "timed": 2}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798580608, "show": "Afternoon Jazz", "seconds": 533, "right": 490, "counted": true, "stream": -4, "card": 41, "timed": 16}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798581142, "show": "Afternoon Jazz", "seconds": 37, "right": 28}
+{"station": "WNCU 90.7", "kind": "ahead", "at": 1798578788, "seconds": 3.9}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798578779, "seconds": 2389, "right": 2389}
