@@ -316,7 +316,7 @@ A replay is kinder than life: it sees the feed once a minute, so the card before
 
 With the title stuck the gain is in the first hour, for which what was learnt counts; after that only the measured `delay` is left.
 
-**It must not learn from a mistake.** Nothing was learnt from the false songs of 25 Dec, nor on the afternoon of 24 Dec when the title was stuck; there the card differs from before for 1.4% of the time, one song just after a start. The Current, the other station this can touch, had its gap where it was measured: 93% before and after over two hours on 28 Dec, and within half a point in three recordings of 24 Dec.
+**It must not learn from a mistake.** A stream that stands still for some minutes and gives way while the feed is still on the next song would teach a lead that is none, so one above 150 s is not learnt. Nothing was learnt from the false songs of 25 Dec, nor on the afternoon of 24 Dec when the title was stuck; there the card differs from before for 1.4% of the time, one song just after a start. The Current, the other station this can touch, had its gap where it was measured: 93% before and after over two hours on 28 Dec, and within half a point in three recordings of 24 Dec.
 
 **Live since v217** (28 Dec, 1:47 PM). The two times of day are not the same shows, so this is a sign and no proof:
 

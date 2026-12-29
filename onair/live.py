@@ -47,7 +47,7 @@ NOT_YET = 8              # a song the stream has not come to is taken to be this
 HELD = 90                # and is waited for this long at most: a stream may be stuck
 AHEAD_SONGS = 3          # a feed's lead on the stream is taken from this many of its last songs (1, 3 and 5 did alike)
 AHEAD_KEPT = 60 * 60     # seconds for which that counts: it was 80 s and 150 s within one morning on WYEP
-AHEAD_MOST = 150         # a start time farther off than this is wrong, and no song is waited for longer (WYEP: up to 139 s)
+AHEAD_MOST = 150         # a start time farther off than this is wrong, and so is a longer lead (WYEP named a song up to 139 s before)
 FARTHEST = 90            # the farthest behind the live end a listener is taken to be (web/src/api/behind.ts)
 UNDER_WAY = 30           # seconds from either end of a song by its feed's times within which it may not be the one on
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
@@ -384,7 +384,9 @@ def _due(st: Station, info: dict, sources: dict, between: Optional[List[float]],
     feed, stream = sources["feed"], sources["stream"]
     if (between and feed["at"] <= stream["at"] and len(feed["songs"]) > 1 < len(stream["songs"])
             and nowplaying.same_song(feed["songs"][-2], stream["songs"][-2])):
-        sources["ahead"] = [*ahead, [start, sum(between) / 2 - start]][-AHEAD_SONGS:]
+        late = sum(between) / 2 - start
+        if late <= AHEAD_MOST:                                  # else the stream stood still for a while
+            sources["ahead"] = [*ahead, [start, late]][-AHEAD_SONGS:]
     return min(due, at + AHEAD_MOST)
 
 
@@ -483,7 +485,7 @@ def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
 
 
 # A part of a larger work, told by the work's number with the part's name after it: "Mass in B Minor, BWV 232/Gloria".
-A_PART = re.compile(r"\b(?:BWV|BuxWV|HWV|TWV|RV|KV|WoO|(?:K|D|Op)\.) ?\d+\w*\b.*[:/]", re.IGNORECASE)
+A_PART = re.compile(r"\b(?:BWV|BuxWV|HWV|TWV|RV|KV|WoO|(?:K|D|Op)\.) ?\d+\w*\b.*(?::\s|/\s*[^\W\d])", re.IGNORECASE)
 
 
 def is_over(st: Station, entry: dict, at: float) -> bool:

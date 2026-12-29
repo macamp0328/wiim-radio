@@ -63,7 +63,8 @@ class LongWorks(unittest.TestCase):
             self.assertFalse(self.on(16, wkcr, info=part), title)                   # as one with no length would
             self.assertFalse(self.on(14, wkcr, named_for=10, info=part), title)
             self.assertTrue(self.on(18, wkcr, info={**part, "duration": 1080}), title)
-        for title in ("Trane's Slo Blues: Take 2", "Goldberg Variations, BWV 988", "Vitamin K 2: Reprise"):
+        for title in ("Trane's Slo Blues: Take 2", "Goldberg Variations, BWV 988", "Nocturne, Op. 9/2",
+                      "Overture in D, TWV 55:D1", "Vitamin K 2: Reprise"):
             self.assertFalse(self.on(6, wkcr, info={"title": title, "artist": "Someone", "duration": 147}), title)
 
     def test_wfmus_long_pieces_stay_while_they_are_named(self):

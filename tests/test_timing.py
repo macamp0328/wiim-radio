@@ -127,6 +127,21 @@ class OnTheLine(unittest.TestCase):
         self.look(st, feed, song(2))                                # in the middle of the song
         self.assertNotIn("ahead", self.entry["sources"])
 
+    def test_a_lead_too_long_to_be_one_is_not_learnt(self):
+        """The stream stood on a song for four minutes and gave way while the feed was still on the next."""
+        st = named("WYEP")
+        self.look(st, song(0), song(0))
+        self.look(st, song(1), song(1))
+        began = self.at + 27
+        feed = song(2, started=began + st.trait("starts_behind"), duration=400)
+        for _ in range(9):
+            self.look(st, feed, song(1))
+        self.look(st, feed, song(2))
+        due = self.at + 60
+        row = self.look(st, song(3, started=due + st.trait("starts_behind"), duration=240), song(2))
+        self.assertEqual(row["live_at"], round(due))                # and is not held for four minutes more
+        self.assertNotIn("ahead", self.entry["sources"])
+
     def test_what_was_learnt_of_a_feed_is_for_an_hour_and_not_from_a_late_one(self):
         st = named("WYEP")
         self.look(st, song(0), song(0))
