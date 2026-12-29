@@ -646,3 +646,16 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798538037, "show": "Urban Alternative Overnights", "seconds": 109, "right": 98, "counted": true, "stream": -10, "card": 9, "timed": -18}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798535756, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798535750, "seconds": 2386, "right": 2386}
+{"station": "The Current", "kind": "song", "at": 1798546797, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 255, "right": 244}
+{"station": "The Current", "kind": "song", "at": 1798547052, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 445, "right": 420, "counted": true, "stream": -10, "source": 5, "gap": 59, "card": 23, "timed": 0}
+{"station": "The Current", "kind": "song", "at": 1798547497, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 170, "right": 140, "counted": true, "stream": -10, "source": 38, "gap": 60, "card": 27, "timed": 6}
+{"station": "The Current", "kind": "song", "at": 1798547668, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 198, "right": 158, "counted": true, "stream": -10, "source": 29, "gap": 57, "card": 37, "timed": 15}
+{"station": "The Current", "kind": "song", "at": 1798547917, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 195, "right": 194, "counted": true, "stream": -10, "source": 19, "gap": 58, "card": -2, "timed": 5}
+{"station": "The Current", "kind": "song", "at": 1798548113, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 197, "right": 182, "counted": true, "stream": -10, "source": -17, "gap": 57, "card": 12, "timed": -10}
+{"station": "The Current", "kind": "song", "at": 1798548311, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 206, "right": 150, "counted": true, "stream": -10, "source": 25, "gap": 57, "card": 54}
+{"station": "The Current", "kind": "song", "at": 1798548517, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 137, "right": 108, "counted": true, "stream": -10, "source": 20, "gap": 57, "card": 28, "timed": 5}
+{"station": "The Current", "kind": "song", "at": 1798548747, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 152, "right": 112, "counted": true, "stream": -10, "source": 29, "gap": 57, "card": 38}
+{"station": "The Current", "kind": "song", "at": 1798548900, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 231, "right": 194, "counted": true, "stream": -10, "source": 36, "gap": 59, "card": 35, "timed": 13}
+{"station": "The Current", "kind": "song", "at": 1798549131, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 3, "right": 0}
+{"station": "The Current", "kind": "ahead", "at": 1798546745, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798546738, "seconds": 2387, "right": 2387}
