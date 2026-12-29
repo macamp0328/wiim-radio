@@ -556,3 +556,30 @@
 {"station": "WMSE 91.7", "kind": "song", "at": 1798494672, "show": "Hello Milwaukee! with Christreater", "seconds": 75, "right": 18}
 {"station": "WMSE 91.7", "kind": "ahead", "at": 1798492356, "seconds": 3.9}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798492348, "seconds": 2389, "right": 2389}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798504606, "show": "Rick McNulty", "seconds": 117, "right": 117}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798504846, "show": "Rick McNulty", "seconds": 187, "right": 150, "counted": true, "stream": -32, "source": 5, "gap": 44, "card": 15}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798505123, "show": "Rick McNulty", "seconds": 152, "right": 130, "counted": true, "stream": -32, "source": -32, "gap": 54, "card": -22}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798505275, "show": "Rick McNulty", "seconds": 152, "right": 144, "counted": true, "stream": -31, "source": -25, "gap": 27, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798505523, "show": "Rick McNulty", "seconds": 141, "right": 141, "counted": true, "stream": -32, "source": 7, "gap": 32, "card": -3}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798505665, "show": "Rick McNulty", "seconds": 199, "right": 160, "counted": true, "stream": -32, "source": -14, "gap": 27, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798505902, "show": "Rick McNulty", "seconds": 206, "right": 120, "counted": true, "stream": -31, "source": 29, "gap": 36, "card": 39}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798506142, "show": "Rick McNulty", "seconds": 196, "right": 186, "counted": true, "stream": -31, "source": -12, "gap": 43, "card": 8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798506534, "show": "Rick McNulty", "seconds": 148, "right": 140, "counted": true, "stream": -32, "source": -3, "gap": 39, "card": 7}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798506682, "show": "Rick McNulty", "seconds": 152, "right": 142, "counted": true, "stream": -33, "source": -12, "gap": 28, "card": 8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798506897, "show": "Rick McNulty", "seconds": 92, "right": 86, "counted": true, "stream": -31, "source": -6, "gap": 37, "card": 4}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798504599, "seconds": 32.1}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798504592, "show": "Buzz's Garage", "seconds": 118, "right": 118}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798504712, "show": "Buzz's Garage", "seconds": 121, "right": 80, "counted": true, "stream": -4, "source": -1, "gap": 28, "card": 39, "timed": -1}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798504834, "show": "Buzz's Garage", "seconds": 99, "right": 60, "counted": true, "stream": -4, "source": -3, "gap": 30, "card": 37, "timed": -3}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798504933, "show": "Buzz's Garage", "seconds": 165, "right": 106, "counted": true, "stream": -4, "source": 18, "gap": 9, "card": 58, "timed": 18}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798505400, "show": "Buzz's Garage", "seconds": 48, "right": 36, "counted": true, "stream": -4, "source": 31, "gap": 56, "card": 11}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798505448, "show": "Buzz's Garage", "seconds": 186, "right": 162, "counted": true, "stream": -4, "source": 43, "gap": 44, "card": 23, "timed": -17}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798505635, "show": "Buzz's Garage", "seconds": 142, "right": 110, "counted": true, "stream": -4, "source": 36, "gap": 51, "card": 16, "timed": -24}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798505799, "show": "Buzz's Garage", "seconds": 276, "right": 100, "counted": true, "stream": -4, "card": 32, "timed": -8}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798506076, "show": "Buzz's Garage", "seconds": 210, "right": 149, "counted": true, "stream": -4, "source": 15, "gap": 12, "card": 55, "timed": 15}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798506286, "show": "Buzz's Garage", "seconds": 193, "right": 160, "counted": true, "stream": -4, "source": 45, "gap": 42, "card": 25, "timed": -15}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798506494, "show": "Buzz's Garage", "seconds": 148, "right": 90, "counted": true, "stream": -4, "source": 17, "gap": 10, "card": 57}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798506642, "show": "Buzz's Garage", "seconds": 162, "right": 132, "counted": true, "stream": -4, "source": 49, "gap": 38, "card": 29, "timed": -11}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798506805, "show": "Buzz's Garage", "seconds": 185, "right": 138, "counted": true, "stream": -4, "source": 6, "gap": 21, "card": 46, "timed": 6}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798504599, "seconds": 3.9}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798504591, "seconds": 2389, "right": 2319}
