@@ -164,7 +164,8 @@ def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool
     """Is an answer without a title only a connection that was not told it, with the last piece still on? WKCR gave new
     connections an empty one for a minute or so at a time, 15 times in two hours of 29 Dec 2026, while one that was
     open had the piece all along. In 15 hours of open connections an empty one never came. Not once the guide has
-    another show on than the piece's."""
+    another show on than the piece's. A line that is no song and names no show gives the same answer, and would keep the
+    piece too: in 262 recorded lines of WKCR's there was none."""
     was = (previous or {}).get("heard") or {}
     if heard.get("title") or heard.get("note") != nowplaying.NOTHING or not _is_song(was):
         return False
@@ -528,6 +529,12 @@ def after_the_song(on: dict) -> dict:
     return {"title": show, "kind": nowplaying.PROGRAMME} if show else {"note": nowplaying.NOTHING}
 
 
+def named_in(answer: dict, heard: dict) -> dict:
+    """What `settle_health` is told of a look: `heard`, as `choose` settled it, but not a piece that was only kept on
+    the card while the station named nothing (`_not_told`). Else a stream gone blank would never show there."""
+    return heard if answer.get("title") or answer.get("stream") or answer.get("feed_error") else answer
+
+
 def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
                   error: Optional[Exception] = None, broken: str = "") -> dict:
     """The feed's health after the same look. `broken` is the "feed_error" of an answer in which the stream
@@ -662,7 +669,7 @@ class NowPlayingCache:
             known = picked_up(before, heard, at, self._log_of(st)) if error is None else before
             self._entries[st.slot] = with_timing(st, before, settle(known, at, info, heard, error, sources), at,
                                                  cover=self._cover(st))
-            self._note_health(st.slot, at, info=heard, error=error, broken=answer.get("feed_error", ""))
+            self._note_health(st.slot, at, info=named_in(answer, heard), error=error, broken=answer.get("feed_error", ""))
             entry = self._entries[st.slot]
             over = is_over(st, entry, time.time())
             song = None if over else art.subject(st, entry["info"])

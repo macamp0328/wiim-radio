@@ -323,6 +323,25 @@ class FallingBack(unittest.TestCase):
             cache._fetch(self.st)
         self.assertEqual(cache._entries[self.st.slot]["info"]["title"], "Bachfest")
 
+    def test_a_piece_kept_on_the_mac_s_card_is_not_heard_again_for_the_status_page(self):
+        said = {"line": self.BACH}
+        cache = live.NowPlayingCache([self.st])
+        with mock.patch.object(live, "ask", lambda st: dict(said["line"])):
+            cache._fetch(self.st)
+            first = dict(cache._health[self.st.slot])
+            said["line"] = {"note": np.NOTHING}
+            cache._fetch(self.st)
+        self.assertEqual(cache._entries[self.st.slot]["info"]["title"], self.BACH["title"])
+        now = cache._health[self.st.slot]
+        self.assertEqual(now["heard"], first["heard"])
+        self.assertGreater(now["good"], first["good"])
+
+    def test_what_a_look_is_said_to_have_named(self):
+        nothing = {"note": np.NOTHING}
+        self.assertEqual(live.named_in(nothing, self.BACH), nothing)
+        for answer in (self.OLD, {**nothing, "stream": self.BACH}, {"feed_error": "down", "stream": {}}):
+            self.assertEqual(live.named_in(answer, self.BACH), self.BACH)
+
 
 class Unseen(unittest.TestCase):
     def test_characters_nobody_can_see_are_taken_out(self):
