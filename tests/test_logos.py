@@ -64,6 +64,7 @@ class NoteTests(unittest.TestCase):
     def test_a_note_does_not_fail_the_check(self):
         cache = mock.Mock(stations=[Station(1, "One", "", "", "", "", "")])
         cache.snapshot.return_value = {"stations": []}
+        cache.health.return_value = []
         with mock.patch.object(dashboard, "CACHE", cache), mock.patch.object(dashboard, "GUIDE"), \
                 mock.patch.object(dashboard, "schedule_lines", return_value=[]), \
                 mock.patch("builtins.print") as said:

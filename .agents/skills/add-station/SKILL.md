@@ -124,7 +124,7 @@ python3 dashboard.py --check
 python3 -m hosted.check_site --streams
 ```
 
-`--check` has to say `ok` for the station's song or programme and for its schedule, and no `note` for its logo unless the pull request says why. "Nothing reported" now and then is normal between songs; run it again.
+`--check` has to say `ok` for the station's song or programme and for its schedule, and no `note` for its logo unless the pull request says why. "Nothing reported" now and then is normal between songs; run it again. `-- ... waiting:` means the running dashboard was refused by that site: run it again after the time it names.
 
 **2. Look at it.** `python3 dashboard.py --trial` prints its address. In `/api/now` the station has a `look`, and a song, a programme or a note. Leave it running for the next step, then stop it with Ctrl-C (from a script: `kill <its process id>`, since a program started in the background ignores Ctrl-C).
 

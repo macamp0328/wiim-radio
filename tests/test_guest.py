@@ -38,7 +38,7 @@ class GuestTests(unittest.TestCase):
     def setUp(self):
         self.clock = Clock()
         for name, value in (("time", self.clock), ("_asked", {}), ("_refused", {}), ("_turns", {}), ("_spent", {}), ("_resting", {}),
-                            ("_pages", {}), ("_file", None)):
+                            ("_pages", {}), ("_another", {}), ("_file", None)):
             patcher = mock.patch.object(guest, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -321,7 +321,7 @@ class GuestTests(unittest.TestCase):
 
     def restart(self, path):
         """What a new process knows: the file and nothing else."""
-        for memory in (guest._refused, guest._spent, guest._pages, guest._asked):
+        for memory in (guest._refused, guest._spent, guest._pages, guest._asked, guest._another):
             memory.clear()
         guest._file = None
         guest.kept_at(path)
