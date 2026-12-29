@@ -52,9 +52,38 @@ class LongWorks(unittest.TestCase):
         self.assertTrue(self.on(5, wkcr, info=short))       # it may be the length of another recording
         self.assertFalse(self.on(6, wkcr, info=short))      # "Teapot Dome Blues" stood for 27 minutes
 
+    def test_one_movements_length_does_not_take_off_the_work_it_begins(self):
+        """WKCR, 28 Dec 2026: 147 s at Apple, and the Mass went on under that name for 20 minutes."""
+        wkcr = named("WKCR")
+        for title in ("Mass in B Minor, BWV 232/Credo/Credo in unum Deum (Chorus) - 1999 Remastered",
+                      "Piano Sonata No. 11 in A Major, K. 331: I. Andante grazioso",
+                      "Cello Sonata No. 3, Op. 69: II. Scherzo"):
+            part = {"title": title, "artist": "Robert Shaw Chorale", "duration": 147}
+            self.assertTrue(self.on(15, wkcr, info=part), title)
+            self.assertFalse(self.on(16, wkcr, info=part), title)                   # as one with no length would
+            self.assertFalse(self.on(14, wkcr, named_for=10, info=part), title)
+            self.assertTrue(self.on(18, wkcr, info={**part, "duration": 1080}), title)
+        for title in ("Trane's Slo Blues: Take 2", "Goldberg Variations, BWV 988", "Vitamin K 2: Reprise"):
+            self.assertFalse(self.on(6, wkcr, info={"title": title, "artist": "Someone", "duration": 147}), title)
+
+    def test_wfmus_long_pieces_stay_while_they_are_named(self):
+        """"In C" was 47 minutes on 28 Dec 2026, and Apple knows no length for it."""
+        wfmu, piece = named("WFMU"), {"title": "In C", "artist": "The Louth Contemporary Music Society"}
+        self.assertTrue(self.on(47, wfmu, info=piece))
+        self.assertFalse(self.on(61, wfmu, info=piece))
+        self.assertFalse(self.on(24, wfmu, named_for=20, info=piece))
+        self.assertFalse(self.on(7, wfmu, info={**piece, "duration": 192}))         # one song, left up while the DJ talks
+
+    def test_the_dj_speaking_takes_a_long_piece_off(self):
+        wfmu = named("WFMU")
+        entry = live.settle(None, NOON, {"title": "In C", "artist": "Terry Riley"}, {"title": "In C", "artist": "Terry Riley"})
+        talk = {k: v for k, v in nowplaying._stream_line(wfmu, "Your DJ speaks on Surface Noise on WFMU").items() if v}
+        entry = live.settle(entry, NOON + 600, talk, talk)
+        self.assertNotEqual(live.station_row(wfmu, entry, {}, NOON + 600).get("title"), "In C")
+
     def test_a_length_is_asked_for_only_where_a_piece_may_be_long(self):
         said = {"title": "Elevation", "artist": "Pharoah Sanders"}
-        for name, asked in (("WKCR", True), ("WNCU", False), ("WFMT", False)):
+        for name, asked in (("WKCR", True), ("WFMU", True), ("WNCU", False), ("WFMT", False)):
             st = named(name)
             with mock.patch.dict(nowplaying.FEEDS, {"icy": lambda st: dict(said)}), \
                     mock.patch.object(nowplaying, "song_length", return_value=1080), \

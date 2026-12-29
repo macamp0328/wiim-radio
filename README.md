@@ -369,8 +369,10 @@ How close it can be depends on what the station says:
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 - WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
-  or for the length of the very track it names where that can be looked up. That may be one movement's: then the
-  card goes before the whole work is over.
+  or for the length of the very track it names where that can be looked up. A title that names one part of a
+  numbered work ("BWV 232/Gloria") does not go by that part's length.
+- WFMU's DJs play long pieces, so one stays there too while the stream names it, for its length where that can be
+  looked up, or else 60 minutes at most.
 
 ### The last 10 songs
 

@@ -21,6 +21,7 @@ time back to it, with the end of the station's song log.
 
 Standard library only.
 """
+import re
 import statistics
 import threading
 import time
@@ -481,20 +482,26 @@ def song_is_over(info: dict, since: Optional[float], at: float) -> bool:
     return at > began + (info.get("duration") or TYPICAL_LENGTH) + SONG_GRACE
 
 
+# A part of a larger work, told by the work's number with the part's name after it: "Mass in B Minor, BWV 232/Gloria".
+A_PART = re.compile(r"\b(?:BWV|BuxWV|HWV|TWV|RV|KV|WoO|(?:K|D|Op)\.) ?\d+\w*\b.*[:/]", re.IGNORECASE)
+
+
 def is_over(st: Station, entry: dict, at: float) -> bool:
     """`song_is_over` for a station's entry. Where the stream gives no lengths and its pieces may be long
     (the `longest_piece` trait), one stays past the typical length: up to its own length where that was looked up,
     and else for as long as the stream still names it, up to that trait's limit, since a title may be left standing
-    for hours. A looked-up length takes none off before the typical one: it may be another recording's."""
+    for hours. A looked-up length takes none off before the typical one: it may be another recording's. Nor does
+    one movement's take off a work of several (`A_PART`): hosts name the whole by the one it begins with."""
     info, since = entry["info"], entry.get("since")
     if not song_is_over(info, since, at):
         return False
     longest = st.trait("longest_piece")
     if not longest or info.get("started") or not since:
         return True
-    if info.get("duration"):
-        return at > since + max(info["duration"], TYPICAL_LENGTH) + SONG_GRACE
-    return at > since + longest * 60 or at > entry["at"] + STILL_NAMED
+    named = at <= since + longest * 60 and at <= entry["at"] + STILL_NAMED
+    if info.get("duration") and at <= since + max(info["duration"], TYPICAL_LENGTH) + SONG_GRACE:
+        return False
+    return not named or bool(info.get("duration") and not A_PART.search(info["title"]))
 
 
 def after_the_song(on: dict) -> dict:
