@@ -142,9 +142,9 @@ def _line_of(song: dict) -> int:
 def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, dict]:
     """Is the song in a stream that falls back an old line: one it had named before, with two others or more since?
     And what to remember: "lines", its last songs, each as one number, the newest last, "looks", how often each was
-    named, and "first", when each was first named. WKCR's old line may carry the very show that is on: "Erfreut euch, ihr Herzen" came three times in two hours
-    of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list for those five days. A real piece came back like
-    that once in 505.
+    named, and "first", when each was first named. WKCR's old line may carry the very show that is on: "Erfreut euch,
+    ihr Herzen" came three times in two hours of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list for
+    those five days. A real piece came back like that once in 505.
 
     With one other since it may be the piece that an old line broke into, so it stands, unless it was named less often
     than that other. Only some connections are given the old line, so through one long piece the two take turns: that
