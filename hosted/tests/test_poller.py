@@ -509,6 +509,19 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.titles(), ["Fugue"])
         self.assertEqual(self.entry()["info"]["title"], "Bachfest")
 
+    def test_a_piece_kept_while_the_stream_names_nothing_is_not_heard_again_for_the_status_page(self):
+        self.one = dataclasses.replace(station("One FM", 1), traits={"falls_back": "yes"})
+        self.says["One FM"] = song("Fugue")
+        self.round()
+        first = self.store.station("One FM")["health"]
+        self.says["One FM"] = {"note": nowplaying.NOTHING}
+        self.round()
+        held = self.store.station("One FM")
+        self.assertEqual(held["entry"]["info"]["title"], "Fugue")
+        self.assertEqual(held["health"]["heard"], first["heard"])
+        self.assertGreater(held["health"]["good"], first["good"])
+        self.assertEqual(self.titles(), ["Fugue"])
+
     def test_a_guide_that_cannot_be_read_costs_the_show_and_nothing_else(self):
         self.says["One FM"] = song("Puppet")
         with mock.patch.object(self.store, "guides", side_effect=ValueError("bad item")):
