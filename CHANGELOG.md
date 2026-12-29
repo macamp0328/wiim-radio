@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v225 (29 Dec 2026): A check or a trial waits as the dashboard does
+
+- Fixed: while the Mac's dashboard was waiting after Spinitron's "too many requests", `dashboard.py --check`
+  and a trial dashboard asked its pages anyway. Both now read the dashboard's list, without changing it, and
+  wait too. The check marks what it did not ask `--` with how long is left, and does not count it as a
+  failure (#525).
+
 ## v224 (29 Dec 2026): Long pieces on WFMU and WKCR stay up while they play
 
 - Fixed: a long piece on WFMU left the card after five and a half minutes while it was still playing ("In C" ran for 47). It now stays while the station still names it, for an hour at most (#273).
