@@ -500,9 +500,9 @@ and KJLH 102.3 in Los Angeles (Stevie Wonder's). All three are commercial. The s
 - **Stations are not equally loud.** The quietest (XRAY, -27.1) and the loudest (WMSE, -10.2) are about 17 dB
   apart. Changing between them can startle someone in headphones. This was one ten-minute sample each. The
   lineup's stations were measured again, several times each, on 28 and 29 Dec 2026: build from
-  `docs/station-loudness.md`, not from these figures. Evening them out in the page needs the station's server to allow it
-  (CORS). Most do. **WFMU and KFJC do not**, and an iPhone ignores a page's own volume setting, so those two could not
-  be evened out without a relay of our own.
+  `docs/station-loudness.md`, not from these figures. The page turns a loud station down by the audio element's
+  volume (#247), which needs nothing from the station but which an iPhone ignores. Doing more than that (turning a
+  quiet one up) would need Web Audio, so the station's server would have to allow it (CORS): **WFMU and KFJC do not**.
 - **A plain MP3 or AAC stream is the safest choice.** Not every browser plays HLS by itself, and FLAC
   uses far more mobile data.
 - **Do not trust names or directories for the bitrate.** WPRB's `.mp3` is AAC, KMHD's `_128` is 256k and WHUP's

@@ -4,8 +4,12 @@
 export type AudioEvent = 'playing' | 'waiting' | 'error' | 'paused' | 'ended';
 
 export interface PhoneAudio {
-  /** Start a stream. Rejects when the browser refuses (an `AbortError` means another call replaced it). */
-  play(url: string): Promise<void>;
+  /**
+   * Start a stream, at `volume` (0 to 1, default 1) from its first sound: how a loud station is
+   * turned down (`loudness.ts`). Rejects when the browser refuses (an `AbortError` means another
+   * call replaced it).
+   */
+  play(url: string, volume?: number): Promise<void>;
   /**
    * Play silence while a dropped stream is got back. Starting a stream again empties the browser's
    * player for a moment; with nothing playing Chrome takes the player off the lock screen, Android
@@ -109,9 +113,11 @@ export function createBrowserAudio(): PhoneAudio {
     return audio;
   };
   return {
-    play(url) {
+    play(url, volume = 1) {
       const audio = get();
       audio.src = url;
+      // After the old stream is let go, so that it never jumps; before the new one is asked for.
+      audio.volume = volume;
       audio.load();
       asked = performance.now();
       return audio.play();
@@ -151,6 +157,8 @@ export function createBrowserAudio(): PhoneAudio {
 export interface SampleAudio extends PhoneAudio {
   /** What was asked of the pretend speaker, as "play <url>" and "stop". */
   readonly log: string[];
+  /** The volume asked for with each "play", in order. */
+  readonly volumes: number[];
   /** Make the pretend speaker raise an event, like a stream that drops. */
   emit(event: AudioEvent): void;
   /** Say how many seconds it has lost. */
@@ -164,15 +172,18 @@ export interface SampleAudio extends PhoneAudio {
 export function createSampleAudio(options: { start?: 'play' | 'hold' | 'fail' } = {}): SampleAudio {
   const listeners = new Set<(event: AudioEvent) => void>();
   const log: string[] = [];
+  const volumes: number[] = [];
   let lost: number | null = null;
   const emit = (event: AudioEvent) => {
     for (const l of listeners) l(event);
   };
   return {
     log,
+    volumes,
     emit,
-    async play(url) {
+    async play(url, volume = 1) {
       log.push(`play ${url}`);
+      volumes.push(volume);
       if (options.start === 'fail') throw new DOMException('not allowed', 'NotAllowedError');
       if (options.start !== 'hold') queueMicrotask(() => emit('playing'));
     },

@@ -124,6 +124,11 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("marks_breaks", "breaks",
           "Whether the stream's text announces the station's own breaks.",
           (YES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True),
+    Trait("loudness", "LUFS",
+          "How loud the stream a web page plays is, as integrated loudness in LUFS (ITU-R BS.1770): the middle of "
+          "samples taken at several times of day (tools/loudness.py, docs/station-loudness.md). Closer to zero is "
+          "louder. Unknown where nobody has measured it, and then the station plays as it is.",
+          None, UNKNOWN, observed=True, read_by="live.station_row, for the page to turn a loud station down"),
     Trait("guide", "guide",
           "Which reader in schedule.GUIDES gives the station's programme schedule. Empty when it has none.",
           None, "", read_by="schedule.Guide, for the cards and the guide grid"),
@@ -218,6 +223,8 @@ def problems(stated: Mapping[str, Any], bundles: Iterable[str] = ()) -> List[str
             out.append(f"{name} cannot be {plain!r}; it is a number of seconds, or {UNKNOWN!r}")
         if name == "longest_piece" and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or plain <= 0):
             out.append(f"longest_piece cannot be {plain!r}; it is a number of minutes")
+        if name == "loudness" and plain != UNKNOWN and (isinstance(plain, bool) or not isinstance(plain, (int, float)) or not -60 <= plain < 0):
+            out.append(f"loudness cannot be {plain!r}; it is a number of LUFS below zero, or {UNKNOWN!r}")
         out += _look_problems(name, plain)
         if isinstance(given, Seen) and (given.seen > given.looks or given.seen < 0):
             out.append(f"{name} was seen {given.seen} times in {given.looks} looks")
