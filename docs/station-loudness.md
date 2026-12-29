@@ -1,8 +1,8 @@
 # How loud each station runs
 
 Measured from Monday morning, 28 December 2026, to Tuesday morning, 29 December, for issue #247. Times are US
-Eastern. Nothing on the page or in what any station sends was changed. Miles decides from these figures whether
-the public site should even the stations out.
+Eastern. Nothing on the page or in what any station sends was changed while measuring. On 29 Dec Miles chose from these
+figures to even the stations out partway: "What was chosen", below.
 
 ## The short answer
 
@@ -12,6 +12,46 @@ the public site should even the stations out.
   two keys side by side it is 9 dB (The Current to WKCR). In the worst single round it was 14 dB.
 - **One fixed step per station** would take out about half of a typical jump (3.6 dB down to 1.7 dB). It would
   not take out the worst ones: KALX, and passages of classical music or talk, move too much on their own.
+
+## What was chosen
+
+**Even the stations out partway** (Miles, 29 Dec 2026), with a switch in the More menu ("lets make it a toggle
+in the more menu"). With it on, a station louder than **-18 LUFS** is turned down to it by one fixed step, from
+its middle level. Nothing is turned up, so WKCR and WFMU play as they are, a little under the rest (3.4 and 2.3
+dB). A station with no figure plays as it is, too.
+
+- **More, "Even out loud stations"**, on a page that plays on the device it is open on, so the public site. **Off
+  until someone turns it on**, and the device remembers. Turned while a station plays, it is heard at once.
+- By the audio element's volume. The sound is not re-encoded or resampled, no stream address changes, and nothing
+  changes on the WiiMs.
+- **The Mac's page has no switch:** its keys play on the WiiMs.
+- **No switch on an iPhone**, or wherever a page cannot set the volume. It is asked of the browser, not guessed
+  from its name: a volume is set and read back half a second later. Reading at once would not do: in the iOS
+  Simulator (iOS 27.3, 29 Dec 2026) it read back as set and was full again a few milliseconds later.
+- **A cast to a TV is not evened out.** The TV's page has a player of its own.
+- The target (`TARGET_LUFS`) and whether it starts on (`EVENED_BY_DEFAULT`) are in `web/src/api/loudness.ts`.
+  Each station's figure is its `loudness` trait in `onair/stations.py`.
+
+| Station | Middle level | Turned down by | Volume it plays at |
+| --- | --- | --- | --- |
+| WMSE 91.7 | -9.9 | 8.1 dB | 0.39 |
+| 104.5 Dave FM | -11.2 | 6.8 dB | 0.46 |
+| WNCU 90.7 | -11.7 | 6.3 dB | 0.48 |
+| WXPN 88.5 | -11.8 | 6.2 dB | 0.49 |
+| KEXP 90.3 | -12.6 | 5.4 dB | 0.54 |
+| The Current | -12.7 | 5.3 dB | 0.54 |
+| WNXP 91.1 | -13.7 | 4.3 dB | 0.61 |
+| KUTX 98.9 | -14.0 | 4.0 dB | 0.63 |
+| WFMT 98.7 | -14.0 | 4.0 dB | 0.63 |
+| KXLU 88.9 | -14.0 | 4.0 dB | 0.63 |
+| WYEP 91.3 | -15.6 | 2.4 dB | 0.76 |
+| KALX 90.7 | -16.2 | 1.8 dB | 0.81 |
+| WUNC 91.5 | -16.4 | 1.6 dB | 0.83 |
+| WWOZ 90.7 | -16.7 | 1.3 dB | 0.86 |
+| WXYC 89.3 | -17.0 | 1.0 dB | 0.89 |
+| The Drop 104.7 | -17.2 | 0.8 dB | 0.91 |
+| WFMU 91.1 | -20.3 | none | 1.00 |
+| WKCR 89.9 | -21.4 | none | 1.00 |
 
 ## The table
 

@@ -84,6 +84,17 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   - **pulse**: `breathe` for indie and roots, `beat` livelier, `swing` jazz, `swell` classical, `shimmer` eclectic, `steady` news (with `None` seconds).
   - **place**: the city's real position, never a nudge. The map spreads close cities by itself.
   - **frequency**: looked up, never read from the name.
+- **`loudness`** (a trait; the page turns a loud station down by it): measured, never copied. With the entry in `STATIONS`, run this at several times of day (morning, afternoon, evening), each time into the same file, then print the table:
+
+  ```bash
+  python3 -m tools.loudness sample <scratch>/loudness.jsonl --only "<name>" --seconds 360
+  ```
+
+  ```bash
+  python3 -m tools.loudness table <scratch>/loudness.jsonl
+  ```
+
+  State the middle level as `Seen(lufs, "YYYY-MM-DD", how=...)`, and add its row to "What was chosen" in `docs/station-loudness.md`. Until then leave it out: the station plays as it is. Where the stream the page plays changes (`url` or `web_url`), and when a station comes back from the shelf, measure it again or take the figure out, or the page keeps an old step.
 
 **Who picks**: give it a line in `RECORDS` in `onair/picking.py` (`NEVER` until something says who chooses); `tests/test_picking.py` asks for one.
 

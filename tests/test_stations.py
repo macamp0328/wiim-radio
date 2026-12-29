@@ -15,6 +15,7 @@ from onair import nowplaying                             # noqa: E402
 from onair import schedule                                 # noqa: E402
 from onair import traits                                   # noqa: E402
 from onair.stations import BY_SLOT, BY_URL, PRESETS, OFF_AIR, PRESET_SLOTS, SHELF, STATIONS  # noqa: E402
+from onair.traits import UNKNOWN, Seen               # noqa: E402
 from lineup import named                        # noqa: E402
 
 
@@ -67,6 +68,13 @@ class LineupTests(unittest.TestCase):
     def test_the_page_is_given_its_own_address(self):
         for st in STATIONS:
             self.assertEqual(live.station_row(st, None, {}, 0)["url"], st.page_url, st.name)
+
+    def test_the_page_is_told_how_loud_a_station_is_only_where_it_was_measured(self):
+        measured = dataclasses.replace(STATIONS[0], traits={"loudness": Seen(-12.5, "2026-12-29")})
+        self.assertEqual(live.station_row(measured, None, {}, 0)["loudness"], -12.5)
+        for unmeasured in ({}, {"loudness": Seen(UNKNOWN, "2026-12-29")}):
+            row = live.station_row(dataclasses.replace(STATIONS[0], traits=unmeasured), None, {}, 0)
+            self.assertNotIn("loudness", row)
 
     def test_quality_reads_as_bitrate_and_codec(self):
         for st in STATIONS:
