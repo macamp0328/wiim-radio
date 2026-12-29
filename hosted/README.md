@@ -73,7 +73,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
   one after another beside the rest, and written as they come: about 23 seconds a round for three of them, in
   which nobody else's card waits and the others' cover art is looked for. The one looked at longest ago goes first, so one that missed its turn on a slow round
-  (the log names it) is first in the next. The functions take turns there with each other too, through a lease
+  (the log names it) is first in the next. WMSE, whose stream is read too, is given 45 seconds' start in that line
+  (`HEAD_START`), so that on an ordinary round it goes first and its second look comes far enough after. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
 - **After a refusal Spinitron is asked less often** (`guest.SLOWER`, #489): each station's page every 3 minutes,
@@ -82,7 +83,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   passed up: nothing is written as failed, its card stays, and WMSE's stream is still read. The poller's log says
   "every 3 min" when it slows and "at the usual pace again" when it stops; search for those to see if it helps.
 - **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
-  (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). It writes only the cards that changed, and one that
+  (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). WMSE's stream is its own and not Spinitron's, so
+  that alone is looked at again (`live.listen_again`). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
   after that, so a new song on those stations waits 40 seconds at most where it was 90, for the same number of requests.
 - **A stream that opens with an advert** (WNXP) plays it to every listener it does not know. It goes by address, and AWS
@@ -517,11 +519,11 @@ on every show, which is the most the parser keeps, a station's guide would be 12
 | Cover art: the kept answer and the snapshot again for a song found out (3 units), the snapshot again for one not had (2) | 0 to 54 |
 | The look at how many are listening | 1 |
 | A turn at a site stations share, for each of them | 1 or 2 |
-| The second look: a snapshot, a log line and art for each of 13 stations whose song has changed since | 0 to 78 |
-| One round | 40 to 191 |
+| The second look: a snapshot, a log line and art for each of 14 stations whose song has changed since | 0 to 84 |
+| One round | 40 to 197 |
 
-191 units a minute, with every station on a new song that needs art at both looks, is **3 a second on average,
-against 20 provisioned**. All in the same second, it is 93 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
+197 units a minute, with every station on a new song that needs art at both looks, is **3 a second on average,
+against 20 provisioned**. All in the same second, it is 99 over, paid from the bank. The refresher adds about 20 every half hour (the day-by-day
 schedules) and about 25 more every six hours; with every description at its longest, about 45 and 40.
 
 **When a station leaves** (`shelf.py`), its log is written once more, one unit a row. A station with a song every four minutes has
