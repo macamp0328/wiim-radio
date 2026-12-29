@@ -173,8 +173,9 @@ def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, 
 
 def remembered(st: Station, previous: Optional[dict], log: List[dict]) -> Optional[dict]:
     """`previous` as `choose` wants it, for a server that has just started and knows of no line on this station yet: what
-    `_came_back` keeps, out of the song log (`log`, newest first). It has to be there before the first look is judged.
-    Else a line that has stood for hours is a new one after every start, on the card and in the log itself."""
+    `_came_back` keeps, out of the song log (`log`, newest first, which has the last `history.PER_STATION`). It has to be
+    there before the first look is judged. Else a line that has stood for hours is a new one after every start, on the
+    card and in the log itself."""
     if st.trait("falls_back") != traits.YES or (previous or {}).get("sources"):
         return previous
     first: Dict[str, float] = {}
