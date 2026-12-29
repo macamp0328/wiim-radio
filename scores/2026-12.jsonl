@@ -602,3 +602,26 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798516810, "show": "The New Music Show On XPN with Amber Miller", "seconds": 254, "right": 196, "counted": true, "stream": -10, "source": 55, "gap": 37, "card": 55}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798514674, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798514665, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798525361, "show": "", "seconds": 334, "right": 307}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798525698, "show": "Variety Mix with Sean", "seconds": 369, "right": 224, "counted": true, "stream": -10, "source": -19, "gap": 89, "card": -9}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798526120, "show": "Variety Mix with Sean", "seconds": 325, "right": 312, "counted": true, "stream": -10, "source": -21, "gap": 62, "card": -10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798526445, "show": "Variety Mix with Sean", "seconds": 248, "right": 248, "counted": true, "stream": -10, "source": -6, "gap": 125, "card": -16}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798526693, "show": "Variety Mix with Sean", "seconds": 77, "right": 58, "counted": true, "stream": -10, "source": -14, "gap": 118, "card": 16}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798527041, "show": "Variety Mix with Sean", "seconds": 288, "right": 240, "counted": true, "stream": -10, "source": -2, "gap": 94, "card": 28}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798527330, "show": "Variety Mix with Sean", "seconds": 267, "right": 266, "counted": true, "stream": -10, "source": -10, "gap": 76, "card": 0}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798527597, "show": "Variety Mix with Sean", "seconds": 66, "right": 52, "counted": true, "stream": -10, "source": 2, "gap": 119, "card": 12}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798525369, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798525360, "show": "", "seconds": 4, "right": 4}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798525368, "show": "Music Mix", "seconds": 183, "right": 160, "counted": true, "stream": -8, "card": 21}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798525551, "show": "Music Mix", "seconds": 199, "right": 180, "counted": true, "stream": -10, "card": 18}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798525751, "show": "Music Mix", "seconds": 160, "right": 100, "counted": true, "stream": -10, "card": 58}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798525911, "show": "Music Mix", "seconds": 196, "right": 176, "counted": true, "stream": -10, "card": 18}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798526107, "show": "Music Mix", "seconds": 254, "right": 190, "counted": true, "stream": -10, "card": 62}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798526362, "show": "Music Mix", "seconds": 307, "right": 258, "counted": true, "stream": -10, "card": 47}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798526669, "show": "Music Mix", "seconds": 178, "right": 136, "counted": true, "stream": -10, "card": 40}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798526847, "show": "Music Mix", "seconds": 235, "right": 190, "counted": true, "stream": -10, "card": 42}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798527083, "show": "Music Mix", "seconds": 232, "right": 184, "counted": true, "stream": -10, "card": 47}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798527315, "show": "Music Mix", "seconds": 275, "right": 218, "counted": true, "stream": -10, "card": 54}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798527591, "show": "Music Mix", "seconds": 168, "right": 148, "counted": true, "stream": -10, "card": 19}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798525369, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798525362, "seconds": 2386, "right": 2386}
