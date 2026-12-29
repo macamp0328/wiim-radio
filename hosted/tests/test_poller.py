@@ -134,6 +134,27 @@ class Rounds(unittest.TestCase):
         for st in (self.one, turns):
             self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
 
+    def test_a_station_that_takes_turns_has_its_own_stream_looked_at_again(self):
+        turns = [Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron"),
+                 Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        asked, listened = [], []
+
+        def ask(st):
+            asked.append(st.name)
+            return {**song("Puppet"), "stream": {}}
+
+        def listen(st):
+            listened.append(st.name)
+            self.now += 26
+            return {**song("Puppet"), "stream": {"title": "Next", "artist": "Someone"}}
+
+        with mock.patch.object(guest, "GAPS", {}):
+            done = poller.poll(self.store, turns, clock=lambda: self.now, ask=ask, listen=listen, second=0.01)
+        self.assertEqual(asked, ["Both FM", "Turn FM"])             # it goes first, so that the two looks are apart
+        self.assertEqual(listened, ["Both FM"])                     # and its feed is not asked twice
+        self.assertEqual(self.titles("Both FM"), ["Puppet", "Next"])
+        self.assertEqual(done["logged"], 3)
+
     def test_who_is_never_asked_twice_in_a_round(self):
         from onair.stations import STATIONS
         once = {st.name.split()[0] for st in STATIONS if not nowplaying.may_look_twice(st)}

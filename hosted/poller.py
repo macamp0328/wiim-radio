@@ -30,7 +30,9 @@ seconds (#316).
 
 **A second look** (`SECOND_LOOK`): about half a minute into a round the stations that may be asked again
 (`nowplaying.may_look_twice`) are, while those that take turns are finishing, so that a new song waits half as long.
-It writes only the cards that changed. One that fails or is slow is dropped: the first look has just been written, and the
+Where a station takes turns for its feed and has a stream of its own that is read too (`nowplaying.reads_both`), the
+stream alone is looked at again. Such a station is asked first in its line (`HEAD_START`), so that the two looks
+are far enough apart. A second look writes only the cards that changed. One that fails or is slow is dropped: the first look has just been written, and the
 next round is near.
 
 **Listener totals** (listeners.py): once the cards are written, each round looks once at how many are
@@ -63,6 +65,8 @@ TURNS_SECONDS = 32      # how far into a round the stations that take turns may 
 TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
 SECOND_LOOK = 26        # seconds after the first look; more than nowplaying.STREAM_EVERY
 SECOND_PATIENCE = 4     # and how long it waits, so that a round ends by about 32 s (README.md, "Function time")
+HEAD_START = 45         # seconds of waiting that a station whose stream is read too is given in the line of turns: less
+                        # than a round, so that one that missed its turn still goes before it
 CARDS_KEPT = (5, 31)    # seconds into a round by which its two looks are normally in the table, for the API
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
@@ -336,10 +340,11 @@ def cover_of(st: Station, item: dict) -> Optional[str]:
 def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Callable[[], float] = time.time,
          ask: Callable[[Station], dict] = live.ask, patience: float = FETCH_SECONDS,
          look: Optional[Callable[[art.Song], str]] = None, art_patience: float = ART_SECONDS,
-         second: Optional[float] = None) -> dict:
+         second: Optional[float] = None, listen: Callable[[Station], dict] = live.listen_again) -> dict:
     """One round: ask every station, and keep what each said. Returns what was done, for the log.
     `look` finds cover art (`art.find`); without it no catalogue is asked. `second` is how many seconds after the
-    first look there is another (SECOND_LOOK); without it there is none."""
+    first look there is another (SECOND_LOOK); without it there is none. `listen` is that second look for a station of
+    whose two sources only the stream may be looked at so soon."""
     began, began_at = time.monotonic(), clock()
     token = store.claim(POLLER, LEASE_SECONDS)
     if not token:
@@ -378,19 +383,23 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
         look_at = lambda st: (ask(st), clock())
         with guest.kept_in(store, LISTENER):
             asked_at = lambda st: ((before.get(st.name) or {}).get("health") or {}).get("asked") or 0
-            line = sorted((st for st in stations if nowplaying.spaced(st)), key=asked_at)
+            line = sorted((st for st in stations if nowplaying.spaced(st)),
+                          key=lambda st: asked_at(st) - (HEAD_START if nowplaying.reads_both(st) else 0))
             turns = in_turn(line, look_at, began + TURNS_SECONDS)
             others = [st for st in stations if not nowplaying.spaced(st)]
             first = time.monotonic()
             answers = gather({st.name: (lambda st=st: look_at(st)) for st in others}, patience)
             now = clock()
             twice = [st for st in others if second is not None and nowplaying.may_look_twice(st)]
+            streams = [st for st in line if second is not None and nowplaying.reads_both(st)]
             seen_again: Dict[Hashable, Answer] = {}
 
             def look_again() -> None:
                 time.sleep(max(0.0, first + second - time.monotonic()))
-                seen_again.update(gather({st.name: (lambda st=st: look_at(st)) for st in twice}, SECOND_PATIENCE))
-            another = threading.Thread(target=look_again, daemon=True) if twice else None
+                jobs = {st.name: (lambda st=st: look_at(st)) for st in twice}
+                jobs.update({st.name: (lambda st=st: (listen(st), clock())) for st in streams})
+                seen_again.update(gather(jobs, SECOND_PATIENCE))
+            another = threading.Thread(target=look_again, daemon=True) if twice or streams else None
             if another:
                 another.start()
             for st in others:
@@ -414,7 +423,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 art_for(wanting, min(art_patience, ART_NEEDS) if meanwhile else art_patience)
                 wanting.clear()
                 another.join()
-                for st in twice:
+                for st in twice + streams:
                     if _is_news(st, latest.get(st.name) or {}, seen_again[st.name], guide):
                         settle(st, seen_again[st.name], clock())
         try:                                    # a nicety, as in api.py: no page's id may get in the log

@@ -76,6 +76,28 @@ class Choosing(unittest.TestCase):
         self.assertEqual(self.look(fed(A, started=NOON), B), A["title"])
         self.assertEqual(self.look({"feed_error": "no"}, B, after=30), A["title"])
 
+    def test_a_failing_feed_and_a_stream_without_a_song_keep_the_song_on_the_card(self):
+        """WMSE, 29 Dec 2026: Spinitron refused the public site while the stream gave the show's name between songs."""
+        gone = {"feed_error": "refused"}
+        self.look(fed(A), A)
+        self.assertEqual(self.look(gone, {}), A["title"])
+        self.assertEqual(self.entry["heard"]["album"], "An Album")
+        self.assertNotIn("show", self.entry["heard"])               # it may be over by now: the guide's goes there
+        self.assertEqual(self.look(gone, B), B["title"])
+        self.assertEqual(self.look(gone, {}), B["title"])
+
+    def test_a_song_the_stream_has_gone_on_from_is_not_kept(self):
+        self.look(fed(A), A)
+        self.look(fed(A), B)
+        self.look(fed(A), C)
+        entry = {**self.entry, "heard": {**A}}                      # a card that was left on an older song
+        heard, _ = live.choose(self.st, entry, {"feed_error": "no", "stream": {}}, self.at + 60)
+        self.assertEqual(heard, {"note": np.NOTHING})
+
+    def test_a_first_look_with_a_failing_feed_and_no_song_names_nothing(self):
+        heard, _ = live.choose(self.st, None, {"feed_error": "no", "stream": {}}, NOON)
+        self.assertEqual(heard, {"note": np.NOTHING})
+
     def test_a_late_change_to_a_song_that_is_over_does_not_count(self):
         self.look(fed(A), A)
         self.look(fed(A), B)
@@ -339,8 +361,10 @@ class FallingBack(unittest.TestCase):
     def test_what_a_look_is_said_to_have_named(self):
         nothing = {"note": np.NOTHING}
         self.assertEqual(live.named_in(nothing, self.BACH), nothing)
-        for answer in (self.OLD, {**nothing, "stream": self.BACH}, {"feed_error": "down", "stream": {}}):
+        for answer in (self.OLD, {**nothing, "stream": self.BACH}):
             self.assertEqual(live.named_in(answer, self.BACH), self.BACH)
+        stood_in = {"feed_error": "down", "stream": {}}               # the stream stood in and named no song
+        self.assertEqual(live.named_in(stood_in, self.BACH), stood_in)
 
 
 class Unseen(unittest.TestCase):
@@ -422,8 +446,34 @@ class Asking(unittest.TestCase):
         np._LOOKED.clear()
         self.assertIn("no", self.ask(down, {"return_value": "Marfa - Waco"})["feed_error"])
         np._LOOKED.clear()
+        self.assertEqual(self.ask(down, {"return_value": ""}),        # a stream that answers and names no song
+                         {"feed_error": "OSError: no", "stream": {}})
+        np._LOOKED.clear()
         with self.assertRaises(OSError):
-            self.ask(down, {"return_value": ""})
+            self.ask(down, down)
+
+    def test_a_look_at_the_stream_alone_goes_with_what_the_feed_said_last(self):
+        np._PAGE_SAID.clear()
+        self.addCleanup(np._PAGE_SAID.clear)
+        st = named("WMSE")
+        unasked = mock.patch.object(np, "ask_feed", side_effect=AssertionError("the feed was asked"))
+        with mock.patch.object(np, "read_icy_title", return_value="Waco by Marfa"), mock.patch.object(np, "song_length", return_value=200):
+            with unasked, self.assertRaises(np.guest.NotYet):      # nothing to set the stream against
+                live.listen_again(st)
+            np._LOOKED.clear()
+            with mock.patch.object(np, "ask_feed", return_value=fed(A)):
+                live.ask(st)
+            np._LOOKED.clear()
+            with unasked:
+                self.assertEqual(live.listen_again(st), {**fed(A), "stream": {**C, "duration": 200}})
+                with self.assertRaises(np.guest.NotYet):            # too soon for the stream: nothing was learnt
+                    live.listen_again(st)
+            np._LOOKED.clear()
+            with mock.patch.object(np, "ask_feed", side_effect=OSError("no")):
+                live.ask(st)
+            np._LOOKED.clear()
+            with unasked:
+                self.assertEqual(live.listen_again(st)["feed_error"], "OSError: no")
 
     def test_a_feed_that_the_stream_stands_in_for_still_shows_as_failing(self):
         well = live.settle_health(None, NOON, heard=fed(A))
