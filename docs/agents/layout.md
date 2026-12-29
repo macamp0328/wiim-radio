@@ -55,6 +55,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   release.py            CHANGELOG.md and changelog.d/ validator, version stamper, GH releases
   try_station.py        Try a station's stream before it joins: browsers, codec and bitrate, text, opening clip, free hues (`python3 -m tools.try_station <url>`; `--wiim` also plays it, muted)
   try_keys.py           Press the page's keys on the real streamers, muted, and put all back (`python3 -m tools.try_keys [slot ...]`)
+  loudness.py           How loud each station runs, sampled over a day, and how far apart they are (`python3 -m tools.loudness sample <file>` then `table <file>`; reads only, findings in `docs/station-loudness.md`, #247)
   muted.py              What those two share: find, refuse when in use, mute, and put back however it ends
   try_cast.py           Try casting to a TV before it is built (#334): a bare Cast page and a sender from cast_rig/, for an app that is never published (`python3 -m tools.try_cast --app <id>`; makes sound on the TV)
   cast_trail.py         Read the diary of the On Air page that is open on a TV: what its streams did lately (`python3 -m tools.cast_trail <address>`; it only asks)
@@ -77,6 +78,7 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
 docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page and the public site, with the page's copy in web/src/stories/)
+docs/station-loudness.md  How loud each station runs, as measured on 28 and 29 Dec 2026, and what matching them would take (#247)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
 
