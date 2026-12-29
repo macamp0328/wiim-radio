@@ -284,6 +284,146 @@ class YouTubeClientTests(unittest.TestCase):
         self.assertEqual(match2["video_id"], "top1")
         self.assertEqual(len(opener.calls), 1)
 
+    # ---- a match is kept 30 days (#529) ------------------------------------
+    def _videos(self, *there, search=()):
+        """An opener for a YouTube that has the videos `there` and finds `search`."""
+        def handle(req):
+            url = urllib.parse.urlparse(req["url"])
+            if url.path.endswith("/videos"):
+                asked = urllib.parse.parse_qs(url.query)["id"][0].split(",")
+                return json_resp({"items": [{"id": video} for video in asked if video in there]})
+            if url.path.endswith("/search"):
+                return json_resp({"items": list(search)})
+            raise AssertionError(f"Unexpected request: {req}")
+        return FakeOpener(handle)
+
+    @staticmethod
+    def _asked(opener):
+        return [urllib.parse.urlparse(call["url"]).path.rsplit("/", 1)[1] for call in opener.calls]
+
+    def _kept_on_file(self, video_id="kept", age=youtube.KEPT_SECONDS, **result):
+        """youtube_cache.json as a lookup `age` seconds ago left it, before #529 kept only the id."""
+        entry = {"found": True, "cached_at": int(time.time()) - age, "result": {
+            "video_id": video_id, "title": "Puppet", "channel": "SAULT - Topic", "url": youtube.video_url(video_id),
+            "music_url": youtube.music_video_url(video_id), "confident": True, "score": 12.0, **result}}
+        key = youtube.normalize_song_key("Puppet", "SAULT")
+        self.cache_path.write_text(json.dumps({key: entry}), encoding="utf-8")
+
+    def _on_file(self):
+        return json.loads(self.cache_path.read_text(encoding="utf-8"))[youtube.normalize_song_key("Puppet", "SAULT")]
+
+    def test_a_match_older_than_30_days_is_asked_about_by_id_before_it_is_used(self):
+        self._write_config({"youtube": {"api_key": "key-only"}})
+        self._kept_on_file()
+        opener = self._videos("kept")
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        match = client.find_video("SAULT", "Puppet")
+        self.assertEqual(match["video_id"], "kept")
+        self.assertAlmostEqual(match["checked_at"], time.time(), delta=5)
+        self.assertEqual(self._asked(opener), ["videos"])           # and no search
+        self.assertIn("key=key-only", opener.calls[0]["url"])
+        kept = self._on_file()
+        self.assertAlmostEqual(kept["cached_at"], time.time(), delta=5)
+        self.assertNotIn("title", kept["result"])                   # what YouTube said is gone
+        self.assertNotIn("channel", kept["result"])
+        client.find_video("SAULT", "Puppet")
+        self.assertEqual(len(opener.calls), 1)                      # fresh again
+
+    def test_a_video_that_is_gone_is_searched_for_again(self):
+        self._connected_config()
+        self._kept_on_file("gone")
+        opener = self._videos(search=[yt_item("new1", "Puppet", "SAULT - Topic")])
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        self.assertEqual(client.find_video("SAULT", "Puppet")["video_id"], "new1")
+        self.assertEqual(self._asked(opener), ["videos", "search"])
+        self.assertEqual(self._on_file()["result"]["video_id"], "new1")
+
+    def test_a_gone_video_is_not_given_out_when_no_search_is_left(self):
+        self._connected_config()
+        self._kept_on_file("gone")
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos(),
+                                       may_search=lambda: False)
+        with self.assertRaises(youtube.YouTubeError) as ctx:
+            client.find_video("SAULT", "Puppet")
+        self.assertEqual(ctx.exception.code, "quota_exceeded")
+        self.assertNotIn("result", self._on_file())
+
+    def test_an_old_match_is_not_used_when_youtube_cannot_be_asked(self):
+        self._kept_on_file()
+
+        def unreachable(req, timeout):
+            raise OSError("offline")
+
+        for settings, code in (({}, "not_configured"), ({"youtube": {"api_key": "k"}}, "network_error"),):
+            self._write_config(settings)
+            client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=unreachable)
+            with self.assertRaises(youtube.YouTubeError) as ctx:
+                client.find_video("SAULT", "Puppet")
+            self.assertEqual(ctx.exception.code, code)
+        self.assertEqual(self._on_file()["result"]["video_id"], "kept")      # to be asked another time
+
+    def test_an_answer_that_lists_nothing_is_not_taken_for_gone(self):
+        self._write_config({"youtube": {"api_key": "k"}})
+        self._kept_on_file()
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=FakeOpener(lambda req: json_resp({})))
+        with self.assertRaises(youtube.YouTubeError):
+            client.find_video("SAULT", "Puppet")
+        self.assertEqual(self._on_file()["result"]["video_id"], "kept")
+
+    def test_many_ids_are_asked_about_fifty_at_a_time(self):
+        self._write_config({"youtube": {"api_key": "k"}})
+        ids = [f"v{n:03d}" for n in range(120)]
+        opener = self._videos(*ids)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        self.assertEqual(client.still_there(ids), set(ids))
+        self.assertEqual(len(opener.calls), 3)
+
+    def _saved_before(self, title, video_id, **more):
+        """A saved song as saved.jsonl held it before #529: no `matched_at` unless given."""
+        entry, _ = self.store.record("KEXP", title, "SAULT", video_id=video_id, url=youtube.video_url(video_id),
+                                     music_url=youtube.music_video_url(video_id), playlist_status="added", **more)
+        return entry
+
+    def test_saved_links_older_than_30_days_are_asked_about_together(self):
+        self._connected_config()
+        self._saved_before("One", "v1")
+        self._saved_before("Two", "gone")
+        self._saved_before("Three", "v3", matched_at=int(time.time()))
+        opener = self._videos("v1", search=[yt_item("new2", "Two", "SAULT - Topic")])
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        entries = {e["title"]: e for e in client.saved_entries(self.store)}
+        self.assertEqual([entries[t]["video_id"] for t in ("One", "Two", "Three")], ["v1", "new2", "v3"])
+        self.assertEqual(self._asked(opener), ["videos", "search"])
+        self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlparse(opener.calls[0]["url"]).query)["id"], ["gone,v1"])
+        client.saved_entries(self.store)
+        self.assertEqual(len(opener.calls), 2)                      # all fresh now
+        self.assertEqual(self.store.find("Two", "SAULT")["music_url"], youtube.music_video_url("new2"))
+
+    def test_an_old_saved_link_is_left_out_when_youtube_cannot_be_asked(self):
+        self._write_config({})
+        self._saved_before("One", "v1")
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos())
+        (entry,) = client.saved_entries(self.store)
+        self.assertEqual((entry["video_id"], entry["url"], entry["music_url"]), ("", "", ""))
+        self.assertEqual(self.store.find("One", "SAULT")["video_id"], "v1")     # still on file
+
+    def test_sync_asks_about_an_old_id_before_adding_it(self):
+        self._connected_config()
+        self.store.record("KEXP", "Puppet", "SAULT", video_id="gone", playlist_status="error", error="transient")
+        calls = self._videos(search=[yt_item("new1", "Puppet", "SAULT - Topic")])
+        added = []
+
+        def handle(req, timeout):
+            if "/playlistItems?" in req.full_url:
+                added.append(json.loads(req.data)["snippet"]["resourceId"]["videoId"])
+                return json_resp({"id": "pli"})
+            return calls(req, timeout)
+
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=handle)
+        self.assertEqual(client.sync_pending(self.store)["synced"], 1)
+        self.assertEqual(added, ["new1"])
+        self.assertEqual(self._asked(calls), ["videos", "search"])
+
     def test_find_video_with_api_key_and_miss_cache_ttl(self):
         self._write_config({"youtube": {"api_key": "key-only"}})
         opener = FakeOpener(lambda req: json_resp({"items": []}))
@@ -463,10 +603,11 @@ class YouTubeClientTests(unittest.TestCase):
 
     # ---- sync_pending -------------------------------------------------------
     def test_sync_pending_chronological_reuses_video_id_and_stops_on_quota(self):
+        checked = int(time.time())
         with mock.patch("onair.saved.time.time", side_effect=[100, 200, 300, 400]):
             self.store.record("KEXP", "First Song", "Artist A", video_id="pre-vid",
                               url=youtube.video_url("pre-vid"), music_url=youtube.music_video_url("pre-vid"),
-                              playlist_status="error", error="transient")
+                              matched_at=checked, playlist_status="error", error="transient")
             self.store.record("KEXP", "Missing Song", "Artist B", playlist_status="pending")
             self.store.record("KEXP", "Quota Song", "Artist C", playlist_status="pending")
             self.store.record("KEXP", "After Quota", "Artist D", playlist_status="pending")

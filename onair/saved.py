@@ -98,8 +98,10 @@ class SavedSongs:
         playlist_status: str = "pending",
         playlist_item_id: str = "",
         error: str = "",
+        matched_at: int = 0,
     ) -> Tuple[dict, bool]:
-        """Save a song or update an existing saved entry. Returns (entry_copy, is_new)."""
+        """Save a song or update an existing saved entry. Returns (entry_copy, is_new). `matched_at` is
+        when YouTube last answered for `video_id`: without it the id is asked about before it is used."""
         eid = _song_id(title, artist)
         with self._lock:
             existing = self._entries.get(eid)
@@ -108,6 +110,7 @@ class SavedSongs:
                     "video_id": video_id,
                     "url": url,
                     "music_url": music_url,
+                    "matched_at": matched_at,
                     "playlist_status": playlist_status,
                     "playlist_item_id": playlist_item_id,
                     "error": error,
@@ -130,6 +133,7 @@ class SavedSongs:
                 "video_id": video_id or "",
                 "url": url or "",
                 "music_url": music_url or "",
+                "matched_at": matched_at,
                 "playlist_status": playlist_status or "pending",
                 "playlist_item_id": playlist_item_id or "",
                 "error": error or "",

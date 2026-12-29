@@ -242,7 +242,14 @@ class StoreContract:
         self.now = NOW + youtube.MISS_CACHE_TTL + 1
         self.assertIsNone(self.store.videos.get("nothing " * 1000))
         self.now = NOW + 400 * DAY
-        self.assertEqual(self.store.videos.get("puppet sault"), found)
+        self.assertEqual(self.store.videos.get("puppet sault"), found)      # its id can still be asked about
+
+    def test_a_match_that_is_not_sure_runs_out_with_the_time_it_is_used_for(self):
+        unsure = {"found": True, "cached_at": NOW, "result": {"video_id": "abc", "confident": False}}
+        self.store.videos.put("puppet sault", unsure)
+        self.assertEqual(self.store.videos.get("puppet sault"), unsure)
+        self.now = NOW + youtube.MISS_CACHE_TTL + 1
+        self.assertIsNone(self.store.videos.get("puppet sault"))
 
     def test_the_youtube_client_searches_once_for_a_song_it_has_cached(self):
         class Key:

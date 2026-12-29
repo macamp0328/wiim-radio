@@ -30,9 +30,11 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
 **Settings** (environment variables, set by template.yaml): TABLE_NAME, PROXY_SECRET,
 PASSWORD_HASH, COOKIE_KEY, DOOR and, if song links are to be made, YOUTUBE_API_KEY.
 
-**Share and the quota.** A YouTube search costs 100 of the 10,000 units a day, and the site is public.
-So a song is searched for only when a station has really played it (it is in the song log or on the
-card), no more than SEARCHES_A_DAY times a day, and every answer is kept for everyone.
+**Share and the quota.** A YouTube key has 100 searches a day (their own allowance since 1 June 2026,
+apart from the 10,000 units everything else shares), and the site is public. So a song is searched for
+only when a station has really played it (it is in the song log or on the card), no more than
+SEARCHES_A_DAY times a day, and every answer is kept for everyone. A kept video older than 30 days is
+asked about by its id before it is sent on (1 unit, no search: onair/youtube.py).
 """
 import base64
 import hmac
@@ -65,7 +67,7 @@ GUIDE_KEPT = 60          # and the stored guide
 POLL_EVERY = 60          # the poller's schedule (template.yaml)
 MAX_BODY = 4096          # bytes; a share is a station, a title and an artist
 MAX_FIELD = 500          # characters of any one of them
-SEARCHES_A_DAY = 60      # of the 100 that a day's quota holds
+SEARCHES_A_DAY = 60      # of the 100 that a day allows
 SHARE_LOOKS_BACK = 30    # songs of a station's log that can still be shared
 
 # what the Mac does and this site has no way to

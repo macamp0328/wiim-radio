@@ -4,6 +4,10 @@ Works with OAuth 2.0 (for adding tracks to a personal playlist and searching) or
 (for search-only lookup). Credentials and tokens live under the "youtube" key in config.json
 and are never returned by status(). Search results are cached in youtube_cache.json.
 
+YouTube lets what its API gave be kept for 30 days, then it is asked again or deleted. So of its
+answer only the video's id is kept (no title, no channel), and an id older than that is asked about
+again before it is used.
+
 Those two files are only the defaults. `YouTubeClient` takes any `Credentials` (one user's
 tokens from a database) and any `VideoCache` (one shared by every user) in their place.
 
@@ -39,6 +43,8 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_BASE = "https://www.googleapis.com/youtube/v3"
 
 MISS_CACHE_TTL = 6 * 3600
+KEPT_SECONDS = 30 * 24 * 3600     # YouTube's developer policies, III.E.4
+IDS_A_CALL = 50                   # as many as one videos.list takes
 MAX_CACHE_ENTRIES = 2000
 MAX_PLAYLIST_PAGES = 10
 HTTP_TIMEOUT = 10
@@ -101,8 +107,7 @@ def share_answer(yt: "YouTubeClient", station: str, title: str, artist: str) -> 
         return {"ok": False, "uncertain": True, "error": "Could not find a confident YouTube match for that song"}
     link = match.get("url") or match.get("music_url") or ""
     return {"ok": True, "link": link, "music_link": match.get("music_url") or "",
-            "message": format_share_message(station, title, artist, link),
-            "video_title": match.get("title") or "", "channel": match.get("channel") or ""}
+            "message": format_share_message(station, title, artist, link)}
 
 
 def playlist_url(playlist_id: str) -> str:
@@ -233,6 +238,16 @@ def score_candidate(artist: str, title: str, item: dict) -> Tuple[float, bool]:
     return round(score, 3), confident
 
 
+def _older_than_kept(checked_at) -> bool:
+    """Has it been too long since YouTube answered for a video (seconds since 1970, or nothing)?"""
+    return time.time() - float(checked_at or 0) >= KEPT_SECONDS
+
+
+def _without_youtube_words(result: dict) -> dict:
+    """A kept match without the title and channel that lookups before #529 kept with it."""
+    return {key: value for key, value in result.items() if key not in ("title", "channel")}
+
+
 def _atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
@@ -309,8 +324,9 @@ class Credentials(Protocol):
 
 class VideoCache(Protocol):
     """Song-to-video lookups already made. Entries are {"found": True, "cached_at": int,
-    "result": {...}} or {"found": False, "cached_at": int}. The client decides how old an entry
-    may be; a cache may drop any entry at any time."""
+    "result": {...}} or {"found": False, "cached_at": int}, where `cached_at` is when YouTube last
+    answered for it. The client decides how old an entry may be; a cache may drop any entry at any
+    time."""
 
     def get(self, key: str) -> Optional[dict]:
         """The entry kept under `key`, or None."""
@@ -378,6 +394,9 @@ class FileVideoCache:
                     reverse=True,
                 )[:MAX_CACHE_ENTRIES]
                 self._entries = dict(keep)
+            for entry in self._entries.values():
+                if isinstance(entry, dict) and isinstance(entry.get("result"), dict):
+                    entry["result"] = _without_youtube_words(entry["result"])
             _atomic_write_json(self.path, self._entries)
 
 
@@ -667,19 +686,8 @@ class YouTubeClient:
         return self._refresh_token(expected_token=token)
 
     # ---- search & playlists -------------------------------------------------
-    def find_video(self, artist: str, title: str) -> Optional[dict]:
-        key = normalize_song_key(title, artist)
-        now = time.time()
-        cached = self.cache.get(key)
-        if isinstance(cached, dict):
-            cached_at = float(cached.get("cached_at") or 0)
-            if cached.get("found") and isinstance(cached.get("result"), dict):
-                res = cached["result"]
-                if res.get("confident") or (now - cached_at) < MISS_CACHE_TTL:
-                    return dict(res)
-            elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
-                return None
-
+    def _signed_in_or_key(self) -> Tuple[bool, str]:
+        """(connected, api_key): how YouTube can be asked. Raises when it cannot be."""
         yt = self._yt_config()
         auth_expired = bool(yt.get("auth_expired"))
         connected = bool((yt.get("refresh_token") or yt.get("access_token")) and not auth_expired)
@@ -688,6 +696,56 @@ class YouTubeClient:
             if auth_expired:
                 raise YouTubeError("YouTube authorization expired; please reconnect.", code="auth_expired")
             raise YouTubeError("YouTube search is not configured", code="not_configured")
+        return connected, api_key
+
+    def still_there(self, video_ids: List[str]) -> set:
+        """Which of these videos YouTube still has. Asking by id (`videos.list`) costs 1 unit for up
+        to IDS_A_CALL of them and none of the day's searches. Raises YouTubeError."""
+        ids = sorted({video_id for video_id in video_ids if video_id})
+        found: set = set()
+        if not ids:
+            return found
+        connected, api_key = self._signed_in_or_key()
+        for start in range(0, len(ids), IDS_A_CALL):
+            params = {"part": "id", "id": ",".join(ids[start:start + IDS_A_CALL])}
+            if not connected:
+                params["key"] = api_key
+            data = self._api_json("GET", f"{API_BASE}/videos?{urllib.parse.urlencode(params)}", use_auth=connected)
+            items = data.get("items") if isinstance(data, dict) else None
+            if not isinstance(items, list):       # an answer that says nothing is not "all gone"
+                raise YouTubeError("Invalid video list from YouTube API", code="api_error")
+            found.update(item.get("id") for item in items if isinstance(item, dict))
+        return found
+
+    def _forget(self, key: str) -> None:
+        """A video YouTube no longer has: nothing of it is kept, and the song may be searched for again."""
+        self.cache.put(key, {"found": False, "cached_at": 0})
+
+    def find_video(self, artist: str, title: str) -> Optional[dict]:
+        """The video for a song, from the cache or a search, or None when YouTube has nothing like it.
+        `checked_at` says when YouTube last answered for it, never as long as KEPT_SECONDS ago: an
+        older sure match is asked about by its id first, and searched for again only if the video is
+        gone. Raises YouTubeError when YouTube has to be asked and cannot be."""
+        key = normalize_song_key(title, artist)
+        now = time.time()
+        cached = self.cache.get(key)
+        if isinstance(cached, dict):
+            cached_at = float(cached.get("cached_at") or 0)
+            if cached.get("found") and isinstance(cached.get("result"), dict):
+                res = _without_youtube_words(cached["result"])
+                if res.get("confident"):
+                    if not _older_than_kept(cached_at):
+                        return {**res, "checked_at": int(cached_at)}
+                    if res.get("video_id") in self.still_there([res.get("video_id")]):
+                        self.cache.put(key, {"found": True, "cached_at": int(now), "result": res})
+                        return {**res, "checked_at": int(now)}
+                    self._forget(key)
+                elif (now - cached_at) < MISS_CACHE_TTL:
+                    return {**res, "checked_at": int(cached_at)}
+            elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
+                return None
+
+        connected, api_key = self._signed_in_or_key()
 
         if self._may_search and not self._may_search():
             raise YouTubeError("No more YouTube searches today", code="quota_exceeded")
@@ -730,18 +788,16 @@ class YouTubeClient:
             self.cache.put(key, {"found": False, "cached_at": int(time.time())})
             return None
 
-        snippet = best_item.get("snippet") or {}
         result = {
             "video_id": best_vid,
-            "title": html.unescape(snippet.get("title") or ""),
-            "channel": html.unescape(snippet.get("channelTitle") or ""),
             "url": video_url(best_vid),
             "music_url": music_video_url(best_vid),
             "confident": bool(best_confident),
             "score": round(float(best_score), 3),
         }
-        self.cache.put(key, {"found": True, "cached_at": int(time.time()), "result": dict(result)})
-        return result
+        checked_at = int(time.time())
+        self.cache.put(key, {"found": True, "cached_at": checked_at, "result": dict(result)})
+        return {**result, "checked_at": checked_at}
 
     def _ensure_playlist_unlocked(self) -> Tuple[str, str]:
         self._access_token()  # ensure connected & valid token before checking config
@@ -871,6 +927,7 @@ class YouTubeClient:
                 "video_id": kwargs.get("video_id", ""),
                 "url": kwargs.get("url", ""),
                 "music_url": kwargs.get("music_url", ""),
+                "matched_at": kwargs.get("matched_at", 0),
                 "playlist_status": kwargs.get("playlist_status", "pending"),
                 "playlist_item_id": kwargs.get("playlist_item_id", ""),
                 "error": kwargs.get("error", ""),
@@ -938,6 +995,7 @@ class YouTubeClient:
                     video_id=match["video_id"],
                     url=match["url"],
                     music_url=match["music_url"],
+                    matched_at=match.get("checked_at", 0),
                     playlist_status="added",
                     playlist_item_id=res["playlist_item_id"],
                     error="",
@@ -955,6 +1013,7 @@ class YouTubeClient:
                     video_id=match["video_id"],
                     url=match["url"],
                     music_url=match["music_url"],
+                    matched_at=match.get("checked_at", 0),
                     playlist_status="error",
                     error=str(e),
                 )
@@ -968,6 +1027,44 @@ class YouTubeClient:
                     "message": f"Saved locally (YouTube error: {e})",
                 }
 
+    def _forget_video(self, key: str, video_id: str) -> None:
+        """A kept video is gone: drop it from the lookups too, if they still name it."""
+        cached = self.cache.get(key)
+        if isinstance(cached, dict) and (cached.get("result") or {}).get("video_id") == video_id:
+            self._forget(key)
+
+    def saved_entries(self, store: SavedSongs) -> List[dict]:
+        """The saved songs, newest first, with no link older than KEPT_SECONDS. The old ids are asked
+        about together. A video that is gone is searched for again, and a link that cannot be asked
+        about is left out of this answer (its id stays on file, to be asked another time). Never
+        raises YouTubeError."""
+        entries = store.entries()
+        due = [e for e in entries if e.get("video_id") and _older_than_kept(e.get("matched_at"))]
+        if not due:
+            return entries
+        unlinked = {"video_id": "", "url": "", "music_url": ""}
+        try:
+            there = self.still_there([e["video_id"] for e in due])
+        except YouTubeError:
+            for entry in due:
+                entry.update(unlinked)
+            return entries
+        for entry in due:
+            if entry["video_id"] in there:
+                entry.update(store.update(entry["id"], matched_at=int(time.time())) or {})
+                continue
+            artist, title = entry.get("artist", ""), entry.get("title", "")
+            self._forget_video(normalize_song_key(title, artist), entry["video_id"])
+            try:
+                match = self.find_video(artist, title)
+            except YouTubeError:
+                entry.update(unlinked)
+                continue
+            found = {"video_id": match["video_id"], "url": match["url"], "music_url": match["music_url"],
+                     "matched_at": match.get("checked_at", 0)} if match else {**unlinked, "matched_at": 0}
+            entry.update(store.update(entry["id"], **found) or {})
+        return entries
+
     def sync_pending(self, store: SavedSongs) -> dict:
         synced = 0
         failed = 0
@@ -977,16 +1074,26 @@ class YouTubeClient:
                 video_id = entry.get("video_id") or ""
                 url = entry.get("url") or ""
                 music_url = entry.get("music_url") or ""
+                matched_at = int(entry.get("matched_at") or 0)
                 try:
+                    if video_id and _older_than_kept(matched_at):
+                        if video_id in self.still_there([video_id]):
+                            matched_at = int(time.time())
+                        else:
+                            key = normalize_song_key(entry.get("title", ""), entry.get("artist", ""))
+                            self._forget_video(key, video_id)
+                            video_id = url = music_url = ""
                     if not video_id:
                         match = self.find_video(entry.get("artist", ""), entry.get("title", ""))
                         if not match:
-                            store.update(entry["id"], playlist_status="no_match", error="")
+                            store.update(entry["id"], video_id="", url="", music_url="",
+                                         playlist_status="no_match", error="")
                             no_match += 1
                             continue
                         video_id = match["video_id"]
                         url = match["url"]
                         music_url = match["music_url"]
+                        matched_at = match.get("checked_at", 0)
 
                     res = self._add_to_playlist_unlocked(video_id)
                     store.update(
@@ -994,6 +1101,7 @@ class YouTubeClient:
                         video_id=video_id,
                         url=url,
                         music_url=music_url,
+                        matched_at=matched_at,
                         playlist_status="added",
                         playlist_item_id=res["playlist_item_id"],
                         error="",
@@ -1002,7 +1110,7 @@ class YouTubeClient:
                 except YouTubeError as e:
                     updates: Dict[str, Any] = {"playlist_status": "error", "error": str(e)}
                     if video_id:
-                        updates.update(video_id=video_id, url=url, music_url=music_url)
+                        updates.update(video_id=video_id, url=url, music_url=music_url, matched_at=matched_at)
                     store.update(entry["id"], **updates)
                     failed += 1
                     if e.code in ("quota_exceeded", "auth_expired", "not_configured"):

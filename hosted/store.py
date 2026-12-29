@@ -413,8 +413,10 @@ class Store:
 
 
 class _Videos:
-    """`onair.youtube.VideoCache` in the table, shared by everyone. A song not found is forgotten
-    after `youtube.MISS_CACHE_TTL`; one that was found is kept."""
+    """`onair.youtube.VideoCache` in the table, shared by everyone. A sure match has no end date, so
+    that its video can be asked about by id after `youtube.KEPT_SECONDS` instead of searched for
+    again: the client does that before using it, and keeps nothing of YouTube's answer but the id.
+    Anything else is forgotten after `youtube.MISS_CACHE_TTL`, which is all the client would use it."""
 
     def __init__(self, store: Store):
         self.store = store
@@ -428,7 +430,8 @@ class _Videos:
         return self.store._get(self._pk(key), VIDEO)
 
     def put(self, key: str, entry: dict) -> None:
-        expires = None if entry.get("found") else entry["cached_at"] + youtube.MISS_CACHE_TTL
+        sure = bool(entry.get("found")) and bool((entry.get("result") or {}).get("confident"))
+        expires = None if sure else entry["cached_at"] + youtube.MISS_CACHE_TTL
         self.store._put(self._pk(key), VIDEO, entry, expires=expires)
 
 

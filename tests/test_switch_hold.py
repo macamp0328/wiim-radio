@@ -512,6 +512,9 @@ class FakeYouTube:
             raise self.error
         return self.match
 
+    def saved_entries(self, store):
+        return store.entries()
+
     def save_song(self, station, title, artist="", album="", store=None):
         self.saved_calls.append((station, title, artist, album))
         entry = None
