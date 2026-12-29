@@ -671,3 +671,16 @@
 {"station": "WKCR 89.9", "kind": "song", "at": 1798559624, "show": "BACHFEST", "seconds": 54, "right": 28}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798557288, "seconds": 3.2}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798557280, "seconds": 2389, "right": 2389}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798568198, "show": "", "seconds": 104, "right": 104}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798568304, "show": "Kyle Smith", "seconds": 241, "right": 228, "counted": true, "stream": -32, "source": 72, "gap": -47, "card": 12, "timed": -7}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798568546, "show": "Kyle Smith", "seconds": 240, "right": 228, "counted": true, "stream": -32, "source": 70, "gap": -43, "card": 10, "timed": -9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798568787, "show": "Kyle Smith", "seconds": 255, "right": 244, "counted": true, "stream": -32, "source": 69, "gap": -44, "card": 9, "timed": -10}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798569042, "show": "Kyle Smith", "seconds": 240, "right": 214, "counted": true, "stream": -32, "source": 54, "gap": -43, "card": 24, "timed": 5}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798569282, "show": "Kyle Smith", "seconds": 280, "right": 254, "counted": true, "stream": -32, "source": 54, "gap": -51, "card": 24, "timed": 5}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798569563, "show": "Kyle Smith", "seconds": 216, "right": 202, "counted": true, "stream": -32, "source": 133, "gap": -48, "card": 13, "timed": -6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798569780, "show": "Kyle Smith", "seconds": 231, "right": 224, "counted": true, "stream": -32, "source": 96, "gap": -47, "card": 6, "timed": -13}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798570012, "show": "Kyle Smith", "seconds": 227, "right": 212, "counted": true, "stream": -32, "source": 104, "gap": -58, "card": 14, "timed": -5}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798570240, "show": "Kyle Smith", "seconds": 198, "right": 170, "counted": true, "stream": -32, "source": 116, "gap": -52, "card": 26, "timed": 7}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798570438, "show": "Kyle Smith", "seconds": 157, "right": 148, "counted": true, "stream": -32, "source": 98, "gap": -53, "card": 8, "timed": -23}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798568205, "seconds": 32.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798568198, "seconds": 2386, "right": 2386}
