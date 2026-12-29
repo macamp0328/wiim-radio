@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v226 (29 Dec 2026): How loud each station runs
+
+- New: a table of how loud each of the 18 stations runs, how far apart they are, and what matching them would
+  take, in `docs/station-loudness.md`, with the tool that measures it (`python3 -m tools.loudness`). Nothing on
+  the page changes (part of #247).
+
 ## v225 (29 Dec 2026): A check or a trial waits as the dashboard does
 
 - Fixed: while the Mac's dashboard was waiting after Spinitron's "too many requests", `dashboard.py --check`
