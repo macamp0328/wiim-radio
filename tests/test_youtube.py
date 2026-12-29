@@ -421,6 +421,22 @@ class YouTubeClientTests(unittest.TestCase):
         (entry,) = client.saved_entries(self.store)
         self.assertEqual((entry["playlist_status"], entry["video_id"]), ("no_match", ""))
 
+    def test_a_slow_saved_list_does_not_undo_what_happened_while_it_asked(self):
+        self._connected_config()
+        entry = self._saved_before("Puppet", "gone")
+
+        def overtaken(req, timeout):
+            # another request replaces the video and a sync adds it, before this one is answered
+            self.store.update(entry["id"], video_id="new1", playlist_status="added",
+                              playlist_item_id="pli-new1", matched_at=int(time.time()))
+            return json_resp({"items": []})
+
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=overtaken)
+        (listed,) = client.saved_entries(self.store)
+        self.assertEqual((listed["video_id"], listed["playlist_status"], listed["playlist_item_id"]),
+                         ("new1", "added", "pli-new1"))
+        self.assertEqual(self.store.pending(), [])
+
     def test_an_old_saved_link_is_left_out_when_youtube_cannot_be_asked(self):
         self._write_config({})
         self._saved_before("One", "v1")

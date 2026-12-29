@@ -142,11 +142,12 @@ class SavedSongs:
             self._persist_unlocked()
             return dict(entry), True
 
-    def update(self, entry_id: str, **fields) -> Optional[dict]:
-        """Update fields on an existing entry by id and persist atomically."""
+    def update(self, entry_id: str, if_video_id: Optional[str] = None, **fields) -> Optional[dict]:
+        """Update fields on an existing entry by id and persist atomically. With `if_video_id`, only
+        while the entry still holds that video: None, and nothing written, once another has changed it."""
         with self._lock:
             entry = self._entries.get(entry_id)
-            if entry is None:
+            if entry is None or (if_video_id is not None and entry.get("video_id") != if_video_id):
                 return None
             entry.update(fields)
             self._persist_unlocked()

@@ -1047,35 +1047,43 @@ class YouTubeClient:
         due = [e for e in entries if e.get("video_id") and _older_than_kept(e.get("matched_at"))]
         if not due:
             return entries
-        unlinked = {"video_id": "", "url": "", "music_url": ""}
+        unchecked: Dict[str, str] = {}      # entry id to the video that could not be asked about
         try:
             there = self.still_there([e["video_id"] for e in due])
         except YouTubeError:
-            for entry in due:
-                entry.update(unlinked)
-            return entries
+            unchecked = {e["id"]: e["video_id"] for e in due}
+            due = []
+        # YouTube takes a while, and another request or a sync may get to a song first. So each write
+        # is made only while the song still holds the video that was asked about.
         for entry in due:
-            if entry["video_id"] in there:
-                entry.update(store.update(entry["id"], matched_at=int(time.time())) or {})
+            entry_id, asked = entry["id"], entry["video_id"]
+            if asked in there:
+                store.update(entry_id, if_video_id=asked, matched_at=int(time.time()))
                 continue
             # The video in the playlist went with it. Said before searching, so that it is said even
             # when no search can be made.
             waiting = {"playlist_item_id": ""}
             if entry.get("playlist_status") == "added":
                 waiting["playlist_status"] = "pending"
-            entry.update(store.update(entry["id"], **waiting) or {})
+            if store.update(entry_id, if_video_id=asked, **waiting) is None:
+                continue
             artist, title = entry.get("artist", ""), entry.get("title", "")
-            self._forget_video(normalize_song_key(title, artist), entry["video_id"])
+            self._forget_video(normalize_song_key(title, artist), asked)
             try:
                 match = self.find_video(artist, title)
             except YouTubeError:
-                entry.update(unlinked)
+                unchecked[entry_id] = asked
                 continue
             found = {"video_id": match["video_id"], "url": match["url"], "music_url": match["music_url"],
                      "matched_at": match.get("checked_at", 0)} if match else {
-                         **unlinked, "matched_at": 0, "playlist_status": "no_match", "error": ""}
-            entry.update(store.update(entry["id"], **found) or {})
-        return entries
+                         "video_id": "", "url": "", "music_url": "", "matched_at": 0,
+                         "playlist_status": "no_match", "error": ""}
+            store.update(entry_id, if_video_id=asked, **found)
+        listed = store.entries()
+        for entry in listed:
+            if entry["id"] in unchecked and entry.get("video_id") == unchecked[entry["id"]]:
+                entry.update(video_id="", url="", music_url="")
+        return listed
 
     def sync_pending(self, store: SavedSongs) -> dict:
         synced = 0
