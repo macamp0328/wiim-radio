@@ -308,13 +308,24 @@ The card added the one measured `delay` of 88 s to all of them. It also stopped 
 | 28 Dec, 11:20 AM to 1:30 PM | 68% | 93% |
 | 24 Dec, two recordings of 25 and 35 minutes | 95%, 93% | 95%, 95% |
 | 25 Dec, 7:16 to 7:59 AM, with the false songs | 91% | 91% |
-| 28 Dec, with the stream's title made to stand still from 10:12, 10:30 or 10:45 | 58%, 57%, 55% | 61%, 70%, 72% |
+| 28 Dec to 1 PM, with the stream's title made to stand still from 10:12, 10:30 or 10:45 | 52%, 51%, 49% | 54%, 57%, 56% |
 
 A replay is kinder than life: it sees the feed once a minute, so the card before the change went over later in it than on the site. What the change is worth has to be seen on the live cards.
 
 **Its two parts.** Waiting longer than 90 s without learning gave 3 points on the first two hours, learning alone gave 17, and both together no more than learning. So only the learning was kept.
 
-**It must not learn from a mistake.** Nothing was learnt from the false songs of 25 Dec, nor on the afternoon of 24 Dec when the title was stuck; there the card differs from before for 1.4% of the time, one song just after a start. The Current, the other station this can touch, had its gap where it was measured: 93% before and after over two hours on 28 Dec, and within half a point in three recordings of 24 Dec.
+With the title stuck the gain is in the first hour, for which what was learnt counts; after that only the measured `delay` is left.
+
+**It must not learn from a mistake.** A stream that stands still for some minutes and gives way while the feed is still on the next song would teach a lead that is none, so one above 150 s is not learnt. Nothing was learnt from the false songs of 25 Dec, nor on the afternoon of 24 Dec when the title was stuck; there the card differs from before for 1.4% of the time, one song just after a start. The Current, the other station this can touch, had its gap where it was measured: 93% before and after over two hours on 28 Dec, and within half a point in three recordings of 24 Dec.
+
+**Live since v217** (28 Dec, 1:47 PM). The two times of day are not the same shows, so this is a sign and no proof:
+
+| WYEP, title right | Before, 10:05 AM to 1:00 PM | After, 1:51 to 8:30 PM |
+| --- | --- | --- |
+| Public site | 52% of 175 min, 45 songs | 87% of 346 min, 88 songs |
+| Mac | 53% | 85% of 381 min, 100 songs |
+
+For ten minutes from 3:02 PM the stream's title stood on "Hope" while the feed named three more songs and the sound changed three times or more. Which was right cannot be told; it is counted against the card.
 
 Not covered: the first song after the feed takes the lead, and the first after a restart, which still go by the measured `delay`.
 
@@ -378,7 +389,43 @@ WYEP and WFMU came out the same before and after in that recording. No station w
 
 **The old line took turns with the piece.** After a restart, with one title since, the rule above could not tell the two apart, and let both through: eight times in one sonata of 43 minutes, each for a look or two, and each time the 15 minutes began again. The steady connection beside it never got the old line once in four hours, so only some new connections are given it. Now the one of the two that was named less often is the old line. In a replay from such a start the old line was on the card for 15% of the time before and for 2% after, which is its first look. A piece that is really played again after one other, where that one was named in more looks, would be missing until it has caught up: one such pair in the station's lists, 810 titles.
 
-**Not to be put right here.** WKCR's list itself has nothing new for hours at times (1:18 to 5:22 AM on 28 Dec), and its stream may name less than its list: one line from 1:20 to 2:00 AM on 26 Dec, while the list had five. Then the card has the programme. An old line is still shown the first time after a restart, since nothing is remembered. Should two different old lines come one after the other then, the piece they broke into is itself taken for an old line when it returns, and the second of them stays up until the next title or its time is up. And where Apple does know the one movement a host names a whole work by, the title goes when that movement would be over, or after the usual five minutes: no worse than before, and the price of catching a short song whose title was left up.
+**Not to be put right here.** WKCR's list itself has nothing new for hours at times (1:18 to 5:22 AM on 28 Dec), and its stream may name less than its list: one line from 1:20 to 2:00 AM on 26 Dec, while the list had five. Then the card has the programme. An old line is still shown the first time after a restart, since nothing is remembered. Should two different old lines come one after the other then, the piece they broke into is itself taken for an old line when it returns, and the second of them stays up until the next title or its time is up.
+
+**One movement's length took the whole work off.** Where Apple knew the one movement a host had named a work by, the card went by that. "Mass in B Minor, BWV 232/Credo/Credo in unum Deum" is 147 s there and stood for 20 minutes of the Mass; the card had it for five and a half. On the evening of 28 Dec that was most of what was wrong: the public site was right for 71% of 165 minutes, with the programme up for nearly all of the rest. A title with a work's number and a part's name after it ("BWV 232/Gloria", "K. 331: I. Andante", `live.A_PART`) now stays like one of unknown length, while it is named and 15 minutes at most, or for its known length if that is longer. The same recording replayed, with Apple's lengths for the titles that stood longest:
+
+| WKCR, title on the card | Before | After |
+| --- | --- | --- |
+| 28 Dec, 9:27 AM to 8:30 PM, a look each 30 s / 60 s | 81% / 80% | 95% / 93% |
+| 3:32 to 8:30 PM of it | 69% / 69% | 95% / 94% |
+
+For the 14 such titles that Apple knew, there was music under 96% of the time gained and talk under the rest. That it was still the same work was not checked. A part named without a number ("Weinen, Klagen (Chorus)") goes as before.
+
+**WKCR's old line since v217:** on the Mac twice in the first hour and a half, for about 90 s each, on the public site not at all, and never taking turns. No piece as long as the morning's sonata came in that time.
+
+### WFMU: its DJs play long pieces
+
+WFMU's stream gives no lengths, so each title left the card after five and a half minutes. On 28 Dec 2026 its stream was listened to from 9:27 AM to 8:30 PM. "In C" was up for 47 minutes, all of it one unbroken piece of music by its sound, and Apple knows no length for it. In those 11 hours 24 songs were up for longer than five and a half minutes, 13 of them in the show from 3 to 6 PM.
+
+While its DJs talk the stream mostly says "Your DJ speaks", so a song's title mostly means music. The sound, second by second, under those titles past five and a half minutes (music and talk told apart by gaps and by how far left and right differ):
+
+| Rule | Music kept on the card, of 79 min | Talk kept, of 9 min |
+| --- | --- | --- |
+| As it was | 0 | 0 |
+| 10 minutes at most | 40 min | 5 min |
+| 20 minutes | 53 min | 9 min |
+| 60 minutes | 79 min | 9 min |
+| **60 minutes, and Apple's length where it knows one** | **79 min** | **6 min** |
+
+So WFMU's `longest_piece` is 60: more than its longest piece heard, and no song's title was found standing over talk for more than about five minutes. That is one day. A title left standing overnight would now be up for an hour, not five minutes.
+
+| WFMU's title on the card, replayed | Before | After |
+| --- | --- | --- |
+| 28 Dec, 9:27 AM to 8:30 PM, a look each 30 s / 60 s | 76% / 73% | 93% / 88% |
+| 6:00 to 8:30 PM of it | 71% / 70% | 92% / 87% |
+
+Both are measured with titles taken at their word for an hour. The running score does so too from now on, for WFMU, so its older lines and its new ones differ a little by the measure alone. WYEP and The Current came out the same before and after.
+
+**What cannot be put right: the card is late.** The stream names a song as it begins, and it is looked at twice a minute for the public site and once a minute on the Mac (`docs/agents/engine.md`). So the card changes about 20 s late on the one and about 45 s, up to 100, on the other. With songs of three or four minutes that is most of what is left. Looking more often is the only cure, and those paces are kept on purpose.
 
 ## The words themselves
 
