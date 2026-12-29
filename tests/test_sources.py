@@ -217,6 +217,32 @@ class FallingBack(unittest.TestCase):
                          [self.BACH["title"], "Bachfest", "Bachfest", "Bachfest", "Bachfest", self.BACH["title"]])
         self.assertEqual(self.entry["since"], NOON + 60)            # the piece did not start again
 
+    def test_a_connection_that_is_told_nothing_leaves_the_piece_that_is_on(self):
+        nothing = {"note": np.NOTHING}
+        self.assertEqual([self.look(line) for line in (nothing, self.BACH, nothing, nothing, self.BACH, nothing)],
+                         ["Bachfest"] + [self.BACH["title"]] * 5)
+        self.assertEqual(self.entry["since"], NOON + 120)           # the piece did not start again
+        self.assertEqual(self.look({**self.BACH, "title": "Air"}), "Air")
+        self.on = {**self.on, "title": "Jazz Profiles"}             # the piece's show is over
+        self.assertEqual(self.look(nothing), "Jazz Profiles")
+        self.assertEqual(self.look(nothing), "Jazz Profiles")
+
+    def test_told_nothing_for_long_the_piece_goes_when_its_time_is_up(self):
+        self.look(self.BACH)
+        came, longest = self.at, self.st.trait("longest_piece") * 60
+        over = []
+        for _ in range(20):
+            self.look({"note": np.NOTHING})
+            over.append(live.is_over(self.st, self.entry, self.at) == (self.at > came + longest))
+        self.assertTrue(all(over))
+
+    def test_told_nothing_without_a_guide_or_on_another_station(self):
+        self.on = None
+        self.look(self.BACH)
+        self.assertEqual(self.look({"note": np.NOTHING}), self.BACH["title"])
+        self.st = named("WFMU")
+        self.assertIsNone(self.look({"note": np.NOTHING}))
+
     def test_it_is_believed_until_the_stream_and_the_guide_have_agreed(self):
         self.assertEqual(self.look(self.OLD), "Again")
         self.look(self.BACH)
@@ -296,6 +322,25 @@ class FallingBack(unittest.TestCase):
             said["line"] = self.OLD
             cache._fetch(self.st)
         self.assertEqual(cache._entries[self.st.slot]["info"]["title"], "Bachfest")
+
+    def test_a_piece_kept_on_the_mac_s_card_is_not_heard_again_for_the_status_page(self):
+        said = {"line": self.BACH}
+        cache = live.NowPlayingCache([self.st])
+        with mock.patch.object(live, "ask", lambda st: dict(said["line"])):
+            cache._fetch(self.st)
+            first = dict(cache._health[self.st.slot])
+            said["line"] = {"note": np.NOTHING}
+            cache._fetch(self.st)
+        self.assertEqual(cache._entries[self.st.slot]["info"]["title"], self.BACH["title"])
+        now = cache._health[self.st.slot]
+        self.assertEqual(now["heard"], first["heard"])
+        self.assertGreater(now["good"], first["good"])
+
+    def test_what_a_look_is_said_to_have_named(self):
+        nothing = {"note": np.NOTHING}
+        self.assertEqual(live.named_in(nothing, self.BACH), nothing)
+        for answer in (self.OLD, {**nothing, "stream": self.BACH}, {"feed_error": "down", "stream": {}}):
+            self.assertEqual(live.named_in(answer, self.BACH), self.BACH)
 
 
 class Unseen(unittest.TestCase):

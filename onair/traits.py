@@ -102,9 +102,10 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "host's first name or whole name. Such a line is no song (nowplaying.is_host_note).",
           (YES, NOT_SEEN), NOT_SEEN, observed=True, read_by="live.without_host_notes, with the guide's hosts"),
     Trait("falls_back", "falls",
-          "Whether the stream's text at times goes back to an old line from another show while other music plays. Only "
+          "Whether the stream's text at times goes back to an old line, or to none, while other music plays. Only "
           "for a station whose line names its show and whose guide has the same names.",
-          (YES, NOT_SEEN), NOT_SEEN, observed=True, read_by="live.choose, which then goes by the guide"),
+          (YES, NOT_SEEN), NOT_SEEN, observed=True,
+          read_by="live.choose, which then goes by the guide or keeps the piece before"),
     Trait("titles_from", "titles",
           "Where the song is read: the feed alone, or the stream's titles beside it. With both, the newest change "
           "wins (live.choose), and the stream is believed only until there has been one.",

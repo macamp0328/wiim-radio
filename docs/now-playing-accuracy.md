@@ -402,6 +402,15 @@ For the 14 such titles that Apple knew, there was music under 96% of the time ga
 
 **WKCR's old line since v217:** on the Mac twice in the first hour and a half, for about 90 s each, on the public site not at all, and never taking turns. No piece as long as the morning's sonata came in that time.
 
+**A new connection may be told no title at all.** On 29 Dec 2026, 7:40 to 9:45 AM, WKCR's card went from the piece to "BACHFEST" and back to the same piece 15 times on the public site and 6 on the Mac. In more than 14 hours of the day before, the public site did so 8 times. Short looks at the stream showed why: for a minute or so at a time every new connection was given an empty title, while one opened a minute before still had the piece. On Air makes a new connection for each look, so it took that for nothing playing. An empty title is no news there: open connections were never sent one in 15 hours and 70 titles. So where a stream falls back (`falls_back`), an empty answer now leaves the piece that was on (`live._not_told`), for 15 minutes at most or for its length at Apple if that is longer, and not once the guide has another show on. The status page still tells when the station last named a song itself. Why the station's server does it is not known.
+
+| WKCR, 7:41 to 9:45 AM on 29 Dec, replayed with those spells in | Before | After |
+| --- | --- | --- |
+| A look each 30 s | 74% | 98% |
+| A look each 60 s | 73% | 96% |
+
+The spells were put where the live cards of the two sites had shown them, 22 minutes in all, so this is close to what happened and not exactly it. WFMU came out the same before and after in those two hours, and WKCR, WFMU, WYEP and The Current in all of 28 Dec.
+
 ### WFMU: its DJs play long pieces
 
 WFMU's stream gives no lengths, so each title left the card after five and a half minutes. On 28 Dec 2026 its stream was listened to from 9:27 AM to 8:30 PM. "In C" was up for 47 minutes, all of it one unbroken piece of music by its sound, and Apple knows no length for it. In those 11 hours 24 songs were up for longer than five and a half minutes, 13 of them in the show from 3 to 6 PM.
@@ -424,6 +433,19 @@ So WFMU's `longest_piece` is 60: more than its longest piece heard, and no song'
 | 6:00 to 8:30 PM of it | 71% / 70% | 92% / 87% |
 
 Both are measured with titles taken at their word for an hour. The running score does so too from now on, for WFMU, so its older lines and its new ones differ a little by the measure alone. WYEP and The Current came out the same before and after.
+
+**The evening after** (28 Dec, 8:30 to 11:54 PM) changed nothing about the 60 minutes: seven more songs ran past five and a half minutes, the longest 11 and a half, with 859 s of music under the time past that and 2 s of talk.
+
+**The first two hours live** (since v224; 29 Dec, 7:50 to 9:46 AM). "Garbage Man" ran for 11 minutes and 24 seconds and stayed on both cards to its end. It was mostly a morning show of short songs, though, so only the replay is a fair comparison:
+
+| Title right | WFMU, public site | WFMU, Mac | WKCR, public site | WKCR, Mac |
+| --- | --- | --- | --- | --- |
+| 28 Dec, 9:27 AM to 11:54 PM, before | 76% of 642 min | 69% of 671 min | 74% of 437 min | 64% of 446 min |
+| 29 Dec, live | 89% of 94 min | 72% of 94 min | 77% of 83 min | 70% of 83 min |
+| 29 Dec, replayed with the code before / since, a look each 30 s | 86% / 92% | | | |
+| The same, a look each 60 s | | 80% / 85% | | |
+
+WKCR's were held down by the empty titles above, whose cure was not live yet. The Mac is behind on WFMU because it looks half as often: its card came 48 s after the title in the middle case, the public site's 17 s.
 
 **What cannot be put right: the card is late.** The stream names a song as it begins, and it is looked at twice a minute for the public site and once a minute on the Mac (`docs/agents/engine.md`). So the card changes about 20 s late on the one and about 45 s, up to 100, on the other. With songs of three or four minutes that is most of what is left. Looking more often is the only cure, and those paces are kept on purpose.
 
