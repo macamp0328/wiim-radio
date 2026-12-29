@@ -160,12 +160,26 @@ def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, dict]:
     return old, {"lines": lines, "looks": {key: n for key, n in looks.items() if int(key) in lines}}
 
 
+def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool:
+    """Is an answer without a title only a connection that was not told it, with the last piece still on? WKCR gave new
+    connections an empty one for a minute or so at a time, 15 times in two hours of 29 Dec 2026, while one that was
+    open had the piece all along. In 15 hours of open connections an empty one never came. Not once the guide has
+    another show on than the piece's."""
+    was = (previous or {}).get("heard") or {}
+    if heard.get("title") or heard.get("note") != nowplaying.NOTHING or not _is_song(was):
+        return False
+    return not on or not was.get("show") or nowplaying.words(was["show"]) == nowplaying.words(on["title"])
+
+
 def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Optional[dict],
                      at: float) -> Tuple[dict, Optional[dict]]:
     """`choose` for a station with one source. Where its stream falls back to old lines, one from another show leaves
-    the guide's show on the card, and one from this show the piece before it: that is most likely still on."""
+    the guide's show on the card, and one from this show the piece before it: that is most likely still on. So does
+    no line at all (`_not_told`)."""
     if st.trait("falls_back") != traits.YES:
         return heard, None
+    if _not_told(previous, heard, on):
+        return previous["heard"], previous.get("sources")
     said, agreed = _of_this_show(previous, heard, on, at)
     old, named = _came_back(previous, said)
     if old:
