@@ -200,6 +200,34 @@ class RestartTests(unittest.TestCase):
     def test_these_are_the_five(self):
         self.assertEqual(len(self.STREAMS), 5)
 
+    def test_a_line_that_stood_for_hours_does_not_win_the_card_back_after_a_start(self):
+        """WKCR's stream names a new piece for one look and goes back to the line that has stood since before the start."""
+        st = next(st for st in self.STREAMS if st.trait("falls_back") == "yes")
+        bach = lambda title: {"title": title, "artist": "Johann Sebastian Bach"}
+        old, new = bach("Mein Jesu"), bach("Prelude")
+        self.start(st)
+        self.assertEqual(self.card(st, 0, old), "Mein Jesu")
+        self.now += 131 * 60
+        self.start(st)
+        self.assertEqual([self.card(st, 60, said) for said in (old, old, new, old, old)], [None, None] + ["Prelude"] * 3)
+        # Another start, when the new piece is what the log ends with: the old line is still known for one, and is not
+        # a new play in the log either, however long ago the new piece came.
+        self.now += 25 * 60
+        self.start(st)
+        self.assertEqual([self.card(st, 60, said) for said in (old, old)], [None, None])
+        self.assertEqual(self.card(st, 60, bach("Toccata")), "Toccata")
+        self.assertEqual(self.card(st, 60, old), "Toccata")
+        self.assertEqual([line["title"] for line in self.log.recent(st.name)], ["Toccata", "Prelude", "Mein Jesu"])
+
+    def test_a_long_piece_that_an_old_line_broke_into_keeps_its_time_after_a_start(self):
+        st = next(st for st in self.STREAMS if st.trait("falls_back") == "yes")
+        sonata, old = ({"title": title, "artist": "Johann Sebastian Bach"} for title in ("Sonata", "Erfreut euch"))
+        self.start(st)
+        self.assertEqual([self.card(st, 60, said)[:6] for said in (sonata, old, sonata)], ["Sonata", "Erfreu", "Sonata"])
+        self.start(st)
+        self.assertEqual([self.card(st, 60, said) for said in (sonata, sonata)], ["Sonata"] * 2)
+        self.assertEqual(self.dashboard._entries[st.slot]["since"], self.START + 60)
+
     def test_an_old_title_is_no_new_song_after_a_start(self):
         for st in self.STREAMS:
             with self.subTest(st=st.name):

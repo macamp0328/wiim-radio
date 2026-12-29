@@ -136,7 +136,7 @@ def without_host_notes(guide: Optional["schedule.Guide"], st: Station, answer: d
 def _line_of(song: dict) -> int:
     """A song of a stream's as one number, for `_came_back`. By the text itself, which an old line repeats:
     `nowplaying.words` leaves out what is in brackets, and there one movement may be told from another."""
-    return zlib.crc32(f"{song['title']}\n{song['artist']}".casefold().encode())
+    return zlib.crc32(f"{song['title']}\n{song.get('artist')}".casefold().encode())
 
 
 def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, dict]:
@@ -153,15 +153,13 @@ def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, 
     The counts are turned round where a title has been left standing: new connections were told WKCR's new piece for a
     look or two only, and then again the line that had stood for 131 minutes (28 Dec 2026) and for 94 (29 Dec). So one
     that was first named longer ago than any piece lasts (LONG_PAST) is an old line, however often it was named."""
-    before = previous or {}
-    kept = before.get("sources") or {}
+    kept = (previous or {}).get("sources") or {}
     lines, looks, first = list(kept.get("lines") or []), dict(kept.get("looks") or {}), dict(kept.get("first") or {})
     if not _is_song(heard):
         return False, {"lines": lines, "looks": looks, "first": first} if lines else {}
     line = _line_of(heard)
     looks[str(line)] = looks.get(str(line), 0) + 1
-    known = before.get("since") if before.get("song") == [heard["title"], heard["artist"]] else None    # `picked_up`
-    first.setdefault(str(line), known or at)
+    first.setdefault(str(line), at)
     others = [one for one in lines if one != line]
     if line in lines[:-2] or line in lines[:-1] and at > first[str(line)] + LONG_PAST:
         old, lines = True, [*others[:-2], line, *others[-2:]]       # kept near the end, so that it is not forgotten
@@ -171,6 +169,21 @@ def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, 
         old, lines = False, [*others, line][-LINES_KEPT:]
     of_these = lambda kept: {key: value for key, value in kept.items() if int(key) in lines}
     return old, {"lines": lines, "looks": of_these(looks), "first": of_these(first)}
+
+
+def remembered(st: Station, previous: Optional[dict], log: List[dict]) -> Optional[dict]:
+    """`previous` as `choose` wants it, for a server that has just started and knows of no line on this station yet: what
+    `_came_back` keeps, out of the song log (`log`, newest first). It has to be there before the first look is judged.
+    Else a line that has stood for hours is a new one after every start, on the card and in the log itself."""
+    if st.trait("falls_back") != traits.YES or (previous or {}).get("sources"):
+        return previous
+    first: Dict[str, float] = {}
+    for line in (one for one in log if _is_song(one)):
+        first[str(_line_of(line))] = line["seen"]               # the log may have it twice: the oldest counts
+    if not first:
+        return previous
+    lines = [int(key) for key in first][::-1][-LINES_KEPT:]
+    return {**(previous or {}), "sources": {"lines": lines, "looks": {}, "first": first}}
 
 
 def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool:
@@ -373,7 +386,7 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
             if song != last["song"]:
                 # Where the stream falls back to old lines, a piece that comes back after one did not start again.
                 first = (sources or {}).get("first") or {}
-                last.update(song=song, since=first.get(str(_line_of(heard)), at) if first else at)
+                last.update(song=song, since=first.get(str(_line_of(heard)), at))
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if isinstance(error, nowplaying.PASSED_UP):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
@@ -664,7 +677,8 @@ class NowPlayingCache:
         try:
             answer, at = ask(st), time.time()
             answer = self._without_notes(st, answer)
-            heard, sources = choose(st, self._entries.get(st.slot), answer, at, self._guide_show(st, at))
+            started = remembered(st, self._entries.get(st.slot), self._log_of(st))
+            heard, sources = choose(st, started, answer, at, self._guide_show(st, at))
             info = heard                            # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
             if self.history:

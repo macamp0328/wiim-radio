@@ -313,12 +313,10 @@ class FallingBack(unittest.TestCase):
         self.assertEqual(self.seen(("Sonata", 11), ("Erfreut euch", 1), ("Sonata", 3)), ["Sonata", "Erfreut euch", "Sonata"])
         self.assertEqual(self.seen(("Sonata", 9), ("Erfreut euch", 1), ("Sonata", 9)), ["Sonata", "show"])
 
-    def test_after_a_restart_a_line_is_as_old_as_the_song_log_has_it(self):
-        log = [{"station": "WKCR 89.9", "title": "Mein Jesu", "artist": "Johann Sebastian Bach", "seen": NOON - 131 * 60}]
-        line = {"title": "Mein Jesu", "artist": "Johann Sebastian Bach"}
-        self.entry = live.picked_up(None, line, self.at, log)
-        self.assertEqual(self.entry["since"], NOON - 131 * 60)
-        self.assertEqual(self.seen(("Mein Jesu", 2), ("Prelude", 1), ("Mein Jesu", 14)), ["show", "Prelude"])
+    def test_a_title_without_an_artist_is_no_line_and_no_fault(self):
+        self.look(self.BACH)
+        self.assertEqual(self.look({"title": "Station break"}), "Station break")
+        self.assertEqual(self.entry["since"], self.at)
 
     def test_what_was_kept_before_looks_were_counted_is_read(self):
         self.look(self.BACH)
