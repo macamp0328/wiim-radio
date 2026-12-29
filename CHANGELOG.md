@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v228 (29 Dec 2026): Even out loud stations
+
+- New: More on the public site has a switch, "Even out loud stations". Turned on, louder stations play softer, so changing station jumps less. It is off until you turn it on. Not on iPhones, which do not let a page set the volume (#247).
+
 ## v227 (29 Dec 2026): WKCR's card no longer drops a piece that is still playing
 
 - Fixed: WKCR's stream at times tells On Air no title for a minute or so while a piece is still on, and the card then went to the show's name and back, 15 times in two hours one morning. Now the piece stays (#273).

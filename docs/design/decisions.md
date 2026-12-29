@@ -747,6 +747,13 @@ The same page, where there is no house.
   different from its station counts for the hour it is on. Only the labelled Play key changes the station.
 - The places are hand-picked opinion, his to correct.
 
+## 22. Even out loud stations (#247)
+
+- Offered three ways to hear stations turned down to one level (a private address, on for everyone, or off), Miles
+  answered (29 Dec 2026): "lets make it a toggle in the more menu".
+- Not his words, his to change: the words "Even out loud stations"; off until turned on; on the public site only,
+  where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:

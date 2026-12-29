@@ -1,9 +1,8 @@
 // Coming back to the station this phone last had (#297): what the device keeps, when a return takes
 // it up, and the word between tabs that stops a second one joining in. The store (`store.ts`) owns the phone's
 // state and the speaker, and hands in what this needs of them.
-import type { PhoneAudio } from './audio';
 import { takeReload } from './reload';
-import type { Mode, NowAnswer, PhoneState } from './types';
+import type { Mode, NowAnswer, PhoneState, Station } from './types';
 
 /** The last station this phone had, by name: a slot can change owners. */
 export const LAST_KEY = 'last';
@@ -47,7 +46,8 @@ export interface Tabs {
 export interface Phone {
   /** The store's own guarded read and write of the device's storage. */
   remember(key: string, value?: string): string | null;
-  audio: PhoneAudio;
+  /** Ask the speaker for a station's stream, at that station's volume. */
+  play(station: Pick<Station, 'url' | 'loudness'>): Promise<void>;
   now(): {
     now: NowAnswer | null;
     locked: boolean;
@@ -120,7 +120,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
    * Ask the browser for sound with no tap behind it. It stays "ready" while the browser makes up its
    * mind, so a refusal shows nothing: no tuning, no light, no error.
    */
-  async function tryOnReturn(url: string, mine: number): Promise<void> {
+  async function tryOnReturn(station: Station, mine: number): Promise<void> {
     const waking = () => {
       const { slot, status } = phone.now().phone;
       if (mine !== phone.connection() || slot === null || status !== 'paused') return;
@@ -128,7 +128,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
       phone.watchForSilence();
     };
     try {
-      const asked = phone.audio.play(url);
+      const asked = phone.play(station);
       askingTimer = setTimeout(waking, ASKING_MS);
       await asked;
     } catch (e) {
@@ -203,7 +203,7 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
       if (kept.as !== 'on' || silent || named) return;
       if (await soundingElsewhere()) return;
       if (mine !== phone.connection()) return; // the person got there first
-      await tryOnReturn(station.url, mine);
+      await tryOnReturn(station, mine);
     },
   };
 }

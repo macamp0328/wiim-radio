@@ -78,7 +78,7 @@ tests/                  Offline unittest suite (parallel-safe, must pass in a ba
 docs/who-picks-the-music.md  Station by station, the hours a person is known to pick the music, with sources (#274)
 docs/design/            On Air redesign reference: screens A to O, decisions, values, sketch sources, inspiration.md for open design questions, and drawings/ with the options drawn for each issue (epic #61; not shipped code)
 docs/station-stories/   Written "about this station" pieces, one file a station with its sources (#321; on the Mac's page and the public site, with the page's copy in web/src/stories/)
-docs/station-loudness.md  How loud each station runs, as measured on 28 and 29 Dec 2026, and what matching them would take (#247)
+docs/station-loudness.md  How loud each station runs, as measured on 28 and 29 Dec 2026, what matching them would take and what was chosen (#247)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
 

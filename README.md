@@ -86,7 +86,7 @@ The front is a deck, like a portable radio:
   the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
-  **Little figures**.
+  **Little figures**. The public site also has **Even out loud stations**.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
@@ -105,6 +105,12 @@ The front is a deck, like a portable radio:
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
   device itself is sending its sound to one). **Button sounds**, in More, turns them off.
+- **Even out loud stations**, in More on the public site: stations run at different levels, so changing
+  station can jump in volume. Turned on, the louder ones play softer, each by one fixed amount worked out from
+  samples of the station (`docs/station-loudness.md`), so you may want your own volume up a little. Nothing
+  is made louder, a show can still run above or below its station's usual level, and a cast to a TV is left as
+  it is. It is off until you turn it on, and the device remembers. An iPhone does not let a page set the
+  volume, so it has no switch.
 - **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
   key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
