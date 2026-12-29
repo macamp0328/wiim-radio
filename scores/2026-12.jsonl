@@ -659,3 +659,15 @@
 {"station": "The Current", "kind": "song", "at": 1798549131, "show": "The Current Morning Show with Nilufer Arsala", "seconds": 3, "right": 0}
 {"station": "The Current", "kind": "ahead", "at": 1798546745, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798546738, "seconds": 2387, "right": 2387}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798557280, "show": "BACHFEST", "seconds": 166, "right": 60}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798557449, "show": "BACHFEST", "seconds": 290, "right": 146, "counted": true, "stream": -3, "card": 100, "timed": 194}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798557739, "show": "BACHFEST", "seconds": 79, "right": 68, "counted": true, "stream": -3, "card": 10, "timed": -6}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798557819, "show": "BACHFEST", "seconds": 139, "right": 106, "counted": true, "stream": -3, "card": 31, "timed": 5}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798557959, "show": "BACHFEST", "seconds": 131, "right": 78, "counted": true, "stream": -3, "card": 11, "timed": 44}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798558090, "show": "BACHFEST", "seconds": 562, "right": 420, "counted": true, "stream": -3, "card": 59}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798558652, "show": "BACHFEST", "seconds": 431, "right": 392, "counted": true, "stream": -3, "card": 37, "timed": 11}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798559083, "show": "BACHFEST", "seconds": 250, "right": 222, "counted": true, "stream": -3, "card": 26, "timed": 0}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798559334, "show": "BACHFEST", "seconds": 290, "right": 152, "counted": true, "stream": -3, "card": 135, "timed": 109}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798559624, "show": "BACHFEST", "seconds": 54, "right": 28}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798557288, "seconds": 3.2}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798557280, "seconds": 2389, "right": 2389}
