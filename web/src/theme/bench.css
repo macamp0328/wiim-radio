@@ -70,6 +70,21 @@
   white-space: nowrap;
 }
 
+/* The smallest phone: the longest words ("Current", "Philadelphia") need the room at the sides. */
+@media (max-width: 340px) {
+  .demo-tray-grid {
+    column-gap: 4px;
+  }
+
+  .demo-station {
+    padding-inline: 3px;
+  }
+
+  .demo-station-name {
+    gap: 3px;
+  }
+}
+
 .demo-row {
   display: flex;
   flex-wrap: wrap;

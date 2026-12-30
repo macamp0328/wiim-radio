@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { deviceWord, type StationRow, useOnAir } from '../../api';
+import { type Actions, deviceWord, useOnAir } from '../../api';
 import { Key, Paper, usePresence } from '../../theme';
 import { ANTENNA_JOKES } from './antenna';
+import { type Gone, goneFrom, goneToast, HEADS } from './gone';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
 import { useLockPicture } from './picture';
 import './player.css';
 import { useTabTitle } from './tabTitle';
+
+export interface PlayerProps {
+  /** A screen lies over the deck, and so over the paper: the one toast says it instead. */
+  covered?: boolean;
+}
 
 /**
  * The engine layer over the deck: no box of its own. The audio element itself lives in the data
@@ -14,7 +20,7 @@ import { useTabTitle } from './tabTitle';
  * tabTitle.ts) and what is said when the signal is gone. Play for a paused phone is in the strip,
  * where the paused thing is.
  */
-export default function Player() {
+export default function Player({ covered = false }: PlayerProps) {
   const onAir = useOnAir();
   const { publicSite, phone, stations, abroad, actions } = onAir;
   const station = stations.find((s) => s.slot === phone.slot) ?? null;
@@ -51,22 +57,28 @@ export default function Player() {
     });
   }, [publicSite, resumePhone, pausePhone, stopPhone]);
 
-  const trying = phone.status === 'loading' && Boolean(phone.lost);
-  const gone =
-    publicSite && station && (trying || phone.status === 'error')
-      ? {
-          station,
-          trying,
-          lost: Boolean(phone.lost),
-          abroad,
-          silent: Boolean(phone.unheard),
-          spent: Boolean(phone.spent),
-        }
-      : null;
+  const gone = goneFrom(onAir);
+  useSayGone(gone, covered, actions.toast);
   const { shown, leaving } = usePresence(gone, SINK_MS);
   return shown ? (
-    <SignalGone {...shown} leaving={leaving} retry={() => void resumePhone()} />
+    <SignalGone {...shown} abroad={abroad} leaving={leaving} retry={() => void resumePhone()} />
   ) : null;
+}
+
+/**
+ * Says a failure in the toast where a screen covers the paper: once, not on each try. One the
+ * listener saw begin on the deck is not told again. A try they asked for is the start of another.
+ */
+function useSayGone(gone: Gone | null, covered: boolean, toast: Actions['toast']): void {
+  const said = useRef(false);
+  const words = gone && !gone.asked ? goneToast(gone) : null;
+  useEffect(() => {
+    if (words === null) said.current = false;
+    else if (!said.current) {
+      said.current = true;
+      if (covered) toast(words);
+    }
+  }, [words, covered, toast]);
 }
 
 /** `player-sink` in player.css. */
@@ -77,48 +89,28 @@ let turn = 0;
 
 function SignalGone({
   station,
-  trying,
-  lost,
-  abroad,
-  silent,
+  how,
   spent,
+  abroad,
   leaving,
   retry,
-}: {
-  station: StationRow;
-  trying: boolean;
-  /** False when the browser refused to start: the signal is fine, so there is no joke to tell. */
-  lost: boolean;
+}: Gone & {
   /** Known to be outside the USA, where no antenna picks these stations up. */
   abroad: boolean;
-  /**
-   * It never made a sound: the station may not play where the listener is, or where their VPN comes
-   * out. The browser does not say why, so the words do not claim to know (#307).
-   */
-  silent: boolean;
-  /** It had played, and every try to get it back failed with the device online: a VPN, perhaps. */
-  spent: boolean;
   /** It is over, and the paper is on its way back down. */
   leaving: boolean;
   retry: () => void;
 }) {
   const [joke] = useState(() => ANTENNA_JOKES[turn++ % ANTENNA_JOKES.length]);
-  const head = silent
-    ? 'Not reaching you'
-    : trying
-      ? 'Signal lost. Trying again'
-      : lost
-        ? 'Signal lost'
-        : 'It would not start';
   return (
     <Paper
       className="player-gone"
-      title={head}
+      title={how === 'trying' ? `${HEADS.trying}. Trying again` : HEADS[how]}
       aria-live="polite"
       inert={leaving}
       data-leaving={leaving || undefined}
     >
-      {silent ? (
+      {how === 'silent' ? (
         <p className="player-joke">
           Some stations choose where they can be heard, so it is likely your location or your VPN.
           Or it is just having a bad day. Try another station.
@@ -127,8 +119,9 @@ function SignalGone({
         <p className="player-joke">
           Just turned on a VPN? That may be why. Some stations choose where they can be heard.
         </p>
-      ) : /* Only a station on the air itself can be caught; an older server does not say. */
-      lost && !abroad && station.look?.signal === true ? (
+      ) : /* Only a station on the air itself can be caught; an older server does not say. One the
+             browser refused to start has its signal, so there is no joke to tell. */
+      how !== 'refused' && !abroad && station.look?.signal === true ? (
         <p className="player-joke">{joke}</p>
       ) : null}
       <Key

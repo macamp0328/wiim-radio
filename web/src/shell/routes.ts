@@ -24,16 +24,24 @@ export type Route =
   | { name: Exclude<ScreenName, 'last10'> }
   | { name: 'bench'; id?: string };
 
+/** The second part of an address. One that was cut short in a message ("%", "%ff") is none. */
+function decoded(part: string | undefined): string | undefined {
+  try {
+    return part && decodeURIComponent(part);
+  } catch {
+    return undefined;
+  }
+}
+
 /** `#/last10/7` -> { name: 'last10', slot: '7' }. An address nobody declared is the deck. */
 export function parseHash(hash: string): Route {
-  const [first = '', second] = hash
+  const [first = '', rest] = hash
     .replace(/^#\/?/, '')
     .split('/')
     .filter((part) => part !== '');
-  if (first === 'last10')
-    return second ? { name: 'last10', slot: decodeURIComponent(second) } : { name: 'last10' };
-  if (first === 'bench')
-    return second ? { name: 'bench', id: decodeURIComponent(second) } : { name: 'bench' };
+  const second = decoded(rest);
+  if (first === 'last10') return second ? { name: 'last10', slot: second } : { name: 'last10' };
+  if (first === 'bench') return second ? { name: 'bench', id: second } : { name: 'bench' };
   // The YouTube Music set-up page is gone (#192). An old bookmark to it lands where the connection
   // shows now.
   if (first === 'youtube') return { name: 'saved' };

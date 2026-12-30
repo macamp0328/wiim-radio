@@ -720,7 +720,8 @@ export function createStore(options: StoreOptions): Store {
       });
       return;
     }
-    if (!result.ok) {
+    // An answer that is no lineup, from something in between, is no answer.
+    if (!result.ok || !Array.isArray(result.data?.stations)) {
       const failures = state.failures + 1;
       // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
       set({ failures, connection: failures >= 2 || !state.now ? 'down' : state.connection });
@@ -977,6 +978,7 @@ export function createStore(options: StoreOptions): Store {
   const back = createComeBack(options, {
     remember,
     play: (station) => sound(station),
+    letGo: () => audio.stop(),
     now: () => ({
       now: state.now,
       locked: state.locked,

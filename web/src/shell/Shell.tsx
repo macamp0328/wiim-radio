@@ -108,7 +108,7 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
           the tuning-in show (tuning) live here. Each draws only what it needs. */}
       <div className="shell-engine" data-slot="engine">
         <div className="shell-engine-slot" data-slot="player">
-          <features.player />
+          <features.player covered={covered} />
         </div>
         <div className="shell-engine-slot" data-slot="tuning">
           <features.tuning />

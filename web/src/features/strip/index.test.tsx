@@ -440,6 +440,11 @@ describe('strip: words', () => {
     expect(line(on('Midday Mix', at(12, 0, 1)))).toBe('Midday Mix until noon');
     // Hosts and the next show are the Guide's.
     expect(line(on('El Sonido with Albina Cabrera', at(22)))).toBe('El Sonido until 10 PM');
+    // Unless "with" is in the programme's own name.
+    expect(line(on('Travel with Rick Steves', at(21)))).toBe('Travel with Rick Steves until 9 PM');
+    expect(line(on('The Middle with Jeremy Hobson', at(21)))).toBe(
+      'The Middle with Jeremy Hobson until 9 PM',
+    );
     expect(line(on('El Sonido', at(22)))).not.toMatch(/then|Next|Somebody/);
     // The day only when the end is more than 24 hours away.
     expect(line(on('Big Show', at(20, 0, 1)))).toBe('Big Show until 8 PM');
