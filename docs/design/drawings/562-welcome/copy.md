@@ -276,11 +276,11 @@ so he should say yes to it.
 
 **Title:** What changed
 
-**Introduction** (33 words):
+**Introduction** (32 words):
 
 > This radio gets repaired in the open, most days. Below is what you might notice. The rest was plumbing,
 > and it is [all on GitHub](https://github.com/macamp0328/wiim-radio/blob/main/CHANGELOG.md), including the
-> parts where we broke it first.
+> parts where it broke first.
 
 **The rule for choosing.** An entry goes on if a stranger on the public site could **see it, hear it or use it**
 today. So does anything that changes what is kept about them, or says what On Air stands for. When a later version
@@ -356,6 +356,6 @@ One letter each is enough.
 **5. May the letter say "I", and is it signed?**
 - **a.** "I", signed Miles
 - **b.** "I", not signed *(recommended)*
-- **c.** No "I": use "Radio did not need fixing." as the headline
+- **c.** No "I", and no signature. Three places change: the headline is "Radio did not need fixing.", the last line ends "send it some money." without "not me", and the second link is "What changed"
 
 **6. May the stations page say that Dave FM is "kept for comparison"?** Yes or no.
