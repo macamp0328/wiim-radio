@@ -165,9 +165,9 @@ describe('station feeds', () => {
 
   it('says plainly that a source refuses, though its key says the programme (#539)', async () => {
     await show('down');
-    const kalx = row('KALX');
-    expect(kalx).toHaveTextContent('Not answering');
-    await tap(kalx);
+    const kxlu = row('KXLU');
+    expect(kxlu).toHaveTextContent('Not answering');
+    await tap(kxlu);
     expect(
       screen.getByText(/^Failing since .*spinitron\.com refused us \(429\)/),
     ).toBeInTheDocument();

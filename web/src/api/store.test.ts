@@ -147,14 +147,14 @@ describe('what is playing, where', () => {
 
   it('down: a feed whose guide knows the show says the programme, not the note (#539)', () => {
     const down = sample('down');
-    const sent = down.server.seed().now.stations.find((s) => s.slot === 16);
-    const kalx = view(down).stations.find((s) => s.slot === 16);
+    const sent = down.server.seed().now.stations.find((s) => s.slot === 10);
+    const kxlu = view(down).stations.find((s) => s.slot === 10);
     expect(sent?.note).toBe('Feed unavailable');
-    expect(kalx?.note).toBeUndefined();
-    expect(kalx?.kind).toBe('programme');
-    expect(kalx?.title).toBe(showName(sent?.on_now ?? { title: '' }));
-    expect(kalx?.title).toBeTruthy();
-    expect(kalx?.songSaved).toBe(false);
+    expect(kxlu?.note).toBeUndefined();
+    expect(kxlu?.kind).toBe('programme');
+    expect(kxlu?.title).toBe(showName(sent?.on_now ?? { title: '' }));
+    expect(kxlu?.title).toBeTruthy();
+    expect(kxlu?.songSaved).toBe(false);
   });
 
   it('mini-off: the house still plays, one streamer is offline', () => {
