@@ -6,6 +6,7 @@ import {
   hourLabel,
   isSong,
   needsLook,
+  orProgramme,
   SONG_FILLER,
   safeHref,
   showName,
@@ -65,6 +66,25 @@ describe('songs', () => {
     expect(isSong({ note: 'Feed unavailable' })).toBe(false);
     expect(isSong({ title: 'x', note: 'Feed unavailable' })).toBe(false);
     expect(isSong({})).toBe(false);
+  });
+
+  it('puts the programme in place of "Feed unavailable" where the guide knows it (#539)', () => {
+    const on_now = { title: 'The Roadhouse', host: 'Greg Vandy', start: 0 };
+    const row = orProgramme({ note: 'Feed unavailable', on_now });
+    expect(row).toEqual({ title: 'The Roadhouse with Greg Vandy', kind: 'programme', on_now });
+    expect(isSong(row)).toBe(false);
+  });
+
+  it('keeps every other row as it is', () => {
+    const on_now = { title: 'The Roadhouse', start: 0 };
+    for (const row of [
+      { note: 'Feed unavailable' },
+      { note: 'Nothing reported right now', on_now },
+      { note: 'Commercial break', on_now },
+      { title: 'Hot Blooded', on_now },
+    ]) {
+      expect(orProgramme(row)).toBe(row);
+    }
   });
 });
 

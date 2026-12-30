@@ -22,7 +22,7 @@ import { castNews } from './castWords';
 import type { ApiError, Client, Result } from './client';
 import { type ComeBackOptions, createComeBack, type Last } from './comeback';
 import { deviceWord } from './device';
-import { isSong, leaderOf, songKey } from './helpers';
+import { isSong, leaderOf, orProgramme, songKey } from './helpers';
 import { sampleListeners } from './listeners';
 import {
   chooseLocal,
@@ -468,7 +468,7 @@ export function createStore(options: StoreOptions): Store {
 
     const at = serverNow();
     const stations: StationRow[] = (now?.stations ?? s.asleep.map(sleeping)).map((row) => {
-      const st = hearing(row, behindHere(s, row, mode), at);
+      const st = orProgramme(hearing(row, behindHere(s, row, mode), at));
       const switchingHere = place === 'house' && switching?.slot === st.slot;
       const phoneHere = place === 'phone' && s.phone.slot === st.slot;
       const tvHere = tv?.name === st.name;

@@ -11,6 +11,13 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v235 (30 Dec 2026): A key shows the programme while its songs cannot be had
+
+- Changed: where a station's songs cannot be read for more than a few minutes (Spinitron refusing us,
+  or a broken page), its key, the strip and the screensaver now show the programme that is on, not
+  "Feed unavailable". "Feed unavailable" is left for when the schedule names no programme either.
+  The status screen still says that the source is failing. Part of #539.
+
 ## v234 (30 Dec 2026): Saved songs keep their links
 
 - Fixed: songs saved before the last change showed no link while YouTube could not be asked (an expired sign-in). Their age now counts from when the song was saved, so only a link more than 30 days old is left out (#529).
