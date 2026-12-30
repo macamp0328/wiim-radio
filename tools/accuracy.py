@@ -68,6 +68,11 @@ def programmes(st: Station, events: List[dict]) -> List[dict]:
     return [{"station": st.name, "kind": "programme", "at": round(min(polls)), "seconds": seconds, "right": right}] if seconds else []
 
 
+def connected(rounds: List[List[dict]], name: str) -> int:
+    """When the station's stream was first connected to."""
+    return round(min(e["at"] for events in rounds for e in events if e["type"] == "connect" and e["station"] == name))
+
+
 def scores(rounds: List[List[dict]], stations: Iterable[Station] = STATIONS) -> List[dict]:
     stations = list(stations)
     lines = []
@@ -75,8 +80,11 @@ def scores(rounds: List[List[dict]], stations: Iterable[Station] = STATIONS) -> 
         lines += [{"station": name, "kind": "song", **play} for play in one["stream"].get("plays", [])]
         left = one["stream"].get("standing", 0) - sum(play.get("standing", 0) for play in one["stream"].get("plays", []))
         if left >= 1:       # titles that nobody saw begin
-            begun = min(e["at"] for events in rounds for e in events if e["type"] == "connect" and e["station"] == name)
-            lines.append({"station": name, "kind": "standing", "at": round(begun), "standing": round(left)})
+            lines.append({"station": name, "kind": "standing", "at": connected(rounds, name), "standing": round(left)})
+        doubted = one["stream"].get("doubted", 0)
+        if doubted >= 1:    # titles nobody saw begin, where the stream goes back to old lines
+            lines.append({"station": name, "kind": "doubted", "at": connected(rounds, name), "doubted": round(doubted),
+                          "scored": bool(one["stream"].get("seconds"))})
         if one["ahead"]:
             begun = min(e["at"] for events in rounds for e in events if e["type"] == "ahead" and e["station"] == name)
             lines.append({"station": name, "kind": "ahead", "at": round(begun), "seconds": median(one["ahead"])})
@@ -208,7 +216,7 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
     stations = list(stations)
     lines = [line for line in lines if now - MONTH < line["at"] <= now + 3600]
     kinds = {kind: {st.name: [x for x in lines if x["station"] == st.name and x["kind"] == kind] for st in stations}
-             for kind in ("song", "standing", "sound", "untold", "programme", "ahead")}
+             for kind in ("song", "standing", "doubted", "sound", "untold", "programme", "ahead")}
     # Since 28 Dec 2026 the grader counts a title only while it can be believed. The log's lines from before that day
     # have the whole time a title was left standing in one number, and are left out.
     still = {st.name: [x for x in kinds["song"][st.name] if x["seconds"] > grader.believed_for(st) + 1] for st in stations}
@@ -230,11 +238,24 @@ def sheet(lines: List[dict], now: float, stations: Iterable[Station] = STATIONS)
             out.append(f"| {st.name} | {grade} | {share(week)} | {share(mine)} | {middle(week, 'stream')} | "
                        f"{middle(week, 'source')} | {middle(week, 'card')} | "
                        + (f"{median(x['seconds'] for x in ahead):.0f} s |" if ahead else "- |"))
+    unscored = []       # watches with no score, the connection perhaps on an old line (#536)
+    for st in stations:
+        days = [f"{datetime.fromtimestamp(x['at'], ZoneInfo(st.trait('time_zone'))):%d %b}"
+                for x in sorted(kinds["doubted"][st.name], key=lambda x: x["at"]) if not x.get("scored")]
+        if days:
+            unscored.append(f"{st.name} on {', '.join(dict.fromkeys(days))}")
+    if unscored:
+        out += ["", "**No score** from these watches, since the one connection may have stood on an old line (every song it "
+                    "named was one nobody saw begin, on a stream that goes back to old lines), 30 days: " + "; ".join(unscored) + "."]
+    doubted = {st.name: sum(x.get("doubted", 0) for x in kinds["doubted"][st.name]) for st in stations}
     stood = {name: sum(x["seconds"] for x in still[name]) + sum(x.get("standing", 0) for x in songs[name] + kinds["standing"][name])
              for name in songs}
     if any(stood.values()):
         out += ["", "**Left out:** the time in which a title stood for longer than one is believed for, since nothing says what was on then, 30 days: "
                 + ", ".join(f"{name} {seconds / 60:.0f} min" for name, seconds in stood.items() if seconds) + "."]
+    if any(doubted.values()):
+        out += ["", "**Also left out:** titles nobody saw begin, on a stream that goes back to old lines, 30 days: "
+                + ", ".join(f"{name} {seconds / 60:.0f} min" for name, seconds in doubted.items() if seconds) + "."]
     out += ["", "**By the station's own time of day,** 30 days:", "",
             "| Station | " + " | ".join(name.capitalize() for name, *_ in PARTS) + " |", "| --- |" + " --- |" * len(PARTS)]
     for st in stations:

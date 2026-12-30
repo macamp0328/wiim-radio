@@ -192,7 +192,7 @@ Since 24 Dec 2026 the measuring goes on by itself, so that a change can be shown
 - **Every day, by GitHub** (`.github/workflows/accuracy.yml`): each of the 11 stations whose streams name their songs is listened to for 40 minutes, three hours later than the day before. It opens the station's stream, asks its feed, and reads the cards of the public site, not the Mac's.
 - **The sheet** is the open issue labelled `accuracy`, rewritten after each run: 7 and 30 days, by time of day, and the shows that do worst. A comment comes only when a station's last 7 days are a full grade below the weeks before, with at least 20 songs on each side.
 - **The log** is the branch `accuracy-log`: one line a song with its times and how much of it was right, and no titles.
-- **A title left standing** counts for 15 minutes at most, or for the station's `longest_piece` ("When a title stands for longer than a song").
+- **A title left standing** counts for 15 minutes at most, or for the station's `longest_piece`, reconnections and all. Where the stream goes back to old lines, a title nobody saw begin does not count ("When a title stands for longer than a song").
 - **WUNC** names no songs. Its card is held against its schedule, which finds a card that is stuck, not a schedule that is wrong.
 
 **Against the sound itself,** for WWOZ, WXYC, KXLU, KALX and Dave FM, on the Mac and by hand:
@@ -423,7 +423,19 @@ Each newer piece was put in for one look, the least that new connections were to
 
 Not covered: a real piece of more than an hour that an old line breaks into, with nobody knowing the old line yet. The old line then stays for up to 15 minutes. And between a quarter of an hour and an hour nothing tells the two cases apart: then the programme has the card.
 
-**One open connection is not always the truth.** All these scores hold the card against one connection that stays open. It too can be given an old line, and stand on it for hours while the station plays on: from 8:55 PM to the end on 28 Dec, and for all 105 minutes of the afternoon of 29 Dec, which therefore has no score at all. The 15 minutes for which a title is believed keep most of that out. What got through was a title counted afresh after a reconnection or a break in the looks. With each title counted from when it first came, WKCR's scores of 28 Dec are these: 75% of 432 minutes on the public site (it said 74% of 437) and 64% of 440 on the Mac (it said 64% of 446), and 74% of 160 minutes for the part from 3:32 to 8:30 PM (it said 71% of 165). They are corrected above. No piece that was new to the open connection came on either site's card within the minutes that count. WFMU's and WYEP's scores do not change, nor WKCR's of the morning of 29 Dec. The replays use the same titles and the same 15 minutes. The daily measuring has the same weakness (#536).
+**One open connection is not always the truth.** All these scores hold the card against one connection that stays open. It too can be given an old line, and stand on it for hours while the station plays on: from 8:55 PM to the end on 28 Dec, and for all 105 minutes of the afternoon of 29 Dec, which therefore has no score at all. The 15 minutes for which a title is believed keep most of that out. What got through was a title counted afresh after a reconnection or a break in the looks. With each title counted from when it first came, WKCR's scores of 28 Dec are these: 75% of 432 minutes on the public site (it said 74% of 437) and 64% of 440 on the Mac (it said 64% of 446), and 74% of 160 minutes for the part from 3:32 to 8:30 PM (it said 71% of 165). They are corrected above. No piece that was new to the open connection came on either site's card within the minutes that count. WFMU's and WYEP's scores do not change, nor WKCR's of the morning of 29 Dec. The replays use the same titles and the same 15 minutes.
+
+**The daily measuring does the same since 30 Dec 2026** (#536), with no connection more than before:
+
+- *A title keeps its age over a reconnection.* One that the new connection is told and the last one ended on has been up since it was first heard, so it gets no 15 minutes more. This holds for every station, and from one watch to the next when several are reported together.
+- *On a stream that goes back to old lines* (`falls_back`, only WKCR today), a title nobody saw begin is left out, however short. That is what a connection is told as it starts, and nothing says how old it is. It stays out each time it comes back, after other lines too. A watch that starts on an old line no longer counts it as true. The cost: the end of a true piece that was on at the start is lost too, and a watch in which no new title comes has no score.
+- *The sheet says so:* the minutes left out this way, and each watch that got no score because of it.
+
+Asking with short new connections beside the open one was not done. They are told the old line at times as well, so one that agrees proves little.
+
+Not covered: an old line that reaches the open connection while it listens is counted as true for its 15 minutes, as any title is.
+
+**Before and after do not compare exactly.** The lines logged before this change stand as they are. In WKCR's, the title up at the start of each watch is counted. For the other stations the two differ only where a title stood for longer than one is believed for, either over a reconnection or after an advert or an empty title at the start of one (such a title no longer counts as seen to begin).
 
 ### WFMU: its DJs play long pieces
 

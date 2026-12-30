@@ -105,7 +105,8 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
           "Whether the stream's text at times goes back to an old line, or to none, while other music plays. Only "
           "for a station whose line names its show and whose guide has the same names.",
           (YES, NOT_SEEN), NOT_SEEN, observed=True,
-          read_by="live.choose, which then goes by the guide or keeps the piece before"),
+          read_by="live.choose, which then goes by the guide or keeps the piece before; tools/grade_now_playing.py, "
+                  "which then counts only a title it saw begin"),
     Trait("titles_from", "titles",
           "Where the song is read: the feed alone, or the stream's titles beside it. With both, the newest change "
           "wins (live.choose), and the stream is believed only until there has been one.",

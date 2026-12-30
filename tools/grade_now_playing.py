@@ -16,6 +16,11 @@ listener who connected with this tool hears it: the connection's start plus the 
 seconds in one burst. Nothing here checks the stream's own titles against the sound, and a stream with no
 titles cannot be graded: the report says so and gives only what the card did.
 
+The one open connection can be given an old line too, and keep it for hours while the station plays on (#536).
+So a title is believed for so long and no longer (`believed_for`), counted from when it was first heard, over
+reconnections. On a stream known to go back to old lines (the `falls_back` trait) only a title that was seen to
+come is counted, and one that was not stays out each time it comes back.
+
 Gentle on purpose: few streams at once, none played or recorded, and a stream that opens with an advert for
 On Air (WNXP) gets one connection in half an hour, with no second try.
 
@@ -39,6 +44,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from onair import nowplaying
 from onair.stations import STATIONS, Station
+from onair.traits import YES
 from tools import try_station
 
 SITES = {"public": "https://impressivelyadequate.com/api/now", "mac": "http://onair.local/api/now"}
@@ -343,7 +349,7 @@ def heard_as(st: Station, titles: List[dict], to: float, shows: List[set]) -> Li
             for back in range(len(found) - 1, -1, -1):
                 earlier = found[back]["song"]
                 if earlier:
-                    if ((words(earlier["title"]), words(earlier["artist"])) == (words(song["title"]), words(song["artist"]))
+                    if (named_by(earlier) == named_by(song)
                             and title["at"] - found[back]["to"] <= TICKER):
                         del found[back + 1:]
                         found[back]["to"], song = end, None
@@ -362,6 +368,11 @@ def believed_for(st: Station) -> float:
     27 Dec 2026 WYEP's stood on its last song through Folk Alley, which names none, and the card that said "Folk Alley"
     was marked wrong for 40 minutes (#273)."""
     return max(STANDING, (st.trait("longest_piece") or 0) * 60)
+
+
+def named_by(song: dict) -> Tuple[frozenset, frozenset]:
+    """Two spellings of one title, as a stream may give them, come out the same."""
+    return words(song["title"]), words(song["artist"])
 
 
 def same(card: Optional[dict], song: dict) -> bool:
@@ -459,27 +470,51 @@ def first_named(rows: List[dict], song: dict, start: float, end: float) -> Optio
     return None if found is rows[0] else found
 
 
-def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[dict, ...] = ()) -> dict:
+def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[dict, ...] = (),
+                 held: Optional[dict] = None) -> dict:
     """The card set against the titles heard. A stretch's first title began before it was connected,
     so it is never timed. A title heard after the watch ended is not counted. `plays` has one line a song,
     times in seconds from when it is heard: when its title came in the stream, when the station's own feed
     (`sources`) named it, and when the card did. `timed` is by how much the server's `live_at` is off. `gap` is from the feed's start time to the live end.
     A title is taken at its word for `believed_for` seconds and what follows is only in `standing`. One that was up for
-    longer than that and that nobody saw begin is left out whole."""
+    longer than that and that nobody saw begin is left out whole. A connection that is told the title the one before
+    ended on has had it up since then: hand the same `held` to each call for a station, earliest watch first. On a
+    stream that goes back to old lines, a title nobody saw begin is left out however short, each time it is told
+    again too, and is in `doubted`."""
     shows = [words(r.get("show")) for r in cards.rows if r.get("show")]
     out = {"songs": 0, "missed": 0, "lags": [], "right": 0, "wrong_song": 0, "show": 0, "nothing": 0, "seconds": 0,
-           "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "standing": 0, "plays": []}
+           "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "standing": 0, "doubted": 0,
+           "plays": []}
+    held = {} if held is None else held     # the song the last connection ended on, and since when it was up
+    unseen = held.setdefault("unseen", set())      # songs left out because nobody saw them begin
     for stretch in streams:
         titles = [t for t in stretch["titles"] if t["at"] < stretch["to"]]
         out["texts"] += sum(1 for t in titles if t["text"])
         first_song = True
         parts = heard_as(st, titles, stretch["to"], shows)
+        # what a connection is told at once was up already: nobody saw it begin
+        opening = next((t["at"] for t in titles if t["text"] and not t.get("advert")), None)
+        before = dict(held)
         for i, part in enumerate(parts):
             start, end, song = part["from"], part["to"], part["song"]
-            standing = end - start - believed_for(st) if song else 0
+            standing = 0
+            if song:
+                since, seen_to_come = start, start != opening
+                if before.get("song") == named_by(song) and start - before["to"] <= believed_for(st):
+                    since, seen_to_come = min(start, before["since"]), before["seen_to_come"]
+                if named_by(song) in unseen:        # an old line that comes back has not just begun
+                    seen_to_come = False
+                before = {}             # only a connection's first song can be the one the last ended on
+                held.update(song=named_by(song), since=since, seen_to_come=seen_to_come, to=end)
+                if not seen_to_come and st.trait("falls_back") == YES:
+                    unseen.add(named_by(song))
+                    out["doubted"] += end - start
+                    first_song = False
+                    continue
+                standing = min(end - start, end - since - believed_for(st))
             if standing > 0:
-                out["standing"] += standing if i else end - start
-                if not i:               # it was up before anyone listened
+                out["standing"] += standing if seen_to_come else end - start
+                if not seen_to_come or standing >= end - start:     # up before anyone listened, or too long by now
                     first_song = False
                     continue
                 end -= standing
@@ -596,8 +631,9 @@ def read(path: Path) -> List[dict]:
 def measure(rounds: List[List[dict]], stations: List[Station], site: str) -> Dict[str, dict]:
     """Per station, what every round together says about one site."""
     out = {}
+    rounds = sorted(rounds, key=lambda events: min((e["at"] for e in events if "at" in e), default=0))
     for st in stations:
-        graded, seen = [], []
+        graded, seen, held = [], [], {}
         for events in rounds:
             mine = [e for e in events if e.get("station") == st.name]
             cards = Cards([e for e in mine if e["type"] == "card" and e.get("site") == site])
@@ -608,7 +644,7 @@ def measure(rounds: List[List[dict]], stations: List[Station], site: str) -> Dic
             streams = stretches([e for e in mine if e["type"] in ("connect", "title", "end")],
                                  max(polls))
             if streams:
-                graded.append(grade_stream(st, streams, cards, tuple(e for e in mine if e["type"] == "source")))
+                graded.append(grade_stream(st, streams, cards, tuple(e for e in mine if e["type"] == "source"), held))
         ahead = [e["seconds"] for events in rounds for e in events if e["type"] == "ahead" and e["station"] == st.name]
         out[st.name] = {"stream": merge(graded), "card": merge(seen), "ahead": ahead}
     return out
@@ -652,12 +688,16 @@ def report(rounds: List[List[dict]], stations: List[Station], site: str) -> str:
                    f"of {t / 60:.0f} min |" if t >= 60 else "under a minute |"))
         elif card:
             whole = card["song"] + card["show"] + card["nothing"]
-            why = ("titles, but no song was heard" if stream.get("texts") else
+            why = ("the connection may have stood on an old line" if stream.get("doubted") else
+                   "titles, but no song was heard" if stream.get("texts") else
                    "no titles" if stream else "not listened to")
             untold.append(f"| {st.name} | {why} | {percent(card['song'], whole)} / {percent(card['show'], whole)} / "
                           f"{percent(card['nothing'], whole)} | {card['songs']} | {spread(card['after_start'])} |")
     still = [f"{name}: {one['stream']['standing'] / 60:.0f} minutes are left out, in which a title stood for longer than "
              "one is believed for. Nothing says what was on then." for name, one in found.items() if one["stream"].get("standing")]
+    still += [f"{name}: {one['stream']['doubted'] / 60:.0f} minutes are left out, in which the title up was one nobody saw "
+              "begin. This stream goes back to old lines, and it may have been one."
+              for name, one in found.items() if one["stream"].get("doubted")]
     return "\n".join(["Graded against the titles in the stream:", ""] + graded + ([""] + still if still else [])
                      + ["", "Cannot be told this way (what the card did, nothing about what was heard):", ""] + untold
                      + ["", "Where the time goes (minus: before it is heard):", ""] + where_the_time_goes(found))
