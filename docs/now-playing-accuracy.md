@@ -463,6 +463,21 @@ WKCR's were held down by the empty titles above, whose cure was not live yet. Th
 
 **What cannot be put right: the card is late.** The stream names a song as it begins, and it is looked at twice a minute for the public site and once a minute on the Mac (`docs/agents/engine.md`). So the card changes about 20 s late on the one and about 45 s, up to 100, on the other. With songs of three or four minutes that is most of what is left. Looking more often is the only cure, and those paces are kept on purpose.
 
+## WNXP: what its 61% was made of
+
+On 29 Dec 2026 WNXP stood at 61% over 60 songs in the running score (#379), with its mornings at 16%, "Thematic Static" at 19% and Jude Mason at 42%. All three are days before the last fix. By the score's log:
+
+| WNXP, public site | Songs | Right | Card names a song, after it is heard |
+| --- | --- | --- | --- |
+| 24 and 25 Dec, before #476 (26 Dec, 11:17 AM) | 25 | 29% | 24 s, where it did |
+| 26 to 29 Dec, since | 35 | 83% | 35 s |
+
+The zeros of the first two days were the public poller, replaced again and again and each time waiting out the advert ("What has been done since"). The host's messages shown as songs (#475) were put right on 28 Dec. So nothing was changed for WNXP this time.
+
+**Listened to again** on 29 Dec, 5:32 to 6:40 PM, one connection, 22 titles. The public card named every one, under the stream's own words. It was right for 84% of the time and changed 33 s after a listener hears the song in the middle case (6 to 52 s for eight in ten). A deploy replaced the poller at about 5:54 PM and no song was lost to it. The Mac, leaving out its restart at 5:50, was right for 71% and took 47 s: it can go longer than a minute between looks (#542).
+
+**What is left is lateness, and it stays.** WNXP's stream is looked at once a minute at most (Miles), so a song waits up to a minute for the next look. With songs of three or four minutes that is nearly all of the missing sixth. The one thing left inside that limit is to stay on the line longer at each look, to catch a title that changes meanwhile. It is not done: it would take much of WNXP's audio all day, for a card some seconds sooner.
+
 ## The words themselves
 
 Faults seen in the names on 24 Dec 2026, and what is done about each. Everything else is shown as the station wrote it.

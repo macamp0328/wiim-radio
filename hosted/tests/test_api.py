@@ -7,11 +7,12 @@ import json
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from unittest import mock
 
 from hosted import api, local, poller, store
-from onair import history, live, nowplaying, picking, schedule
+from onair import history, live, nowplaying, picking, schedule, youtube
 from onair.nowplaying import PROGRAMME
 from onair.stations import Station
 
@@ -31,7 +32,7 @@ def found(title: str, artist: str) -> dict:
 
 
 class Youtube:
-    """The search, as YouTubeClient's `opener`."""
+    """The search and the list of videos by id, as YouTubeClient's `opener`."""
 
     def __init__(self):
         self.asked = []
@@ -307,6 +308,41 @@ class Share(Base):
         self.assertEqual(self.share()[1], answer)
         self.assertEqual(len(self.youtube.asked), 1)
         self.assertIn("key=" + KEY, self.youtube.asked[0])
+
+    def test_a_match_older_than_30_days_is_asked_about_by_id_before_it_is_sent(self):
+        key = api.normalize_song_key("Puppet", "SAULT")
+        kept = {"video_id": "abc123", "url": "https://www.youtube.com/watch?v=abc123", "confident": True}
+        # as the table holds what was found before #529: no end date, and YouTube's words with it
+        self.store.videos.put(key, {"found": True, "cached_at": NOW - youtube.KEPT_SECONDS,
+                                    "result": {**kept, "title": "Puppet", "channel": "SAULT - Topic"}})
+        self.youtube.says = (200, {"items": [{"id": "abc123"}]})
+        with mock.patch.object(youtube.time, "time", lambda: self.now):
+            self.assertEqual(self.share()[1]["link"], kept["url"])
+            self.assertEqual(self.share()[1]["link"], kept["url"])
+        self.assertEqual([urllib.parse.urlparse(url).path.rsplit("/", 1)[1] for url in self.youtube.asked], ["videos"])
+        self.assertEqual(self.store.videos.get(key), {"found": True, "cached_at": NOW, "result": kept})
+        self.assertEqual(self.store.take("search", "today", 1), True)
+
+    def test_a_gone_video_of_a_song_the_station_has_not_played_is_not_searched_for(self):
+        key = api.normalize_song_key("Old Song", "Someone")
+        self.store.videos.put(key, {"found": True, "cached_at": NOW - youtube.KEPT_SECONDS,
+                                    "result": {"video_id": "gone", "url": "u", "confident": True}})
+        self.youtube.says = (200, {"items": []})
+        with mock.patch.object(youtube.time, "time", lambda: self.now):
+            for _ in range(2):
+                answer = self.share("Old Song", "Someone")[1]
+                self.assertEqual((answer["ok"], answer["uncertain"]), (False, True))
+        self.assertEqual([urllib.parse.urlparse(url).path.rsplit("/", 1)[1] for url in self.youtube.asked], ["videos"])
+
+    def test_an_old_match_is_not_sent_without_a_key_to_ask_about_it(self):
+        self.store.videos.put(api.normalize_song_key("Puppet", "SAULT"), {
+            "found": True, "cached_at": NOW - youtube.KEPT_SECONDS,
+            "result": {"video_id": "abc123", "url": "u", "confident": True}})
+        self.api = self.make(api_key="")
+        with mock.patch.object(youtube.time, "time", lambda: self.now):
+            status, answer = self.share()
+        self.assertEqual((status, answer["ok"], answer["needs_setup"]), (200, False, True))
+        self.assertNotIn("link", answer)
 
     def test_the_words_sent_on_are_the_logs_own(self):
         self.assertIn('"Puppet" by SAULT', self.share("PUPPET!!", "sault")[1]["message"])
