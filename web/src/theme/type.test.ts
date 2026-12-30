@@ -93,7 +93,7 @@ const EXCEPTIONS: Record<string, string[]> = {
   ],
   'The welcome letter is on ruled paper too': [
     'features/welcome/welcome.css | .welcome-words h2, .welcome-words p | line-height: var(--rule)',
-    'features/welcome/welcome.css | .welcome-words h2 | line-height: var(--rule)',
+    'features/welcome/welcome.css | .welcome-paper .welcome-words h2 | line-height: var(--rule)',
   ],
   'A name in the pen inside a line of display letters, which must not make it taller': [
     'features/guide/guide.css | .guide-who | line-height: 0.8',
@@ -139,7 +139,7 @@ const PEN: string[] = [
   'features/screensaver/screensaver.css | .saver-words .saver-hand',
   'features/strip/strip.css | .strip-artist',
   'features/welcome/welcome.css | .welcome-link',
-  'features/welcome/welcome.css | .welcome-words h2',
+  'features/welcome/welcome.css | .welcome-paper .welcome-words h2',
   'features/welcome/welcome.css | .welcome-words h2, .welcome-words p',
   'theme/parts.css | .paper',
   'theme/parts.css | .paper-title',
