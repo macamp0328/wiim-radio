@@ -9,7 +9,6 @@ import {
   type Store,
 } from '../../api';
 import { LAST_KEY } from '../../api/comeback';
-import { CHOOSE } from '../../stories/lines';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { NEXT_MS } from '../figures/engine';
 import { due, PLAYED_KEY } from '../figures/memory';
@@ -313,11 +312,13 @@ describe('the words', () => {
     expect(words.plainly(40)).toMatch(/^40 live stations\./);
   });
 
-  it("are the page's description too, with the lineup's own number", () => {
+  // The number in it is held to the lineup by tests/test_stations.py.
+  it("are the page's description too", () => {
     const page = readFileSync('index.html', 'utf8');
     const said = [...page.matchAll(/(?:name|property)="(?:og:)?description" content="([^"]+)"/g)];
-    const line = words.plainly(Object.keys(CHOOSE).length);
-    expect(said.map(([, text]) => text)).toEqual([line, line]);
+    const rest = (line = '') => line.replace(/^\S+ /, '');
+    const line = rest(words.plainly(18));
+    expect(said.map(([, text]) => rest(text))).toEqual([line, line]);
   });
 
   it('let a search engine quote the plain sentence and none of the jabs', async () => {

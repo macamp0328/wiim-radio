@@ -4,6 +4,7 @@
 // has not approved them yet. Still his to say (part 7 of that file): how much spite and so what the
 // creature crosses out, whether the letter says "I" and is signed, and whether it names a company.
 // The page's description (`web/index.html`) uses the same plain sentence: change the two together.
+// (Its number is typed, and tests/test_stations.py holds it to the lineup.)
 
 const NUMBERS = [
   'No',
