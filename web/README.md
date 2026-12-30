@@ -331,7 +331,9 @@ way to a TV, so `actions.castTap()` does nothing and no request goes to Google. 
 - `castMessages.ts`: what the phone and the TV say to each other, and what the TV must do with it.
   Both ends import it.
 - `castSender.ts`: Google's script behind a small interface, and `createSampleSender()`, which a bench
-  state or a test hands to `createSampleStore({ cast: { sender, tabStorage: null } })`.
+  state or a test hands to `createSampleStore({ cast: { sender, tabStorage: null } })`. **One line to the TV at a time:**
+  beside a second one, Chrome on Android brings the page none of the TV's answers. It also takes every `null` out of a
+  message to the TV, so nothing may hang on one arriving.
 - `casting.ts`: the timers, the messages said again until answered, and the tab's own note for a reload.
 
 While the TV has the sound, `place` is `tv`, and `playing`, `tuning` and `canStop` are the TV's.
