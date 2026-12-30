@@ -24,7 +24,16 @@ const whereLine = ({ spot, moved }: Placed) => {
   return moved ? 'Our guess for this programme' : 'Our guess at where it sits';
 };
 
-function Card({ found, onPlay }: { found: Placed; onPlay: (st: StationRow) => void }) {
+function Card({
+  found,
+  busy,
+  onPlay,
+}: {
+  found: Placed;
+  /** The house is switching: nothing washes out meanwhile, as on the keys and the map. */
+  busy: boolean;
+  onPlay: (st: StationRow) => void;
+}) {
   const st = found.station;
   const song = songBox(st);
   const programme = song.kind === 'programme';
@@ -41,7 +50,7 @@ function Card({ found, onPlay }: { found: Placed; onPlay: (st: StationRow) => vo
         className="knobs-play"
         stack
         latched={sounds(st)}
-        aria-disabled={!st.canPlay && !st.playing ? true : undefined}
+        aria-disabled={!st.canPlay && !st.playing && !busy ? true : undefined}
         onClick={() => onPlay(st)}
       >
         <Led tone={sounds(st) ? 'green' : 'off'} />
@@ -84,6 +93,7 @@ export default function Knobs() {
   };
 
   // The same rules and words as the keys and the map: one switch at a time, and say why not.
+  const busy = mode === 'house' && switching !== null;
   const play = (st: StationRow) => {
     if (mode === 'house' && switching) {
       if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
@@ -207,7 +217,7 @@ export default function Knobs() {
       <p className="visually-hidden" aria-live="polite">
         {main ? `${main.station.name} steps out` : ''}
       </p>
-      {main ? <Card found={main} onPlay={play} /> : null}
+      {main ? <Card found={main} busy={busy} onPlay={play} /> : null}
     </div>
   );
 }
