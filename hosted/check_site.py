@@ -166,8 +166,9 @@ def check_files(report: Report, site: str, get: Fetch = fetch, clock: Callable[[
     def text(path: str) -> str:
         reply = get(f"{site}/{path}")
         return reply.body.decode("utf-8", "replace") if reply.status == 200 else ""
-    # Cloudflare answers a site that has no robots.txt with words of its own, which refuse nobody.
-    report.line("User-agent: GPTBot" in text("robots.txt"), "robots.txt is ours", "is Cloudflare's own there instead?")
+    # Cloudflare writes lines of its own above ours (docs/going-live.md, step 8), and answers with them alone when ours is gone.
+    # So this looks for our own first line.
+    report.line("# On Air:" in text("robots.txt"), "robots.txt is ours", "is only Cloudflare's own there?")
     for path in ("ads.txt", "app-ads.txt"):
         sellers = [line for line in text(path).splitlines() if line.strip() and not line.startswith("#")]
         report.line(sellers == [NO_SELLER], f"{path} says that nobody sells adverts here", "; ".join(sellers) or "it is not there")
