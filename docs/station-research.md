@@ -288,7 +288,7 @@ the lineup changes): fifteen of the 17 by this count, and sixteen of 18 with The
 | KALX | The university pays for "our few career staff"; the rest is ["funded by you, our generous listeners"](https://www.kalx.berkeley.edu/donate) |
 | WKCR | **Not read:** this row quoted it as saying that it "depends on your contributions", but [its own site](https://www.cc-seas.columbia.edu/wkcr/), where wkcr.org leads, refuses automated readers (HTTP 403, 26 Dec 2026). Open it by hand |
 | WNXP | Public radio, and asks for gifts |
-| WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read |
+| WFMT | Counted, but the least sure: it has had a [listeners' membership](https://en.wikipedia.org/wiki/WFMT) since 1991 and a nonprofit owner, and also a commercial licence and advertisements. Its own site refuses programs, so it was not read; Miles opened [its giving page](https://www.wfmt.com/support-wfmt/) by hand on 30 Dec 2026, and it looked right |
 | The Drop (24 Dec) | Part of [Rocky Mountain Public Media](https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/), member-supported and commercial free; it thanked its Colorado Gives Day donors |
 | WXYC | **Not counted:** ["the Student Activity Fee"](https://wxyc.org/about), with T-shirts and fundraising events beside it |
 

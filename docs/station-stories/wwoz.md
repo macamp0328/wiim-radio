@@ -70,7 +70,7 @@ Brocks starting "in the mid-1970s". No source later than 2021 naming the general
 | Federal money ending, WWOZ among those named | <https://countryroadsmagazine.com/art-and-culture/people-places/a-louisiana-holiday-lpb/> (24 Nov 2025) |
 | Beth Arroyo Utterback, hired 2017 | <https://www.lsuneworleans.edu/news/alumna-beth-arroyo-utterback-wwoz-general-manager-and-guardian-of-the-groove> (May 2021); still signing as general manager in <http://www.wwoz.org/blog/1283196> (seen as a search result, not opened) |
 | Shows, hosts, days and hours | The station: <https://www.wwoz.org/schedule>, as On Air's guide reads it |
-| The giving page | Linked from wwoz.org (#173). **Never opened** by the tool: open it by hand |
+| The giving page | Linked from wwoz.org (#173), which refuses the tool. Miles opened it by hand on 30 Dec 2026: it looked right |
 
 **Left out because it could not be confirmed:** the budget, the number of members or volunteers today,
 how long any host has been on, and the schedule's description of what each show plays (it gives only

@@ -62,7 +62,7 @@ All read on 24 Dec 2026.
 | 43 Montgomery Street, Monty Hall | <https://www.visithudson.org/things-to-do/artsandculture/monty-hall-wfmu/> |
 | Hosts, days, hours and what each show plays | The station: <https://wfmu.org/table>, as On Air's guide reads it |
 | WWOZ in Exile on WFMU's servers | <https://en.wikipedia.org/wiki/WWOZ>; <https://current.org/wp-content/uploads/archive-site/pb/pb0517neworleans.shtml> and WFMU's blog, <https://blog.wfmu.org/freeform/2005/09/report_from_wwo.html> (both seen in search results, not opened) |
-| The giving page | <https://pledge.wfmu.org/donate> |
+| The giving page | <https://pledge.wfmu.org/donate>. Miles opened it by hand on 30 Dec 2026: it looked right |
 
 **Left out because it could not be confirmed:** a budget figure (the one in circulation has no year),
 how many people are paid, and any news from 2025 or 2026. The station calls itself the longest running
