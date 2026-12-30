@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v249 (30 Dec 2026): Casting: Stop stops the TV, and the phone keeps up with it
+
+- Fixed: **Stop** stops the TV when casting from an Android phone. Chrome on Android drops empty values from messages, so the TV was sent a Stop it could not read (#334).
+- Fixed: after a reload, or a while in another app, the phone hears the TV again. It used to stay on "tuning" while the TV had long changed the station, and then lose the TV (#334).
+
 ## v248 (30 Dec 2026): Share and Last 10 answer from memory for a few seconds
 
 - Changed: on the public site, Share and Last 10 use what the site read a moment ago, as the cards already do, so they answer sooner and the table is read less. A new song still shows in Last 10 as soon as it is on the card.
