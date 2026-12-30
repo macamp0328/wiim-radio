@@ -1370,8 +1370,11 @@ def check() -> int:
     rows = CACHE.snapshot()["stations"]
     errors = {health["slot"]: health.get("error", "") for health in CACHE.health()}
     for row in rows:
-        ok = row.get("note") != "Feed unavailable"
-        waiting = guest.waiting(errors.get(row["slot"], ""))       # also where its stream stands in for the feed
+        error = errors.get(row["slot"], "")
+        song = bool(row.get("title")) and not row.get("note") and row.get("kind") != nowplaying.PROGRAMME
+        # A feed that failed is made up for only by a song from its stream: this is where a broken one gets noticed.
+        ok = row.get("note") != "Feed unavailable" and (song or not error)
+        waiting = guest.waiting(error)                              # also where its stream stands in for the feed
         failures += not (ok or waiting)
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         clock = lambda seconds: f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
@@ -1379,7 +1382,9 @@ def check() -> int:
         if row.get("started"):
             timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
         if waiting:
-            text = f"waiting: {waiting}" + (f"   (its stream: {text})" if ok else "")
+            text = f"waiting: {waiting}" + (f"   (its stream: {text})" if song else "")
+        elif not ok and row.get("note") != "Feed unavailable":
+            text = f"feed failed, and its stream names no song: {error}"
         mark = "-- " if waiting else "ok " if ok else "ERR"
         print(f"{mark} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
     print()
