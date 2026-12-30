@@ -117,6 +117,7 @@ def as_they_come(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Ite
         except queue.Empty:
             break
         back.add(key)
+        _asking[key].join()         # its answer was the last thing it did: else the next round may find it still there
         yield key, answer
     for key in jobs:
         if key not in back:
@@ -165,6 +166,7 @@ def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: flo
             except queue.Empty:
                 return
             if answer is None:
+                thread.join()       # as in `as_they_come`
                 return
             yield answer
     return come()

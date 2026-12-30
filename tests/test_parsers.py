@@ -153,6 +153,9 @@ class IcyTests(unittest.TestCase):
         for coded in ("utf-8", "latin-1", "cp1252"):
             self.assertEqual(self.read(b"StreamTitle='" + name.encode(coded) + b"';StreamUrl='x=1';"), (name, "x=1"), coded)
         self.assertEqual(self.read(b"StreamTitle='There\x92s No Place \x81';")[0], "There\u2019s No Place \ufffd")
+        # A title cut short in the middle of a letter loses that letter alone; one that ends in an old one keeps it.
+        self.assertEqual(self.read(b"StreamTitle='" + name.encode()[:-3] + b"';")[0], "Bj\u00f6rk - J")
+        self.assertEqual(self.read(b"StreamTitle='Caf\xe9';")[0], "Caf\u00e9")
         # One field in the older spelling does not spoil the other.
         self.assertEqual(self.read("StreamTitle='J\u00f3ga';".encode() + b"StreamUrl='\xf3';"), ("J\u00f3ga", "\u00f3"))
 

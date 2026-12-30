@@ -200,13 +200,14 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
 
 
 def _stream_text(found: Optional["re.Match[bytes]"]) -> str:
-    """What a stream says in one field. UTF-8, and where it cannot be that, the older spelling of Windows."""
-    if not found:
-        return ""
+    """What a stream says in one field. UTF-8, and where it cannot be that, the older spelling of Windows. One that
+    only breaks off in the middle of a letter, with others in UTF-8 before it, was cut short: it loses that letter."""
+    said = found.group(1) if found else b""
     try:
-        return found.group(1).decode("utf-8").strip()
-    except UnicodeDecodeError:
-        return found.group(1).decode("cp1252", "replace").strip()
+        return said.decode("utf-8").strip()
+    except UnicodeDecodeError as e:
+        cut = e.reason == "unexpected end of data" and not said[:e.start].isascii()
+        return (said.decode("utf-8", "ignore") if cut else said.decode("cp1252", "replace")).strip()
 
 
 def parse_icy_length(beside: str) -> Info:

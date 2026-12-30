@@ -522,6 +522,17 @@ class Rounds(unittest.TestCase):
             answers = dict(came)
             self.assertEqual((len(came), answers["well"], type(answers["fails"][1])), (3, (7, None), ZeroDivisionError))
 
+    def test_one_that_has_answered_is_asked_again_at_once(self):
+        class Lingers(poller.queue.Queue):          # the thread that answers is not quite done when its answer is taken
+            def put(self, *said):
+                super().put(*said)
+                time.sleep(0.05)
+        turn = Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        with mock.patch.object(poller.queue, "Queue", Lingers):
+            for _ in range(3):
+                self.assertEqual(poller.gather({"One FM": lambda: 7}, 5), {"One FM": (7, None)})
+                self.assertEqual(list(poller.in_turn([turn], lambda st: 7, time.monotonic() + 30)), [(turn, (7, None))])
+
     def test_a_fault_of_our_own_table_is_never_the_station_s(self):
         turn = Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron", "TURN")
         asked = []
