@@ -187,6 +187,8 @@ export function createCasting(options: CastOptions, radio: Radio): Casting {
         return sender.leave(effect.attempt, effect.close);
       case 'send':
         return sender.send(effect.message);
+      case 'turn':
+        return sender.turn(effect.level);
       case 'play-here':
         return radio.playHere(effect.name);
       case 'stop-here':

@@ -11,6 +11,22 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v243 (30 Dec 2026): AI training programs are turned away
+
+- Changed: Cloudflare now refuses programs that collect pages to train AI, Meta's too, instead of asking them to stay away. An AI
+  assistant that a person sent gets in as before, and so do search engines, except that Cloudflare's own list asks Baidu and Huawei's
+  Petal Search to stay away. Set at Cloudflare on 30 Dec 2026.
+- Fixed: `docs/going-live.md` said to put that setting on Block, which would have taken the site out of Google, Bing and Apple
+  search. It now says what is really set, and why not Block.
+
+## v242 (30 Dec 2026): Casting to a TV, ready for everyone
+
+- New: a **Cast** button beside More, and on the signal map and the guide where they cover the deck. Tap it to choose a TV; while a TV plays, it leads to the cast's row in More. Google's terms ask for it there, with Google's own icon (#334).
+- New: **TV volume** in More while a TV plays. It follows the TV's own remote too (#395).
+- New: a TV shows the boombox and the name while On Air loads, where it was blank.
+- Fixed: a TV playing WYEP opened a spare connection to the station every few seconds, and needed none of them (#334).
+- New: `docs/casting.md`, the steps to publish casting for everyone, with every answer for Google's form.
+
 ## v241 (30 Dec 2026): No ad tech, in writing
 
 - New: the public site has a short privacy page at `/privacy`, linked at the bottom of More. It says what is kept (next to

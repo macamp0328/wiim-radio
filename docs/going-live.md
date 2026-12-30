@@ -145,10 +145,16 @@ the typing is yours. They run from a clean copy of `main`.
    - **DNSSEC** (DNS, Settings), so that nobody can forge the domain's address. *Undo:* disable it there, and do that
      well before moving the domain to another company.
 
-   - **AI training programs that ignore `robots.txt`: not set yet.** The site's `robots.txt` asks them to stay away
-     (30 Dec 2026), and a setting can make them. In the domain's settings for AI crawlers: Training, Block. Leave Search
-     and Agent on Allow: those are search engines, and assistants that a person sent (#345). Leave Cloudflare's own
-     "managed robots.txt" off, because ours says it already. *Undo:* Training, Allow.
+   - **AI training programs are turned away** (Miles, 30 Dec 2026). The domain, Security, Settings, "AI Crawler and Agent
+     access policies", the gear: Training on **Disallow**, and **Bot Preference Sync** on. Search and Agents stay on
+     Allow: those are search engines, and assistants that a person sent (#345). Programs that only train get 403 (GPTBot,
+     ClaudeBot, CCBot, Bytespider and Amazonbot did that day), and Cloudflare writes lines of its own above our `robots.txt`.
+     Those also ask two search engines to stay away that ours lets in: Baidu (China) and Huawei's Petal Search.
+     **Never put Training on Block:** the crawlers of Google, Bing and Apple serve search and training both, so Block would
+     take the site out of search. Those are only asked not to train. *Undo:* Training on Allow, and the switch off.
+   - **Meta's training program is blocked by name** (Miles, 30 Dec 2026), because the setting above let it in. AI Crawl Control,
+     Security, the switch of Meta-ExternalAgent. Cloudflare keeps it as a custom rule, "AI Crawl Control - Block AI bots by User
+     Agent", one of the five the free plan has. Link previews on Facebook come from another program and still work. *Undo:* the switch off.
 
    **The other door (once, about two minutes, free, #310).** At a `.pages.dev` address the page still opens, but its stations and songs
    answer only GitHub's check after a deploy, which sends a secret. You make that secret, and nobody sees it, you included.

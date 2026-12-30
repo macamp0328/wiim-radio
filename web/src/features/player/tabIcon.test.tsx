@@ -51,7 +51,15 @@ function Tab({ onAir }: { onAir: Heard }) {
 
 const phone = (slot: number | null, status: Heard['phone']['status']): Heard => ({
   place: 'phone',
-  cast: { there: false, phase: 'off', tv: null, status: null, name: null, note: null },
+  cast: {
+    there: false,
+    phase: 'off',
+    tv: null,
+    status: null,
+    name: null,
+    note: null,
+    volume: null,
+  },
   playing: null,
   stations,
   phone: { slot, status },
@@ -60,7 +68,15 @@ const phone = (slot: number | null, status: Heard['phone']['status']): Heard => 
 const house = (playing: StationRow | null): Heard => ({
   ...phone(null, 'stopped'),
   place: 'house',
-  cast: { there: false, phase: 'off', tv: null, status: null, name: null, note: null },
+  cast: {
+    there: false,
+    phase: 'off',
+    tv: null,
+    status: null,
+    name: null,
+    note: null,
+    volume: null,
+  },
   playing,
 });
 

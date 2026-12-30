@@ -11,7 +11,7 @@ import Knobs from '../features/knobs';
 import Last10 from '../features/last10';
 import Light from '../features/light';
 import MapScreen from '../features/map';
-import More, { MoreKey } from '../features/more';
+import More, { CastButton, MoreKey } from '../features/more';
 import Player from '../features/player';
 import Saved from '../features/saved';
 import Screensaver, { ScreensaverWatch } from '../features/screensaver';
@@ -44,6 +44,8 @@ export const features = {
 export const slots = {
   /** The More key, top right of the header. Owned by #76 (more). */
   moreKey: MoreKey,
+  /** Google's Cast button (#334), left of More, and at the head of each screen that `casts` (screens.ts). Nothing where a page cannot cast. */
+  castButton: CastButton,
 };
 
 /** Named exports that draw nothing and only watch: the shell mounts each once, beside the page. */

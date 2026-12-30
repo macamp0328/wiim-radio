@@ -20,7 +20,15 @@ const show = { start: 0, title: 'The Morning Show' };
 /** The house plays this row. */
 const house = (st: StationRow | null, extra: Partial<Heard> = {}): Heard => ({
   place: 'house',
-  cast: { there: false, phase: 'off', tv: null, status: null, name: null, note: null },
+  cast: {
+    there: false,
+    phase: 'off',
+    tv: null,
+    status: null,
+    name: null,
+    note: null,
+    volume: null,
+  },
   playing: st,
   stations: st ? [st] : [],
   phone: { slot: null, status: 'stopped' },
@@ -31,7 +39,15 @@ const house = (st: StationRow | null, extra: Partial<Heard> = {}): Heard => ({
 /** This phone holds the row's station. */
 const phone = (status: Heard['phone']['status'], st = row()): Heard => ({
   place: 'phone',
-  cast: { there: false, phase: 'off', tv: null, status: null, name: null, note: null },
+  cast: {
+    there: false,
+    phase: 'off',
+    tv: null,
+    status: null,
+    name: null,
+    note: null,
+    volume: null,
+  },
   playing: status === 'error' ? null : st,
   stations: [st],
   phone: { slot: st.slot, status },

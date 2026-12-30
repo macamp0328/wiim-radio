@@ -55,7 +55,7 @@ const RECORDER = `(() => {
         songs: keys.length > 0 && keys.every((k) => k.querySelector('.stkey-name').textContent && k.querySelector('.stkey-song').textContent),
         stirs: document.getAnimations().filter((a) => a.id === 'stir').length,
         sleep: Number(getComputedStyle(shell).getPropertyValue('--sleep')),
-        parts: ['.keys-tray', '.shell-light', '.shell-more', '.shell-strip', '.shell-bottom'].map((s) => box(document.querySelector(s))),
+        parts: ['.keys-tray', '.shell-light', '.shell-cast', '.shell-more', '.shell-strip', '.shell-bottom'].map((s) => box(document.querySelector(s))),
         bottom: [...document.querySelectorAll('.bottom-keys > *')].map(box),
       });
     }

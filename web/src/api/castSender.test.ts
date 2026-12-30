@@ -28,15 +28,45 @@ function setUp() {
   let changed: (event: { sessionState: string }) => void = () => {};
   let picked: (receiver: { friendlyName?: string } | null, action: string) => void = () => {};
   let session: ReturnType<typeof makeSession> | null = null;
+  /** The volumes the TV has still to answer for. */
+  const answers: (() => void)[] = [];
   let answer: { yes: () => void; no: (why: string) => void } | undefined;
 
   function makeSession(id: string) {
     let hear: (channel: string, text: string) => void = () => {};
+    let turned = () => {};
     const made = {
+      volume: 0.4,
+      mute: false,
+      control: 'attenuation',
+      /** Somebody else turned it. */
+      turned: (level: number) => {
+        made.volume = level;
+        turned();
+      },
+      getVolume: () => made.volume,
+      isMute: () => made.mute,
+      setVolume: (level: number) => {
+        log.push(`volume ${level}`);
+        return new Promise<void>((done) => {
+          answers.push(() => {
+            made.turned(level);
+            done();
+          });
+        });
+      },
+      setMute: (mute: boolean) => {
+        log.push(`mute ${mute}`);
+        made.mute = mute;
+        return Promise.resolve();
+      },
+      addEventListener: (_: string, listener: () => void) => {
+        turned = listener;
+      },
       status: 'connected',
       say: (what: unknown) => hear(CAST_CHANNEL, JSON.stringify(what)),
       getSessionId: () => id,
-      getCastDevice: () => ({ friendlyName: 'Den TV' }),
+      getCastDevice: () => ({ friendlyName: 'Den TV', volume: { controlType: made.control } }),
       getSessionObj: () => ({ status: made.status }),
       addMessageListener: (_: string, listener: typeof hear) => {
         hear = listener;
@@ -75,7 +105,10 @@ function setUp() {
   return {
     sender,
     said,
-    types: () => said.map((e) => `${e.type} ${e.attempt}`),
+    /** Everything but how loud it is, which comes with every connection. */
+    types: () => said.filter((e) => e.type !== 'volume').map((e) => `${e.type} ${e.attempt}`),
+    volumes: () => said.flatMap((e) => (e.type === 'volume' ? [e.level] : [])),
+    answers,
     log,
     active,
     line,
@@ -154,7 +187,7 @@ describe("Google's script", () => {
     g.arrive();
     expect(g.log).toContain('by id s1');
     g.resume();
-    expect(g.said).toEqual([{ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' }]);
+    expect(g.said[0]).toEqual({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
   });
 
   it('blocked, says so, and the next tap loads it again', () => {
@@ -295,6 +328,50 @@ describe('a session', () => {
     expect(g.types().at(-1)).toBe('connected 1');
     g.session.say(STATE);
     expect(g.types().at(-1)).toBe('said 1');
+  });
+
+  it('says how loud the TV is, whoever turned it, and never sets it unasked', async () => {
+    const g = await connected();
+    g.session.turned(0.7);
+    g.session.mute = true;
+    g.session.turned(0.7);
+    expect(g.volumes()).toEqual([0.4, 0.7, 0]);
+    expect(g.log.some((l) => l.startsWith('volume'))).toBe(false);
+  });
+
+  it('says nothing of a volume that a phone cannot change', async () => {
+    const g = await connected();
+    g.session.control = 'fixed';
+    g.session.turned(1);
+    expect(g.volumes().at(-1)).toBeNull();
+  });
+
+  it('is turned one step at a time, and then to the last one asked for', async () => {
+    const g = await connected();
+    const before = g.volumes().length;
+    for (const level of [0.5, 0.55, 0.6, 0.65]) g.sender.turn(level);
+    const asked = () => g.log.filter((l) => l.startsWith('volume'));
+    expect(asked()).toEqual(['volume 0.5']);
+    g.answers.shift()?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(asked()).toEqual(['volume 0.5', 'volume 0.65']);
+    expect(g.volumes()).toHaveLength(before); // its word for 0.5 is old by now
+    g.answers.shift()?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(g.volumes().slice(before)).toEqual([0.65]);
+  });
+
+  it('comes out of mute when it is turned up, and only once it has the new level', async () => {
+    const g = await connected();
+    g.session.mute = true;
+    g.sender.turn(0.3);
+    await Promise.resolve();
+    expect(g.log.at(-1)).toBe('volume 0.3'); // the old level underneath may be a loud one
+    g.answers.shift()?.();
+    await Promise.resolve();
+    expect(g.log.slice(-2)).toEqual(['volume 0.3', 'mute false']);
   });
 
   it('looked for before the script has come is asked for once', () => {

@@ -22,6 +22,8 @@ export interface CastSender {
   rejoin(attempt: number, session: string | null, again?: boolean): void;
   /** Say something to the TV. It may never arrive. */
   send(message: PhoneMessage): void;
+  /** Set how loud the TV is, 0 to 1. Only ever what the listener asked for. */
+  turn(level: number): void;
   /** Let go of the TV, if that try has one. `close` ends the TV's page too. */
   leave(attempt: number, close: boolean): void;
   subscribe(listener: (event: SenderEvent) => void): () => void;
@@ -31,10 +33,16 @@ export interface CastSender {
 
 interface GoogleSession {
   getSessionId(): string;
-  getCastDevice(): { friendlyName?: string };
+  getCastDevice(): { friendlyName?: string; volume?: { controlType?: string } | null };
   getSessionObj(): { status?: string } | null;
   addMessageListener(channel: string, listener: (channel: string, text: string) => void): void;
   sendMessage(channel: string, message: object): Promise<unknown>;
+  /** Null while it is not known. */
+  getVolume(): number | null;
+  isMute(): boolean | null;
+  setVolume(level: number): Promise<unknown>;
+  setMute(mute: boolean): Promise<unknown>;
+  addEventListener(type: string, listener: () => void): void;
 }
 
 interface GoogleContext {
@@ -55,6 +63,7 @@ export interface CastWindow {
       CastContext: { getInstance(): GoogleContext };
       CastContextEventType: { SESSION_STATE_CHANGED: string };
       SessionState: { SESSION_RESUMED: string; SESSION_ENDED: string };
+      SessionEventType?: { VOLUME_CHANGED: string };
     };
   };
   chrome?: {
@@ -63,6 +72,7 @@ export interface CastWindow {
       ReceiverAction?: { CAST: string };
       SessionStatus?: { DISCONNECTED: string };
       ErrorCode?: { CANCEL: string };
+      VolumeControlType?: { FIXED: string };
       requestSessionById?(id: string): void;
       addReceiverActionListener?(
         listener: (receiver: { friendlyName?: string } | null, action: string) => void,
@@ -97,6 +107,8 @@ export function createGoogleSender(
   let held: { attempt: number; session: GoogleSession } | null = null;
   /** The session in hand would not take a word: its line is gone, whatever it says itself. */
   let dead = false;
+  /** The volume last asked for, while Google is still at the one before. */
+  let turning: { next: number | null } | null = null;
 
   function scriptIs(there: boolean): void {
     const then = waiting;
@@ -146,10 +158,55 @@ export function createGoogleSender(
           emit({ type: 'said', attempt: held.attempt, state });
         }
       });
+      // Whoever turned it: this page, another phone, or the TV's own remote.
+      session.addEventListener(
+        win.cast?.framework?.SessionEventType?.VOLUME_CHANGED ?? 'volumechanged',
+        () => {
+          if (held?.session === session) tellVolume();
+        },
+      );
+      turning = null;
     }
     held = { attempt, session };
     dead = false;
     emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
+    tellVolume();
+  }
+
+  /** How loud the TV is, by its own word. */
+  function tellVolume(): void {
+    if (!held || turning) return; // its answers to a finger still on the way would pull at it
+    const { attempt, session } = held;
+    const fixed = win.chrome?.cast?.VolumeControlType?.FIXED ?? 'fixed';
+    const mine = session.getCastDevice()?.volume?.controlType !== fixed;
+    const level = session.isMute() ? 0 : session.getVolume();
+    emit({ type: 'volume', attempt, level: mine && typeof level === 'number' ? level : null });
+  }
+
+  /** One at a time, and then only the latest: a finger asks for more than a TV can take. */
+  async function turnTo(level: number): Promise<void> {
+    if (!held) return;
+    if (turning) {
+      turning.next = level;
+      return;
+    }
+    const { session } = held;
+    const mine = { next: level as number | null };
+    turning = mine;
+    while (mine.next !== null && turning === mine && held?.session === session) {
+      const now = mine.next;
+      mine.next = null;
+      try {
+        // In this order: a muted TV keeps its old level underneath, which may be a loud one.
+        await session.setVolume(now);
+        if (now > 0 && session.isMute()) await session.setMute(false);
+      } catch {
+        // what the TV says next is how loud it is
+      }
+    }
+    if (turning !== mine) return;
+    turning = null;
+    tellVolume();
   }
 
   function over(): void {
@@ -229,6 +286,7 @@ export function createGoogleSender(
         dead = true; // a closed line throws at once
       }
     },
+    turn: (level) => void turnTo(level),
     leave(attempt, close) {
       if (attempt === asked) {
         asked = 0;
@@ -278,6 +336,9 @@ export function createSampleSender(
     send(message) {
       log.push(message.type === 'want' ? `want ${message.name}` : 'hello');
       options.onSend?.(message);
+    },
+    turn(level) {
+      log.push(`turn ${level}`);
     },
     leave(attempt, close) {
       log.push(`${close ? 'close' : 'leave'} ${attempt}`);

@@ -69,6 +69,7 @@ function FramedScreen({ name, quiet }: { name: StackedScreen; quiet?: boolean })
       aside={spec.aside}
       backHref={spec.back?.href}
       backLabel={spec.back?.label}
+      corner={spec.casts && !quiet ? <slots.castButton small /> : undefined}
       bare={spec.bare}
     >
       <ScreenBody name={name} quiet={quiet} />
@@ -84,6 +85,9 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
       <header className="shell-header">
         <div className="shell-slot shell-light" data-slot="light">
           <features.light warming={lock.busy || undefined} />
+        </div>
+        <div className="shell-slot shell-cast" data-slot="cast-button" inert={shut}>
+          <slots.castButton />
         </div>
         <div className="shell-slot shell-more" data-slot="more-key" inert={shut}>
           <slots.moreKey />

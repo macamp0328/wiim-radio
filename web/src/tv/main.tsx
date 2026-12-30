@@ -7,6 +7,7 @@ import { lacks } from '../features/screensaver/needs';
 import { deckFonts, warmHandwriting } from '../theme/fonts';
 import { watchPixelRatio } from '../theme/pixel';
 import '../theme/theme.css';
+import './tv.css';
 import { createDesk } from './desk';
 import { createReceiverLink, isCastDevice } from './link';
 import { createTvSpeaker } from './speaker';

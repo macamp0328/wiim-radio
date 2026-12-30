@@ -113,8 +113,9 @@ class Site(unittest.TestCase):
             return self.bad()
         self.assertEqual(wrong(files()), [])
         self.assertEqual(len(wrong({})), 7)
-        cloudflares = "# As a condition of accessing this website, you agree to abide by the following content signals:"
+        cloudflares = "# As a condition of accessing this website...\n\nUser-agent: GPTBot\nDisallow: /\n"
         self.assertIn("robots.txt", wrong(files(**{"/robots.txt": cloudflares}))[0])
+        self.assertEqual(wrong(files(**{"/robots.txt": cloudflares + (ours / "robots.txt").read_text(encoding="utf-8")})), [])
         self.assertIn("ads.txt", wrong(files(**{"/ads.txt": "google.com, pub-1, DIRECT\n"}))[0])
         late = time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime(NOW + 20 * 86400))
         self.assertIn("days left", wrong(files(**{"/.well-known/security.txt": f"Expires: {late}\n"}))[0])

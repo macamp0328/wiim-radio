@@ -803,3 +803,7 @@ listener's place on the map, the long-press hint); those answers are in sections
 - **The key in More goes down at the tap and comes up when the TV is let go** (proposed, 25 Dec 2026): down is "casting, or trying to". Its
   name never changes and the line under it does, so there is no second control and no dialog of ours. On the strip "On Den TV"
   stands where the city does, and the quality plate makes room for it.
+- **The Cast button is in the header too, beside More** (proposed, 30 Dec 2026, for the launch). It goes against "in More only" above, because Google's
+  terms do: the button at the top level, on every page with something to cast, in Google's own drawing (`docs/casting.md`). So its icon is the one that is
+  not ours. It begins a cast, and during one leads to the row in More, which stays the one place that lets go. The map and the guide have it at their head, small, where they cover the deck.
+- **The TV's volume is a fader under that row** (proposed, 30 Dec 2026, #395), there only while a TV plays. Google asks for one.
