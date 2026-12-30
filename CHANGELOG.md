@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v234 (30 Dec 2026): Saved songs keep their links
+
+- Fixed: songs saved before the last change showed no link while YouTube could not be asked (an expired sign-in). Their age now counts from when the song was saved, so only a link more than 30 days old is left out (#529).
+- Fixed: when an old link is left out, the saved list says so, and signing in again brings it back (#529).
+
 ## v233 (30 Dec 2026): Play round the back no longer fades while the speakers switch
 
 - Fixed: on **Round the back**, pressing **Play** washed the key out until the speakers had switched. It now stays as it is, as the station keys do (#275).
