@@ -197,7 +197,7 @@ def listen(st: Station, until: float, note: Callable[[dict], None], web=None, cl
 
 
 # ---- what On Air says ------------------------------------------------------------
-SONG = ("title", "artist", "kind", "note", "show", "started")
+SONG = ("title", "artist", "kind", "note", "show", "started", "duration")     # a recording from before 30 Dec 2026 has no "duration"
 CARD = (*SONG, "stale", "live_at", "before", "starts_behind")
 
 
