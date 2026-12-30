@@ -700,3 +700,26 @@
 {"station": "WNCU 90.7", "kind": "standing", "at": 1798590711, "standing": 1711}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798590719, "seconds": 3.8}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798590714, "seconds": 2386, "right": 2327}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798600610, "show": "Ryan Wen", "seconds": 30, "right": 30}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798600668, "show": "Ryan Wen", "seconds": 224, "right": 180, "counted": true, "stream": -31, "source": 2, "gap": 22, "card": 22}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798600988, "show": "Ryan Wen", "seconds": 152, "right": 148, "counted": true, "stream": -31, "source": 1, "gap": 49, "card": 1}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798601141, "show": "Ryan Wen", "seconds": 200, "right": 170, "counted": true, "stream": -31, "source": 8, "gap": 18, "card": 29}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798601342, "show": "Ryan Wen", "seconds": 154, "right": 144, "counted": true, "stream": -31, "source": -13, "gap": 18, "card": 8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798601658, "show": "Ryan Wen", "seconds": 206, "right": 194, "counted": true, "stream": -31, "source": -8, "gap": 18, "card": -8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798601864, "show": "Ryan Wen", "seconds": 379, "right": 320, "counted": true, "stream": -31, "source": 5, "gap": 23, "card": 25}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798602244, "show": "Ryan Wen", "seconds": 214, "right": 200, "counted": true, "stream": -31, "source": 5, "gap": 27, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798602489, "show": "Ryan Wen", "seconds": 152, "right": 150, "counted": true, "stream": -32, "source": -20, "gap": 20, "card": 1}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798602724, "show": "Ryan Wen", "seconds": 213, "right": 204, "counted": true, "stream": -30, "source": 6, "gap": 21, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798602986, "show": "Ryan Wen", "seconds": 4, "right": 0}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798600598, "seconds": 31.9}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798600591, "show": "", "seconds": 72, "right": 72}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798600667, "show": "Non-Pop! Radio with GetMoses", "seconds": 153, "right": 120, "counted": true, "stream": -4, "source": 43, "gap": 43, "card": 23, "timed": -16}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798600950, "show": "Non-Pop! Radio with GetMoses, Grand Master O", "seconds": 253, "right": 212, "counted": true, "stream": -4, "source": 0, "gap": 26, "card": 40}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601203, "show": "Non-Pop! Radio with GetMoses", "seconds": 163, "right": 134, "counted": true, "stream": -4, "source": 47, "gap": 39, "card": 27, "timed": -12}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601366, "show": "Non-Pop! Radio with GetMoses", "seconds": 46, "right": 1, "counted": true, "stream": -4, "source": 4, "gap": 22, "card": 44, "timed": 5}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601413, "show": "Non-Pop! Radio with GetMoses", "seconds": 178, "right": 120, "counted": true, "stream": -4, "source": 17, "gap": 9, "card": 57, "timed": 18}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601591, "show": "Non-Pop! Radio with GetMoses", "seconds": 174, "right": 114, "counted": true, "stream": -4, "source": 19, "gap": 7, "card": 59, "timed": 20}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601880, "show": "Non-Pop! Radio with GetMoses", "seconds": 26, "right": 0, "counted": true, "stream": -4}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798601906, "show": "Non-Pop! Radio with GetMoses", "seconds": 192, "right": 146, "counted": true, "stream": -4, "card": 44}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798600598, "seconds": 4.1}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798600593, "seconds": 2386, "right": 2386}
