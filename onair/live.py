@@ -69,6 +69,11 @@ def ask(st: Station) -> dict:
         return nowplaying.now_playing(st)
 
 
+def listen_again(st: Station) -> dict:
+    """What `ask` gives, from a look at the stream alone, where it is read beside a feed (`nowplaying.now_playing`)."""
+    return nowplaying.now_playing(st, page=False)
+
+
 def _is_song(info: dict) -> bool:
     return bool(info.get("title") and info.get("artist")) and info.get("kind") != nowplaying.PROGRAMME
 
@@ -250,6 +255,12 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     if named and _in_its_place(st, stream, feed, heard):
         feed["doubted"] = True                  # until it names another song (`_named`), or the stream this one
     if not stream["on"]:
+        if failed:
+            # Only the stream answered, and it names no song: a DJ is talking, most likely. The song on the card
+            # stays for its time, unless the stream has gone on from it. Its show may be an old one by now.
+            kept = _is_song(was) and not any(nowplaying.same_song(was, old) for old in stream["songs"][:-1])
+            return ({key: value for key, value in was.items() if key != "show"} if kept
+                    else {"note": nowplaying.NOTHING}), sources
         late = named and (feed.get("doubted") or _is_behind(feed, stream))
         return (_without_song(heard) if late else _worded_as(was, heard)), sources
     told = {**stream["songs"][-1], **{key: song[key] for key in ("duration", "genre") if song and key in song}}
@@ -561,7 +572,7 @@ def after_the_song(on: dict) -> dict:
 def named_in(answer: dict, heard: dict) -> dict:
     """What `settle_health` is told of a look: `heard`, as `choose` settled it, but not a piece that was only kept on
     the card while the station named nothing (`_not_told`). Else a stream gone blank would never show there."""
-    return heard if answer.get("title") or answer.get("stream") or answer.get("feed_error") else answer
+    return heard if answer.get("title") or answer.get("stream") else answer
 
 
 def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = None,
@@ -572,7 +583,9 @@ def settle_health(previous: Optional[dict], at: float, heard: Optional[dict] = N
     if isinstance(error, nowplaying.PASSED_UP):
         return h                        # nothing was learnt about the feed, good or bad
     if error is None and broken:
-        h.update(failing_since=h["failing_since"] or at, error=" ".join(broken.split())[:160], heard=at)
+        h.update(failing_since=h["failing_since"] or at, error=" ".join(broken.split())[:160])
+        if (heard or {}).get("title"):
+            h["heard"] = at             # not where the stream stood in and named no song
     elif error is None:
         h.update(good=at, failing_since=None, error="")
         if (heard or {}).get("title"):

@@ -134,6 +134,64 @@ class Rounds(unittest.TestCase):
         for st in (self.one, turns):
             self.assertEqual(poller.cover_of(st, self.store.station(st.name)), "https://example.org/a.jpg")
 
+    def test_a_station_that_takes_turns_has_its_own_stream_looked_at_again(self):
+        turns = [Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron"),
+                 Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        asked, listened = [], []
+
+        def ask(st):
+            asked.append(st.name)
+            return {**song("Puppet"), "stream": {}}
+
+        def listen(st):
+            listened.append(st.name)
+            self.now += 26
+            return {**song("Puppet"), "stream": {"title": "Next", "artist": "Someone"}}
+
+        with mock.patch.object(guest, "GAPS", {}):
+            done = poller.poll(self.store, turns, clock=lambda: self.now, ask=ask, listen=listen, second=0.01)
+        self.assertEqual(asked, ["Both FM", "Turn FM"])             # it goes first, so that the two looks are apart
+        self.assertEqual(listened, ["Both FM"])                     # and its feed is not asked twice
+        self.assertEqual(self.titles("Both FM"), ["Puppet", "Next"])
+        self.assertEqual(done["logged"], 3)
+
+    def test_a_second_look_that_came_in_before_a_slow_first_one_does_not_undo_it(self):
+        turns = [Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        listened = threading.Event()
+
+        def ask(st):
+            self.assertTrue(listened.wait(5))
+            time.sleep(0.1)                     # the second look has its time noted by now
+            self.now += 4
+            return {**song("New"), "stream": {}}
+
+        def listen(st):                         # the stream alone, with what the feed said a round ago
+            listened.set()
+            return {**song("Old"), "stream": {}}
+
+        poller.poll(self.store, turns, clock=lambda: self.now, ask=ask, listen=listen, second=0.01)
+        self.assertEqual(self.entry("Both FM")["info"]["title"], "New")
+
+    def test_a_head_start_does_not_put_a_station_ahead_of_one_that_missed_its_turn(self):
+        turns = [Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron"),
+                 Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        asked = []
+
+        def ask(st):
+            asked.append(st.name)
+            return song("Puppet")
+
+        # seconds since each was last asked: after an ordinary round, then after Turn FM's turn did not come
+        for both, turn, first in ((33, 49, "Both FM"), (59, 97, "Turn FM")):
+            for name, ago in (("Both FM", both), ("Turn FM", turn)):
+                health = live.settle_health(None, NOW - ago, heard={}, error=None)
+                self.store.put_station(name, {}, {**health, "asked": NOW - ago})
+            del asked[:]
+            with mock.patch.object(guest, "GAPS", {}):
+                poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+            poller._asking["in turn"].join(5)           # while it lives, the next round takes no turns
+            self.assertEqual(asked[0], first)
+
     def test_who_is_never_asked_twice_in_a_round(self):
         from onair.stations import STATIONS
         once = {st.name.split()[0] for st in STATIONS if not nowplaying.may_look_twice(st)}

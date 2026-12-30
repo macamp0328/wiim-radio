@@ -104,6 +104,18 @@ class CheckTests(Base):
         self.assertTrue(line.startswith("--  14 WMSE 91.7        waiting: spinitron.com refused us (429)"), line)
         self.assertIn("(its stream: A Band / A Song)", line)
 
+    def test_a_failed_feed_is_an_error_unless_its_stream_names_a_song(self):
+        code, printed, _ = self.check(WMSE, refuse=True)        # its stream answers and names none
+        self.assertEqual(code, 1)
+        self.assertIn("ERR 14 WMSE 91.7        feed failed, and its stream names no song:", printed)
+        nowplaying._LOOKED.clear()
+        self.file.unlink(missing_ok=True)
+        self.write({SPINITRON: refusal()})                      # and a wait is still no failure
+        code, printed, _ = self.check(WMSE)
+        line = next(line for line in printed.splitlines() if "WMSE" in line)
+        self.assertTrue(line.startswith("--  14 WMSE 91.7        waiting:"), line)
+        self.assertNotIn("its stream", line)
+
     def test_the_slower_pace_counts_by_the_page(self):
         over = {SPINITRON: refusal(ago=3600)}                   # the wait is over, the slower pace is not
         before = self.write(over, {"page KALX at spinitron.com": time.time() - 30})

@@ -245,7 +245,7 @@ WYEP's gain is far beyond chance. The others' differences are not, so KUTX was l
 
 ## Two looks a minute on the public site
 
-Until 24 Dec 2026 a song could wait up to 60 seconds for the poller and then 30 for the page. The poller now looks twice a minute at the 13 stations that may be asked so often, and the page asks just after new cards are due, so for those 13 the wait is 40 seconds at most and about 20 on average. WXYC, WNXP and the Spinitron stations are still asked once a minute, and can take a little over a minute.
+Until 24 Dec 2026 a song could wait up to 60 seconds for the poller and then 30 for the page. The poller now looks twice a minute at the 13 stations that may be asked so often, and the page asks just after new cards are due, so for those 13 the wait is 40 seconds at most and about 20 on average. WXYC, WNXP and the Spinitron stations are still asked once a minute, and can take a little over a minute. Since 29 Dec 2026 WMSE's own stream is looked at twice, though its Spinitron page is not ("WMSE", below).
 
 A feed that fails while its stream stands in for it now shows as failing on the status page. The card stays right.
 
@@ -477,6 +477,24 @@ The zeros of the first two days were the public poller, replaced again and again
 **Listened to again** on 29 Dec, 5:32 to 6:40 PM, one connection, 22 titles. The public card named every one, under the stream's own words. It was right for 84% of the time and changed 33 s after a listener hears the song in the middle case (6 to 52 s for eight in ten). A deploy replaced the poller at about 5:54 PM and no song was lost to it. The Mac, leaving out its restart at 5:50, was right for 71% and took 47 s: it can go longer than a minute between looks (#542).
 
 **What is left is lateness, and it stays.** WNXP's stream is looked at once a minute at most (Miles), so a song waits up to a minute for the next look. With songs of three or four minutes that is nearly all of the missing sixth. The one thing left inside that limit is to stay on the line longer at each look, to catch a title that changes meanwhile. It is not done: it would take much of WNXP's audio all day, for a card some seconds sooner.
+
+## WMSE: late cards, and a card lost while Spinitron said no
+
+On 29 Dec 2026 WMSE stood at 78% over 42 songs (#379). By the score's log, of the 22 points lost about 15 are the card naming a song late, and most of the rest is two songs that left the card while they still played (#544).
+
+**Looked at once a minute.** WMSE's page is on Spinitron, so it waits in line with KXLU and KALX and is asked once a minute. Its stream is its own, and streams read beside a feed may be looked at twice (`docs/agents/engine.md`), but the public site looked at it only when it asked for that page. Now it looks at the stream alone again 26 s later. Spinitron is asked no more often.
+
+**Lost while Spinitron refused** (from about 5:17 PM that day, #539). The stream stood in for the page only while it named a song. Between songs it gives the show's name, and such a look counted as failed: the card went stale, and after five minutes to "Feed unavailable", as it did at 6:28 PM just as a song began. A stream that answers now counts as a look: the song stays on the card for its own time, then the programme. The same holds for The Current and WYEP when their feeds fail. This hardly shows in the 78%, which counts only the time songs play.
+
+**Measured** by listening to the stream from 5:32 to 6:40 PM and playing 5:33 to 6:35, all of it refused, through the poller again, from ten starting seconds:
+
+| WMSE, replayed | Title right | Card names a song, after it is heard | Cards stale | "Feed unavailable" |
+| --- | --- | --- | --- | --- |
+| The code before | 79.7% | 28 s | 114 of 620 | 7 |
+| The stream stands in also when it names no song | 79.7% | 28 s | 0 of 620 | 0 |
+| And a second look at the stream | 85.7% | 14 s | 0 of 1240 | 0 |
+
+The live public cards were later than the replay of the code before: right for 72% of 5:32 to 6:40, and 43 s after the listener. A replay is kinder than life, so the running score has to show what the second look is worth. The replay leaves Spinitron's page out. Where Spinitron answers, the card still changes mostly with the stream, which in the score's log named songs 29 s before the page did.
 
 ## The words themselves
 

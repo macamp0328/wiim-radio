@@ -913,7 +913,8 @@ def reads_both(st: Station) -> bool:
 
 def may_look_twice(st: Station) -> bool:
     """May the hosted poller ask this station a second time in its minute? Not at a site that spaces its
-    requests, nor where a new listener is played an advert."""
+    requests, nor where a new listener is played an advert. A stream of its own, read beside a feed at such a
+    site, may still be looked at again by itself (`now_playing` with `page` False)."""
     return st.feed not in ONCE and not spaced(st) and not waits_for_advert(st)
 
 
@@ -1005,18 +1006,24 @@ _PAGE_SAID: Dict[str, Tuple[float, Info, Optional[Exception]]] = {}
 PAGE_KEPT = 240         # seconds that counts for, while the feed's site is asked less often (guest.SLOWER)
 
 
-def now_playing(st: Station) -> Info:
+def now_playing(st: Station, page: bool = True) -> Info:
     """Look up one station and normalise the result. Raises if the feed is unreachable.
 
     Where the stream's titles are read too (`reads_both`), both are asked at once and the song in the stream comes
     along under "stream", for `live.choose`: {} when it names none, and missing when nothing was learnt. A feed that
-    fails is then no failure, as long as the stream names a song: what went wrong comes along under "feed_error".
-    Where it is not time to ask the feed (`guest.NotYet`), its last answer or failure stands for this look too."""
+    fails is then no failure, as long as the stream answers: what went wrong comes along under "feed_error". A stream
+    that answers and names no song counts too, as when its feed's site refuses us while a DJ talks.
+    Where it is not time to ask the feed (`guest.NotYet`), its last answer or failure stands for this look too.
+
+    `page` False is a look at the stream alone, between two looks at a feed whose site may not be asked so often:
+    the feed's last answer or failure stands for it, and where the stream says nothing, `guest.NotYet` is raised."""
     if not reads_both(st):
         return ask_feed(st)
     with ThreadPoolExecutor(max_workers=1) as pool:
         look = pool.submit(stream_song, st)
         try:
+            if not page:
+                raise guest.NotYet(SPACED.get(st.feed, st.feed), st.feed_arg)
             answer, error = ask_feed(st), None
             _PAGE_SAID[st.name] = (time.time(), answer, None)
         except guest.NotYet as e:
@@ -1029,9 +1036,12 @@ def now_playing(st: Station) -> Info:
         song = look.result()
     if isinstance(error, guest.NotYet):
         raise error                             # nothing of the feed's to set the stream against
+    if song is None and not page:
+        raise guest.NotYet(SPACED.get(st.feed, st.feed), st.feed_arg)       # nothing was learnt at all
     if error:
-        song = song or _last_in_stream(st)      # the rounds come faster than looks at the stream do
-        if not song:
+        if song is None:
+            song = _last_in_stream(st)          # the rounds come faster than looks at the stream do
+        if song is None:
             raise error
         answer = {"feed_error": f"{type(error).__name__}: {error}"}
     return answer if song is None else {**answer, "stream": song}
