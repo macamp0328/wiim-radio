@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v229 (29 Dec 2026): An old title no longer takes WKCR's card back
+
+- Fixed: WKCR's stream sometimes goes back to a title that has stood for an hour or more, just after it named a new piece. The card then went back to it too, for up to 15 minutes each time. Now the new piece keeps the card for its time, and then the show's name comes (#273).
+
 ## v228 (29 Dec 2026): Even out loud stations
 
 - New: More on the public site has a switch, "Even out loud stations". Turned on, louder stations play softer, so changing station jumps less. It is off until you turn it on. Not on iPhones, which do not let a page set the volume (#247).
