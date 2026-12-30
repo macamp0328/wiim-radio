@@ -308,18 +308,28 @@ class Heard:
                 for i, part in enumerate(grader.heard_as(st, titles, stream["to"], shows)):
                     for start, end in less((part["from"], part["to"]), taken):
                         one = Part(start, end, part["song"], part["from"], i > 0)
-                        if last and start > part["from"] and start == last.end and self.as_before(last, one):
-                            last.end = end                          # the other recording broke off in the middle of it
-                            continue
                         if (not i and last and last.song and one.song and 0 <= start - last.end <= self.believed
                                 and self.as_before(last, one)):
                             one.since, one.seen_to_come = last.since, last.seen_to_come
                         self.parts.append(one)
                         last = one
             taken += [(stream["from"], stream["to"]) for stream in streams]
-        self.parts.sort(key=lambda part: part.start)
+        self.parts = self.joined(self.parts)
         # a stream that never names a break leaves its last song's title up through one
         self.says_breaks = len(self.breaks()) >= SAYS_BREAKS
+
+    def joined(self, parts: List[Part]) -> List[Part]:
+        """In order of time, with what one recording broke off in the middle of and another heard on made one again."""
+        found: List[Part] = []
+        for part in sorted(parts, key=lambda p: p.start):
+            before = found[-1] if found else None
+            if before and before.end == part.start and self.as_before(before, part):
+                before.end = part.end
+                if part.seen_to_come and not before.seen_to_come:
+                    before.since, before.seen_to_come = part.since, True
+            else:
+                found.append(part)
+        return found
 
     @staticmethod
     def as_before(last: Part, one: Part) -> bool:

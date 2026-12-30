@@ -250,6 +250,14 @@ class Recordings(unittest.TestCase):
         self.assertEqual([p.start for p in both.parts], sorted(p.start for p in both.parts))
         self.assertEqual(len(both.breaks()), 1)                 # the second was on when the first connection heard anything
 
+    def test_a_break_heard_on_by_another_recording_while_one_reconnected_is_one_break(self):
+        said = [(0, "Zero by Zero Band"), (100, "WFMU"), (400, "One by One Band"), (500, "WFMU"), (600, "Two by Two Band")]
+        whole = titles(WFMU, *said, end=700)
+        again = titles(WFMU, *said[:2], end=200) + titles(WFMU, (250, "WFMU"), *said[2:], start=250, end=700)
+        both = h.Heard(WFMU, [again, whole])
+        self.assertEqual(both.parts, h.Heard(WFMU, [whole]).parts)
+        self.assertEqual((len(both.breaks()), both.next_song(110)), (2, 290))
+
     def test_a_station_with_programmes_only_is_left_out(self):
         wunc = named("WUNC")
         report = h.Report([recording(500, card(wunc, 0, SHOW), card(KUTX, 0, song("One")))], [wunc, KUTX])
