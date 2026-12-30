@@ -149,6 +149,7 @@ the typing is yours. They run from a clean copy of `main`.
      access policies", the gear: Training on **Disallow**, and **Bot Preference Sync** on. Search and Agents stay on
      Allow: those are search engines, and assistants that a person sent (#345). Programs that only train get 403 (GPTBot,
      ClaudeBot, CCBot, Bytespider and Amazonbot did that day), and Cloudflare writes lines of its own above our `robots.txt`.
+     Those also ask two search engines to stay away that ours lets in: Baidu (China) and Huawei's Petal Search.
      **Never put Training on Block:** the crawlers of Google, Bing and Apple serve search and training both, so Block would
      take the site out of search. Those are only asked not to train. *Undo:* Training on Allow, and the switch off.
    - **Meta's training program is blocked by name** (Miles, 30 Dec 2026), because the setting above let it in. AI Crawl Control,
