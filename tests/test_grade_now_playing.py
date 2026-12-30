@@ -192,6 +192,72 @@ class Grading(unittest.TestCase):
                           {"type": "end", "station": kutx.name, "at": 2400}]], [kutx], "public")
         self.assertIn("KUTX 98.9: 40 minutes are left out", said)
 
+    def test_a_title_keeps_its_age_over_a_reconnection(self):
+        show = g.Cards([card(-500, "Folk Alley", kind="programme")])
+        first = {"from": 0, "to": 700, "titles": [title(0, "Zero - Zed"), title(100, "One - Ann")]}
+        again = lambda begun, text="One - Ann", to=2400: {"from": begun, "to": to, "titles": [title(begun, text)]}
+        out = g.grade_stream(named("KUTX"), [first, again(710)], show)
+        # "One" came at 100, so it is believed until 1000: not 15 minutes more from 710
+        self.assertEqual((out["seconds"], out["standing"]), (100 + 600 + 290, 1400))
+        out = g.grade_stream(named("KUTX"), [first, again(1100)], show)      # believed no longer when it is told again
+        self.assertEqual((out["seconds"], out["standing"]), (700, 1300))
+        out = g.grade_stream(named("KUTX"), [first, again(710, "Two - Bob", 1600)], show)      # another: counted afresh
+        self.assertEqual((out["seconds"], out["standing"]), (700 + 890, 0))
+        out = g.grade_stream(named("KUTX"), [first, again(1700)], show)      # too long between: it may be played again
+        self.assertEqual((out["seconds"], out["standing"]), (700 + 700, 0))
+        unseen = [{"from": 0, "to": 600, "titles": [title(0, "Zero - Zed")]}, again(610, "Zero - Zed")]
+        out = g.grade_stream(named("KUTX"), unseen, show)
+        self.assertEqual((out["seconds"], out["standing"], len(out["plays"])), (600, 1790, 1))
+
+    def test_a_title_keeps_its_age_from_one_watch_to_the_next_in_any_order(self):
+        kutx = named("KUTX")
+
+        def watch(begun, ended, *titles):
+            return [{"type": "poll", "site": "public", "at": begun}, {"type": "poll", "site": "public", "at": ended},
+                    card(begun - 500, "Folk Alley", kind="programme"),
+                    {"type": "connect", "station": kutx.name, "at": begun, "text": True}, *titles,
+                    {"type": "end", "station": kutx.name, "at": ended}]
+
+        rounds = [watch(610, 1600, title(610, "One - Ann")),
+                  watch(0, 600, title(0, "Zero - Zed"), title(100, "One - Ann"))]
+        out = g.measure(rounds, [kutx], "public")[kutx.name]["stream"]
+        self.assertEqual((out["seconds"], out["standing"]), (100 + 500 + 390, 600))
+
+    def old_lines(self, station, streams):
+        return g.grade_stream(named(station), streams, g.Cards([card(-500, "BACHFEST", kind="programme")]))
+
+    def test_where_a_stream_goes_back_to_old_lines_a_title_nobody_saw_begin_is_not_counted(self):
+        starts_on_it = [{"from": 0, "to": 900, "titles": [title(0, "Zero by Zed"), title(600, "One by Ann")]}]
+        out = self.old_lines("WKCR", starts_on_it)
+        self.assertEqual((out["seconds"], out["doubted"], out["standing"], len(out["plays"])), (300, 600, 0, 1))
+        out = self.old_lines("KEXP", starts_on_it)                                  # no such stream: as before
+        self.assertEqual((out["seconds"], out["doubted"]), (900, 0))
+        out = self.old_lines("WKCR", [{"from": 0, "to": 7200, "titles": [title(0, "Zero by Zed")]}])
+        self.assertEqual((out["seconds"], out["doubted"], out["standing"]), (0, 7200, 0))
+        after_nothing = [title(0, ""), title(60, "Zero by Zed")]        # told no title first: still not seen to begin
+        self.assertEqual(self.old_lines("WKCR", [{"from": 0, "to": 300, "titles": after_nothing}])["doubted"], 240)
+
+    def test_a_reconnection_is_a_start_too_unless_it_is_told_what_the_last_one_saw_begin(self):
+        first = {"from": 0, "to": 500, "titles": [title(0, "Zero by Zed"), title(200, "One by Ann")]}
+        again = lambda text: {"from": 510, "to": 800, "titles": [title(510, text)]}
+        out = self.old_lines("WKCR", [first, again("One by Ann")])
+        self.assertEqual((out["seconds"], out["doubted"]), (300 + 290, 200))
+        out = self.old_lines("WKCR", [first, again("Old by Ann")])
+        self.assertEqual((out["seconds"], out["doubted"]), (300, 200 + 290))
+        out = self.old_lines("WKCR", [{"from": 0, "to": 200, "titles": [title(0, "Zero by Zed")]}, again("Zero by Zed")])
+        self.assertEqual((out["seconds"], out["doubted"]), (0, 200 + 290))
+
+    def test_the_report_says_a_station_may_have_stood_on_an_old_line(self):
+        wkcr = named("WKCR")
+        events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 6300},
+                  {**card(0, "BACHFEST", kind="programme"), "station": wkcr.name},
+                  {"type": "connect", "station": wkcr.name, "at": 0, "text": True},
+                  {**title(0, "Zero by Zed"), "station": wkcr.name},
+                  {"type": "end", "station": wkcr.name, "at": 6300}]
+        said = g.report([events], [wkcr], "public")
+        self.assertIn("| WKCR 89.9 | the connection may have stood on an old line |", said)
+        self.assertIn("WKCR 89.9: 105 minutes are left out, in which the title up was one nobody saw begin.", said)
+
     def test_a_card_that_says_when_is_seen_as_a_page_shows_it(self):
         new = {**card(80, "One", "Ann"), "live_at": 95, "starts_behind": 10, "before": {"title": "Zero", "artist": "Zed"}}
         cards = g.Cards([card(-500, "Zero", "Zed"), new])

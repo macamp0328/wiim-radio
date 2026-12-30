@@ -106,6 +106,29 @@ class Sheet(unittest.TestCase):
                   {"type": "end", "station": name, "at": 2400, "waited": 0.0}]
         self.assertEqual(a.scores([events], [named("KUTX")]), [{"station": name, "kind": "standing", "at": 0, "standing": 2400}])
 
+    def test_a_watch_that_may_have_stood_on_an_old_line_is_said_to_have_no_score(self):
+        wkcr = named("WKCR")
+        title = lambda at, text: {"type": "title", "station": wkcr.name, "at": at, "came": at, "text": text, "advert": False}
+
+        def watched(*titles):
+            begun = NOW - DAY
+            return a.scores([[{"type": "poll", "site": "public", "at": begun}, {"type": "poll", "site": "public", "at": begun + 2400},
+                              {"type": "card", "site": "public", "station": wkcr.name, "at": begun, "title": "BACHFEST", "kind": "programme"},
+                              {"type": "connect", "station": wkcr.name, "at": begun, "text": True},
+                              *(title(begun + after, text) for after, text in titles),
+                              {"type": "end", "station": wkcr.name, "at": begun + 2400, "waited": 0.0}]], [wkcr])
+
+        lines = watched((0, "Zero by Zed"))
+        self.assertEqual(lines, [{"station": wkcr.name, "kind": "doubted", "at": round(NOW - DAY), "doubted": 2400, "scored": False}])
+        said = a.sheet(lines, NOW, [wkcr])
+        self.assertRegex(said, r"\*\*No score\*\* .* old line .*: WKCR 89\.9 on \d\d [A-Z][a-z]{2}\.")
+        self.assertIn("goes back to old lines, 30 days: WKCR 89.9 40 min.", said)
+        lines = watched((0, "Zero by Zed"), (600, "One by Ann"))      # a title was seen to begin: there is a score
+        self.assertEqual([x["scored"] for x in lines if x["kind"] == "doubted"], [True])
+        said = a.sheet(lines, NOW, [wkcr])
+        self.assertNotIn("No score", said)
+        self.assertIn("30 days: WKCR 89.9 10 min.", said)
+
     def test_a_broken_line_is_passed_over(self):
         self.assertEqual(a.read_lines('{"station": "A", "kind": "song", "at": 1}\n{"sta\n[]\n{"station": 1}\n'),
                          [{"station": "A", "kind": "song", "at": 1}])
