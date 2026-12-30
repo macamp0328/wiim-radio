@@ -182,20 +182,19 @@ function makeLand(PACK) {
 
   /**
    * One frame. `less` leaves out the small roads and the pale middle of the interstates (the first fallback).
-   * `dpr` is how many real pixels one of the page's takes.
+   * `dpr` is how many real pixels one of the page's takes. (cx, cy) is where on the screen the view's middle lies. `under`
+   * draws on the land and under the roads: the stations' pools. `plain` stops there.
    */
-  function draw(ctx, view, wide, high, dpr, { less = false, clear = true, names = true } = {}) {
+  function draw(ctx, view, wide, high, dpr, { less = false, names = true, cx = wide / 2, cy = high / 2, under = null, smallTowns = 1.3, plain = false } = {}) {
     const { x, y, z } = view;
     const level = LEVELS.find((l) => z >= l.from);
-    const see = { x0: x - wide / 2 / z - 3 / z, x1: x + wide / 2 / z + 3 / z, y0: y - high / 2 / z - 3 / z, y1: y + high / 2 / z + 3 / z };
+    const see = { x0: x - (cx + 3) / z, x1: x + (wide - cx + 3) / z, y0: y - (cy + 3) / z, y1: y + (high - cy + 3) / z };
     const seen = (t) => t.x1 >= see.x0 && t.x0 <= see.x1 && t.y1 >= see.y0 && t.y0 <= see.y1;
     const inPixels = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (clear) {
-      inPixels();
-      ctx.fillStyle = WATER;
-      ctx.fillRect(0, 0, wide, high);
-    }
-    ctx.setTransform(z * dpr, 0, 0, z * dpr, (wide / 2 - x * z) * dpr, (high / 2 - y * z) * dpr);
+    inPixels();
+    ctx.fillStyle = WATER;
+    ctx.fillRect(0, 0, wide, high);
+    ctx.setTransform(z * dpr, 0, 0, z * dpr, (cx - x * z) * dpr, (cy - y * z) * dpr);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     const fill = (tiles, colour) => {
@@ -214,8 +213,10 @@ function makeLand(PACK) {
     fill(level.land, LAND);
     line(level.rivers, WATER, 1 + near);
     fill(level.lakes, WATER);
+    under?.(ctx, z);
     line(level.borders, INK, 0.7 + near * 0.7, 0.3);
     line(level.shore, INK, 1 + near * 0.6, 0.75);
+    if (plain) return;
     if (!less) line(level.state, INK, 0.8, 0.3);
     line(level.federal, INK, 0.5 + near * 0.8, 0.25 + near * 0.3);
     line(level.interstate, INK, 0.7 + near * 3.1, 0.35 + near * 0.65);
@@ -225,20 +226,24 @@ function makeLand(PACK) {
       ctx.font = '400 17px VT323, monospace';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
+      const taken = []; // the larger town keeps its name where two would run together
       for (const t of towns) {
-        const px = (t.x - x) * z + wide / 2;
-        const py = (t.y - y) * z + high / 2;
+        const px = (t.x - x) * z + cx;
+        const py = (t.y - y) * z + cy;
         if (px < -90 || px > wide + 9 || py < -9 || py > high + 9) continue;
-        if (t.k < 500 && z < 1.3) continue;
+        if (t.k < 500 && z < smallTowns) continue;
         ctx.fillStyle = INK;
         ctx.strokeStyle = LAND;
         ctx.lineWidth = 3;
         ctx.fillRect(px - 3, py - 3, 6, 6);
+        const end = px + 9 + t.name.length * 7;
+        if (taken.some((o) => px < o.end && end > o.px && Math.abs(py - o.py) < 13)) continue;
+        taken.push({ px, py, end });
         ctx.strokeText(t.name, px + 7, py - 1);
         ctx.fillText(t.name, px + 7, py - 1);
       }
     }
   }
 
-  return { draw, raw, towns, thin, unpack };
+  return { draw, raw, towns, thin };
 }

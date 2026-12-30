@@ -2,25 +2,14 @@
 //   node docs/design/drawings/437-road-trip/source/try-smooth.mjs <page> <folder for pictures> [chip]
 // `chip` draws with the graphics chip, as a phone does; without it Chrome draws in software, the harder case. Runs are timed,
 // so they go one after another: about 25 seconds.
-import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { joinChrome, startChrome, tempProfile } from '../../../../../web/scripts/design-check/chrome.mjs';
+import { startChrome } from '../../../../../web/scripts/design-check/chrome.mjs';
+import { withChip } from './drive.mjs';
 
 const [page, shots, chip] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function withChip() {
-  const profile = tempProfile('onair-chip-');
-  const exe = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const flags = ['--headless=new', '--use-angle=metal', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--no-first-run', '--mute-audio', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
-  spawn(exe, [...flags, '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', `--user-data-dir=${profile.path}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
-  const file = join(profile.path, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !existsSync(file); i++) await sleep(100);
-  await sleep(200);
-  const joined = await joinChrome(readFileSync(file, 'utf8').split('\n')[0]);
-  return { tab: joined.tab, stop: async () => { await joined.stop(); await profile.remove(); } };
-}
 const chrome = chip ? await withChip() : await startChrome();
 const tab = await chrome.tab();
 const asked = [];

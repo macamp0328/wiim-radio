@@ -129,6 +129,61 @@ def chain(lines):
     return out
 
 
+def tie(lines, near=TRUE):
+    """Joins each loose end to the road beside it, if one is within `near` km.
+
+    The source cuts its roads at state lines and does not quite join them again. The end is carried on to the nearest place
+    on the other road, which gets a point there. Returns the lines and how long every tie is, in km.
+    """
+    lines = [(k, list(q)) for k, q in lines]
+    ends = collections.Counter(p for _, q in lines for p in {q[0], q[-1]})
+    flat = [[km(*p) for p in q] for _, q in lines]
+    cell = collections.defaultdict(list)
+    for i, q in enumerate(flat):
+        for j, (a, b) in enumerate(zip(q, q[1:])):
+            n = int(math.dist(a, b)) + 1
+            steps = ((a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1))
+            for g in {(int(x), int(y)) for x, y in steps}:
+                cell[g].append((i, j))
+    ties, points = [], collections.defaultdict(list)
+    for me, (_, q) in enumerate(lines):
+        for end in (0, -1):
+            if ends[q[end]] > 1:
+                continue
+            here, best = flat[me][end], (near, None, None)
+            around = [(int(here[0]) + x, int(here[1]) + y) for x in (-1, 0, 1) for y in (-1, 0, 1)]
+            for i, j in {s for g in around for s in cell.get(g, ())}:
+                if i != me:
+                    best = min(best, (off(here, flat[i][j], flat[i][j + 1]), i, j))
+            if best[1] is not None:
+                ties.append((me, end, *best))
+    for me, end, _, i, j in ties:
+        a, b, here = flat[i][j], flat[i][j + 1], flat[me][end]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((here[0] - a[0]) * dx + (here[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+        (ax, ay), (bx, by) = lines[i][1][j], lines[i][1][j + 1]
+        # Close to a point that is there already, take that one: ends meet ends, and no road gets a splinter.
+        spots = [((ax, ay), t), ((bx, by), 1 - t)]
+        at, share = min(spots, key=lambda s: s[1])
+        if share * math.hypot(dx, dy) > 0.05:
+            at = spot((ax + (bx - ax) * t, ay + (by - ay) * t))
+            points[i].append((j, t, at))
+        if end:
+            points[me].append((len(lines[me][1]), 0, at))
+        else:
+            points[me].append((-1, 0, at))
+    for i, more in points.items():
+        q = lines[i][1]
+        front = [at for j, _, at in more if j < 0]
+        back = [at for j, _, at in more if j >= len(q)]
+        for j, _, at in sorted((m for m in more if 0 <= m[0] < len(q)), reverse=True):
+            q.insert(j + 1, at)
+        q[:0] = front
+        q += back
+        q[:] = [p for n, p in enumerate(q) if n == 0 or p != q[n - 1]]
+    return [(k, q) for k, q in lines if len(q) > 1], [d for _, _, d, _, _ in ties]
+
+
 def inside(p, rings):
     odd = False
     for r in rings:
@@ -203,14 +258,18 @@ def main(folder, to):
             sum(map(len, lines)),
         )
 
-    real = roads(folder)
+    real, ties = tie(chain(roads(folder)))
+    ties.sort()
+    print(
+        f"  {len(ties)} loose ends tied: half within {ties[len(ties) // 2] * 1000:.1f} m, longest {ties[-1] * 1000:.0f} m"
+    )
     lines = [(k, [km(*p) for p in q]) for k, q in chain(real)]
     for kind in ("interstate", "federal", "state"):
         mine = [q for k, q in lines if k == kind]
         drawn = [g for g in (grid(slim(q)) for q in mine) if len(g) > 1]
         put(kind, drawn)
-        long = [q for q in mine if len(grid(q)) > 1]
-        check(kind, long, drawn, 450)
+        # A splinter shorter than the thinning (seven of them) is not drawn at all, so there is nothing to measure it by.
+        check(kind, [q for q in mine if len(grid(slim(q))) > 1], drawn, 450)
 
     # Borders: every ring is cut where lines meet, so that neighbours keep one and the same line.
     skip = {"02", "15", "60", "66", "69", "72", "78"}
