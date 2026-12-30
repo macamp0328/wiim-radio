@@ -155,6 +155,23 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.titles("Both FM"), ["Puppet", "Next"])
         self.assertEqual(done["logged"], 3)
 
+    def test_a_second_look_that_came_in_before_a_slow_first_one_does_not_undo_it(self):
+        turns = [Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        listened = threading.Event()
+
+        def ask(st):
+            self.assertTrue(listened.wait(5))
+            time.sleep(0.1)                     # the second look has its time noted by now
+            self.now += 4
+            return {**song("New"), "stream": {}}
+
+        def listen(st):                         # the stream alone, with what the feed said a round ago
+            listened.set()
+            return {**song("Old"), "stream": {}}
+
+        poller.poll(self.store, turns, clock=lambda: self.now, ask=ask, listen=listen, second=0.01)
+        self.assertEqual(self.entry("Both FM")["info"]["title"], "New")
+
     def test_a_head_start_does_not_put_a_station_ahead_of_one_that_missed_its_turn(self):
         turns = [Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron"),
                  Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]

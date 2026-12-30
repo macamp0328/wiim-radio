@@ -263,9 +263,11 @@ def _is_news(st: Station, previous: dict, answer: Answer, guide: Optional[schedu
     entry = previous.get("entry")
     if error is not None or not entry:
         return False
+    said, at = result
+    if at < entry.get("at", 0):                 # the first look, slow to come, is the newer of the two
+        return False
     if entry.get("stale") or (previous.get("health") or {}).get("failing_since"):
         return True
-    said, at = result
     said = _without_notes(guide, st, said)
     heard, sources = live.choose(st, entry, said, at, _guide_show(guide, st, at))
     in_stream = lambda x: ((x or {}).get("stream") or {}).get("songs")
