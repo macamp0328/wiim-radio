@@ -21,7 +21,7 @@ refusals in the table and has the functions take turns there too.
 
 `dashboard.py --check` runs beside that dashboard: it goes by the same file and never writes it (`go_by`), and what
 a refusal read there keeps from being asked raises `Waiting`, which is no failure (#525). A trial dashboard without
---data-dir is given a copy of the file.
+--data-dir is given a copy of the file, and a poller run here has its pretend table start with it (`carry_to`).
 
 Standard library only.
 """
@@ -265,6 +265,18 @@ def go_by(path: Path) -> None:
     """For `--check`: go by the refusals in the running dashboard's file and never write it (#525). What one of
     them keeps from being asked raises `Waiting`; a refusal that comes now is a `Refused` like any other."""
     _another.update(_load(path)[0])
+
+
+def carry_to(store: Any, path: Path) -> None:
+    """For a poller run on this computer (`hosted.poller`, `hosted.local`), whose table starts empty: put in it the
+    refusals in the running dashboard's file, and when each page of a slowed site was last asked, so that it waits
+    as the dashboard does from this address (#539). The file is never written."""
+    rows = _load(path)[0]
+    for site, row in rows.items():
+        store.put_refusal(site, row)
+    for job, until in list(_spent.items()):
+        if job.startswith("page ") and job.rpartition(" at ")[2] in rows:
+            store.put_off(job, max(0.0, until - time.monotonic()))
 
 
 def _wait_for_turn(site: str) -> Optional[str]:

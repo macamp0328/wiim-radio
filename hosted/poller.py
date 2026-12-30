@@ -53,11 +53,12 @@ import json
 import queue
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, Hashable, Iterator, List, Optional, Sequence, Tuple
 
 from hosted import listeners, shelf
 from hosted import store as storage
-from onair import art, badges, guest, history, live, nowplaying, schedule
+from onair import art, badges, config, guest, history, live, nowplaying, schedule
 from onair.stations import STATIONS, Station
 
 FETCH_SECONDS = 25      # how long a round waits for the feeds; the function has 40 in all
@@ -515,8 +516,15 @@ def lines(store: storage.Store, stations: Sequence[Station], now: float) -> List
     return out
 
 
+def wait_with_the_dashboard(store: storage.Store) -> None:
+    """A poller run on this computer asks the stations from the dashboard's address, so it waits out what the
+    dashboard has been refused."""
+    guest.carry_to(store, config.data_dir(Path(__file__).resolve().parent.parent) / "refusals.json")
+
+
 def main() -> int:
     store = storage.Store(storage.MemoryTable())
+    wait_with_the_dashboard(store)
     began = time.monotonic()
     guide = refresh(store)
     read = time.monotonic()

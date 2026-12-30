@@ -132,6 +132,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.open and not args.lock:
         parser.error("--open goes with --lock")
     store = storage.Store(storage.MemoryTable())
+    poller.wait_with_the_dashboard(store)
     secret = secrets.token_urlsafe(32)
     gate, password = throwaway_gate(store, auth.OPEN if args.open else "") if args.lock else (NoGate(), "")
     added = {**(args.place or {}), **({api.COUNTRY_HEADER: args.country.upper()} if args.country else {})}

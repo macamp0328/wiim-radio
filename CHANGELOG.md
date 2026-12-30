@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v236 (30 Dec 2026): The try-out pollers wait when the Mac has been refused
+
+- Fixed: the two commands that try the public site's poller on the Mac (`hosted.poller` and
+  `hosted.local`) asked Spinitron even while the dashboard there was waiting out its refusal. They now
+  wait out what it had been refused when they started. Part of #539.
+
 ## v235 (30 Dec 2026): A key shows the programme while its songs cannot be had
 
 - Changed: where a station's songs cannot be read for more than a few minutes (Spinitron refusing us,
