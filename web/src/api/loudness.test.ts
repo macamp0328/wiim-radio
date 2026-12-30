@@ -58,19 +58,32 @@ function page() {
 }
 
 describe('the switch', () => {
-  it('is off until someone turns it on', () => {
-    expect(EVENED_BY_DEFAULT).toBe(false);
-    expect(isEvened()).toBe(false);
+  it('is on for a device that has nothing kept', () => {
+    expect(EVENED_BY_DEFAULT).toBe(true);
+    expect(isEvened()).toBe(true);
+    expect(window.localStorage.getItem(EVENED_KEY)).toBeNull(); // looking keeps nothing
+    expect(volumeFor(loud)).toBeCloseTo(down(loud), 10);
+  });
+
+  it.each([
+    ['off', false],
+    ['on', true],
+  ])('stays %s on a device that has that kept', (kept, evened) => {
+    window.localStorage.setItem(EVENED_KEY, kept);
+    forgetEvened(); // as a new page finds it
+    expect(isEvened()).toBe(evened);
+    expect(volumeFor(loud) < 1).toBe(evened);
   });
 
   it('is kept on the device, so a reload finds it as it was left', () => {
+    setEvened(false);
+    forgetEvened();
+    expect(window.localStorage.getItem(EVENED_KEY)).toBe('off');
+    expect(isEvened()).toBe(false);
     setEvened(true);
     forgetEvened();
     expect(window.localStorage.getItem(EVENED_KEY)).toBe('on');
     expect(isEvened()).toBe(true);
-    setEvened(false);
-    forgetEvened();
-    expect(isEvened()).toBe(false);
   });
 
   it('holds until the page closes where the device keeps nothing', () => {
@@ -80,26 +93,25 @@ describe('the switch', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('refused');
     });
-    expect(isEvened()).toBe(false);
-    setEvened(true);
     expect(isEvened()).toBe(true);
+    setEvened(false);
+    expect(isEvened()).toBe(false);
   });
 });
 
 describe('the volume a station is played at', () => {
   it('is full for every station while the switch is off', () => {
+    setEvened(false);
     expect([loud, middle, quiet, undefined].map(volumeFor)).toEqual([1, 1, 1, 1]);
   });
 
   it('turns a louder station down to the target, by one step', () => {
-    setEvened(true);
     expect(volumeFor(loud)).toBeCloseTo(down(loud), 10);
     // 8.1 dB down is a little under two fifths of the full volume.
     expect(volumeFor(loud)).toBeCloseTo(0.3936, 3);
   });
 
   it('turns nothing up, and leaves a station with no figure as it is', () => {
-    setEvened(true);
     expect([quiet, TARGET_LUFS, undefined].map(volumeFor)).toEqual([1, 1, 1]);
   });
 });
@@ -138,31 +150,30 @@ describe('whether a browser keeps a page’s volume', () => {
 });
 
 describe('the speaker on this device', () => {
-  it('plays every station as it is until the switch is on', async () => {
+  it('plays every station as it is where off is kept', async () => {
+    window.localStorage.setItem(EVENED_KEY, 'off');
     const { audio, view } = page();
     for (const slot of [5, 6, 7, 8]) await view().actions.play(slot);
     expect(audio.volumes).toEqual([1, 1, 1, 1]);
   });
 
-  it('gets each station at its own volume with the switch on', async () => {
-    setEvened(true);
+  it('gets each station at its own volume where nothing is kept', async () => {
     const { audio, view } = page();
     for (const slot of [5, 6, 7, 8, 5]) await view().actions.play(slot);
     expect(audio.volumes).toEqual([down(loud), down(middle), 1, 1, down(loud)]);
   });
 
-  it('is turned down and up again while a station plays, without asking for the stream again', async () => {
+  it('is turned up and down again while a station plays, without asking for the stream again', async () => {
     const { audio, view } = page();
     await view().actions.play(5);
     await vi.waitFor(() => expect(view().phone.status).toBe('playing'));
-    setEvened(true);
     setEvened(false);
-    expect(audio.volumes).toEqual([1, down(loud), 1]);
+    setEvened(true);
+    expect(audio.volumes).toEqual([down(loud), 1, down(loud)]);
     expect(audio.log.filter((line) => line.startsWith('play '))).toHaveLength(1);
   });
 
   it('keeps the step after a stream drops and is got back', async () => {
-    setEvened(true);
     vi.useFakeTimers();
     const { audio, view } = page();
     await view().actions.play(5);
@@ -173,7 +184,6 @@ describe('the speaker on this device', () => {
   });
 
   it('keeps the step when play follows a pause', async () => {
-    setEvened(true);
     const { audio, view } = page();
     await view().actions.play(5);
     view().actions.pausePhone();
@@ -182,8 +192,6 @@ describe('the speaker on this device', () => {
   });
 
   it('has the step on from the first sound when the page comes back to a station', async () => {
-    setEvened(true);
-    forgetEvened(); // as a new page finds it
     vi.useFakeTimers();
     const set = lineup();
     const name = set.now.stations.find((s) => s.slot === 5)?.name ?? '';

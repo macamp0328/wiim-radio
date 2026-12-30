@@ -286,18 +286,18 @@ describe('the switch for evening the stations out (#247)', () => {
     forgetEvened();
   });
 
-  it('is off to begin with, goes down when tapped and is kept', async () => {
+  it('is on where nothing is kept, comes up when tapped and stays off', async () => {
     await open('hosted');
-    expect(row()).toHaveAttribute('aria-pressed', 'false');
-    expect(row()).toHaveTextContent('Off');
-    fireEvent.click(row() as HTMLElement);
     expect(row()).toHaveAttribute('aria-pressed', 'true');
     expect(row()).toHaveTextContent('On: loud ones play softer');
-    expect(isEvened()).toBe(true);
+    fireEvent.click(row() as HTMLElement);
+    expect(row()).toHaveAttribute('aria-pressed', 'false');
+    expect(row()).toHaveTextContent('Off');
+    expect(isEvened()).toBe(false);
     cleanup();
     forgetEvened(); // a reload
     await open('hosted');
-    expect(row()).toHaveAttribute('aria-pressed', 'true');
+    expect(row()).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('is not on the Mac’s page, where the streamers do the playing', async () => {

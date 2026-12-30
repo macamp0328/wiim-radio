@@ -106,10 +106,10 @@ The front is a deck, like a portable radio:
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
   device itself is sending its sound to one). **Button sounds**, in More, turns them off.
 - **Even out loud stations**, in More on the public site: stations run at different levels, so changing
-  station can jump in volume. Turned on, the louder ones play softer, each by one fixed amount worked out from
+  station can jump in volume. With this on, the louder ones play softer, each by one fixed amount worked out from
   samples of the station (`docs/station-loudness.md`), so you may want your own volume up a little. Nothing
   is made louder, a show can still run above or below its station's usual level, and a cast to a TV is left as
-  it is. It is off until you turn it on, and the device remembers. An iPhone does not let a page set the
+  it is. It is on until you turn it off, and the device remembers. An iPhone does not let a page set the
   volume, so it has no switch.
 - **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
   key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger

@@ -751,7 +751,9 @@ The same page, where there is no house.
 
 - Offered three ways to hear stations turned down to one level (a private address, on for everyone, or off), Miles
   answered (29 Dec 2026): "lets make it a toggle in the more menu".
-- Not his words, his to change: the words "Even out loud stations"; off until turned on; on the public site only,
+- Asked again once it was live, the next day (30 Dec 2026): "On by default. Everyone starts with it on and can still
+  turn it off in More".
+- Not his words, his to change: the words "Even out loud stations"; on the public site only,
   where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
 
 ## How it is being built
