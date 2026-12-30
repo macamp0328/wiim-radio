@@ -272,6 +272,32 @@ class FallingBack(unittest.TestCase):
         self.on = {**self.on, "title": "Jazz Profiles"}             # the next show, which it has not named
         self.assertEqual(self.look({**self.OLD, "title": "Trap Queen"}), "Trap Queen")
 
+    def test_a_line_left_out_all_through_one_show_is_an_old_one_in_the_next(self):
+        bach = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        shown = lambda *lines: [self.look(line) for line in lines]
+        self.assertEqual(shown(bach("Air"), self.OLD, bach("Suite"), self.OLD, bach("Fugue")), ["Air", "Bachfest", "Suite", "Bachfest", "Fugue"])
+        self.on = {**self.on, "end": self.at + 600}                 # its last minutes, when a line may be the next show's
+        self.assertEqual(shown(self.OLD), ["Bachfest"])
+        self.on = {**self.on, "title": "Jazz Profiles", "end": NOON + 20000}
+        jazz = {"title": "The Sidewinder", "artist": "Lee Morgan", "show": "Jazz Profiles"}
+        self.assertEqual(shown(self.OLD, self.OLD, jazz, self.OLD, jazz), ["Jazz Profiles"] * 2 + ["The Sidewinder", "Jazz Profiles", "The Sidewinder"])
+        self.on = None                                              # and where the guide knows nothing
+        self.assertIsNone(self.look(self.OLD))
+        self.assertEqual(len(self.entry["sources"]["hidden"]), 1)
+
+    def test_a_show_that_came_long_before_its_time_has_its_piece_shown_once_it_is_due(self):
+        self.look(self.BACH)
+        jazz = {"title": "The Sidewinder", "artist": "Lee Morgan", "show": "Jazz Profiles"}
+        self.assertEqual(self.look(jazz), "Bachfest")
+        self.on = {**self.on, "title": "Jazz Profiles"}
+        self.assertEqual(self.look(jazz), "The Sidewinder")
+
+    def test_the_lines_left_out_are_kept_to_a_number(self):
+        self.look(self.BACH)
+        for i in range(live.LINES_KEPT + 5):
+            self.look({**self.OLD, "title": f"Again {i}"})
+        self.assertEqual(len(self.entry["sources"]["hidden"]), live.LINES_KEPT)
+
     def test_an_old_line_from_this_very_show_leaves_the_piece_that_is_on(self):
         line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
         old, suite, flute = line("Erfreut euch, ihr Herzen"), line("Cello Suite No.5: 4. Sarabande"), line("Flute Sonata: I. Adagio")
@@ -420,6 +446,31 @@ class Unseen(unittest.TestCase):
             self.assertEqual(np.ask_feed(st), {"title": "Christmas Dreaming", "artist": "Laufey"})
         self.assertEqual(np.parse_stream_song(named("WYEP"), "La\U000e0031ufey - Silver Bells")["artist"], "Laufey")
         self.assertEqual(schedule._show(1, 2, "Early\u200b", "E\u200bva")["host"], "Eva")
+
+
+class WebSpelling(unittest.TestCase):
+    """Names with web codes, or with bytes read as the wrong alphabet, all but the last four as real feeds sent them in Dec 2026."""
+    NAMES = (("Martha Reeves &amp; The Vandellas", "Martha Reeves & The Vandellas"), ("Digital Love -&gt; Dripfield", "Digital Love -> Dripfield"),
+             ("There\x92s No Place Like Home", "There\u2019s No Place Like Home"), ("\x93T\x94 Plays It Cool", "\u201cT\u201d Plays It Cool"),
+             ("Sin\xc4\x93ad O'Connor", "Sin\u0113ad O'Connor"), ("Eric \xe2\x80\x9cthe\xe2\x80\x9d Taylor", "Eric \u201cthe\u201d Taylor"),
+             ("Simon &amp;amp; Garfunkel", "Simon & Garfunkel"), ("It&#39;s &#x22;On&#34;", "It's \"On\""),
+             ("Beyonc\u00e9\x92s", "Beyonc\u00e9\u2019s"), ("Lau&shy;fey", "Laufey"))
+    PLAIN = ("R&B", "AT&T; Live", "Rock &copy That", "A &lt B", "Bj\u00f6rk", "Se\u00f1or & Se\u00f1ora", "Mot\u00f6rhead &", "\u4e2d\u6587", "a;b&c;")
+
+    def test_names(self):
+        for sent, name in self.NAMES:
+            self.assertEqual(np.in_letters(sent), name)
+        for name in self.PLAIN:
+            self.assertEqual(np.in_letters(name), name)
+
+    def test_in_a_feed_and_in_a_stream(self):
+        st = named("KEXP")
+        for sent, name in self.NAMES:
+            with mock.patch.dict(np.FEEDS, {st.feed: lambda st, sent=sent: {"title": sent, "artist": sent, "album": sent, "show": sent, "art": "https://x/a?b&amp;c"}}):
+                info = np.ask_feed(st)
+            self.assertEqual([info[key] for key in ("title", "artist", "album")], [name] * 3)
+            self.assertEqual(info["art"], "https://x/a?b&amp;c")
+            self.assertEqual(np.parse_stream_song(named("WYEP"), f"{sent} - Silver Bells"), {"title": "Silver Bells", "artist": name})
 
 
 class Alike(unittest.TestCase):

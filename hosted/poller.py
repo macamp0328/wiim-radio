@@ -6,14 +6,14 @@
 A run starts afresh: what it knows of the last one comes out of the store (store.py), and the rules
 for what to make of an answer are onair/'s, the same ones the Mac dashboard follows.
 
-**One slow station.** Every station is asked at once, each on a thread of its own, and the run waits
-`FETCH_SECONDS` for all of them together. One that has not answered by then counts as a failed look,
-and what the others said is written. Its thread is left behind, and while it lives that station is
+**One slow station.** Every station is asked at once, each on a thread of its own, and each one's card is
+written as its answer comes, so a slow one holds back no other. The run waits `FETCH_SECONDS` for all of
+them together, and one that has not answered by then counts as a failed look. Its thread is left behind, and while it lives that station is
 not asked again, so a feed that hangs never has two requests of ours open.
 
 **Stations that take turns.** Some share a site that wants seconds between two requests
-(`nowplaying.spaced`, onair/guest.py). They are asked one after another beside the rest, and each one's
-card is written as its answer comes, so nobody waits for them. One whose turn does not come within
+(`nowplaying.spaced`, onair/guest.py). They are asked one after another beside the rest, and their cards
+are written as they come too. One whose turn does not come within
 `TURNS_SECONDS` is left as it was, the log says so, and it goes first next round: the order is by who
 was asked longest ago, so that no station is the one missed every time and there is still about a minute
 between two looks at one. A site that refuses us is remembered in the table, and Spinitron is then asked for each
@@ -88,31 +88,44 @@ _last_asked: Dict[str, float] = {}                 # each station's last look, a
 _opened: Optional[storage.Store] = None
 
 
-def gather(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Dict[Hashable, Answer]:
-    """Run every job at once and wait `seconds` for them all. (result, error) for each, the error a
-    TimeoutError for one that is not back. It is left to finish by itself, and its job is not
-    started again while it runs."""
-    found: Dict[Hashable, Answer] = {}
+def as_they_come(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Iterator[Tuple[Hashable, Answer]]:
+    """Run every job at once and hand back each one's (result, error) as it comes, for `seconds` in all. Last come
+    those that are not back by then, with a TimeoutError. Such a job is left to finish by itself, and is not started
+    again while it runs."""
+    answers: "queue.Queue[Tuple[Hashable, Answer]]" = queue.Queue()
 
     def run(key, job) -> None:
         try:
-            found[key] = (job(), None)
+            answer = (job(), None)
         except Exception as e:
-            found[key] = (None, e)
+            answer = (None, e)
+        answers.put((key, answer))
 
-    started = []
+    out = set()
     for key, job in jobs.items():
         before = _asking.get(key)
         if before and before.is_alive():
             continue
         _asking[key] = thread = threading.Thread(target=run, args=(key, job), daemon=True)
         thread.start()
-        started.append(thread)
+        out.add(key)
     end = time.monotonic() + seconds
-    for thread in started:
-        thread.join(max(0.0, end - time.monotonic()))
-    done = dict(found)
-    return {key: done.get(key, (None, TimeoutError(TOO_SLOW))) for key in jobs}
+    back = set()
+    while back != out:
+        try:
+            key, answer = answers.get(timeout=max(0.0, end - time.monotonic()))
+        except queue.Empty:
+            break
+        back.add(key)
+        yield key, answer
+    for key in jobs:
+        if key not in back:
+            yield key, (None, TimeoutError(TOO_SLOW))
+
+
+def gather(jobs: Dict[Hashable, Callable[[], Any]], seconds: float) -> Dict[Hashable, Answer]:
+    """`as_they_come`, for whoever wants them all together."""
+    return dict(as_they_come(jobs, seconds))
 
 
 def in_turn(stations: Sequence[Station], ask: Callable[[Station], Any], end: float) -> Iterator[Tuple[Station, Answer]]:
@@ -363,20 +376,22 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
         logged, failed, unwritten = 0, [], []
         wanting: List[dict] = []
         latest: Dict[str, dict] = {}            # each station's item as this round last kept it
+        settling = threading.Lock()             # held for one card: those that take turns are written on a thread of their own
 
-        def settle(st: Station, answer: Answer, now: float) -> None:
+        def settle(st: Station, answer: Answer, want_art: List[dict]) -> None:
             nonlocal logged
-            if answer[1] is not None and not isinstance(answer[1], nowplaying.PASSED_UP):
-                failed.append(st.name)
-            try:
-                previous = latest.get(st.name) or before.get(st.name) or {}
-                added, want, latest[st.name] = _settle_one(store, guide, st, previous, answer, now, began_at)
-                logged += added
-                if want:
-                    wanting.append(want)
-            except Exception as e:
-                unwritten.append(st.name)
-                _fault(f"{st.name}: not written", e)
+            with settling:
+                if answer[1] is not None and not isinstance(answer[1], nowplaying.PASSED_UP):
+                    failed.append(st.name)
+                try:
+                    previous = latest.get(st.name) or before.get(st.name) or {}
+                    added, want, latest[st.name] = _settle_one(store, guide, st, previous, answer, clock(), began_at)
+                    logged += added
+                    if want:
+                        want_art.append(want)
+                except Exception as e:
+                    unwritten.append(st.name)
+                    _fault(f"{st.name}: not written", e)
 
         def art_for(found: List[dict], seconds: float) -> None:
             left = min(seconds, ART_BY - (time.monotonic() - began))
@@ -389,10 +404,20 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             line = sorted((st for st in stations if nowplaying.spaced(st)),
                           key=lambda st: asked_at(st) - (HEAD_START if nowplaying.reads_both(st) else 0))
             turns = in_turn(line, look_at, began + TURNS_SECONDS)
+            answered: List[Station] = []
+            their_art: List[dict] = []
+
+            def take_turns() -> None:
+                for st, answer in turns:
+                    answered.append(st)
+                    settle(st, answer, their_art)
+            turning = threading.Thread(target=take_turns, daemon=True)
+            turning.start()
             others = [st for st in stations if not nowplaying.spaced(st)]
             first = time.monotonic()
-            answers = gather({st.name: (lambda st=st: look_at(st)) for st in others}, patience)
-            now = clock()
+            by_name = {st.name: st for st in others}
+            for name, answer in as_they_come({st.name: (lambda st=st: look_at(st)) for st in others}, patience):
+                settle(by_name[name], answer, wanting)
             twice = [st for st in others if second is not None and nowplaying.may_look_twice(st)]
             streams = [st for st in line if second is not None and nowplaying.reads_both(st)]
             seen_again: Dict[Hashable, Answer] = {}
@@ -405,17 +430,13 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
             another = threading.Thread(target=look_again, daemon=True) if twice or streams else None
             if another:
                 another.start()
-            for st in others:
-                settle(st, answers[st.name], now)
             meanwhile = None
             if line and wanting:            # their art, while the stations that take turns are still out
                 meanwhile = threading.Thread(target=art_for, args=(wanting[:], art_patience), daemon=True)
                 wanting.clear()
                 meanwhile.start()
-            answered = []
-            for st, answer in turns:
-                answered.append(st)
-                settle(st, answer, clock())
+            turning.join()
+            wanting += their_art
             for st in line:
                 if st not in answered:
                     print(f"{st.name}: no turn within {TURNS_SECONDS} s, so its card is left as it was. "
@@ -428,7 +449,7 @@ def poll(store: storage.Store, stations: Sequence[Station] = STATIONS, clock: Ca
                 another.join()
                 for st in twice + streams:
                     if _is_news(st, latest.get(st.name) or {}, seen_again[st.name], guide):
-                        settle(st, seen_again[st.name], clock())
+                        settle(st, seen_again[st.name], wanting)
         try:                                    # a nicety, as in api.py: no page's id may get in the log
             listeners.look(store, listeners.names(stations), clock)
         except Exception as e:
