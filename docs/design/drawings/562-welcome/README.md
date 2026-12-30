@@ -24,12 +24,15 @@ lengths are true. The research is `research.md`, in
 - It must not block scrapers, and "we likely don't want to keep showing people the same thing".
 - Two links off it: a change log, and "a list for folks to learn more about the catalog of stations we intentionally choose".
 - "2 or 3 unique concepts, launch all of them, and track if either perform better than the others".
+  The same day, having seen them: "Lets just build C for now. Its much less work". So there is nothing to compare.
 
 ## Why these three
 
 The page has three kinds of lettering, each with a job (`tokens.md`, "Type"): display letters are what the radio reports, round
 letters are what is made as part of the thing, and the pen is a person. Each concept is one of those voices. So they differ in
 who is speaking, and in what you do with them: **A is read, B is pulled off, C is a letter.**
+
+A and B are kept here as the record of what was drawn. "My pick" at A was said before Miles chose.
 
 ## A. The strip speaks (the most reduced) (my pick)
 
@@ -137,11 +140,12 @@ would open the story we already have. The list follows the deck here; `copy.md` 
 
 ## How it would be built
 
-- **A new folder, `web/src/features/welcome/`:** `index.tsx` picks and mounts one concept, with a file for each (`Strip.tsx`, `Tag.tsx`,
-  `Letter.tsx`), `seen.ts`, `words.ts`, `bench.tsx` with a state for each concept, and tests. A concept that loses is one file deleted.
+Only C, the letter.
+
+- **A new folder, `web/src/features/welcome/`:** `index.tsx` says whether it comes and mounts it, `Letter.tsx` is the letter with its creature,
+  then `seen.ts`, `words.ts`, `bench.tsx` and tests.
 - **From `shell/`:** one slot that mounts it beside `figures`, over the deck, on the public site only. Two routes, `#/stations` and
   `#/changes`, in `routes.ts` and `screens.ts`. Each is a small feature folder of its own.
-- **From `strip/`, for A:** a way to be open with nothing playing and to draw something else inside. Small, but it is another feature's folder.
 - **From `api/`:** only `useOnAir()`, for the stations and for the moment something is pressed. The number of stations comes from
   the lineup and is never typed.
 - **From `figures/`:** `frame()` and the moves of `Actor`. It counts as the visit of the day, so the next figure is booked as usual
@@ -150,13 +154,11 @@ would open the story we already have. The list follows the deck here; `copy.md` 
 - **"Seen" is one line in the device's own storage** (`welcome-closed`, the date), written when it is put away or a station is
   pressed, not when it comes: a page shut after two seconds gets it again. Where nothing can be stored, it does not come at all.
   A device that has played On Air before is not greeted.
-- **Which concept:** drawn at random on the first visit and kept on the device in a line of its own. Never worked out from the browser or the
-  address. `?welcome=a` shows any of them. What is counted, and how, is in `research.md`, section 5.
-- **The privacy page** says what is stored and counted, with a new date, in the same pull request.
-- **Checks to add:** a scene for each concept in `npm run check:motion`, and a press on a station while it comes. `npm run check:entry`
-  has to stay clean: the welcome moves nothing on the deck but, in A, the strip.
-- **Screen readers:** in the drawing the creature is hidden from them. `copy.md` wants it said once, as a picture's text, and its lines
-  for that have to be rewritten for what it does here.
+- **The privacy page** says what is stored, with a new date, in the same pull request.
+- **Checks to add:** a scene for the letter in `npm run check:motion`, and a press on a station while it comes. `npm run check:entry`
+  has to stay clean: the letter moves nothing on the deck.
+- **Screen readers:** in the drawing the creature is hidden from them. `copy.md` wants it said once, as a picture's text, and its line
+  for C has to be rewritten for what it does here.
 
 **Tried:** 73 checks with a touch screen in headless Chrome, at 390 by 844 and 844 by 390: a press on a station while each one
 comes, both ways away, the pull on B and C, the link and back with the radio on, target sizes, and that nothing is left behind. Looked at
@@ -164,10 +166,11 @@ by eye at 360, 427 and 1280 px too. **Not tried:** a real phone, a real finger, 
 
 ## Questions for Miles
 
-1. **Which ones launch?** (a) all three, (b) A and C (my pick), (c) A and B, (d) only one, and which.
-   *A and C are the furthest apart. With few visitors only a big difference will show, and `research.md` advises two for that reason.*
-2. **When a station is pressed, what does the welcome do?** (a) as drawn: A and B go, the letter stays (my pick), (b) all go, (c) B hangs there too until it is pulled off.
-3. **A's Close key:** (a) keep it (my pick, a way out that starts no sound), (b) no key: a touch anywhere puts it away.
-4. **The creature:** (a) as drawn (my pick), (b) calmer, (c) sillier, (d) only in one of them, and which.
-5. **C, the crossed out words:** (a) yes, the creature corrects the letter (my pick), (b) no, just the letter.
-6. **Afterwards, in More:** (a) two rows, the stations and what changed (my pick), (b) those and "What is this?", which brings the welcome back, (c) nothing.
+**Settled on 30 Dec 2026:** which ones launch. Only C. (A question about A's Close key went with it.)
+
+Still open, all about the letter:
+
+1. **When a station is pressed, what does it do?** (a) it stays, as drawn (my pick), (b) it goes.
+2. **The creature:** (a) as drawn (my pick), (b) calmer, (c) sillier.
+3. **The crossed out words:** (a) yes, the creature corrects the letter (my pick), (b) no, just the letter.
+4. **Afterwards, in More:** (a) two rows, the stations and what changed (my pick), (b) those and "What is this?", which brings the letter back, (c) nothing.
