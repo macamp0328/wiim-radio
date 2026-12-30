@@ -99,7 +99,9 @@ A page from the person who made this, on the same paper as Last 10. The only one
 
 ## The same in all three
 
-- **A station key always plays,** at once, whatever the welcome is doing. The creature takes no taps. Stop is never covered.
+- **Every station key you can see plays,** at once, even while the welcome is still coming. The creature takes no taps, and Stop is
+  never covered. A key that is covered cannot be pressed until the welcome is off it: A covers none, B covers four to six once its first 2.6
+  seconds are up, and C covers about half on a phone and none in a wide window.
 - **It comes 0.7 seconds after the deck,** once. Somebody who has already pressed a station by then gets no welcome.
 - **The creature** is drawn by `features/figures/draw.ts` itself. Its bit lasts about five seconds, once. It sits still for
   up to nine more and goes.
