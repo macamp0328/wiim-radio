@@ -54,8 +54,8 @@ from tools import release
 
 BEFORE = package.BUILD / "before.json"      # what AWS ran, for the way back
 # What Auto Release commits by itself after a merge (tools/release.py). The site is made of none of it, but for the
-# version's name, so such a commit is as well tested as the one under it.
-RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/")
+# version's name and a few words for listeners (release.py checks those itself), so such a commit is as well tested as the one under it.
+RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/", release.LISTENERS)
 CHECK_SECRET = "ONAIR_CHECK_SECRET"         # its name in GitHub's environment and in the Pages project
 CHECK_HEADER, GATE_HEADER = "x-onair-check", "x-onair-gate"     # as in web/functions/api/[[path]].ts
 UNSEEN = ("NOT CHECKED: the stations and songs. Cloudflare challenged this machine at the domain, and the Pages address did not take "

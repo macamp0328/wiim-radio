@@ -13,6 +13,14 @@ When the PR merges to main, GitHub Actions (Auto Release) runs `python3 release.
 assigns the next sequential version (v1, v2, ...), stamps today's date, prepends the entry to
 CHANGELOG.md, deletes the fragment, pushes the release commit, and publishes the GitHub Release.
 
+A fragment may end with a few words for the page's own "What changed" (#573):
+
+    For listeners: Loud stations play softer
+    Some stations shout. Now they come in nearer the rest.
+
+The release puts them at the top of LISTENERS, with the date and the version, instead of in CHANGELOG.md. That
+file is part of web/, so the page is built again in the same push, for the Mac and for the public site.
+
 The same job builds the new page: when web/ (or the Node pin) has changed since the build committed in
 house/static/next/, it runs `npm ci` and `npm run build` there and commits the result as `Build web/ ...`,
 pushed together with the release commits, so the Mac takes the merge and its build in one restart. A pull
@@ -25,7 +33,7 @@ this job pushes with: see SANDBOX below.
     python3 release.py check                    # validate CHANGELOG.md and changelog.d/ offline
     python3 release.py stamp                    # locally stamp changelog.d/ into CHANGELOG.md (no git/gh)
     python3 release.py auto                     # CI: stamp, commit, push, and publish pending fragments; build web/ when it changed
-    python3 release.py web-stale                # prints stale=true when the committed build of web/ is older than its source
+    python3 release.py web-stale                # prints stale=true when web/ has to be built: changed since its build, or about to be by a fragment's words for listeners
     python3 release.py publish                  # publish the newest entry at GitHub's main
     python3 release.py publish v3 --at ca7e422  # publish or correct an older one at a named commit
 
@@ -35,6 +43,7 @@ Standard library only, Python 3.14 (pinned in .python-version).
 """
 import argparse
 import io
+import json
 import os
 import re
 import shlex
@@ -57,6 +66,12 @@ HEADING = re.compile(r"^## v(\d+) \((\d{1,2} [A-Z][a-z]{2} \d{4})\): (\S.*)$")  
 FRAGMENT_TITLE = re.compile(r"^# (\S.*)$")                                        # # Short title
 VERSION_PREFIX = re.compile(r"^v\d+(?:[\s:(]|$)", re.I)
 SAFE_FRAGMENT_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
+LISTENERS = "web/src/features/changes/entries.json"      # what the page's "What changed" shows, newest first
+LISTENERS_TITLE = re.compile(r"^For listeners: (\S.*)$")                          # For listeners: Short title
+LISTENERS_MEANT = re.compile(r"^\W*for listeners\s*:", re.I)                     # the same, perhaps not written right
+LISTENERS_MARKUP = re.compile(r"`|\*\*|\]\(|<|#\d|^[-*>] ")                       # the page draws plain words
+LISTENERS_KEYS = {"date", "version", "title", "lines", "draft"}                  # "draft": Miles has not approved the words yet
+TITLE_WORDS, LINE_WORDS, LINES_AT_MOST = 8, 20, 2
 RELEASE_TZ = "America/New_York"
 PUSH_ATTEMPTS = 3
 
@@ -121,10 +136,16 @@ class Entry(NamedTuple):
         return datetime.strptime(self.date, "%d %b %Y")
 
 
+class ForListeners(NamedTuple):
+    title: str
+    lines: List[str]
+
+
 class Fragment(NamedTuple):
     path: Path
     title: str
     body: str
+    listeners: Optional[ForListeners] = None
 
 
 def format_date(day: date) -> str:
@@ -194,6 +215,81 @@ def fragment_files(fragments_dir: Path = FRAGMENTS_DIR) -> List[Path]:
     )
 
 
+def take_listeners(body: str) -> Tuple[str, List[ForListeners]]:
+    """A fragment's body without what it says for listeners, and that: a `For listeners: Title` line and the lines right
+    under it, up to an empty one."""
+    kept: List[str] = []
+    found: List[ForListeners] = []
+    inside = False
+    for line in body.splitlines():
+        match = LISTENERS_TITLE.match(line)
+        if match:
+            found.append(ForListeners(match.group(1).strip(), []))
+            inside = True
+        elif inside and line.strip():
+            found[-1].lines.append(line.strip())
+        else:
+            inside = False
+            kept.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip(), found
+
+
+def wording_problems(title: str, lines: List[str]) -> List[str]:
+    """What is wrong with one entry for listeners. The release puts it on the page with no check after it, so it is all here."""
+    wrong = []
+    if len(title.split()) > TITLE_WORDS:
+        wrong.append(f"the title for listeners has more than {TITLE_WORDS} words: {title!r}")
+    if not 1 <= len(lines) <= LINES_AT_MOST:
+        wrong.append(f"{title!r} for listeners needs one or {LINES_AT_MOST} lines right under it, and has {len(lines)}")
+    wrong += [f"a line for listeners has {len(line.split())} words, more than {LINE_WORDS}: {line!r}"
+              for line in lines if len(line.split()) > LINE_WORDS]
+    wrong += [f"words for listeners are plain: no bullet, link, code, bold or issue number: {line!r}"
+              for line in (title, *lines) if LISTENERS_MARKUP.search(line)]
+    return wrong
+
+
+def listeners_problems(text: str) -> List[str]:
+    """What is wrong with the list the page shows, in words. Empty when it is fine."""
+    try:
+        entries = json.loads(text)
+    except ValueError as err:
+        return [f"cannot be read: {err}"]
+    if not isinstance(entries, list):
+        return ["must be a list of entries"]
+    wrong: List[str] = []
+    days: List[date] = []
+    for n, entry in enumerate(entries, 1):
+        if (not isinstance(entry, dict) or not set(entry) <= LISTENERS_KEYS or not isinstance(entry.get("title"), str)
+                or not isinstance(entry.get("lines"), list) or not all(isinstance(line, str) for line in entry["lines"])
+                or not re.fullmatch(r"v\d+", str(entry.get("version")))):
+            wrong.append(f"entry {n} is not a date, a version, a title and lines")
+            continue
+        wrong.extend(wording_problems(entry["title"], entry["lines"]))
+        try:
+            days.append(datetime.strptime(str(entry.get("date")), "%Y-%m-%d").date())
+        except ValueError:
+            wrong.append(f"entry {n}: {entry.get('date')!r} is not a date like 2026-12-30")
+    if any(newer < older for newer, older in zip(days, days[1:])):
+        wrong.append("the newest entry must come first")
+    if "\u2014" in text:
+        wrong.append("an em dash; the page does not use them")
+    return wrong
+
+
+def add_for_listeners(path: Path, entry: Entry, words: ForListeners) -> None:
+    """Put a release's words for listeners at the top of the page's list. Raises ValueError when the list would not be right."""
+    text = path.read_text(encoding="utf-8") if path.is_file() else "[]"
+    wrong = listeners_problems(text)
+    if not wrong:
+        new = {"date": entry.day.date().isoformat(), "version": entry.tag, "title": words.title, "lines": words.lines}
+        text = json.dumps([new, *json.loads(text)], indent=2, ensure_ascii=False) + "\n"
+        wrong = listeners_problems(text)
+    if wrong:
+        raise ValueError(f"{LISTENERS}: " + "; ".join(wrong))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
 def parse_fragment(text: str, path: Path) -> Optional[Fragment]:
     """Parse a single changelog.d/ fragment into a Fragment, or None if its title line is invalid."""
     lines = text.splitlines()
@@ -206,8 +302,8 @@ def parse_fragment(text: str, path: Path) -> Optional[Fragment]:
     if not match:
         return None
     title = match.group(1).strip()
-    body = "\n".join(lines[idx + 1:]).strip()
-    return Fragment(path=path, title=title, body=body)
+    body, listeners = take_listeners("\n".join(lines[idx + 1:]))
+    return Fragment(path=path, title=title, body=body, listeners=listeners[0] if listeners else None)
 
 
 def fragment_problems(text: str, name: str = "fragment.md") -> List[str]:
@@ -230,9 +326,15 @@ def fragment_problems(text: str, name: str = "fragment.md") -> List[str]:
         if VERSION_PREFIX.match(title):
             wrong.append(f"{name}: do not hardcode a version number in the title ({title!r}); versions are assigned on merge")
         body_lines = lines[idx + 1:]
-        body = "\n".join(body_lines).strip()
+        body, listeners = take_listeners("\n".join(body_lines))
         if not body:
-            wrong.append(f"{name}: nothing written under the title")
+            wrong.append(f"{name}: nothing written under the title" + (" but the words for listeners" if listeners else ""))
+        if len(listeners) > 1:
+            wrong.append(f"{name}: one 'For listeners:' at most")
+        for words in listeners:
+            wrong.extend(f"{name}: {p}" for p in wording_problems(words.title, words.lines))
+        wrong.extend(f"{name}: write it as 'For listeners: Short title', with its lines right under it, not {line!r}"
+                     for line in body.splitlines() if LISTENERS_MEANT.match(line))
         for line in body_lines:
             if line.startswith("## "):
                 wrong.append(f"{name}: fragments must not contain '##' headings ({line!r})")
@@ -241,9 +343,11 @@ def fragment_problems(text: str, name: str = "fragment.md") -> List[str]:
     return wrong
 
 
-def all_problems(changelog_text: str, fragments_dir: Path = FRAGMENTS_DIR) -> List[str]:
-    """Validate CHANGELOG.md and every pending file in changelog.d/."""
+def all_problems(changelog_text: str, fragments_dir: Path = FRAGMENTS_DIR, listeners: Path = HERE / LISTENERS) -> List[str]:
+    """Validate CHANGELOG.md, every pending file in changelog.d/ and the page's list for listeners."""
     wrong = [f"CHANGELOG.md: {p}" for p in problems(changelog_text)]
+    if listeners.is_file():
+        wrong += [f"{LISTENERS}: {p}" for p in listeners_problems(listeners.read_text(encoding="utf-8"))]
     if fragments_dir.is_dir():
         for path in sorted(fragments_dir.iterdir()):
             if _is_ignored_fragment_name(path.name):
@@ -327,7 +431,8 @@ def stamp_fragment(
     existing_tags: Iterable[str] = (),
     day: Optional[date] = None,
 ) -> Entry:
-    """Stamp a single changelog.d/ fragment into CHANGELOG.md and delete the fragment file."""
+    """Stamp a single changelog.d/ fragment into CHANGELOG.md, and what it says for listeners into LISTENERS beside it,
+    and delete the fragment file."""
     frag_text = fragment_path.read_text(encoding="utf-8")
     frag_wrong = fragment_problems(frag_text, fragment_path.name)
     if frag_wrong:
@@ -350,6 +455,8 @@ def stamp_fragment(
     if after_wrong:
         raise ValueError("stamped CHANGELOG.md failed validation: " + "; ".join(after_wrong))
 
+    if frag.listeners:
+        add_for_listeners(changelog_path.parent / LISTENERS, entry, frag.listeners)
     changelog_path.write_text(updated, encoding="utf-8")
     fragment_path.unlink()
     return entry
@@ -424,6 +531,22 @@ def web_stale(root: Path = HERE) -> bool:
     The Mac asks the same of a commit it has not checked out (house.service._build_pending)."""
     stamp = subprocess.run(["git", "show", f"HEAD:{webbuild.FOLDER}/{webbuild.STAMP}"], cwd=root, capture_output=True, text=True)
     return webbuild.is_stale(web_listing(root), stamp.stdout if stamp.returncode == 0 else "")
+
+
+def listeners_pending(root: Path = HERE) -> bool:
+    """Will stamping what is pending change the page? Then it has to be built, though web/ is as it was."""
+    found = (parse_fragment(path.read_text(encoding="utf-8"), path) for path in fragment_files(root / "changelog.d"))
+    return any(frag and frag.listeners for frag in found)
+
+
+def newest_version(root: Path = HERE) -> Dict[str, str]:
+    """The newest version of the change log and its day, for the stamp of a build: the page says which version it is.
+    {} when it cannot be read."""
+    try:
+        newest = parse((root / "CHANGELOG.md").read_text(encoding="utf-8"))[0]
+        return {"version": newest.tag, "date": newest.day.date().isoformat()}
+    except (OSError, ValueError, IndexError):
+        return {}
 
 
 def _tail(text: str, lines: int = 12) -> str:
@@ -504,7 +627,7 @@ def build_web(root: Path = HERE) -> Optional[str]:
             dist = Path(tmp) / "dist"
             unpack_build(packed, dist)
             head = run("git", "rev-parse", "HEAD", cwd=root)
-            webbuild.install(dist, root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7])
+            webbuild.install(dist, root / webbuild.FOLDER, webbuild.source_id(web_listing(root)), head[:7], newest_version(root))
     except (OSError, ValueError, SystemExit) as err:
         return f"the build could not be put in {webbuild.FOLDER}: {err}"
     return None
@@ -592,7 +715,8 @@ def stamp_and_push(root: Path = HERE, day: Optional[date] = None, attempts: int 
                 raise SystemExit(f"cannot stamp {path.name}: {err}") from err
             tags.append(entry.tag)
             rel_frag = path.relative_to(root).as_posix()
-            run("git", "add", "--", "CHANGELOG.md", rel_frag, cwd=root)
+            page_list = [LISTENERS] if (root / LISTENERS).is_file() else []
+            run("git", "add", "--", "CHANGELOG.md", rel_frag, *page_list, cwd=root)
             run("git", "commit", "-m", f"Release {entry.tag}: {entry.title}", "-m", QUIET, cwd=root)
             commit = run("git", "rev-parse", "HEAD", cwd=root)
             created.append((entry, commit))
@@ -712,7 +836,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "web-stale":            # for the workflow: set Node up only when there is a build to make
-        print(f"stale={'true' if web_stale(HERE) else 'false'}")
+        print(f"stale={'true' if web_stale(HERE) or listeners_pending(HERE) else 'false'}")
         return 0
 
     text = CHANGELOG.read_text(encoding="utf-8")

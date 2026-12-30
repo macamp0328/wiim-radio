@@ -76,6 +76,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `auth` | The lock of the hosted site | #93 |
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
+| `changes` | What changed, for a listener. The release writes its list, `entries.json`, from the `For listeners:` words of a fragment ([`changelog.d/README.md`](../changelog.d/README.md)); its version line is from `build.json` (`loadBuild()`). `ChangesRow` is the row in More, with a dot by `changes-seen` in `localStorage` | #573 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a
@@ -96,6 +97,7 @@ all of them now; a feature never edits `src/shell`.
 | `#/guide` | The Guide |
 | `#/screensaver` | Screensaver |
 | `#/knobs` | Round the back: the two knobs (the Mac's page only) |
+| `#/changes` | What changed |
 | `#/last10` | Last 10 of the playing station |
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
 | `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |

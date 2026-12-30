@@ -124,7 +124,7 @@ class Repo(unittest.TestCase):
 
     def test_a_release_commit_goes_up_with_the_merge_under_it(self):
         merge = self.commit("Merge", **{"onair/a.py": "2", "changelog.d/x.md": "x"})
-        release = self.commit("Release v2", **{"CHANGELOG.md": "v2"})
+        release = self.commit("Release v2", **{"CHANGELOG.md": "v2", "web/src/features/changes/entries.json": "[1]"})
         built = self.commit("Build web/", **{"house/static/next/index.html": "x"})
         self.assertEqual(autodeploy.newest({merge}, self.work), built)
         self.assertEqual(autodeploy.newest(None, self.work), merge)

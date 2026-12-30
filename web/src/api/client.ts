@@ -3,6 +3,7 @@
 import { beginChange } from './changing';
 import type {
   ApplyResult,
+  BuildAnswer,
   GuideAnswer,
   HistoryAnswer,
   NowAnswer,
@@ -164,6 +165,7 @@ export function createClient(options: ClientOptions = {}) {
     saved: () => call<SavedAnswer>('GET', '/api/saved'),
     status: () => call<StatusAnswer>('GET', '/api/status'),
     version: () => call<VersionAnswer>('GET', '/api/version'),
+    build: () => call<BuildAnswer>('GET', '/build.json'),
     // ---- actions ----
     /** A hosted site only. The session is a cookie that no script can read. */
     login: (password: string) => call<{ ok: boolean }>('POST', '/api/auth/login', { password }),
