@@ -51,6 +51,7 @@ SHORT_STAY = 180            # the shortest stay that is tried beside none
 SAYS_BREAKS = 3             # stretches without a song that a stream must have named before its silence means anything
 EXACT = 10                  # the titles are timed to about this many seconds
 SOON = 240                  # a song that its stream comes to within this long was named too early, not wrongly
+WAITS = (20, 30, 40, 60, 90)    # seconds without a song, tried beside STAYS
 REAL_BREAK = 20             # seconds without a song in a stream that count as a break
 FACT, LENGTH, GUESS, UNKNOWN = WHYS = ("fact", "length", "guess", "unknown")
 SONG, NONE, LOST = "song", "none", "lost"
@@ -336,6 +337,16 @@ class Heard:
             return "same song" if self.says_breaks else "cannot tell"
         return "next song" if part.seen_to_come else "cannot tell"
 
+    def next_song(self, moment: float) -> Optional[float]:
+        """Seconds until the stream names a song again, if it was listened to till then."""
+        i = next((i for i, p in enumerate(self.parts) if p.start <= moment < p.end), len(self.parts))
+        for before, part in zip(self.parts[i:], self.parts[i + 1:]):
+            if not part.seen_to_come or part.start > before.end:
+                return None                                     # the connection was lost in between
+            if part.song:
+                return part.start - moment
+        return None
+
     def landing(self, song: dict, moment: float) -> Tuple[str, Optional[float]]:
         """Was the song named the one that was on, and how many seconds in? Less than none: it had yet to begin, and
         till then one hears the end of the song before it, or talk."""
@@ -506,9 +517,9 @@ class Report:
         for why in WHYS:
             mine = [(s, b) for s, b in self.breaks if b.why == why and not b.talk]
             told = [self.left_on(b) for _, b in mine]
-            rows.append([why, len(mine), count(told, LEFT_ON), middle(self.back_after(mine)), self.soon(mine)])
+            rows.append([why, len(mine), count(told, LEFT_ON), middle(self.back_after(mine)), self.soon(mine), self.soon(mine, True)])
         return table(["Why", "Breaks", "What the stream had on: " + " / ".join(LEFT_ON), "The next song, after leaving",
-                      f"A place to land at once, and within {NEWEST} s"], rows)
+                      f"A place to land at once, and within {NEWEST} s: any station", "Same kind of music"], rows)
 
     def landing(self) -> List[str]:
         rows = []
@@ -530,6 +541,20 @@ class Report:
                          count(told, LANDED_ON) if self.heard[st.name].parts and told else "-", middle(into, "+")])
         return table(["Station", "Songs on the card", "Of those, on offer to land on",
                       "What the stream had on: " + " / ".join(LANDED_ON), "How far into the song (minus: before it)"], rows)
+
+    def waits(self) -> List[str]:
+        """What a longer wait before leaving would have done, where the stream names its breaks."""
+        rows: List[List[object]] = []
+        for wait in WAITS:
+            told: List[Tuple[str, str, Optional[float]]] = []
+            for _, b in self.breaks:
+                heard, at = self.heard[b.station], b.start + wait
+                if not b.talk and b.end >= at and heard.says_breaks:
+                    told.append((b.why, heard.leaving(b.song, at), heard.next_song(at)))
+            rows.append([f"{wait} s", *(count([said for why, said, _ in told if why == one], LEFT_ON) for one in WHYS),
+                         middle([after for _, said, after in told if said == "no song" and after is not None])])
+        return table(["Leaving after", *(f"{why}: {' / '.join(LEFT_ON)}" for why in WHYS),
+                      "Where the stream had no song, its next one began after"], rows)
 
     def listeners(self, habit: Habit) -> List[Tuple[Stretch, Station, List[Hop]]]:
         return [(s, st, follow(s, st, habit)) for s in self.stretches for st in self.stations if st.name in s.courses]
@@ -587,6 +612,7 @@ class Report:
             ("Leaving, by station", self.leaving()), ("Leaving, by why", self.by_why()),
             ("Landing: every song that was on offer", self.landing()),
             ("The breaks the streams named", self.real_breaks()),
+            ("A longer wait before leaving, on the stations whose stream names its breaks", self.waits()),
             ("The habits", self.habits()), ("Moves an hour, there and back, by the station one starts on", self.each_station())]
         return "\n".join(line for title, lines in parts for line in (f"## {title}", "", *lines, ""))
 

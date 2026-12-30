@@ -202,6 +202,29 @@ class Truth(unittest.TestCase):
         self.assertEqual(heard.landing(self.ONE, 100 + h.grader.believed_for(WKCR) + 1), ("cannot tell", None))
 
 
+    def test_how_long_the_stream_went_on_without_a_song(self):
+        stream = titles(WFMU, (0, "One by One Band"), (100, "WFMU"), (150, "WFMU: Your Station"), (200, "Two by Two Band"), end=300)
+        heard = h.Heard(WFMU, [stream])
+        self.assertEqual(heard.next_song(110), 90)
+        self.assertIsNone(heard.next_song(250))
+        cut = titles(WFMU, (0, "One by One Band"), (100, "WFMU"), end=180) + titles(WFMU, (190, "Two by Two Band"), start=181)
+        self.assertIsNone(h.Heard(WFMU, [cut]).next_song(110))
+
+    def test_a_longer_wait_is_scored_by_what_was_on_then(self):
+        said = [(0, "Zero by Zero Band")]
+        cards = [card(WFMU, 0, song("Zero", duration=None))]
+        for i in range(1, 5):                                   # four breaks of 50 s; the card is 30 s late for both ends
+            said += [(i * 300, "WFMU"), (i * 300 + 50, f"No{i} by No{i} Band")]
+            cards += [card(WFMU, i * 300 + 10, SHOW), card(WFMU, i * 300 + 80, song(f"No{i}", duration=None))]
+        rows = h.Report([recording(1700, *cards) + titles(WFMU, *said, end=1700)], [WFMU]).waits()
+        none = "0 / 0 / 0 / 0"                                  # the first song was up from the start: that one is unknown
+        self.assertEqual([row.split(" | ")[1:] for row in rows[2:]], [
+            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0", "20 s (20 to 20) |"],
+            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0", "10 s (10 to 10) |"],
+            ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0", "- |"], ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0", "- |"],
+            [none, none, none, none, "- |"]])
+
+
 class Recordings(unittest.TestCase):
     def test_a_time_recorded_twice_counts_once_by_the_one_with_lengths(self):
         old = recording(1000, card(KUTX, 0, song("One", started=10)), card(KUTX, 300, SHOW))
