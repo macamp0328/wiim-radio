@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   act,
   fireEvent,
@@ -89,8 +91,23 @@ describe('the deck asleep', () => {
     }
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toContain('Open');
     expect(screen.queryByRole('region', { name: 'Stations' })).toBeNull();
-    for (const name of ['more-key', 'strip', 'bottom-keys'])
+    for (const name of ['cast-button', 'more-key', 'strip', 'bottom-keys'])
       expect(document.querySelector(`[data-slot="${name}"]`)).toHaveAttribute('inert');
+  });
+
+  it('hides every key of the header before the first answer, and fades it while the door is shut (#557 review)', async () => {
+    open();
+    await field();
+    const css = readFileSync(join(import.meta.dirname, 'auth.css'), 'utf8');
+    const hold = css.match(/\[data-lock="hold"\] :is\(([^)]+)\)/)?.[1]?.split(', ');
+    const shut = css.match(/\[data-lock\] :is\((.*\.shell-strip[^)]*)\)/)?.[1]?.split(', ');
+    const slots = [...document.querySelectorAll('.shell-header > :not(.shell-light)')];
+    expect(slots).toHaveLength(2);
+    for (const slot of slots) {
+      const name = `.${slot.classList[1]}`;
+      expect(hold).toContain(name);
+      expect(shut).toContain(name);
+    }
   });
 
   it('wakes the same elements, already with their songs', async () => {
