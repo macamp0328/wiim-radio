@@ -1,0 +1,54 @@
+:root {
+  --ink: #2a1a2e;
+  --plate: #efe2c4;
+  --speckle: #dccba3;
+  --tray: #d9c79f;
+  --cream: #fff8e6;
+  --cream-side: #b9a77f;
+  --well: #11150f;
+  --green: #b6ff4a;
+  --sand: #c9b8a4;
+  --face-line: 2px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--plate); color: var(--ink); font: 400 17px/1.2 VT323, ui-monospace, monospace; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; padding: 0; touch-action: manipulation; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #1f5fff; outline-offset: 2px; }
+#app { height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; position: relative; }
+
+/* The drawing's own controls, dark, set apart from the thing drawn */
+#sketch { background: var(--ink); color: var(--cream); padding: 8px 10px; flex: none; }
+#tabs { display: grid; grid-template-columns: .8fr 1.15fr .8fr 1.1fr; gap: 6px; }
+#tabs button, #grip { height: 40px; border: 2px solid var(--cream); border-radius: 8px; background: none; color: var(--cream); font: 400 15px/1 "Bagel Fat One", sans-serif; white-space: nowrap; }
+#tabs button[aria-pressed="true"] { background: var(--cream); color: var(--ink); }
+#hand { display: flex; align-items: center; gap: 8px; margin-top: 6px; height: 40px; }
+#note { flex: 1; color: var(--sand); line-height: 1.05; }
+#grip { flex: none; padding: 0 10px; font-size: 13px; }
+
+#stage { flex: 1; min-height: 0; position: relative; background: #f6efe0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+
+/* What a tap would tune. Always the same height, so that nothing moves as you drive. */
+#foot { flex: none; padding: 9px 12px 20px; background: var(--plate) radial-gradient(var(--speckle) 1px, transparent 1.2px) 0 0 / 9px 9px; border-top: 3px solid var(--ink); }
+#on-air { margin: 0 0 8px; background: var(--well); color: var(--sand); border-radius: 8px; padding: 0 10px; font-size: 17px; line-height: 28px; height: 28px; overflow: hidden; white-space: nowrap; }
+#on-air b { font-weight: 400; color: var(--green); }
+#keys { display: flex; gap: 10px; height: 74px; align-items: flex-start; }
+#keys button { border: 3px solid var(--ink); border-radius: 12px; height: 64px; }
+#tune { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; background: #e6dcc4; box-shadow: 0 3px 0 #b9ae93, 0 3px 0 3px var(--ink); }
+#tune.near { background: linear-gradient(oklch(.91 .09 var(--h)), oklch(.85 .13 var(--h)) 45%, oklch(.79 .14 var(--h))); box-shadow: 0 9px 0 oklch(.56 .15 var(--h)), 0 9px 0 3px var(--ink); }
+#tune:active { transform: translateY(3px); }
+#tune.near:active { transform: translateY(7px); box-shadow: 0 2px 0 oklch(.56 .15 var(--h)), 0 2px 0 3px var(--ink); }
+#tune-face { width: 44px; height: 44px; flex: none; margin: 0 5px 0 3px; }
+#tune:not(.near) #tune-face { display: none; }
+#tune-words { min-width: 0; flex: 1; }
+#tune-name { display: block; font: 400 19px/1.32 "Bagel Fat One", sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tune-where { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.16; }
+#others { display: flex; gap: 10px; flex: none; }
+#others button { width: 54px; background: linear-gradient(oklch(.91 .09 var(--h)), oklch(.85 .13 var(--h)) 45%, oklch(.79 .14 var(--h))); box-shadow: 0 9px 0 oklch(.56 .15 var(--h)), 0 9px 0 3px var(--ink); display: grid; place-items: center; }
+#others button:active { transform: translateY(7px); box-shadow: 0 2px 0 oklch(.56 .15 var(--h)), 0 2px 0 3px var(--ink); }
+#others .f { width: 34px; height: 34px; }
+#others span.t { font: 400 11px/1 "Bagel Fat One", sans-serif; }
+.saver-face, .saver-face svg { width: 100%; height: 100%; }
+#keys .saver-face * { animation: none !important; }
