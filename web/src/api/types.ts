@@ -398,8 +398,6 @@ export interface ShareResult {
   music_link?: string;
   /** A ready-made message to send, with the link in it. */
   message?: string;
-  video_title?: string;
-  channel?: string;
   needs_setup?: boolean;
   uncertain?: boolean;
   error?: string;

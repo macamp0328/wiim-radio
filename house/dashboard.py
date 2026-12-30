@@ -1200,9 +1200,10 @@ class Handler(BaseHTTPRequestHandler):
             entries = CACHE.history.recent(station.name) if CACHE.history else []
             self._send(200, {"slot": station.slot, "name": station.name, "entries": entries})
         elif path == "/api/saved":
-            store = _saved()
+            store, yt = _saved(), _youtube()
+            items = (yt.saved_entries(store) if yt else store.entries()) if store else []
             self._send(200, {
-                "items": store.entries() if store else [],
+                "items": items,
                 "youtube": _youtube_status(),
                 "pending": len(store.pending()) if store else 0,
             })

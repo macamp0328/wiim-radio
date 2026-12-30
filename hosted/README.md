@@ -462,12 +462,20 @@ The page and its files are free on Cloudflare without a limit: `_routes.json` se
 
 ## Share and badges
 
-**Share and the YouTube quota.** A search costs 100 of the day's 10,000 units, and anyone on the site
-can press Share. So a song is searched for only when the station named really played it (it is on the
-card or among its last 30 songs), at most 60 times a day (`SEARCHES_A_DAY`, counted in the table and
-reset at midnight Pacific, when YouTube's quota is), and every answer is kept for everyone. A search
-key used elsewhere in the same Google Cloud project shares that quota. With no `YouTubeApiKey` set,
-songs already kept still have links and others say song links are not set up.
+**Share and the YouTube quota.** A search key has 100 searches a day (their own allowance since
+1 June 2026, apart from the 10,000 units everything else shares), and anyone on the site can press
+Share. So a song is searched for only when the station named really played it (it is on the card or
+among its last 30 songs), at most 60 times a day (`SEARCHES_A_DAY`, counted in the table and reset at
+midnight Pacific, when YouTube's quota is), and every answer is kept for everyone. A search key used
+elsewhere in the same Google Cloud project shares that quota.
+
+**A match is kept 30 days** (YouTube's developer policies). Of YouTube's answer only the video's id is
+kept, and one older than that is asked about by the id before it is sent on: 1 unit, no search. A
+video that is gone is searched for again, within the 60, and only for a song the station named has
+played: for any other there is no link. When YouTube cannot be asked (it does not
+answer, or there is no `YouTubeApiKey`), the old link is not sent: the page shares the song's name,
+the station and the site's address. A match younger than 30 days is sent even with no key; an older
+one gets "Song links are not set up".
 
 **Badges** (#183) are worked out by the poller and kept on each station's snapshot, which hands them
 back to `badges.station_badges` next round. The season is by the clock of the machine, which is UTC
@@ -476,7 +484,7 @@ on Lambda, so it starts and ends a few hours before it does in the house. That i
 ## The table
 
 The key layout is at the top of `store.py`. `expires` is the table's TTL attribute: a line of the
-song log goes after 31 days (for good once its station has left, below), a song YouTube did not have after 6 hours, a song with no cover art
+song log goes after 31 days (for good once its station has left, below), a song YouTube did not have (or no sure match for) after 6 hours, a song with no cover art
 after 30 days. DynamoDB deletes "within a
 few days" of that, so `store.py` filters expired items out of every read.
 
@@ -492,6 +500,7 @@ with a full log, and about 13 for four at once.
 A run looks at 300 rows, oldest first, and writes 5 a second for at most 75 seconds. It may stop anywhere or run
 twice. `{"kept": 300}` in the refresher's log is this at work. Cover art and YouTube links that were
 found have no end date and belong to a song, not to a station, and the listener totals keep their year.
+(A YouTube link's video id is asked about again after 30 days, "Share and badges".)
 
 For later: `youtube.Credentials.update` must be one step that no other update can come between, so
 #96 needs a conditional write (a version number on the item), which the tables do not have yet.

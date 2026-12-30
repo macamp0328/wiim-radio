@@ -143,6 +143,8 @@ const BREAKS = [
   ['safe', '.bk-stop', '.shell-deck-col { padding-bottom: 0 !important }'],
   ['off', '.more-key', '.shell { overflow: visible !important } .shell-more { translate: 60px }'],
   ['spill', '.bk-stop', '.bk-stop span { font-size: 64px !important }'],
+  // Into the wall of a row's key, not out of its outer edge: the fault #511 was (1 px in from the edge).
+  ['spill', '.link-row', '.link-row-title { position: relative; top: -14px !important }', '#/more'],
   ['covered', '.strip-title', '.strip-open { background: #fff !important }'],
   ['fold', '.keys-grid', '.keys-grid { flex: none !important; height: 130px }'],
   ['unseen', '#/more', '.shell .screen { translate: 0 100vh }', '#/more'],
