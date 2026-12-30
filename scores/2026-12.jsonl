@@ -816,3 +816,16 @@
 {"station": "WKCR 89.9", "kind": "doubted", "at": 1798654555, "doubted": 546, "scored": true}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798654563, "seconds": 3.3}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798654555, "seconds": 2389, "right": 2389}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798665156, "show": "Rosemary Welsch", "seconds": 75, "right": 75}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798665233, "show": "Rosemary Welsch", "seconds": 290, "right": 276, "counted": true, "stream": -32, "source": -19, "gap": 45, "card": 11, "timed": -6}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798665523, "show": "Rosemary Welsch", "seconds": 252, "right": 246, "counted": true, "stream": -32, "source": -9, "gap": 46, "card": 5, "timed": 4}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798665776, "show": "Rosemary Welsch", "seconds": 202, "right": 186, "counted": true, "stream": -32, "source": -22, "gap": 36, "card": 8, "timed": -9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798665979, "show": "Rosemary Welsch", "seconds": 266, "right": 266, "counted": true, "stream": -32, "source": -45, "gap": 46, "card": -7, "timed": -2}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798666246, "show": "Rosemary Welsch", "seconds": 219, "right": 196, "counted": true, "stream": -32, "source": -12, "gap": 46, "card": 18, "timed": 1}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798666465, "show": "Rosemary Welsch", "seconds": 259, "right": 252, "counted": true, "stream": -32, "source": 9, "gap": 49, "card": -5, "timed": -8}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798666725, "show": "Rosemary Welsch", "seconds": 215, "right": 194, "counted": true, "stream": -31, "source": -11, "gap": 47, "card": 19, "timed": 2}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798666940, "show": "Rosemary Welsch", "seconds": 173, "right": 171, "counted": true, "stream": -32, "source": -46, "gap": 46, "card": 1, "timed": -3}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798667114, "show": "Rosemary Welsch", "seconds": 203, "right": 203, "counted": true, "stream": -32, "source": -40, "gap": 47, "card": -2, "timed": 3}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798667317, "show": "Rosemary Welsch", "seconds": 237, "right": 231, "counted": true, "stream": -32, "source": -3, "gap": 44, "card": 5, "timed": 10}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798665163, "seconds": 31.7}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798665154, "seconds": 2389, "right": 2389}
