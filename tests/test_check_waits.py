@@ -21,8 +21,9 @@ from onair import guest, nowplaying                 # noqa: E402
 from onair.stations import STATIONS                 # noqa: E402
 
 SPINITRON = "spinitron.com"
-# Spinitron's page for the song and its calendar for the schedule; and its page alone.
-KALX = next(st for st in STATIONS if st.feed_arg == "KALX")
+# Its own site for the song and Spinitron's calendar for the schedule; and a page of Spinitron's for the song.
+KALX = next(st for st in STATIONS if st.name == "KALX 90.7")
+SONG = '<div class="title"><span class="artist">A Band</span><p class="song">A Song</p></div>'     # KALX's own
 KXLU = next(st for st in STATIONS if st.feed_arg == "KXLU")
 WMSE = next(st for st in STATIONS if st.feed_arg == "WMSE")     # its stream's titles are read beside its page
 KEPT = ("CONFIG", "HISTORY", "SAVED_PATH", "YOUTUBE_CACHE", "REFUSALS_PATH", "BACKUPS", "SAVED", "YOUTUBE")
@@ -62,6 +63,8 @@ class CheckTests(Base):
         def open_url(request, *args, **kwargs):
             url = getattr(request, "full_url", request)
             asked.append(url)
+            if nowplaying.KALX_SITE in url:
+                return io.BytesIO(SONG.encode())
             if refuse:
                 raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
             raise OSError("no network in a test")
@@ -83,18 +86,17 @@ class CheckTests(Base):
         before = self.write({SPINITRON: refusal()})
         code, printed, asked = self.check(KALX, KXLU)
         self.assertEqual([url for url in asked if SPINITRON in url], [])
-        self.assertIn("--  16 KALX 90.7        waiting: spinitron.com refused us (429) 3 min ago, "
+        self.assertIn("--  10 KXLU 88.9        waiting: spinitron.com refused us (429) 3 min ago, "
                       "so it is left alone for another 7 min", printed)
         self.assertIn("--  16 KALX 90.7        schedule: waiting: spinitron.com refused us", printed)
-        self.assertIn("--  10 KXLU 88.9        waiting:", printed)
-        self.assertNotIn("ERR 16", printed)
+        self.assertIn("ok  16 KALX 90.7        A Band / A Song", printed)    # its own site's, so no wait
         self.assertEqual(self.file.read_bytes(), before)        # read, never written
         self.assertEqual(os.listdir(self.folder), ["refusals.json"])
 
     def test_it_exits_as_a_success_when_nothing_else_failed(self):
         self.write({SPINITRON: refusal()})
         code, printed, asked = self.check(KALX)
-        self.assertEqual((code, asked), (0, []), printed)
+        self.assertEqual((code, [url for url in asked if SPINITRON in url]), (0, []), printed)
 
     def test_a_feed_that_its_stream_stands_in_for_is_waiting_too(self):
         self.write({SPINITRON: refusal()})
@@ -118,20 +120,20 @@ class CheckTests(Base):
 
     def test_the_slower_pace_counts_by_the_page(self):
         over = {SPINITRON: refusal(ago=3600)}                   # the wait is over, the slower pace is not
-        before = self.write(over, {"page KALX at spinitron.com": time.time() - 30})
-        code, printed, asked = self.check(KALX, KXLU)
-        self.assertIn("--  16 KALX 90.7        waiting: spinitron.com refused us (429) and is asked less often "
-                      "for now: KALX is due in 2 min", printed)
-        self.assertEqual([url for url in asked if SPINITRON in url and "KALX/" in url and "calendar" not in url], [])
-        self.assertIn(f"https://{SPINITRON}/KXLU/", asked)      # not asked since, so it is due
+        before = self.write(over, {"page KXLU at spinitron.com": time.time() - 30})
+        code, printed, asked = self.check(KXLU, WMSE)
+        self.assertIn("--  10 KXLU 88.9        waiting: spinitron.com refused us (429) and is asked less often "
+                      "for now: KXLU is due in 2 min", printed)
+        self.assertNotIn(f"https://{SPINITRON}/KXLU/", asked)
+        self.assertIn(f"https://{SPINITRON}/WMSE/", asked)      # not asked since, so it is due
         self.assertEqual(self.file.read_bytes(), before)
 
     def test_a_refusal_that_comes_during_the_check_fails_it_as_before(self):
-        code, printed, asked = self.check(KALX, KXLU, refuse=True)
+        code, printed, asked = self.check(KXLU, WMSE, refuse=True)
         self.assertEqual(code, 1)
         self.assertNotIn("waiting", printed)
-        self.assertIn("ERR 16 KALX", printed)
         self.assertIn("ERR 10 KXLU", printed)
+        self.assertIn("ERR 14 WMSE", printed)
         self.assertFalse(self.file.exists())                    # and none is written, as on GitHub
 
     def test_a_broken_file_is_as_none(self):

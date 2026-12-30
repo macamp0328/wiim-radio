@@ -76,7 +76,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   function has 40). A station that has not answered counts as a failed look, the others are written,
   and the slow one is not asked again while its request is still open.
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
-  one after another beside the rest, and written as they come: about 23 seconds a round for three of them, in
+  one after another beside the rest, and written as they come: about 12 seconds a round for two of them, in
   which nobody else's card waits and the others' cover art is looked for. The one looked at longest ago goes first, so one that missed its turn on a slow round
   (the log names it) is first in the next. WMSE, whose stream is read too, is given 30 seconds' start in that line
   (`HEAD_START`), so that on an ordinary round it goes first and its second look comes far enough after, and one that missed its turn still goes ahead of it. The functions take turns there with each other too, through a lease
@@ -88,7 +88,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   passed up: nothing is written as failed, its card stays, and WMSE's stream is still read. The poller's log says
   "every 3 min" when it slows and "at the usual pace again" when it stops; search for those to see if it helps.
 - **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
-  (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). WMSE's stream is its own and not Spinitron's, so
+  (`nowplaying.may_look_twice`: not those on Spinitron, KALX, WXYC or WNXP). WMSE's stream is its own and not Spinitron's, so
   that alone is looked at again (`live.listen_again`). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
   after that, so a new song on those stations waits 40 seconds at most where it was 90, for the same number of requests.
@@ -424,7 +424,7 @@ Looked up on 22 Dec 2026; prices are for `us-east-1`, from [AWS's public price l
 | | Free each month | This site, normally | Beyond it |
 | :--- | :--- | :--- | :--- |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) requests | 1 million | 53,000 for the poller and the guide, and 2 a minute for each page that is open or playing | $0.20 a million |
-| Lambda time | 400,000 GB-s | about 60,000 (300,000 once three stations take turns, see "Free tier arithmetic"); 346,000 if every round were at its slowest | $0.0000133 a GB-s |
+| Lambda time | 400,000 GB-s | about 60,000 (300,000 as worked out with three stations taking turns, one more than now, see "Free tier arithmetic"); 346,000 if every round were at its slowest | $0.0000133 a GB-s |
 | [DynamoDB](https://aws.amazon.com/dynamodb/pricing/provisioned/) | 25 and 25 units, 25 GB, for each region | 20 and 20, under 1 GB | the units are a ceiling: more is refused, not billed |
 | [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/) | 14 million | 52,000 | |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | 5 GB | well under 0.1 GB | $0.50 a GB |
@@ -576,7 +576,8 @@ the listener counts' ("Listener counts"). The
 API also needs `dynamodb:UpdateItem`, for the count.
 
 **Function time:** the free tier is 400,000 GB-s a month. At 256 MB, 43,200 rounds of about 3
-seconds are 32,000. With three stations taking turns their answers come about 1, 12 and 23 seconds into a
+seconds are 32,000. The next figures had three stations taking turns (KALX left that line on 30 Dec 2026, so two take turns
+now and they err high). With three, their answers came about 1, 12 and 23 seconds into a
 round (measured 23 Dec 2026), nearly all of it waiting, so a round is 24 to 27 seconds: 260,000 to
 290,000, and more only for rounds where art is wanted for nothing but their songs. The second look is asked while the last of
 them answers and ends about 28 seconds in (a round of the twelve it asks: 27.7, 24 Dec 2026), 31 at the latest: about 300,000, and still under the 346,000 below. It was 31 seconds, 340,000, while cover art was looked for only afterwards (#316). It is

@@ -482,7 +482,7 @@ The zeros of the first two days were the public poller, replaced again and again
 
 On 29 Dec 2026 WMSE stood at 78% over 42 songs (#379). By the score's log, of the 22 points lost about 15 are the card naming a song late, and most of the rest is two songs that left the card while they still played (#544).
 
-**Looked at once a minute.** WMSE's page is on Spinitron, so it waits in line with KXLU and KALX and is asked once a minute. Its stream is its own, and streams read beside a feed may be looked at twice (`docs/agents/engine.md`), but the public site looked at it only when it asked for that page. Now it looks at the stream alone again 26 s later. Spinitron is asked no more often.
+**Looked at once a minute.** WMSE's page is on Spinitron, so it waits in line with KXLU (and until 30 Dec 2026 with KALX) and is asked once a minute. Its stream is its own, and streams read beside a feed may be looked at twice (`docs/agents/engine.md`), but the public site looked at it only when it asked for that page. Now it looks at the stream alone again 26 s later. Spinitron is asked no more often.
 
 **Lost while Spinitron refused** (from about 5:17 PM that day, #539). The stream stood in for the page only while it named a song. Between songs it gives the show's name, and such a look counted as failed: the card went stale, and after five minutes to "Feed unavailable", as it did at 6:28 PM just as a song began. A stream that answers now counts as a look: the song stays on the card for its own time, then the programme. The same holds for The Current and WYEP when their feeds fail. This hardly shows in the 78%, which counts only the time songs play.
 

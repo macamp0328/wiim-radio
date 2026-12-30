@@ -337,7 +337,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
   down: () => {
     const now = nowWith(house(PLAYING));
     // What the server sends for a feed that has not answered for long: no song, a note, no time.
-    // WNCU has no schedule to say anything by; KALX's guide knows the show, so its key says that.
+    // WNCU has no schedule to say anything by; KXLU's guide knows the show, so its key says that.
     const silence = (slot: number, ...also: ('on_now' | 'up_next')[]) => {
       const st = stationOf(now, slot);
       for (const key of [
@@ -357,10 +357,10 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
       st.note = 'Feed unavailable';
     };
     silence(12, 'on_now', 'up_next');
-    silence(16);
+    silence(10);
     return build({
       about:
-        'Two feeds are down: WNCU says "Feed unavailable", KALX, refused by Spinitron, its programme',
+        'Two feeds are down: WNCU says "Feed unavailable", KXLU, refused by Spinitron, its programme',
       now,
       status: (s) => {
         // Neither ever answered, as their stations above say: there is no last good time.
@@ -370,7 +370,7 @@ const BUILDERS: Record<SampleSetName, () => SampleSet> = {
           failing_since: BASE_NOW - 900,
           error: 'URLError: [Errno 61] Connection refused',
         });
-        setFeed(s, 16, {
+        setFeed(s, 10, {
           ...failing,
           failing_since: BASE_NOW - 2460,
           error:

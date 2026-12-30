@@ -362,7 +362,7 @@ out. To turn the safety net off, add `"auto_join": false` to `config.json`.
 The bar in the strip shows roughly how far through the song you are, with the times. It is only
 drawn where the song's start and length are known, and goes with the song once that has finished
 (see below). It is an estimate. On the stations timed against their audio (the table further
-down) it is usually within 20 seconds; on WWOZ, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM it may run
+down) it is usually within 20 seconds; on WWOZ, WXYC, KXLU, WMSE and 104.5 Dave FM it may run
 about a minute early.
 
 So that a key never offers a song that has finished, a song gives way to the programme from the
@@ -375,11 +375,11 @@ stops reporting songs overnight. There is no Save or Share then (the song is sti
 How close it can be depends on what the station says:
 
 - KUTX, The Current, WYEP and WWOZ give each song's length.
-- For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up. A longer take than the
+- For KEXP, WXPN, WXYC, KXLU, WMSE and 104.5 Dave FM the length is looked up. A longer take than the
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
 - A song with no length is taken to run 5 minutes. One with no start time either (WFMU,
-  WKCR, WNCU, WFMT, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
+  WKCR, WNCU, WFMT, KALX, WNXP and The Drop) is counted from when the dashboard first heard it. After a restart that is
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 - WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
@@ -584,16 +584,17 @@ until its presets have been read by hand (`show`, `backup`) and
 | Station API | KEXP, WWOZ, WXPN, WXYC | WXYC's is the feed behind its own playlist page. |
 | SecureNet Systems XML | 104.5 Dave FM | Official XML status feed; marks commercial breaks and gives UTC start times. |
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed, except (on WYEP and The Current) a song from the feed that would leave the stream's new title under two minutes. |
-| Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. After the site has refused (too many requests), each page is read every 3 minutes until 6 hours pass with no refusal. While it refuses for long, a key whose stream names no song either shows the programme in place of the song. |
+| Spinitron playlist page | KXLU, WMSE | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. After the site has refused (too many requests), each page is read every 3 minutes until 6 hours pass with no refusal. While it refuses for long, a key whose stream names no song either shows the programme in place of the song. |
+| KALX's own "now playing" | KALX | The small piece of a page that the station's front page asks for, read once a minute at most. It gives the song and its cover with no start time, so there is no bar, and the song leaves the key 5 minutes after it was first heard. Should the site send something else altogether, the status page says the feed is failing. KALX's schedule still comes from its calendar on Spinitron. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. Where neither the page nor the stream gives a song for long, the key shows the programme, as any station's does. Where the schedule names none, it says that nothing is reported, or "Feed unavailable" if the stream does not answer either. |
-| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM, WFMU, WKCR | The first seven give a start time but no length, and no match means no progress bar. WFMU and WKCR give neither, so they never show one: there the length only says how long a long piece stays on the card. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, 104.5 Dave FM, WFMU, WKCR | The first six give a start time but no length, and no match means no progress bar. WFMU and WKCR give neither, so they never show one: there the length only says how long a long piece stays on the card. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
 time and the length. The six read from their stream (WFMU, WFMT, WKCR, WNCU, WNXP, The Drop) publish no start time, so
 they never show one. WNCU's puts the length of most songs beside the title, which says when the song leaves the key.
 
-For KEXP, WXPN, WXYC, KXLU, WMSE, KALX and 104.5 Dave FM the length is looked up by artist and title, and that is the
+For KEXP, WXPN, WXYC, KXLU, WMSE and 104.5 Dave FM the length is looked up by artist and title, and that is the
 roughest part of the bar. Scored on 18 Dec 2026 against 254 songs that KEXP and WXPN had just
 played, comparing the looked-up length with how long each song was really on air:
 
@@ -632,7 +633,7 @@ a player (each of these streams hands a new listener its last 10 seconds to star
 player stays that far behind). Their figures include those 10 seconds. The Current, measured
 both ways, came out at 70 and 67 seconds.
 
-WWOZ, WXYC, KXLU, KALX and 104.5 Dave FM send no titles in their streams, and WMSE's has not been
+WWOZ, WXYC, KXLU and 104.5 Dave FM send no titles in their streams, and WMSE's has not been
 looked at; their delay is recorded as unknown and nothing is shifted, so their bars probably fill early. They would have to
 be timed by ear.
 
@@ -739,9 +740,10 @@ about today (a guest host, or a special). The schedule fills in where the feed n
 - The dashboard has no login. Keep it on the home network. The status page shows no keys or
   tokens, but it does show the streamers' addresses.
 - It asks every station what it is playing once a minute, round the clock, for the song log
-  (every 20 seconds while the page is open, except those read from their stream or from Spinitron, which
-  stay at once a minute or, on Spinitron after it has refused, once in 3 minutes, and the streams read beside a feed, which are asked twice), and reads each station's programme schedule every
-  30 minutes or every 6 hours.
+  (every 20 seconds while the page is open, except those read from their stream, from Spinitron, from WXYC's
+  playlist or from KALX's own "now playing", which stay at once a minute or, on Spinitron after it has refused,
+  once in 3 minutes, and the streams read beside a feed, which are asked twice), and reads each station's
+  programme schedule every 30 minutes or every 6 hours.
 - For a song whose station sends no cover art it asks MusicBrainz (artist, title and album) and
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).
 - Once a day it asks ipwho.is which city the house's internet address is in, for the signal map

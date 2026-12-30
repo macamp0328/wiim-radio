@@ -603,7 +603,7 @@ class Rounds(unittest.TestCase):
 
 
 class SpinitronSlowed(Rounds):
-    """KXLU, WMSE and KALX after Spinitron has refused us (#489), read by the real readers: the pages and the stream
+    """KXLU and WMSE after Spinitron has refused us (#489), read by the real readers: the pages and the stream
     are stand-ins, and the clock is one that only moves when somebody sleeps or a round comes."""
 
     def setUp(self):
@@ -652,32 +652,32 @@ class SpinitronSlowed(Rounds):
         return self.store.station(st.name)["entry"]["info"].get("title")
 
     def refused_and_waited(self):
-        self.assertEqual(self.minute(), 3)
+        self.assertEqual(self.minute(), 2)
         self.refuse = True
         self.assertEqual(self.minute(), 1)          # the first is refused, and nothing more is sent
         self.refuse = False
         self.now += 600
-        self.assertEqual(self.minute(), 3)
+        self.assertEqual(self.minute(), 2)
 
     def test_each_station_is_asked_for_every_third_minute_and_reads_as_well(self):
         self.refused_and_waited()
-        kxlu, wmse, kalx = self.shared
+        kxlu, wmse = self.shared
         self.songs = {call: "Second" for call in self.songs}
         self.stream = "Second"
         for _ in range(2):
             self.assertEqual(self.minute(), 0)
             self.assertEqual(self.done["failed"], [])
-            self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 3)
+            self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 2)
             self.assertFalse(any(self.store.station(st.name)["entry"]["stale"] for st in self.shared))
-            self.assertEqual([self.card(kxlu), self.card(kalx)], ["First", "First"])
+            self.assertEqual(self.card(kxlu), "First")
             self.assertEqual(self.card(wmse), "Second")     # its stream is no page of Spinitron's: still every minute
-        self.assertEqual(self.minute(), 3)
-        self.assertEqual([self.card(st) for st in self.shared], ["Second"] * 3)
-        self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 3])
+        self.assertEqual(self.minute(), 2)
+        self.assertEqual([self.card(st) for st in self.shared], ["Second"] * 2)
+        self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 2])
 
     def test_a_new_copy_keeps_to_the_pace(self):
         self.refused_and_waited()
-        kxlu, wmse, kalx = self.shared
+        kxlu, wmse = self.shared
         guest._refused.clear()                      # it knows only what the table says
         guest._spent.clear()
         guest._asked.clear()
@@ -685,9 +685,9 @@ class SpinitronSlowed(Rounds):
         self.stream = "Second"
         self.assertEqual(self.minute(), 0)
         self.assertEqual(self.done["failed"], [])
-        self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 3)
+        self.assertEqual([self.state(st) for st in self.shared], ["ok"] * 2)
         self.assertEqual(self.card(wmse), "First")  # with nothing of the page's to set the stream against, left as it was
-        self.assertEqual([self.minute(), self.minute()], [0, 3])
+        self.assertEqual([self.minute(), self.minute()], [0, 2])
 
     def test_a_song_long_over_leaves_the_card_though_no_page_was_asked_for(self):
         self.refused_and_waited()
@@ -719,7 +719,7 @@ class SpinitronSlowed(Rounds):
         with mock.patch.object(schedule.Guide, "on_now", lambda *_: {"title": "The Guide's Show"}):
             self.refused_and_waited()
             self.only_show = "The Page's Show"
-            self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 3])
+            self.assertEqual([self.minute(), self.minute(), self.minute()], [0, 0, 2])
             self.assertEqual(self.card(kxlu), "The Page's Show")
             for _ in range(2):
                 self.assertEqual(self.minute(), 0)

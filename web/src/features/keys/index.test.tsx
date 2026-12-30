@@ -306,10 +306,10 @@ describe('what a key says', () => {
 
   it('says the programme where the songs cannot be had and the guide knows it (#539)', () => {
     sample('down');
-    const box = keyOf(16).querySelector('.stkey-song') as HTMLElement;
+    const box = keyOf(10).querySelector('.stkey-song') as HTMLElement;
     expect(box).toHaveAttribute('data-kind', 'programme');
     expect(within(box).queryByText('Feed unavailable')).toBeNull();
-    expect(keyOf(16)).toHaveAccessibleName(/programme /);
+    expect(keyOf(10)).toHaveAccessibleName(/programme /);
   });
 
   it('gives every song box the same class whatever it holds', () => {
