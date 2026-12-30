@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v233 (30 Dec 2026): Play round the back no longer fades while the speakers switch
+
+- Fixed: on **Round the back**, pressing **Play** washed the key out until the speakers had switched. It now stays as it is, as the station keys do (#275).
+
 ## v232 (30 Dec 2026): WMSE's card keeps up with its stream
 
 - Fixed: while Spinitron was turning the public site away, WMSE's card went "stale" (and after five minutes
