@@ -28,6 +28,9 @@ export const NO_LINEUP_MS = 40_000;
 /** How many phones are remembered. */
 export const MOST_PHONES = 20;
 
+/** How much of what the phones did is kept for the diary. */
+export const MOST_NOTES = 60;
+
 /** What the screen shows. */
 export interface TvView {
   name: string | null;
@@ -100,6 +103,13 @@ export function createDesk({ store, link, boot = Date.now(), trail }: DeskOption
     acks: {},
     others: false,
   };
+  /** For the diary: how many phones there are, and what was asked for. Never who: that is nobody's business. */
+  const notes: string[] = [];
+  const note = (what: string) => {
+    notes.push(`${new Date().toISOString().slice(11, 23)} - ${what}`);
+    if (notes.length > MOST_NOTES) notes.shift();
+  };
+
   /** In the middle of taking up a wish: the phones hear of it once, when it is done. */
   let taking = false;
 
@@ -221,6 +231,7 @@ export function createDesk({ store, link, boot = Date.now(), trail }: DeskOption
     const before = state.rev;
     if (message.type === 'want' && message.n > (had ?? 0)) {
       remember(client, message.n);
+      note(message.name === null ? 'asked to stop' : `asked for ${message.name}`);
       taking = true;
       want(message.name);
       taking = false;
@@ -246,12 +257,19 @@ export function createDesk({ store, link, boot = Date.now(), trail }: DeskOption
 
   const unlink = link.subscribe((event) => {
     if (event.type === 'phones') {
+      if (event.count !== phones) note(`phones ${event.count}`);
       phones = event.count;
       rest();
       return;
     }
     if (asksForTrail(event.message)) {
-      link.report(trail?.() ?? [], event.from);
+      // Each line starts with its time.
+      const lines = [...(trail?.() ?? []), ...notes];
+      const at = (line: string) => line.slice(0, 12);
+      link.report(
+        lines.sort((a, b) => at(a).localeCompare(at(b))),
+        event.from,
+      );
       return;
     }
     const message = readPhoneMessage(event.message);

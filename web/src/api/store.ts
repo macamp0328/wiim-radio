@@ -16,6 +16,7 @@ import {
   isCatching,
   isRemote,
   pictureOf,
+  type TvVolume,
 } from './castMachine';
 import type { TvStatus } from './castMessages';
 import { castNews } from './castWords';
@@ -212,8 +213,8 @@ export interface CastView {
   name: string | null;
   /** Why the last cast ended or never began, until the next tap. */
   note: CastNote | null;
-  /** While the TV has the sound: how loud it is, 0 to 1. Null when a phone does not know or cannot change it. */
-  volume: number | null;
+  /** While the TV has the sound: how loud it is, 0 to 1. `fixed`: not for a phone to change. Null: not known. */
+  volume: TvVolume;
 }
 
 export interface OnAir {

@@ -114,6 +114,12 @@
   padding-inline: 14px;
 }
 
+p.cast-volume {
+  min-height: var(--tap-min);
+  margin: 0;
+  font: var(--type-readout);
+}
+
 .cast-volume-name {
   flex: none;
   font: var(--type-readout);

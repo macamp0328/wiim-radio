@@ -116,7 +116,7 @@ The key stays down from the tap until the TV is let go, and the line under it sa
 name)" while the TV has the sound, a toast tells of a change to whoever is on another screen, and the lock's panel has
 "Let go". Google's Cast button (`CastButton.tsx`) is in the header beside More, and at the head of each screen that `casts` (`shell/screens.ts`) and
 covers the deck: it begins a cast, and during one leads to the row. Under the row is the TV's volume (`CastVolume.tsx`, #395): what the TV
-says, whoever turned it, and nothing where a phone cannot change it. The states are `castMachine.ts`'s; `castWords.ts` has every sentence.
+says, whoever turned it, and a line about the TV's own remote where a phone cannot change it, also where the TV only claims it can. The states are `castMachine.ts`'s; `castWords.ts` has every sentence.
 
 ## The TV's page
 

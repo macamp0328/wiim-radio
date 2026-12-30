@@ -24,17 +24,18 @@ Chicago classical since 1951, with opera, Saturday folk and old Studs Terkel.
 - Candice Agree, lead host since summer 2026.
 - Studs Terkel, in repeats on Friday nights: more than a thousand of the tapes are digitised.
 
-**Go further.** The station's own site is [wfmt.com](https://www.wfmt.com).
+**Go further.** The station's own site is [wfmt.com](https://www.wfmt.com). If it becomes your station, [give to WFMT](https://www.wfmt.com/support-wfmt/).
 
 ## Will go stale
 
+- **The giving address.**
 - **Hosts and programmes.** The station has been changing; the latest we read is September 2026.
 - **The Midnight Special's hours** (as of 2023) and whether Terkel is still repeated on Fridays.
 - **The union.** We found the announcement and no outcome.
 
 ## Sources
 
-All read on 25 Dec 2026 unless marked. **wfmt.com refuses automated reading, so no page of the station's (or of its subdomains) was opened and nothing was done to get round that.** Everything here is from Wikipedia and the press. The piece went on the public site on 26 Dec 2026 without that check and without a giving link: check it against the station's own pages by hand, and add its giving page (#173).
+All read on 25 Dec 2026 unless marked. **wfmt.com refuses automated reading, so no page of the station's (or of its subdomains) was opened and nothing was done to get round that.** Everything here is from Wikipedia and the press. The piece went on the public site on 26 Dec 2026 without that check: check it against the station's own pages by hand. Its giving link was added on 30 Dec 2026 (#173).
 
 | Fact | Source |
 | --- | --- |
@@ -44,6 +45,7 @@ All read on 25 Dec 2026 unless marked. **wfmt.com refuses automated reading, so 
 | The Terkel tapes | <https://en.wikipedia.org/wiki/Studs_Terkel_Radio_Archive> |
 | The union announcement, March 2025 | <https://mediaconfidential.blogspot.com/2025/03/chicago-radio-staffers-at-classical.html>, citing the Chicago Tribune |
 | The station's address for the link | `onair/stations.py` uses wfmt.com. **Not opened** |
+| The giving page | <https://www.wfmt.com/support-wfmt/>, opened by hand by Miles on 30 Dec 2026: it looked right |
 | Programme guide, Peabody, European Broadcasting Union, compact discs, weekend music, With Heart and Voice | <https://en.wikipedia.org/wiki/WFMT> |
 
-**Left out because it could not be confirmed:** a giving address, weekday hosts' hours, what runs overnight, and who chooses the music. "Exploring Music" is left out: the one source says both that it airs and that its host was dismissed.
+**Left out because it could not be confirmed:** weekday hosts' hours, what runs overnight, and who chooses the music. "Exploring Music" is left out: the one source says both that it airs and that its host was dismissed.

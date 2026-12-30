@@ -50,7 +50,7 @@ All read on 25 Dec 2026.
 | Rosemary Welsch's show | <https://www.wyep.org/show/rosemary-welsch> |
 | More Bounce | <https://www.wyep.org/show/more-bounce-with-clara-kent> |
 | Pittsburgh Music Hour | <https://www.wyep.org/show/pittsburgh-music-hour> |
-| The giving page | <https://www.wyep.org/donate> redirects to it (the redirect was seen, the form itself not opened) |
+| The giving page | <https://www.wyep.org/donate> redirects to it (the tool saw the redirect, not the form). Miles opened it by hand on 30 Dec 2026: it looked right |
 | Joey Spehar: weekdays 6 to 10 | NPR Cadence, 11 to 17 Jan 2027: <https://cadence.nprstations.org/api/cadence/widget/d969d497-6e65-4dba-9da9-637bb8006c44/day?date=2027-01-11> (and the six days after); <https://pittsburghcommunitybroadcasting.org/team> |
 | Joey Spehar: Pittsburgh Music Hour, Monday 9 to 10 | <https://www.wyep.org/show/pittsburgh-music-hour> |
 | Rosemary Welsch: weekdays 2 to 6, the drive home, songwriters to new names | <https://www.wyep.org/show/rosemary-welsch> |

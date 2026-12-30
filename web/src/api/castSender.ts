@@ -81,8 +81,17 @@ export interface CastWindow {
   };
 }
 
+/** A TV that was asked for another volume has this long to show it, */
+export const HEED_MS = 2000;
+/** and this long to say a word after that. One that says nothing may never have been asked. */
+export const PROOF_MS = 3000;
+/** Less than this asked of it may be lost in the TV's own steps (a SHIELD has 15). */
+const HEED_LEAST = 0.1;
+
 export const CAST_SCRIPT =
   'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+
+const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.01;
 
 const nameOf = (session: GoogleSession): string | null =>
   session.getCastDevice()?.friendlyName || null;
@@ -109,6 +118,16 @@ export function createGoogleSender(
   let dead = false;
   /** The volume last asked for, while Google is still at the one before. */
   let turning: { next: number | null } | null = null;
+  /**
+   * The session whose TV says that it can be turned, and does not turn (#395): a SHIELD does so when its sound goes to
+   * a stereo at a fixed level. `at` is where it stays. One that moves after all is believed again.
+   */
+  let deaf: { id: string; at: number } | null = null;
+  let heedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** It has not turned from `before`. Its next word says that the line is good, and so that it will not. */
+  let doubt: { before: number; until: number } | null = null;
+  /** This phone's "how are you", to ask for that word. */
+  let hello: PhoneMessage | null = null;
 
   function scriptIs(there: boolean): void {
     const then = waiting;
@@ -156,6 +175,7 @@ export function createGoogleSender(
         const state = readTvState(text);
         if (state && held?.session === session) {
           emit({ type: 'said', attempt: held.attempt, state });
+          judge(session);
         }
       });
       // Whoever turned it: this page, another phone, or the TV's own remote.
@@ -169,6 +189,7 @@ export function createGoogleSender(
     }
     held = { attempt, session };
     dead = false;
+    noDoubt(); // what was asked before this may have gone with the old line
     emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
     tellVolume();
   }
@@ -179,23 +200,77 @@ export function createGoogleSender(
     const { attempt, session } = held;
     const fixed = win.chrome?.cast?.VolumeControlType?.FIXED ?? 'fixed';
     const mine = session.getCastDevice()?.volume?.controlType !== fixed;
-    const level = session.isMute() ? 0 : session.getVolume();
-    emit({ type: 'volume', attempt, level: mine && typeof level === 'number' ? level : null });
+    const real = session.getVolume();
+    if (deaf && (deaf.id !== session.getSessionId() || (real !== null && !near(real, deaf.at)))) {
+      deaf = null;
+    }
+    const level = session.isMute() ? 0 : real;
+    emit({ type: 'volume', attempt, level: mine && !deaf ? (level ?? null) : 'fixed' });
+  }
+
+  function noDoubt(): void {
+    clearTimeout(heedTimer);
+    doubt = null;
+  }
+
+  /**
+   * It was asked for `level` at `at`, when it was at `before`. Did it do anything? How the asking ended does not tell:
+   * Chrome on Android hears nothing of a TV that will not turn, and says after 3 seconds that it failed, which is what
+   * it says of a lost line too.
+   */
+  function heeded(session: GoogleSession, before: number | null, level: number, at: number): void {
+    if (before === null || Math.abs(level - before) < HEED_LEAST) return;
+    heedTimer = setTimeout(
+      () => {
+        const now = session.getVolume();
+        if (held?.session !== session || now === null || !near(now, before)) return;
+        doubt = { before, until: Date.now() + PROOF_MS };
+        if (hello) send(hello);
+      },
+      Math.max(0, at + HEED_MS - Date.now()),
+    );
+  }
+
+  /** The TV has said a word. */
+  function judge(session: GoogleSession): void {
+    if (!doubt) return;
+    const { before, until } = doubt;
+    doubt = null;
+    const now = session.getVolume();
+    if (Date.now() > until || now === null || !near(now, before)) return;
+    deaf = { id: session.getSessionId(), at: now };
+    tellVolume();
+  }
+
+  function send(message: PhoneMessage): void {
+    if (message.type === 'hello') hello = message;
+    // What does not arrive is said again until the TV answers.
+    try {
+      held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+    } catch {
+      dead = true; // a closed line throws at once
+    }
   }
 
   /** One at a time, and then only the latest: a finger asks for more than a TV can take. */
   async function turnTo(level: number): Promise<void> {
     if (!held) return;
+    noDoubt(); // up and back down again is no proof
     if (turning) {
       turning.next = level;
       return;
     }
     const { session } = held;
     const mine = { next: level as number | null };
+    const before = session.getVolume();
+    let last = level;
+    let at = Date.now();
     turning = mine;
     while (mine.next !== null && turning === mine && held?.session === session) {
       const now = mine.next;
       mine.next = null;
+      last = now;
+      at = Date.now();
       try {
         // In this order: a muted TV keeps its old level underneath, which may be a loud one.
         await session.setVolume(now);
@@ -207,6 +282,7 @@ export function createGoogleSender(
     if (turning !== mine) return;
     turning = null;
     tellVolume();
+    if (held?.session === session) heeded(session, before, last, at);
   }
 
   function over(): void {
@@ -278,14 +354,7 @@ export function createGoogleSender(
         if (there && attempt === asked) win.chrome?.cast?.requestSessionById?.(session);
       });
     },
-    send(message) {
-      // What does not arrive is said again until the TV answers.
-      try {
-        held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
-      } catch {
-        dead = true; // a closed line throws at once
-      }
-    },
+    send,
     turn: (level) => void turnTo(level),
     leave(attempt, close) {
       if (attempt === asked) {
