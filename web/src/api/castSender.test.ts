@@ -1,8 +1,8 @@
 // Google's Cast script behind the small interface (#334), with a pretend window in Google's place.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, readPhoneMessage, readTvState } from './castMessages';
-import { CAST_SCRIPT, type CastWindow, createGoogleSender } from './castSender';
+import { CAST_SCRIPT, type CastWindow, createGoogleSender, HEED_MS, PROOF_MS } from './castSender';
 
 afterEach(() => {
   for (const script of document.querySelectorAll('script')) script.remove();
@@ -28,6 +28,8 @@ function setUp() {
   let changed: (event: { sessionState: string }) => void = () => {};
   let picked: (receiver: { friendlyName?: string } | null, action: string) => void = () => {};
   let session: ReturnType<typeof makeSession> | null = null;
+  let settle: (level: number) => void = () => {};
+  let giveUp: () => void = () => {};
   /** The volumes the TV has still to answer for. */
   const answers: (() => void)[] = [];
   let answer: { yes: () => void; no: (why: string) => void } | undefined;
@@ -48,7 +50,12 @@ function setUp() {
       isMute: () => made.mute,
       setVolume: (level: number) => {
         log.push(`volume ${level}`);
-        return new Promise<void>((done) => {
+        return new Promise<void>((done, fail) => {
+          giveUp = () => fail('timeout');
+          settle = (at) => {
+            made.turned(at);
+            done();
+          };
           answers.push(() => {
             made.turned(level);
             done();
@@ -109,6 +116,10 @@ function setUp() {
     types: () => said.filter((e) => e.type !== 'volume').map((e) => `${e.type} ${e.attempt}`),
     volumes: () => said.flatMap((e) => (e.type === 'volume' ? [e.level] : [])),
     answers,
+    /** The TV answers with where it is now, whatever it was asked for. */
+    answered: (level: number) => settle(level),
+    /** It did not turn, or never heard of it. */
+    unanswered: () => giveUp(),
     log,
     active,
     line,
@@ -339,11 +350,72 @@ describe('a session', () => {
     expect(g.log.some((l) => l.startsWith('volume'))).toBe(false);
   });
 
-  it('says nothing of a volume that a phone cannot change', async () => {
+  it('says so where a phone cannot change it', async () => {
     const g = await connected();
     g.session.control = 'fixed';
     g.session.turned(1);
-    expect(g.volumes().at(-1)).toBeNull();
+    expect(g.volumes().at(-1)).toBe('fixed');
+  });
+
+  describe('where the TV says it can be turned', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    async function turnable() {
+      const g = await connected();
+      g.sender.send({ type: 'hello', v: 1, client: 'me' });
+      /** Asked for `level`, it is at `then`. Chrome on Android calls it a failure when nothing moved. */
+      const ask = async (level: number, then: number) => {
+        g.sender.turn(level);
+        if (g.session.volume === then) g.unanswered();
+        else g.answered(then);
+        await vi.advanceTimersByTimeAsync(HEED_MS);
+      };
+      const level = () => g.volumes().at(-1);
+      return { ...g, ask, level, hellos: () => g.log.filter((l) => l.includes('hello')).length };
+    }
+
+    it('and does not turn, it is not for a phone, until it moves after all', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.4);
+      expect(g.level()).toBe(0.4); // so far it may be the line
+      expect(g.hellos()).toBe(2); // so it is asked for a word
+      g.session.say(STATE);
+      expect(g.level()).toBe('fixed');
+      g.session.turned(0.4);
+      expect(g.level()).toBe('fixed');
+      g.session.turned(0.5);
+      expect(g.level()).toBe(0.5);
+    });
+
+    it('and the line is gone, it is still for a phone', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.4);
+      await vi.advanceTimersByTimeAsync(PROOF_MS + 1);
+      g.session.say(STATE); // back again, and what was asked never came there
+      expect(g.level()).toBe(0.4);
+      await g.ask(0.8, 0.4);
+      g.sender.rejoin(1, 's1');
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.4);
+    });
+
+    it('and turns, or was asked for next to nothing, or up and straight back, it is too', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      await g.ask(0.75, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      g.sender.turn(0.5);
+      g.answered(0.5);
+      await vi.advanceTimersByTimeAsync(HEED_MS / 2);
+      await g.ask(0.8, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      expect(g.hellos()).toBe(1);
+    });
   });
 
   it('is turned one step at a time, and then to the last one asked for', async () => {
