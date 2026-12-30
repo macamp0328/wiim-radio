@@ -348,7 +348,7 @@ in dev with a query parameter, no code change: `http://localhost:5173/?sample=st
 | `stopped` | Nothing playing |
 | `switching` | Changing to WYEP (the tuning-in state) |
 | `stale` | Two feeds failed lately and show their last good answer |
-| `down` | One feed says "Feed unavailable" |
+| `down` | Two feeds are down: WNCU says "Feed unavailable", KALX (refused by Spinitron) its programme |
 | `mini-off` | One Mini switched off at its outlet |
 | `no-speakers` | Every streamer switched off at its outlet (the strip says "No speakers are on") |
 | `needs-look` | One streamer with presets behind, one with a changed firmware |

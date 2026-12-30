@@ -41,6 +41,22 @@ export function isSong(row: { title?: string; kind?: string; note?: string }): b
   return Boolean(row.title) && !row.note && row.kind !== 'programme';
 }
 
+/** The server's note for a feed that has not answered for too long (`onair/live.py`, `settle`). */
+const NO_FEED = 'Feed unavailable';
+
+/**
+ * A station whose songs cannot be had says its programme, where the guide knows it (#539), as a
+ * station with a programme and no song does. The status screen still says that the feed is failing:
+ * it reads the feed's health, not this row.
+ */
+export function orProgramme<T extends Pick<Station, 'title' | 'kind' | 'note' | 'on_now'>>(
+  row: T,
+): T {
+  if (row.note !== NO_FEED || !row.on_now?.title) return row;
+  const { note: _, ...rest } = row;
+  return { ...rest, title: showName(row.on_now), kind: 'programme' } as T;
+}
+
 // ---- addresses ----
 
 /** The address if it is a plain http or https one, else null. Check every logo and cover with it. */
