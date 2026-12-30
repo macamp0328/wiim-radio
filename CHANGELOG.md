@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v231 (30 Dec 2026): YouTube matches are checked again after 30 days
+
+- Changed: a song's YouTube link older than 30 days is checked with YouTube before it is shared, saved or shown in the saved list, as YouTube's rules ask. It costs no search. A video that has gone is looked for again, and a saved song waits to be added with the new one (#529).
+- Changed: only the video's id is kept of what YouTube answers, not its title or channel (#529).
+- Changed: while YouTube cannot be asked, an old link is left out instead of used (#529).
+
 ## v230 (30 Dec 2026): More rows that take two lines
 
 - Fixed: on a narrow phone, a More row whose words take two lines (the Screensaver row's "The song, a clock and faces, full screen") now grows to fit them. Its title no longer sits against the top edge and the second line no longer runs into the bottom, and the space above and below is the same as on a one-line row (#511).
