@@ -83,7 +83,7 @@ export default defineBench({
     {
       name: 'Signal lost for good (a VPN?)',
       sample: 'phone',
-      render: held({ slot: 3, status: 'error', lost: true }),
+      render: held({ slot: 3, status: 'error', lost: true, spent: true }),
     },
     {
       name: 'Signal lost, no dial number (no joke)',

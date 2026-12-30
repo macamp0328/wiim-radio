@@ -1014,14 +1014,15 @@ export function createStore(options: StoreOptions): Store {
     const { slot } = state.phone;
     if (slot === null) return;
     settle();
-    // With no network at all, a silent station says nothing about where it may be heard.
-    const unheard = lost && !heard && globalThis.navigator?.onLine !== false;
+    // With no network at all, a silent station says nothing about where it may be heard. Asked now,
+    // not when it is drawn: the network may be back by then.
+    const refused = lost && globalThis.navigator?.onLine !== false;
     set({
       phone: {
         slot,
         status: 'error',
         ...(lost ? { lost } : {}),
-        ...(unheard ? { unheard } : {}),
+        ...(refused ? (heard ? { spent: true } : { unheard: true }) : {}),
       },
     });
     audio.pause();

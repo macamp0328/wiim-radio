@@ -60,8 +60,7 @@ export default function Player() {
           lost: Boolean(phone.lost),
           abroad,
           silent: Boolean(phone.unheard),
-          // With no network at all, a VPN is not the reason.
-          over: !trying && Boolean(phone.lost) && globalThis.navigator?.onLine !== false,
+          spent: Boolean(phone.spent),
         }
       : null;
   const { shown, leaving } = usePresence(gone, SINK_MS);
@@ -82,7 +81,7 @@ function SignalGone({
   lost,
   abroad,
   silent,
-  over,
+  spent,
   leaving,
   retry,
 }: {
@@ -97,8 +96,8 @@ function SignalGone({
    * out. The browser does not say why, so the words do not claim to know (#307).
    */
   silent: boolean;
-  /** Every try is spent, and the device is online. */
-  over: boolean;
+  /** It had played, and every try to get it back failed with the device online: a VPN, perhaps. */
+  spent: boolean;
   /** It is over, and the paper is on its way back down. */
   leaving: boolean;
   retry: () => void;
@@ -124,7 +123,7 @@ function SignalGone({
           Some stations choose where they can be heard, so it is likely your location or your VPN.
           Or it is just having a bad day. Try another station.
         </p>
-      ) : over ? (
+      ) : spent ? (
         <p className="player-joke">
           Just turned on a VPN? That may be why. Some stations choose where they can be heard.
         </p>

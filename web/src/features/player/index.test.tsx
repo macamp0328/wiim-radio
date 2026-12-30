@@ -453,12 +453,28 @@ describe('a station that does not reach the listener (#307)', () => {
     noJokes();
   });
 
-  it('blames neither when there is no network at all', async () => {
-    vi.stubGlobal('navigator', { onLine: false });
-    const h = await tuned(false);
-    act(() => h.audio.emit('error'));
-    expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
-    expect(screen.queryByText(PLACE)).toBeNull();
-    expect(screen.queryByText(VPN)).toBeNull();
-  });
+  it.each([
+    ['had played', true],
+    ['never sounded', false],
+  ])(
+    'blames neither for one that %s and was given up offline, nor once back online',
+    async (_, played) => {
+      vi.useFakeTimers();
+      const h = await tuned(false);
+      if (played) act(() => h.audio.emit('playing'));
+      vi.stubGlobal('navigator', { onLine: false });
+      act(() => h.audio.emit('error'));
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+      const neither = () => {
+        expect(h.view().phone.status).toBe('error');
+        expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
+        expect(screen.queryByText(PLACE)).toBeNull();
+        expect(screen.queryByText(VPN)).toBeNull();
+      };
+      neither();
+      vi.stubGlobal('navigator', { onLine: true });
+      await act(() => h.view().actions.refresh()); // the page is drawn again
+      neither();
+    },
+  );
 });
