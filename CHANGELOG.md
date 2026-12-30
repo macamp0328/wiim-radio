@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v248 (30 Dec 2026): Share and Last 10 answer from memory for a few seconds
+
+- Changed: on the public site, Share and Last 10 use what the site read a moment ago, as the cards already do, so they answer sooner and the table is read less. A new song still shows in Last 10 as soon as it is on the card.
+- Fixed: when YouTube fails to look a song up, the site leaves that song alone for five minutes. The day's searches are then still there for other songs.
+- Changed: `/orchestrate` lists Fable 5.2 for the hard parts of a run.
+
 ## v247 (30 Dec 2026): WFMT's story says where to give
 
 - Added: the story of WFMT now ends with a link to the station's own giving page. Miles opened it by hand, along with those of WFMU, WWOZ, WYEP, WMSE, WXPN and The Drop, where On Air's tools could not tell for sure that the page was the right one (#173).
