@@ -74,6 +74,21 @@ describe('which state each sample set shows', () => {
   });
 });
 
+describe('the glow of the pulse', () => {
+  it('lies beside the tube and never in it, with the same pulse', () => {
+    // Inside it, both moving, the page works out its styles on every frame.
+    lightOn('house');
+    const glow = sign().querySelector('.light-tube + .light-glow');
+    expect(glow).toHaveAttribute('data-pulse', 'breathe');
+    expect(sign().querySelector('.light-tube')?.childElementCount).toBe(0);
+  });
+
+  it('has none when nothing plays', () => {
+    lightOn('stopped');
+    expect(sign().querySelector('.light-glow')).not.toHaveAttribute('data-pulse');
+  });
+});
+
 describe('the warming prop', () => {
   it('true forces warming, false never warms', () => {
     const { unmount } = lightOn('house', { warming: true });
