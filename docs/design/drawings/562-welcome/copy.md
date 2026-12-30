@@ -1,6 +1,7 @@
 # Welcome words (#562)
 
-> **Where it stands:** drafted 30 Dec 2026. Nothing is picked and nothing is built. Part 7 is what to ask Miles.
+> **Where it stands:** Miles chose concept C, the letter, on 30 Dec 2026. Sets A and B stay as the record of what was offered.
+> The words are not chosen yet and nothing is built. Part 7 is what to ask him.
 
 The words for the welcome module, the two pages behind it and the privacy line. The pictures are drawn separately.
 
@@ -75,9 +76,12 @@ Facts to open and date before anyone leans on them (seen in search results only,
 ### The figure and the words
 
 They share the joke by not mentioning each other. The words stay straight-faced and the figure is the silly one: no
-caption, no speech bubble, no name. Take either away and the other should still work.
+caption, no speech bubble, no name. Take either away and the other should still work. In the letter the figure corrects
+one sentence, so that sentence has to read whole once it is corrected, for anyone who missed the act.
 
 ## 2. Three sets of words
+
+**C was chosen on 30 Dec 2026.** A and B are kept as they were offered, with the acts guessed before the drawing.
 
 Word counts leave out buttons and links. Reading times are at four words a second.
 
@@ -125,7 +129,7 @@ Some DJs bring their own records.
 | Found in good working order. | Radio. Eighteen live stations, free. Press one. If it gets you, send it some money. |
 | One careful owner. | Eighteen live stations. Nothing to sign up for or cancel. Press one. |
 
-### Set C: a short letter
+### Set C: a short letter (chosen)
 
 **Headline:** I made a radio out of spite.\
 **Body:**\
@@ -133,13 +137,13 @@ Streaming was a solution in search of a problem.\
 Eighteen live stations. Touch one. Free, no account. Some DJs bring their own records.\
 Most are paid for by the people who listen. If one gets you, send it some money, not me.
 
-*49 words in all, 42 in the body. About 12 seconds.*
+*49 words in all, 42 in the body. About 12 seconds. The creature crosses out 3 more, below.*
 
-- **Dismiss:** a button, "Fair enough". It is what the reader would say, and it promises nothing it does not do: it closes the letter and plays nothing. A touch on a station beside the letter closes it too, and plays.
+- **Dismiss:** a button, "Fair enough". It is what the reader would say, and it promises nothing it does not do: it closes the letter and plays nothing. As drawn, a touch on a station plays it and the letter stays.
 - **Links:** "The stations, and why these" and "What I keep fixing"
 - **Signed:** "Miles", if he wants. Otherwise nothing: not "The On Air team", there is none.
-- **Alt text, figure still:** "A small stick creature stuck to the stamp."
-- **Screen reader line, figure moving:** "A small stick creature licks the stamp, sticks to it and pulls until it comes loose."
+- **Alt text, figure still:** "A small stick creature with a pen stands on the edge of the letter. It has crossed out 'we all needed' and written 'in search of a problem' in red."
+- **Screen reader line, figure moving:** "A small stick creature jumps down on to the letter with a pen. It crosses out 'we all needed', writes 'in search of a problem' in red, and sits on the edge, pleased."
 - **In the next ten seconds:** they laugh, close it and touch a station, and remember where the money goes.
 
 | Other headlines | Other bodies |
@@ -148,10 +152,28 @@ Most are paid for by the people who listen. If one gets you, send it some money,
 | A radio, built on a grudge. | Nothing here is learning what you like. Eighteen live stations, free. Touch one. If it gets you, send it some money, not me. |
 | A short complaint, with music. | A computer can guess what you like. Some of these DJs will play you what you don't, yet. Eighteen live stations. Touch one. |
 
+#### What the creature crosses out
+
+The headline is rude, then line two loses its nerve and says something polite. The creature puts the nerve back. The
+polite half has to be something a person would really write: if it is already a joke, there is nothing to correct.
+
+| | As first written | As corrected (**bold** is the red ink) |
+| --- | --- | --- |
+| **a.** Cool | Radio is making a comeback. | Radio ~~is making a comeback.~~ **was already on.** |
+| **b.** Warm *(recommended)* | Streaming was a solution we all needed. | Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
+| **c.** Hot | Streaming has been good for music. | Streaming ~~has been good for music.~~ **filled up with AI slop.** |
+
+- **a** is the driest, and blames nobody. The polite half is what a kind article about radio would say.
+- **b** ends as the README's own first line, and changes the least: the same "solution", with a different end. If "we all" is too much, the other polite half is "Streaming was ~~very convenient.~~ **a solution in search of a problem.**"
+- **c** is a claim about companies, so its source is opened and dated first (part 1): the figures there are about uploads, not about what people hear. It also hints that there is no AI music here, which nobody has checked.
+- **Not "a marvel of our age",** the drawing's stand-in: it is mocking before the creature arrives.
+- **a** and **c** take the place of the "Streaming was a solution" line in the body, and their own words go into the alt text and the screen reader line: "is making a comeback" and "was already on", or "has been good for music" and "filled up with AI slop".
+- None has been tried in the drawing. The crossed-out half has to stay on one line at 360 px.
+
 ### For whoever builds it
 
-- The acts above are guesses. When the drawing is picked, rewrite both lines to say what it really does.
-- The figures on the deck are hidden from screen readers. Here the figure is part of the joke, so it is said **once**, after the body, as the text of an image: never as a live announcement, never again when it loops.
+- The crossed-out words are for eyes only. Many screen readers do not say that text is struck out, so they would read "a solution we all needed. in search of a problem." Hide the crossed-out half from them, give them the corrected sentence, and let the creature's line tell the joke.
+- The figures on the deck are hidden from screen readers. Here the figure is part of the joke, so it is said **once**, after the body, as the text of an image: never as a live announcement. The act plays once, and so does its line.
 - With "reduce motion" on, use the still picture and its alt text.
 - Both links must leave the radio playing, for instance by opening a tab of their own, as Privacy in More does.
 
@@ -174,7 +196,7 @@ after that. **Hinted** means they would have to work it out. **Gap** means it is
 - **No set says "touch it and it plays".** The deck does: the key goes down and the sound starts. If testers hesitate, "Touch one, it plays." is two more words for A.
 - **A's gaps are its price.** The keys behind it fill some, with real songs and shows. For "no account", use its first other body.
 - **"People pick the music" is late and careful in every set.** Said strongly it would be the most exciting line on the page, and not true of all 18. The stations page is where to tell it properly.
-- **C is the slow one.** It earns its time with the headline or not at all.
+- **C is the slow one.** It earns its time with the headline or not at all. The creature also holds the eye on line two for about five seconds, so "Touch one" comes later still. The keys above the letter have to say it meanwhile.
 
 ## 4. The stations page
 
@@ -308,42 +330,30 @@ In "What stays on your device" of `web/hosted/privacy.html`, one phrase goes in 
 > Which stations you have played and which was the last, **that you have seen the welcome,** the name of a TV
 > you cast to, when a little figure last dropped by, and how you set the page: key size, sounds, and the like.
 
-If concepts are compared, that phrase becomes **"that you have seen the welcome and which one it was,"** and "What On
-Air keeps" gains a point:
-
-> **Which welcome works.** New visitors get one of three. We count how many times each was shown, and how many
-> times a station was played after it: numbers beside a letter, A, B or C. Nothing about you goes with them.
-
-That is only true if the count is built that way: nothing beside the letter but totals. If it keeps more, the sentence
-has to say so. The date at the foot of the page changes with it.
+Only the letter is built and nothing is compared, so the page needs no line about counting, unless something is counted after all. The date at the foot
+of the page changes with it.
 
 ## 7. What to ask Miles
 
 One letter each is enough.
 
-**1. How much spite?** The same line at three temperatures:
-- **a.** Radio was already on.
-- **b.** Streaming was a solution in search of a problem. Radio was already on. *(recommended: it is the README's)*
-- **c.** Streaming was a solution in search of a problem. Then they filled it with AI slop. Radio was already on.
-
-*c is a claim about companies, so it needs a source checked first.*
+**1. How much spite?** This also picks what the creature crosses out (set C):
+- **a.** Radio ~~is making a comeback.~~ **was already on.**
+- **b.** Streaming was a solution ~~we all needed.~~ **in search of a problem.** *(recommended)*
+- **c.** Streaming ~~has been good for music.~~ **filled up with AI slop.** *(needs its source checked first)*
 
 **2. Name a company?**
 - **a.** No *(recommended)*
 - **b.** Yes, once: "Spotify was a solution in search of a problem."
 - **c.** Not in the welcome, but on the stations page
 
-**3. How does it go away?**
-- **a.** It says nothing: touch anything and it is gone *(recommended for A and B)*
-- **b.** A button: "Fair enough" *(recommended for C)*
-- **c.** A button: "Close"
+**3. What does the letter's button say?**
+- **a.** "Fair enough" *(recommended)*
+- **b.** "Close"
 
-**4. Which set sounds like you?** All three can launch; the others get bent towards this one.
-- **a.** A, "Radio was already on."
-- **b.** B, "Still works."
-- **c.** C, "I made a radio out of spite."
+**4. Which set?** Answered: C, the letter (30 Dec 2026).
 
-**5. If the letter runs, may it say "I", and is it signed?**
+**5. May the letter say "I", and is it signed?**
 - **a.** "I", signed Miles
 - **b.** "I", not signed *(recommended)*
 - **c.** No "I": use "Radio did not need fixing." as the headline
