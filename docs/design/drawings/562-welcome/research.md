@@ -214,20 +214,24 @@ This is my reading of the texts, not legal advice. The site is open to the UK an
    dot on "What changed" (one more key, `changes-seen`), which nobody has to close.
 6. **Keep a way back:** a "What is this?" row in More.
 7. **The privacy page's line,** added to "What stays on your device": *"whether you have closed the
-   welcome, and which of our changes you have seen"*. New date on the page, same pull request.
+   welcome, which welcome you were given, the day you first saw it, what it has already told us, and
+   which of our changes you have seen"*. The middle three are section 5's counting. New date on the
+   page, same pull request.
 
 ## 5. Which concept does better
 
 ### Assigning and counting, with nothing about anybody
 
 - On the first visit the page draws a letter at random and keeps it in a second key,
-  `welcome-count` (a second key, because of the sole-purpose rule above). From then on the device
-  always gets the same one. Nothing is derived from the browser or the address.
+  `welcome-count` (a second key, because of the sole-purpose rule above), with the day and which of
+  the four below have been sent. From then on the device always gets the same letter. Nothing is
+  derived from the browser or the address. (The letter also picks the design, so "for counting only"
+  is arguable. The switch and the privacy lines are wanted either way.)
 - Four things, **each sent once by each device**, so a regular does not outvote a newcomer:
 
 | What | When the page says it | Why |
 | --- | --- | --- |
-| `shown` | The welcome was on a visible screen for 2 seconds | The bottom of every fraction |
+| `shown` | The welcome is drawn, on the page's very first ask | The bottom of every fraction |
 | `press` | A station was pressed within 60 seconds | Did it get them to try |
 | `three` | A play passed 3 minutes (`MARKS` in `listeners.py`) | Did they really listen |
 | `back` | The site is opened on a later day | Did it stick |
@@ -235,8 +239,11 @@ This is my reading of the texts, not legal advice. The site is open to the UK an
 - "Closed it" is not worth counting: pressing a station closes it too, and a close says little.
 - **How it travels.** `shown`, `press` and `back` go as one new header on the `/api/now` the page asks
   anyway, shaped `b.shown`. The proxy passes it on only in that shape, and the server adds one to a
-  total. No id, no hash, kept a year like the other totals. Somebody gone before the next ask is not
-  counted, whatever their letter.
+  total. No id, no hash, kept a year like the other totals.
+- **`shown` must not wait.** The page asks only every 3 to 60 seconds. If `shown` waited for the next
+  ask, a welcome that drives people off would lose them from the bottom of its own fraction and look
+  better for it. So it rides the first ask, made as the page loads, and `press` gets an ask of its own
+  at once.
 - **The three minutes use the server's clock, as now.** During the first visit the listening word
   grows from `<slot>.<id>` to `<slot>.<id>.b`, and where `listeners.py` tallies the 3 minute mark it
   tallies the letter's too. Once a play has run 3 minutes, no later play carries it. The pattern in
@@ -254,9 +261,10 @@ goal's own 10 in 50). My arithmetic, two-proportion test; three concepts have th
 | 20% against 30% | 294 | 588 | 1,176 |
 | 20% against 25% | 1,094 | 2,188 | 4,380 |
 
-**At 100 devices each, only a gap of about 18 points shows** (20% against 38%). Anything smaller will
-look like a result and be noise. Looking early and stopping at the first good number makes that much
-worse; decide the number beforehand and wait
+**Two different numbers.** With 100 devices each, one concept has to be truly about 18 points better
+(20% against 38%) to be caught 8 times in 10. The test itself passes on a *seen* gap of about 13
+(20 devices against 33). Smaller true gaps will mostly be missed. Looking early and stopping at the
+first good number makes luck look like a result; decide the number beforehand and wait
 ([Evan Miller](https://www.evanmiller.org/how-not-to-run-an-ab-test.html)).
 
 Robots that render the page may send `shown`. The letters are random, so this waters all the concepts
@@ -274,9 +282,11 @@ down alike, and Google presses nothing.
 ### For On Air
 
 1. **Launch two, not three,** if the numbers are to mean anything. Three is fine for the fun of it.
-2. **Make them really different** (for instance no card, a card, a letter). Only big gaps will show.
+2. **Make them really different** (for instance no card, a card, a letter). Only big differences are
+   likely to be caught.
 3. **Write the rule down before launch:** judge on `three` over `shown`; look once, at 200 new devices
-   or on 1 March 2027; call a winner only at 18 points or more. Otherwise Miles picks.
+   or on 1 March 2027; call a winner only if the two-proportion test passes at 95% (at 100 each, a seen
+   gap of about 13 points). Otherwise Miles picks.
 4. **A "count me" switch in More,** off meaning no letter is stored or sent. The UK text asks for it.
 5. **The privacy page's line,** under "What On Air keeps": *"**Which welcome works.** On your first
    visit your device picks one of our welcomes by chance. It tells us, once each, that it showed, that
@@ -380,7 +390,7 @@ so a screen will not rank by itself.
    welcome, so the `og:` line is its own small job.
 8. **The figure does one silent trick, under 5 seconds,** answers a touch, holds still under reduce
    motion, and counts as its one rare visit.
-9. **Make the two concepts very different.** At our size only an 18 point gap will show, so Miles's
-   eye and five strangers' phones are the real test.
+9. **Make the two concepts very different.** At our size a true gap under about 18 points will
+   likely be missed, so Miles's eye and five strangers' phones are the real test.
 10. **Call the pages "The stations" and "What changed",** short and in the app, so the radio never
     stops.
