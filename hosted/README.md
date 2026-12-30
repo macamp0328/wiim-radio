@@ -574,8 +574,8 @@ puts the poller's worst at 54 a minute, 0.9 a second.
 So the number of pages open does not matter, and neither does how often each asks: only the number of instances does, and how
 many different stations' songs are asked for. AWS gives a new account 10 instances at once (an older one is held to 5, see "What it costs").
 For the snapshots and the guide those 10 would read about 7 units a second at the very most, against 20 provisioned.
-The songs come on top: `/api/history` is asked when someone opens Last 10, and `/api/share` when someone shares a song. For all 18
-stations at once they are about 4 a second an instance. Past its 10 songs an instance
+The songs come on top: `/api/history` is asked when someone opens Last 10, and `/api/share` when someone shares a song. The logs of all
+18 stations at once are about 4 a second an instance, and with Share's kept answers it is about 6. Past its 10 songs an instance
 answers a Share with 429, and the page then shares the song without a link. The listener counts have their own sums ("Listener counts").
 
 **Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the
