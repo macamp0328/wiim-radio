@@ -297,6 +297,7 @@ class Heard:
         self.believed = grader.believed_for(st)
         self.falls_back = st.trait("falls_back") != NOT_SEEN
         last: Optional[Part] = None
+        taken: List[Tuple[float, float]] = []       # what another recording has heard already: it counts once
         for events in sorted(rounds, key=lambda r: min((e["at"] for e in r if "at" in e), default=0)):
             mine = [e for e in events if e.get("station") == st.name]
             shows = [grader.words(e["show"]) for e in mine if e["type"] == "card" and e.get("show")]
@@ -305,14 +306,27 @@ class Heard:
             for stream in streams:
                 titles = [t for t in stream["titles"] if t["at"] < stream["to"]]
                 for i, part in enumerate(grader.heard_as(st, titles, stream["to"], shows)):
-                    one = Part(part["from"], part["to"], part["song"], part["from"], i > 0)
-                    if (not i and last and last.song and one.song and one.start - last.end <= self.believed
-                            and grader.named_by(one.song) == grader.named_by(last.song)):
-                        one.since, one.seen_to_come = last.since, last.seen_to_come
-                    self.parts.append(one)
-                    last = one
+                    for start, end in less((part["from"], part["to"]), taken):
+                        one = Part(start, end, part["song"], part["from"], i > 0)
+                        if last and start > part["from"] and start == last.end and self.as_before(last, one):
+                            last.end = end                          # the other recording broke off in the middle of it
+                            continue
+                        if (not i and last and last.song and one.song and 0 <= start - last.end <= self.believed
+                                and self.as_before(last, one)):
+                            one.since, one.seen_to_come = last.since, last.seen_to_come
+                        self.parts.append(one)
+                        last = one
+            taken += [(stream["from"], stream["to"]) for stream in streams]
+        self.parts.sort(key=lambda part: part.start)
         # a stream that never names a break leaves its last song's title up through one
         self.says_breaks = len(self.breaks()) >= SAYS_BREAKS
+
+    @staticmethod
+    def as_before(last: Part, one: Part) -> bool:
+        """The same song still, or still none?"""
+        if not last.song or not one.song:
+            return not last.song and not one.song
+        return grader.named_by(one.song) == grader.named_by(last.song)
 
     def breaks(self) -> List[Part]:
         return [p for p in self.parts if not p.song and p.seen_to_come and p.end - p.start >= REAL_BREAK]

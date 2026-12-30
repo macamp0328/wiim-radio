@@ -233,6 +233,23 @@ class Recordings(unittest.TestCase):
         self.assertEqual([(s.start, s.end) for s in report.stretches], [(0, 100), (100, 700), (700, 1000)])
         self.assertEqual([b.why for _, b in report.breaks], ["length"])
 
+    def test_a_stream_heard_by_two_recordings_counts_once(self):
+        said = [(0, "Zero by Zero Band"), (100, "WFMU"), (200, "One by One Band"), (300, "WFMU"), (400, "Two by Two Band")]
+        whole = titles(WFMU, *said, end=500)
+        once = h.Heard(WFMU, [whole])
+        self.assertEqual((len(once.breaks()), once.says_breaks), (2, False))
+        self.assertEqual(h.Heard(WFMU, [whole, titles(WFMU, *said, end=500)]).parts, once.parts)
+        # the one breaks off, and the other begins, in the middle of the second break
+        first, second = titles(WFMU, *said[:4], end=350), titles(WFMU, *said[2:], start=200, end=500)
+        self.assertEqual([(p.start, p.end, bool(p.song)) for p in h.Heard(WFMU, [second, first]).parts],
+                         [(p.start, p.end, bool(p.song)) for p in once.parts])
+        self.assertEqual(h.Heard(WFMU, [first, second]).next_song(310), 90)
+        # and one that filled a hole in the other
+        holed = titles(WFMU, *said[:1], end=50) + titles(WFMU, *said[3:], start=290, end=500)
+        both = h.Heard(WFMU, [holed, whole])
+        self.assertEqual([p.start for p in both.parts], sorted(p.start for p in both.parts))
+        self.assertEqual(len(both.breaks()), 1)                 # the second was on when the first connection heard anything
+
     def test_a_station_with_programmes_only_is_left_out(self):
         wunc = named("WUNC")
         report = h.Report([recording(500, card(wunc, 0, SHOW), card(KUTX, 0, song("One")))], [wunc, KUTX])

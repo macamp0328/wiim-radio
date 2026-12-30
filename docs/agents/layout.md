@@ -62,6 +62,7 @@ tools/                  Repo guardrails, release and station tooling (Python 3.1
   check_local.py        Which streams on the local NPR list (`web/src/api/local/stations.json`, #38) no longer answer: by hand (`python3 -m tools.check_local`)
   opening_clips.py      Count the clips a station plays to each new listener, over five rounds (`python3 -m tools.opening_clips record <folder> <names>`, then `compare <folder>`)
   grade_now_playing.py  How right is now playing: watches streams and the sites' cards, and grades (`docs/now-playing-accuracy.md`)
+  hop_watch.py          The hops On Air would have made when a station goes to a break, from recordings of grade_now_playing; plays nothing (`docs/hop-on-a-break.md`, #35)
   accuracy.py           The score of every station over time: whose turn it is, the log (branch `accuracy-log`) and the sheet in the `accuracy` issue
   sound_check.py        Holds the cards against the sound itself, with Apple's previews: on Miles's Mac only, for stations with no titles in their streams
   protect.py            Miles's command that closes main to all but tested pull requests, and makes the release job's key
@@ -81,6 +82,7 @@ docs/station-stories/   Written "about this station" pieces, one file a station 
 docs/station-loudness.md  How loud each station runs, as measured on 28 and 29 Dec 2026, what matching them would take and what was chosen (#247)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 docs/casting.md         Publishing the Cast app with Google: the day's steps, every answer for the form, and what Google asks of the page (#334)
+docs/hop-on-a-break.md  If On Air left when a station goes to a break: what recorded cards say (#35)
 docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)

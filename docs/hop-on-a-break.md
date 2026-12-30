@@ -14,7 +14,7 @@ Each exit has one of four reasons, explained below, and they are not worth the s
 
 ## How it was measured
 
-`python3 -m tools.hop_watch report <recordings>` prints every table behind this page. It plays nothing.
+`python3 -m tools.hop_watch report <recordings>` prints the tables behind this page, but for the two columns marked "daily listens", which come from the accuracy log (branch `accuracy-log`). It plays nothing.
 
 - **The recordings** are of the public site's cards, looked at every 10 seconds: 21 hours in pieces, on 28 Dec (9:26 AM to 11:52 PM), 29 Dec (two pieces, 4 hours) and 30 Dec (12:20 to 3:54 PM), Eastern time. A gap of more than a minute starts everything afresh.
 - **It leaves** when a card goes from a song to no song and stays so for 20 seconds. A feed that failed is not a break. A programme known to be talk is not one, and after 20 minutes without a song it stops looking. WUNC names no songs and is left out.
@@ -32,7 +32,7 @@ Each exit has one of four reasons, explained below, and they are not worth the s
 | guess | No length was known, so five minutes were taken | 21 | 35 |
 | unknown | The recording cannot say which | 2 | 1,227 |
 
-The unknown ones are there because song lengths were not written down: not before 30 Dec, and not yet by the recorder that runs through the week. The numbers below are from the 3 hours that have both lengths and titles, unless they say otherwise.
+The unknown ones are there because song lengths were not written down. The recorder that runs through the week has kept them since 3:59 PM on 30 Dec, so the last report will have more of the other three. The numbers below are from the 3 hours that have both lengths and titles, unless they say otherwise.
 
 ## The four questions
 
