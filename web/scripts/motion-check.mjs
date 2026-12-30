@@ -1235,6 +1235,37 @@ const SCENES = {
     await tidy(tab, before);
   },
 
+  // Its longest words, on every screen: on a phone on its side there is hardly any height (#307).
+  'the paper for a station that never sounds is all on the screen': async (size) => {
+    const tab = await onAir(size);
+    const before = await strewn(tab);
+    // With Android's gesture bar, which lifts it.
+    if (!size.desktop) {
+      await tab.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 24 } });
+    }
+    await tab.evaluate('window.__startMs = 1e9');
+    await click(tab, (await others(tab))[0]);
+    await wait(300);
+    await tab.evaluate(`window.__audio.say('error')`);
+    await until(tab, 'the paper', `Boolean(document.querySelector('.player-gone'))`);
+    await wait(500);
+    const { title, top, left, right, key } = await tab.evaluate(`(() => {
+      const paper = document.querySelector('.player-gone');
+      const r = paper.getBoundingClientRect();
+      return { title: paper.querySelector('.paper-title').textContent, top: r.top, left: r.left,
+        right: innerWidth - r.right, key: paper.querySelector('.player-again').offsetHeight };
+    })()`);
+    same(title === 'Not reaching you', `it says "${title}"`);
+    same(
+      Math.min(top, left, right) >= 0,
+      `it is cut off: ${Math.min(top, left, right).toFixed(0)}px`,
+    );
+    same(key >= 40, `Try again is ${key}px tall`);
+    await tab.evaluate(`window.__audio.say('playing')`);
+    await wait(400);
+    await tidy(tab, before);
+  },
+
   // Miles, 26 Dec 2026: "Hold, then say so".
   'a hiccup moves nothing, a long one dims the light and says so': async (size) => {
     const tab = await onAir(size);

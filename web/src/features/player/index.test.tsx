@@ -12,9 +12,10 @@ import {
   type Store,
 } from '../../api';
 import { BASE_NOW } from '../../api/fixtures/sets';
+import { RETRY_MS } from '../../api/store';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { ANTENNA_JOKES } from './antenna';
-import Player from './index';
+import Player, { SINK_MS } from './index';
 import { mediaFields } from './mediaSession';
 import { look } from './picture';
 
@@ -22,6 +23,7 @@ const made: Store[] = [];
 afterEach(() => {
   for (const s of made.splice(0)) s.destroy();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** A store on a sample set with a pretend speaker. */
@@ -48,6 +50,17 @@ const slotOf = (s: { view(): { stations: { slot: number; name: string }[] } }, n
   if (!found) throw new Error(`no ${name}`);
   return found.slot;
 };
+
+/** It plays, then drops, and the first try to get it back fails too. Needs fake timers. */
+async function dropTwice(h: ReturnType<typeof setup>, slot: number) {
+  await act(async () => {
+    await h.view().actions.play(slot);
+  });
+  act(() => h.audio.emit('playing'));
+  act(() => h.audio.emit('error'));
+  await act(() => vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0));
+  act(() => h.audio.emit('error'));
+}
 
 describe('the phone audio states', () => {
   it('loads, then plays, then stops', async () => {
@@ -87,22 +100,23 @@ describe('the phone audio states', () => {
   });
 
   it('tells an antenna joke when the signal is gone, another one the next time', async () => {
+    vi.useFakeTimers();
     const h = setup('hosted', { start: 'hold' });
     render(h.ui(<Player />));
     const jokes = () => ANTENNA_JOKES.filter((j) => screen.queryByText(j));
     const lose = async () => {
-      await act(async () => {
-        await h.view().actions.play(slotOf(h, 'KEXP'));
-      });
-      act(() => h.audio.emit('error'));
-      expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
+      await dropTwice(h, slotOf(h, 'KEXP'));
+      expect(
+        screen.getByRole('heading', { name: 'Signal lost. Trying again' }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /try .*again/i })).toBeInTheDocument();
       const [joke, ...others] = jokes();
       expect(others).toHaveLength(0);
       await act(async () => {
         await h.view().actions.stop();
       });
-      await waitFor(() => expect(screen.queryByRole('button')).toBeNull()); // it sinks back first
+      await act(() => vi.advanceTimersByTimeAsync(SINK_MS * 2)); // it sinks back first
+      expect(screen.queryByRole('button')).toBeNull();
       return joke;
     };
     const first = await lose();
@@ -116,15 +130,16 @@ describe('the phone audio states', () => {
     ['a web-only channel', false],
     ['a station an older server says nothing about', undefined],
   ])('tells no antenna joke for %s', async (_, signal) => {
+    vi.useFakeTimers();
     const h = setup('hosted', { start: 'hold' });
+    // On the server, since the page asks it again while the station is being got back.
+    const station = h.server.state.now.stations.find((s) => s.name.includes('KEXP'));
+    if (!station?.look) throw new Error('no KEXP');
+    if (signal === undefined) delete station.look.signal;
+    else station.look.signal = signal;
+    await act(() => h.view().actions.refresh());
     render(h.ui(<Player />));
-    const station = h.view().stations.find((s) => s.name.includes('KEXP'))!;
-    if (signal === undefined) delete station.look!.signal;
-    else station.look!.signal = signal;
-    await act(async () => {
-      await h.view().actions.play(station.slot);
-    });
-    act(() => h.audio.emit('error'));
+    await dropTwice(h, station.slot);
     expect(screen.getByRole('button', { name: /try .*again/i })).toBeInTheDocument();
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
   });
@@ -375,71 +390,75 @@ describe('on a computer', () => {
   });
 });
 
-describe('a station that is silent abroad (#307)', () => {
-  /** The hosted page, told where its listener is, with a stream that never starts. */
-  async function silent(abroad: boolean, emit: 'error' | 'playing-first' = 'error') {
+describe('a station that does not reach the listener (#307)', () => {
+  const PLACE = /likely your location or your VPN/;
+  const VPN = /Just turned on a VPN/;
+
+  /** The hosted page with a stream that never starts by itself, at home or known to be abroad. */
+  async function tuned(abroad: boolean) {
     const h = setup('hosted', { start: 'hold' });
     h.server.state.now.abroad = abroad;
-    const fresh = createStore({
-      client: createClient({ fetch: h.server.fetch }),
-      audio: h.audio,
-      storage: null,
-      poll: false,
-      clock: () => BASE_NOW,
-      seed: h.server.seed(),
-    });
-    made.push(fresh);
-    render(
-      <OnAirProvider store={fresh}>
-        <Player />
-      </OnAirProvider>,
-    );
-    const station = fresh.getSnapshot().stations.find((s) => s.name.startsWith('KEXP'));
+    await act(() => h.view().actions.refresh());
+    expect(h.view().abroad).toBe(abroad);
+    render(h.ui(<Player />));
     await act(async () => {
-      await fresh.getSnapshot().actions.play(station?.slot ?? 0);
+      await h.view().actions.play(slotOf(h, 'KEXP'));
     });
-    if (emit === 'playing-first') act(() => h.audio.emit('playing'));
-    act(() => h.audio.emit('error'));
-    return station;
+    return h;
   }
 
-  it('says it may not play there, without claiming to know, and offers another try', async () => {
-    await silent(true);
-    expect(screen.getByText('Not reaching you')).toBeTruthy();
-    expect(
-      screen.getByText(/We cannot tell why. It may be kept to listeners in the US/),
-    ).toBeTruthy();
-    expect(screen.getByRole('button').textContent).toBe('Try again');
+  const noJokes = () => {
     for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
+  };
+
+  it.each([
+    ['at home', false],
+    ['abroad', true],
+  ])('says %s that it is likely the place or a VPN, and offers another try', async (_, abroad) => {
+    const h = await tuned(abroad);
+    act(() => h.audio.emit('error'));
+    expect(screen.getByRole('heading', { name: 'Not reaching you' })).toBeInTheDocument();
+    expect(screen.getByText(PLACE)).toBeInTheDocument();
+    expect(screen.queryByText(VPN)).toBeNull();
+    expect(screen.getByRole('button').textContent).toBe('Try again');
+    noJokes();
   });
 
   it('keeps its words while it is tried again', async () => {
-    await silent(true);
+    const h = await tuned(false);
+    act(() => h.audio.emit('error'));
     fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByText('Not reaching you')).toBeTruthy();
+    expect(h.view().phone.status).toBe('loading');
+    expect(screen.getByText('Not reaching you')).toBeInTheDocument();
     expect(screen.queryByText(/Signal lost/)).toBeNull();
   });
 
-  it('says what it always said at home', async () => {
-    await silent(false);
-    expect(screen.getByText('Signal lost')).toBeTruthy();
-    expect(screen.queryByText(/listeners in the US/)).toBeNull();
-  });
-
-  it('blames no distance for a station that had been playing', async () => {
+  it.each([
+    ['at home', false],
+    ['abroad', true],
+  ])('asks %s about a VPN once a station that had played is given up', async (_, abroad) => {
     vi.useFakeTimers();
-    await silent(true, 'playing-first');
+    const h = await tuned(abroad);
+    act(() => h.audio.emit('playing'));
+    act(() => h.audio.emit('error'));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_MS[0] ?? 0));
+    act(() => h.audio.emit('error'));
+    expect(screen.getByText('Signal lost. Trying again')).toBeInTheDocument();
+    expect(screen.queryByText(VPN)).toBeNull();
     // It is tried again and again, and then given up.
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
-    vi.useRealTimers();
-    expect(screen.getByText('Signal lost')).toBeTruthy();
-    expect(screen.queryByText(/listeners in the US/)).toBeNull();
-    for (const joke of ANTENNA_JOKES) expect(screen.queryByText(joke)).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
+    expect(screen.getByText(VPN)).toBeInTheDocument();
+    expect(screen.queryByText(PLACE)).toBeNull();
+    noJokes();
   });
 
-  it('blames no distance when there is no network at all', async () => {
+  it('blames neither when there is no network at all', async () => {
     vi.stubGlobal('navigator', { onLine: false });
-    await silent(true);
-    expect(screen.queryByText(/listeners in the US/)).toBeNull();
+    const h = await tuned(false);
+    act(() => h.audio.emit('error'));
+    expect(screen.getByRole('heading', { name: 'Signal lost' })).toBeInTheDocument();
+    expect(screen.queryByText(PLACE)).toBeNull();
+    expect(screen.queryByText(VPN)).toBeNull();
   });
 });

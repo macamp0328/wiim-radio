@@ -53,7 +53,7 @@
     );
     left: max(var(--space-5), env(safe-area-inset-left));
     width: auto;
-    max-width: 320px;
+    max-width: 440px;
     margin-inline: auto;
     transform: none;
   }
@@ -78,4 +78,20 @@
   height: var(--tap);
   margin-top: 12px;
   font-size: var(--size-title);
+}
+
+/* Hardly any height: its longest words and Android's gesture bar would push its top off the screen. */
+@media (max-height: 480px) {
+  .shell[data-wide="true"] .player-gone {
+    padding: 4px 16px 10px;
+  }
+
+  .shell[data-wide="true"] .player-joke {
+    margin-top: 4px;
+  }
+
+  .shell[data-wide="true"] .key.player-again {
+    height: var(--tap-min);
+    margin-top: 8px;
+  }
 }

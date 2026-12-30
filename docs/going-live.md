@@ -132,10 +132,11 @@ the typing is yours. They run from a clean copy of `main`.
    length the free plan has. A fast test from one computer meets it too: the answer is then 429.
 
    **Three more, all free and set on 23 Dec 2026** (#281):
-   - **Only the USA for now.** Security rules, custom rule "Only the USA for now": everything at `impressivelyadequate.com` is blocked when
+   - **Only the USA for now: kept, and off** since the site opened to every country (Miles, 30 Dec 2026, #307). Security rules, custom
+     rule "Only the USA for now": while it is on, everything at `impressivelyadequate.com` is blocked when
      `ip.src.country ne "US" and ip.src.asnum ne 8075`. AS8075 is Microsoft's network, where GitHub's machines run:
-     without it, a check after a deploy from a machine abroad would fail and take a good deploy back. *Undo:* disable
-     the rule: "Opening to the world, and shutting it again", below.
+     without it, a check after a deploy from a machine abroad would fail and take a good deploy back. When to use it
+     again: "Opening to the world, and shutting it again", below.
    - **Both this rule and the brake cover `impressivelyadequate.com` only,** not the Pages project's own addresses (the one
      ending in `.pages.dev`, and one for each deployment), which are Cloudflare's. There the site keeps strangers out
      itself, once you have done "The other door" below.
@@ -213,11 +214,12 @@ The first three are for while the site wants its password. Once it is open, the 
 
 ## Opening to the world, and shutting it again
 
-Only you do this, in Cloudflare's website (#307). It costs nothing and takes a minute. No code and no deploy is
-involved, and the password door (`hosted.deploy open` and `shut`) is another thing: leave it alone.
+**The site is open to every country** (Miles, 30 Dec 2026): it limits nobody, and each station decides for its own stream.
+This is how it was opened, and how to shut it in a hurry. Only you do this,
+in Cloudflare's website (#307). It costs nothing and takes a minute. No code and no deploy is involved, and the password door (`hosted.deploy open` and `shut`) is another thing: leave it alone.
 
 **Before the first time:** the newest version should be live (`python3 -m hosted.autodeploy wait`), so that a
-station that is silent abroad says so in words.
+station that does not reach a listener says so in words.
 
 **To open:**
 

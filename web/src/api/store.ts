@@ -257,7 +257,7 @@ export interface OnAir {
   last: string | null;
   /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
   listener: Place | null;
-  /** Known to be outside the USA: a station that stays silent gets words of its own. */
+  /** Known to be outside the USA, where no antenna picks these stations up. */
   abroad: boolean;
   /** When the server last asked the stations, by its clock; null before the first answer. */
   updated: number | null;

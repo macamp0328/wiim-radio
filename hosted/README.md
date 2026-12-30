@@ -138,7 +138,7 @@ and would only cost reads here.
 | Header | Value |
 | :--- | :--- |
 | `x-onair-proxy-secret` | The same secret as the `ProxySecret` parameter of the template (32 characters or more) |
-| `x-onair-country` | The visitor's country, two letters. Outside the USA and its territories `/api/now` says `"abroad": true`, and a station that stays silent there gets words of its own (#307) |
+| `x-onair-country` | The visitor's country, two letters. Outside the USA and its territories `/api/now` says `"abroad": true`, and nobody there is told to get an antenna (#307). It limits nothing |
 | `x-onair-region` | The visitor's state, two letters, sent in the USA only. `/api/now` says it back as `"state"` and the page picks that state's NPR station by it (#38). Kept and logged nowhere |
 | `x-onair-city` | The visitor's city, as `encodeURIComponent` writes it |
 | `x-onair-latitude`, `x-onair-longitude` | Where that is; rounded here to one decimal place |

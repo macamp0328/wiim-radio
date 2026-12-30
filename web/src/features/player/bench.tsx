@@ -76,29 +76,29 @@ export default defineBench({
       render: engine('hosted', 'fail'),
     },
     {
-      name: 'Signal lost, trying again',
+      name: 'Signal lost, trying again (a joke)',
       sample: 'phone',
       render: held({ slot: 3, status: 'loading', lost: true }),
     },
     {
-      name: 'Signal lost',
+      name: 'Signal lost for good (a VPN?)',
       sample: 'phone',
       render: held({ slot: 3, status: 'error', lost: true }),
     },
     {
       name: 'Signal lost, no dial number (no joke)',
       sample: 'phone',
-      render: held({ slot: 10, status: 'error', lost: true }),
+      render: held({ slot: 10, status: 'loading', lost: true }),
     },
     {
-      name: 'Abroad, a station that stays silent',
+      name: 'Not reaching you: it never sounded',
       sample: 'phone',
-      render: held({ slot: 3, status: 'error', lost: true, unheard: true }, true),
+      render: held({ slot: 3, status: 'error', lost: true, unheard: true }),
     },
     {
-      name: 'Abroad, signal lost after it played (no joke)',
+      name: 'Abroad, signal lost, trying again (no joke)',
       sample: 'phone',
-      render: held({ slot: 3, status: 'error', lost: true }, true),
+      render: held({ slot: 3, status: 'loading', lost: true }, true),
     },
     {
       name: 'Player stopped',
