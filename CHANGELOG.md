@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v238 (30 Dec 2026): Loud stations now play softer
+
+- Changed: on the public site "Even out loud stations" is now on to begin with, so loud stations play softer and changing station jumps less. To hear them as they are sent, turn it off in More; a device where you had already turned it off stays off (#247).
+
 ## v237 (30 Dec 2026): On Air is for every country, and says so when a station does not reach you
 
 - New: a station that never starts says "Not reaching you" to anyone, not only outside the USA: some stations choose
