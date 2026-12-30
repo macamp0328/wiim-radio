@@ -817,7 +817,7 @@ def parse_current_schedule(page: str) -> List[Show]:
     """The Current's schedule page for one day, which holds its shows as data inside the page.
     Today's page has only what has aired and the show on air."""
     shows = []
-    for host, title, start, end in _CURRENT_SHOW.findall(page.replace('\\"', '"')):
+    for host, title, start, end in _CURRENT_SHOW.findall(nowplaying.page_data(page)):
         first, last = nowplaying.to_epoch(start), nowplaying.to_epoch(end)
         if first and last and title:
             host = _unescaped(host)
@@ -828,7 +828,7 @@ def parse_current_schedule(page: str) -> List[Show]:
 
 def _unescaped(text: str) -> str:
     try:
-        return json.loads('"' + text.replace("\\\\", "\\") + '"')
+        return json.loads(f'"{text}"')
     except ValueError:
         return text
 
