@@ -362,9 +362,14 @@
   margin-left: auto;
 }
 
+/* Its key is not drawn where nothing can cast: then it takes no room, and the small text stays. */
+.screen-corner:empty {
+  display: none;
+}
+
 /* No room for the small text beside both. */
 @media (max-width: 379px) {
-  .screen-aside:has(+ .screen-corner) {
+  .screen-aside:has(+ .screen-corner:not(:empty)) {
     display: none;
   }
 
