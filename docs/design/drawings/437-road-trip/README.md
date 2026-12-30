@@ -1,7 +1,7 @@
 # Road trip: drive a small car across the country (#437)
 
-> **Where it stands:** nothing is picked. This is one rough version to drive on your phone, drawn 30 Dec 2026. You choose a way
-> of driving, or drop the idea; building it for real is a separate decision. Issue
+> **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
+> version). The other ways are kept as the record. Nothing is built: building it for real is a separate decision. Issue
 > [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 
@@ -84,9 +84,9 @@ the country.
 with nothing added to the screen, and it does not feel like a map app. If you like the pull of real roads in D, the two go
 together: dive in, and be held to the road while you are down.
 
-**Two things to try on your phone:** the "Finger leads / pulls" key in A and B (I could only try them with
-scripted touches in a test browser, so which feels right is yours to say), and whether A comes back up too soon. Every such number is at the top of
-[`source/app.js`](source/app.js), under `FEEL`.
+**You picked the same** on 30 Dec 2026: "I like "drive" and finger leads the car". No key is called Drive, so it is read as Dive, the
+first one. Still to hear from you: whether it was smooth, and whether it comes back up too soon. Every such number is at the top
+of [`source/app.js`](source/app.js), under `FEEL`.
 
 ## What was measured
 
@@ -130,7 +130,7 @@ small roads while the land moves (`light` in `FEEL` does it for the dive), then 
   34, WFMT 34 against 43. Neither was changed. The Drop has no figure there, so it has the research's 7 miles.
 - **Pools are round and stand on the city, not the mast.** Real ones are lopsided, and masts are often out of town.
 - **"Reduce motion":** no coasting, no easing in or out, no hop.
-- **Not done:** a real thumb on a real phone, screen readers beyond names and arrow keys, wide windows, Alaska and Hawaii.
+- **Not done:** frames a second on a real phone, screen readers beyond names and arrow keys, wide windows, Alaska and Hawaii.
 
 At 390 px: [A, open](img/dive-1-open-390.webp), [down](img/dive-2-down-390.webp), [Philadelphia](img/dive-3-philadelphia-390.webp),
 [New York](img/dive-4-new-york-390.webp), [the empty West](img/dive-5-empty-west-390.webp); [B](img/close-390.webp);
